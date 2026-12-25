@@ -10,6 +10,8 @@
 //! `dbus_step_bound`,
 //! `freedesktop`,
 //! `signal_listener`,
+//! `hints_of_a_notify_call`,
+//! `what_the_server_can_do`,
 //! `poster`,
 //! `progress_messages`,
 //! `progress_calls`,
@@ -25,6 +27,11 @@ pub mod dbus_step_bound;
 pub mod freedesktop;
 /// The thread that reads a subscription's signals.
 mod signal_listener;
+/// The hints of one `Notify` call.
+mod hints_of_a_notify_call;
+/// What the server can do,
+/// and the form a body takes for it.
+mod what_the_server_can_do;
 /// Post,
 /// replace and withdraw.
 mod poster;
@@ -37,6 +44,9 @@ mod progress;
 /// Tests of a click on a notification itself and of a failed job.
 #[cfg(test)]
 mod body_click_tests;
+/// Tests of what a notification's body looks like on the bus.
+#[cfg(test)]
+mod body_markup_tests;
 /// A `dbus-daemon` of its own on a private socket,
 /// for tests.
 #[cfg(any(test, feature = "recording-server"))]

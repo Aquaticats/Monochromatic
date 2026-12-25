@@ -8,10 +8,35 @@
  step fetches because a task the tests start builds it offline. A crate is also tested again when a tool it names moves
  in the lock.
 
+ A crate with a window test also needs what `WINDOW_TEST_NEEDS` names, because its test starts the built program in the
+ nested compositor.
+
  @module
  */
 
 import type { PackageRunnerNeed, } from './ci-push-checks-package-tests-runner-needs.ts';
+
+/**
+ What every window test needs beyond its crate's compile: the libraries the nested compositor
+ (`package/nested-wayland-session/cli`) is built with, Mesa's EGL and OpenGL ES with its software rasterizer, which draws
+ on a runner that has no graphics card, `dbus-daemon` for the session bus and a font.
+ */
+const WINDOW_TEST_NEEDS: readonly string[] = [
+  'apt:dbus',
+  'apt:fonts-dejavu-core',
+  'apt:libdrm-dev',
+  'apt:libegl-mesa0',
+  'apt:libegl1',
+  'apt:libgl1-mesa-dri',
+  'apt:libgles2',
+  'apt:libwayland-dev',
+  'apt:libxkbcommon-dev',
+];
+
+/**
+ Why a crate with a window test needs `WINDOW_TEST_NEEDS`.
+ */
+const WINDOW_TEST_REASON = 'its window test starts the built program in the nested compositor';
 
 /**
  The crates that need something of the runner.
@@ -33,6 +58,23 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     ],
     reason: 'its tests start fish and zsh',
   },
+  // The Rust tests check leaves this crate to the cargo-shadow-suite check, whose job has these as steps of its own; the
+  // publish workflow's test job reads them here.
+  {
+    folder: 'package/cargo-shadow/cli',
+    needs: [
+      'apt:sqlite3',
+      'apt:strace',
+      'user-manager',
+      'user-namespaces',
+    ],
+    reason: 'its private-namespace tests drive strace and sqlite3 and re-execute under unshare, and its control-group tests ask a user manager for a scope',
+  },
+  {
+    folder: 'package/browser-selector/desktop-app',
+    needs: [...WINDOW_TEST_NEEDS,],
+    reason: WINDOW_TEST_REASON,
+  },
   {
     folder: 'package/file-enforcer/cli',
     needs: [
@@ -51,16 +93,28 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its tests start fish',
   },
   {
+    folder: 'package/file-manager/app',
+    needs: [...WINDOW_TEST_NEEDS,],
+    reason: WINDOW_TEST_REASON,
+  },
+  {
+    folder: 'package/file-manager/variant-gtk-sticky',
+    needs: [...WINDOW_TEST_NEEDS,],
+    reason: WINDOW_TEST_REASON,
+  },
+  {
     folder: 'package/file-manager/variant-qt',
     needs: [
+      ...WINDOW_TEST_NEEDS,
       'apt:qml-qt6',
       'apt:qml6-module-qtqml-workerscript',
       'apt:qml6-module-qtquick',
       'apt:qml6-module-qtquick-controls',
       'apt:qml6-module-qtquick-templates',
       'apt:qml6-module-qtquick-window',
+      'apt:qt6-wayland',
     ],
-    reason: 'its tests load its QML scenes with the Qt QML runtime',
+    reason: 'its tests load its QML scenes with the Qt QML runtime, and its window test starts the built program on Qt\'s Wayland platform in the nested compositor',
   },
   {
     folder: 'package/linter/monochromatic-lint-closure',
@@ -81,19 +135,56 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'apt:at-spi2-core',
       'apt:bubblewrap',
       'apt:dbus',
+      'apt:gettext',
+      'apt:gir1.2-gtk-4.0',
+      'apt:gtk-update-icon-cache',
+      'apt:itstool',
+      'apt:libatk-bridge2.0-dev',
+      'apt:libatspi2.0-dev',
       'apt:libegl-mesa0',
       'apt:libegl1',
+      'apt:libgbm1',
       'apt:libgl1-mesa-dri',
       'apt:libgles2',
+      'apt:libglib2.0-bin',
+      'apt:libinput10',
+      'apt:meson',
       'apt:orca',
+      'apt:python-gi-dev',
+      'apt:python3-gi',
+      'apt:qml-qt6',
+      'apt:qml6-module-qtqml-workerscript',
+      'apt:qml6-module-qtquick',
+      'apt:qml6-module-qtquick-controls',
+      'apt:qml6-module-qtquick-templates',
+      'apt:qml6-module-qtquick-window',
+      'apt:qt6-wayland',
+      'apt:speech-dispatcher',
+      'apt:zenity',
+      'task://package/monorepo-task/core-exec:ci.install-orca',
+      'tool:electron',
+      'tool:slint-viewer',
       'user-namespaces',
     ],
-    reason: 'its tests start the accessibility registry, a private dbus-daemon and Orca inside bubblewrap, and load EGL',
+    reason: 'its tests start the accessibility registry, a private dbus-daemon, speech-dispatcher and Orca inside bubblewrap, load EGL, and host the windows Orca reads: a zenity dialog, a GTK 4 fixture in Python, a QML fixture, a Slint fixture in slint-viewer (which links libinput and libgbm) and an Electron window. The program and its tests need Orca 51 and Ubuntu has 50, so a task builds 51 with meson and the development packages listed; apt:orca stays for what Orca needs at run time',
+  },
+  {
+    folder: 'package/search-shadow/cli',
+    needs: ['tool:ripgrep',],
+    reason: 'its tests hold its ripgrep flag lists against the installed ripgrep’s manual and a table measured on the version the lock names',
+  },
+  {
+    folder: 'package/nested-wayland-session/starting-a-program-in-a-test-rust',
+    needs: [...WINDOW_TEST_NEEDS,],
+    reason: WINDOW_TEST_REASON,
   },
   {
     folder: 'package/terminal/app',
-    needs: ['tool:zig',],
-    reason: 'its test task fetches the Ghostty inputs with zig and runs Cargo in a container it builds without zig',
+    needs: [
+      ...WINDOW_TEST_NEEDS,
+      'tool:zig',
+    ],
+    reason: 'its test task fetches the Ghostty inputs with zig and runs Cargo in a container it builds without zig, and its window test runs on the host alone',
   },
   {
     folder: 'package/wg/cli-quicker-exempt',

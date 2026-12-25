@@ -41,7 +41,11 @@ use std::time::{
 /// ```ts
 /// const NOTIFICATION_COMMAND = 'notify-send';
 /// ```
-const NOTIFICATION_COMMAND: &str = if cfg!(test) { "/bin/true" } else { "notify-send" };
+const NOTIFICATION_COMMAND: &str = if cfg!(test) {
+    "/bin/true"
+} else {
+    "notify-send"
+};
 
 /// What:
 ///  The application name the desktop attributes this watcher's notifications to.
@@ -361,7 +365,11 @@ impl Drop for WatchNotifier {
 /// ```
 fn notify_managed_file_edited(path: &str) {
     let arguments = notification_arguments(path);
-    let _ = run_notification(NOTIFICATION_COMMAND, &arguments, NOTIFICATION_ATTEMPT_TIMEOUT);
+    let _ = run_notification(
+        NOTIFICATION_COMMAND,
+        &arguments,
+        NOTIFICATION_ATTEMPT_TIMEOUT,
+    );
 }
 
 /// Keep behavior controls out of release artifacts.

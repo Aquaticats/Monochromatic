@@ -225,11 +225,16 @@ dependencies = [
 name = "monochromatic-media-controls"
 version = "0.1.0"
 dependencies = [
+ "block2",
+ "dispatch2",
  "futures-util",
  "monochromatic-desktop-notification",
+ "objc2",
+ "objc2-media-player",
  "playwire",
  "tracing",
  "tracing-subscriber",
+ "windows",
  "zbus",
 ]
 

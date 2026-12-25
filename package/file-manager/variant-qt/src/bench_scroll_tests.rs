@@ -101,8 +101,7 @@ Item {
 /// function qt6QmlRuntime(): string;
 /// ```
 fn qt6_qml_runtime() -> PathBuf {
-    let qmake = std::env::var("QMAKE")
-        .unwrap_or_else(|_| return String::from("qmake6"));
+    let qmake = std::env::var("QMAKE").unwrap_or_else(|_| return String::from("qmake6"));
     let output = Command::new(qmake)
         .arg("-query")
         .arg("QT_HOST_BINS")
@@ -162,7 +161,7 @@ fn run_probe(
                     panic!("qml probe for {bench_path:?} did not exit within 5s");
                 }
                 thread::sleep(Duration::from_millis(20));
-            },
+            }
         }
     }
     let output = child.wait_with_output().expect("collect qml probe output");
@@ -324,7 +323,10 @@ Item {
 fn write_preview_count_probe() -> PathBuf {
     let target = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target");
     fs::create_dir_all(&target).expect("create target directory");
-    let path = target.join(format!("bench_scroll_preview_probe_{}.qml", std::process::id()));
+    let path = target.join(format!(
+        "bench_scroll_preview_probe_{}.qml",
+        std::process::id()
+    ));
     fs::write(&path, PREVIEW_COUNT_PROBE_QML).expect("write preview probe qml");
     return path;
 }
@@ -348,7 +350,10 @@ fn write_reduced_strip_bench() -> PathBuf {
         "readonly property int columnCount: 1200",
         "readonly property int columnCount: 12",
     );
-    assert_ne!(reduced, source, "strip bench columnCount declaration changed");
+    assert_ne!(
+        reduced, source,
+        "strip bench columnCount declaration changed"
+    );
     let target = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target");
     fs::create_dir_all(&target).expect("create target directory");
     let path = target.join(format!("bench_strip_reduced_{}.qml", std::process::id()));

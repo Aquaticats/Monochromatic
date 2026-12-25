@@ -146,46 +146,45 @@ pub fn read_the_gradle_manifest_version(working_folder: &Path) -> Option<String>
     // ```ts
     // const fromProperties = readACurrentFolderFile(working_folder, 'gradle.properties')?.(contents => { ... });
     // ```
-    let properties_version: Option<String> = read_a_current_folder_file(
-        working_folder,
-        GRADLE_PROPERTIES_FILE_NAME,
-    )
-    .and_then(|contents| {
-        // What:
-        // `Regex::new` compiles the fixed pattern; `.ok()?` gives `None` on failure.
-        // Why:
-        // A compile failure must not panic.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const pattern = new RegExp(GRADLE_PROPERTIES_VERSION_PATTERN, 'm');
-        // ```
-        let pattern = Regex::new(GRADLE_PROPERTIES_VERSION_PATTERN).ok()?;
-        // What:
-        // `.captures(&contents)?` gives the first match or `None`,
-        // and `["version"]` indexes its named capture group.
-        // Why:
-        // The named group holds the version text.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const version = pattern.exec(contents)?.groups?.version;
-        // if (version === undefined) return undefined;
-        // ```
-        let captures = pattern.captures(&contents)?;
-        let version_text: &str = captures.name("version")?.as_str();
-        // What:
-        // `clean_a_package_version` returns the cleaned owned text,
-        // and `Some(...)` wraps it as present.
-        // Why:
-        // The closure answers with the cleaned version.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return starshipPackageVersion(version);
-        // ```
-        return Some(starship_package_version(version_text));
-    });
+    let properties_version: Option<String> =
+        read_a_current_folder_file(working_folder, GRADLE_PROPERTIES_FILE_NAME).and_then(
+            |contents| {
+                // What:
+                // `Regex::new` compiles the fixed pattern; `.ok()?` gives `None` on failure.
+                // Why:
+                // A compile failure must not panic.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const pattern = new RegExp(GRADLE_PROPERTIES_VERSION_PATTERN, 'm');
+                // ```
+                let pattern = Regex::new(GRADLE_PROPERTIES_VERSION_PATTERN).ok()?;
+                // What:
+                // `.captures(&contents)?` gives the first match or `None`,
+                // and `["version"]` indexes its named capture group.
+                // Why:
+                // The named group holds the version text.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const version = pattern.exec(contents)?.groups?.version;
+                // if (version === undefined) return undefined;
+                // ```
+                let captures = pattern.captures(&contents)?;
+                let version_text: &str = captures.name("version")?.as_str();
+                // What:
+                // `clean_a_package_version` returns the cleaned owned text,
+                // and `Some(...)` wraps it as present.
+                // Why:
+                // The closure answers with the cleaned version.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return starshipPackageVersion(version);
+                // ```
+                return Some(starship_package_version(version_text));
+            },
+        );
     // What:
     // `.or_else(|| { ... })` runs the closure only when the properties file gave no version.
     // Why:
@@ -207,13 +206,10 @@ pub fn read_the_gradle_manifest_version(working_folder: &Path) -> Option<String>
         // const contents = readACurrentFolderFile(working_folder, 'build.gradle') ?? readACurrentFolderFile(working_folder, 'build.gradle.kts');
         // if (contents === undefined) return undefined;
         // ```
-        let build_contents: String = read_a_current_folder_file(
-            working_folder,
-            BUILD_GRADLE_FILE_NAME,
-        )
-        .or_else(|| {
-            return read_a_current_folder_file(working_folder, BUILD_GRADLE_KTS_FILE_NAME);
-        })?;
+        let build_contents: String =
+            read_a_current_folder_file(working_folder, BUILD_GRADLE_FILE_NAME).or_else(|| {
+                return read_a_current_folder_file(working_folder, BUILD_GRADLE_KTS_FILE_NAME);
+            })?;
         // What:
         // `Regex::new` compiles the fixed build-script pattern; `.ok()?` gives `None` on failure.
         // Why:

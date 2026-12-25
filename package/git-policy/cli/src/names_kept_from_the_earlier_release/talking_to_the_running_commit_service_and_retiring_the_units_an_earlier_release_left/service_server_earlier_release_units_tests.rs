@@ -12,12 +12,15 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_th
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_unit_instance;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_earlier_release_units_the_stop::stop_unit_names;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_start_through_the_manager::PROBE_WAIT;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_start_what_a_start_needs::StartAttempt;
 use crate::the_background_commit_helper::the_unit_files_an_earlier_release_left::the_unit_files_an_earlier_release_left::{
     THE_FOLDER_AN_EARLIER_RELEASE_WROTE_IN,
     THE_SHARED_SERVICE_UNIT_NAME,
     THE_SHARED_SOCKET_UNIT_NAME,
+};
+use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_through_the_service_manager::{
+    PROBE_WAIT,
+    manager_of_this_session,
 };
 use std::io::Write;
 use std::os::unix::net::UnixListener;
@@ -471,11 +474,7 @@ fn the_stop_is_asked_only_for_this_sessions_own_bus() {
     let another_bus: String = format!("unix:path={}", elsewhere.join("bus").display());
     // A manager of this session: the runtime directory the environment named is the one the start uses, and the bus is in it.
     let ours: Option<PathBuf> =
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_start_through_the_manager::manager_of_this_session(
-            Some(root.as_path()),
-            root.as_path(),
-            Some(our_bus.as_str()),
-        );
+        manager_of_this_session(Some(root.as_path()), root.as_path(), Some(our_bus.as_str()));
     assert!(
         ours.is_some(),
         "a start whose runtime directory the environment named and whose bus is inside it is handed a manager"
@@ -486,19 +485,15 @@ fn the_stop_is_asked_only_for_this_sessions_own_bus() {
     );
     for refused in [
         // The bus names another session's runtime directory.
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_start_through_the_manager::manager_of_this_session(
+        manager_of_this_session(
             Some(root.as_path()),
             root.as_path(),
             Some(another_bus.as_str()),
         ),
         // The folder is one this program fell back to, which is no session at all.
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_start_through_the_manager::manager_of_this_session(
-            None,
-            root.as_path(),
-            Some(our_bus.as_str()),
-        ),
+        manager_of_this_session(None, root.as_path(), Some(our_bus.as_str())),
         // The environment named another runtime directory than the one the start uses.
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_start_through_the_manager::manager_of_this_session(
+        manager_of_this_session(
             Some(elsewhere.as_path()),
             root.as_path(),
             Some(our_bus.as_str()),
@@ -695,25 +690,21 @@ fn a_server(
 }
 
 /// What:
-///  Starts the server with the manager's start never asked,
+///  Starts the server of an address a service already holds,
 ///  and answers what the start came to.
 /// Why:
-///  The scope would be a second program on an address the stand-in service already holds,
-///  so nothing about either arm depends on a manager's start.
+///  The start finds the address held before it asks a manager or starts a program,
+///  so nothing about either arm depends on a manager's start,
+///  and the stand-in client's record shows it if the start ever got that far.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// startSeamed(server, 500, () => undefined)
+/// startWithin(server, 500)
 /// ```
 fn a_start(server: &ServerToStart) -> StartAttempt {
-    let mut asked: Box<dyn FnMut(&Path, &ServerToStart) -> std::io::Result<Option<i32>>> =
-        Box::new(|_program, _server| {
-            return Ok(None);
-        });
-    return crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_server_start_by_the_wrapper::start_seamed(
+    return crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_server_start_by_the_wrapper::start_within(
         server,
         Duration::from_millis(500),
-        asked.as_mut(),
     );
 }
 

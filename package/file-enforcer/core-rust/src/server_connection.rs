@@ -350,12 +350,7 @@ pub fn handle_connection(
                                     )
                                 }
                             },
-                            None => run_with_cache(
-                                &run_request,
-                                &shared.registry,
-                                &mut sink,
-                                None,
-                            ),
+                            None => run_with_cache(&run_request, &shared.registry, &mut sink, None),
                         };
                         drop(guard);
                         result_line(&id, exit_code_object(code))

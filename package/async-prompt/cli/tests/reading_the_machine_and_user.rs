@@ -55,10 +55,7 @@ fn machine_view_reads_variables_and_ssh_presence() {
     let scratch = common::ScratchFolder::new();
     let root: PathBuf = scratch.dir("root");
     let machine: MachineThePromptRunsOn = machine_in(&root, &[("PRESENT", "value")]);
-    assert_eq!(
-        machine.variable("PRESENT"),
-        Some(OsStr::new("value"))
-    );
+    assert_eq!(machine.variable("PRESENT"), Some(OsStr::new("value")));
     assert!(machine.variable("MISSING").is_none());
     assert_eq!(machine.variable_text("PRESENT"), Some("value"));
     assert!(machine.variable_text("MISSING").is_none());
@@ -168,8 +165,7 @@ fn malformed_status_and_passwd_lines_are_skipped() {
 
     let no_uid_root: PathBuf = scratch.dir("no-uid");
     write_file(&no_uid_root.join("proc/self/status"), "Name:\ttest\n");
-    let no_uid_machine: MachineThePromptRunsOn =
-        machine_in(&no_uid_root, &[("USER", "envuser")]);
+    let no_uid_machine: MachineThePromptRunsOn = machine_in(&no_uid_root, &[("USER", "envuser")]);
     assert_eq!(
         read_user_name(&no_uid_machine),
         Some(String::from("envuser"))
@@ -189,8 +185,7 @@ fn malformed_status_and_passwd_lines_are_skipped() {
         &bad_uid_root.join("proc/self/status"),
         "Uid:\tnotanumber\tnotanumber\n",
     );
-    let bad_uid_machine: MachineThePromptRunsOn =
-        machine_in(&bad_uid_root, &[("USER", "envuser")]);
+    let bad_uid_machine: MachineThePromptRunsOn = machine_in(&bad_uid_root, &[("USER", "envuser")]);
     assert_eq!(
         read_user_name(&bad_uid_machine),
         Some(String::from("envuser"))
@@ -208,10 +203,7 @@ fn malformed_status_and_passwd_lines_are_skipped() {
         ),
     );
     let mixed_machine: MachineThePromptRunsOn = machine_in(&mixed_passwd_root, &[]);
-    assert_eq!(
-        read_user_name(&mixed_machine),
-        Some(String::from("alice"))
-    );
+    assert_eq!(read_user_name(&mixed_machine), Some(String::from("alice")));
 }
 
 #[test]

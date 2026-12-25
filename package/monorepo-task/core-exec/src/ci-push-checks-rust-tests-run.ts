@@ -13,7 +13,11 @@
 
 import { fetchLockedPackage, } from './cargo-fetch-locked-package.ts';
 import type { PackageTestOutcome, } from './ci-push-checks-package-tests-run.ts';
-import { otherCratesNeededBy, } from './ci-push-checks-rust-tests-leg-needs.ts';
+import {
+  limitOf,
+  otherCratesNeededBy,
+  prerequisiteOf,
+} from './ci-push-checks-rust-tests-leg-needs.ts';
 import {
   stepsNeededBy,
   type NeededStep,
@@ -24,6 +28,10 @@ import {
   runNeededStep,
   type PackageTestRun,
 } from './ci-push-checks-package-tests-task.ts';
+import {
+  RUST_JOB_PREREQUISITES,
+  type RustJobPrerequisite,
+} from './ci-push-checks-rust-job-prerequisites.data.ts';
 import { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
 import {
   crateFailingLinesOf,
@@ -73,6 +81,7 @@ export type CrateFetcher = (request: {
 export type NeededStepRunner = (request: {
   readonly step: NeededStep;
   readonly cwd: string;
+  readonly limitMilliseconds?: number;
 },) => Promise<PackageTestRun>;
 
 /**
@@ -81,6 +90,7 @@ export type NeededStepRunner = (request: {
 export type CrateTestRunner = (request: {
   readonly folder: string;
   readonly cwd: string;
+  readonly limitMilliseconds?: number;
 },) => Promise<PackageTestRun>;
 
 /**
@@ -97,7 +107,7 @@ export type CrateTestRunner = (request: {
  await fetchCrate({ folder: 'package/or-throw/core', cwd: process.cwd() });
  ```
  */
-async function fetchCrate({
+export async function fetchCrate({
   folder,
   cwd,
 }: {
@@ -124,40 +134,64 @@ async function fetchCrate({
 
  @param needs - the needs data
 
+ @param prerequisite - the tasks and time limit a job gives this crate beyond every crate's, when it needs them
+
  @param runNeeded - meets one step, once a run however many crates need it
 
  @returns why the tests cannot run, and what the step printed, or nothing
 
  @example
  ```ts
- await failedStepOf({ folder: 'package/file-enforcer/cli', cwd: process.cwd(), needs, runNeeded });
+ await failedStepOf({ folder: 'package/file-enforcer/cli', cwd: process.cwd(), needs, prerequisite: NOTHING_FOUND, runNeeded });
  ```
  */
 async function failedStepOf({
   folder,
   cwd,
   needs,
+  prerequisite,
   runNeeded,
 }: {
   readonly folder: string;
   readonly cwd: string;
   readonly needs: readonly PackageRunnerNeed[];
+  readonly prerequisite: Absence<RustJobPrerequisite>;
   readonly runNeeded: NeededStepRunner;
 },): Promise<Absence<{
   readonly reason: string;
   readonly output: string;
 }>> {
+  /**
+   The tasks the crate's prerequisite names, none for a crate without one.
+   */
+  const prerequisiteTasks: readonly string[] = prerequisite.present
+    ? prerequisite.value
+      .tasks
+    : [];
+  /**
+   The tasks that build what the crate's own targets need, then what its tests need beyond that.
+   */
+  const steps: readonly NeededStep[] = [
+    ...prerequisiteTasks.map(function stepOfTask(target: string,): NeededStep {
+      return {
+        kind: 'task',
+        target,
+      };
+    },),
+    ...stepsNeededBy({
+      folder,
+      needs,
+    },),
+  ];
   /* oxlint-disable eslint/no-await-in-loop -- a task may build what the next one uses, so they run in order. */
-  for (const step of stepsNeededBy({
-    folder,
-    needs,
-  },)) {
+  for (const step of steps) {
     /**
      What the step left.
      */
     const run = await runNeeded({
       step,
       cwd,
+      ...limitOf(prerequisite,),
     },);
     /**
      Why it is red, or an empty string.
@@ -249,6 +283,8 @@ async function failedFetchOf({
 
  @param needs - the needs data
 
+ @param prerequisite - the tasks and time limit a job gives this crate beyond every crate's, when it needs them
+
  @param runNeeded - meets one step the crate's tests need
 
  @param runTest - runs its test task
@@ -259,7 +295,7 @@ async function failedFetchOf({
 
  @example
  ```ts
- await outcomeOfCrate({ folder: 'package/a/core-rust', cwd: process.cwd(), fetch: fetchCrate, needs: [], runNeeded: runNeededStep, runTest: runCrateTest, print: say });
+ await outcomeOfCrate({ folder: 'package/a/core-rust', cwd: process.cwd(), fetch: fetchCrate, needs: [], prerequisite: NOTHING_FOUND, runNeeded: runNeededStep, runTest: runCrateTest, print: say });
  ```
  */
 async function outcomeOfCrate({
@@ -267,6 +303,7 @@ async function outcomeOfCrate({
   cwd,
   fetch,
   needs,
+  prerequisite,
   runNeeded,
   runTest,
   print,
@@ -275,6 +312,7 @@ async function outcomeOfCrate({
   readonly cwd: string;
   readonly fetch: CrateFetcher;
   readonly needs: readonly PackageRunnerNeed[];
+  readonly prerequisite: Absence<RustJobPrerequisite>;
   readonly runNeeded: NeededStepRunner;
   readonly runTest: CrateTestRunner;
   readonly print: (line: string,) => void;
@@ -302,6 +340,7 @@ async function outcomeOfCrate({
     folder,
     cwd,
     needs,
+    prerequisite,
     runNeeded,
   },);
   if (before.present) return {
@@ -318,6 +357,7 @@ async function outcomeOfCrate({
   const run = await runTest({
     folder,
     cwd,
+    ...limitOf(prerequisite,),
   },);
   /**
    Why the run is red, or nothing.
@@ -346,6 +386,8 @@ async function outcomeOfCrate({
 
  @param needs - the needs data
 
+ @param prerequisites - what some crates need before their targets, and their time limits
+
  @param runNeeded - meets one step a crate's tests need
 
  @param runTest - runs one crate's test task
@@ -368,6 +410,7 @@ export async function testCrates({
   now = Date.now,
   fetch = fetchCrate,
   needs = CRATE_TEST_RUNNER_NEEDS,
+  prerequisites = RUST_JOB_PREREQUISITES,
   runNeeded = runNeededStep,
   runTest = runCrateTest,
   print = say,
@@ -379,6 +422,7 @@ export async function testCrates({
   readonly now?: () => number;
   readonly fetch?: CrateFetcher;
   readonly needs?: readonly PackageRunnerNeed[];
+  readonly prerequisites?: Readonly<Record<string, RustJobPrerequisite>>;
   readonly runNeeded?: NeededStepRunner;
   readonly runTest?: CrateTestRunner;
   readonly print?: (line: string,) => void;
@@ -464,6 +508,10 @@ export async function testCrates({
       cwd,
       fetch,
       needs,
+      prerequisite: prerequisiteOf({
+        folder,
+        prerequisites,
+      },),
       runNeeded: runOnce,
       runTest,
       print,

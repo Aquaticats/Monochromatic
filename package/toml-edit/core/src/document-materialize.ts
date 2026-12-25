@@ -7,29 +7,29 @@
  objects, `[[foo]]` headers append objects to an array. Because it walks the
  current tree, reads reflect every prior mutation.
  
- The fold is immutable and prototype-safe: it threads a fresh root through
- {@link setDeep} / {@link updateDeep}, which write keys as own properties, so a
- `__proto__` key round-trips as a normal own property.
+ The fold is prototype-safe: it builds a fresh root through {@link setDeep} /
+ {@link recordAt}, which define keys as own properties, so a `__proto__` key
+ round-trips as a normal own property.
  
  @module
  */
 
 import { isUnknownArray, } from '@monochromatic-dev/type-guard-core/ts';
 
-import type {
-  Block,
-  TableNode,
-} from './document.ts';
+import type { TableNode, } from './document.ts';
 import { headerKeysOf, } from './path.ts';
 import type {
   TomlEditState,
   TomlPath,
 } from './types.ts';
 import {
+  arrayToWriteInto,
   isRecord,
+  type MadeHere,
   materializeValue,
+  recordAt,
   setDeep,
-  updateDeep,
+  writeOwn,
 } from './value-materialize.ts';
 
 /**
@@ -41,11 +41,11 @@ export const MISSING: unique symbol = Symbol('toml-edit/document-navigate-path-m
 
 /**
  Materialize the whole document into a nested JS object.
- 
+
  @param edit - Current document state whose blocks are folded into one object.
- 
+
  @returns Root object.
- 
+
  @example
  ```ts
  materializeDocument({ edit, },); // { title: 'x', tools: { bun: 'latest' } }
@@ -54,87 +54,144 @@ export const MISSING: unique symbol = Symbol('toml-edit/document-navigate-path-m
 export function materializeDocument(
   { edit, }: { readonly edit: TomlEditState; },
 ): Record<string, unknown> {
-  return edit.blocks
-    .reduce<Record<string, unknown>>(
-    function step(
-      root: Readonly<Record<string, unknown>>,
-      block,
-    ) {
-      if (block.kind
-        === 'filler')
-        return root;
-      if (block.kind
-        === 'keyvalue') {
-        return setDeep({
-          container: root,
-          path: block.keySegments,
-          value: materializeValue({ value: block.value, },),
-        },);
-      }
-      return foldTable({
+  /**
+   Object every block is folded into.
+   */
+  const root: Record<string, unknown> = {};
+  /**
+   Records and arrays this fold made, which it may write into again.
+   */
+  const made: MadeHere = new WeakSet([root,],);
+  for (const block of edit.blocks) {
+    if (block.kind
+      === 'filler')
+      continue;
+    if (block.kind
+      === 'keyvalue') {
+      setDeep({
         root,
-        table: block,
+        path: block.keySegments,
+        value: materializeValue({ value: block.value, },),
+        made,
       },);
-    },
-    {},
-    );
+      continue;
+    }
+    foldTable({
+      root,
+      table: block,
+      made,
+    },);
+  }
+  return root;
 }
 
 /**
- Append a fresh empty array-of-tables instance to `existing`, creating the
- array when the slot is absent or not an array. The `updateDeep` leaf op for
- an `[[foo]]` header.
- 
- @param existing - Current value at the header slot; an array is extended,
-   anything else is replaced with a one-instance array.
- 
- @returns Array with a fresh empty instance appended.
- */
-function appendInstance(existing: unknown,): readonly unknown[] {
-  return isUnknownArray(existing,)
-    ? [
-      ...existing,
-      {},
-    ]
-    : [{},];
-}
+ Append a fresh instance to the array at `path` and answer it, for an `[[foo]]`
+ header. Anything but an array at the slot is replaced with a one-instance
+ array.
 
-/**
- Keep the existing record at the slot, or create a fresh one when absent. The
- `updateDeep` leaf op for a standard `[foo]` header.
- 
- @param existing - Current value at the header slot; a record is kept, anything
-   else becomes a fresh table.
- 
- @returns Record the table body folds into.
+ @param root - Document object being built.
+
+ @param path - Header keys of the array of tables.
+
+ @param made - Records and arrays the fold made.
+
+ @returns Instance the table's body is written into.
+
+ @mutates root - Appends to the array at `path`, creating what leads to it.
+
+ @mutates made - Gains what is created.
+
+ @example
+ ```ts
+ const instance = appendInstance({ root, path: ['item'], made, },);
+ ```
  */
-function ensureRecord(existing: unknown,): Record<string, unknown> {
-  return isRecord(existing,) ? existing : {};
+function appendInstance(
+  {
+    root,
+    path,
+    made,
+  }: {
+    readonly root: Record<string, unknown>;
+    readonly path: readonly string[];
+    readonly made: MadeHere;
+  },
+): Record<string, unknown> {
+  /**
+   Record holding the array.
+   */
+  const parent = recordAt({
+    root,
+    path: path.slice(
+      0,
+      -1,
+    ),
+    made,
+  },);
+  /**
+   Key of the array in that record.
+   */
+  const key = String(path.at(-1,),);
+  /**
+   What stands at the key already, read own-only.
+   */
+  const existing = Object.hasOwn(
+    parent,
+    key,
+  )
+    ? parent[key]
+    : undefined;
+  /**
+   Array the instance goes on: the one there, writable, or a fresh one.
+   */
+  const array = arrayToWriteInto({
+    array: isUnknownArray(existing,) ? existing : [],
+    made,
+  },);
+  /**
+   Empty instance this header opens.
+   */
+  const instance: Record<string, unknown> = {};
+  made.add(instance,);
+  array.push(instance,);
+  writeOwn({
+    target: parent,
+    key,
+    value: array,
+  },);
+  return instance;
 }
 
 /**
  Fold one table section (standard or array-of-tables) into `root`.
- 
- @param root - Accumulated document object the section folds into.
- 
+
+ @param root - Document object the section folds into.
+
  @param table - Table section whose header and body entries are folded.
- 
- @returns Fresh root with the section folded in.
- 
+
+ @param made - Records and arrays the fold made.
+
+ @mutates root - Writes the section's records and values.
+
+ @mutates made - Gains what is created.
+
  @example
  ```ts
- foldTable({ root: {}, table, },);
+ foldTable({ root: {}, table, made, },);
  ```
  */
 function foldTable(
   {
     root,
     table,
+    made,
   }: {
-    readonly root: Readonly<Record<string, unknown>>;
+    readonly root: Record<string, unknown>;
     readonly table: TableNode;
+    readonly made: MadeHere;
   },
-): Record<string, unknown> {
+): void {
   /**
    Header keys both kinds fold their body entries under. Element indices are
    left out: blocks fold in document order, so the last element of each array
@@ -142,45 +199,32 @@ function foldTable(
    */
   const header = headerKeysOf({ headerSegments: table.headerSegments, },);
   /**
-   Root with the target container established: a fresh appended instance for an
-   array-of-tables header, else an ensured (kept-or-created) standard record.
+   Record the body is written into, found once for the whole body: a fresh
+   appended instance for an array-of-tables header, else the standard record.
    */
-  const base = table.tableKind
+  const target = table.tableKind
     === 'array'
-    ? updateDeep({
-      container: root,
+    ? appendInstance({
+      root,
       path: header,
-      update: appendInstance,
+      made,
     },)
-    : updateDeep({
-      container: root,
+    : recordAt({
+      root,
       path: header,
-      update: ensureRecord,
+      made,
     },);
-  /**
-   Body key-values so both table kinds share the fold into their container.
-   */
-  const bodyKvs = table.body
-    .filter(function isKv(b,): b is Extract<Block, { kind: 'keyvalue'; }> {
-      return b.kind
-        === 'keyvalue';
+  for (const block of table.body) {
+    if (block.kind
+      !== 'keyvalue')
+      continue;
+    setDeep({
+      root: target,
+      path: block.keySegments,
+      value: materializeValue({ value: block.value, },),
+      made,
     },);
-  return bodyKvs.reduce<Record<string, unknown>>(
-    function foldKv(
-      acc: Readonly<Record<string, unknown>>,
-      kv,
-    ) {
-      return setDeep({
-        container: acc,
-        path: [
-          ...header,
-          ...kv.keySegments,
-        ],
-        value: materializeValue({ value: kv.value, },),
-      },);
-    },
-    base,
-  );
+  }
 }
 
 /**

@@ -1921,6 +1921,10 @@ no reviewer from another vendor has read it.
   conditional age,
   sops and podman setup,
   and one step and one record step per check.
+  The browser tests check is its own job,
+  `browser-tests`,
+  which needs only `quick`
+  (see "The browser tests check").
   The other jobs are the macOS and Windows jobs of the two host-evidence checks,
   the Android app check's job and the Windows firewall tests job.
 - `pkg-config`,
@@ -2467,6 +2471,12 @@ the shared configuration package,
 a rule plugin
 or a TypeScript configuration package changed,
 and every package the record says was red.
+Of the changed packages and their dependents,
+only those whose `BUILD` file declares a `lint.oxlint` task are listed.
+A red package that no longer declares it stays listed and stays red;
+one that left the tree is let go.
+A leg whose list names no package fails and records nothing,
+because the plan starts the job only for packages to lint.
 
 A package that passed and has not changed since is not looked at again.
 
@@ -2621,7 +2631,9 @@ and when a type check left to a step of the workflow is no longer run by one.
   one that left the tree,
   that another check now runs or that an exemption names is let go.
 - Every testable package when a change reaches them all:
-  the plan's shared inputs,
+  a file the job itself runs,
+  the root `BUILD`,
+  whose targets the job runs,
   the compiler options of `package/config/typescript/`,
   which some packages take without declaring the dependency,
   the root files `sandbox_root_inputs` names,
@@ -2629,8 +2641,20 @@ and when a type check left to a step of the workflow is no longer run by one.
   `pnpm` or `pants` in `chromapm.lock.json`,
   and a change of `pnpm-lock.yaml` that reaches them all.
 
-Two shared inputs of the plan are read more closely than that,
-because each changes many times a day:
+The files the job itself runs are read from the commit under test by
+`ci-push-checks-package-tests-job-files.ts`,
+so no list of them is kept:
+the programs the job's steps and composite actions start,
+the programs the preparation and every package's type check and test targets start,
+and everything those import,
+with the source folder of each workspace package they import by name.
+The rest of the package that holds most of them,
+`package/monorepo-task/core-exec`,
+is tested like any other package.
+This check does not use the plan's other shared inputs:
+a change to one selects the packages that depend on it or declare they read it.
+
+Two inputs that change many times a day are read more closely:
 
 - `.github/workflows/` and `.github/actions/` select only the packages that declare they read them,
   by the project's choice:
@@ -2731,14 +2755,24 @@ with its reason:
 a lingering user manager,
 unprivileged user namespaces,
 the repository's history,
+the job's Node on the system path,
 a tool of `chromapm.lock.json` that the repository-tools action installs,
 a component of the locked Rust toolchain,
 an Ubuntu package,
-a Pants task run first
-or a container image pulled first.
+a Pants task run first,
+a container image pulled first
+a variable in the environment of the package's own tests
+or Git LFS files fetched first.
 `ci-push-checks-package-tests-prepare-runner.ts` gives the leg what its packages need,
-and the test loop runs the tasks and pulls the images,
-so a task that fails or a pull a registry refuses is that package's red alone.
+and the test loop runs the tasks,
+pulls the images,
+fetches the files and gives each package's tests their variables,
+so a task that fails,
+a pull a registry refuses or a fetch that fails is that package's red alone,
+and a variable one package states reaches no other.
+The checkout holds a Git LFS file only as its pointer,
+so a package whose tests read one names the pattern that fetches it,
+or makes what it reads itself.
 
 A package whose tests fail without what they need is given it,
 and no variable that says an absence is known is set for what a hosted runner can have.
@@ -2747,7 +2781,11 @@ Podman,
 which the runner image holds,
 its container test's image and `systemctl` and `systemd-run` in `/usr/bin`,
 which the runner image holds too,
-so it runs with none of its `_ABSENT_ACKNOWLEDGED` variables.
+so it runs with none of its `_ABSENT_ACKNOWLEDGED` variables for them.
+One test of one of its files needs this repository's Git wrapper as the `git` on `PATH`,
+which the runner's `git` is not,
+so its tests alone are given `PI_SUBAGENT_GIT_WRAPPER_ABSENT_ACKNOWLEDGED=1`
+and that test is skipped and counted as skipped.
 
 #### What is built first
 
@@ -2764,6 +2802,128 @@ each with its reason.
 
 Every package of a leg is built and tested in one checkout,
 so a test that walks the repository sees what the leg built before it.
+
+### The browser tests check
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-24,
+no review by another vendor has read it.
+
+`browser-tests` runs the `*.browser.test.ts` files of every package a push can have changed,
+in Chromium,
+Firefox and WebKit,
+in its own job,
+`browser-tests`,
+which needs only `quick`.
+It is a job of its own because it pulls the Playwright image,
+which the unit tests must not wait for.
+No list names the packages:
+a package is one with tracked browser test files.
+
+#### What a push selects
+
+The selection is the one the package tests check uses,
+over the packages with browser tests:
+
+- A package whose files changed,
+  or that depends on a changed package,
+  through its manifest,
+  through a task its `build` or `bundle` targets run first,
+  through what the harness server gives its pages,
+  or through a relative path its `tsconfig.json` names.
+- A package whose build targets declare they read a changed file.
+- Every package the record names red.
+- Every package when an input all suites share changes:
+  what selects every package for the package tests check,
+  the job's programs under `package/monorepo-task/`,
+  `playwright.Dockerfile`,
+  `playwright.browser.config.ts`,
+  `playwright/`,
+  and the two files the root task `//:test.browser` loads to start its container,
+  `package/container-limit/core/src/` and `package/test-harness/core-matrix/src/pnpm-store-mount.ts`.
+
+#### What is built
+
+For each package,
+in order:
+
+- each package whose built files the harness server gives its pages,
+  and then the package itself,
+  by its `build` target,
+  each after the workspace packages whose built output its TypeScript imports,
+  as the package tests check builds them;
+- the package's `bundle` targets.
+
+What the harness server gives a suite's pages is read from `playwright/harness-routes.json`,
+the table of URL prefixes to built folders that `playwright/serve.ts` reads too.
+A suite whose test opens `/` gets the packages `playwright/test-harness.html` imports,
+and a suite whose test names a prefix of the table gets that package.
+Only the browser test files are read for this,
+not the files they import.
+
+#### What runs and what passes
+
+One package after another,
+`pants --no-pantsd run //:test.browser -- --reporter=list --retries=0 <files>`,
+so a test that fails once is red and no second attempt hides it.
+The job sets `CONTAINER_LIMIT_DISK_WEIGHT=off`,
+because a hosted runner refuses a container with a disk weight.
+
+A package passes when the task ends with status 0,
+every one of its files has a test the reporter listed,
+each of the three browsers has one,
+at least one test passed and none failed.
+The reporter's line shapes are Playwright's own
+(`src/ci-push-checks-browser-tests-report.ts`);
+an upgrade that changes them turns every package red,
+since no test is then read as listed.
+
+A red package's error line names it and the first tests that failed,
+the run's last lines name all of them,
+and the job's last step prints the command that runs its files again.
+
+#### The record
+
+As the package tests check's:
+`state=0` or `state=<count>:<folder>,...`,
+with `part=<index>/<total>` when the matrix has more than one leg.
+A selected package that holds no browser test file any more is red,
+and stays red until it holds one again or leaves the tree.
+
+#### Naming packages in a manual run
+
+```sh
+# package/monorepo-task/core-exec/README.md, one branch's browser tests of two packages
+gh workflow run push-checks.yml --ref <branch> --field checks=browser-tests --field packages='package/wc/app package/rss/app'
+```
+
+#### Shards and time
+
+`ci-push-checks-browser-tests-shards.ts` sizes the shards from each suite's measured time
+(`ci-push-checks-browser-tests-times.data.ts`),
+aiming at 15 minutes a shard,
+and each further shard pulls the image again.
+
+On hosted `ubuntu-latest` runners,
+in runs 51713914393 and 51718066724 of 2026-12-25 UTC:
+
+- pulling the image took 25,
+  29 and 35 s in the three legs;
+- a suite took from 10 to 32 s with its builds;
+- every suite of run 51718066724 passed with no retry,
+  and its slowest case took 7.2 s,
+  against Playwright's bound of 30 s for one case.
+
+One passing run of each suite does not show that none is flaky.
+
+#### What it does not run
+
+`//:test.e2e` is tagged manual and no job runs it.
+Its suites under `package/dom/core` need only that package's `build.js.browser` and open files,
+and passed in the same image on a developer machine on 2026-12-24;
+its other suites sit in `package-paused/`,
+which the Playwright configurations leave out.
 
 ### The Rust lint check
 
@@ -2912,7 +3072,8 @@ A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it 
 - For `package/ide/app`,
   the terminal's container image,
   which its `lint.clippy` builds its own image from
-  (`ci-push-checks-rust-lint-job-prerequisites.data.ts`).
+  (`ci-push-checks-rust-job-prerequisites.data.ts`,
+  which the Rust tests check reads too).
 
 ### The Rust tests check
 
@@ -2970,6 +3131,8 @@ and `package/git-policy/cli` its own crate's under `native.test.*`.
   the crates declare only tooling there.
 - A crate whose test target runs a changed package's task first,
   or declares that it reads a changed path outside its folder.
+  The window test of a crate that has one counts too,
+  so a change of `package/nested-wayland-session/cli` selects every such crate.
 - Every crate the record names red.
 - Every crate when `.cargo/` or `pants.toml` changes,
   or when `chromapm.lock.json` moves the compiler,
@@ -3007,6 +3170,36 @@ A filter that matches nothing is red:
 nextest ends with status 4,
 and where a target passes `--no-tests=pass` the summary still says that no test ran.
 
+#### Window tests
+
+A crate whose `BUILD` declares a `test.wayland` target has a window test:
+it starts the built program in the nested Wayland compositor (`package/nested-wayland-session/cli`),
+with no window on anybody's screen,
+and expects the program to open its window.
+A leg tests every crate first and then runs the window test of each of its crates that has one,
+in the same job,
+so that a program built for its tests is not built again on another runner,
+and no crate waits for the compositor's build before its tests start.
+The compositor is built once a leg.
+
+A hosted runner has no graphics card.
+The compositor draws with Mesa's software rasterizer,
+and the job's log says which driver it lists (`--list-gpus`).
+A window test is red,
+never skipped,
+when its session cannot start,
+when it ran no test
+and when the compositor cannot be built.
+A crate with a red window test is red:
+the step names the task,
+carries the crate to the next push,
+and keeps under `target/window-test-evidence` the task's output,
+the program's and the compositor's logs
+and a picture of the window when the compositor still ran to make one.
+Only a red run uploads that folder,
+as an artifact kept seven days,
+as long as the releases keep theirs.
+
 #### What the runner is given
 
 - The toolchain `chromapm.lock.json` records,
@@ -3018,6 +3211,15 @@ and where a target passes `--no-tests=pass` the summary still says that no test 
   as the developers' machine has it.
 - The Ubuntu packages `rust-ubuntu-packages.ts` lists for a crate's compile,
   which the closure rule and Rust lint checks share.
+- For a crate with a window test,
+  the libraries the compositor builds with,
+  Mesa's EGL and OpenGL ES with its software rasterizer,
+  `dbus-daemon` and a font,
+  named for each such crate.
+- A private `XDG_RUNTIME_DIR` for the window tests,
+  where the runner has none.
+- The tasks and the longer time limit `ci-push-checks-rust-job-prerequisites.data.ts` gives a crate,
+  which the Rust lint check reads too.
 - What its tests need beyond that,
   in `ci-push-checks-rust-tests-runner-needs.data.ts`:
   Ubuntu packages,
@@ -3045,6 +3247,19 @@ The longest were `package/terminal/app` at 803 s,
 from which `ci-push-checks-rust-tests-shards.ts` sizes and fills the shards.
 A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it did not start as red.
 
+Run 51723767836 of 2026-12-24 tested the six crates that have a window test,
+in two legs,
+all green.
+The compositor's release build took 2 to 3 minutes in each leg,
+and the window tests took 4 to 11 seconds each,
+because the crate's own test had built the program in release.
+`package/browser-selector/desktop-app` is the exception:
+its `test` builds in debug and its `test.wayland` in release,
+so its window test took 292 s,
+almost all of it compiling.
+The job's log named the driver as `llvmpipe (LLVM 22.1.2, 256 bits)`,
+the compositor's software rasterizer.
+
 A run over every crate happens about once a day on a push,
 when the tool lock moves the nightly compiler,
 and once more in the daily run.
@@ -3062,6 +3277,28 @@ What the crates of one leg would save by sharing a build directory is not measur
 
 The record step's name carries the red crates in the same state token as the package tests check's,
 and a record store that cannot be read fails the check without running it.
+
+#### The publish workflow runs the same tests
+
+The `test-crate` job of `.github/workflows/cargo-publish.yml` tests one crate before anything of it is uploaded
+or released,
+except an alpha,
+which has no such job and no record (`package/crate-release/cli/README.md`,
+"A crate's tests come before its upload and release"),
+through this check's preparing step,
+runner and tables.
+`crate-publish-test-step.ts` is its step program,
+`crate-publish-test-plan.ts` picks the task,
+and `crate-tested-record.ts` writes the record the publish and release jobs require.
+Where this check leaves a crate to another check,
+the job runs that check's task;
+where an exemption names no other check,
+the crate is published with a warning that says it was not tested.
+`package/cargo-shadow/cli` has an entry in `ci-push-checks-rust-tests-runner-needs.data.ts`,
+which that job alone uses.
+
+What the release side does with the record:
+[the release package](../../crate-release/cli/README.md#a-crates-tests-come-before-its-upload-and-release).
 
 ### The closure rule check
 
@@ -3097,7 +3334,8 @@ the bound and both mirrors.
 
 `src/ci-push-checks-closure-package-selection.ts` selects the changed Rust packages,
 every package whose check reads a changed package or shared input,
-and the packages that were red at the last run that looked at them;
+and the packages that were red at the last run that looked at them and still hold a crate;
+a leg whose list names no package fails and records nothing;
 `src/ci-push-checks-closure-check-decision.ts` turns that selection into the plan's answer,
 and the plan writes the package list and shard matrix into the quick job's outputs.
 `src/ci-push-checks-closure-shards.ts` sizes the shards from the measured time of each package,
@@ -3947,7 +4185,8 @@ no review by another vendor has read it.
 `package-test-kinds` is one quick check.
 It fails for a package without a kind of test it needs,
 for an entry of the excuse list that no longer holds,
-and for a test file no task runs.
+for a test file no task runs,
+and for a Rust crate without a format check.
 Its program is `src/package-test-kinds.ts`,
 and its parts are the `src/package-test-kinds-*.ts` siblings.
 It imports Node builtins only,
@@ -4068,6 +4307,21 @@ Gradle runs its class,
 or a test that is run imports it.
 A command a package's `README.md` documents counts for an `.expensive.` test file only.
 
+#### Format checks of Rust crates
+
+Every crate under `package/` needs a `format.rust.check` target in its own `BUILD`
+that asks rustfmt to check (`--check`),
+because a push runs a changed crate's format check by that name,
+and a crate without one can stay unformatted unseen.
+A crate is a `Cargo.toml` with a package name.
+Sidecars are asked too;
+`test-fixture` packages,
+and folders under `fixtures/` or `tests/`,
+are not.
+A crate somebody else is changing is left out with an entry of the excuse list,
+`rust-format-check`,
+whose words say who has it.
+
 #### The list of excuses
 
 `unit_test_exempt_packages.json` at the repository root is the one list,
@@ -4085,7 +4339,8 @@ read by this check and by the unit test runner (`own-tests`).
 ```
 
 The other kinds are `uses-the-built-file`,
-`runs-in-a-browser` and `large-or-hostile-input`.
+`runs-in-a-browser`,
+`large-or-hostile-input` and `rust-format-check`.
 An entry that excuses nothing any more is refused,
 so it goes when its gap closes.
 

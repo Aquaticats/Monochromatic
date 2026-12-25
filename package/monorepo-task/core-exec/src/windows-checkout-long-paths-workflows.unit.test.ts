@@ -399,7 +399,11 @@ const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<s
     'needs.detect.outputs.build_binaries',
     toMatrixRows(PUBLISH_BUILDS,),
   ],
-  // Its publish and release jobs take a matrix too, and every one of them runs on a fixed Linux label.
+  // Its test, publish and release jobs take a matrix too, and every one of them runs on a fixed Linux label.
+  [
+    'needs.detect.outputs.crate_tests',
+    [],
+  ],
   [
     'needs.detect.outputs.publish_stage_1',
     [],
@@ -414,6 +418,14 @@ const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<s
   ],
   [
     'needs.detect.outputs.releases',
+    [],
+  ],
+  [
+    'needs.detect.outputs.publish_alpha',
+    [],
+  ],
+  [
+    'needs.detect.outputs.releases_alpha',
     [],
   ],
   [
@@ -434,6 +446,10 @@ const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<s
   ],
   [
     'needs.quick.outputs.check-rust-tests-matrix',
+    [{ shard: 1, shards: 1, },],
+  ],
+  [
+    'needs.quick.outputs.check-browser-tests-matrix',
     [{ shard: 1, shards: 1, },],
   ],
 ]);

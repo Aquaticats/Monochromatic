@@ -1,8 +1,17 @@
+import { mkdtempDisposable, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import type { DiskWeightOptions, } from '@monochromatic-dev/container-limit-core/ts';
+import {
+  writeControlGroupsWithDiskWeight,
+  writeControlGroupsWithoutDiskWeight,
+} from '@monochromatic-dev/container-limit-core/ts/fixture.control-groups.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   buildShardArgs,
@@ -17,7 +26,46 @@ import {
 const fixtureImage = 'localhost/mutation-test-runtime:fixture';
 
 /**
+ Made-up control groups whose containers can carry the disk weight, so no case depends on what this machine offers.
+ */
+await using weightedControlGroups = await mkdtempDisposable(join(scratchRoot(), 'mutation-test-weighted-',),);
+await writeControlGroupsWithDiskWeight({ folder: weightedControlGroups.path, },);
+
+/**
+ Made-up control groups whose containers can carry no disk weight.
+ */
+await using unweightedControlGroups = await mkdtempDisposable(join(scratchRoot(), 'mutation-test-unweighted-',),);
+await writeControlGroupsWithoutDiskWeight({ folder: unweightedControlGroups.path, },);
+
+/**
+ The options that answer the disk weight from one made-up hierarchy, whatever account runs the test.
+
+ @param folder - the hierarchy's root
+
+ @returns the options
+
+ @example
+ ```ts
+ diskWeightArguments(weightedDiskWeight,);
+ ```
+ */
+function diskWeightFrom(folder: string,): DiskWeightOptions {
+  return {
+    environment: {},
+    controlGroupRoot: folder,
+    rootful: true,
+  };
+}
+
+/**
+ The options that read the hierarchy with the disk weight.
+ */
+const weightedDiskWeight: DiskWeightOptions = diskWeightFrom(weightedControlGroups.path,);
+
+/**
  The argv of a fixture shard container.
+
+ @param controlGroups - root of the hierarchy the disk weight is read from
 
  @returns Podman argv built from fixed fixture resources.
 
@@ -26,8 +74,9 @@ const fixtureImage = 'localhost/mutation-test-runtime:fixture';
  const args = fixtureArgs();
  ```
  */
-function fixtureArgs(): readonly string[] {
+function fixtureArgs(controlGroups: string = weightedControlGroups.path,): readonly string[] {
   return buildShardArgs({
+    diskWeight: diskWeightFrom(controlGroups,),
     repoRoot: '/repo',
     image: fixtureImage,
     manifestDir: '/manifest',
@@ -90,7 +139,7 @@ await describe({
     it({
       name: 'sets both block-layer weight files from the one named weight',
       fn: async () => {
-        expect(diskWeightArguments(),).toEqual([
+        expect(diskWeightArguments(weightedDiskWeight,),).toEqual([
           `--blkio-weight=${String(LOWEST_DISK_WEIGHT,)}`,
           `--cgroup-conf=io.weight=${String(LOWEST_DISK_WEIGHT,)}`,
         ],);
@@ -111,7 +160,7 @@ await describe({
              */
             const imageIndex = args.indexOf(fixtureImage,);
             expect(imageIndex,).toBeGreaterThan(0,);
-            for (const option of diskWeightArguments()) {
+            for (const option of diskWeightArguments(weightedDiskWeight,)) {
               /**
                Where the option sits; -1 means the argv lacks it.
                */
@@ -128,8 +177,19 @@ await describe({
              Argv of the fixture container.
              */
             const args = fixtureArgs();
-            for (const option of diskWeightArguments())
+            for (const option of diskWeightArguments(weightedDiskWeight,))
               expect(args.filter((argument,) => argument === option,),).toHaveLength(1,);
+          },
+        },),
+        it({
+          name: 'gives the shard container no disk-weight option where the control groups offer no disk weight',
+          fn: async () => {
+            /**
+             Argv of the fixture container on such a machine.
+             */
+            const args = fixtureArgs(unweightedControlGroups.path,);
+            for (const option of diskWeightArguments(weightedDiskWeight,))
+              expect(args,).not.toContain(option,);
           },
         },),
         it({
@@ -143,6 +203,7 @@ await describe({
              Argv with relabeling on.
              */
             const on = buildShardArgs({
+              diskWeight: weightedDiskWeight,
               repoRoot: '/repo',
               image: fixtureImage,
               manifestDir: '/manifest',

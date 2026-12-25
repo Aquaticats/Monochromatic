@@ -8,7 +8,11 @@ use std::time::{
 
 use super::*;
 use crate::linux::dbus_step_bound::METHOD_TIMEOUT;
-use crate::what_every_system_shares::notice::Button;
+use crate::what_every_system_shares::notice::{
+    Button,
+    Sound,
+    Urgency,
+};
 use crate::linux::recording_server::{
     Behavior,
     Call,
@@ -50,6 +54,7 @@ fn plain() -> Notice {
         title: "A title".to_string(),
         body: "A text.".to_string(),
         urgency: Urgency::Normal,
+        channel: None,
         sound: Sound::Allowed,
         lifetime: Lifetime::GoesByItself,
         buttons: Vec::new(),
@@ -136,6 +141,7 @@ fn a_plain_notification_carries_the_identity_and_the_two_hints_and_asks_nothing_
             hint_names: vec!["desktop-entry".to_string(), "urgency".to_string()],
             urgency: Some(1),
             desktop_entry: Some("org.example.app".to_string()),
+            channel: None,
             expire_timeout: EXPIRY_SERVER_DEFAULT,
         }]
     );
@@ -219,6 +225,42 @@ fn a_replacement_keeps_its_button_and_one_listener() {
     close(&service, shown.id());
     assert!(ended(&shown));
     assert_eq!(pressed.try_iter().count(), 1);
+}
+
+#[test]
+fn each_notification_names_its_own_channel_and_one_without_a_channel_names_none() {
+    let bus = PrivateBus::start();
+    let (_service, calls) = bus.serve_notifications(Duration::ZERO);
+    let mut line = poster(&bus, METHOD_TIMEOUT);
+    // One poster, as one program has, with two kinds of notification and one that has no channel.
+    for channel in [Some("example-downloads"), Some("example-messages"), None] {
+        // `.map(str::to_string)` copies the name, when there is one, into a text the notice owns.
+        let notice = Notice {
+            channel: channel.map(str::to_string),
+            ..plain()
+        };
+        line.post(&notice, None).expect("posted");
+    }
+    let seen = calls.lock().expect("not poisoned").clone();
+    // `.as_deref()` looks at each recorded name as a borrowed text, to compare it with the literals.
+    assert_eq!(
+        seen.iter().map(|call| return call.channel.as_deref()).collect::<Vec<_>>(),
+        vec![Some("example-downloads"), Some("example-messages"), None]
+    );
+    assert_eq!(seen[0].hint_names, vec!["desktop-entry", "urgency", "x-kde-appname"]);
+    assert_eq!(seen[2].hint_names, vec!["desktop-entry", "urgency"]);
+}
+
+#[test]
+fn a_critical_notification_is_sent_as_the_urgency_byte_two() {
+    let bus = PrivateBus::start();
+    let (_service, calls) = bus.serve_notifications(Duration::ZERO);
+    let notice = Notice {
+        urgency: Urgency::Critical,
+        ..plain()
+    };
+    poster(&bus, METHOD_TIMEOUT).post(&notice, None).expect("posted");
+    assert_eq!(calls.lock().expect("not poisoned")[0].urgency, Some(2));
 }
 
 #[test]

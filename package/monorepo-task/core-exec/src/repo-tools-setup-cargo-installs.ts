@@ -57,6 +57,10 @@ export const CARGO_INSTALL_TOOLS: ReadonlyMap<string, string> = new Map([
     'dylint-link',
     'dylint-link',
   ],
+  [
+    'slint-viewer',
+    'slint-viewer',
+  ],
 ],);
 
 /**

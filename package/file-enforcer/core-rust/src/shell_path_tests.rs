@@ -240,7 +240,12 @@ fn shell_path_keeps_declaration_order_then_sorted_package_dirs() {
     write_package(dir.path(), "package/c/pkg");
     write_declaration(
         dir.path(),
-        &[".cache/second", ".cache/missing", ".cache/empty", ".cache/first"],
+        &[
+            ".cache/second",
+            ".cache/missing",
+            ".cache/empty",
+            ".cache/first",
+        ],
     );
     let (code, events) = run_config(dir.path(), config_text(), RunMode::Write);
     assert_eq!(code, 0, "{events:?}");
@@ -251,8 +256,14 @@ fn shell_path_keeps_declaration_order_then_sorted_package_dirs() {
     assert!(!fish_text.contains(root_text), "{fish_text}");
     assert!(bash_text.contains(".cache/missing"), "{bash_text}");
     assert!(fish_text.contains(".cache/missing"), "{fish_text}");
-    assert!(bash_text.contains("package/c/pkg/node_modules/.bin"), "{bash_text}");
-    assert!(fish_text.contains("package/c/pkg/node_modules/.bin"), "{fish_text}");
+    assert!(
+        bash_text.contains("package/c/pkg/node_modules/.bin"),
+        "{bash_text}"
+    );
+    assert!(
+        fish_text.contains("package/c/pkg/node_modules/.bin"),
+        "{fish_text}"
+    );
     let expected_paths = [
         ".cache/second",
         ".cache/empty",

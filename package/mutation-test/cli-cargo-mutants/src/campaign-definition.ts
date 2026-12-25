@@ -1,3 +1,5 @@
+import type { DiskWeightOptions } from '@monochromatic-dev/container-limit-core/ts';
+
 import type { ContainerLimits } from './container-limits.ts';
 
 /**
@@ -73,6 +75,11 @@ export type CampaignDefinition = {
    */
   readonly evidencePrefix: string;
   readonly limits: ContainerLimits;
+  /**
+   Where the disk weight of the campaign's containers reads the machine's control groups: this machine's when absent, a
+   made-up hierarchy in a test.
+   */
+  readonly diskWeight?: DiskWeightOptions;
   /**
    Report directory inside the container.
    */

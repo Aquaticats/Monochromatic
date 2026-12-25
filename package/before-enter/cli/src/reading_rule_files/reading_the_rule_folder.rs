@@ -312,8 +312,30 @@ pub fn list_rule_files(directory: &Path) -> Result<Vec<PathBuf>, String> {
             continue;
         }
         let path: PathBuf = entry.path();
-        // A folder can be called `old.jsonc` too.
-        if !path.is_file() {
+        // What:
+        // `file_type` says what the entry is,
+        // from what listing the folder already told,
+        // without asking the drive again where the file system says it in the listing.
+        // It does not follow a link,
+        // so a link is followed by `is_file`.
+        // `match` picks the arm,
+        // and `if kind.is_symlink()` narrows the first one.
+        // Why:
+        // A folder can be called `old.jsonc` too,
+        // and the program starts at every Enter,
+        // where one more look at each rule file is disk work for nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const isRuleFile = entry.isSymbolicLink() ? statSync(path).isFile() : entry.isFile();
+        // ```
+        let is_rule_file: bool = match entry.file_type() {
+            Ok(kind) if kind.is_symlink() => path.is_file(),
+            Ok(kind) => kind.is_file(),
+            // The entry went away after it was listed.
+            Err(_) => false,
+        };
+        if !is_rule_file {
             continue;
         }
         named_files.push((name_bytes, path));
