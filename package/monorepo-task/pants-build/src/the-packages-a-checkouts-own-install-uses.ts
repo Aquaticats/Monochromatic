@@ -14,392 +14,20 @@
 import {
   existsSync,
   readFileSync,
-  readlinkSync,
   realpathSync,
 } from 'node:fs';
 import {
-  dirname,
   join,
 } from 'node:path';
 
 import {
+  firstDifference,
+  lockTables,
+  NO_DIFFERENCE,
+} from './compare-what-two-pnpm-lockfiles-hold-for-a-package.ts';
+import {
   parseLockImporters,
 } from './sandbox.ts';
-
-//region Finding the checkout
-
-/**
- Process number of the first process, above which there is nothing to ask.
- */
-const FIRST_PROCESS = 1;
-
-/**
- Stands for "no folder above holds `pants.toml`".
- */
-const NO_BUILD_ROOT: unique symbol = Symbol('no build root',);
-
-/**
- Folder holding `pants.toml` at or above a folder, which is how Pants itself finds what it builds.
-
- @param start - absolute folder to start at
-
- @returns that folder, or {@link NO_BUILD_ROOT}
-
- @example
- ```ts
- buildRootAtOrAbove('/home/me/checkout/package/a/core'); // '/home/me/checkout'
- ```
- */
-function buildRootAtOrAbove(start: string,): string | typeof NO_BUILD_ROOT {
-  /**
-   Folder looked at.
-   */
-  let current = start;
-  while (!existsSync(join(current, 'pants.toml',),)) {
-    /**
-     Folder above it.
-     */
-    const parent = dirname(current,);
-    if (parent === current)
-      return NO_BUILD_ROOT;
-    current = parent;
-  }
-  return current;
-}
-
-/**
- Parent of one process, from `/proc/<process>/stat`. The program name there can hold spaces and parentheses,
- so the fields are counted after its last closing parenthesis.
-
- @param processNumber - process asked about
-
- @returns process number of its parent
-
- @example
- ```ts
- parentOf(process.pid); // process.ppid
- ```
- */
-function parentOf(processNumber: number,): number {
-  /**
-   The process's status line.
-   */
-  const status = readFileSync(
-    `/proc/${String(processNumber,)}/stat`,
-    'utf8',
-  );
-  /**
-   State, then parent, after the name.
-   */
-  const [, parent,] = status.slice(status.lastIndexOf(')',) + ') '.length,)
-    .split(' ',);
-  return Number(parent,);
-}
-
-/**
- Finds the checkout a sandbox was made from. A sandbox is a folder of copies outside the checkout with no
- `node_modules`, and Pants passes it no path back. The process that runs a sandboxed step is Pants itself, whose
- working folder lies in the checkout: the build root under `pantsd`, the folder the command was typed in without it.
-
- @param sandboxRoot - root of the sandbox, which holds a `pants.toml` of its own and is passed over
-
- @param startProcess - nearest process to ask, the parent of this one
-
- @returns build root of the nearest process that works in one
-
- @throws Error when no process up to the first one works in a build root, or `/proc` does not answer
-
- @example
- ```ts
- checkoutOfSandbox({ sandboxRoot, startProcess: process.ppid, });
- ```
- */
-export function checkoutOfSandbox({
-  sandboxRoot,
-  startProcess,
-}: {
-  readonly sandboxRoot: string;
-  readonly startProcess: number;
-},): string {
-  /**
-   What could not be done, as every failure begins.
-   */
-  const failure = `cannot tell which checkout the sandbox ${sandboxRoot} was made from`;
-  /**
-   Process asked now.
-   */
-  let asked = startProcess;
-  while (asked > FIRST_PROCESS) {
-    try {
-      /**
-       Build root the asked process works in.
-       */
-      const root = buildRootAtOrAbove(readlinkSync(`/proc/${String(asked,)}/cwd`,),);
-      if ((root !== NO_BUILD_ROOT) && (root !== sandboxRoot))
-        return root;
-      asked = parentOf(asked,);
-    }
-    catch (error) {
-      throw new Error(
-        `${failure}: /proc does not tell what process ${String(asked,)} works in (this needs Linux)`,
-        { cause: error, },
-      );
-    }
-  }
-  throw new Error(`${failure}: no process that led to this one works in a folder with pants.toml at or above it; run the step through pants from inside the checkout`,);
-}
-
-//endregion Finding the checkout
-
-//region Comparing the install with the lockfile
-
-/**
- The `packages` and `snapshots` tables of a lockfile: the text of each entry by its key.
- */
-type LockTables = {
-  readonly packages: ReadonlyMap<string, string>;
-  readonly snapshots: ReadonlyMap<string, string>;
-};
-
-/**
- Indentation of an entry's key inside a table.
- */
-const KEY_INDENT = '  ';
-
-/**
- Indentation of one dependency inside a snapshot entry.
- */
-const DEPENDENCY_INDENT = '      ';
-
-/**
- Removes the quotes pnpm puts around a key that begins with `@`.
-
- @param text - key or name as the lockfile writes it
-
- @returns the text without them
-
- @example
- ```ts
- unquoted("'@types/node'"); // '@types/node'
- ```
- */
-function unquoted(text: string,): string {
-  return text.startsWith("'",) && text.endsWith("'",)
-    ? text.slice(
-      1,
-      -1,
-    )
-    : text;
-}
-
-/**
- Reads the two tables of a lockfile, in one pass over its lines.
-
- @param text - lockfile contents
-
- @returns both tables
-
- @example
- ```ts
- lockTables(readFileSync('pnpm-lock.yaml', 'utf8'));
- ```
- */
-function lockTables(text: string,): LockTables {
-  /**
-   Both tables as they grow, each entry as its lines.
-   */
-  const tables = {
-    packages: new Map<string, string>(),
-    snapshots: new Map<string, string>(),
-  };
-  /**
-   Table and key of the entry the next indented lines belong to.
-   */
-  const at: {
-    table?: Map<string, string>;
-    key?: string;
-  } = {};
-  for (const line of text.split('\n',)) {
-    if (line === '')
-      continue;
-    if (!line.startsWith(' ',)) {
-      delete at.key;
-      if (line === 'packages:')
-        at.table = tables.packages;
-      else if (line === 'snapshots:')
-        at.table = tables.snapshots;
-      else
-        delete at.table;
-      continue;
-    }
-    if (at.table === undefined)
-      continue;
-    if (line.startsWith(KEY_INDENT,) && (line.charAt(KEY_INDENT.length,) !== ' ')) {
-      /**
-       Key line without its indentation and without the empty value some carry.
-       */
-      const written = line.slice(KEY_INDENT.length,)
-        .replace(
-          ': {}',
-          ':',
-        );
-      at.key = unquoted(written.slice(
-        0,
-        -1,
-      ),);
-      at.table
-        .set(
-          at.key,
-          '',
-        );
-      continue;
-    }
-    if (at.key !== undefined) {
-      at.table
-        .set(
-          at.key,
-          `${at.table
-            .get(at.key,)
-            ?? ''}${line}\n`,
-        );
-    }
-  }
-  return tables;
-}
-
-/**
- Snapshot keys of the packages one snapshot entry depends on. A `link:` dependency has no entry: it leads to a
- folder of the checkout, whose files the sandbox holds as inputs.
-
- @param entry - text of the entry
-
- @param snapshots - table the keys are looked up in
-
- @returns one key for each dependency
-
- @example
- ```ts
- dependenciesOf({ entry, snapshots, });
- ```
- */
-function dependenciesOf({
-  entry,
-  snapshots,
-}: {
-  readonly entry: string;
-  readonly snapshots: ReadonlyMap<string, string>;
-},): readonly string[] {
-  return entry.split('\n',)
-    .filter(function namesDependency(line: string,): boolean {
-      return line.startsWith(DEPENDENCY_INDENT,) && line.includes(': ',);
-    },)
-    .flatMap(function keyOf(line: string,): readonly string[] {
-      /**
-       Where the name ends.
-       */
-      const colon = line.indexOf(': ',);
-      /**
-       Dependency name.
-       */
-      const name = unquoted(line.slice(
-        DEPENDENCY_INDENT.length,
-        colon,
-      ),);
-      /**
-       Version, or for an alias the whole key.
-       */
-      const reference = unquoted(line.slice(colon + ': '.length,),);
-      if (reference.startsWith('link:',))
-        return [];
-      /**
-       Key when the dependency goes by its own name.
-       */
-      const ownName = `${name}@${reference}`;
-      return [snapshots.has(ownName,) ? ownName : reference,];
-    },);
-}
-
-/**
- Says whether two lockfiles hold the same packages for one dependency and everything it depends on.
-
- @param start - snapshot key of the dependency
-
- @param wanted - tables of the lockfile the sandbox holds
-
- @param installed - tables of the lockfile the install was made from
-
- @param seen - keys already found the same, which grows
-
- @returns the first key that differs, or `undefined`
-
- @mutates seen - gains every key found the same
-
- @example
- ```ts
- firstDifference({ start: 'execa@10.2.1', wanted, installed, seen: new Set(), });
- ```
- */
-function firstDifference({
-  start,
-  wanted,
-  installed,
-  seen,
-}: {
-  readonly start: string;
-  readonly wanted: LockTables;
-  readonly installed: LockTables;
-  readonly seen: Set<string>;
-},): string | undefined {
-  /**
-   Keys still to compare.
-   */
-  const waiting = [start,];
-  while (waiting.length > 0) {
-    /**
-     Key compared now.
-     */
-    const key = waiting.pop();
-    if ((key === undefined) || seen.has(key,))
-      continue;
-    /**
-     The entry the sandbox's lockfile holds.
-     */
-    const entry = wanted.snapshots
-      .get(key,);
-    /**
-     Where the peers in a snapshot key begin, after which the `packages` table does not go.
-     */
-    const peers = key.indexOf('(',);
-    /**
-     Key in the `packages` table.
-     */
-    const packageKey = peers === (-1)
-      ? key
-      : key.slice(
-        0,
-        peers,
-      );
-    if ((entry === undefined)
-      || (installed.snapshots
-        .get(key,)
-        !== entry)
-      || (installed.packages
-        .get(packageKey,)
-        !== wanted.packages
-          .get(packageKey,)))
-      return key;
-    seen.add(key,);
-    waiting.push(...dependenciesOf({
-      entry,
-      snapshots: wanted.snapshots,
-    },),);
-  }
-  return undefined;
-}
-
-//endregion Comparing the install with the lockfile
-
-//region Reading the install
 
 /**
  Where pnpm records the lockfile an install was made from.
@@ -536,7 +164,11 @@ export function openCheckoutInstall({
   /**
    Fails when the install holds other packages for a dependency than the sandbox's lockfile names.
 
-   @param dependency - dependency asked for
+   @param importer - importer asking
+
+   @param name - dependency name
+
+   @param version - version `sandbox-deps.json` gives it
 
    @throws Error saying what differs
 
@@ -578,7 +210,7 @@ export function openCheckoutInstall({
         seen: compared.seen,
       },)
       : `${name}@${installedVersion ?? 'not installed'}`;
-    if (differs !== undefined) {
+    if (differs !== NO_DIFFERENCE) {
       throw new Error(`the install of ${checkoutRoot} is not the one its lockfile describes: ${importer} takes ${name}@${version}, and ${differs} differs; run pnpm install there, and if sandbox-deps.json is behind pnpm-lock.yaml write it again`,);
     }
   }
@@ -604,9 +236,17 @@ export function openCheckoutInstall({
         name,
       );
       /**
-       The link to follow: the root's when pnpm left the importer's out in its favour.
+       What the root importer takes under this name.
        */
-      const link = (!existsSync(ownLink,)) && (rootVersions[name]?.version === version)
+      const atRoot = rootVersions[name];
+      /**
+       Whether pnpm left the importer's own link out in favour of the root's.
+       */
+      const onlyAtRoot = (!existsSync(ownLink,)) && (atRoot?.version === version);
+      /**
+       The link to follow.
+       */
+      const link = onlyAtRoot
         ? join(
           checkoutRoot,
           'node_modules',
@@ -625,5 +265,3 @@ export function openCheckoutInstall({
     },
   };
 }
-
-//endregion Reading the install

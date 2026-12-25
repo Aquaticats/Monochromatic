@@ -11,8 +11,11 @@
  */
 
 import {
-  execFile,
+  spawn,
 } from 'node:child_process';
+import {
+  once,
+} from 'node:events';
 import {
   mkdir,
   mkdtempDisposable,
@@ -24,13 +27,15 @@ import {
   join,
   relative,
 } from 'node:path';
-import {
-  promisify,
-} from 'node:util';
 
 import {
   scratchRoot,
 } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+
+import {
+  type LockedPackage,
+  lockfileText,
+} from './a-made-up-pnpm-lockfile-fixture.ts';
 
 /**
  The program under test, which Pants runs from source.
@@ -49,120 +54,6 @@ export const SETUP_PROGRAM: string = join(
 export const STAND_IN_FOR_PANTS: string = "const { spawnSync } = require('node:child_process');"
   + "const run = spawnSync(process.execPath, process.argv.slice(2), { cwd: process.argv[1], stdio: 'inherit' });"
   + 'process.exitCode = run.status ?? 1;';
-
-/**
- One package of the made-up lockfile.
- */
-export type LockedPackage = {
-  /**
-   Snapshot key, as `name@version`.
-   */
-  readonly key: string;
-
-  /**
-   Dependencies of the snapshot: name to version, key of an alias, or `link:` path.
-   */
-  readonly dependencies?: Readonly<Record<string, string>>;
-
-  /**
-   Integrity recorded for the package, to make two lockfiles differ there.
-   */
-  readonly integrity?: string;
-};
-
-/**
- Text of a lockfile with the tables pnpm writes.
-
- @param importers - each importer's dependencies, name to version
-
- @param locked - packages of the lockfile
-
- @returns lockfile text
-
- @example
- ```ts
- lockfileText({ importers: { '.': { pkg: '1.0.0', }, }, locked: [{ key: 'pkg@1.0.0', },], });
- ```
- */
-export function lockfileText({
-  importers,
-  locked,
-}: {
-  readonly importers: Readonly<Record<string, Readonly<Record<string, string>>>>;
-  readonly locked: readonly LockedPackage[];
-},): string {
-  /**
-   Quotes a key as pnpm does.
-
-   @param key - name or snapshot key
-
-   @returns the key as written
-
-   @example
-   ```ts
-   written('@types/node');
-   ```
-   */
-  function written(key: string,): string {
-    return key.startsWith('@',) ? `'${key}'` : key;
-  }
-  return [
-    "lockfileVersion: '9.0'",
-    '',
-    'importers:',
-    '',
-    ...Object.entries(importers,)
-      .flatMap(function importerLines([importer, dependencies,],): readonly string[] {
-        return [
-          `  ${importer}:`,
-          '    dependencies:',
-          ...Object.entries(dependencies,)
-            .flatMap(function dependencyLines([name, version,],): readonly string[] {
-              return [
-                `      ${written(name,)}:`,
-                `        specifier: ${version}`,
-                `        version: ${version}`,
-              ];
-            },),
-        ];
-      },),
-    '',
-    'packages:',
-    '',
-    ...locked.flatMap(function packageLines({
-      key,
-      integrity = 'sha512-made-up',
-    },): readonly string[] {
-      return [
-        `  ${written(key,)}:`,
-        `    resolution: {integrity: ${integrity}}`,
-        '',
-      ];
-    },),
-    'snapshots:',
-    '',
-    ...locked.flatMap(function snapshotLines({
-      key,
-      dependencies,
-    },): readonly string[] {
-      if (dependencies === undefined) {
-        return [
-          `  ${written(key,)}: {}`,
-          '',
-        ];
-      }
-      return [
-        `  ${written(key,)}:`,
-        '    dependencies:',
-        ...Object.entries(dependencies,)
-          .map(function dependencyLine([name, version,],): string {
-            return `      ${written(name,)}: ${version}`;
-          },),
-        '',
-      ];
-    },),
-  ].join('\n',);
-}
 
 /**
  Writes one file, making its folders.
@@ -372,14 +263,20 @@ export async function checkoutFixture(): Promise<Fixture> {
        */
       const manifest = {
         packages: Object.fromEntries(Object.entries(importers,)
-          .map(function importerEntry([importer, dependencies,],): readonly [
+          .map(function importerEntry([importer, dependencies,]: readonly [
+            string,
+            Readonly<Record<string, string>>,
+          ],): readonly [
             string,
             unknown,
           ] {
             return [
               importer,
               Object.fromEntries(Object.entries(dependencies,)
-                .map(function storeDependency([name, version,],): readonly [
+                .map(function storeDependency([name, version,]: readonly [
+                  string,
+                  string,
+                ],): readonly [
                   string,
                   unknown,
                 ] {
@@ -471,37 +368,59 @@ export async function runThroughStandIn({
   readonly startIn?: string;
   readonly nodeArguments?: readonly string[];
 },): Promise<SetupRun> {
-  try {
-    await promisify(execFile,)(
-      process.execPath,
-      [
-        '-e',
-        STAND_IN_FOR_PANTS,
-        fixture.sandbox,
-        ...nodeArguments,
-      ],
-      {
-        cwd: join(
-          fixture.checkout,
-          startIn,
-        ),
-        env: {
-          PATH: process.env
-            .PATH
-            ?? '',
-          HOME: fixture.home,
-        },
+  /**
+   The stand-in, started in the checkout.
+   */
+  const child = spawn(
+    process.execPath,
+    [
+      '-e',
+      STAND_IN_FOR_PANTS,
+      fixture.sandbox,
+      ...nodeArguments,
+    ],
+    {
+      cwd: join(
+        fixture.checkout,
+        startIn,
+      ),
+      env: {
+        PATH: process.env
+          .PATH
+          ?? '',
+        HOME: fixture.home,
       },
-    );
-    return {
-      succeeded: true,
-      errorText: '',
-    };
-  }
-  catch (error) {
-    return {
-      succeeded: false,
-      errorText: String((error as { stderr?: unknown; }).stderr ?? error,),
-    };
-  }
+      stdio: [
+        'ignore',
+        'ignore',
+        'pipe',
+      ],
+    },
+  );
+  /**
+   What it wrote to standard error.
+   */
+  const heard = { errorText: '', };
+  /**
+   Its standard error.
+   */
+  const { stderr, } = child;
+  stderr.setEncoding('utf8',);
+  stderr.on(
+    'data',
+    function hearErrors(chunk: string,): void {
+      heard.errorText += chunk;
+    },
+  );
+  /**
+   What `close` carried: the exit status first.
+   */
+  const [status,] = await once(
+    child,
+    'close',
+  ) as readonly unknown[];
+  return {
+    succeeded: status === 0,
+    errorText: heard.errorText,
+  };
 }

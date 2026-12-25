@@ -14,11 +14,9 @@
 
 import {
   describe,
+  type DiskWork,
   expect,
   it,
-} from '@monochromatic-dev/test-harness-core/ts';
-import type {
-  DiskWork,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   countDiskWork,
@@ -44,12 +42,14 @@ import {
   checkoutFixture,
   type Fixture,
   linkAt,
-  lockfileText,
   runThroughStandIn,
   SETUP_PROGRAM,
   STAND_IN_FOR_PANTS,
   writeAt,
 } from './a-checkout-its-store-and-a-sandbox-fixture.ts';
+import {
+  lockfileText,
+} from './a-made-up-pnpm-lockfile-fixture.ts';
 
 /**
  The one root dependency most tests ask for.
@@ -140,7 +140,7 @@ function totalsOf(work: DiskWork,): Readonly<Record<string, number>> {
   for (const counts of work.paths
     .values()) {
     for (const [kind, amount,] of Object.entries(counts,))
-      totals[kind] = (totals[kind] ?? 0) + Number(amount,);
+      totals[kind] = (totals[kind] ?? 0) + (amount as number);
   }
   return totals;
 }
@@ -566,10 +566,14 @@ await describe({
               fixture,
               link: 'node_modules/alias',
             },),).toBe(await realpath(folder,),);
-            expect(await readlink(join(
+            /**
+             The command's link.
+             */
+            const command = join(
               fixture.sandbox,
               'node_modules/.bin/made-up-command',
-            ),),).toBe('../alias/run.js',);
+            );
+            expect(await readlink(command,),).toBe('../alias/run.js',);
           },
         },),
       ],
@@ -629,7 +633,7 @@ await describe({
              */
             const moduleUrl = pathToFileURL(join(
               import.meta.dirname,
-              'the-packages-a-checkouts-own-install-uses.ts',
+              'find-the-checkout-a-sandbox-was-made-from.ts',
             ),)
               .href;
             /**
@@ -645,7 +649,7 @@ await describe({
                   '--input-type=module',
                   '-e',
                   `const { checkoutOfSandbox } = await import(${JSON.stringify(moduleUrl,)});`
-                  + `checkoutOfSandbox({ sandboxRoot: process.cwd(), startProcess: ${String(startProcess,)} });`,
+                    + `checkoutOfSandbox({ sandboxRoot: process.cwd(), startProcess: ${String(startProcess,)} });`,
                 ],
               },);
             },),);

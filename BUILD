@@ -11,6 +11,8 @@ files(
     sources=[
         "package/monorepo-task/pants-build/src/sandbox-setup.ts",
         "package/monorepo-task/pants-build/src/sandbox.ts",
+        "package/monorepo-task/pants-build/src/find-the-checkout-a-sandbox-was-made-from.ts",
+        "package/monorepo-task/pants-build/src/compare-what-two-pnpm-lockfiles-hold-for-a-package.ts",
         "package/monorepo-task/pants-build/src/the-packages-a-checkouts-own-install-uses.ts",
     ],
 )
