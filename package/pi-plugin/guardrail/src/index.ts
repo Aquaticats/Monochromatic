@@ -3,6 +3,7 @@
  
  Blocks misleading `bun test` Bash invocations and refuses edit/write tool
  calls for configured gitignore-style protected paths.
+ Adds a note to a shell call that starts heavy work on a loaded computer, and refuses nothing for that.
  
  @module
  */
@@ -18,6 +19,8 @@ import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-forei
 import { evaluateBashGuard, } from './bash-guard.ts';
 import { evaluateCodemodeScriptGuard, } from './codemode-script-guard.ts';
 import { loadGuardrailConfig, } from './config.ts';
+import type { NoteSources, } from './heavy-work-note.ts';
+import { registerHeavyWorkNote, } from './heavy-work-pi.ts';
 import { evaluateScriptFileGuard, } from './script-file-guard.ts';
 import {
   createPathGuardMatcher,
@@ -58,6 +61,10 @@ type RegisterGuardrailOptions = {
    Config loader dependency; defaults to global config file loading.
    */
   readonly loadConfig?: () => Promise<GuardrailConfig>;
+  /**
+   What the note before heavy work reads; defaults to this computer.
+   */
+  readonly noteSources?: NoteSources;
 };
 
 //endregion Types
@@ -71,6 +78,8 @@ type RegisterGuardrailOptions = {
  
  @param loadConfig - optional config loader dependency for tests
  
+ @param noteSources - optional sources of the note before heavy work for tests
+ 
  @example
  ```typescript
  await registerGuardrail({ pi });
@@ -80,6 +89,7 @@ async function registerGuardrail(
   {
     pi,
     loadConfig = loadGuardrailConfig,
+    noteSources,
   }: RegisterGuardrailOptions,
 ): Promise<void> {
   /**
@@ -155,6 +165,12 @@ async function registerGuardrail(
       return decision;
     },
   );
+
+  // Registered after the guards, so a refused call never gets a note: Pi asks no later handler about it.
+  registerHeavyWorkNote({
+    pi,
+    ...((noteSources === undefined) ? {} : { sources: noteSources, }),
+  },);
 }
 
 /**
@@ -254,6 +270,20 @@ export {
 export type { RegisterGuardrailOptions, };
 
 //region Internal exports for built-artifact tests
+
+/**
+ The note before heavy work and the reading of commands under it, exported so built-artifact tests
+ can drive them with stand-in sources.
+
+ @internal
+ */
+export {
+  noteBeforeHeavyWork,
+  NO_NOTE,
+  noteSourcesOfThisComputer,
+} from './heavy-work-note.ts';
+export type { NoteSources, } from './heavy-work-note.ts';
+export { readHeavyWork, } from './heavy-work-read.ts';
 
 /**
  Bash guard entry the extension dispatch calls, exported so built-artifact tests

@@ -7,16 +7,16 @@
  @module
  */
 
-import {
-  basename,
-  join,
-} from 'node:path';
+import { basename, } from 'node:path';
 
 import {
-  folderOfWord,
-  NO_ROOT,
-  rootHolding,
-} from './heavy-work-paths.ts';
+  firstOperand,
+  operands,
+  optionValues,
+} from './heavy-work-arguments.ts';
+import { folderOfWord, } from './heavy-work-paths.ts';
+import { pantsBuildsOrTests, } from './heavy-work-pants.ts';
+import { searchesARoot, } from './heavy-work-searches.ts';
 import type {
   HeavyWorkFiles,
   HeavyWorkKind,
@@ -33,11 +33,7 @@ const NOT_HEAVY: unique symbol = Symbol('these words start no heavy work',);
  Options that only ask a program about itself.
  */
 const ABOUT_ITSELF: ReadonlySet<string> = new Set([
-  '--help',
-  '--version',
-  '-h',
-  '-V',
-  '-version',
+  '--help', '--version', '-h', '-V', '-version',
 ]);
 
 /**
@@ -59,8 +55,7 @@ const CARGO_OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
  `cargo-shadow` commands of its own that walk every lockfile of the repository.
  */
 const CARGO_SHADOW_OWN_HEAVY: ReadonlySet<string> = new Set([
-  'install',
-  'update',
+  'install', 'update',
 ]);
 
 /**
@@ -78,52 +73,31 @@ const GRADLE_LIGHT: ReadonlySet<string> = new Set([
 ]);
 
 /**
- Pants goals that build or test.
+ Endings of files whose lint compiles nothing.
  */
-const PANTS_HEAVY_GOALS: ReadonlySet<string> = new Set([
-  'check', 'package', 'test',
-]);
-
-/**
- Pants goals whose operand is a target that runs as a task.
- */
-const PANTS_TASK_GOALS: ReadonlySet<string> = new Set([
-  'export-codegen',
-  'run',
-]);
-
-/**
- Parts of a task name that say the task builds or tests.
- */
-const PANTS_HEAVY_NAME_PARTS: readonly string[] = [
-  'bench',
-  'build',
-  'test',
-  'verify',
+const PROSE_FILE_ENDINGS: readonly string[] = [
+  '.md', '.mdx',
 ];
 
 /**
- Lint tasks that compile nothing even in a Rust package.
+ `monochromatic-lint` options whose value is the next word.
  */
-const PANTS_LIGHT_LINT_PARTS: readonly string[] = [
-  'oxlint',
-  'rustfmt',
-  'types',
-];
+const LINT_OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
+  '--config', '--max-warnings', '--stdin-filename',
+]);
 
 /**
  Emulator options that only list or check.
  */
 const EMULATOR_LIGHT: ReadonlySet<string> = new Set([
-  '-accel-check', '-help', '-list-avds', '-version', '--help', '--version',
+  '--help', '--version', '-accel-check', '-help', '-list-avds', '-version',
 ]);
 
 /**
  `podman` and `docker` subcommands that run a load.
  */
 const CONTAINER_HEAVY: ReadonlySet<string> = new Set([
-  'build',
-  'run',
+  'build', 'run',
 ]);
 
 /**
@@ -132,8 +106,7 @@ const CONTAINER_HEAVY: ReadonlySet<string> = new Set([
  `local-beam-gcloud` is left out: it reads this computer's load itself and sends the work away.
  */
 const MVM_LOCAL_BACKENDS: ReadonlySet<string> = new Set([
-  'libvirt',
-  'podman',
+  'libvirt', 'podman',
 ]);
 
 /**
@@ -152,308 +125,168 @@ const SEARCH_PROGRAMS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- Search options whose value is the next word, so that word is no path.
- */
-const SEARCH_OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
-  '--glob', '--iglob', '--max-depth', '--type', '--type-not', '-A', '-B', '-C', '-d', '-E', '-g', '-m', '-t', '-T',
-]);
-
-/**
- Search options that take the pattern as their value, so no positional word is the pattern.
- */
-const SEARCH_PATTERN_OPTIONS: ReadonlySet<string> = new Set([
-  '--files', '--regexp', '-e', '-f',
-]);
-
-/**
  Characters that make a `journalctl --unit` value a pattern.
  */
 const PATTERN_CHARACTERS: readonly string[] = [
-  '*',
-  '?',
-  '[',
+  '*', '?', '[',
 ];
 
 //endregion Constants
 
-//region Helpers
+//region Types
 
 /**
- Reads the first word that is no option, stepping over options that take the next word.
-
- @param args - words after the program
-
- @param optionsWithValue - options whose value is the next word
-
- @returns that word and its position, or an empty word past the end
-
- @example
- ```ts
- firstOperand({ args: ['-C', 'x', 'build'], optionsWithValue: new Set(['-C']) }); // { word: 'build', at: 2 }
- ```
+ One program call to judge.
  */
-function firstOperand({
-  args,
-  optionsWithValue,
-}: {
-  readonly args: readonly string[];
-  readonly optionsWithValue: ReadonlySet<string>;
-},): {
-  readonly word: string;
-  readonly at: number;
-} {
-  for (let at = 0; at < args.length; at += 1) {
-    /**
-     Word read.
-     */
-    const word = args[at] ?? '';
-    if (optionsWithValue.has(word,)) {
-      at += 1;
-      continue;
-    }
-    // `+nightly` picks a toolchain and names no subcommand.
-    if (word.startsWith('-',) || word.startsWith('+',))
-      continue;
-    return {
-      word,
-      at,
-    };
-  }
-  return {
-    word: '',
-    at: args.length,
-  };
-}
-
-/**
- Reads the value an option carries, spelled `--name value` or `--name=value`.
-
- @param args - words after the program
-
- @param names - spellings of the option
-
- @returns every value given
-
- @example
- ```ts
- optionValues({ args: ['--unit=a*'], names: ['--unit', '-u'] }); // ['a*']
- ```
- */
-function optionValues({
-  args,
-  names,
-}: {
-  readonly args: readonly string[];
-  readonly names: readonly string[];
-},): readonly string[] {
-  return args.flatMap(function valueAt(
-    word,
-    at,
-  ): readonly string[] {
-    for (const name of names) {
-      if (word === name)
-        return [args[at + 1] ?? '',];
-      if (word.startsWith(`${name}=`,))
-        return [word.slice(name.length + 1,),];
-    }
-    return [];
-  },);
-}
-
-/**
- Tells whether one Pants task builds or tests.
-
- A lint task compiles only in a package that is a Rust crate.
-
- @param target - target address, such as `//package/x:test.unit`
-
- @param cwd - folder Pants starts in
-
- @param files - file system questions
-
- @returns whether running it compiles or tests
-
- @example
- ```ts
- await pantsTaskIsHeavy({ target: '//package/x:test.unit', cwd: '/repo', files }); // true
- ```
- */
-async function pantsTaskIsHeavy({
-  target,
-  cwd,
-  files,
-}: {
-  readonly target: string;
+type ProgramCall = {
+  /**
+   Program word followed by its arguments, wrappers already taken off.
+   */
+  readonly words: readonly string[];
+  /**
+   `NAME=VALUE` settings the call gives the program.
+   */
+  readonly assignments: readonly {
+    readonly name: string;
+    readonly value: string;
+  }[];
+  /**
+   Folder the program starts in.
+   */
   readonly cwd: string;
+  /**
+   Whether that folder can be told.
+   */
+  readonly folderKnown: boolean;
+  /**
+   Whether the program is handed its input: a pipe, a `<` or paths from `xargs`.
+   */
+  readonly inputIsGiven: boolean;
+  /**
+   File system questions.
+   */
   readonly files: HeavyWorkFiles;
-},): Promise<boolean> {
-  /**
-   Position of the colon between the folder and the task name.
-   */
-  const colon = target.lastIndexOf(':',);
-  if (colon === (-1))
-    return false;
-  /**
-   Task name, where `a:b` is written `a.b`.
-   */
-  const parts = target.slice(colon + 1,)
-    .split('.',);
-  if (parts.some(function saysBuildOrTest(part,) {
-    return PANTS_HEAVY_NAME_PARTS.some(function within(name,) {
-      return part.includes(name,);
-    },);
-  },))
-    return true;
-  if ((parts[0] !== 'lint') || parts.some(function isLight(part,) {
-    return PANTS_LIGHT_LINT_PARTS.includes(part,);
-  },))
-    return false;
-  if (parts.includes('clippy',))
-    return true;
-  /**
-   Repository the address is relative to.
-   */
-  const root = await rootHolding({
-    folder: cwd,
-    marker: 'pants.toml',
-    files,
-  },);
-  if (root === NO_ROOT)
-    return false;
-  /**
-   Package folder the address names; `//package/x` starts at the root.
-   */
-  const folder = target.slice(0, colon,);
-  return await files.exists(join(
-    folder.startsWith('//',) ? join(root, folder.slice('//'.length,),) : folderOfWord({ word: folder, cwd, home: files.home, },),
-    'Cargo.toml',
-  ),);
-}
+};
 
-/**
- Tells whether a search walks a whole repository.
-
- @param program - search program
-
- @param args - words after it
-
- @param cwd - folder it starts in
-
- @param piped - whether the command line holds a pipe, where a search without a path reads the pipe
-
- @param files - file system questions
-
- @returns whether a path it searches is the root of a checkout
-
- @example
- ```ts
- await searchesARoot({ program: 'rg', args: ['x', '.'], cwd: '/repo', piped: false, files });
- ```
- */
-async function searchesARoot({
-  program,
-  args,
-  cwd,
-  piped,
-  files,
-}: {
-  readonly program: string;
-  readonly args: readonly string[];
-  readonly cwd: string;
-  readonly piped: boolean;
-  readonly files: HeavyWorkFiles;
-},): Promise<boolean> {
-  if ((program === 'grep') && (!args.some(function isRecursive(word,) {
-    return (word === '--recursive')
-      || (word.startsWith('-',) && (!word.startsWith('--',)) && (word.includes('r',) || word.includes('R',)));
-  },)))
-    return false;
-  /**
-   Positional words, which hold the pattern (except for `find`) and the paths.
-   */
-  const positional: string[] = [];
-  for (let at = 0; at < args.length; at += 1) {
-    /**
-     Word read.
-     */
-    const word = args[at] ?? '';
-    // Everything from the first expression word of `find` on is no path.
-    if ((program === 'find') && (word.startsWith('-',) || (word === '(') || (word === '!')))
-      break;
-    if (SEARCH_OPTIONS_WITH_VALUE.has(word,) || SEARCH_PATTERN_OPTIONS.has(word,)) {
-      if (word !== '--files')
-        at += 1;
-      continue;
-    }
-    if (!word.startsWith('-',))
-      positional.push(word,);
-  }
-  /**
-   Whether an option already gave the pattern, or the program has none.
-   */
-  const patternElsewhere = (program === 'find') || args.some(function givesPattern(word,) {
-    return SEARCH_PATTERN_OPTIONS.has(word,);
-  },);
-  /**
-   Words naming what is searched.
-   */
-  const paths = patternElsewhere ? positional : positional.slice(1,);
-  // `find` and `fd` walk the folder they start in when no path is named; `rg` does unless it reads a pipe.
-  const searched = (paths.length > 0) ? paths : (piped ? [] : ['.',]);
-  for (const path of searched) {
-    if (await files.exists(join(
-      folderOfWord({
-        word: path,
-        cwd,
-        home: files.home,
-      },),
-      '.git',
-    ),))
-      return true;
-  }
-  return false;
-}
-
-//endregion Helpers
+//endregion Types
 
 //region Classification
 
 /**
+ Tells whether any argument is one of a set of words.
+
+ @param args - words after the program
+
+ @param words - words looked for
+
+ @returns whether one is there
+
+ @example
+ ```ts
+ hasAny({ args: ['--help'], words: new Set(['--help']) }); // true
+ ```
+ */
+function hasAny({
+  args,
+  words,
+}: {
+  readonly args: readonly string[];
+  readonly words: ReadonlySet<string>;
+},): boolean {
+  return args.some(function isOne(word,) {
+    return words.has(word,);
+  },);
+}
+
+/**
+ Judges a compiler or a build tool.
+
+ @param program - program name without its folder
+
+ @param args - words after it
+
+ @returns whether the call compiles or tests
+
+ @example
+ ```ts
+ isBuildOrTest({ program: 'cargo', args: ['test'] }); // true
+ ```
+ */
+function isBuildOrTest({
+  program,
+  args,
+}: {
+  readonly program: string;
+  readonly args: readonly string[];
+},): boolean {
+  if ((program === 'cargo') || (program === 'cargo-shadow')) {
+    /**
+     Subcommand.
+     */
+    const { word, } = firstOperand({
+      args,
+      optionsWithValue: CARGO_OPTIONS_WITH_VALUE,
+    },);
+    return CARGO_HEAVY.has(word,) || ((program === 'cargo-shadow') && CARGO_SHADOW_OWN_HEAVY.has(word,));
+  }
+  if (program === 'go') {
+    return GO_HEAVY.has(firstOperand({
+      args,
+      optionsWithValue: new Set(['-C',],),
+    },)
+      .word,);
+  }
+  if ((program === 'gradle') || (program === 'gradlew')) {
+    return !hasAny({
+      args,
+      words: GRADLE_LIGHT,
+    },);
+  }
+  if (program === 'monochromatic-lint') {
+    /**
+     Files the call names, the one a piped source stands for included.
+     */
+    const linted = [
+      ...operands({
+        args,
+        optionsWithValue: LINT_OPTIONS_WITH_VALUE,
+      },),
+      ...optionValues({
+        args,
+        names: ['--stdin-filename',],
+        letter: '',
+      },),
+    ];
+    // With no file named it lints the folder it starts in, Rust crates included.
+    return (linted.length === 0) || linted.some(function compiles(path,) {
+      return !PROSE_FILE_ENDINGS.some(function ends(ending,) {
+        return path.endsWith(ending,);
+      },);
+    },);
+  }
+  return false;
+}
+
+/**
  Decides what kind of heavy work one program call starts.
 
- @param words - program word followed by its arguments, wrappers already taken off
-
- @param assignments - `NAME=VALUE` settings the call gives the program
-
- @param cwd - folder the program starts in
-
- @param piped - whether the command line holds a pipe
-
- @param files - file system questions
+ @param call - words, settings, folder and file system of the call
 
  @returns the kind, or {@link NOT_HEAVY}
 
  @example
  ```ts
- await heavyKindOf({ words: ['cargo', 'build'], assignments: [], cwd: '/repo', piped: false, files }); // 'build-or-test'
+ await heavyKindOf({ words: ['cargo', 'build'], assignments: [], cwd: '/repo', folderKnown: true, inputIsGiven: false, files });
  ```
  */
 async function heavyKindOf({
   words,
   assignments,
   cwd,
-  piped,
+  folderKnown,
+  inputIsGiven,
   files,
-}: {
-  readonly words: readonly string[];
-  readonly assignments: readonly {
-    readonly name: string;
-    readonly value: string;
-  }[];
-  readonly cwd: string;
-  readonly piped: boolean;
-  readonly files: HeavyWorkFiles;
-},): Promise<HeavyWorkKind | typeof NOT_HEAVY> {
+}: ProgramCall,): Promise<HeavyWorkKind | typeof NOT_HEAVY> {
   /**
    Program named by the first word, without its folder.
    */
@@ -464,12 +297,23 @@ async function heavyKindOf({
   const args = words.slice(1,);
 
   if (SEARCH_PROGRAMS.has(program,)) {
-    return (await searchesARoot({ program, args, cwd, piped, files, },))
+    return (await searchesARoot({
+      program,
+      args,
+      cwd,
+      folderKnown,
+      inputIsGiven,
+      files,
+    },))
       ? 'repository-root-search'
       : NOT_HEAVY;
   }
   if (program === 'journalctl') {
-    return optionValues({ args, names: ['--unit', '--user-unit', '-u',], },)
+    return optionValues({
+      args,
+      names: ['--unit', '--user-unit',],
+      letter: 'u',
+    },)
       .some(function isPattern(value,) {
         return PATTERN_CHARACTERS.some(function within(character,) {
           return value.includes(character,);
@@ -479,75 +323,42 @@ async function heavyKindOf({
       : NOT_HEAVY;
   }
   if ((program === 'emulator') || program.startsWith('qemu-system-',)) {
-    return args.some(function onlyAsks(word,) {
-      return EMULATOR_LIGHT.has(word,);
+    return hasAny({
+      args,
+      words: EMULATOR_LIGHT,
     },)
       ? NOT_HEAVY
       : 'emulator';
   }
-  if (args.some(function onlyAsks(word,) {
-    return ABOUT_ITSELF.has(word,);
+  if (hasAny({
+    args,
+    words: ABOUT_ITSELF,
   },))
     return NOT_HEAVY;
-
-  if ((program === 'cargo') || (program === 'cargo-shadow')) {
-    /**
-     Subcommand.
-     */
-    const { word, } = firstOperand({ args, optionsWithValue: CARGO_OPTIONS_WITH_VALUE, },);
-    return (CARGO_HEAVY.has(word,) || ((program === 'cargo-shadow') && CARGO_SHADOW_OWN_HEAVY.has(word,)))
-      ? 'build-or-test'
-      : NOT_HEAVY;
-  }
-  if (program === 'go') {
-    return GO_HEAVY.has(firstOperand({ args, optionsWithValue: new Set(['-C',]), },).word,)
-      ? 'build-or-test'
-      : NOT_HEAVY;
-  }
-  if ((program === 'gradle') || (program === 'gradlew')) {
-    return args.some(function buildsNothing(word,) {
-      return GRADLE_LIGHT.has(word,);
-    },)
-      ? NOT_HEAVY
-      : 'build-or-test';
-  }
-  if (program === 'monochromatic-lint') {
-    return args.some(function isRustFile(word,) {
-      return word.endsWith('.rs',);
-    },)
-      ? 'build-or-test'
-      : NOT_HEAVY;
-  }
+  if (isBuildOrTest({
+    program,
+    args,
+  },))
+    return 'build-or-test';
   if (program === 'pants') {
-    if (args.some(function isGoal(word,) {
-      return PANTS_HEAVY_GOALS.has(word,);
+    return (await pantsBuildsOrTests({
+      args,
+      cwd,
+      files,
     },))
-      return 'build-or-test';
-    /**
-     Position of the goal that runs a task.
-     */
-    const goal = args.findIndex(function runsATask(word,) {
-      return PANTS_TASK_GOALS.has(word,);
-    },);
-    if (goal === (-1))
-      return NOT_HEAVY;
-    /**
-     Words after `--` belong to the task, not to Pants.
-     */
-    const end = args.indexOf('--',);
-    for (const target of args.slice(goal + 1, (end === (-1)) ? args.length : end,)) {
-      if (await pantsTaskIsHeavy({ target, cwd, files, },))
-        return 'build-or-test';
-    }
-    return NOT_HEAVY;
+      ? 'build-or-test'
+      : NOT_HEAVY;
   }
   if ((program === 'podman') || (program === 'docker')) {
     /**
-     Subcommand, and the one after it for `podman image build` and `podman container run`.
+     Subcommand.
      */
-    const first = firstOperand({ args, optionsWithValue: new Set(['--root', '--runroot', '--url', '-c',]), },);
+    const first = firstOperand({
+      args,
+      optionsWithValue: new Set(['--root', '--runroot', '--url', '-c',],),
+    },);
     /**
-     The word that names the work.
+     The word that names the work: the one after `image` or `container`.
      */
     const verb = ((first.word === 'image') || (first.word === 'container'))
       ? args[first.at + 1] ?? ''
@@ -558,27 +369,69 @@ async function heavyKindOf({
     /**
      Backend the call names: the option, else the variable set on this command line.
      */
-    const backend = optionValues({ args, names: ['--backend',], },)[0]
+    const backend = optionValues({
+      args,
+      names: ['--backend',],
+      letter: '',
+    },)[0]
       ?? assignments.find(function namesBackend(assignment,) {
         return assignment.name === 'MVM_BACKEND';
       },)?.value
       ?? '';
     return (MVM_LOCAL_BACKENDS.has(backend,)
-      && MVM_HEAVY.has(firstOperand({ args, optionsWithValue: new Set(['--backend',]), },).word,))
+      && MVM_HEAVY.has(firstOperand({
+        args,
+        optionsWithValue: new Set(['--backend',],),
+      },)
+        .word,))
       ? 'local-virtual-machine'
       : NOT_HEAVY;
   }
-  if ((program === 'virt-install')
-    || ((program === 'virsh') && args.some(function starts(word,) {
-      return (word === 'start') || (word === 'create');
-    },)))
-    return 'local-virtual-machine';
   if (program === 'git') {
     /**
      Subcommand after Git's own options.
      */
-    const { at, word, } = firstOperand({ args, optionsWithValue: new Set(['--git-dir', '--work-tree', '-C', '-c',]), },);
-    return ((word === 'worktree') && (args[at + 1] === 'add')) ? 'worktree-add' : NOT_HEAVY;
+    const { at, word, } = firstOperand({
+      args,
+      optionsWithValue: new Set(['--git-dir', '--work-tree', '-C', '-c',],),
+    },);
+    if ((word === 'worktree') && (args[at + 1] === 'add'))
+      return 'worktree-add';
+    if (word !== 'grep')
+      return NOT_HEAVY;
+    /**
+     Folder `git -C` moves to before it searches.
+     */
+    const folder = args.slice(
+      0,
+      at,
+    )
+      .reduce(
+        function moved(
+          from,
+          option,
+          index,
+        ): string {
+          return (option === '-C')
+            ? folderOfWord({
+              word: args[index + 1] ?? '.',
+              cwd: from,
+              home: files.home,
+            },)
+            : from;
+        },
+        cwd,
+      );
+    return (await searchesARoot({
+      program: 'git grep',
+      args: args.slice(at + 1,),
+      cwd: folder,
+      folderKnown,
+      inputIsGiven,
+      files,
+    },))
+      ? 'repository-root-search'
+      : NOT_HEAVY;
   }
   return NOT_HEAVY;
 }
@@ -589,3 +442,4 @@ export {
   heavyKindOf,
   NOT_HEAVY,
 };
+export type { ProgramCall, };

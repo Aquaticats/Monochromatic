@@ -1,0 +1,278 @@
+/**
+ The note a shell call gets before heavy work starts on a loaded computer, for both hosts.
+
+ It refuses nothing: the call runs as asked, and the note says what is how busy
+ and where this very work can run instead.
+
+ @module
+ */
+
+import { access, } from 'node:fs/promises';
+import { homedir, } from 'node:os';
+import { setTimeout, } from 'node:timers/promises';
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
+import { aWorktreeAddRuns, } from './another-worktree-add.ts';
+import {
+  busyParts,
+  type LocalResourceSources,
+  loadSourcesOfThisComputer,
+  LXO_THRESHOLD_PERCENT,
+} from './computer-load.ts';
+import { elsewhereOf, } from './heavy-work-elsewhere.ts';
+import { readHeavyWork, } from './heavy-work-read.ts';
+import type {
+  HeavyWork,
+  HeavyWorkFiles,
+} from './heavy-work-types.ts';
+
+//region Logger
+
+/**
+ Logger root of the note.
+ */
+const l = tagged({ tag: 'pi-guardrail-heavy-work', },);
+
+//endregion Logger
+
+//region Constants
+
+/**
+ Sentinel for a call that gets no note.
+ */
+const NO_NOTE: unique symbol = Symbol('this call gets no note before heavy work',);
+
+/**
+ Longest the note may take before the call goes on without it.
+
+ A note must never hold a call back, and in Claude Code a hook that outlives its own bound refuses the call.
+ Measured 2026-12-25 on a loaded Linux workstation (load average 54 to 72 on 30 threads):
+ reading the computer took 254 to 269 ms, of which 250 ms is the probe's pause between its two readings,
+ and looking for a running `git worktree add` took 13 to 26 ms.
+ */
+const NOTE_DEADLINE_MS = 5_000;
+
+//endregion Constants
+
+//region Sources
+
+/**
+ What making a note reads, injectable for tests.
+ */
+type NoteSources = {
+  /**
+   File system questions of the reader of commands.
+   */
+  readonly files: HeavyWorkFiles;
+  /**
+   Sources of the load probe; its folders are set for each call.
+   */
+  readonly load: LocalResourceSources;
+  /**
+   Longest the note may take.
+   */
+  readonly deadlineMs: number;
+};
+
+/**
+ Tells whether anything stands at a path.
+
+ @param path - path
+
+ @returns whether it can be reached
+
+ @example
+ ```ts
+ await pathStands('/repo/.git');
+ ```
+ */
+async function pathStands(path: string,): Promise<boolean> {
+  try {
+    await access(path,);
+    return true;
+  }
+  catch (error: unknown) {
+    l.debug(`${path} does not stand: ${caughtValueText(error,)}`,);
+    return false;
+  }
+}
+
+/**
+ The sources of this computer.
+
+ @returns sources that read this computer
+
+ @example
+ ```ts
+ await noteBeforeHeavyWork({ command: 'cargo test', cwd: '/repo', sources: noteSourcesOfThisComputer() });
+ ```
+ */
+function noteSourcesOfThisComputer(): NoteSources {
+  return {
+    deadlineMs: NOTE_DEADLINE_MS,
+    files: {
+      exists: pathStands,
+      home: homedir(),
+    },
+    load: loadSourcesOfThisComputer(),
+  };
+}
+
+//endregion Sources
+
+//region Note
+
+/**
+ Writes the note of one command line, when it starts heavy work on a loaded computer.
+
+ A command that starts no heavy work pays for the reading of its words and nothing else:
+ the computer is read only afterwards.
+
+ @param command - command line of the call
+
+ @param cwd - folder the call starts in
+
+ @param sources - what to read
+
+ @returns the note, one line, or {@link NO_NOTE}
+
+ @example
+ ```ts
+ await writeNote({ command: 'cargo test', cwd: '/repo', sources });
+ ```
+ */
+async function writeNote({
+  command,
+  cwd,
+  sources,
+}: {
+  readonly command: string;
+  readonly cwd: string;
+  readonly sources: NoteSources;
+},): Promise<string | typeof NO_NOTE> {
+  /**
+   Heavy work the words start.
+   */
+  const spelled = await readHeavyWork({
+    command,
+    cwd,
+    files: sources.files,
+  },);
+  if (spelled.length === 0)
+    return NO_NOTE;
+  /**
+   Whether a `git worktree add` runs already, asked only when the command starts one:
+   alone, one is not heavy.
+   */
+  const addRuns = spelled.some(function addsAWorktree(work,) {
+    return work.kind === 'worktree-add';
+  },)
+    && await aWorktreeAddRuns({
+      sources: sources.load,
+      files: sources.files,
+    },);
+  /**
+   Heavy work of this call.
+   */
+  const heavy = spelled.filter(function isHeavyNow(work: HeavyWork,) {
+    return (work.kind !== 'worktree-add') || addRuns;
+  },);
+  const [first,] = heavy;
+  if (first === undefined)
+    return NO_NOTE;
+  /**
+   What is how busy, at the folder the first heavy work starts in.
+   */
+  const busy = await busyParts({
+    ...sources.load,
+    dataDir: sources.files.home,
+    worktreeDir: first.folderKnown ? first.cwd : cwd,
+  },);
+  if (busy.length === 0)
+    return NO_NOTE;
+  /**
+   Where each heavy work can run, each said once.
+   */
+  const places = new Set(await Promise.all(heavy.map(async function place(work,) {
+    return await elsewhereOf({
+      work,
+      callCwd: cwd,
+      files: sources.files,
+    },);
+  },),),);
+  return `This computer is loaded: ${busy.join(', ',)} (the line is ${String(LXO_THRESHOLD_PERCENT,)}%). This call runs as asked; ${[...places,].join('; ',)}`;
+}
+
+/**
+ {@inheritDoc writeNote}
+
+ Never fails and never outlasts its bound: a note that cannot be made is no note.
+
+ @param command - command line of the call
+
+ @param cwd - folder the call starts in
+
+ @param sources - what to read, this computer by default
+
+ @returns the note, one line, or {@link NO_NOTE}
+
+ @example
+ ```ts
+ await noteBeforeHeavyWork({ command: 'cargo test', cwd: '/repo' });
+ ```
+ */
+async function noteBeforeHeavyWork({
+  command,
+  cwd,
+  sources = noteSourcesOfThisComputer(),
+}: {
+  readonly command: string;
+  readonly cwd: string;
+  readonly sources?: NoteSources;
+},): Promise<string | typeof NO_NOTE> {
+  /**
+   Ends the wait for the bound once the note is made.
+   */
+  const made = new AbortController();
+  /**
+   Waits out the bound.
+   */
+  async function bound(): Promise<typeof NO_NOTE> {
+    await setTimeout(
+      sources.deadlineMs,
+      undefined,
+      { signal: made.signal, },
+    );
+    l.warn(`no note: the computer was not read within ${String(sources.deadlineMs,)} ms`,);
+    return NO_NOTE;
+  }
+  try {
+    return await Promise.race([
+      writeNote({
+        command,
+        cwd,
+        sources,
+      },),
+      bound(),
+    ],);
+  }
+  catch (error: unknown) {
+    l.warn(`no note: ${caughtValueText(error,)}`,);
+    return NO_NOTE;
+  }
+  finally {
+    made.abort();
+  }
+}
+
+//endregion Note
+
+export {
+  noteBeforeHeavyWork,
+  NO_NOTE,
+  NOTE_DEADLINE_MS,
+  noteSourcesOfThisComputer,
+};
+export type { NoteSources, };

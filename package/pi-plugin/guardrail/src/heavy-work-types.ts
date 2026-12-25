@@ -24,13 +24,22 @@ type HeavyWorkKind =
 type HeavyWork = {
   readonly kind: HeavyWorkKind;
   /**
-   Words of the heavy program, with the wrappers around it (`timeout`, `systemd-run`) taken off.
+   Words of the heavy program as the shell passes them, without the wrappers around it
+   (`timeout`, `systemd-run`, `mise exec --`).
    */
   readonly words: readonly string[];
+  /**
+   Settings and words as the command spells them, quotes and all, so that a copied command means the same.
+   */
+  readonly spelled: readonly string[];
   /**
    Folder the program starts in, after the `cd` steps spelled before it.
    */
   readonly cwd: string;
+  /**
+   Whether that folder can be told: a `cd` to a computed folder leaves it unknown.
+   */
+  readonly folderKnown: boolean;
 };
 
 /**
