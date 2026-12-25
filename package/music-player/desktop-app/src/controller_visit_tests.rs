@@ -489,7 +489,6 @@ fn a_saved_folder_and_a_song_from_finder_are_one_folder_without_a_visit() {
     rig.controller
         .handle_command(Command::RestoreWhenThere {
             root: asked_folder.clone(),
-            selected: None,
             position: 0.0,
             playback_mode: PlaybackMode::InOrder,
         });
