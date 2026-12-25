@@ -52,11 +52,6 @@ function handleOpen(taskId: string,): void {
  @param event - `search` CustomEvent carrying the typed query
  */
 function handleSearch(event: CustomEvent<{ query: string; }>,): void {
-  // PLANTED FAULT: temporary processor cost to show the page speed test turns red.
-  const plantedFaultEnd = performance.now() + 300;
-  let plantedFaultSpins = 0;
-  while (performance.now() < plantedFaultEnd) plantedFaultSpins += 1;
-  if (plantedFaultSpins < 0) throw new Error('planted fault spin counter went negative',);
   /**
    Search-bar query text destructured for the URL builder below.
    */
@@ -149,6 +144,11 @@ if (pageData.query
   }
 }
 else {
+  // PLANTED FAULT: temporary processor cost to show the page speed test turns red.
+  const plantedFaultEnd = performance.now() + 300;
+  let plantedFaultSpins = 0;
+  while (performance.now() < plantedFaultEnd) plantedFaultSpins += 1;
+  if (plantedFaultSpins < 0) throw new Error('planted fault spin counter went negative',);
   /**
    Container appended below; populated by iterating `pageData.results`.
    */
