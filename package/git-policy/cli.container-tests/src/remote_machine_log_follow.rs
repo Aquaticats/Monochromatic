@@ -52,7 +52,7 @@ pub const FOLLOW_INTERVAL_MS: i64 = 2_000;
 /// about four times the slowest it measured.
 /// This is five such waits,
 /// so a network that comes back is waited for,
-/// and a cheap machine the provider took back costs ten minutes and not the whole bound of a gate.
+/// while a machine `mvm` says no longer stands ends the wait at its second look instead of this bound.
 pub const UNREADABLE_LOG_BOUND_MS: i64 = 600_000;
 
 /// What:
