@@ -177,8 +177,11 @@ label it so.
 
 ## Agents at once
 
-Where work runs follows `AGENTS.md` rule `LXO`,
-which says from what share on external resources are preferred.
+A loaded computer never holds back the start of an agent:
+it thinks in the cloud,
+and it sends its own heavy commands out as `AGENTS.md` rule `LXO` says.
+What is held back here is the heavy command,
+the session's own included.
 There is no agent count.
 Pi doesn't have a limit to number of concurrent subagents.
 Start each independent queued item as soon as it is queued,

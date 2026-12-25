@@ -346,6 +346,16 @@ None can:
 run here anyway,
 never wait for room.
 
+SNB:
+Loaded computer never holds back starting subagents:
+they think in the cloud and send own heavy work out.
+Hold back heavy commands here:
+builds,
+tests,
+emulators,
+`git worktree add`,
+big searches.
+
 RNT:
 Destroy anything rented (machine,
 GPU,

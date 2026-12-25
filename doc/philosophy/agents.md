@@ -400,6 +400,14 @@ moved rules keep their codes there.
    Half an hour later the owner added the work itself to what is looked at:
    "Change the 50% rule to also send out when someeething would push a resource hereee over 75%."
    [What had filled the computer that night](../decision/owner-answers-of-2026-12-25-on-the-overloaded-computer.md).
+- `SNB`:
+   The limits for this computer were read backwards.
+   The owner,
+   2026-12-25:
+   "subagents are not to be blocked from starting by the rule,
+   because a competent subagent would know to follow the rule too and send work to the cloud.
+   And I'm seeing many agents interpreting that rule backwards,
+   holding on starting subagents but not holding on running more (bash) things on this pc."
    One large build on an idle computer passes the first line and would still fill it.
 - `RNT`:
    The Git wrapper's rented gate leaves its machine up after a run,
