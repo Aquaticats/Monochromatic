@@ -179,6 +179,8 @@ and guest agent.
    standing filesystem between executions and refuses file push and pull;
    the refusal names every offer passed over and suggests `--needs-vm` when the
    job needs a virtual machine;
+   when the providers are full it waits for whichever has room first
+   ([A full provider](#a-full-provider-and-run-commit));
    it records the provider that ran the ephemeral machine and names it in the
    answer.
    `--needs-vm` keeps a `run-commit` job on virtual machines.
@@ -1337,6 +1339,7 @@ missing files and an absent `nvidia-smi` count as not available and unreadable
 ones as unknown,
 and neither alone sends work away.
 
+For `create`,
 Beam offers are called with `quotaWaitSeconds: 0` under the virtual provider,
 so a capacity refusal,
 an account vCPU quota refusal,
@@ -1347,6 +1350,9 @@ a name-taken or malformed-config refusal stops the chain.
 Google Cloud offers receive the caller's `--quota-wait-seconds`,
 and zero when the caller names none,
 so a full quota moves to the next priced offer there too.
+For `run-commit` every offer is asked with a quota wait of zero,
+and what a quota refusal does is described under
+[A full provider](#a-full-provider-and-run-commit).
 For `run-commit` the kind filter keeps a container job on container offers:
 this workstation's Podman while `LXO` admits it,
 then Beam's container sandbox,
@@ -1363,6 +1369,7 @@ Every answer names the chosen offer's price,
 region and price-list read date,
 and a stale or unreadable price list is named as a fallback.
 When this workstation and every Beam and Google Cloud offer refuse for capacity or full quota,
+for a `create` or a `run-commit`,
 the provider sends one desktop notification through `notify-send`
 and writes the refusal line into the record,
 including that AWS joins the lineup when the three are all full
@@ -1386,6 +1393,41 @@ then the unread listing of another provider is a warning.
 The round's tests use stand-ins for all three providers and a disposable record
 folder;
 no test creates a real machine.
+
+### A full provider and run-commit
+
+A `run-commit` asks the offers in price order,
+each with a quota wait of zero,
+so no provider is waited for while another has room.
+
+- A Beam account quota refusal leaves every other Beam tier out,
+  and a Google Cloud project quota refusal leaves every other Google Cloud offer out.
+- A Google Cloud quota of one machine family in one region leaves out the other offers
+  of that family,
+  region and provisioning model,
+  and puts Google Cloud's remaining offers behind the other providers'.
+- When no offer made a machine and at least one was refused for a quota,
+  the cloud offers are asked again,
+  after `MVM_GCLOUD_QUOTA_RETRY_MS` or `MVM_BEAM_QUOTA_RETRY_MS` (the shorter;
+  one second by default),
+  until one has room.
+  This workstation is not asked again.
+- `--quota-wait-seconds` bounds that whole wait,
+  and `--quota-wait-seconds 0` ends the run after one pass.
+  Without it the run waits until it receives `SIGINT` or `SIGTERM`.
+- The refusal names every provider asked,
+  with its refusal,
+  and every one passed over,
+  with the reason.
+- The first pass on which this workstation,
+  Beam and Google Cloud are all full
+  sends the owner's notification,
+  once for the run.
+  A container job has no Google Cloud port,
+  so it never sends it.
+
+`create` does not wait for room in this way:
+it walks its offers once and refuses when none made a machine.
 
 ### Named images under the virtual provider
 

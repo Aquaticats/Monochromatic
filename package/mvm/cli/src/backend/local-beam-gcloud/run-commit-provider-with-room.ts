@@ -17,166 +17,20 @@ import {
   beamQuotaRetryIntervalMs,
   MILLISECONDS_PER_SECOND,
 } from '../beam/quota-wait.ts';
-import { kindOfBeamCreateFailure, } from '../beam/failure.ts';
-import {
-  NO_OPTION_QUOTA_REFUSAL,
-  optionQuotaRefusalOf,
-} from '../gcloud/failure.ts';
 import { gcloudQuotaRetryIntervalMs, } from '../gcloud/quota-wait.ts';
-import { kindOfGcloudRunCommitFailure, } from '../gcloud/run-commit-failure.ts';
-import { isLocalCapacityFailure, } from '../local-capacity-failure.ts';
-import { kindOfContainerRouteFailure, } from '../route-failure.ts';
 import type { RunCommitAttempt, } from '../run-commit/port.ts';
 import { runCommitExhaustedMessage, } from '../run-commit/run-commit-refusal-message.ts';
 import type { CreatedMachine, } from '../types.ts';
 import type { VirtualContext, } from './chain-types.ts';
+import { tellOwnerAllFull, } from './create-all-full.ts';
 import {
-  allProvidersFull,
-  tellOwnerAllFull,
-} from './create-all-full.ts';
-import type { OfferFailureKind, } from './create-failure-kinds.ts';
-
-//region Quota refusals
-
-/**
- Offers of this workstation, which has no quota to wait for.
- */
-const WORKSTATION_PROVIDERS: ReadonlySet<string> = new Set([
-  'libvirt',
-  'podman',
-],);
-
-/**
- How far one create refusal says a provider's quota reaches: not a quota at all,
- everything the provider offers, or one machine family of one Google Cloud
- region.
- */
-type QuotaReach = 'none' | 'one-family' | 'whole-provider';
-
-/**
- Reads how far the quota behind one create refusal reaches.
-
- Google Cloud's own words in the message say whether the quota is the project's
- or one family's in one region, read as its own create reads them. A Beam account
- quota covers every tier.
-
- @param error - what the provider's create threw
-
- @param provider - provider that threw it
-
- @returns the reach of the quota
-
- @example
- ```ts
- quotaReachOf({ error: new BeamCreateFailureError({ kind: 'account-quota', message: 'full' }), provider: 'beam' }); // 'whole-provider'
- ```
- */
-function quotaReachOf({
-  error,
-  provider,
-}: {
-  readonly error: unknown;
-  readonly provider: string;
-},): QuotaReach {
-  if (provider === 'beam') {
-    return (kindOfBeamCreateFailure(error,) === 'account-quota') ? 'whole-provider' : 'none';
-  }
-  if (provider === 'gcloud') {
-    if (kindOfGcloudRunCommitFailure(error,) !== 'quota')
-      return 'none';
-    return (optionQuotaRefusalOf({
-      status: 1,
-      stderr: caughtValueText(error,),
-      stdout: '',
-      timedOut: false,
-    },) === NO_OPTION_QUOTA_REFUSAL)
-      ? 'whole-provider'
-      : 'one-family';
-  }
-  if (provider === 'beam-container') {
-    return (kindOfContainerRouteFailure(error,) === 'quota') ? 'whole-provider' : 'none';
-  }
-  return 'none';
-}
-
-/**
- Whether two offers draw on the same family quota: the same provider, region,
- provisioning model and machine family.
-
- @param refused - offer whose family quota refused
-
- @param other - offer still to be asked
-
- @returns whether asking the other would ask the same quota again
-
- @example
- ```ts
- drawsOnSameFamilyQuota({ other, refused });
- ```
- */
-function drawsOnSameFamilyQuota({
-  other,
-  refused,
-}: {
-  readonly other: RunCommitAttempt;
-  readonly refused: RunCommitAttempt;
-},): boolean {
-  /**
-   Region, model and family of one offer, joined for comparing.
-   */
-  function quotaOf({ create, }: RunCommitAttempt,): string {
-    /**
-     Zone the offer pinned, whose region ends before its last hyphen.
-     */
-    const location = create.location ?? '';
-    return [
-      location.slice(
-        0,
-        location.lastIndexOf('-',),
-      ),
-      create.provisioningModel ?? '',
-      (create.serverType ?? '').split('-',)[0],
-    ].join('/',);
-  }
-  return (other.provider === refused.provider) && (quotaOf(other,) === quotaOf(refused,));
-}
-
-//endregion Quota refusals
-
-/**
- Reads the kind of one refused create as the all-full question asks it.
-
- @param error - what the provider's create threw
-
- @param provider - provider that threw it
-
- @returns the failure kind
-
- @example
- ```ts
- failureKindOf({ error: new Error('no answer'), provider: 'gcloud' }); // 'outage'
- ```
- */
-function failureKindOf({
-  error,
-  provider,
-}: {
-  readonly error: unknown;
-  readonly provider: string;
-},): OfferFailureKind {
-  if (provider === 'beam')
-    return kindOfBeamCreateFailure(error,);
-  if (provider === 'gcloud') {
-    /**
-     Kind the Google Cloud run-commit create gave its failure.
-     */
-    const kind = kindOfGcloudRunCommitFailure(error,);
-    return ((kind === 'capacity') || (kind === 'quota')) ? kind : 'outage';
-  }
-  if (WORKSTATION_PROVIDERS.has(provider,))
-    return isLocalCapacityFailure(error,) ? 'capacity' : 'outage';
-  return kindOfContainerRouteFailure(error,);
-}
+  drawsOnSameFamilyQuota,
+  everyPlaceFull,
+  failureKindOf,
+  quotaReachOf,
+  WORKSTATION_PROVIDERS,
+  type ProviderRefusalKind,
+} from './run-commit-quota-refusals.ts';
 
 //region One pass
 
@@ -203,10 +57,7 @@ type OfferPass = {
   /**
    What kind each refusal was, by the provider that refused.
    */
-  readonly kinds: readonly {
-    readonly kind: OfferFailureKind;
-    readonly provider: string;
-  }[];
+  readonly kinds: readonly ProviderRefusalKind[];
   /**
    What the last refused create threw.
    */
@@ -259,10 +110,7 @@ async function askOffers({
   /**
    Kind of each refusal, by provider.
    */
-  const kinds: {
-    readonly kind: OfferFailureKind;
-    readonly provider: string;
-  }[] = [];
+  const kinds: ProviderRefusalKind[] = [];
   /**
    Offers still to ask, and what the last refusal threw.
    */
@@ -486,6 +334,9 @@ export async function attemptWithRoom({
       templateName,
     },);
     if (pass.made !== undefined) {
+      /**
+       The winning offer, its machine and whether it held the template.
+       */
       const {
         attempt,
         created,
@@ -508,28 +359,9 @@ export async function attemptWithRoom({
      Full name every cloud provider knows the machine by.
      */
     const fullName = `mvm-${machineName}`;
-    if ((!state.ownerTold) && allProvidersFull({
-      beamKinds: pass.kinds
-        .filter(function onBeam({ provider, },) {
-          return (provider === 'beam') || (provider === 'beam-container');
-        },)
-        .map(function kindOf({ kind, },) {
-          return kind;
-        },),
-      gcloudKinds: pass.kinds
-        .filter(function onGoogle({ provider, },) {
-          return provider === 'gcloud';
-        },)
-        .map(function kindOf({ kind, },) {
-          return kind;
-        },),
-      localCapacityRefusal: localHadNoRoom || pass.kinds
-        .some(function fullHere({
-          kind,
-          provider,
-        },) {
-          return WORKSTATION_PROVIDERS.has(provider,) && (kind === 'capacity');
-        },),
+    if ((!state.ownerTold) && everyPlaceFull({
+      kinds: pass.kinds,
+      localHadNoRoom,
     },)) {
       state.ownerTold = true;
       // oxlint-disable-next-line no-await-in-loop -- told once, before the wait begins
@@ -561,7 +393,9 @@ export async function attemptWithRoom({
       /**
        How long the run waited, when its deadline ended a wait.
        */
-      const waited = (askingAgain && (!pass.ended) && (full.length > 0))
+      const waited = (askingAgain
+        && (!pass.ended)
+        && (full.length > 0))
         ? `. It waited ${String(quotaWaitSeconds,)} seconds for room before the deadline passed`
         : '';
       throw new Error(

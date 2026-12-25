@@ -40,9 +40,29 @@ export type FullProviderCase = {
 };
 
 /**
+ Whether the parsed command line word is a case.
+
+ @param value - parsed JSON value
+
+ @returns whether it holds the offers a case hands over
+
+ @example
+ ```ts
+ isFullProviderCase({ gcloudOffers: [] }); // true
+ ```
+ */
+function isFullProviderCase(value: unknown,): value is FullProviderCase {
+  return ((typeof value) === 'object')
+    && (value !== null)
+    && ('gcloudOffers' in value);
+}
+
+/**
  The case named on the command line.
  */
-const given = JSON.parse(process.argv[2] ?? '{}',) as FullProviderCase;
+const given: unknown = JSON.parse(process.argv[2] ?? '{}',);
+if (!isFullProviderCase(given,))
+  throw new Error('the child was started without a case',);
 
 /**
  The virtual provider under test.
