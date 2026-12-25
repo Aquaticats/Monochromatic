@@ -1,11 +1,16 @@
 /**
  Guards the harness diagnostic for a missing browser bundle.
- 
+
  @module
  */
 
-import assert from 'node:assert/strict';
 import { join, } from 'node:path';
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
 
 import { bundleAsGlobalAssignment, } from './test-setup.ts';
 
@@ -22,9 +27,16 @@ const MISSING_BUNDLE_PATH = join(
 );
 
 /**
- Error thrown when the bundle is missing.
+ Reads what reading the missing bundle throws.
+
+ @returns the thrown value, or nothing when it did not throw
+
+ @example
+ ```ts
+ await missingBundleError();
+ ```
  */
-const caught = await (async function captureMissingBundleError(): Promise<unknown> {
+async function missingBundleError(): Promise<unknown> {
   try {
     await bundleAsGlobalAssignment({ bundlePath: MISSING_BUNDLE_PATH, },);
   }
@@ -32,12 +44,26 @@ const caught = await (async function captureMissingBundleError(): Promise<unknow
     return error;
   }
   return undefined;
-}());
-assert.ok(Error.isError(caught,), 'missing bundle throws an error',);
-const { message, } = caught;
-assert.ok(
-  message.includes('pants --no-pantsd export-codegen //package/dom/core:build.js.browser',),
-  'the error names the build command to run',
-);
-assert.ok(message.includes(MISSING_BUNDLE_PATH,), 'the error names the missing bundle path',);
-console.info('dom-core missing browser bundle diagnostic PASS',);
+}
+
+await describe({
+  name: '',
+  children: [
+    it({
+      name: 'a missing browser bundle is named with the command that builds it',
+      fn: async function namesTheBuildCommand(): Promise<void> {
+        /**
+         Error thrown when the bundle is missing.
+         */
+        const caught = await missingBundleError();
+        expect(caught,).toBeInstanceOf(Error,);
+        /**
+         What the harness says about the missing bundle.
+         */
+        const { message, } = caught as Error;
+        expect(message,).toContain('pants --no-pantsd export-codegen //package/dom/core:build.js.browser',);
+        expect(message,).toContain(MISSING_BUNDLE_PATH,);
+      },
+    },),
+  ],
+},);

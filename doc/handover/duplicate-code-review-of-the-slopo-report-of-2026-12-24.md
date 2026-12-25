@@ -156,9 +156,9 @@ pants --no-pantsd export-codegen //:slopo.analyze
 
 ## Next steps
 
-1.  Settle what the decision on `notify-send` leaves open,
-    then move the programs it lists,
-    the hardware watcher first.
+1.  Move the programs off `notify-send`,
+    in the order the decision gives.
+    Its first step is on the branch `feat/desktop-notification-core-rust-channels-and-critical-urgency`.
 
 The owner said on 2026-12-24 that the DeepSeek Harness writer of the cost-dismissal log is off too,
 and it was removed from the `web` profile.

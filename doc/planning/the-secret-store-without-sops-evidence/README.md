@@ -48,4 +48,7 @@ None of this is code to ship.
   `that-restricts` also limits what it may do.
   The `labels-recorded-` files made the two recordings of apps written in Node.js.
 - `linux-gh-under-apparmor-output.txt` is `gh` with the certificate in three folders.
+- `review-by-gemini-neon.txt` is Gemini Neon's review of the page and the design,
+  with what it was asked beside it.
+  The files that begin with `attacks-by-gemini-neon-` repeat its attacks before and after the fixes.
 - `stand-ins-with-real-programs.txt` and `stand-ins-streaming-delay-container-certificate.txt` are the trials of stand-ins.

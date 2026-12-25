@@ -1,0 +1,2 @@
+// A Rust program with its own built-in list of certificates, as many have.
+fn main() { let k = std::env::var("EXA_API_KEY").unwrap_or_default(); match ureq::get("https://api.exa.ai/search").header("x-api-key", &k).call() { Ok(r) => println!("works, {}", r.status()), Err(e) => println!("fails: {e}") } }
