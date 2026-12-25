@@ -46,7 +46,7 @@ use std::path::Path;
 use std::time::Duration;
 
 /// What:
-///     One thread's two counts since it started.
+///     One thread's counts since it started.
 ///     `#[derive(Clone, Debug)]` has the compiler write the code that copies the record and prints it.
 /// Why:
 ///     Two readings are subtracted for the time between them.
@@ -72,6 +72,10 @@ pub struct ThreadTime {
     pub ran: Duration,
     /// How long it stood ready to run and had no processor.
     pub waited: Duration,
+    /// How many times it was given a processor.
+    /// `u64` is an unsigned 64 bit number,
+    /// which a count that only grows is kept in.
+    pub timeslices: u64,
 }
 
 /// What:
@@ -104,15 +108,16 @@ fn thread_at(
     // What:     `.split_whitespace()` answers an iterator over the words; `.next()?` takes the next one.
     //           `.parse::<u64>()` reads a word as an unsigned 64 bit number, where `::<u64>` names the type
     //           to read. `let mut` declares a variable that may change: the iterator moves on.
-    // Why:      The first word is the time run, the second the time waited.
+    // Why:      The first word is the time run, the second the time waited, the third the timeslices.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [ran, waited] = counts.split(/\s+/).map(Number);
+    // const [ran, waited, timeslices] = counts.split(/\s+/).map(Number);
     // ```
     let mut words = counts.split_whitespace();
     let ran = words.next()?.parse::<u64>().ok()?;
     let waited = words.next()?.parse::<u64>().ok()?;
+    let timeslices = words.next()?.parse::<u64>().ok()?;
     // What:     `Some(...)` is the "there is a value" case of `Option`. `Duration::from_nanos` makes a span
     //           from a count of nanoseconds; `.trim_end().to_owned()` drops the line end and copies the text.
     //           `ThreadTime { thread, ... }` builds the record; a field named alone takes the variable of
@@ -128,6 +133,7 @@ fn thread_at(
         name: name.trim_end().to_owned(),
         ran: Duration::from_nanos(ran),
         waited: Duration::from_nanos(waited),
+        timeslices,
     });
 }
 
@@ -208,17 +214,18 @@ pub fn this_thread() -> ThreadTime {
     let mine = thread_at(Path::new("/proc/thread-self"), std::process::id())
         .expect("this kernel shows no /proc/thread-self/schedstat, so nothing can be timed");
     // What:     `assert!(condition, message)` stops the test when the condition is false.
-    //           `.is_zero()` asks whether the span is nothing; `!` before it is "not".
     // Why:      A kernel that keeps no scheduler statistics writes zeros, and subtracting zeros would pass
-    //           every program off as never having waited.
+    //           every program off as never having waited.  A thread that runs has been given a processor at
+    //           least once, while its time run is only brought up to date now and then and is zero for a
+    //           thread that has just started.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // assert(mine.ran > 0, 'no scheduler statistics');
+    // assert(mine.timeslices > 0, 'no scheduler statistics');
     // ```
     assert!(
-        !mine.ran.is_zero(),
-        "this kernel keeps no scheduler statistics: a running thread has run for no time in /proc/thread-self/schedstat"
+        mine.timeslices > 0,
+        "this kernel keeps no scheduler statistics: /proc/thread-self/schedstat counts no timeslice for a running thread"
     );
     return mine;
 }

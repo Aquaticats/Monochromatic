@@ -77,6 +77,7 @@ fn record(
         name: "made up".to_owned(),
         ran: Duration::from_millis(ran),
         waited: Duration::from_millis(waited),
+        timeslices: 1,
     };
 }
 
@@ -118,5 +119,5 @@ fn this_thread_is_counted_and_stands_among_its_process_s_threads() {
     let mine = this_thread();
     let all = threads_of(std::process::id());
     // `.iter().any(f)` is "some element".
-    assert!(all.iter().any(|thread| return !thread.ran.is_zero()), "{all:?}, mine {mine:?}");
+    assert!(all.iter().any(|thread| return thread.timeslices > 0), "{all:?}, mine {mine:?}");
 }

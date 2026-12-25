@@ -279,7 +279,8 @@ struct Links {
 /// What:
 ///     Stops a debug build,
 ///     whose times say nothing about the programs a user runs.
-///     `cfg!(debug_assertions)` is true in a debug build.
+///     `cfg!(debug_assertions)` is true in a debug build;
+///     `panic!` stops the test with the message.
 /// Why:
 ///     The budget is for the release programs.
 ///
@@ -288,11 +289,12 @@ struct Links {
 /// if (process.env.NODE_ENV !== 'production') throw new Error('...');
 /// ```
 fn require_a_release_build() {
-    assert!(
-        !cfg!(debug_assertions),
-        "times of a debug build say nothing about the released programs; run the test.link-timing or \
-         measure.link-timing target, which build with --release"
-    );
+    if cfg!(debug_assertions) {
+        panic!(
+            "times of a debug build say nothing about the released programs; run the test.link-timing or \
+             measure.link-timing target, which build with --release"
+        );
+    }
 }
 
 /// What:
