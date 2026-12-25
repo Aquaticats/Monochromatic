@@ -36,13 +36,16 @@ use monochromatic_desktop_notification::notice::{
 /// Imports the thread and queue a notifier runs on.
 use monochromatic_desktop_notification::notifier_thread::NotifierThread;
 
-/// What the window says while the system's question about notifications waits (D170),
-/// in the words the Permissions page uses;
+/// What the window says while the system's question about notifications waits (D170):
+/// the player posts about measuring and about problems,
+/// such as files that can't be played and folders it can't write to.
+/// The words are the Permissions page's,
+/// shortened by its mention of a missing folder;
 /// the Android app says the same sentence.
 /// `&str` is a borrowed text,
 /// here one built into the program.
 pub const NOTIFICATION_REASON: &str =
-    "Notifications tell you about measuring and about files that can't be played.";
+    "Notifications tell you about measuring and about problems, such as a file that can't be played.";
 
 /// How often a question that waits for an answer is read again.
 const WAITING_READ_EVERY: Duration = Duration::from_secs(1);

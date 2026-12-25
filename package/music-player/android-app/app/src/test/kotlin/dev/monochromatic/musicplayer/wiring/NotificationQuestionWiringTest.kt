@@ -15,6 +15,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.AnalysisControl
 import dev.monochromatic.musicplayer.AnalysisNotificationPermission
@@ -54,6 +58,12 @@ private const val LOWEST_QUARTER_FROM: Float = 0.75f
 
 /** Share of a short window's width left of the system's dialog. */
 private const val BESIDE_THE_DIALOG_UNTIL: Float = 0.25f
+
+/** Size of Material's large title. */
+private val TITLE_LARGE: TextUnit = 22.sp
+
+/** Size of Material's medium title. */
+private val TITLE_MEDIUM: TextUnit = 16.sp
 
 /** The asker, on real activities driven through their lifecycle. */
 @RunWith(RobolectricTestRunner::class)
@@ -272,6 +282,37 @@ class NotificationReasonWiringTest {
         NotificationQuestion.asked()
         val window = composeTestRule.onRoot().getUnclippedBoundsInRoot()
         assertTrue(message().getUnclippedBoundsInRoot().right < window.right * BESIDE_THE_DIALOG_UNTIL)
+    }
+
+    /** The type size the sentence was laid out in. */
+    private fun typeSize(): TextUnit {
+        val layouts: MutableList<TextLayoutResult> = mutableListOf()
+        message().fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        return layouts.single().layoutInput.style.fontSize
+    }
+
+    @Test
+    fun itIsSetInTheLargeTitleOnAnUprightPhone() {
+        show()
+        NotificationQuestion.asked()
+        assertEquals(TITLE_LARGE, typeSize())
+    }
+
+    /** The strip beside the dialog of a short window holds the longest word of the medium title only. */
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-land-xxhdpi")
+    fun aNarrowStripTakesTheMediumTitle() {
+        show()
+        NotificationQuestion.asked()
+        assertEquals(TITLE_MEDIUM, typeSize())
+    }
+
+    @Test
+    @Config(qualifiers = "w1500dp-h411dp-land-xxhdpi")
+    fun aStripWideEnoughForTheLongestWordKeepsTheLargeTitle() {
+        show()
+        NotificationQuestion.asked()
+        assertEquals(TITLE_LARGE, typeSize())
     }
 
     @Test

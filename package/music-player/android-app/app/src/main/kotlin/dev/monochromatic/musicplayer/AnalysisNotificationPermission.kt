@@ -25,6 +25,12 @@ import dev.monochromatic.musicplayer.core.shouldAskForNotificationPermission
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
+/** Key of the asker's saved state. */
+private const val STATE_KEY: String = "notification-question"
+
+/** Key, inside that state, of whether the prompt waited. */
+private const val STATE_WAITING: String = "waiting"
+
 // What:     `class AnalysisNotificationPermission(activity)` registers the permission launcher and waits for the
 //           first analysis.
 // Why:      D107 asks once, when the first analysis starts, so the prompt never competes with the music access
@@ -41,12 +47,6 @@ import kotlinx.coroutines.launch
 //   }
 // }
 // ```
-/** Key of the asker's saved state. */
-private const val STATE_KEY: String = "notification-question"
-
-/** Key, inside that state, of whether the prompt waited. */
-private const val STATE_WAITING: String = "waiting"
-
 /**
  * Shows the Android notification permission prompt at most once, when the first analysis starts.
  *

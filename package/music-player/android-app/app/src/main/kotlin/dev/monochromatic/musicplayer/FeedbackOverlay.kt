@@ -134,7 +134,7 @@ private val FEEDBACK_SHADOW_ELEVATION: Dp = 3.dp
 // const FEEDBACK_START_INSET = 16;
 // ```
 /** Inset between the leading surface edge and the first element. */
-private val FEEDBACK_START_INSET: Dp = 16.dp
+internal val FEEDBACK_START_INSET: Dp = 16.dp
 
 // What:     `private val FEEDBACK_END_INSET: Dp = 8.dp` insets the trailing dismiss target.
 // Why:      The dismiss target sits close to the trailing edge, as in the accepted study.
@@ -174,7 +174,7 @@ internal val FEEDBACK_ICON_SIZE: Dp = 24.dp
 // const FEEDBACK_TOUCH_TARGET = 48;
 // ```
 /** Minimum width and height of the dismiss control and the action control. */
-private val FEEDBACK_TOUCH_TARGET: Dp = 48.dp
+internal val FEEDBACK_TOUCH_TARGET: Dp = 48.dp
 
 // What:     `private val FEEDBACK_TEXT_VERTICAL_INSET: Dp = 8.dp` pads the message text above and below.
 // Why:      Two lines of body text need this vertical room to stay clear of the surface edges.
@@ -184,7 +184,7 @@ private val FEEDBACK_TOUCH_TARGET: Dp = 48.dp
 // const FEEDBACK_TEXT_VERTICAL_INSET = 8;
 // ```
 /** Vertical padding above and below the message text. */
-private val FEEDBACK_TEXT_VERTICAL_INSET: Dp = 8.dp
+internal val FEEDBACK_TEXT_VERTICAL_INSET: Dp = 8.dp
 
 // What:     `internal const val FEEDBACK_TEXT_MAX_LINES: Int = 2` is the visible line limit of message text.
 // Why:      D83 asks messages to fit two visible lines, and longer detail goes to the Android logs; keystore notices
@@ -433,6 +433,15 @@ fun feedbackOverlay(
 //   onInUseChange: (id: string, inUse: boolean) => void,
 // ): UIElement;
 // ```
+/** The shape, shadow and fill every message of the player stands on, in [color]. */
+internal fun Modifier.feedbackMessageContainer(color: Color): Modifier {
+    /** Shape of the message container. */
+    val shape = RoundedCornerShape(FEEDBACK_CORNER_RADIUS)
+    return this
+        .shadow(elevation = FEEDBACK_SHADOW_ELEVATION, shape = shape)
+        .background(color = color, shape = shape)
+}
+
 /** Draws one message surface at its content width, announced politely when it appears. */
 @Composable
 private fun feedbackMessageSurface(
@@ -552,8 +561,6 @@ private fun feedbackMessageSurface(
     } else {
         Modifier
     }
-    /** Shape of the message container. */
-    val shape = RoundedCornerShape(FEEDBACK_CORNER_RADIUS)
     // A Surface would clip its children to the shape and cut off the focus ring of its buttons (D117), so the
     // container is a shadow and a fill; every child draws its own content color.
     Box(
@@ -565,8 +572,7 @@ private fun feedbackMessageSurface(
                 testTagsAsResourceId = true
             }
             .then(inUseModifier)
-            .shadow(elevation = FEEDBACK_SHADOW_ELEVATION, shape = shape)
-            .background(color = container, shape = shape),
+            .feedbackMessageContainer(container),
     ) {
         // What:     `Row` places the optional glyph, text, optional action, and dismiss control in one line.
         // Why:      Controls share the surface's vertical center, and the text takes only the width it needs.

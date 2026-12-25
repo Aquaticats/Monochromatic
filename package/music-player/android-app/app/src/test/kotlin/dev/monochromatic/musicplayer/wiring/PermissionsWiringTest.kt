@@ -99,13 +99,13 @@ class PermissionsWiringTest {
     /** Input mode switch of the composition. */
     private lateinit var inputModes: InputModeManager
 
-    /** A fresh install: nothing granted, nothing asked, notifications switched on. */
     /** A press on the notifications entry leaves the question waiting, which later cases must not see (D170). */
     @After
     fun endTheQuestion() {
         NotificationQuestion.answered()
     }
 
+    /** A fresh install: nothing granted, nothing asked, notifications switched on. */
     @Before
     fun freshInstall() {
         SessionStore.saveAudioAccessRequested(context, requested = false)

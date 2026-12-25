@@ -25,8 +25,11 @@ const val PERMISSION_ALLOWED_TEXT: String = "Allowed"
 /** State words of a permission that is not held; a state, not a fault. */
 const val PERMISSION_NOT_ALLOWED_TEXT: String = "Not allowed"
 
-/** What notifications tell, said by the Permissions page and while the system's question waits. */
-private const val NOTIFICATIONS_TELL_ABOUT: String = "about measuring and about files that can't be played"
+/**
+ * What notifications tell, said by the Permissions page and while the system's question waits: the app posts about
+ * measuring and about problems (files that can't be played, lost sound output, read-only folders, the keystore).
+ */
+private const val NOTIFICATIONS_TELL_ABOUT: String = "about measuring and about problems, such as a file that can't be played"
 
 /** The one sentence shown while the system's question about notifications waits (D170); the Mac says the same. */
 const val NOTIFICATIONS_REASON_SENTENCE: String = "Notifications tell you $NOTIFICATIONS_TELL_ABOUT."

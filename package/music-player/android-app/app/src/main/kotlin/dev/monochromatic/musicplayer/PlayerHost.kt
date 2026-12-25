@@ -2426,7 +2426,10 @@ fun playerHost(
 
             }
             // What the system's question about notifications is for, over whichever page is shown (D170).
-            notificationReasonOverlay()
+            notificationReasonOverlay(
+                unfolded = keyLayout == HostKeyLayout.UNFOLDED,
+                creaseWidthPx = creaseWidthPx,
+            )
         }
     }
 }

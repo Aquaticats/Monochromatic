@@ -11,21 +11,20 @@
 package dev.monochromatic.musicplayer
 
 import android.content.Context
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -34,27 +33,19 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import dev.monochromatic.musicplayer.core.NOTIFICATIONS_REASON_SENTENCE
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
-
-/**
- * Type size of the reason: the smallest bold size that counts as large text for contrast (18.66 px and up, WCAG 2),
- * because under the scrim of the system's dialog no pair of colors reaches the contrast small text needs.
- */
-private const val REASON_TEXT_SP: Int = 19
-
-/** Widest the reason grows, which also keeps it inside the left half of an unfolded screen. */
-private val REASON_MAXIMUM_WIDTH = 360.dp
 
 /** Below this window height the dialog reaches nearly to the top and the bottom (Material's compact height). */
 private val SHORT_WINDOW_HEIGHT = 480.dp
@@ -63,7 +54,7 @@ private val SHORT_WINDOW_HEIGHT = 480.dp
  * Share of a short window's width free beside the system's dialog: on a phone on its side at twice the text size
  * the camera's inset took 152 px and the dialog began at 540 px of 2424 (Android 17 emulator, 2026-12-24).
  */
-private const val REASON_WIDTH_SHARE_IN_A_SHORT_WINDOW: Float = 0.15f
+private const val REASON_WIDTH_SHARE_IN_A_SHORT_WINDOW: Float = 0.16f
 
 /** Preferences file of the one remembered fact below. */
 private const val QUESTION_PREFS: String = "notification-question"
@@ -128,59 +119,81 @@ object NotificationQuestion {
         context.getSharedPreferences(QUESTION_PREFS, Context.MODE_PRIVATE).getInt(KEY_MEASURED_TOTAL, 0)
 }
 
-// What:     `fun BoxScope.notificationReasonOverlay()` draws inside a `Box`, at its bottom start.
+// What:     `fun notificationReasonStyle(room)` measures each word of the sentence with a `TextMeasurer`, which lays
+//           text out without drawing it.
+// Why:      The message is set in the catalog's large title, bold (D161, D150): the size that still counts as large
+//           text for contrast. A strip too narrow for its longest word would break that word, so the strip then
+//           takes the catalog's medium title. Line heights come with the styles.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const style = words.every(w => measure(w, titleLarge) <= room) ? titleLarge : titleMedium;
+// ```
+/** The reason's text style where its line may be [room] wide, or unbounded when [room] is null. */
+@Composable
+private fun notificationReasonStyle(room: Dp?): TextStyle {
+    /** The catalog's large title, bold. */
+    val large: TextStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+    /** Lays words out to learn their width at the current text size. */
+    val measurer: TextMeasurer = rememberTextMeasurer()
+    if (room == null) {
+        return large
+    }
+    /** The room in pixels. */
+    val roomPx: Int = with(LocalDensity.current) { room.roundToPx() }
+    /** Whether every word fits on a line of its own. */
+    val whole: Boolean = NOTIFICATIONS_REASON_SENTENCE.split(' ').all { word ->
+        measurer.measure(text = word, style = large).size.width <= roomPx
+    }
+    return if (whole) large else MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+}
+
+// What:     `fun BoxScope.notificationReasonOverlay(...)` draws inside a `Box`, at its bottom start.
 // Why:      Android's dialog stands in the middle of the screen over a dark scrim, and covered the message at the
 //           place of the other messages (D29) in every posture tried. The bottom edge stays clear, and in a short
-//           window the strip beside the dialog does. Black and white keep the most contrast the scrim leaves. No
-//           control is drawn, since no touch reaches the app while the dialog is up.
+//           window the strip beside the dialog does. It has the look of the player's other messages, except for
+//           black and white, which keep the most contrast the scrim leaves, and for having no control, since no
+//           touch reaches the app while the dialog is up.
 //
 // In TS you'd write (pseudocode):
 // ```tsx
-// function NotificationReasonOverlay() { return waiting ? <Pill>{SENTENCE}</Pill> : null; }
+// function NotificationReasonOverlay() { return waiting ? <Message>{SENTENCE}</Message> : null; }
 // ```
 /** The reason at the bottom of whichever page is shown, while the question waits. */
 @Composable
-internal fun BoxScope.notificationReasonOverlay() {
+internal fun BoxScope.notificationReasonOverlay(unfolded: Boolean, creaseWidthPx: Float?) {
     if (!NotificationQuestion.waiting) {
         return
     }
     /** The window's size, which says where the dialog leaves room. */
     val window: DpSize = LocalWindowInfo.current.containerDpSize
-    /** Whether only the strip beside the dialog is free. */
-    val short: Boolean = window.height < SHORT_WINDOW_HEIGHT
-    /**
-     * Type size. In a short window it does not follow the text size: the strip beside the dialog holds the
-     * sentence's longest word at this size, and at twice this size it would break inside words and be covered.
-     */
-    val typeSize: TextUnit = if (short) with(LocalDensity.current) { REASON_TEXT_SP.dp.toSp() } else REASON_TEXT_SP.sp
-    /** Widest the message may be. */
-    val maximumWidth: Dp = if (short) {
-        minOf(REASON_MAXIMUM_WIDTH, window.width * REASON_WIDTH_SHARE_IN_A_SHORT_WINDOW)
+    /** Widest the message may be beside the dialog of a short window, or null in a taller one. */
+    val strip: Dp? = if (window.height < SHORT_WINDOW_HEIGHT) {
+        window.width * REASON_WIDTH_SHARE_IN_A_SHORT_WINDOW - FEEDBACK_EDGE_INSET
     } else {
-        REASON_MAXIMUM_WIDTH
+        null
     }
     /** Whether the app is drawn dark, and the message therefore light. */
     val dark: Boolean = MaterialTheme.colorScheme.surface.luminance() < HALF_LUMINANCE
-    Surface(
-        color = if (dark) Color.White else Color.Black,
-        contentColor = if (dark) Color.Black else Color.White,
-        shape = RoundedCornerShape(24.dp),
+    Box(
         modifier = Modifier
-            .align(Alignment.BottomStart)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(4.dp)
-            .widthIn(max = maximumWidth),
+            .matchParentSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        Text(
-            text = NOTIFICATIONS_REASON_SENTENCE,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontSize = typeSize,
-                fontWeight = FontWeight.Bold,
-            ),
-            modifier = Modifier
-                .padding(horizontal = 8.dp, vertical = 12.dp)
-                .semantics { liveRegion = LiveRegionMode.Polite },
-        )
+        // No deck is kept clear: the dialog takes every touch, and the message must stand below it.
+        feedbackOverlayPlacement(deckHeightDp = 0.dp, unfolded = unfolded, creaseWidthPx = creaseWidthPx) {
+            Text(
+                text = NOTIFICATIONS_REASON_SENTENCE,
+                color = if (dark) Color.Black else Color.White,
+                style = notificationReasonStyle(strip?.let { width -> width - FEEDBACK_START_INSET * 2 }),
+                modifier = Modifier
+                    .then(if (strip == null) Modifier else Modifier.widthIn(max = strip))
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+                    .feedbackMessageContainer(if (dark) Color.White else Color.Black)
+                    .defaultMinSize(minHeight = FEEDBACK_TOUCH_TARGET)
+                    .padding(horizontal = FEEDBACK_START_INSET, vertical = FEEDBACK_TEXT_VERTICAL_INSET),
+            )
+        }
     }
 }
 
