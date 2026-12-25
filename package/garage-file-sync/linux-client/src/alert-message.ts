@@ -61,7 +61,7 @@ const RECOVERY_DOC = '~/Monochromatic/doc/troubleshooting/rclone-bisync-aborts-o
 const WATCHER_TAIL_LINES = 3;
 
 /**
- A notification as notify-send receives it.
+ The words of one notification, and which kind it is.
  */
 export type Notification = {
   readonly kind: 'failure' | 'recovery';
@@ -128,7 +128,7 @@ function needsResync(errors: readonly string[],): boolean {
 
  @param outcome - result, exit code and exit status systemd reported
 
- @returns summary line notify-send shows as the notification title
+ @returns summary line shown as the notification title
 
  @example
  ```ts
@@ -332,7 +332,7 @@ function runRecoveryBody(): readonly string[] {
 
  @param input - the trigger, unit, outcome, journal lines and home folder
 
- @returns the summary and body notify-send receives
+ @returns the kind, summary and body of the notification
 
  @example
  ```ts
