@@ -45,7 +45,7 @@ Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
 as of 2026-12-25T07:36-05:00.
 as of 2026-12-25T08:33-05:00.
-as of 2026-12-25T09:35-05:00.
+as of 2026-12-25T09:53-05:00.
 
 With a writer:
 
@@ -88,10 +88,6 @@ With a writer:
   and the fuzz runs no job starts,
   every night
   (`ci/multi-the-fuzz-runs-no-job-starts-run-every-night`).
-- `feat/monorepo-task-core-exec-every-package-has-a-speed-test-or-says-whose-test-covers-it`:
-  a package without a speed test is refused unless `speed_test_entries.json` says why.
-  Written;
-  its proof runs on GitHub.
 - `fix/monorepo-task-core-exec-every-download-tries-again-after-a-lost-connection`:
   eight programs start `curl` once;
   three seconds without `ziglang.org` turned a commit of `main` red on 2026-12-25.
@@ -255,20 +251,18 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **249 packages have no speed test** (rule `HFM` in `AGENTS.md`).
-  [An investigation sorted them](../audit/ci-speed-tests-which-packages-need-one-2026-12-24.md):
-  28 have nothing to time,
-  89 are libraries whose time is their caller's,
-  and 132 need one.
-  Written since:
-  the hooks and prompts,
-  the wrappers in front of every command,
-  functions over large input,
-  the first picture of four Rust and two Electron windows,
-  and commands a person waits for,
-  one at a time.
-  In work:
-  a check that asks each package for one or for the reason why not.
+- **137 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+  counted on 2026-12-25;
+  a day before,
+  249 had none.
+  Since 2026-12-25T09:50-05:00 a package without one is refused unless `speed_test_entries.json` says why:
+  the test is still to be written,
+  another package's test covers it (54),
+  or nothing in it takes time (29).
+  Which package needs which test is in [the audit](../audit/ci-speed-tests-which-packages-need-one-2026-12-24.md).
+  The entries "covered by" come from what imports what,
+  and nobody has followed each through a run.
+  Written one package at a time.
 - **Four packages that read text have no growth or fuzz test**:
   `css/cli`,
   `done/variant-postcss`,

@@ -14,8 +14,10 @@ import {
 import {
   checkPackageTestKinds,
   type Finding,
+  kotlinFactsOf,
   messageOf,
   plantedTreeOf,
+  speedTestEntryListOf,
 } from '../dist/final/node/package-test-kinds-testing.mjs';
 
 //region Planting
@@ -128,7 +130,86 @@ function lineOf(finding: Finding,): string {
     return `stale ${finding.folder} ${finding.excuse.kind}${finding.excuse.name === '' ? '' : ` ${finding.excuse.name}`}`;
   if (finding.problem === 'unclear') return `unclear ${finding.folder}`;
   if (finding.problem === 'no-format-check') return `no-format-check ${finding.folder}`;
+  if (finding.problem === 'covering-without-speed-test')
+    return `covering-without-speed-test ${finding.folder} ${finding.covering}`;
+  if (finding.problem === 'speed-test-stale')
+    return `speed-test-stale ${finding.folder} ${finding.entryKind}`;
   return `unreadable ${finding.detail}`;
+}
+
+/**
+ The package folders a planted tree holds, leaving out fixtures and sidecars.
+
+ @param files - the tree
+
+ @returns each judged package folder once
+ */
+function judgedFoldersOf(files: Readonly<Record<string, string>>,): readonly string[] {
+  const paths = Object.keys(files,);
+  const folders = new Set<string>();
+  for (const path of paths) {
+    const parts = path.split('/',);
+    if ((parts.length <= 3) || (parts[0] !== 'package') || (parts[1] === 'test-fixture')) continue;
+    const folder = parts.slice(0, 3,).join('/',);
+    const dot = folder.lastIndexOf('.',);
+    const sidecar = (dot > folder.lastIndexOf('/',))
+      && ['.bench', '.conformance', '.container-tests', '.e2e', '.fixture', '.fuzz', '.matrix', '.mutation',]
+        .includes(folder.slice(dot,),);
+    if (sidecar && paths.some(other => other.startsWith(`${folder.slice(0, dot,)}/`,))) continue;
+    folders.add(folder,);
+  }
+  return [...folders,];
+}
+
+/**
+ The speed-test helper names and crate paths a planted file could use.
+ */
+const SPEED_HELPER_MARKERS = [
+  'countDiskWork',
+  'readingEachFileOnce',
+  'expectDiskWorkOfRunWithin',
+  'expectDiskWorkWithin',
+  'expectLinearTimeGrowth',
+  'measureTwoSizeRatio',
+  'expectWithinTimesOfControl',
+  'timeAProgramRun',
+  'expectAnswerWithinTimesOfDoingNothing',
+  'expectExtensionWithinTimesOfAnEmptyOne',
+  'expectToolListWithinTimesOfAnEmptyServer',
+  'runPostingProgram',
+  'time-growth-with-input-size',
+  'speed-comparison-in-turns',
+  'monochromatic_time_growth_with_input_size',
+  'monochromatic_speed_comparison_in_turns',
+  'assert_time_grows_linearly',
+  'compare_two_programs',
+  'liveHeapBytes',
+  'liveHeapClasses',
+  'allocatedBytes',
+] as const;
+
+/**
+ Gives every judged planted package without a speed test an entry, so a test of another kind sees only its own refusal.
+
+ @param files - the tree
+
+ @returns the tree with the entries added where the test planted none
+ */
+function withSpeedEntries(files: Readonly<Record<string, string>>,): Record<string, string> {
+  const existing = files['speed_test_entries.json'];
+  const entries: Record<string, unknown> = existing === undefined
+    ? {}
+    : JSON.parse(existing,) as Record<string, unknown>;
+  for (const folder of judgedFoldersOf(files,)) {
+    if (entries[folder] !== undefined) continue;
+    const usesHelper = Object.entries(files,).some(([path, text,],) => {
+      const namesHelper = SPEED_HELPER_MARKERS.some(marker => text.includes(marker,));
+      return namesHelper && path.startsWith(`${folder}/`,);
+    },);
+    if (usesHelper) continue;
+    entries[folder] = { 'test-still-to-be-written': 'planted for a test of another kind' };
+  }
+  return { ...files, 'speed_test_entries.json': JSON.stringify(entries,), };
 }
 
 /**
@@ -138,8 +219,12 @@ function lineOf(finding: Finding,): string {
 
  @returns one line per finding
  */
-async function refusedIn(files: Readonly<Record<string, string>>,): Promise<readonly string[]> {
-  return (await checkPackageTestKinds({ tree: plantedTreeOf({ files, },), },)).findings
+async function refusedIn(
+  files: Readonly<Record<string, string>>,
+  options: { readonly coverSpeed?: boolean } = {},
+): Promise<readonly string[]> {
+  const tree = options.coverSpeed === false ? files : withSpeedEntries(files,);
+  return (await checkPackageTestKinds({ tree: plantedTreeOf({ files: tree, },), },)).findings
     .map(function asLine(finding,): string {
       return lineOf(finding,);
     },)
@@ -822,6 +907,250 @@ await describe({
     },),
 
     //endregion Excuses
+
+    //region Speed tests
+
+    describe({
+      name: 'a speed test',
+      children: [
+        it({
+          name: 'is refused without a shared helper or an entry, and the message names each helper and where to read',
+          fn: async () => {
+            expect(await refusedIn(testedPackage(), { coverSpeed: false, },),)
+              .toEqual([`missing ${FOLDER} speed-test`,],);
+            const { findings, } = await checkPackageTestKinds({
+              tree: plantedTreeOf({ files: testedPackage(), },),
+            },);
+            const missing = findings.find(finding => (finding.problem === 'missing') && (finding.kind === 'speed-test'));
+            expect(missing,).toBeDefined();
+            if ((missing === undefined) || (missing.problem !== 'missing')) return;
+            const message = messageOf(missing,);
+            for (const part of [
+              'expectDiskWorkOfRunWithin',
+              'expectWithinTimesOfControl',
+              'expectAnswerWithinTimesOfDoingNothing',
+              'expectExtensionWithinTimesOfAnEmptyOne',
+              'expectToolListWithinTimesOfAnEmptyServer',
+              'expectLinearTimeGrowth',
+              'monochromatic-speed-comparison-in-turns',
+              'liveHeapBytes',
+              'package/monorepo-task/core-exec/README.md',
+              '"The package test kinds check"',
+              '"The list of speed-test entries"',
+              'speed_test_entries.json',
+            ]) expect(message,).toContain(part,);
+          },
+        },),
+        it({
+          name: 'does not count a file named for speed without a helper',
+          fn: async () => {
+            expect(await refusedIn(testedPackage({
+              'src/index.speed.unit.test.ts': 'export const namedForSpeed = 1;\n',
+            },), { coverSpeed: false, },),).toEqual([`missing ${FOLDER} speed-test`,],);
+          },
+        },),
+        it({
+          name: 'does not count a helper named only in a comment',
+          fn: async () => {
+            expect(await refusedIn(testedPackage({
+              'src/index.unit.test.ts': "// expectLinearTimeGrowth\nexport const one = 1;\n",
+            },), { coverSpeed: false, },),).toEqual([`missing ${FOLDER} speed-test`,],);
+          },
+        },),
+        it({
+          name: 'counts a TypeScript test that calls a helper',
+          fn: async () => {
+            expect(await refusedIn(testedPackage({
+              'src/index.unit.test.ts':
+                "import { expectLinearTimeGrowth } from '@monochromatic-dev/test-harness-core-expect';\nexpectLinearTimeGrowth();\n",
+            },), { coverSpeed: false, },),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'counts a Rust test that names a growth or turns helper',
+          fn: async () => {
+            expect(await refusedIn(inPackage({
+              'Cargo.toml': '[package]\nname = "a"\n',
+              BUILD: buildFileOf([
+                { name: 'test', runnable: 'cargo', args: ['nextest', 'run',], },
+                FORMAT_CHECK,
+              ],),
+              'src/lib.rs': '',
+              'tests/growth.rs':
+                '#[test]\nfn growth() { let _ = monochromatic_time_growth_with_input_size::measure(); }\n',
+            },), { coverSpeed: false, },),).toEqual([],);
+            expect(await refusedIn(inPackage({
+              'Cargo.toml': '[package]\nname = "a"\n',
+              BUILD: buildFileOf([
+                { name: 'test', runnable: 'cargo', args: ['nextest', 'run',], },
+                FORMAT_CHECK,
+              ],),
+              'src/lib.rs': '',
+              'tests/turns.rs':
+                '#[test]\nfn turns() { let _ = monochromatic_speed_comparison_in_turns::compare_two_programs(); }\n',
+            },), { coverSpeed: false, },),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'counts a Rust test that names the helper source by path string',
+          fn: async () => {
+            expect(await refusedIn(inPackage({
+              'Cargo.toml': '[package]\nname = "a"\n',
+              BUILD: buildFileOf([
+                { name: 'test', runnable: 'cargo', args: ['nextest', 'run',], },
+                FORMAT_CHECK,
+              ],),
+              'src/lib.rs': '',
+              'tests/growth.rs':
+                '#[path = "../../../time-growth-with-input-size/core-rust/src/lib.rs"]\nmod growth;\n#[test]\nfn a() {}\n',
+            },), { coverSpeed: false, },),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'counts a Kotlin test that uses a cost helper',
+          fn: async () => {
+            expect(await refusedIn(inPackage({
+              'build.gradle.kts': '',
+              BUILD: buildFileOf([
+                { name: 'test', runnable: 'sh', args: ['-c', './gradlew :app:testDebugUnitTest',], },
+              ],),
+              'app/src/main/kotlin/A.kt': 'class A',
+              'app/src/test/kotlin/ATest.kt': 'val bytes = liveHeapBytes()\n',
+            },), { coverSpeed: false, },),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'passes with an entry of any of the three kinds',
+          fn: async () => {
+            const refused = await Promise.all([
+              { 'nothing-takes-time': 'nothing in it takes time', },
+              { 'test-still-to-be-written': 'its speed test is not written yet', },
+            ].map(async function refusedWith(entry,): Promise<readonly string[]> {
+              return await refusedIn({
+                ...testedPackage(),
+                'speed_test_entries.json': JSON.stringify({ [FOLDER]: entry, },),
+              }, { coverSpeed: false, },);
+            },),);
+            expect(refused,).toEqual([
+              [],
+              [],
+            ],);
+            expect(await refusedIn({
+              ...testedPackage(),
+              ...inPackage({
+                'package.json': '{"name":"@monochromatic-dev/demo-cover"}',
+                BUILD: buildFileOf([UNIT_TESTS,],),
+                'src/index.ts': 'export const one = 1;\n',
+                'src/index.unit.test.ts': 'expectLinearTimeGrowth();\n',
+              }, 'package/demo/cover',),
+              'speed_test_entries.json': JSON.stringify({
+                [FOLDER]: {
+                  'covered-by': { package: 'package/demo/cover', reason: 'its cost is the caller\'s', },
+                },
+              },),
+            }, { coverSpeed: false, },),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'refuses an entry for a package that has a speed test',
+          fn: async () => {
+            expect(await refusedIn({
+              ...testedPackage({
+                'src/index.unit.test.ts': 'expectLinearTimeGrowth();\n',
+              },),
+              'speed_test_entries.json': JSON.stringify({
+                [FOLDER]: { 'nothing-takes-time': 'nothing', },
+              },),
+            }, { coverSpeed: false, },),).toEqual([`speed-test-stale ${FOLDER} nothing-takes-time`,],);
+          },
+        },),
+        it({
+          name: 'refuses an entry naming a covering package without a speed test, or one that is gone',
+          fn: async () => {
+            expect(await refusedIn({
+              ...testedPackage(),
+              ...inPackage({
+                'package.json': '{"name":"@monochromatic-dev/demo-cover"}',
+                BUILD: buildFileOf([UNIT_TESTS,],),
+                'src/index.ts': 'export const one = 1;\n',
+                'src/index.unit.test.ts': 'export {};\n',
+              }, 'package/demo/cover',),
+              'speed_test_entries.json': JSON.stringify({
+                [FOLDER]: {
+                  'covered-by': { package: 'package/demo/cover', reason: 'its cost is the caller\'s', },
+                },
+                'package/demo/cover': { 'test-still-to-be-written': 'not yet', },
+              },),
+            }, { coverSpeed: false, },),).toEqual([
+              `covering-without-speed-test ${FOLDER} package/demo/cover`,
+              `missing ${FOLDER} speed-test`,
+            ],);
+            expect(await refusedIn({
+              ...testedPackage(),
+              'speed_test_entries.json': JSON.stringify({
+                [FOLDER]: {
+                  'covered-by': { package: 'package/demo/gone', reason: 'its cost is the caller\'s', },
+                },
+              },),
+            }, { coverSpeed: false, },),).toEqual([
+              `covering-without-speed-test ${FOLDER} package/demo/gone`,
+              `missing ${FOLDER} speed-test`,
+            ],);
+          },
+        },),
+        it({
+          name: 'refuses an entry for a package that is gone',
+          fn: async () => {
+            expect(await refusedIn({
+              ...testedPackage(),
+              'speed_test_entries.json': JSON.stringify({
+                [FOLDER]: { 'nothing-takes-time': 'nothing', },
+                'package/demo/gone': { 'nothing-takes-time': 'nothing', },
+              },),
+            }, { coverSpeed: false, },),).toEqual([
+              'speed-test-stale package/demo/gone nothing-takes-time',
+            ],);
+          },
+        },),
+        it({
+          name: 'reads each entry kind and reports an entry it cannot understand',
+          fn: async () => {
+            expect(speedTestEntryListOf({ text: JSON.stringify({
+              'package/a/b': {
+                'covered-by': { package: 'package/c/d', reason: 'why', },
+              },
+              'package/a/e': { 'nothing-takes-time': 'why', },
+              'package/a/f': { 'test-still-to-be-written': 'why', },
+            },), },).problems,).toEqual([],);
+            for (const [text, part] of [
+              ['[]', 'not an object keyed by package folder',],
+              ['{"package/a/b":"why"}', 'not an object keyed by kind',],
+              ['{"package/a/b":{}}', 'exactly one of',],
+              ['{"package/a/b":{"nothing-takes-time":"why","other":"why"}}', 'exactly one of',],
+              ['{"package/a/b":{"nothing-takes-time":""}}', 'reason in words',],
+              ['{"package/a/b":{"covered-by":"why"}}', 'covered-by entry is',],
+              ['{"package/a/b":{"covered-by":{"package":"","reason":"why"}}}', 'names a package and a reason',],
+            ] as const) {
+              const read = speedTestEntryListOf({ text, },);
+              expect(read.entries,).toEqual([],);
+              expect(read.problems[0]?.detail,).toContain(part,);
+            }
+          },
+        },),
+        it({
+          name: 'reads Kotlin identifiers while skipping comments, strings and backtick identifiers',
+          fn: async () => {
+            expect(kotlinFactsOf({
+              sourceText:
+                '// liveHeapBytes\n/* /* allocatedBytes */ */\nval s = "liveHeapClasses"\nval r = """liveHeapBytes"""\nval `liveHeapBytes` = 1\nval real = liveHeapBytes()\n',
+            },).identifiers.has('liveHeapBytes',),).toBe(true,);
+            expect(kotlinFactsOf({
+              sourceText: 'val s = "liveHeapBytes"\n// allocatedBytes\n/* liveHeapClasses */\n',
+            },).identifiers.has('liveHeapBytes',),).toBe(false,);
+          },
+        },),
+      ],
+    },),
 
     //region Messages
 
