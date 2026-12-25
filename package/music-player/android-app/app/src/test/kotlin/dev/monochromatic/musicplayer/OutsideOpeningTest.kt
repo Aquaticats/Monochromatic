@@ -231,7 +231,8 @@ class OutsideOpeningTest {
             ResolveInfo().apply { providerInfo = info },
         )
         for (id in listOf("Music/probe/one.flac", "Music/probe/two.flac", "Music/probe/sub/deep.flac",
-            "Music/other/three.flac", "Download/four.flac", "Books/five.flac")) {
+            "Music/other/three.flac", "Download/four.flac", "Download/zebra.flac",
+            "Books/five.flac")) {
             provider.files["primary:$id"] = "audio/flac"
         }
         provider.files["primary:Music/probe/notes.txt"] = "text/plain"
@@ -304,7 +305,7 @@ class OutsideOpeningTest {
         assertEquals(document("primary:Download/four.flac").toString(), engine.loadedUri)
         assertEquals(OPENED_SONGS_NAME, controller.visit?.name)
         assertNull(controller.visit?.folder)
-        assertEquals(listOf("four.flac"), shownPaths())
+        assertEquals(listOf("$OPENED_SONGS_NAME/four.flac"), shownPaths())
         assertNull(controller.listedFolder())
     }
 
@@ -313,7 +314,7 @@ class OutsideOpeningTest {
     fun songsOfTwoGivenFoldersAreListedAlone() {
         grant("primary:Books")
         open("primary:Music/probe/one.flac", "primary:Books/five.flac")
-        assertEquals(listOf("five.flac", "one.flac"), shownPaths())
+        assertEquals(listOf("$OPENED_SONGS_NAME/five.flac", "$OPENED_SONGS_NAME/one.flac"), shownPaths())
         assertEquals(underTree("primary:Music", "primary:Music/probe/one.flac"), selectedUri())
         assertEquals(OPENED_SONGS_NAME, controller.visit?.name)
         assertNull(controller.visit?.folder)
@@ -379,12 +380,20 @@ class OutsideOpeningTest {
         assertEquals(loads, engine.loadCount)
     }
 
+    /** Songs without a folder form one queue: the next one follows, whatever letter its name begins with. */
+    @Test
+    fun songsWithoutAFolderPlayOneAfterAnother() {
+        open("primary:Download/four.flac", "primary:Download/zebra.flac")
+        controller.next()
+        assertEquals(document("primary:Download/zebra.flac").toString(), engine.loadedUri)
+    }
+
     /** Songs in no one folder stay as they are through a rescan. */
     @Test
     fun aVisitWithoutAFolderIsNotListedAgain() {
         open("primary:Download/four.flac")
         assertTrue(runBlocking { relistVisit(app, controller) {} })
-        assertEquals(listOf("four.flac"), shownPaths())
+        assertEquals(listOf("$OPENED_SONGS_NAME/four.flac"), shownPaths())
     }
 
     /** Takes the grant of a folder, as after the folder picker. */

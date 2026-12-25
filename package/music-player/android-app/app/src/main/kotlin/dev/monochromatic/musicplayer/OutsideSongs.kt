@@ -388,7 +388,8 @@ internal object OutsideSongs {
                 ?.use { row -> row.moveToFirst() } == true
         }
     } catch (outside: FileNotReached) {
-        Log.i(TAG, "$documentId is not in $tree", outside)
+        // Expected for every tree that does not hold the song, so the refusal is told in one line.
+        Log.i(TAG, "$documentId is not in $tree: ${outside.cause?.cause ?: outside.message}")
         false
     }
 

@@ -223,7 +223,9 @@ internal class OutsideOpening(
 
     /**
      * What:     Makes the handed songs the whole list.
-     * Why:      They sound and can be chosen while their folder is listed, and stay so when they have none.
+     * Why:      They sound and can be chosen while their folder is listed, and stay so when they have none. All stand
+     *           in one folder: songs without a folder are listed on a page per first letter, and playing stays on
+     *           a page, so the second of two shared songs would never start (seen on the emulator).
      *
      * In TS you'd write (pseudocode):
      * ```ts
@@ -232,7 +234,11 @@ internal class OutsideOpening(
      */
     private fun showAlone(tracks: List<Track>) {
         controller.listsFolder(null)
-        controller.openLibrary(tracks)
+        controller.openLibrary(
+            tracks.map { track ->
+                track.copy(displayPath = "$OPENED_SONGS_NAME/${track.displayPath.replace('/', '_')}")
+            },
+        )
     }
 
     /**
