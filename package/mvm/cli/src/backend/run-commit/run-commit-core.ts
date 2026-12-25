@@ -16,7 +16,12 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { isRecordProviderName, } from '../provider-records.ts';
 import { ownedRunRecordPort, } from '../run-owned-machines.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
+import { runCommitCommandWasLost, } from './command-was-lost.ts';
 import { keepCleaningUpThroughSignals, } from './keep-cleaning-up-through-signals.ts';
+import {
+  runChosenPortCommand,
+  saveRunCommitTemplateAfterCommand,
+} from './run-commit-guest-phases.ts';
 import { acquireRunCommitLock, } from './run-commit-lock.ts';
 import { chooseAttempt, } from './run-commit-choose-attempt.ts';
 import {
@@ -24,7 +29,7 @@ import {
   type RunCommitArguments,
 } from './run-commit-plan.ts';
 import { runCommitNoOfferMessage, } from './run-commit-refusal-message.ts';
-import { bringBackRunCommitResults, } from './run-commit-results.ts';
+import { readWhatTheCommandLeft, } from './read-what-the-command-left.ts';
 import type {
   RunCommitAttempt,
   RunCommitPort,
@@ -35,7 +40,6 @@ import {
   runCommitGuestScript,
 } from '../run-report/guest-metrics.ts';
 import {
-  pullRunCommitMetrics,
   reportRunCommit,
   runCommitJobOf,
 } from './run-commit-report.ts';
@@ -169,7 +173,7 @@ export async function runCommitWithPorts({
      Port of one attempt, which may already write its own run-owned record.
      */
     const { port, } = attempt;
-    if ((port.recordsOwnMachine === true)
+    if ((port.recordsOwnMachine === true) || (port.removesLeftMachinesItself === true)
       || (!isRecordProviderName(attempt.provider,))) {
       return attempt;
     }
@@ -192,18 +196,20 @@ export async function runCommitWithPorts({
     templateName: plan.templateName,
   },);
   /**
-   Folder of the worktree the run started in, kept for the answer's records.
+   Full name the chosen provider knows the machine by.
    */
   const fullName = chosen.attempt
     .port
     .fullNameOf(plan.machineName,);
-  if (chosen.attempt
-    .answerLine
-    !== undefined)
-    rl.info(chosen.attempt
-      .answerLine,);
-  rl.info(`mvm: ran ${fullName} on the ${chosen.attempt
-    .provider} provider`,);
+  /**
+   Line naming the offer the answer prints, and provider that ran the machine.
+   */
+  const {
+    answerLine,
+    provider,
+  } = chosen.attempt;
+  if (answerLine !== undefined) rl.info(answerLine,);
+  rl.info(`mvm: ran ${fullName} on the ${provider} provider`,);
   /**
    Milliseconds the host spent making the machine.
    */
@@ -224,6 +230,7 @@ export async function runCommitWithPorts({
   return await runOnChosenPort({
     chosen,
     ...(job === undefined ? {} : { job, }),
+    commandScript: plan.commandScript,
     machineCreateMilliseconds,
     machineName: plan.machineName,
     quietReport: args.quietReport === true,
@@ -232,6 +239,7 @@ export async function runCommitWithPorts({
     script: (args.quietReport === true)
       ? plan.script
       : runCommitGuestScript({ script: plan.script, },),
+    setupScript: plan.setupScript,
     templateName: plan.templateName,
   },);
 }
@@ -263,6 +271,7 @@ export async function runCommitWithPorts({
  */
 async function runOnChosenPort({
   chosen,
+  commandScript,
   job,
   machineCreateMilliseconds,
   machineName,
@@ -270,6 +279,7 @@ async function runOnChosenPort({
   results,
   rl,
   script,
+  setupScript,
   templateName,
 }: {
   readonly chosen: {
@@ -277,6 +287,7 @@ async function runOnChosenPort({
     readonly created: CreatedMachine;
     readonly templatePresent: boolean;
   };
+  readonly commandScript: string;
   readonly job?: RunJob;
   readonly machineCreateMilliseconds: number;
   readonly machineName: string;
@@ -290,6 +301,7 @@ async function runOnChosenPort({
     readonly error: (message: string,) => void
   };
   readonly script: string;
+  readonly setupScript: string;
   readonly templateName: string;
 },): Promise<RunCommitOutcome> {
   /**
@@ -384,24 +396,41 @@ async function runOnChosenPort({
   /**
    The command's own exit code.
    */
-  const commandExitCode = await port.streamCommand({
-    name: machineName,
+  /**
+   The command's own exit code.
+   */
+  const commandExitCode = await runChosenPortCommand({
+    commandScript,
+    interrupted,
+    machineName,
+    port,
+    quietReport,
+    rl,
+    script,
+    setupScript,
     signal: abort.signal,
-    words: [
-      'sh',
-      '-c',
-      script,
-    ],
+    templateName,
+    templatePresent: chosen.templatePresent,
+    templateState,
   },);
   /**
-   Result files that could not be copied out of the machine.
+   Whether the command did not finish cleanly because its machine or its
+   connection was lost, so nothing is left to pull or save.
    */
-  const failures = await bringBackRunCommitResults({
+  const commandWasLost = runCommitCommandWasLost(commandExitCode,);
+  /**
+   What the finished command left on its machine, read while that still stands.
+   */
+  const left = await readWhatTheCommandLeft({
+    commandWasLost,
+    interrupted: interrupted.flag,
+    ...(job === undefined ? {} : { job, }),
     machineName,
-    pullFile: port.pullFile,
-    targets: results,
+    port,
+    quietReport,
+    results,
   },);
-  for (const failure of failures) {
+  for (const failure of left.failures) {
     rl.error(`could not bring back ${failure.guestPath}: ${failure.reason}`,);
   }
   /**
@@ -409,57 +438,37 @@ async function runOnChosenPort({
    it booted from; a failure leaves the command's own status and output alone.
    A run whose guest ended before its command started keeps no template.
    */
-  if ((!interrupted.flag)
+  if ((port.templateBeforeCommand !== true)
+    && (!interrupted.flag)
+    && (!commandWasLost)
     && (commandExitCode !== RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS)) {
-    try {
-      /**
-       Whether this provider removes the old template before saving the new one.
-       */
-      const removesOldFirst = (port.templateIsTheMachineDisk !== true)
-        && (port.templateIsReplacedAtomically !== true)
-        && chosen.templatePresent;
-      if (removesOldFirst)
-        await port.removeTemplate({ templateName, },);
-      await port.createTemplate({
-        machineName,
-        signal: abort.signal,
-        templateName,
-        templatePresent: chosen.templatePresent,
-      },);
-      templateState.saved = true;
-    }
-    catch (error: unknown) {
-      rl.info(`could not update the template ${templateName}: ${caughtValueText(error,)}`,);
-    }
+    await saveRunCommitTemplateAfterCommand({
+      machineName,
+      port,
+      rl,
+      signal: abort.signal,
+      templateName,
+      templatePresent: chosen.templatePresent,
+      templateState,
+    },);
   }
   /**
    The command's status, or 1 when it succeeded but a named file did not come back.
    */
-  const exitCode = ((failures.length > 0) && (commandExitCode === 0))
+  const exitCode = ((left.failures
+    .length
+    > 0) && (commandExitCode === 0))
     ? 1
     : commandExitCode;
-  /**
-   Metrics text pulled while the machine still stands, since a port destroys it
-   before the report is printed.
-   */
-  const metricsText = ((job !== undefined) && !quietReport)
-    ? await pullRunCommitMetrics({
-      machineName,
-      port,
-    },)
-    : '';
   await teardownOnce();
   if (job !== undefined) {
     await reportRunCommit({
       created: chosen.created,
       job,
       machineCreateMilliseconds,
-      machineName,
-      metricsText,
-      port,
+      ...((left.metricsText === undefined) ? {} : { metricsText: left.metricsText, }),
       provider: chosen.attempt
         .provider,
-      quietReport,
       status: exitCode,
     },);
   }

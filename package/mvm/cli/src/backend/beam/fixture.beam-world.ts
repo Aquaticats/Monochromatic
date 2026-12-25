@@ -205,6 +205,18 @@ export type BeamWorld = {
    stand-in.
    */
   readonly execHeld?: boolean;
+  /**
+   Piece of a pulled file that comes back empty with status 0, and how many
+   reads of it do.
+   */
+  readonly pieceThatComesEmpty?: {
+    readonly piece: number;
+    readonly times: number;
+  };
+  /**
+   Length `stat` answers for every file, as read before the file grew.
+   */
+  readonly sizeReadBeforeTheFileGrew?: number;
 };
 
 /**
