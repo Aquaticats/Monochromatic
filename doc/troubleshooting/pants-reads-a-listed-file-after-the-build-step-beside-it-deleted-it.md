@@ -427,6 +427,14 @@ and on the throwaway project.
 
 ## What stays exposed
 
+In `package/config/oxlint:lint`,
+`lint.types` lists the package's `dist` beside `lint.oxlint`,
+which builds the shared Oxlint configuration only when it is missing or older than its sources.
+A type check builds nothing here,
+so the guard leaves that one pairing out:
+the build renames each file into place,
+and only a file it no longer makes can go missing between the listing and the reading.
+
 The repository root's aggregate tasks,
 such as `//:test.unit` and `//:lint`,
 run many packages' tasks in one invocation,
