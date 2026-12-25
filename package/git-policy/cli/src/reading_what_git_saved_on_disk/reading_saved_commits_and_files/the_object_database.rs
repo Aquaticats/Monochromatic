@@ -118,16 +118,58 @@ pub struct ObjectDatabase {
 ///  The ref store is asked apart by `ObjectDatabase::open`,
 ///  because a caller that read the layout has already proved it.
 fn objects_are_replaced(common_dir: &Path) -> bool {
+    // `.is_some()` asks whether a reason was found; the reason's words are not needed here.
+    return why_the_objects_are_replaced(common_dir).is_some();
+}
+
+/// What:
+///  Which of the repository's own files changes what an object name means,
+///  as a sentence,
+///  or nothing.
+///  `Option<String>` is "owned text or nothing".
+/// Why:
+///  A refusal has to say the one that applies:
+///  "a layout the reader does not know" sent three sessions looking for five minutes
+///  for a `shallow` file (issue 7298).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whyTheObjectsAreReplaced(commonDir: string): string | undefined;
+/// ```
+pub(crate) fn why_the_objects_are_replaced(common_dir: &Path) -> Option<String> {
+    let shallow: PathBuf = common_dir.join("shallow");
+    if shallow.exists() {
+        // What: `Some(..)` is the "present" case; `format!` builds an owned `String`; `.display()` prints a path.
+        // Why:  The person needs the file and the command that ends the state.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return `the repository is shallow (${shallow} ...)`;
+        // ```
+        return Some(format!(
+            "the repository is shallow ({} cuts its history), so the object reader stands down; \
+             `git fetch --unshallow` brings the whole history back",
+            shallow.display()
+        ));
+    }
+    let grafts: PathBuf = common_dir.join("info/grafts");
+    if grafts.exists() {
+        return Some(format!(
+            "{} grafts other parents onto commits, so the object reader stands down",
+            grafts.display()
+        ));
+    }
     let replace_dir: PathBuf = common_dir.join("refs/replace");
     if let Ok(mut entries) = std::fs::read_dir(&replace_dir)
         && entries.next().is_some()
     {
-        return true;
+        return Some(format!(
+            "{} holds replaced objects, so the object reader stands down",
+            replace_dir.display()
+        ));
     }
-    if common_dir.join("shallow").exists() || common_dir.join("info/grafts").exists() {
-        return true;
-    }
-    return match read_regular_file(common_dir.join("packed-refs").as_path(), PACKED_REFS_LIMIT) {
+    let packed: PathBuf = common_dir.join("packed-refs");
+    return match read_regular_file(packed.as_path(), PACKED_REFS_LIMIT) {
         Ok(bytes) => {
             let mut names_replace_refs: bool = false;
             for window in bytes.windows(b" refs/replace/".len()) {
@@ -136,11 +178,39 @@ fn objects_are_replaced(common_dir: &Path) -> bool {
                     break;
                 }
             }
-            names_replace_refs
+            // `.then(..)` answers `Some` of what the closure `||` builds when the flag is true, else `None`.
+            names_replace_refs.then(|| {
+                return format!(
+                    "{} names replaced objects, so the object reader stands down",
+                    packed.display()
+                );
+            })
         }
-        Err(ReadRefusal::Missing) => false,
-        Err(_) => true,
+        Err(ReadRefusal::Missing) => None,
+        // `Err(_)` is every other failure; `_` discards which one.
+        Err(_) => Some(format!(
+            "{} could not be read, so the object reader cannot tell whether objects are replaced",
+            packed.display()
+        )),
     };
+}
+
+/// What:
+///  What to say when the database of a repository did not open.
+/// Why:
+///  The reason the repository's files give,
+///  and where they give none (a format or a listing the reader cannot follow),
+///  the general sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const words = whyTheObjectsAreReplaced(commonDir) ?? 'the object database has a layout the reader does not know';
+/// ```
+pub(crate) fn why_no_object_database(common_dir: &Path) -> String {
+    // `.unwrap_or_else(..)` takes the text inside `Some`, or builds the fallback for `None`.
+    return why_the_objects_are_replaced(common_dir).unwrap_or_else(|| {
+        return String::from("the object database has a layout the reader does not know");
+    });
 }
 
 /// What:

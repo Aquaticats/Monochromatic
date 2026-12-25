@@ -19,8 +19,16 @@
 //! const recorded = theRecordedStats(made, split, entries, written);
 //! ```
 
-use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::parse_index;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::parse_index;
+// What: A function of the object reader's file that says why a database did not open.
+// Why:  A refusal names the reason that applies, such as a shallow history, instead of a general sentence.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { whyNoObjectDatabase } from './the-object-database';
+// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::why_no_object_database;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ObjectDatabase;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::trees_and_commits::{
     FlatEntry,
@@ -121,9 +129,7 @@ pub(crate) fn read_tracked(
     let Some(database) =
         ObjectDatabase::open_of_the_repository_alone(source.common_dir.as_path(), None, format)
     else {
-        return Err(String::from(
-            "the object database has a layout the reader does not know",
-        ));
+        return Err(why_no_object_database(source.common_dir.as_path()));
     };
     let Some(tree) = flatten_tree(&database, source.clean.head_tree.as_slice(), format) else {
         return Err(database.unreadable_words("the tree of HEAD"));

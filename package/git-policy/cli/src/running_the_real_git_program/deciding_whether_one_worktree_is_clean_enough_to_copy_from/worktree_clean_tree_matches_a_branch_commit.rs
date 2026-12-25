@@ -36,7 +36,15 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 // ```ts
 // import { ObjectDatabase } from './the-object-database';
 // ```
+// What: A function of the object reader's file that says why a database did not open.
+// Why:  A refusal names the reason that applies, such as a shallow history, instead of a general sentence.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { whyNoObjectDatabase } from './the-object-database';
+// ```
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ObjectDatabase;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::why_no_object_database;
 // What:     `use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::trees_and_commits::{FlatEntry, MODE_GITLINK, flatten_tree};`
 //           imports the flattened tree entry type, the submodule mode and the tree flattener.
 // Why:      A matched commit whose tree holds a submodule entry is refused before any folder is removed.
@@ -422,9 +430,7 @@ fn refuse_a_submodule_in_the_matched_tree(
         match ObjectDatabase::open_of_the_repository_alone(common_dir, None, format) {
             Some(found) => found,
             None => {
-                return Err(CleanRefusal::unreadable(String::from(
-                    "the object database has a layout the reader does not know",
-                )));
+                return Err(CleanRefusal::unreadable(why_no_object_database(common_dir)));
             }
         };
     let tree_name: Vec<u8> = match from_hex(tree.as_bytes(), format) {
