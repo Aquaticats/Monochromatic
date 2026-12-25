@@ -2210,7 +2210,7 @@ fn an_unrecorded_launcher_that_leads_back_stops_the_second_start_at_once_and_its
     );
     assert_eq!(
         String::from_utf8_lossy(&after_a.stdout).trim_end(),
-        format!("{FAKE_MARKER} check -q")
+        format!("{FAKE_MARKER} check -q --locked")
     );
 
     // Fix B, copied as printed: the record command writes the launcher's `.launch` file, after which the original PATH works.
@@ -2248,7 +2248,7 @@ fn an_unrecorded_launcher_that_leads_back_stops_the_second_start_at_once_and_its
     );
     assert_eq!(
         String::from_utf8_lossy(&after_b.stdout).trim_end(),
-        format!("{FAKE_MARKER} check -q")
+        format!("{FAKE_MARKER} check -q --locked")
     );
 }
 
@@ -2478,7 +2478,7 @@ fn started_through_a_launcher_the_shadow_runs_once_and_never_takes_the_launcher_
     );
     assert_eq!(
         String::from_utf8_lossy(&output.stdout).trim_end(),
-        format!("{FAKE_MARKER} check -q")
+        format!("{FAKE_MARKER} check -q --locked")
     );
     let runs: usize = std::fs::read_to_string(&count)
         .expect("the launcher counted its runs")
