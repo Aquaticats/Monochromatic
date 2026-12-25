@@ -49,6 +49,10 @@ With a writer:
 
 - `feat/monorepo-task-core-exec-a-product-release-takes-a-commit-the-push-checks-passed`:
   the releases of the IDE and the music player.
+  Built;
+  a second look found four cases in which an older pass beat a newer red
+  (2026-12-25),
+  and its writer mends them before it lands.
   When no run on `main` proves the commit,
   the release starts the push checks for it itself,
   because of 120 player commits a run on `main` would have proven 13.
@@ -315,6 +319,15 @@ Found by a review on 2026-12-24 and confirmed at the source.
   "Wait for the tests".
   In work,
   with the music player's.
+- **The files of a release can be fetched before its tests ended.**
+  The builds upload them as artifacts of the workflow run,
+  the APK signed with the release key among them,
+  and this repository is public.
+  They stay for seven days,
+  also when the release is refused.
+  Nothing is attested,
+  tagged or released from them.
+  Open.
 - **On Windows,
   Node is checked against a list from the server it came from**,
   because the lock file records no Windows archive.
