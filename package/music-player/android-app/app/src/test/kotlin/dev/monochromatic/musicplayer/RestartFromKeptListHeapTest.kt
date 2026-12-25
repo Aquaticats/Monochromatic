@@ -98,6 +98,9 @@ private const val CASE_LIMIT_MS: Long = 900_000L
 /** Wait for a thread's answer, in seconds. */
 private const val WAIT_SECONDS: Long = 300L
 
+/** Runs the folder0027s opening of a million songs arrives in, as Rust hands it out. */
+private val OPENING_RUNS: Int = keptListRunCount(SONGS)
+
 /** The tree URI of the invented folder. */
 private val TREE: Uri = DocumentsContract.buildTreeDocumentUri(OPAQUE_AUTHORITY, "root")
 
@@ -242,7 +245,7 @@ private class PacedNative : MusicFolderNativeCalls {
 
     override fun nextEvent(handle: Long): MusicFolderEventResult? {
         synchronized(lock) {
-            while (!closed && asked >= allowed && asked < SONGS) {
+            while (!closed && asked >= allowed && asked < OPENING_RUNS) {
                 blockedAt = asked
                 lock.notifyAll()
                 lock.wait(20L)
@@ -250,7 +253,7 @@ private class PacedNative : MusicFolderNativeCalls {
             if (closed) {
                 return null
             }
-            if (asked >= SONGS) {
+            if (asked >= OPENING_RUNS) {
                 donePolls += 1
                 lock.notifyAll()
                 while (!closed) {
@@ -573,7 +576,7 @@ class RestartFromKeptListHeapTest {
         states.between("the rescan's walk is held")
         owner.offerWalk(FOLDER, walk!!) { FOLDER }
         // Wait for the held work's comparison and write of the kept list.
-        val barrier = (executors.last() as java.util.concurrent.ExecutorService).submit {}
+        val barrier = (executors.last() as java.util.concurrent.ExecutorService).submit(Runnable { })
         barrier.get(WAIT_SECONDS, TimeUnit.SECONDS)
         assertEquals("the walk was compared with the list in memory, not the file", 0, lists.stamps)
         assertEquals("the walk differed and wrote the kept list once", 1, lists.writes)
@@ -634,7 +637,7 @@ class RestartFromKeptListHeapTest {
         val beforeCompare: Long = liveHeapBytes()
         restarted.offerWalk(FOLDER, unchanged) { FOLDER }
         /** Waits for the comparison on the held work. */
-        val restartedBarrier = (executors.last() as java.util.concurrent.ExecutorService).submit {}
+        val restartedBarrier = (executors.last() as java.util.concurrent.ExecutorService).submit(Runnable { })
         restartedBarrier.get(WAIT_SECONDS, TimeUnit.SECONDS)
         /** Bytes a song the comparison added, holding no second list. */
         val added: Long = (liveHeapBytes() - beforeCompare) / SONGS

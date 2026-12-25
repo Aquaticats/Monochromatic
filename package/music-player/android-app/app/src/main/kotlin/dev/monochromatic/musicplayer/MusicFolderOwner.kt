@@ -768,7 +768,7 @@ internal class MusicFolderOwner(
         } catch (expectedFailure: Exception) {
             reportFailure(expectedFailure)
         } finally {
-            // The list is handed over before its digest is worked out, so nothing waits for the hashing.
+            // The kept file's stamp stands beside the list, so comparing a later walk asks neither the file nor a hash pass.
             current.held.complete(held)
             kept?.let { found -> heldNow = current.folder to found }
         }
