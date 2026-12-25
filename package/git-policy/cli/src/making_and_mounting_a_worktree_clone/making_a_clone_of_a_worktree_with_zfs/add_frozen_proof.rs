@@ -145,10 +145,10 @@ impl super::add_capture_tree::PathWalk for ProofWalk<'_> {
         // A folder is missing only above an absent path, which the comparison above has just matched
         // with the capture, and an absent path has no bytes to compare.
         // `let ... else` takes the open folder out, and the `else` part runs when there is none.
-        let Some(parent) = parent else {
+        let Some(folder) = parent else {
             return Ok(());
         };
-        return compare_digest(self.capture, entry, found, parent, name, path);
+        return compare_digest(self.capture, entry, found, folder, name, path);
     }
 }
 

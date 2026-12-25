@@ -202,7 +202,7 @@ where
         // const found = parent ? readFacts(parent, name, path) : nothingStands();
         // ```
         let found: FoundFacts = match parent.as_ref() {
-            Some(parent) => read_facts(parent, name.as_os_str(), path.as_path())?,
+            Some(folder) => read_facts(folder, name.as_os_str(), path.as_path())?,
             None => nothing_stands(),
         };
         visitor.visit(

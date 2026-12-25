@@ -315,7 +315,7 @@ impl super::add_capture_tree::PathWalk for CaptureWalk<'_, '_> {
         }
         // Only an absent path comes without its folder, and that returned just now.
         // `let ... else` takes the open folder out, and the `else` part runs when there is none.
-        let Some(parent) = parent else {
+        let Some(folder) = parent else {
             return Err(format!("the folder of {} is not open", path.display()));
         };
         let vouched: bool = match found.fields.as_ref() {
@@ -326,7 +326,7 @@ impl super::add_capture_tree::PathWalk for CaptureWalk<'_, '_> {
             return Ok(());
         }
         let digest: [u8; 32] = match kind {
-            CapturedKind::Regular => digest_the_file(parent, name, path)?,
+            CapturedKind::Regular => digest_the_file(folder, name, path)?,
             CapturedKind::Link => sha256(found.link_target.as_deref().unwrap_or_default()),
             CapturedKind::Absent => return Ok(()),
         };
