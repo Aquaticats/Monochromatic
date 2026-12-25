@@ -52,6 +52,8 @@ const ARM_TIMEOUT_MILLISECONDS = 120_000;
 const STARTING_FILES: Readonly<Record<string, string>> = {
   'package/logger/core/package.json': '{"name":"@monochromatic-dev/logger-core"}\n',
   'package/logger/core/src/wait.ts': 'export const wait = 1;\n',
+  // The Oxlint check is planned only for packages whose `BUILD` file declares its task.
+  'package/logger/core/BUILD': 'adhoc_tool(\n    name="lint.oxlint",\n)\n',
   'package/toml-edit/core/package.json': '{"name":"@monochromatic-dev/toml-edit-core"}\n',
   'package/toml-edit/core/src/parse.ts': 'export const parse = 1;\n',
   'package/some/core-rust/Cargo.toml': '[package]\nname = "some-core"\n',

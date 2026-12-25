@@ -169,7 +169,7 @@ pub(crate) fn scan_content_from_line(
     // What: the zero-based offset to add to each local content line.
     // Why: local line 1 becomes first_line.
     let offset: usize = first_line - 1;
-    let mut shifted: Vec<ScanFinding> = Vec::with_capacity(findings.len(),);
+    let mut shifted: Vec<ScanFinding> = Vec::with_capacity(findings.len());
     for finding in findings {
         // What: shift only content findings; engine and name findings carry no line number.
         // Why: ScanFinding::Content is the only variant with a physical line field.
@@ -182,7 +182,7 @@ pub(crate) fn scan_content_from_line(
                 rule,
             },
             other => other,
-        },);
+        });
     }
     return shifted;
 }

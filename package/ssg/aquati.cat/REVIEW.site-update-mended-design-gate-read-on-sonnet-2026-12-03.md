@@ -476,7 +476,7 @@ Nothing a decision rules out is built in:
   then `file_server`.
   The TLS policy carries `protocol_min` `tls1.3`.
   So the stand-in claim and the `route` ordering hold.
-  I did not ... [523 chars]
+  I did not (the rest of this line was cut by the output filter when the page was written)
 - **Timer enabling:**
   the mended H1 works as written.
   Step 6 enables the timer after the seed and the paste,

@@ -30,18 +30,15 @@ fn directory_read_runs_on_a_worker_thread() {
     let (release_tx, release_rx) = mpsc::channel::<()>();
     let path = PathBuf::from("/fixture/directory");
 
-    let receiver = start_directory_read_with(
-        path.clone(),
-        move |owned_path| {
-            *reader_record.lock().expect("thread id lock") = Some(thread::current().id());
-            let _ = release_rx.recv_timeout(RELEASE_TIMEOUT);
-            return Ok(DirectorySnapshot {
-                path: owned_path,
-                generation: 7,
-                entries: Vec::new(),
-            });
-        },
-    );
+    let receiver = start_directory_read_with(path.clone(), move |owned_path| {
+        *reader_record.lock().expect("thread id lock") = Some(thread::current().id());
+        let _ = release_rx.recv_timeout(RELEASE_TIMEOUT);
+        return Ok(DirectorySnapshot {
+            path: owned_path,
+            generation: 7,
+            entries: Vec::new(),
+        });
+    });
     let _ = release_tx.send(());
     let result = receiver
         .recv_blocking()

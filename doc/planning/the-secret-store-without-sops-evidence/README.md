@@ -51,4 +51,8 @@ None of this is code to ship.
 - `review-by-gemini-neon.txt` is Gemini Neon's review of the page and the design,
   with what it was asked beside it.
   The files that begin with `attacks-by-gemini-neon-` repeat its attacks before and after the fixes.
+- The files that begin with `situations-` put every kind of secret through the prototype.
+  In `situations-output.txt` the SSH steps failed,
+  because AppArmor on the computer blocked the SSH tools inside the container;
+  they worked in the recording made after that.
 - `stand-ins-with-real-programs.txt` and `stand-ins-streaming-delay-container-certificate.txt` are the trials of stand-ins.

@@ -35,14 +35,60 @@ export { dependentFoldersOf, } from './ci-push-checks-per-package-selection.ts';
 export type OxlintSelection = PackageSelection;
 
 /**
+ Which folders the Oxlint check can lint and which the commit holds.
+ */
+export type LintableFolders = {
+  /**
+   The folders whose `BUILD` file declares an Oxlint task.
+   */
+  readonly linted: ReadonlySet<string>;
+  /**
+   The folders the commit holds a package in.
+   */
+  readonly present: ReadonlySet<string>;
+};
+
+/**
+ The red packages that stay selected: every one the commit still holds, whether or not it still declares the task, so a
+ lost task cannot turn a red package green. One that left the tree is let go.
+
+ @param redPackages - packages the last record said were red
+
+ @param lintable - what can be linted, or nothing to keep every red package
+
+ @returns the red packages to keep
+
+ @example
+ ```ts
+ keptRedPackagesOf({ redPackages: ['package/a/core'] });
+ ```
+ */
+function keptRedPackagesOf({
+  redPackages,
+  lintable,
+}: {
+  readonly redPackages: readonly string[];
+  readonly lintable?: LintableFolders;
+},): readonly string[] {
+  if (lintable === undefined) return redPackages;
+  return redPackages.filter(function isHeld(folder: string,): boolean {
+    return lintable.present
+      .has(folder,);
+  },);
+}
+
+/**
  The packages one push lints: the changed packages, every package whose lint reads a changed package or a shared lint
- input, and every package that was red at the last run that looked at it.
+ input, and every package that was red at the last run that looked at it. Of the changed ones and their dependents only
+ those that declare an Oxlint task are kept, so a list that resolves to no task is never a normal answer.
 
  @param changed - the check's range, or `start: whole-tree` for every package
 
  @param graph - the dependency graph of the commit under test
 
  @param redPackages - packages the last record said were red
+
+ @param lintable - what can be linted, or nothing to keep every folder
 
  @returns all packages, or the selected package folders ordered
 
@@ -55,10 +101,12 @@ export function selectOxlintPackages({
   changed,
   graph,
   redPackages,
+  lintable,
 }: {
   readonly changed: ChangedPaths;
   readonly graph: DependencyGraph;
   readonly redPackages: readonly string[];
+  readonly lintable?: LintableFolders;
 },): OxlintSelection {
   /**
    The changed paths, in the order the range listed them.
@@ -73,30 +121,73 @@ export function selectOxlintPackages({
       packages: [],
     };
   }
+  /**
+   The changed packages and every package that depends on one of them.
+   */
+  const reached = withDependentsOf({
+    folders: changedFoldersOf(paths,),
+    graph,
+  },);
   return {
     all: false,
     packages: orderedFoldersOf([
-      ...redPackages,
-      ...withDependentsOf({
-        folders: changedFoldersOf(paths,),
-        graph,
+      ...keptRedPackagesOf({
+        redPackages,
+        ...(lintable === undefined ? {} : { lintable, }),
+      },),
+      ...[...reached,].filter(function canBeLinted(folder: string,): boolean {
+        return lintable?.linted
+          .has(folder,)
+          ?? true;
       },),
     ],),
   };
 }
 
 /**
- The package list that names every package: the linter's own step finds them from the tracked TypeScript files.
+ The package list that names every package. It is the mark the linter's own step finds them by, from the tracked TypeScript
+ files, unless a red package no longer declares the task: the step would pass over it, so the packages are then listed.
 
- @returns the mark for every package
+ @param redPackages - packages the last record said were red
+
+ @param lintable - what can be linted, or nothing
+
+ @returns the mark for every package, or every lintable folder and the kept red ones
 
  @example
  ```ts
- everyLintedPackage(); // '*'
+ everyLintedPackage({ redPackages: [] }); // '*'
  ```
  */
-function everyLintedPackage(): string {
-  return OXLINT_ALL_PACKAGES;
+function everyLintedPackage({
+  redPackages,
+  lintable,
+}: {
+  readonly redPackages: readonly string[];
+  readonly lintable?: LintableFolders;
+},): string {
+  if (lintable === undefined) return OXLINT_ALL_PACKAGES;
+  /**
+   Whether a red package the commit holds declares no task.
+   */
+  const lostTask = keptRedPackagesOf({
+    redPackages,
+    lintable,
+  },)
+    .some(function lacksTask(folder: string,): boolean {
+      return !lintable.linted
+        .has(folder,);
+    },);
+  return lostTask
+    ? orderedFoldersOf([
+      ...lintable.linted,
+      ...keptRedPackagesOf({
+        redPackages,
+        lintable,
+      },),
+    ],)
+      .join(' ',)
+    : OXLINT_ALL_PACKAGES;
 }
 
 /**
@@ -115,6 +206,8 @@ function everyLintedPackage(): string {
 
  @param graph - the dependency graph of the commit under test
 
+ @param lintable - what can be linted, or nothing to select by folders alone
+
  @returns the check's decision, with its package list when it runs
 
  @example
@@ -128,12 +221,14 @@ export async function decideOxlintCheck({
   requestChanged,
   changedPathsFrom,
   graph,
+  lintable,
 }: {
   readonly record: RecordState;
   readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
   readonly requestChanged: ChangedPaths;
   readonly changedPathsFrom: (start: string,) => Promise<ChangedPaths>;
   readonly graph: DependencyGraph;
+  readonly lintable?: LintableFolders;
 },): Promise<PackageDecision> {
   return await decidePackageCheck({
     check: {
@@ -142,7 +237,12 @@ export async function decideOxlintCheck({
         does: 'lints',
         reads: 'lint reads',
       },
-      everyPackage: everyLintedPackage,
+      everyPackage: function everyPackageOfLint(redPackages: readonly string[],): string {
+        return everyLintedPackage({
+          redPackages,
+          ...(lintable === undefined ? {} : { lintable, }),
+        },);
+      },
       unreadableStore: 'runs-every-package',
       select: function selectForLint({
         changed,
@@ -155,6 +255,7 @@ export async function decideOxlintCheck({
           changed,
           graph,
           redPackages,
+          ...(lintable === undefined ? {} : { lintable, }),
         },);
       },
     },

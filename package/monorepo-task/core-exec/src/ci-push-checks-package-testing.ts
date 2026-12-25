@@ -63,6 +63,7 @@ export {
   type PackageTestTarget,
 } from './ci-push-checks-package-tests-targets.ts';
 export {
+  environmentNeededBy,
   legNeedsOf,
   stepsNeededBy,
   type LegNeeds,
@@ -85,6 +86,14 @@ export {
   PACKAGE_TEST_OWN_BUILDS,
   PACKAGE_TEST_RUNNER_NEEDS,
 } from './ci-push-checks-tested-package-runner-needs.data.ts';
+export {
+  actionFilesUsedBy,
+  importClosureOf,
+  jobFilesOf,
+  jobTextOf,
+  programsStartedBy,
+} from './ci-push-checks-package-tests-job-files.ts';
+export { packageInputsOf, } from './ci-push-checks-plan-package-inputs.ts';
 export { packageTestsOutputLinesOf, } from './ci-push-checks-package-tests-step-outputs.ts';
 export { PACKAGE_TEST_EXEMPTIONS, } from './ci-push-checks-tested-package-exemptions.data.ts';
 export {

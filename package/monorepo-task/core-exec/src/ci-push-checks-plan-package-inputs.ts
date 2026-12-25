@@ -7,7 +7,10 @@
 
 import { ANDROID_APP_TASKS, } from './ci-push-checks-android-app-tasks.ts';
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
-import { fileTextOf, } from './ci-push-checks-git-file-texts.ts';
+import {
+  fileTextOf,
+  fileTextsOf,
+} from './ci-push-checks-git-file-texts.ts';
 import {
   cargoFoldersOf,
   packageFilesOf,
@@ -16,7 +19,11 @@ import {
   manifestGraphOf,
   type ManifestFile,
 } from './ci-push-checks-manifests.ts';
-import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
+import {
+  PACKAGE_TESTS_CHECK_ID,
+  type CommitTextReader,
+} from './ci-push-checks-package-tests-check.ts';
+import { jobFilesOf, } from './ci-push-checks-package-tests-job-files.ts';
 import {
   testedPackagesOf,
   type TestablePackages,
@@ -199,6 +206,16 @@ export async function packageInputsOf({
     return manifest.path
       .endsWith('/Cargo.toml',);
   },);
+  /**
+   What the package tests check can test.
+   */
+  const testable = testedPackagesOf({
+    buildFiles,
+    tsconfigTexts,
+    rootBuildText,
+    otherChecksTasks: OTHER_CHECKS_TASKS,
+    exemptions: PACKAGE_TEST_EXEMPTIONS,
+  },);
   return {
     testableCrates: testedCratesOf({
       buildFiles,
@@ -209,13 +226,25 @@ export async function packageInputsOf({
       otherChecks: CHECK_CATALOGUE,
       exemptions: CRATE_TEST_EXEMPTIONS,
     },),
-    testablePackages: testedPackagesOf({
-      buildFiles,
-      tsconfigTexts,
-      rootBuildText,
-      otherChecksTasks: OTHER_CHECKS_TASKS,
-      exemptions: PACKAGE_TEST_EXEMPTIONS,
-    },),
+    testablePackages: {
+      ...testable,
+      jobFiles: await jobFilesOf({
+        job: PACKAGE_TESTS_CHECK_ID,
+        testable,
+        buildTextOf: function buildTextOf(folder: string,): string {
+          return folder === '' ? rootBuildText : buildFiles.get(folder,) ?? '';
+        },
+        textsOf: async function textsOf(paths: readonly string[],): Promise<ReadonlyMap<string, string>> {
+          return await fileTextsOf({
+            runner,
+            commit,
+            paths,
+          },);
+        },
+        folderOfName: manifestGraphOf(manifests,)
+          .folderOfName,
+      },),
+    },
     textAt: async function textAt({
       commit: at,
       path,
