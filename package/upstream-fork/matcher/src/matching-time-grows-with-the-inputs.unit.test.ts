@@ -129,7 +129,8 @@ await describe({
                 '!item7*',
               ],
             },),
-          size: 30_000,
+          size: 60_000,
+          repeats: 15,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
@@ -161,7 +162,8 @@ await describe({
               inputs: text,
               patterns: '*needle*',
             },),
-          size: 20_000,
+          size: 80_000,
+          repeats: 15,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
