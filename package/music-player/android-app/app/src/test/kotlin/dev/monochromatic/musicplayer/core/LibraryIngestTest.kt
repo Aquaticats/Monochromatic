@@ -13,6 +13,7 @@ package dev.monochromatic.musicplayer.core
 
 import dev.monochromatic.musicplayer.Track
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -139,6 +140,32 @@ class LibraryIngestTest {
             val final = rig.ingest.finish()
             assertEquals("the burst must publish once, not per batch", 1, rig.installed.size)
             assertEquals(400, final.built.tracks.size)
+        } finally {
+            rig.close()
+        }
+    }
+
+    /** What arrives while a publication runs waits the pause after it, as everything else does. */
+    @Test
+    fun aBatchThatArrivesDuringAPublicationWaitsThePauseToo() {
+        /** Opened when the first publication has reached the stand-in main thread. */
+        val reached = CountDownLatch(1)
+        /** Holds the first publication there until the second batch has arrived. */
+        val release = CountDownLatch(1)
+        val rig = Rig(minIntervalNanos = BURST_INTERVAL_NANOS, installResult = {
+            reached.countDown()
+            release.await(WAIT_SECONDS, TimeUnit.SECONDS)
+        })
+        try {
+            rig.ingest.accept(List(10) { track(it) })
+            assertTrue("the first publication did not start", reached.await(WAIT_SECONDS, TimeUnit.SECONDS))
+            rig.ingest.accept(List(10) { track(10 + it) })
+            release.countDown()
+            // Two rounds of the one thread: the held publication ends in the first, and one that did not wait the
+            // pause runs before the second.
+            repeat(2) { rig.executor.submit {}.get(WAIT_SECONDS, TimeUnit.SECONDS) }
+            assertEquals("publications within one pause", 1, rig.installed.size)
+            assertEquals(20, rig.ingest.finish().built.tracks.size)
         } finally {
             rig.close()
         }

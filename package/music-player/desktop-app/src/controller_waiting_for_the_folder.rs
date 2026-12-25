@@ -439,7 +439,7 @@ impl Controller {
                             selected = self.follow_the_folder(&before, &root, selected);
                         }
                         let mode: PlaybackMode = self.queue.playback_mode();
-                        self.start_restore(root, selected, position, self.volume, mode);
+                        self.start_restore(root, selected, position, mode);
                     }
                     OnceThere::Rejoin => self.rejoin_or_follow(root),
                     OnceThere::Visit { start_playing, auto_play } => {
@@ -456,21 +456,18 @@ impl Controller {
         return true
     }
 
-    /// Take the saved volume and mode at once,
-    /// so they are shown and saved as they are while the folder is away.
+    /// Take the saved mode at once,
+    /// so it is shown and saved as it is while the folder is away.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// takeSavedSettings(volume: number, mode: PlaybackMode): void
+    /// takeSavedMode(mode: PlaybackMode): void
     /// ```
-    pub(crate) fn take_saved_settings(
+    pub(crate) fn take_saved_mode(
         &mut self,
-        volume: f32,
         mode: PlaybackMode,
     ) {
-        self.volume = volume;
         self.queue.set_playback_mode(mode);
-        self.emit(Update::Volume(volume));
         self.emit(Update::PlaybackMode(mode));
     }
 

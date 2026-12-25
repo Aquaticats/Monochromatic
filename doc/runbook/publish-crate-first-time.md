@@ -48,14 +48,15 @@ This flow published `monochromatic-search-shadow` on 2026-10-29.
 
 A crate release's tag names the commit the `cargo-publish.yml` run was dispatched on,
 `github.sha`,
-not necessarily the release commit the push created.
+which is the version bump on the release branch `release/<crate>-<version>`.
 Every job of that run checks out that commit,
 so the archives,
 the `.crate` and their provenance attestations come from it,
 and following the tag reaches the source they were built from.
-When `main` moved harmlessly between the bump and the dispatch,
-the tag names the later commit;
-the publish refuses the run when a path the release depends on differs between the release commit and that one.
+The publish refuses a run that is not the commit named for the release plus that bump.
+The bump reaches `main` by a merge after the publish
+(`package/crate-release/cli/README.md`,
+"The merge into the default branch").
 
 ## Amended 2026-12-06: the publish workflow decides every crate in one detect job
 

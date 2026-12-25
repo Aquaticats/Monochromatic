@@ -35,6 +35,7 @@ import {
   it,
   LAST_RESORT_MS,
 } from './fixture.test-limits.ts';
+import { finishedInTime, } from './fixture.wait-with-an-end.ts';
 
 //region The command and the values these cases read
 
@@ -145,19 +146,21 @@ async function startScan({
     /**
      A start that ended with status 0.
      */
-    const ended = await spawn(
-      process.execPath,
-      [
-        COMMAND_PATH,
-        'scan-a-branch',
-        ...args,
-      ],
-      {
-        cwd,
-        env: fixtureGitEnvironment(),
-        timeout: LAST_RESORT_MS,
-      },
-    );
+    const ended = await finishedInTime({
+      running: spawn(
+        process.execPath,
+        [
+          COMMAND_PATH,
+          'scan-a-branch',
+          ...args,
+        ],
+        {
+          cwd,
+          env: fixtureGitEnvironment(),
+          timeout: LAST_RESORT_MS,
+        },
+      ),
+    },);
     return {
       status: 0,
       stderr: ended.stderr,
@@ -221,18 +224,20 @@ async function gitIn({
   /**
    What git printed.
    */
-  const ended = await spawn(
-    standingGitProgram,
-    [
-      '-C',
-      cwd,
-      ...args,
-    ],
-    {
-      env: fixtureGitEnvironment(),
-      timeout: LAST_RESORT_MS,
-    },
-  );
+  const ended = await finishedInTime({
+    running: spawn(
+      standingGitProgram,
+      [
+        '-C',
+        cwd,
+        ...args,
+      ],
+      {
+        env: fixtureGitEnvironment(),
+        timeout: LAST_RESORT_MS,
+      },
+    ),
+  },);
   return ended.stdout.trim();
 }
 

@@ -241,20 +241,20 @@ fn saved_merge_of(
 }
 
 /// What:
-///  Run one `git merge --no-ff --no-edit feature` while an empty `index.lock` stands.
+///  Run one `git merge --no-ff --no-edit feature` while an `index.lock` with content stands.
 /// Why:
 ///  Every control below starts from the merge this saves,
 ///  with one record and the branch unmoved.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// write('.git/index.lock', ''); await wrapped(['merge', 'feature']); expect(records()).toHaveLength(1);
+/// write('.git/index.lock', 'an index'); await wrapped(['merge', 'feature']); expect(records()).toHaveLength(1);
 /// ```
 fn save_behind_a_held_lock(
     fixture: &Fixture,
     repo: &Path,
 ) -> SavedMerge {
-    std::fs::write(repo.join(".git/index.lock"), b"").expect("an empty index.lock");
+    std::fs::write(repo.join(".git/index.lock"), b"an index").expect("a held index.lock");
     let saved: Observed = run_commit(fixture, repo, &["merge", "--no-ff", "--no-edit", "feature"]);
     let said: String = said_by(&saved);
     assert_eq!(saved.code, Some(0), "the merge saves itself: {said}");
@@ -318,7 +318,7 @@ fn two_records_behind_a_held_lock(
     fixture: &Fixture,
     repo: &Path,
 ) -> SavedMerge {
-    std::fs::write(repo.join(".git/index.lock"), b"").expect("an empty index.lock");
+    std::fs::write(repo.join(".git/index.lock"), b"an index").expect("a held index.lock");
     killed_at(
         fixture,
         repo,
@@ -1024,7 +1024,7 @@ fn push_records(repo: &Path) -> usize {
 fn a_status_after_the_saved_merge_pushes_it_once() {
     let world: RemoteWorld = remote_world("merge-held-lock-push-status");
     let repo: PathBuf = world.repo.clone();
-    std::fs::write(repo.join(".git/index.lock"), b"").expect("an empty index.lock");
+    std::fs::write(repo.join(".git/index.lock"), b"an index").expect("a held index.lock");
     let merged: Observed =
         run_in_remote_world(&world, &["merge", "--no-ff", "--no-edit", "feature"]);
     assert_eq!(merged.code, Some(0), "{}", said_by(&merged));

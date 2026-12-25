@@ -224,3 +224,48 @@ fn btrfs_the_folder_the_caller_names_is_left_out_and_a_volume_beside_it_is_not()
     assert!(found.path.ends_with("beside"), "{}", found.path.display());
     remove(root.as_path());
 }
+
+/// A walk cut short inside a registration leaves the entry named to go last,
+/// which goes only once everything else is gone,
+/// so a registration's `gitdir` still names its worktree.
+#[test]
+fn the_entry_named_to_go_last_stays_when_the_walk_is_cut_short() {
+    let parent: PathBuf = fixture("walk-last");
+    let tree: PathBuf = parent.join("registration");
+    let inner: PathBuf = tree.join("folder");
+    std::fs::create_dir_all(inner.as_path()).expect("the folders");
+    std::fs::write(inner.join("file"), b"x").expect("a file");
+    // The walk takes the listing from its end, so the entry listed last is the one a walk without this rule deletes
+    // first: it is the one named to go last here, whatever order the filesystem lists in.
+    let mut last: String = String::new();
+    for number in 0..64_u8 {
+        std::fs::write(tree.join(format!("record-{number}")), b"x").expect("a record");
+        let listed: std::fs::DirEntry = std::fs::read_dir(tree.as_path())
+            .expect("listing")
+            .last()
+            .expect("an entry")
+            .expect("an entry that reads");
+        if listed.file_type().expect("its type").is_file() {
+            last = listed.file_name().into_string().expect("a UTF-8 name");
+            break;
+        }
+    }
+    assert!(!last.is_empty(), "a file is listed after the folder");
+    // A file that appears after a folder was listed keeps the folder from being removed, which ends the walk.
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::act_after_each_listing(
+        |listed: &Path| {
+            std::fs::write(listed.join("late"), b"late").expect("a late file");
+        },
+    );
+    let held: File = open_root(tree.as_path()).expect("open the top");
+    empty_directory_taking_last(&held, tree.as_path(), last.as_str())
+        .expect_err("the walk is cut short");
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::stop_acting();
+    assert!(tree.join(last.as_str()).exists(), "{last} is still there");
+    empty_directory_taking_last(&held, tree.as_path(), last.as_str()).expect("the walk ends");
+    assert_eq!(
+        std::fs::read_dir(tree.as_path()).expect("listing").count(),
+        0
+    );
+    remove(parent.as_path());
+}

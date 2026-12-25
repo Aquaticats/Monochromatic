@@ -1,0 +1,10 @@
+//! A job that starts by itself. It keeps its own app password and asks for one secret with it.
+use std::{fs::File, process::Command};
+fn main() {
+    let password = File::open("/home/you/.config/nightly.password").expect("the app password");
+    let asked = Command::new("/usr/local/bin/secret").args(["get", "BACKUP_KEY", "--with", "nightly"]).stdin(password).output().expect("secret");
+    match asked.status.success() {
+        true => println!("the backup starts, with the key ending in {}", &String::from_utf8_lossy(&asked.stdout).trim()[20..]),
+        false => print!("no backup: {}", String::from_utf8_lossy(&asked.stderr)),
+    }
+}

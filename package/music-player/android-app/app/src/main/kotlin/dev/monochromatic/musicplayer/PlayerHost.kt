@@ -189,6 +189,8 @@ import androidx.compose.ui.Modifier
 // ```
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+// The window's own width, which decides where messages stand.
+import androidx.compose.ui.platform.LocalWindowInfo
 
 // What:     `import dev.monochromatic.musicplayer.core.PlayerHostModel` and the core types the host reads.
 // Why:      The pure rules and the core values live in the core package and are shared with the tests.
@@ -1349,6 +1351,10 @@ fun playerHost(
     // ```
     /** Reloads the library off the main thread, then reconciles the controller on the main thread. */
     suspend fun reconcile() {
+        // During a visit the folder to list again is the visited one, not the person's own.
+        if (relistVisit(context, controller)) {
+            return
+        }
         /** The list the app has now, which a folder's walk is compared with. */
         val listed: List<Track>? = controller.listedRows()
         /** The library as the reload begins: what leaves it while the listing is read stays gone. */
@@ -1486,7 +1492,7 @@ fun playerHost(
         /** Name of the track, used in any failure message. */
         val name: String = trackFileNameOf(target.track.displayPath)
         /** Tree of the held folder grant, or null when no folder is held. */
-        val heldTree: Uri? = LibraryRoot.heldRoot(context)
+        val heldTree: Uri? = controller.visit?.folder?.tree ?: LibraryRoot.heldRoot(context)
         /** Whether the held grant can still change files. */
         val writable: Boolean = writableGrantCovers(context = context, treeUri = heldTree)
         /** Route chosen for this track from its URI and the grant. */
@@ -1494,6 +1500,7 @@ fun playerHost(
             trackUri = target.track.uri,
             treeUri = heldTree?.toString(),
             writableGrant = writable,
+            visitWithoutFolder = controller.visit?.let { visit -> visit.folder == null } == true,
         )
         Log.i(LOG_TAG, "player host trash route=${route.name} index=${target.indexInLibrary}")
         when (route) {
@@ -1751,6 +1758,12 @@ fun playerHost(
     // ```ts
     // const keyLayout = isCoverLayout(window.innerWidth) ? "folded-cover" : "unfolded";
     // ```
+    /**
+     * Whether messages have a right half to stand in (D162), by the width the window really has, as the page lays
+     * itself out: in split screen Android told the player 426 dp for a window 883 dp wide (Android 17 emulator,
+     * 2026-12-25).
+     */
+    val twoHalves: Boolean = !isCoverLayout(LocalWindowInfo.current.containerDpSize.width.value)
     /** Layout the screen draws at the current window width, which the keyboard rules read. */
     val keyLayout: HostKeyLayout = if (isCoverLayout(LocalConfiguration.current.screenWidthDp.toFloat())) {
         HostKeyLayout.FOLDED_COVER
@@ -2241,7 +2254,7 @@ fun playerHost(
                         // whether the deck or the round button stands in the left one (D162).
                         feedbackOverlayPlacement(
                             deckHeightDp = deckHeightDp,
-                            unfolded = keyLayout == HostKeyLayout.UNFOLDED,
+                            unfolded = twoHalves,
                             creaseWidthPx = creaseWidthPx,
                         ) {
                             /**
@@ -2449,6 +2462,11 @@ fun playerHost(
                 }
 
             }
+            // What the system's question about notifications is for, over whichever page is shown (D170).
+            notificationReasonOverlay(
+                unfolded = twoHalves,
+                creaseWidthPx = creaseWidthPx,
+            )
         }
     }
 }

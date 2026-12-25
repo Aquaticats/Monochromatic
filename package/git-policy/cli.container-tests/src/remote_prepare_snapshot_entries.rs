@@ -197,7 +197,29 @@ pub fn sidecar_entries_of(root: &Path) -> Result<Vec<SnapshotEntry>, std::io::Er
 /// ```
 pub fn rented_snapshot_entries(root: &Path) -> Result<Vec<SnapshotEntry>, std::io::Error> {
     let package_root: PathBuf = root.join("package");
-    let mut entries: Vec<SnapshotEntry> = wrapper_snapshot_entries(package_root.as_path(), root);
+    return rented_snapshot_entries_after(
+        root,
+        wrapper_snapshot_entries(package_root.as_path(), root),
+    );
+}
+
+/// What:
+///  `rented_snapshot_entries_after` adds the repository root files and the sidecar to the wrapper's entries.
+///  `Vec<SnapshotEntry>` is taken over,
+///  not borrowed:
+///  the caller's list is extended and handed back.
+/// Why:
+///  A test replaying a recorded run hands in the wrapper entries the record holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rentedSnapshotEntriesAfter(root: string, wrapperEntries: SnapshotEntry[]): SnapshotEntry[]
+/// ```
+pub fn rented_snapshot_entries_after(
+    root: &Path,
+    wrapper_entries: Vec<SnapshotEntry>,
+) -> Result<Vec<SnapshotEntry>, std::io::Error> {
+    let mut entries: Vec<SnapshotEntry> = wrapper_entries;
     entries.extend(repository_root_entries(root)?);
     entries.extend(sidecar_entries_of(root)?);
     return Ok(entries);

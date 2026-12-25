@@ -655,9 +655,12 @@ await describe({
             expect(allJobs(),).toStrictEqual([
               'browser-tests',
               'closure-rust',
+              'container-tests',
               'fs-id-macos',
               'fs-id-windows',
               'heavy-linux',
+              'heavy-linux-git-wrapper',
+              'heavy-linux-scanner-and-linter',
               'host-evidence-linux',
               'music-player-android-app',
               'oxlint-packages',

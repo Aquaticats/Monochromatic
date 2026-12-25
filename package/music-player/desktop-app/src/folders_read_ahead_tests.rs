@@ -248,13 +248,20 @@ fn nothing_is_read_ahead_while_what_is_heard_goes_first() {
     let answer = walk_on_a_thread(listener);
     let most = || return drive.tree.counted.lock().expect("the counts are not poisoned").most_at_once;
     wait_until("several folders are asked at once", || return most() >= 4);
-    let _click = heard.raise();
-    // The questions already out are answered.
-    std::thread::sleep(5 * A_QUESTION_TAKES);
+    let click = heard.raise();
+    let asked_by_then: usize = drive.asked();
+    // The questions already out are answered when the third question after the click is out:
+    // from the click on, each is asked only when the one before it is answered.
+    // No length of time says that: a busy machine stretches how long a question takes.
+    wait_until("questions go on after the click", || return drive.asked() >= asked_by_then + 3);
     drive.tree.counted.lock().expect("the counts are not poisoned").most_at_once = 0;
+    let counted_from: usize = drive.asked();
+    wait_until("questions go on one by one", || return drive.asked() >= counted_from + 5);
+    assert_eq!(most(), 1, "one folder at a time while a click waits");
+    // The rest of the walk need not be read one folder at a time.
+    drop(click);
     let found: Vec<PathBuf> = answer.recv_timeout(Duration::from_secs(60)).expect("the walk ends");
     assert_eq!(found, rows_in_walk_order(&drive.tree));
-    assert_eq!(most(), 1, "one folder at a time while a click waits");
 }
 
 /// Walk a tree of `wide` whose held folders do not answer,

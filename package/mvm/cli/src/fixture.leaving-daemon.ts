@@ -12,7 +12,6 @@
  @module
  */
 
-import { once, } from 'node:events';
 import {
   link,
   readdir,
@@ -21,10 +20,6 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
-import {
-  createServer,
-  type Server,
-} from 'node:net';
 import { join, } from 'node:path';
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
@@ -45,6 +40,11 @@ import {
   fixtureSocketListing,
   fixtureUnitProperties,
 } from './fixture.session-listener.ts';
+import { LAST_RESORT_MS, } from './fixture.test-limits.ts';
+import {
+  listenThatCloses,
+  type ListenerThatCloses,
+} from './fixture.wait-with-an-end.ts';
 
 //region Names
 
@@ -96,13 +96,27 @@ const LOOK_INTERVAL_MS = 10;
 
 /**
  Program text shared by the stand-ins: `gone()`, and `ask(what)`, which waits
- until the test process has answered.
+ until the test process has answered. A stand-in the test process never answers,
+ such as one left behind by a test file that was ended, ends itself.
 
  @param state - directory the requests are written in
 
+ @param answerWithinMs - how long a stand-in waits for its answer
+
  @returns lines to put ahead of a stand-in's own program
+
+ @example
+ ```ts
+ const program = [stepStandInPreamble({ state, },), "daemon.ask('leave');",].join('\n',);
+ ```
  */
-function preamble(state: string,): string {
+export function stepStandInPreamble({
+  state,
+  answerWithinMs = LAST_RESORT_MS,
+}: {
+  readonly state: string;
+  readonly answerWithinMs?: number;
+},): string {
   return [
     'const daemon = (() => {',
     '  const fs = require(\'node:fs\');',
@@ -114,7 +128,14 @@ function preamble(state: string,): string {
     `      fs.writeFileSync(at(${JSON.stringify(`${REQUEST_FILE}.tmp`,)}), what);`,
     `      fs.renameSync(at(${JSON.stringify(`${REQUEST_FILE}.tmp`,)}), at(${JSON.stringify(REQUEST_FILE,)}));`,
     '      // A blocking wait, not a busy loop: the stand-in adds no host load while it waits.',
-    `      while (!fs.existsSync(at(${JSON.stringify(DONE_FILE,)}))) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ${String(LOOK_INTERVAL_MS,)});`,
+    `      const deadline = Date.now() + ${String(answerWithinMs,)};`,
+    `      while (!fs.existsSync(at(${JSON.stringify(DONE_FILE,)}))) {`,
+    '        if (Date.now() >= deadline) {',
+    `          process.stderr.write('the test never answered a stand-in that asked for ' + what + '\\n');`,
+    '          process.exit(1);',
+    '        }',
+    `        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ${String(LOOK_INTERVAL_MS,)});`,
+    '      }',
     `      fs.unlinkSync(at(${JSON.stringify(DONE_FILE,)}));`,
     '    },',
     '  };',
@@ -132,7 +153,7 @@ function preamble(state: string,): string {
  */
 function virshBody(state: string,): string {
   return [
-    preamble(state,),
+    stepStandInPreamble({ state, },),
     'const { spawnSync } = require(\'node:child_process\');',
     'const args = process.argv.slice(2);',
     'const operation = args.slice(2).join(\' \');',
@@ -166,13 +187,13 @@ function toolBodies({
 },): Readonly<Record<string, string>> {
   return {
     python3: [
-      preamble(state,),
+      stepStandInPreamble({ state, },),
       'if (daemon.armed(\'before-peer\')) daemon.ask(\'leave\');',
       'const { spawnSync } = require(\'node:child_process\');',
       `process.exitCode = spawnSync(${JSON.stringify(python3,)}, process.argv.slice(2), { stdio: 'inherit' }).status ?? 1;`,
     ].join('\n',),
     ss: [
-      preamble(state,),
+      stepStandInPreamble({ state, },),
       'if (daemon.armed(\'before-ss\')) daemon.ask(\'leave\');',
       // Real `ss` prints no row for a socket nothing listens on.
       'if (!daemon.gone()) {',
@@ -181,7 +202,7 @@ function toolBodies({
       'if (daemon.armed(\'after-ss\')) daemon.ask(\'leave\');',
     ].join('\n',),
     systemctl: [
-      preamble(state,),
+      stepStandInPreamble({ state, },),
       'if (daemon.gone()) {',
       String.raw`  console.log('ActiveState=inactive\nMainPID=0\nControlGroup=');`,
       '}',
@@ -190,7 +211,7 @@ function toolBodies({
       '}',
     ].join('\n',),
     'systemd-run': [
-      preamble(state,),
+      stepStandInPreamble({ state, },),
       'if (!process.argv.includes(\'--version\')) daemon.ask(\'start\');',
       systemdRunBody({ sessionDaemonUnit: SESSION_DAEMON_UNIT, },),
     ].join('\n',),
@@ -212,33 +233,13 @@ export type LeavingDaemon = AsyncDisposable & {
 };
 
 /**
- Binds a listener at the socket path.
-
- @param path - socket libvirt normally opens
-
- @returns bound listener
- */
-async function listen(path: string,): Promise<Server> {
-  /**
-   Listener standing for the daemon's.
-   */
-  const server = createServer();
-  server.listen(path,);
-  await once(
-    server,
-    'listening',
-  );
-  return server;
-}
-
-/**
  Closes a listener the way the daemon leaves.
 
  @param manner - whether the socket file goes with it
 
  @param path - path the listener is bound at
 
- @param server - listener to close
+ @param server - listener to close, whose connections are dropped as a process that ends drops them
  */
 async function close({
   manner,
@@ -247,7 +248,7 @@ async function close({
 }: {
   readonly manner: LeavingManner;
   readonly path: string;
-  readonly server: Server;
+  readonly server: ListenerThatCloses;
 },): Promise<void> {
   /**
    Second name of the socket file; closing a listener removes the bound name only.
@@ -258,11 +259,7 @@ async function close({
       path,
       kept,
     );
-  server.close();
-  await once(
-    server,
-    'close',
-  );
+  await server.close();
   if (manner === 'killed')
     await rename(
       kept,
@@ -324,10 +321,10 @@ export async function leavingDaemon({
    */
   const now: {
     left: number;
-    server?: Server;
+    server?: ListenerThatCloses;
   } = {
     left: leaves,
-    server: await listen(path,),
+    server: await listenThatCloses(path,),
   };
   await writeFile(
     marker,
@@ -407,7 +404,7 @@ export async function leavingDaemon({
         path,
         { force: true, },
       );
-      now.server = await listen(path,);
+      now.server = await listenThatCloses(path,);
       await rm(join(
         sandbox.state,
         GONE_FILE,
@@ -458,7 +455,7 @@ export async function leavingDaemon({
        The listener still bound, when the daemon did not stay gone.
        */
       const { server, } = now;
-      server?.close();
+      await server?.close();
     },
   };
 }

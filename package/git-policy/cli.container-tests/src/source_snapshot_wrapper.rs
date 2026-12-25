@@ -31,18 +31,16 @@ use crate::fuzz_options_copy_entry::copy_tree;
 /// ```
 pub use crate::fuzz_options_inputs::SnapshotEntry;
 /// What:
-///  `wrapper_snapshot_entries` and the crate lists are the existing ported table.
+///  `wrapper_snapshot_entries` lists what the wrapper and the crates its manifests name copy.
 /// Why:
-///  Reusing the single table avoids duplicating the wrapper crate and entry lists.
+///  Reusing the one builder keeps every snapshot alike.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { wrapperSnapshotEntries, subjectCrate, pathCrates, wrapperCrates } from './native-wrapper-snapshot.ts';
+/// import { wrapperSnapshotEntries, subjectCrate } from './native-wrapper-snapshot.ts';
 /// ```
 pub use crate::fuzz_options_snapshot::{
-    PATH_CRATES,
     SUBJECT_CRATE,
-    WRAPPER_CRATES,
     wrapper_snapshot_entries,
 };
 /// What:

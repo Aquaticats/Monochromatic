@@ -354,16 +354,23 @@ fn program_ptr(program: *const libc::c_char) -> usize {
 ///  and a server that outlives the caller must not keep it:
 /// `close_range` does it in one call,
 ///  and the loop is for a kernel older than 5.9.
+///  It is called by its number,
+///  through `syscall`,
+///  because the musl C library has no `close_range` function and the music player also builds for Alpine.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// try { close_range(3, ~0, 0) } catch { for (let fd = 3; fd < 1024; fd++) close(fd) }
 /// ```
 fn close_every_descriptor_above_the_standard_three() {
+    // The call's three arguments, typed as the kernel declares them.
+    let first: libc::c_uint = 3;
+    let last: libc::c_uint = libc::c_uint::MAX;
+    let flags: libc::c_uint = 0;
     // SAFETY: `close_range` and `close` take numbers and touch no memory of this process; the descriptors this start opened
     //  were moved to the standard three before this call, so nothing the server needs is closed.
     unsafe {
-        if libc::close_range(3, libc::c_uint::MAX, 0) == 0 {
+        if libc::syscall(libc::SYS_close_range, first, last, flags) == 0 {
             return;
         }
         for descriptor in 3..1024 {
