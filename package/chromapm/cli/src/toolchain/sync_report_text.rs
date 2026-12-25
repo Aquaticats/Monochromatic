@@ -49,10 +49,11 @@ pub fn format_sync_report(report: &SyncReport) -> String {
         text.push_str(&format!("chromapm install: warning: {warning}\n"));
     }
     text.push_str(&format!(
-        "chromapm install: {} installed, {} unchanged, {} failed\n",
+        "chromapm install: {} installed, {} unchanged, {} failed, {} stayed behind\n",
         report.installed.len(),
         report.unchanged.len(),
-        report.failed.len()
+        report.failed.len(),
+        report.stayed_behind_tools.len()
     ));
     if !report.system_packages.is_empty() {
         text.push_str(&format!(
@@ -113,6 +114,9 @@ pub fn format_sync_report(report: &SyncReport) -> String {
             "chromapm install: declared tool environment: {}\n",
             report.exported_env.join(", ")
         ));
+    }
+    for line in &report.stayed_behind {
+        text.push_str(&format!("chromapm install: {line}\n"));
     }
     for (id, message) in &report.failed {
         text.push_str(&format!("chromapm install: {id} failed: {message}\n"));

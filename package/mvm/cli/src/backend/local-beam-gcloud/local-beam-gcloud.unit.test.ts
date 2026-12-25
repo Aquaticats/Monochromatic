@@ -30,11 +30,13 @@ import {
 
 import {
   allProvidersFullBody,
+  askOrder,
   BeamCreateFailureError,
   classifyBeamAnswer,
   ContainerRouteFailureError,
   createLocalBeamGcloudBackend,
   createProviderRecordStore,
+  describeAskOrder,
   GcloudCreateFailureError,
   IncompleteListingError,
   NO_PROVIDER_RECORD,
@@ -1004,6 +1006,10 @@ await describe({
         args: { image: 'reactos', name: 'dev-01', },
         label: 'the ReactOS image',
       },
+      {
+        args: { image: 'windows', name: 'dev-01', },
+        label: 'a Windows image',
+      },
     ]).map(function localOnlyCase(testCase,) {
       return it({
         name: `runs ${testCase.label} here at the threshold, because no other place can take it`,
@@ -1019,6 +1025,23 @@ await describe({
           expect(world.gcloud.calls.create.length,).toBe(0,);
         },
       },);
+    },),
+    it({
+      name: 'lists only this workstation for a Windows image, asking no cloud',
+      fn: async () => {
+        await using world = await buildWorld({},);
+        /**
+         What the listing answered.
+         */
+        const answer = await world.backend.sizes({
+          image: 'windows',
+          vcpus: 4,
+        },);
+        expect(answer.lines.join(' ',),).toContain('libvirt sizes',);
+        expect(answer.lines.join(' ',),).not.toContain('container sizes',);
+        expect(answer.lines.join(' ',),).not.toContain('Beam');
+        expect(answer.lines.join(' ',),).not.toContain('Google Cloud');
+      },
     },),
     it({
       name: 'runs a local custom template here at the threshold without asking a cloud',
@@ -1280,6 +1303,75 @@ await describe({
       },
     },);
   },),
+},);
+
+await describe({
+  name: 'sizes states the place order a create asks',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'askOrder puts this workstation first when its room admits, last when its load passed it over, and out when it cannot run',
+      fn: async () => {
+        expect(askOrder({ standing: 'first', },),).toEqual(['this-workstation', 'cloud-offers',],);
+        expect(askOrder({ standing: 'last', },),).toEqual(['cloud-offers', 'this-workstation',],);
+        expect(askOrder({ standing: 'never', },),).toEqual(['cloud-offers',],);
+      },
+    },),
+    it({
+      name: 'names this workstation last for a container job its load passed over',
+      fn: async () => {
+        await using world = await buildWorld({
+          containerToolchain: usableContainerToolchain(),
+          probe: thresholdProbe(),
+        },);
+        /**
+         What the listing answered.
+         */
+        const answer = await world.backend.sizes({},);
+        /**
+         The header line naming the place order.
+         */
+        const header = answer.lines[0] ?? '';
+        expect(header,).toBe(`${describeAskOrder({
+          kind: 'container',
+          standing: 'last',
+        },)}:`,);
+        expect(header,).toContain("this workstation's Podman last",);
+      },
+    },),
+    it({
+      name: 'names the cloud offers alone when the local container route cannot run the job',
+      fn: async () => {
+        await using world = await buildWorld({ containerToolchain: unusableContainerToolchain(), },);
+        /**
+         What the listing answered.
+         */
+        const answer = await world.backend.sizes({},);
+        /**
+         The header line naming the place order.
+         */
+        const header = answer.lines[0] ?? '';
+        expect(header,).toContain("this workstation's Podman cannot run the job",);
+        expect(header,).not.toContain('last',);
+      },
+    },),
+    it({
+      name: 'names the cloud offers alone when the local virtual-machine route cannot run the job',
+      fn: async () => {
+        await using world = await buildWorld({ toolchain: unusableToolchain(), },);
+        /**
+         What the listing answered.
+         */
+        const answer = await world.backend.sizes({ needs: ['own-kernel'], },);
+        /**
+         The header line naming the place order.
+         */
+        const header = answer.lines[0] ?? '';
+        expect(header,).toContain("this workstation's libvirt cannot run the job",);
+        expect(header,).not.toContain('last',);
+      },
+    },),
+  ],
 },);
 
 //endregion The job line and no other place

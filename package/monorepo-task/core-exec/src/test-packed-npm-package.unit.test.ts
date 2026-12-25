@@ -136,6 +136,39 @@ const DECLARED_TESTS: readonly string[] = [
 ];
 
 /**
+ The targets of the made-up package without its build, as a package whose sources publish as they are declares them.
+ */
+const TARGETS_WITHOUT_A_BUILD: readonly ListedTarget[] = TARGETS.filter((target,) => target.address !== 'package/a/b:build',);
+
+/**
+ A source file of the package without a build, as the folder and the tarball hold it.
+ */
+const SOURCE_BYTES = 'module.exports = 1;\n';
+
+/**
+ The repository's license, which `pnpm pack` puts into the tarball of a package that holds none of its own.
+ */
+const ROOT_LICENSE_BYTES = 'the repository license\n';
+
+/**
+ The files of the folder and the root a package without a build is packed from.
+ */
+const UNBUILT_CHECKOUT: Readonly<Record<string, string>> = {
+  'LICENSE': ROOT_LICENSE_BYTES,
+  'package/a/b/README.md': 'read me\n',
+  'package/a/b/index.cjs': SOURCE_BYTES,
+};
+
+/**
+ The tarball of that package.
+ */
+const UNBUILT_TARBALL: Readonly<Record<string, string>> = {
+  'LICENSE': ROOT_LICENSE_BYTES,
+  'README.md': 'read me\n',
+  'index.cjs': SOURCE_BYTES,
+};
+
+/**
  The BUILD text that declares targets, as far as the goal of each is read from it.
  */
 function buildOf(targets: readonly ListedTarget[],): string {
@@ -561,6 +594,86 @@ await describe({
     },),
 
     //endregion What it refuses
+
+    //region A package without a build
+
+    it({
+      name: 'tests a package without a build against every file of the tarball, the license pnpm took from the root too',
+      fn: async () => {
+        const run = await testPacked({
+          targets: TARGETS_WITHOUT_A_BUILD,
+          extraFiles: UNBUILT_CHECKOUT,
+          packedFiles: UNBUILT_TARBALL,
+        },);
+        expect(run.status,).toBe(0,);
+        expect(tasksOf(run,),).toEqual(DECLARED_TESTS,);
+        expect(run.stdout,).toContain('Testing the packed files of made-up-a-b-1.2.3.tgz',);
+        expect(run.stdout,).toContain(`All ${DECLARED_TESTS.length} tasks passed against the packed files of`,);
+      },
+    },),
+    it({
+      name: 'holds a license the package has of its own against that one and not the repository\'s',
+      fn: async () => {
+        const run = await testPacked({
+          targets: TARGETS_WITHOUT_A_BUILD,
+          extraFiles: { ...UNBUILT_CHECKOUT, 'package/a/b/LICENSE': 'its own\n', },
+          packedFiles: { ...UNBUILT_TARBALL, 'LICENSE': 'its own\n', },
+        },);
+        expect(run.status,).toBe(0,);
+      },
+    },),
+    ...([
+      [
+        'a file of the tarball holds other bytes than the folder',
+        { ...UNBUILT_TARBALL, 'index.cjs': 'module.exports = 2;\n', },
+        'package/a/b/index.cjs differs from the tarball',
+      ],
+      [
+        'the tarball holds a file the folder lacks',
+        { ...UNBUILT_TARBALL, 'other.cjs': SOURCE_BYTES, },
+        'package/a/b/other.cjs is gone',
+      ],
+      [
+        'the license is neither the folder\'s nor the repository\'s',
+        { ...UNBUILT_TARBALL, 'LICENSE': 'some other license\n', },
+        'package/a/b/LICENSE differs from the tarball',
+      ],
+      [
+        'the tarball holds nothing that is the package\'s own',
+        { 'LICENSE': ROOT_LICENSE_BYTES, 'README.md': 'read me\n', },
+        'holds no file of the package',
+      ],
+    ] as const).map(function refuses([reason, packedFiles, words,],) {
+      return it({
+        name: `runs no task for a package without a build when ${reason}`,
+        fn: async () => {
+          const run = await testPacked({
+            targets: TARGETS_WITHOUT_A_BUILD,
+            extraFiles: UNBUILT_CHECKOUT,
+            packedFiles,
+          },);
+          expect(run.status,).not.toBe(0,);
+          expect(run.stderr,).toContain(words,);
+          expect(tasksOf(run,),).toEqual([],);
+        },
+      },);
+    },),
+    it({
+      name: 'fails a package without a build when a task changes a file that publishes',
+      fn: async () => {
+        const run = await testPacked({
+          targets: TARGETS_WITHOUT_A_BUILD,
+          extraFiles: UNBUILT_CHECKOUT,
+          packedFiles: UNBUILT_TARBALL,
+          effects: { '//package/a/b:test.unit': { write: { 'package/a/b/index.cjs': 'rewritten\n', }, }, },
+        },);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toContain('After //package/a/b:test.unit, package/a/b/index.cjs differs from the tarball',);
+        expect(run.stderr,).toContain('is not published',);
+      },
+    },),
+
+    //endregion A package without a build
 
     //region Target names
 

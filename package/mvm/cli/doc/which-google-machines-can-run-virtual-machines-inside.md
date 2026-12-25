@@ -84,7 +84,19 @@ Whole guests that started under KVM are in
 - Beam has no `/dev/kvm` on any machine,
   so `mvm` refuses the need there before it rents.
 - `libvirt` on this computer hands its guests the real processor.
-- Hetzner and OVHcloud promise no `/dev/kvm`,
-  and no machine of theirs was tried.
+- Hetzner has none:
+  a `cax11` (Arm),
+  `cx23`,
+  `cpx22` and `ccx13` (dedicated cores) were each made on 2026-12-25 between 06:35 and 06:38-05:00,
+  and no guest had the device or a virtualization flag on its processor.
+  `mvm` refuses the need there before it rents.
+- OVHcloud's `d2-4` has one:
+  the machine made at 06:33-05:00 that day had `/dev/kvm`,
+  open to `root` and the group `kvm` alone.
+  Its other sizes were not tried,
+  and OVHcloud says for none whether it has the device,
+  so `mvm` looks for it once the machine answers,
+  opens it to the login account,
+  and deletes a machine without it.
 
 [nested]: https://cloud.google.com/compute/docs/instances/nested-virtualization/overview#restrictions

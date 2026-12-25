@@ -10,11 +10,17 @@
  the authority for which machines exist, and a record is only a hint about
  where to look.
 
+ A record with `owner` set to `run` names a machine a `run` or `run-commit` made
+ for itself; a later command of that provider ends the machine once the owner
+ process has ended and removes the record. Records of machines a person created
+ carry no owner and are never ended by that sweep.
+
  @module
  */
 
 import { join, } from 'node:path';
 
+import { computerMark, } from './computer-mark.ts';
 import { DEFAULT_RECORD_IO, } from './provider-record-io.ts';
 import {
   isProviderRecord,
@@ -198,13 +204,15 @@ export function createProviderRecordStore({
     dir,
     async identity(): Promise<{
       readonly pid: number;
-      readonly processStart: string
+      readonly processStart: string;
+      readonly computer: string
     }> {
       /**
        Start time of this process, or empty text when the platform has no `/proc`.
        */
       const start = await io.processStartOf(process.pid,);
       return {
+        computer: await computerMark(),
         pid: process.pid,
         processStart: start.found ? start.start : '',
       };

@@ -32,6 +32,7 @@ import {
   offerPriceLine,
 } from './create-offer-lines.ts';
 import { gatherCloudOffers, } from './gather-offers.ts';
+import { askOrder, } from './creation-order.ts';
 import { admitThisWorkstation, } from './run-commit-local-admission.ts';
 import { attemptWithRoom, } from './run-commit-provider-with-room.ts';
 import { recordedRunCommitPort, } from './run-commit-record.ts';
@@ -55,6 +56,7 @@ export type VirtualRunCommitArgs = {
   readonly memoryGiB?: number;
   readonly needs?: readonly VirtualMachineNeed[];
   readonly pull?: readonly string[];
+  readonly quietReport?: boolean;
   readonly words: readonly string[];
 };
 
@@ -218,6 +220,20 @@ async function buildRunCommitAttempts({
   if (admission.order === 'last')
     rl.info(`trying this workstation for a ${kind} run-commit only after every other place: ${admission.reason}`,);
   /**
+   Why this workstation's load passed the job over, or empty text when this
+   workstation is not last.
+   */
+  const lastReason = (admission.order === 'last') ? admission.reason : '';
+  /**
+   The places this run-commit asks, in the order the chain asks them.
+   */
+  const order = askOrder({ standing: admission.order, },);
+  /**
+   Whether this workstation is the last place asked, so the job still has it
+   when no other place takes it.
+   */
+  const workstationLast = order.at(-1,) === 'this-workstation';
+  /**
    Adds this workstation's local route of this kind.
    */
   function addLocalAttempt(): void {
@@ -240,7 +256,7 @@ async function buildRunCommitAttempts({
       provider: route,
     },);
   }
-  if (admission.order === 'first')
+  if (order.at(0,) === 'this-workstation')
     addLocalAttempt();
   /**
    The virtual create request cloud offers are priced and ordered from.
@@ -294,12 +310,12 @@ async function buildRunCommitAttempts({
     },);
   }
   // Passed over for its load alone, this workstation still runs the job when no other place takes it.
-  if (admission.order === 'last') {
+  if (workstationLast) {
     if (ctx.runCommitPorts
       .has(route,))
       addLocalAttempt();
     else {
-      notePassover(`this workstation (${route}): ${admission.reason}`,);
+      notePassover(`this workstation (${route}): ${lastReason}`,);
       noteLocalHadNoRoom();
     }
   }

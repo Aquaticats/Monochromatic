@@ -10,6 +10,8 @@ process-name wait loop blocking,
 mutating real-Git path blocking,
 literal-`rm`-path blocking,
 and here-document blocking.
+It also [notes heavy work on a loaded computer](#a-note-before-heavy-work-on-a-loaded-computer),
+and refuses nothing for that.
 
 ## Problem
 
@@ -564,6 +566,24 @@ do not file or track upstream Claude Code bugs as GitHub issues,
 or develop elaborate local workarounds for upstream defects.
 This observation does not establish an upstream defect.
 Document the uncertainty without treating it as a request for investigation or a speculative workaround.
+
+## A note before heavy work on a loaded computer
+
+A `Bash` call that starts heavy work while the computer is loaded runs as asked,
+and the hook answers it with `additionalContext` and no permission decision.
+Claude Code puts that text beside the result of the call.
+It says what is how busy and gives a command for this very work.
+A call the guards refuse,
+a subagent start,
+a read and an edit never get it.
+
+Which commands are heavy,
+what counts as loaded and what the note does not see are written in the
+[Pi guardrail's README](../../pi-plugin/guardrail/README.md#a-note-before-heavy-work-on-a-loaded-computer),
+whose code this hook uses.
+The handler is composed in `src/guardrail-with-heavy-work-note.ts`.
+A computer that cannot be read means no note,
+never a refused call.
 
 ## Setup
 
