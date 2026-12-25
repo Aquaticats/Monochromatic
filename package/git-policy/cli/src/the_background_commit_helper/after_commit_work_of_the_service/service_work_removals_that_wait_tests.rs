@@ -597,14 +597,18 @@ fn a_stopped_sweep_stops_at_its_next_worktree_and_the_next_try_looks_at_the_rest
     let first_thread: std::thread::ThreadId = looks.lock().expect("the looks")[0].0;
     let second: Verdict = std::thread::scope(|scope| {
         let events_for_second = events_sender.clone();
-        let handle = scope.spawn(|| {
+        let handlers_for_second = &handlers;
+        let sweep_for_second = &sweep;
+        let table_for_second = table.clone();
+        let observer_for_second = Arc::clone(&observer);
+        let handle = scope.spawn(move || {
             let verdict: Verdict = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
                 landed_sweep_awaiting_within(
-                    &handlers,
-                    &sweep,
-                    table.clone(),
+                    handlers_for_second,
+                    sweep_for_second,
+                    table_for_second,
                     Duration::from_secs(60),
-                    Some(Arc::clone(&observer)),
+                    Some(observer_for_second),
                 ),
             )
             .expect("the second call answers");

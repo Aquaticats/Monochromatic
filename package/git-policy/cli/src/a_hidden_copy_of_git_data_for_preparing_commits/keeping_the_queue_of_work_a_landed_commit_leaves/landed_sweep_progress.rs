@@ -38,17 +38,6 @@ use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_nam
 /// import { readPlainText } from '../plain_file';
 /// ```
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
-/// Import the folder creator that makes a private directory and its parents.
-/// What:
-///  `create_private_directory_all` makes a folder readable and writable only by this account.
-/// Why:
-///  The progress file lives beside the sweep record in the common Git directory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { createPrivateDirectoryAll } from '../private_storage';
-/// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 /// Import the lock-free appender.
 /// What:
 ///  `append_entry` appends one whole block to a private file,

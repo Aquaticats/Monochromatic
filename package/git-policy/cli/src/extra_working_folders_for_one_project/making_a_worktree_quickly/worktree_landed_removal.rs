@@ -400,12 +400,11 @@ fn sweep_selected(
         {
             continue;
         }
-        if let Some(id) = sweep_id {
-            if let Err(reason) = mark_worktree_looked_at(place.common_dir, id, one.admin.as_path())
-            {
-                sweep.failed = Some(reason);
-                return sweep;
-            }
+        if let Some(id) = sweep_id
+            && let Err(reason) = mark_worktree_looked_at(place.common_dir, id, one.admin.as_path())
+        {
+            sweep.failed = Some(reason);
+            return sweep;
         }
         control.before_worktree(one.worktree.as_path());
         // A branch whose tip moved after the merge landed it has work that began after that merge,

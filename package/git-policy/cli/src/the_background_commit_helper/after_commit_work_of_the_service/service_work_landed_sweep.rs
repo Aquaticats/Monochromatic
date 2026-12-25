@@ -294,6 +294,7 @@ pub(crate) fn handle_landed_sweep_with_control(
 /// ```ts
 /// function handleLandedSweepBySight(given, item, sight): Verdict
 /// ```
+#[cfg(test)]
 pub(crate) fn handle_landed_sweep_by_sight(
     given: Option<&GitContext>,
     item: &WorkItem,

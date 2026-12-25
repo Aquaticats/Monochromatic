@@ -103,13 +103,12 @@ pub(super) fn retry_remembered(
         {
             continue;
         }
-        if let Some(id) = progress.sweep_id {
-            if let Err(reason) =
+        if let Some(id) = progress.sweep_id
+            && let Err(reason) =
                 mark_worktree_looked_at(place.common_dir, id, remembered.registration.as_path())
-            {
-                sweep.failed = Some(reason);
-                return;
-            }
+        {
+            sweep.failed = Some(reason);
+            return;
         }
         progress
             .control
