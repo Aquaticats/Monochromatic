@@ -721,9 +721,12 @@ jobs:
       - name: record package-tests ci-push-checks-package-tests-v1 ${{ steps.package-tests.outputs.record-state }}
         if: ${{ !cancelled() && needs.quick.outputs.check-package-tests-record != 'never' && needs.quick.outputs.check-package-tests-runs == 'true' && steps.package-tests.outputs.record-state != '' }}
         run: echo The package tests check recorded its state at this commit
-      - name: End this shard red when a package is red
-        if: ${{ !cancelled() && steps.package-tests.outcome == 'failure' }}
-        run: exit 1
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   closure-rust:
     name: closure rule check (${{ matrix.shard }}/${{ matrix.shards }})
     needs: quick
@@ -852,9 +855,12 @@ jobs:
       - name: record rust-tests ci-push-checks-rust-tests-v1 ${{ steps.rust-tests.outputs.record-state }}
         if: ${{ !cancelled() && needs.quick.outputs.check-rust-tests-record != 'never' && needs.quick.outputs.check-rust-tests-runs == 'true' && steps.rust-tests.outputs.record-state != '' }}
         run: echo The Rust tests check recorded its state at this commit
-      - name: End this shard red when a crate is red
-        if: ${{ !cancelled() && steps.rust-tests.outcome == 'failure' }}
-        run: exit 1
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   heavy-linux:
     name: heavy Linux checks
     needs: quick

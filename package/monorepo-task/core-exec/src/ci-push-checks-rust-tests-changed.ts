@@ -34,7 +34,9 @@ import {
 } from './ci-push-checks-per-package-step.ts';
 import { testCrates, } from './ci-push-checks-rust-tests-run.ts';
 import { rustTestsShardFoldersOf, } from './ci-push-checks-rust-tests-shards.ts';
+import { crateTestTaskOf, } from './ci-push-checks-rust-tests-targets.ts';
 import {
+  appendToRunnerFile,
   failWith,
   requiredEnvironment,
   runProgramOrEnd,
@@ -42,6 +44,7 @@ import {
   say,
   StepExitError,
 } from './github-actions-step-support.ts';
+import { pantsCommandLineOf, } from './pants-task-invocation.ts';
 
 /**
  Where Cargo puts what it builds on the way: a folder of each workspace's own under Cargo's home, outside the checkout, as
@@ -92,6 +95,32 @@ async function settleToolchain(cwd: string,): Promise<void> {
         .HOME
         ?? '',
     },),
+  },);
+}
+
+/**
+ Writes the commands that run the red crates' tests again, which the job's last step prints beside the check's name.
+
+ @param redCrates - the crate folders that are red
+
+ @example
+ ```ts
+ await publishRepeatCommands(['package/a/core-rust']);
+ ```
+ */
+async function publishRepeatCommands(redCrates: readonly string[],): Promise<void> {
+  if ((process.env
+    .GITHUB_OUTPUT
+    ?? '') === '') return;
+  /**
+   One command for each red crate.
+   */
+  const commands = redCrates.map(function commandOfCrate(folder: string,): string {
+    return pantsCommandLineOf({ task: crateTestTaskOf({ folder, },), },);
+  },);
+  await appendToRunnerFile({
+    variable: 'GITHUB_OUTPUT',
+    text: `repeat=${JSON.stringify(commands,)}\n`,
   },);
 }
 
@@ -159,7 +188,9 @@ async function runRustTestsStep(): Promise<void> {
     redPackages: red,
     shard,
   },);
-  if (red.length > 0) throw new StepExitError(1,);
+  if (red.length === 0) return;
+  await publishRepeatCommands(red,);
+  throw new StepExitError(1,);
 }
 
 await runStep(runRustTestsStep,);

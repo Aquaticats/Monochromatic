@@ -86,14 +86,16 @@ const STATUS_JOB = 'status';
 const GATE_RUN = 'node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts';
 /**
  The checks whose command for a person is not the line their step runs: the scan and the manifest policy are run through
- the installed Git wrapper, since their steps read the runner's variables and a secret, and the Oxlint and closure rule
- checks are run one named package at a time.
+ the installed Git wrapper, since their steps read the runner's variables and a secret, and the Oxlint, closure rule,
+ package tests and Rust tests checks are run one named package at a time.
  */
 const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'forbidden-strings',
   'catalog-specifiers',
   'oxlint-packages',
   'closure-rust',
+  'package-tests',
+  'rust-tests',
 ]);
 /**
  The quick job's step that fetches the history the plan measures its ranges against, which is the ref the plan's own

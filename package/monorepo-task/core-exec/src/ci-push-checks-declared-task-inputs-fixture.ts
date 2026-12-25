@@ -20,7 +20,7 @@ import {
   targetsIn,
   type BuildTarget,
   type TargetAddress,
-} from '../dist/final/node/ci-push-checks-testing.mjs';
+} from '../dist/final/node/ci-push-checks-package-testing.mjs';
 
 /**
  The targets of the root `BUILD` file and of every package's, by folder, the root's under the empty folder.

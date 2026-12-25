@@ -13,13 +13,6 @@ export {
   recordStepNameOf,
   SHARED_INPUT_PATTERNS,
 } from './ci-push-checks-catalogue.ts';
-export {
-  addressOf,
-  closureInputsOf,
-  targetsIn,
-  type BuildTarget,
-  type TargetAddress,
-} from './ci-push-checks-build-targets.ts';
 export { SelectionError, } from './ci-push-checks-error.ts';
 export { carryTokenOf, } from './ci-push-checks-carry.ts';
 export {

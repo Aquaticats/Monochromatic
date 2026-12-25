@@ -30,11 +30,11 @@ import {
   redReasonOf,
   runStreamed,
   summaryLinesOf,
+  targetsIn,
   testPackages,
   type PackageNeeds,
   type PackageNeedsReader,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
-import { targetsIn, } from '../dist/final/node/ci-push-checks-testing.mjs';
 
 /**
  Needs that build nothing.
