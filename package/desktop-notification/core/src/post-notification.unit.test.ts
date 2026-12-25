@@ -3,11 +3,7 @@
  environment names that bus.
  */
 
-import {
-  copyFile,
-  mkdtempDisposable,
-} from 'node:fs/promises';
-import { tmpdir, } from 'node:os';
+import { copyFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -15,15 +11,16 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { postNotification, } from '../dist/final/node/index.mjs';
-import type { JobNotification, } from './testing-posting-program.ts';
+import type { JobNotification, } from './posting-program-fixture.ts';
 import {
   NO_BUS,
   startRecordingService,
-} from './testing-recording-service.ts';
-import { runPostingProgram, } from './testing-run-posting-program.ts';
-import { buildRustPrograms, } from './testing-rust-programs.ts';
+} from './recording-service-fixture.ts';
+import { runPostingProgram, } from './run-posting-program-fixture.ts';
+import { buildRustPrograms, } from './rust-programs-fixture.ts';
 
 /**
  Why the tests that post are passed over elsewhere.
@@ -67,7 +64,7 @@ const NEVER_MILLISECONDS = 600_000;
 /**
  Delay of a service that answers late, long beside the time it takes to end a worker.
  */
-const LATE_MILLISECONDS = 1000;
+const LATE_MILLISECONDS = 1_000;
 
 /**
  The smallest notification.
@@ -107,7 +104,7 @@ async function posted({
     },
     address: service.address,
   },);
-  expect(ran.exitCode,).toBe(0,);
+  expect(ran.ending,).toBe('exit 0',);
   return {
     report: ran.report,
     outcomes: ran.report.outcomes ?? [],
@@ -181,7 +178,6 @@ await describe({
               'urgency',
             ],
             urgency: 1,
-            channel: null,
             expireTimeout: -1,
           },
         ],);
@@ -327,7 +323,7 @@ await describe({
           },
           address: NO_BUS,
         },);
-        expect(ran.exitCode,).toBe(0,);
+        expect(ran.ending,).toBe('exit 0',);
         expect(ran.report.outcomes?.map((outcome,) => [outcome.isPackageError, outcome.reason,]),).toEqual([
           [true, 'no-service',],
         ],);
@@ -425,7 +421,7 @@ await describe({
           },
           address: NO_BUS,
         },);
-        expect(ran.exitCode,).toBe(0,);
+        expect(ran.ending,).toBe('exit 0',);
         expect(ran.report.libraryMappedAfterImport,).toBe(false,);
         expect(ran.report.outcomes?.map((outcome,) => [outcome.isPackageError, outcome.reason,]),).toEqual([
           [true, 'library-unavailable',],
@@ -470,10 +466,7 @@ await describe({
       name: 'opens a library file the caller names, as a program installed outside the checkout does',
       skip: LINUX_ONLY,
       fn: async () => {
-        await using folder = await mkdtempDisposable(join(
-          tmpdir(),
-          'desktop-notification-installed-',
-        ),);
+        await using folder = await usingTempDirectory({ prefix: 'desktop-notification-installed-', },);
         /**
          Copy of the built library, away from the package.
          */
@@ -561,9 +554,8 @@ await describe({
           },
           address: service.address,
         },);
-        expect([ran.exitCode, ran.signal, ran.report.libraryMappedAfterPosting,],).toEqual([
-          0,
-          null,
+        expect([ran.ending, ran.report.libraryMappedAfterPosting,],).toEqual([
+          'exit 0',
           true,
         ],);
       },
@@ -590,9 +582,8 @@ await describe({
           },
           address: service.address,
         },);
-        expect([ran.exitCode, ran.signal, ran.report.aliveAfterwards,],).toEqual([
-          0,
-          null,
+        expect([ran.ending, ran.report.aliveAfterwards,],).toEqual([
+          'exit 0',
           true,
         ],);
       },

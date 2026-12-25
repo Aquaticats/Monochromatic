@@ -10,6 +10,7 @@
  @module
  */
 
+import type * as NodeFfi from 'node:ffi';
 import { fileURLToPath, } from 'node:url';
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
@@ -37,18 +38,58 @@ const NO_ADDRESS = 0n;
 const l = tagged({ tag: 'desktop-notification', },);
 
 /**
- Opens the library file and names its functions. The names and types are those of
- `package/desktop-notification/c-library/src/functions_called_from_c.rs`, and nothing checks that they agree:
- a wrong one can end the process. Everything about a notification travels in one JSON text, so these
- types do not change with what a notification can say.
+ The names and types of the library's functions, as
+ `package/desktop-notification/c-library/src/functions_called_from_c.rs` declares them. Nothing checks that
+ they agree: a wrong one can end the process. Everything about a notification travels in one JSON text, so
+ these types do not change with what a notification can say.
+ */
+const FUNCTION_TYPES = {
+  desktop_notification_start: {
+    arguments: ['string',],
+    return: 'pointer',
+  },
+  desktop_notification_take: {
+    arguments: ['pointer',],
+    return: 'pointer',
+  },
+  desktop_notification_free_text: {
+    arguments: ['pointer',],
+    return: 'void',
+  },
+} as const;
 
- @param libraryFile - file to open, or nothing for the one this package's build made
+/**
+ Which library file a caller wants.
+ */
+type LibraryLocation = {
+  /**
+   File to open; when left out, the one this package's build made.
+   */
+  readonly libraryFile?: string;
+};
 
- @returns the functions, and Node's reader of a text at an address
+/**
+ An opened library: its functions, and Node's reader of a text at an address.
+ */
+type OpenedLibrary = NodeFfi.DynamicLibraryResult<typeof FUNCTION_TYPES> & {
+  readonly textAt: typeof NodeFfi.toString;
+};
+
+/**
+ Name under which the package's own library is kept.
+ */
+const PACKAGE_LIBRARY: unique symbol = Symbol('the library this package builds',);
+
+/**
+ Opens the library file.
+
+ @param libraryFile - file to open, when not the one this package's build made
+
+ @returns the opened library
 
  @throws when `node:ffi` is missing, or the file is missing or is not this library
  */
-async function open(libraryFile?: string,) {
+async function open({ libraryFile, }: LibraryLocation,): Promise<OpenedLibrary> {
   /**
    Node's foreign function interface, imported only now.
    */
@@ -63,49 +104,36 @@ async function open(libraryFile?: string,) {
   return {
     ...ffi.dlopen(
       file,
-      {
-        desktop_notification_start: {
-          arguments: ['string',],
-          return: 'pointer',
-        },
-        desktop_notification_take: {
-          arguments: ['pointer',],
-          return: 'pointer',
-        },
-        desktop_notification_free_text: {
-          arguments: ['pointer',],
-          return: 'void',
-        },
-      },
+      FUNCTION_TYPES,
     ),
     textAt: ffi.toString,
   };
 }
 
 /**
- Libraries opened so far, by the file a caller named; the empty name is the package's own. An attempt that
- failed is not kept, so a long-running program posts once the library has been built.
+ Libraries opened so far, by the file a caller named. An attempt that failed is not kept, so a long-running
+ program posts once the library has been built.
  */
-const opened = new Map<string, ReturnType<typeof open>>();
+const opened = new Map<string | symbol, Promise<OpenedLibrary>>();
 
 /**
  Opens a library once and keeps it.
 
- @param libraryFile - file to open, or nothing for the one this package's build made
+ @param libraryFile - file to open, when not the one this package's build made
 
  @returns the opened library
 
  @throws DesktopNotificationError when it cannot be opened
  */
-async function openedLibrary(libraryFile?: string,): ReturnType<typeof open> {
+async function openedLibrary({ libraryFile, }: LibraryLocation,): Promise<OpenedLibrary> {
   /**
    Name under which this library is kept.
    */
-  const name = libraryFile ?? '';
+  const name = libraryFile ?? PACKAGE_LIBRARY;
   /**
    The attempt already made or running for this file.
    */
-  const attempt = opened.get(name,) ?? open(libraryFile,);
+  const attempt = opened.get(name,) ?? open(libraryFile === undefined ? {} : { libraryFile, },);
   opened.set(
     name,
     attempt,
@@ -116,11 +144,13 @@ async function openedLibrary(libraryFile?: string,): ReturnType<typeof open> {
   catch (error: unknown) {
     opened.delete(name,);
     l.debug(`the library cannot be opened: ${caughtValueText(error,)}`,);
+    /**
+     The file in words.
+     */
+    const which = libraryFile === undefined ? 'the library this package builds' : `the library file ${libraryFile}`;
     throw new DesktopNotificationError({
       reason: 'library-unavailable',
-      words: `${
-        libraryFile === undefined ? 'the library this package builds' : `the library file ${libraryFile}`
-      } cannot be opened: ${caughtValueText(error,)}. Build it with `
+      words: `${which} cannot be opened: ${caughtValueText(error,)}. Build it with `
         + '`pants --no-pantsd export-codegen //package/desktop-notification/core:build`, or name a built file '
         + 'with the option libraryFile.',
       cause: error,
@@ -129,11 +159,10 @@ async function openedLibrary(libraryFile?: string,): ReturnType<typeof open> {
 }
 
 /**
- Hands one request to the library and gives its answer.
+ Hands one request to the library and gives its answer. A caller also gives `libraryFile` when the file to
+ open is not the one this package's build made.
 
  @param request - JSON text as `package/desktop-notification/c-library/src/request.rs` reads it
-
- @param libraryFile - file to open, or nothing for the one this package's build made
 
  @returns lines written by `package/desktop-notification/c-library/src/answer_text.rs`
 
@@ -146,18 +175,15 @@ async function openedLibrary(libraryFile?: string,): ReturnType<typeof open> {
  */
 export async function libraryAnswer({
   request,
-  libraryFile,
-}: {
-  readonly request: string;
-  readonly libraryFile?: string | undefined;
-},): Promise<string> {
+  ...location
+}: LibraryLocation & { readonly request: string; },): Promise<string> {
   /**
    The opened functions.
    */
   const {
     functions,
     textAt,
-  } = await openedLibrary(libraryFile,);
+  } = await openedLibrary(location,);
   /**
    Post that was started, used up by the first answer.
    */

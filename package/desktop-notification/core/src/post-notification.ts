@@ -16,29 +16,14 @@ import type { PostNotificationOptions, } from './types.ts';
 const l = tagged({ tag: 'desktop-notification', },);
 
 /**
- Makes every text of a request one the library can read: half of a surrogate pair, which a text cut at a
- fixed length can end with, becomes U+FFFD.
-
- @param _key - name of the field, not needed
-
- @param value - value of the field
-
- @returns the value, with a well formed text where it was a text
- */
-function wellFormed(
-  _key: string,
-  value: unknown,
-): unknown {
-  return (typeof value) === 'string' ? value.toWellFormed() : value;
-}
-
-/**
  Posts one notification on the session bus and waits until the notification server has it.
 
  Await it: a program that ends first loses the notification. The wait ends within the time the Rust crate
  gives each step on the bus, also when the server never answers.
 
  Buttons, replacing, withdrawing and progress are left out.
+
+ A program installed outside the checkout also gives `libraryFile`, the library file beside it.
 
  @param appName - name of the program, shown in the notification's header
 
@@ -56,8 +41,6 @@ function wellFormed(
 
  @param appIcon - icon name or picture path of the program
 
- @param libraryFile - library file of a program installed outside the checkout
-
  @throws DesktopNotificationError when the notification was not shown
 
  @example
@@ -74,7 +57,7 @@ export async function postNotification({
   stays = false,
   sound = 'allowed',
   appIcon = '',
-  libraryFile,
+  ...location
 }: PostNotificationOptions,): Promise<void> {
   // The title and the body are the person's own and stay out of the log.
   l.debug(`posting a ${urgency} notification of ${appName} on the channel ${channel ?? '(none)'}`,);
@@ -92,11 +75,18 @@ export async function postNotification({
       stays,
       sound,
     },
-    wellFormed,
+    // Half of a surrogate pair, which a text cut at a fixed length can end with, is not a character the
+    // library can read, so it becomes U+FFFD.
+    function wellFormed(
+      _key: string,
+      value: unknown,
+    ): unknown {
+      return (typeof value) === 'string' ? value.toWellFormed() : value;
+    },
   );
   throwUnlessShown(await libraryAnswer({
     request,
-    libraryFile,
+    ...location,
   },),);
   l.debug('the notification server has the notification',);
 }

@@ -12,24 +12,24 @@ import { throwUnlessShown, } from '../dist/final/node/testing.mjs';
 
  @param answer - lines as the library writes them
 
- @returns name, reason and message of the thrown value, or nothing when nothing was thrown
+ @returns name, reason and message of the thrown value
+
+ @throws when nothing was thrown
  */
-function thrownFor(answer: string,): readonly string[] | undefined {
+function thrownFor(answer: string,): readonly string[] {
   try {
     throwUnlessShown(answer,);
   }
-  catch (error) {
-    /**
-     The thrown value, which every test expects to be the package's error.
-     */
-    const thrown = error as { readonly name: string; readonly reason: string; readonly message: string; };
+  catch (error: unknown) {
+    if (!(error instanceof DesktopNotificationError))
+      throw error;
     return [
-      thrown.name,
-      thrown.reason,
-      thrown.message,
+      error.name,
+      error.reason,
+      error.message,
     ];
   }
-  return undefined;
+  throw new Error(`nothing was thrown for ${JSON.stringify(answer,)}`,);
 }
 
 await describe({
@@ -38,7 +38,7 @@ await describe({
     it({
       name: 'returns for a shown notification',
       fn: async () => {
-        expect(thrownFor('shown',),).toBeUndefined();
+        expect(() => throwUnlessShown('shown',),).not.toThrow();
       },
     },),
     ...[
@@ -71,7 +71,7 @@ await describe({
       it({
         name: `refuses the unreadable answer ${JSON.stringify(answer,)}`,
         fn: async () => {
-          expect(thrownFor(answer,)?.[1],).toBe('unreadable-answer',);
+          expect(thrownFor(answer,)[1],).toBe('unreadable-answer',);
         },
       },)
     ),

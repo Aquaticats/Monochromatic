@@ -9,9 +9,9 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { postNotification, } from '../dist/final/node/index.mjs';
-import { startRecordingService, } from './testing-recording-service.ts';
-import { runPostingProgram, } from './testing-run-posting-program.ts';
-import { buildRustPrograms, } from './testing-rust-programs.ts';
+import { startRecordingService, } from './recording-service-fixture.ts';
+import { runPostingProgram, } from './run-posting-program-fixture.ts';
+import { buildRustPrograms, } from './rust-programs-fixture.ts';
 
 /**
  Why the tests are passed over elsewhere.
@@ -71,7 +71,7 @@ await describe({
           },
           address: service.address,
         },);
-        expect(ran.exitCode,).toBe(0,);
+        expect(ran.ending,).toBe('exit 0',);
         /**
          Middle time of each way.
          */
@@ -112,7 +112,7 @@ await describe({
           },
           address: service.address,
         },);
-        expect(ran.exitCode,).toBe(0,);
+        expect(ran.ending,).toBe('exit 0',);
         /**
          How long the post took, and the longest the event loop stood still during it.
          */

@@ -1,28 +1,39 @@
 /**
- Runs `testing-posting-program.ts` with a bus of the test's own.
+ Runs `posting-program-fixture.ts` with a bus of the test's own.
 
  @module
  */
 
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
-import { mkdtempDisposable, } from 'node:fs/promises';
-import { tmpdir, } from 'node:os';
 import { join, } from 'node:path';
 import { text, } from 'node:stream/consumers';
+
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import type {
   PostingJob,
   PostingReport,
-} from './testing-posting-program.ts';
+} from './posting-program-fixture.ts';
 
 /**
  The program's source, which Node runs as it is.
  */
 const PROGRAM = join(
   import.meta.dirname,
-  'testing-posting-program.ts',
+  'posting-program-fixture.ts',
 );
+
+/**
+ Checks the last line the program printed.
+
+ @param value - the parsed line
+
+ @returns whether it is a report
+ */
+function isReport(value: unknown,): value is PostingReport {
+  return ((typeof value) === 'object') && (value !== null);
+}
 
 /**
  Runs one job in a process of its own and waits for the process to end.
@@ -31,7 +42,8 @@ const PROGRAM = join(
 
  @param address - bus the program posts on, never the session's
 
- @returns how the process ended, what it reported and what it wrote to standard error
+ @returns how the process ended, as `exit 0` or the name of a signal, what it reported and what it wrote
+ to standard error
 
  @example
  ```ts
@@ -45,18 +57,18 @@ export async function runPostingProgram({
   readonly job: PostingJob;
   readonly address: string;
 },): Promise<{
-  readonly exitCode: number | null;
-  readonly signal: NodeJS.Signals | null;
+  readonly ending: string;
   readonly report: PostingReport;
   readonly errorOutput: string;
 }> {
   /**
    An empty runtime folder, so that nothing here leads to the session bus even without the address.
    */
-  await using runtimeFolder = await mkdtempDisposable(join(
-    tmpdir(),
-    'desktop-notification-test-',
-  ),);
+  await using runtimeFolder = await usingTempDirectory({ prefix: 'desktop-notification-test-', },);
+  /**
+   This process's environment.
+   */
+  const { env, } = process;
   /**
    The running program.
    */
@@ -73,8 +85,8 @@ export async function runPostingProgram({
         'pipe',
       ],
       env: {
-        PATH: process.env['PATH'],
-        HOME: process.env['HOME'],
+        PATH: env.PATH,
+        HOME: env.HOME,
         XDG_RUNTIME_DIR: runtimeFolder.path,
         DBUS_SESSION_BUS_ADDRESS: address,
       },
@@ -97,11 +109,20 @@ export async function runPostingProgram({
   /**
    The last line, which is the report.
    */
-  const reportLine = output.trimEnd().split('\n',).at(-1,) ?? '';
+  const reportLine = output
+    .trimEnd()
+    .split('\n',)
+    .at(-1,)
+    ?? '';
+  /**
+   The report, empty when the program ended before printing one.
+   */
+  const report: unknown = reportLine.startsWith('{',) ? JSON.parse(reportLine,) : {};
+  if (!isReport(report,))
+    throw new Error(`the posting program printed no report: ${output}`,);
   return {
-    exitCode: child.exitCode,
-    signal: child.signalCode,
-    report: reportLine.startsWith('{',) ? JSON.parse(reportLine,) as PostingReport : {},
+    ending: child.signalCode ?? `exit ${String(child.exitCode,)}`,
+    report,
     errorOutput,
   };
 }

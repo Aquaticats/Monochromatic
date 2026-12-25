@@ -1,13 +1,14 @@
 /**
  Builds a Rust package with Cargo and says which files that made.
 
- The build script of this package and the Rust programs its tests need both use it.
+ The build script of this package and the script that builds its tests' programs both use it.
 
  @module
  */
 
-import { execFile, } from 'node:child_process';
-import { promisify, } from 'node:util';
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
+import { text, } from 'node:stream/consumers';
 
 /**
  Checks that one of Cargo's messages lists files it made.
@@ -23,20 +24,15 @@ function listsFiles(message: unknown,): message is { readonly filenames: readonl
 }
 
 /**
- Promise adapter for running one program.
- */
-// oxlint-disable-next-line typescript/strict-void-return -- promisify deliberately ignores Node execFile's ChildProcess return while adapting its callback
-const execFileAsync = promisify(execFile,);
-
-/**
  Runs `cargo build` and reads the files it says it made. Cargo says where they are,
- because its target folder may be anywhere.
+ because its target folder may be anywhere. What Cargo says for a person goes to
+ this process's standard error.
 
  @param args - words after `cargo build`, such as the manifest and the profile
 
  @returns every file name of every message
 
- @throws when Cargo is missing or the build fails, with Cargo's own words
+ @throws when Cargo is missing or the build fails
 
  @example
  ```ts
@@ -45,9 +41,9 @@ const execFileAsync = promisify(execFile,);
  */
 export async function cargoBuiltFiles(args: readonly string[],): Promise<readonly string[]> {
   /**
-   What Cargo prints, one JSON object on each line.
+   The running build.
    */
-  const { stdout, } = await execFileAsync(
+  const child = spawn(
     'cargo',
     [
       'build',
@@ -55,9 +51,28 @@ export async function cargoBuiltFiles(args: readonly string[],): Promise<readonl
       'json-render-diagnostics',
       ...args,
     ],
-    { maxBuffer: Number.POSITIVE_INFINITY, },
+    {
+      stdio: [
+        'ignore',
+        'pipe',
+        'inherit',
+      ],
+    },
   );
-  return stdout.split('\n',)
+  /**
+   What Cargo prints, one JSON object on each line, and its end.
+   */
+  const [printed,] = await Promise.all([
+    text(child.stdout,),
+    once(
+      child,
+      'close',
+    ),
+  ],);
+  if (child.exitCode !== 0)
+    throw new Error(`cargo build ${args.join(' ',)} failed; Cargo's own words are on standard error`,);
+  return printed
+    .split('\n',)
     .filter(function isMessage(line,): boolean {
       return line.startsWith('{',);
     },)

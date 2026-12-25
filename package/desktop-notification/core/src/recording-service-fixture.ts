@@ -7,8 +7,9 @@
 
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
-import { tmpdir, } from 'node:os';
 import { createInterface, } from 'node:readline';
+
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 /**
  A bus address that leads nowhere. Every test process that could post gets an address, and never the session's:
@@ -17,7 +18,7 @@ import { createInterface, } from 'node:readline';
 export const NO_BUS = 'unix:path=/nonexistent/desktop-notification-test-bus';
 
 /**
- One `Notify` call as the service recorded it.
+ One `Notify` call as the service recorded it. A call without a channel has no such field.
  */
 export type RecordedCall = {
   readonly appName: string;
@@ -28,9 +29,24 @@ export type RecordedCall = {
   readonly actions: readonly string[];
   readonly hintNames: readonly string[];
   readonly urgency: number;
-  readonly channel: string | null;
+  readonly channel?: string;
   readonly expireTimeout: number;
 };
+
+/**
+ Checks a line the program printed.
+
+ @param value - the parsed line
+
+ @returns whether it is a list of calls
+ */
+function isCallList(value: unknown,): value is readonly RecordedCall[] {
+  return Array.isArray(value,) && value.every(function isCall(call: unknown,): boolean {
+    return ((typeof call) === 'object')
+      && (call !== null)
+      && ('summary' in call);
+  },);
+}
 
 /**
  Starts the service and waits for the address of its bus.
@@ -60,6 +76,10 @@ export async function startRecordingService({
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 }> {
   /**
+   This process's environment.
+   */
+  const { env, } = process;
+  /**
    The running program.
    */
   const child = spawn(
@@ -72,9 +92,9 @@ export async function startRecordingService({
         'inherit',
       ],
       env: {
-        PATH: process.env['PATH'],
+        PATH: env.PATH,
         // The bus makes its socket in a folder of its own under this one.
-        XDG_RUNTIME_DIR: process.env['XDG_RUNTIME_DIR'] ?? tmpdir(),
+        XDG_RUNTIME_DIR: env.XDG_RUNTIME_DIR ?? scratchRoot(),
         DBUS_SESSION_BUS_ADDRESS: NO_BUS,
       },
     },
@@ -87,9 +107,16 @@ export async function startRecordingService({
     'close',
   );
   /**
+   Where the program is asked, and where it answers.
+   */
+  const {
+    stdin,
+    stdout,
+  } = child;
+  /**
    Lines the program prints.
    */
-  const lines = createInterface({ input: child.stdout, },)[Symbol.asyncIterator]();
+  const lines = createInterface({ input: stdout, },)[Symbol.asyncIterator]();
   /**
    Reads the next line.
 
@@ -109,11 +136,17 @@ export async function startRecordingService({
   return {
     address: await nextLine(),
     calls: async function calls(): Promise<readonly RecordedCall[]> {
-      child.stdin.write('\n',);
-      return JSON.parse(await nextLine(),) as readonly RecordedCall[];
+      stdin.write('\n',);
+      /**
+       The calls so far.
+       */
+      const recorded: unknown = JSON.parse(await nextLine(),);
+      if (!isCallList(recorded,))
+        throw new Error('the recording service printed no list of calls',);
+      return recorded;
     },
     [Symbol.asyncDispose]: async function end(): Promise<void> {
-      child.stdin.end();
+      stdin.end();
       await ended;
     },
   };

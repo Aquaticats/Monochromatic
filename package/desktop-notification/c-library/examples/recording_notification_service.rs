@@ -86,7 +86,7 @@ use std::time::Duration;
 /// ```
 #[cfg(target_os = "linux")]
 fn call_as_json(call: &Call) -> Value {
-    // What:     `[(name, value), ..]` is a fixed list of pairs, and `Value::from` wraps a field as JSON.
+    // What:     `vec![(name, value), ..]` is a growable list of pairs, and `Value::from` wraps a field as JSON.
     //           `.clone()` copies an owned value, because the call is only borrowed.
     // Why:      A JSON object is made of exactly such pairs.
     //
@@ -94,7 +94,7 @@ fn call_as_json(call: &Call) -> Value {
     // ```ts
     // const fields = [['appName', call.appName], ['summary', call.summary]];
     // ```
-    let fields: [(&str, Value); 10] = [
+    let mut fields: Vec<(&str, Value)> = vec![
         ("appName", Value::from(call.app_name.clone())),
         ("replacesId", Value::from(call.replaces_id)),
         ("appIcon", Value::from(call.app_icon.clone())),
@@ -103,9 +103,12 @@ fn call_as_json(call: &Call) -> Value {
         ("actions", Value::from(call.actions.clone())),
         ("hintNames", Value::from(call.hint_names.clone())),
         ("urgency", Value::from(call.urgency)),
-        ("channel", Value::from(call.channel.clone())),
         ("expireTimeout", Value::from(call.expire_timeout)),
     ];
+    // `if let Some(channel)` adds the field only for a call that has one, as an optional field of TypeScript.
+    if let Some(channel) = &call.channel {
+        fields.push(("channel", Value::from(channel.clone())));
+    }
     // What:     `.into_iter().map(..).collect()` turns each pair into an owned one and gathers a `Map`.
     //           `|(name, value)|` is a function that takes one pair apart.
     // Why:      The object wants owned names.
