@@ -100,9 +100,9 @@ use music_player::session::Session;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { appId } from './identity';
+/// import { appId } from 'music-player/identity';
 /// ```
-use crate::identity;
+use music_player::identity;
 
 /// What became of this start's ask at startup.
 ///
