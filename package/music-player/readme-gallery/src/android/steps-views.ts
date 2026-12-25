@@ -1,5 +1,5 @@
 /**
- The views a session shoots beyond the playing library: the Settings page, the template editor, the first-run pane,
+ The views a session shoots beyond the playing library: the Settings page, the template editor,
  and the two step sets the session table composes from them and from `./steps.ts`.
 
  Splitting the step builders from the step types keeps each file under the package's own line bound, and the two files
@@ -124,36 +124,6 @@ export function trashSteps(
     {
       does: 'wait',
       ms: FEEDBACK_EXPIRY_MS,
-    },
-  ];
-}
-
-/**
- The steps of the first-run pane, which the app shows when it cannot read the device's music: wait for the pane's own
- action, then shoot it.
-
- @returns the steps, in order
-
- @example
- ```ts
- emptySteps();
- ```
- */
-export function emptySteps(): readonly AndroidStep[] {
-  return [
-    { does: 'refusePermissionDialog', },
-    {
-      does: 'waitFor',
-      label: text('Allow access',),
-      timeoutMs: LABEL_WAIT_MS,
-    },
-    {
-      does: 'wait',
-      ms: PANEL_SETTLE_MS,
-    },
-    {
-      does: 'shot',
-      view: 'empty',
     },
   ];
 }

@@ -35,7 +35,6 @@ import {
   TRASH_TRACK_SECOND,
 } from './steps.ts';
 import {
-  emptySteps,
   licensesSteps,
   mainDeviceSteps,
   mediaCardSteps,
@@ -215,15 +214,6 @@ export const ANDROID_SESSIONS: readonly AndroidSession[] = [
       scheme,
       library: 'loose',
       steps: templateNoneSteps(),
-    },);
-  },),
-  ...SCHEMES_OF_THE_GALLERY.map(function emptyOf(scheme,) {
-    return session({
-      label: `${MAIN_DEVICE_SETUP}-empty-${scheme}`,
-      setup: MAIN_DEVICE_SETUP,
-      scheme,
-      library: 'none',
-      steps: emptySteps(),
     },);
   },),
 ];

@@ -123,6 +123,19 @@ export function licensesSteps(wide = false,): readonly AndroidStep[] {
       label: text('Auto-play on select',),
       timeoutMs: LABEL_WAIT_MS,
     },
+    ...(wide
+      ? [
+        {
+          does: 'swipeUp' as const,
+          fromYFraction: 0.72,
+          toYFraction: 0.42,
+        },
+        {
+          does: 'wait' as const,
+          ms: PANEL_SETTLE_MS,
+        },
+      ]
+      : []),
     {
       does: 'tap',
       label: text('Licenses',),

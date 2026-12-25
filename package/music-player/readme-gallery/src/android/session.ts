@@ -80,6 +80,7 @@ import {
 } from './actions.ts';
 import {
   findLabel,
+  matchingNodes,
   waitForLabel,
 } from './labels.ts';
 import { shootOneCard, } from './shoot-card-surface.ts';
@@ -367,6 +368,45 @@ async function runAndroidStep(
     await tapNode({
       adb,
       node,
+    },);
+    return [];
+  }
+  if (step.does === 'tapIfPresent') {
+    /**
+     The tree as the app publishes it.
+     */
+    const nodes = await uiNodes({ target: adb, },);
+    /**
+     The control the step names, when the current screen shows it.
+     */
+    const [present,] = matchingNodes({
+      label: step.label,
+      nodes,
+    },);
+    if (present !== undefined) {
+      await tapNode({
+        adb,
+        node: present,
+      },);
+    }
+    return [];
+  }
+  if (step.does === 'swipeUp') {
+    /**
+     The setup's own display size, which places the swipe across the page.
+     */
+    const { heightPx, widthPx, } = SETUPS[entry.setup];
+    await adbShell({
+      target: adb,
+      args: [
+        'input',
+        'swipe',
+        String(Math.round(widthPx / 2,),),
+        String(Math.round(heightPx * step.fromYFraction,),),
+        String(Math.round(widthPx / 2,),),
+        String(Math.round(heightPx * step.toYFraction,),),
+        '300',
+      ],
     },);
     return [];
   }

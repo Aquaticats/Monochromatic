@@ -63,7 +63,6 @@ export const ANDROID_VIEW_DESCRIPTIONS: Readonly<Record<AndroidViewName, string>
   licenses: 'the notices opened from Settings, beside the list when both panes fit',
   'template-none':
     'the template editor over a library of loose files only, where the example track sits in no folder (D137)',
-  empty: 'the first-run pane of a device whose music permission is refused',
   player: 'the playing library and its deck, with the seek position moved',
   paused: 'the deck paused, its centre control reading Play, with the playing track still selected',
   details: 'the File details dialog with the filename, folder, size, duration, sample rate, channels and true peak',
@@ -92,7 +91,6 @@ export const ANDROID_VIEW_ORDER: readonly AndroidViewName[] = [
   'settings',
   'licenses',
   'template-none',
-  'empty',
   'player',
   'paused',
   'details',

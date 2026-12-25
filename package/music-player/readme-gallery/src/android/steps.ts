@@ -41,7 +41,6 @@ export const ANDROID_VIEWS = [
   'settings',
   'licenses',
   'template-none',
-  'empty',
   'player',
   'paused',
   'details',
@@ -140,6 +139,27 @@ export function description(value: string,): LabelMatch {
 }
 
 /**
+ Names a node whose accessibility description holds a string, which is how the round button of a short window is found
+ whatever track it names.
+
+ @param value - text the description must hold
+
+ @returns the match
+
+ @example
+ ```ts
+ descriptionContaining('Opens the playback controls',);
+ ```
+ */
+export function descriptionContaining(value: string,): LabelMatch {
+  return {
+    kind: 'description',
+    match: 'contains',
+    value,
+  };
+}
+
+/**
  Names a node whose accessibility description starts with a string, which is how the folder button is found whatever
  folder it currently names.
 
@@ -214,6 +234,23 @@ export type AndroidStep =
      Where along the control the tap lands, as a fraction of its width from the left edge.
      */
       readonly fraction: number;
+    }
+    | {
+      /**
+       Taps a control when the current screen shows it, and does nothing when it does not, which is how one step set
+       works on a tall window with the deck docked and on a short window where the deck is a round button.
+       */
+      readonly does: 'tapIfPresent';
+      readonly label: LabelMatch;
+    }
+    | {
+      /**
+       Swipes upwards across the page, which scrolls a list taller than the window, such as the Settings list on the
+       inner display after the Permissions row arrived.
+       */
+      readonly does: 'swipeUp';
+      readonly fromYFraction: number;
+      readonly toYFraction: number;
     }
     | {
       /**
@@ -539,6 +576,14 @@ export function playSteps(
       does: 'waitFor',
       label: description('Settings',),
       timeoutMs: LABEL_WAIT_MS,
+    },
+    {
+      does: 'tapIfPresent',
+      label: descriptionContaining('Opens the playback controls',),
+    },
+    {
+      does: 'wait',
+      ms: PANEL_SETTLE_MS,
     },
     {
       does: 'ensurePlaying',

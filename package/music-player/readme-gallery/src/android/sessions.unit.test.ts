@@ -27,7 +27,6 @@ import {
   usesCoverLayout,
 } from './setups.ts';
 import {
-  emptySteps,
   mainDeviceSteps,
   playerAndSearchSteps,
 } from './steps-views.ts';
@@ -170,9 +169,9 @@ await describe({
             const others = ANDROID_SESSIONS.filter(function isNotGallery(entry,): boolean {
               return entry.library !== 'gallery';
             },);
-            expect(others.length,).toBe(SCHEMES.length * 2,);
+            expect(others.length,).toBe(SCHEMES.length,);
             for (const entry of others)
-              expect(['loose', 'none',],).toContain(entry.library,);
+              expect(['loose',],).toContain(entry.library,);
           },
         },),
         it({
@@ -329,15 +328,6 @@ await describe({
               return (step.does === 'tap')
                 && (step.label.kind === 'description')
                 && step.label.value.startsWith('Folder: ',);
-            },),).toBe(true,);
-          },
-        },),
-        it({
-          name: 'waits for the first-run action of a device whose music permission is refused',
-          fn: async () => {
-            expect(emptySteps().at(0,)?.does,).toBe('refusePermissionDialog',);
-            expect(emptySteps().some(function isAllow(step,): boolean {
-              return (step.does === 'waitFor') && (step.label.value === 'Allow access');
             },),).toBe(true,);
           },
         },),
