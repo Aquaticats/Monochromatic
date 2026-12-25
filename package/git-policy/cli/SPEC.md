@@ -13457,7 +13457,7 @@ nothing of it is in the checkout,
 the command exits 0 and says in one sentence that the merge is held and behind what,
 and the next git command in the worktree lands it once that merge is aborted.
 A conclusion moves the branch,
-and the record of a merge saved this way keeps the ref that was typed,
+and the record of every saved merge keeps the ref that was typed,
 so that command also works out,
 apart from the checkout,
 whether that ref as it now stands merges cleanly into the branch the conclusion made:
@@ -13498,8 +13498,9 @@ or one that would only fast-forward,
 their own bytes at a path it writes,
 a save that kept no branch,
 a saved commit that is signed or cannot be read,
-a held index,
 or any other reason the command finds.
+A held index is no such reason:
+the merge waits for a command that finds it free.
 What that costs them is the whole of this:
 the minute of the wait,
 the record and the side reference that stand in the checkout until they finish their own merge,
@@ -16679,12 +16680,40 @@ on the commit path:
   the finish stops and names the file.
   A merge whose commit cannot be kept on a side ref is refused with nothing changed,
   never promised for a finish it may not reach.
-  A branch that advances after the merge was saved makes that merge unable to land as it was saved:
-  when nothing of it was installed its record goes,
+  A branch that advances after the merge was saved makes that merge unable to land as it was saved,
+  so it is made again (issue 7290).
+  The record of every saved merge keeps the ref that was typed.
+  When the branch has only moved forward,
+  the first command of that worktree that finds the index free and no merge open
+  works the merge of that ref out again before recovery reads the records,
+  with the saved commit's message and the steps of a first merge
+  (built files,
+  the word-level second pass,
+  the version rises and the tree checks),
+  keeps the new merge commit on a side ref,
+  rewrites the record to it in one rename,
+  and recovery finishes it as any saved merge,
+  so it is pushed once and landed worktrees are swept
+  (`src/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merges_made_again_on_a_moved_target.rs`).
+  A held index or an open merge leaves the record waiting.
+  Where it cannot be made again
+  (a conflict,
+  a typed ref that is gone or would only fast-forward,
+  a branch that no longer holds the commit the merge was saved on,
+  uncommitted changes to a file it writes,
+  captured edits in the save,
+  a signed or unreadable saved commit,
+  or a refusing tree check)
+  the command says which merge did not land and why,
+  and leaves the same words for the next command of the worktree that has the typed branch checked out,
+  said once and only while the branch has not reached its target.
+  A target that already holds the typed ref gets no second merge and no notice.
+  In every case that is not made again,
+  a record with nothing installed goes,
   so no later command is stopped for it,
   the side ref keeps the merge commit,
-  and the line names the ref,
-  the commit and `git merge <commit>` as the way to land it;
+  and recovery's line names the ref,
+  the commit and `git merge <commit>`;
   when the index or a file of it is already installed,
   the record stays,
   nothing is removed,
@@ -27721,7 +27750,7 @@ because the command that started it ended before it moved the branch.
 When the branch moved while the merge was prepared,
 the line names the ref and says that nothing of the merge is in the index or the files now
 and that the person's edits are kept.
-When it moved after the merge was saved,
+When it moved after the merge was saved and the merge could not be made again,
 the line says the same and also that the merge commit is kept on the side ref.
 Settling writes the index only after deciding what another program's `index.lock` allows,
 so a program that holds the index does not end every command in that worktree.
