@@ -233,6 +233,7 @@ fn starts_at_the_button_ends_at_the_card_and_comes_back() {
         assert!(near(open.x, width / 2.0) && near(open.y, height / 2.0), "{width}x{height} {open:?}");
         assert!(near(open.card_x, (width - open.card_w) / 2.0) && near(open.card_y, (height - open.card_h) / 2.0), "{open:?}");
         assert!(near(open.r, (open.card_w / 2.0).hypot(open.card_h / 2.0)), "{open:?}");
+        assert!(window.get_card_fits(), "{width}x{height}: the whole deck fits its card {open:?}");
         assert!(open.face == 0.0 && open.card_h > 0.0, "{open:?}");
         let again = *sample(&window, false, SETTLED_MS).last().expect("a last shape");
         assert!(near(again.x, closed.x) && near(again.y, closed.y) && near(again.r, closed.r), "{again:?}");

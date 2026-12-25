@@ -21,6 +21,7 @@ export component DeckAsAButtonWindow inherits Window {
     out property <length> card-width: stage.card-width;
     out property <length> card-height: stage.card-height;
     out property <float> face-opacity: stage.face-opacity;
+    out property <bool> card-fits: stage.card-fits;
 
     // The presses the two requests stand for, counted.
     out property <int> open-requests;
@@ -65,6 +66,8 @@ export component DeckAsAButtonWindow inherits Window {
             position-seconds: 4;
             duration-seconds: 227;
             font-family: "Inter Variable";
+            pad-x: stage.card-side-padding;
+            surface-color: stage.card-surface;
         }
     }
 }
