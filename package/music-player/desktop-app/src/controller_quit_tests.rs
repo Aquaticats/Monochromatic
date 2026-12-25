@@ -260,10 +260,8 @@ fn the_place_and_the_settings_at_a_quit_are_found_by_the_next_start() {
         let song: PathBuf = rig.root().join(SONGS[1]);
         switch.quitting.store(true, Ordering::Release);
         rig.controller.handle_command(Command::SelectIndex(1));
-        rig.controller.handle_command(Command::SetVolume(LEVEL));
         let Rig { tree, controller, .. } = rig;
         quit(controller);
-        assert!((crate::session::Session::load().volume - LEVEL).abs() < f32::EPSILON, "{pace:?}: the session");
         let what: String = format!("{pace:?}: the place did not come back");
         let (again, worker) = start_again_watched(&tree, hooks(|_question| {}), &what, |seen| {
             return seen.queue.current_path() == Some(&song);
@@ -458,7 +456,6 @@ fn store_a_sealed_place(root: PathBuf) -> crate::session::Session {
         selected_sealed: Some("00ff".to_string()),
         position_secs: 41.0,
         position_written_at_nanos: Some(5),
-        volume: LEVEL,
         ..crate::session::Session::default()
     };
     stored.save().expect("the session is written");
@@ -476,7 +473,6 @@ fn restore_of(session: &crate::session::Session) -> Command {
         root: session.source_root.clone().expect("a saved folder"),
         selected: session.selected.clone(),
         position: session.position_secs,
-        volume: session.volume,
         playback_mode: session.playback_mode,
     };
 }
@@ -496,7 +492,6 @@ fn a_quit_before_the_saved_folder_is_read_keeps_the_stored_place() {
         kept.position_written_at_nanos,
         stored.position_written_at_nanos
     );
-    assert_eq!(kept.volume, stored.volume);
 }
 
 #[test]
@@ -533,7 +528,6 @@ fn a_quit_before_a_named_folder_is_read_keeps_the_chosen_folder_and_its_place() 
         paths: vec![tree.path("music")],
         start_playing: false,
         auto_play: false,
-        volume: LEVEL,
         playback_mode: crate::command::PlaybackMode::InOrder,
     };
     let (gate, worker) = start_and_quit_before_the_folder_is_read(&tree, named);

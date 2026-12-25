@@ -30,7 +30,10 @@ import {
   leftOutWithoutARebuild,
   neitherListedNorRebuilt,
 } from './lists-that-leave-a-built-folder-out-fixture.ts';
-import { targetsOfCheckout, } from './pants-build-file-targets-fixture.ts';
+import {
+  targetsOfBuildFiles,
+  targetsOfCheckout,
+} from './pants-build-file-targets-fixture.ts';
 import {
   checkoutOf,
   type Checkout,
@@ -227,7 +230,14 @@ async function readFixture(targets: readonly string[],): Promise<Checkout> {
     writeFile(join(folder, 'BUILD',), [PACKAGE_LISTS, ...targets,].join('\n',),),
     writeFile(join(folder, 'rolldown.node.config.ts',), 'export { default, } from \'@scope/config-rolldown/.node.ts\';\n',),
   ],);
-  return await read(root,);
+  // The fixture is no repository, and it knows the one file it wrote.
+  return await checkoutOf({
+    targets: await targetsOfBuildFiles({
+      root,
+      buildFiles: ['package/a/b/BUILD',],
+    },),
+    root,
+  },);
 }
 
 /**

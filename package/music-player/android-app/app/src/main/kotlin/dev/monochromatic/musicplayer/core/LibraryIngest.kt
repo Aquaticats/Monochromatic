@@ -119,6 +119,9 @@ class LibraryIngest(
     /** The publication that is scheduled and has not started, or null. */
     private var pending: ScheduledFuture<*>? = null
 
+    /** Whether a publication runs now; what arrives meanwhile is scheduled once it has ended and its cost is known. */
+    private var publishing: Boolean = false
+
     /** When the last publication ended, in clock nanoseconds, or null before the first. */
     private var lastEnd: Long? = null
 
@@ -195,9 +198,9 @@ class LibraryIngest(
         }
     }
 
-    /** Schedules a publication unless one is waiting, for after the pause that its predecessor's cost earned. */
+    /** Schedules a publication unless one waits or runs, for after the pause that its predecessor's cost earned. */
     private fun scheduleLocked() {
-        if (pending != null || closed) {
+        if (pending != null || publishing || closed) {
             return
         }
         /** When the next publication may start, or null before the first. */
@@ -222,6 +225,7 @@ class LibraryIngest(
             if (closed || arrived == published) {
                 return
             }
+            publishing = true
             held = rows
             count = arrived
             before = published
@@ -245,7 +249,8 @@ class LibraryIngest(
             }
             lastCost = ended - started
             lastEnd = ended
-            if (installed && arrived > published) {
+            publishing = false
+            if (arrived > count) {
                 scheduleLocked()
             }
         }

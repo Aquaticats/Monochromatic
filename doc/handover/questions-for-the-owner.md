@@ -83,6 +83,88 @@ It gives no access to the main checkout's dataset nor to any other.
 Without it nothing breaks:
 the add reads every entry as before.
 
+## Waiting off the priority path: what should the unit that mounts the 860 drive show (written 2026-12-25T06:25:47-05:00)
+
+Asked in the session on 2026-12-25,
+where the question closed after two hours without an answer.
+It holds nothing up.
+
+`/etc/systemd/system/mount-860.service` is the last thing on this computer that starts `notify-send`,
+which [is deprecated everywhere](../decision/plain-notify-send-is-deprecated-everywhere.md).
+It unlocks and mounts the 860 drive at login and shows one of four messages:
+"Mounted to /mnt/encrypted",
+"Already mounted",
+"Failed to unlock LUKS volume after 3 attempts" or "Unlocked but failed to mount".
+The file belongs to root,
+so the session prepares the change and the owner runs one `sudo` command;
+the drive stays mounted.
+
+Options,
+ranked:
+failures only > all four > no notices > leave it.
+
+- Failures only.
+  The two failure messages pop up on a channel of their own,
+  "860 drive",
+  through our package.
+  For:
+  a message only when there is something to do.
+  Against:
+  the unit then needs Node and this repository's checkout,
+  and without either the failure is in the journal only.
+- All four messages,
+  the same way.
+  For:
+  nothing shown today is lost.
+  Against:
+  one more pop-up at each login.
+- No notices.
+  For:
+  nothing to depend on.
+  Against:
+  a failed mount is found only when the drive is missed.
+- Leave it.
+  For:
+  no work,
+  and no risk to a unit that works.
+  Against:
+  it stays the one exception.
+
+Failures only comes before all four because a mount that worked needs nothing from anybody;
+all four before none because none hides a failure;
+none before leaving it because of the decision.
+
+## Waiting off the priority path: does the notification crate get a GitHub release of its own (written 2026-12-25T06:25:47-05:00)
+
+Asked together with the question about the 860 drive.
+It holds nothing up.
+
+The owner asked for GitHub alphas of both `file-enforcer` and the notification crate.
+`file-enforcer` has its alpha.
+The crate is a library,
+and the release pipeline makes GitHub releases only for programs;
+none of the repository's libraries has one.
+The programs that use the crate contain it.
+
+Options,
+ranked:
+no release for now > teach the pipeline.
+
+- No release for now.
+  For:
+  no new kind of release to build and keep.
+  Against:
+  a project outside this repository has to point Cargo at a commit and not at a version.
+- Teach the pipeline to give a library's alpha a tag and a release page with its source package.
+  For:
+  outside projects could name a version,
+  and every library here could use it.
+  Against:
+  a new release path to build,
+  test and keep.
+
+The first comes before the second because nobody outside this repository uses the crate yet.
+
 ## Waiting off the priority path: does the music player turn very loud tracks down enough (written 2026-12-23T06:58:07-05:00)
 
 Asked in the session on 2026-12-23,

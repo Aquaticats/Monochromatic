@@ -3514,7 +3514,7 @@ await describe({
               },
             };
             process.chdir(fixture.work,);
-            const outcome = await backend.runCommit?.({ needs: ['kvm',], prefix: 'qt', words: ['true',], },);
+            const outcome = await backend.runCommit?.({ needs: ['own-kernel',], prefix: 'qt', words: ['true',], },);
             expect(outcome?.exitCode,).toBe(0,);
             expect(outcome?.machineGone,).toBe(true,);
             expect(recordedProviders,).toEqual(['beam',],);
@@ -3556,7 +3556,7 @@ await describe({
               },
             };
             process.chdir(fixture.work,);
-            const outcome = await backend.runCommit?.({ name: 'qt-local', needs: ['kvm',], words: ['true',], },);
+            const outcome = await backend.runCommit?.({ name: 'qt-local', needs: ['own-kernel',], words: ['true',], },);
             expect(outcome?.exitCode,).toBe(0,);
             expect(outcome?.machineGone,).toBe(true,);
             expect(recordedProviders,).toEqual(['libvirt',],);
@@ -3607,7 +3607,7 @@ await describe({
               },
             };
             process.chdir(fixture.work,);
-            const outcome = await backend.runCommit?.({ needs: ['kvm',], prefix: 'qt', words: ['true',], },);
+            const outcome = await backend.runCommit?.({ needs: ['own-kernel',], prefix: 'qt', words: ['true',], },);
             expect(outcome?.exitCode,).toBe(0,);
             expect(recordedProviders,).toEqual(['beam',],);
             expect(calls.some(function isLibvirt(call,) {
@@ -3658,7 +3658,7 @@ await describe({
                 },
               };
               process.chdir(fixture.work,);
-              const outcome = await backend.runCommit?.({ needs: ['kvm',], prefix: 'qt', words: ['true',], },);
+              const outcome = await backend.runCommit?.({ needs: ['own-kernel',], prefix: 'qt', words: ['true',], },);
               expect(outcome?.exitCode,).toBe(0,);
               expect(recordedProviders,).toEqual([takenBy,],);
               expect(calls.some(function isLibvirt(call,) {
@@ -3706,7 +3706,7 @@ await describe({
               },
             };
             process.chdir(fixture.work,);
-            const outcome = await backend.runCommit?.({ needs: ['kvm',], prefix: 'qt', words: ['true',], },);
+            const outcome = await backend.runCommit?.({ needs: ['own-kernel',], prefix: 'qt', words: ['true',], },);
             expect(outcome?.exitCode,).toBe(0,);
             expect(recordedProviders,).toEqual(['libvirt', 'beam',],);
             expect(calls,).toContain('libvirt:createMachine',);

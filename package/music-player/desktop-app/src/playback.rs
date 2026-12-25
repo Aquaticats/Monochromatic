@@ -1,6 +1,5 @@
 //! Pure playback helpers with no audio device or threading:
-//!  the per-sample output stage (volume,
-//!  headroom,
+//!  the per-sample output stage (gain,
 //!  clamp) and the path-to-file expansion the queue needs.
 //!  Kept apart from `engine`/`controller` so these can be unit
 //! -tested directly and so each file stays within the line budget.
@@ -189,7 +188,7 @@ pub(crate) fn is_audio_file(path: &Path) -> bool {
 /// What:
 ///      `pub(crate) fn process_sample(sample: f32, gain: f32) -> f32`.
 ///  The per-sample output stage:
-///  apply the combined gain (user volume times the track's normalization gain),
+///  apply the track's normalization gain,
 ///  then hard-clamp into the valid PCM range.
 ///           `pub(crate)` makes it visible to the controller module but not outside the crate.
 ///  A plain free function (not a method) so it is unit-testable.
