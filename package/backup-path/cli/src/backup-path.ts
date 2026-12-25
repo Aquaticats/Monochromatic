@@ -9,7 +9,6 @@ import {
   cp,
   lstat,
   mkdir,
-  readFile,
   utimes,
 } from 'node:fs/promises';
 import {
@@ -104,8 +103,6 @@ export async function copyIntoBackup(
    What `fs.cp` is about to copy, remembered as it reaches each entry.
    */
   const copied: CopiedEntryTimes[] = [];
-  // Planted extra read, to show the disk count fails.
-  await readFile(sourcePath, 'utf8',);
   await cp(
     sourcePath,
     destination,
