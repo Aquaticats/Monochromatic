@@ -28,12 +28,14 @@
 
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
     clone_written_name,
-    attempt_name,
-    clean_removes_name,
     kept_path_name,
     left_out_changes_name,
     restore_changes_name,
     unanswered_proof_name,
+};
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_record_names::{
+    attempt_name,
+    clean_removes_name,
 };
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::fill_tree_name;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::path_as_hexadecimal;

@@ -30,11 +30,13 @@
 /// import { attemptName, giveWayName } from './add_capture_store';
 /// ```
 use super::add_capture_store::{
-    attempt_name,
-    give_way_name,
     kept_path_name,
     left_out_changes_name,
     restore_changes_name,
+};
+use super::unfinished_add_record_names::{
+    attempt_name,
+    give_way_name,
 };
 /// Import the name of the mount proof's record.
 /// What:

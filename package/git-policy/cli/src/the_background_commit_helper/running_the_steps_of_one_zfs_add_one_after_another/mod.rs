@@ -21,6 +21,8 @@
 //!   the left-out change record of one fill.
 //! - `add_proof_origin_restore_records.rs`:
 //!   the restore change record of one fill.
+//! - `add_proof_clean_removes_record.rs`:
+//!   the record of what the fill's clean removes.
 //! - `add_proof_compare_clone_record.rs`:
 //!   the recovery's compare-clone record and the private slot it names.
 //! - `add_proof_compare_clone_seams.rs`:
@@ -212,6 +214,9 @@ pub(crate) mod add_proof_origin_records;
 
 /// The restore change record of one fill.
 pub(crate) mod add_proof_origin_restore_records;
+
+/// The record of what the fill's clean removes.
+pub(crate) mod add_proof_clean_removes_record;
 
 /// The recovery's compare-clone record.
 pub(crate) mod add_proof_compare_clone_record;

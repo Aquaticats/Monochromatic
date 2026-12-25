@@ -19,9 +19,9 @@ use super::add_proof_origin_records::{
     LeftOutChanges,
     read_left_out_changes,
 };
+use super::add_proof_clean_removes_record::read_clean_removes;
 use super::add_proof_origin_restore_records::{
     RestoreChanges,
-    read_clean_removes,
     read_restore_changes,
 };
 use super::add_proof_origin_tree_walk::{

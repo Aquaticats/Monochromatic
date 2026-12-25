@@ -71,31 +71,6 @@ pub(crate) const RESTORE_CHANGES_SUFFIX: &str = ".restore-changes";
 /// The suffix of the record of the written space a new copy was made with.
 pub(crate) const CLONE_WRITTEN_SUFFIX: &str = ".clone-written";
 
-/// The suffix of the record of what the fill's clean takes from the clone.
-pub(crate) const CLEAN_REMOVES_SUFFIX: &str = ".clean-removes";
-
-/// The suffix of the record of who tries to settle an unfinished add,
-/// and what came of it.
-pub(crate) const ATTEMPT_SUFFIX: &str = ".attempt";
-
-/// The suffix of the word a removal leaves for a running try to let go.
-pub(crate) const GIVE_WAY_SUFFIX: &str = ".give-way";
-
-/// The record name of what one slot's clean takes.
-pub(crate) fn clean_removes_name(slot: &str) -> String {
-    return format!("{slot}{CLEAN_REMOVES_SUFFIX}");
-}
-
-/// The attempt record name for one slot.
-pub(crate) fn attempt_name(slot: &str) -> String {
-    return format!("{slot}{ATTEMPT_SUFFIX}");
-}
-
-/// The give-way word's name for one slot.
-pub(crate) fn give_way_name(slot: &str) -> String {
-    return format!("{slot}{GIVE_WAY_SUFFIX}");
-}
-
 /// The record name of one slot's new copy's written space.
 pub(crate) fn clone_written_name(slot: &str) -> String {
     return format!("{slot}{CLONE_WRITTEN_SUFFIX}");
@@ -366,8 +341,8 @@ pub fn clear_other_adds_records(
         left_out_changes_name(slot),
         restore_changes_name(slot),
         clone_written_name(slot),
-        clean_removes_name(slot),
-        attempt_name(slot),
+        super::unfinished_add_record_names::clean_removes_name(slot),
+        super::unfinished_add_record_names::attempt_name(slot),
     ];
     for name in names {
         let path: PathBuf = home.join(name.as_str());

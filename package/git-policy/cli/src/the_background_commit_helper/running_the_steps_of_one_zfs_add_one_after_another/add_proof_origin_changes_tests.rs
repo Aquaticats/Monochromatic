@@ -18,10 +18,8 @@ use super::super::add_proof_origin_records::{
     publish_left_out_changes,
     read_left_out_changes,
 };
-use super::super::add_proof_origin_restore_records::{
-    publish_clean_removes,
-    read_restore_changes,
-};
+use super::super::add_proof_clean_removes_record::publish_clean_removes;
+use super::super::add_proof_origin_restore_records::read_restore_changes;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
     left_out_changes_name,
     restore_changes_name,

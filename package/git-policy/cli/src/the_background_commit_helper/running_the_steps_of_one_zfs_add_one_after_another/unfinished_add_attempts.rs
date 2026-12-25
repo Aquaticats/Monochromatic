@@ -71,7 +71,7 @@ use super::add_proof_kept_path::{
 /// ```ts
 /// import { attemptName } from './add_capture_store';
 /// ```
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_record_names::{
     attempt_name,
     give_way_name,
 };

@@ -59,6 +59,7 @@ use super::unfinished_add_finish::{
 use super::unfinished_add_recovery_slots::{
     Meeting,
     canonical_or_itself,
+    a_route_of_its_own_settles,
     meetings_for,
     names_the_same_slot,
     selected_registration,
@@ -122,24 +123,6 @@ impl RecoveryEnd {
             ),
         };
     }
-}
-
-/// Whether a typed add or removal is for this record's slot,
-/// so its own route settles the add and prints what it did.
-fn a_route_of_its_own_settles(
-    record: &BindingRecord,
-    add_destination: Option<&Path>,
-    removal_destination: Option<&Path>,
-) -> bool {
-    let Some(slot_path) = record.slot_path() else {
-        return false;
-    };
-    for destination in [add_destination, removal_destination].into_iter().flatten() {
-        if names_the_same_slot(destination, slot_path.as_path()) {
-            return true;
-        }
-    }
-    return false;
 }
 
 /// Settle one meeting under its slot's claim.
