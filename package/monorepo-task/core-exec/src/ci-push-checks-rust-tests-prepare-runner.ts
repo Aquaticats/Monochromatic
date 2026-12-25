@@ -23,11 +23,47 @@ import { rustTestsShardFoldersOf, } from './ci-push-checks-rust-tests-shards.ts'
 import { publishUserManagerEnvironment, } from './ci-push-checks-user-manager.ts';
 import {
   appendToRunnerFile,
+  pathFacts,
   requiredEnvironment,
   runProgramOrEnd,
   runStep,
   say,
 } from './github-actions-step-support.ts';
+
+/**
+ The folder of zsh's completion functions a hosted runner's image leaves writable by its group, which makes zsh stop a
+ shell that loads completions with a question about insecure folders.
+ */
+const RUNNER_ZSH_FOLDER = '/usr/local/share/zsh';
+
+/**
+ Takes the group's and others' right to write away from zsh's completion folders, when the leg's crates start zsh.
+
+ @param libraries - the Ubuntu packages of the leg
+
+ @example
+ ```ts
+ await closeZshFolders(['zsh']);
+ ```
+ */
+async function closeZshFolders(libraries: readonly string[],): Promise<void> {
+  if (!libraries.includes('zsh',)) return;
+  /**
+   What stands at the folder's path.
+   */
+  const facts = await pathFacts(RUNNER_ZSH_FOLDER,);
+  if (!facts.exists) return;
+  await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      'chmod',
+      '--recursive',
+      'go-w',
+      RUNNER_ZSH_FOLDER,
+    ],
+    cwd: process.cwd(),
+  },);
+}
 
 /**
  Writes what this leg's crates need of the runner, and gives them a user manager when one asks for it.
@@ -60,6 +96,7 @@ async function prepareRunner(): Promise<void> {
   const libraries = needs.libraries
     .join(' ',);
   say(`This leg needs: user manager ${String(needs.userManager,)}, tools [${tools}], Ubuntu packages [${libraries}]`,);
+  await closeZshFolders(needs.libraries,);
   if (needs.userManager) {
     await runProgramOrEnd({
       file: 'sudo',

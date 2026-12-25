@@ -213,6 +213,7 @@ const FIXTURE = testedCratesOf({
     'package/a/cli/tests/nested',
   ],),
   cargoGraph: manifestGraphOf(FIXTURE_MANIFESTS,),
+  graph: manifestGraphOf(FIXTURE_MANIFESTS,),
   otherChecks: [RUNNER_CHECK,],
   exemptions: [],
 },);
@@ -392,6 +393,23 @@ const CARGO_MANIFESTS = PACKAGE_FOLDERS
   },);
 
 /**
+ Every manifest of the checkout's package folders.
+ */
+const ALL_MANIFESTS = [
+  ...CARGO_MANIFESTS,
+  ...PACKAGE_FOLDERS
+    .map(function manifestOfFolder(folder: string,) {
+      return {
+        path: `${folder}/package.json`,
+        text: textOf(`${folder}/package.json`,),
+      };
+    },)
+    .filter(function holdsText(file,): boolean {
+      return file.text !== '';
+    },),
+];
+
+/**
  What can be tested in this checkout.
  */
 const TESTABLE: TestableCrates = testedCratesOf({
@@ -405,6 +423,7 @@ const TESTABLE: TestableCrates = testedCratesOf({
       );
   },),),
   cargoGraph: manifestGraphOf(CARGO_MANIFESTS,),
+  graph: manifestGraphOf(ALL_MANIFESTS,),
   otherChecks: CHECK_CATALOGUE,
   exemptions: CRATE_TEST_EXEMPTIONS,
 },);
@@ -470,6 +489,24 @@ await describe({
               expect(TESTABLE.tested
                 .has(folder,),).toBe(false,);
             }
+          },
+        },),
+        it({
+          name: 'follows no declared read of a package that holds no crate and only the manifests reach, for a test that runs Cargo alone',
+          fn: async () => {
+            /**
+             What a crate whose test declares its whole tooling closure is selected by.
+             */
+            const reads = TESTABLE.tested
+              .get('package/forbidden-strings/core',)
+              ?.outsideReads
+              ?? [];
+            expect(reads.some(function isHarness(pattern,): boolean {
+              return pattern.startsWith('package/test-harness/core/',);
+            },),).toBe(false,);
+            expect(reads.some(function isCrate(pattern,): boolean {
+              return pattern.startsWith('package/mutation-test/cli-cargo-mutants/',);
+            },),).toBe(true,);
           },
         },),
         it({
