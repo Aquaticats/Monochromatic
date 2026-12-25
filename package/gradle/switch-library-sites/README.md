@@ -27,8 +27,7 @@ A build that has it both ways switches in one layer.
 ## What it does
 
 A download whose address starts with Maven Central's (`repo.maven.apache.org`,
-`repo1.maven.org`)
-or with its copy's is asked of Google's copy first,
+`repo1.maven.org`) or with its copy's is asked of Google's copy first,
 and of Maven Central second.
 The addresses the build declares stay as they are,
 so Gradle's caches stay valid.
@@ -89,6 +88,11 @@ so a Gradle update that breaks the switch is seen.
 - The first site never answers:
   each of those waits Gradle's read timeout,
   30 s unless a build sets it.
+- A Gradle user home without compiled scripts,
+  a GitHub run among them:
+  compiling the script took 4.0 to 5.7 s in three traced builds under Gradle 9.9.3.
+  With the compiled script kept,
+  six interleaved pairs of builds showed no difference beyond their spread.
 
 ## What it does not cover
 

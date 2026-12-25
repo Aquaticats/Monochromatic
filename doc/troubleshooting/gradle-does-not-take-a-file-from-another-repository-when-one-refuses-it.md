@@ -116,8 +116,7 @@ for plugin markers as for the rest.
 a script that stands in for Gradle's downloader and asks the second site for any request the first does not serve.
 
 It reaches into [`RepositoryTransportFactory`][factory]'s private list of downloaders,
-which moved from
-[another package in 9.8.1][older].
+which moved from [another package in 9.8.1][older].
 Tradeoffs:
 
 - Gradle promises nothing about these types.
@@ -131,8 +130,7 @@ Tradeoffs:
 
 - The property alone:
   it leaves every refused file,
-  and costs a hanging repository's timeout
-  once for each repository declaration.
+  and costs a hanging repository's timeout once for each repository declaration.
 - `artifactUrls`:
   falls over to the next address on 404 alone.
 - A second run with the order turned round:
@@ -165,8 +163,7 @@ the first constraint fails.
 - Searched on 2026-12-24:
   `gh search issues --repo gradle/gradle` for `allowInsecureContinueWhenDisabled`,
   "Repository is disabled due to earlier error artifact next repository",
-  "download artifact from next repository
-  on 429" and "fallback to next repository when artifact download fails":
+  "download artifact from next repository on 429" and "fallback to next repository when artifact download fails":
   no issue.
   `gh search prs` found [the pull request that added the property](https://github.com/gradle/gradle/pull/36060),
   merged,
