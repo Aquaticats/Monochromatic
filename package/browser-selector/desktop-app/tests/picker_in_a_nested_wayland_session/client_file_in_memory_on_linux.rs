@@ -86,6 +86,17 @@ use rustix::param::page_size;
 /// import { openSync } from 'node:fs';
 /// ```
 use std::fs::File;
+/// Opening a file with chosen permissions.
+/// What:
+///     `OpenOptions` describes how to open a file before it is opened.
+/// Why:
+///     The test writes then synchronizes the file before it drops its pages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `openSync(path, 'r+')`.
+/// ```
+use std::fs::OpenOptions;
 /// The standard library's input and output failures.
 /// What:
 ///     `io::Error::last_os_error` reads the error of the failed C call just made.
@@ -210,29 +221,43 @@ const KEEPING_THE_FILE: &str = "keeping the client file in memory";
 const WAIT_LIMIT: Duration = Duration::from_secs(60);
 
 /// What:
-///     Asks the kernel to drop the pages of `path` from memory and proves with `mincore` that they left.
+///     Asks the kernel to drop the pages of `path` from memory.
 ///     `&Path` is a path lent to read.
 /// Why:
-///     Without the drop the client might find its pages in memory anyway and the test would prove nothing.
+///     The test asks both before the server starts and while it runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function dropFromMemory(path: string): void {
-///   const file = openSync(path, 'r');
-///   posix_fadvise(file.fd, 0, 0, POSIX_FADV_DONTNEED);
-///   if (fileIsInMemory(path)) throw new Error('this file system did not drop the file from memory');
+///   const file = openSync(path, 'r+');
+///   fsyncSync(file.fd);
+///   posixFadvise(file.fd, 0, 0, POSIX_FADV_DONTNEED);
 /// }
 /// ```
-fn drop_file_from_memory_and_prove_it(path: &Path) {
-    // What:     `File::open(path)` opens the file read-only; `.expect(...)` stops the test with the words
-    //           when the file cannot be opened.
-    // Why:      `posix_fadvise` takes an open file's number.
+fn drop_file_from_memory(path: &Path) {
+    // What:     `OpenOptions::new().read(true).write(true).open(path)` opens the file for reading and writing;
+    //           `.expect(...)` stops the test with the words when the file cannot be opened.
+    // Why:      `sync_all` needs a writable handle and `posix_fadvise` takes an open file's number.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const file = openSync(path, 'r');
+    // const file = openSync(path, 'r+');
     // ```
-    let file = File::open(path).expect("open the client file to drop it from memory");
+    let file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(path)
+        .expect("open the client file to drop it from memory");
+    // What:     `.sync_all()` writes the file's dirty pages to disk and waits until they are written;
+    //           `.expect(...)` stops the test when the system refuses.
+    // Why:      `posix_fadvise` does not drop pages that are still dirty from writing the copy.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fsyncSync(file.fd);
+    // ```
+    file.sync_all()
+        .expect("the client file could not be written to disk before dropping it");
     // What:     `fadvise(&file, 0, None, Advice::DontNeed)` tells the kernel to drop the whole file's cached
     //           pages; `&file` lends the open file, `None` means to the end, and `.expect(...)` stops the test
     //           when the system refuses the advice.
@@ -244,6 +269,30 @@ fn drop_file_from_memory_and_prove_it(path: &Path) {
     // ```
     fadvise(&file, 0, None, Advice::DontNeed)
         .expect("the kernel refused to drop the client file from memory");
+}
+
+/// What:
+///     Drops the pages of `path` from memory and proves with `mincore` that they left.
+///     `&Path` is a path lent to read.
+/// Why:
+///     Without the drop the client might find its pages in memory anyway and the test would prove nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function dropFromMemoryAndProveIt(path: string): void {
+///   dropFromMemory(path);
+///   if (fileIsInMemory(path)) throw new Error('this file system did not drop the file from memory');
+/// }
+/// ```
+fn drop_file_from_memory_and_prove_it(path: &Path) {
+    // What:     Drops the file's pages from memory.
+    // Why:      The next check asks the kernel where they went.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // dropFromMemory(path);
+    // ```
+    drop_file_from_memory(path);
     // What:     `if file_is_in_memory(path) { ... }` runs the block when any page is still resident.
     // Why:      A file system that ignores the advice would let a broken server look good; the test says so.
     //
@@ -975,6 +1024,26 @@ fn starting_the_client_while_the_server_runs_takes_no_major_fault_for_the_client
     desk.hosting.key("esc");
     assert_eq!(answer(&mut ready), Some(Answer::Done));
     desk.hosting.wait_for_windows(0);
+    // What:     Drops the client's pages again while the server runs.
+    // Why:      A server that only read the file once would let the pages leave; a locked mapping keeps them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // dropFromMemory(copiedClient);
+    // ```
+    drop_file_from_memory(&copied_client);
+    // What:     `assert!(file_is_in_memory(&copied_client), ...)` requires the kernel to still report pages
+    //           resident after the drop.
+    // Why:      The server's locked mapping is what must have kept them in memory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(fileIsInMemory(copiedClient), 'the server did not keep the client file in memory');
+    // ```
+    assert!(
+        file_is_in_memory(&copied_client),
+        "the server did not keep the client file in memory: posix_fadvise(POSIX_FADV_DONTNEED) dropped it while the server ran"
+    );
     // What:     `desk.command(&copied_client)` describes the copied client with the test's environment;
     //           `.arg(...)` gives it one link and `.stdout/.stderr(Stdio::null())` discard its output.
     // Why:      The measured client is started here, with the server already running, and its file is the one
