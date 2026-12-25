@@ -86,6 +86,7 @@ export function nothingTestable(): TestablePackages {
     leftOut: new Set(),
     present: new Set(),
     sharedInputs: [],
+    jobFiles: [],
   };
 }
 

@@ -301,6 +301,7 @@ export async function selectTestedPackages({
     ...PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
     ...testable.sharedInputs
       .filter(isNotReadByContent,),
+    ...testable.jobFiles,
   ];
   if ((changed.start === WHOLE_TREE_START)
     || paths.some(function isShared(path: string,): boolean {

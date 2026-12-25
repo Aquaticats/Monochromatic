@@ -7,9 +7,16 @@
 
 import { ANDROID_APP_TASKS, } from './ci-push-checks-android-app-tasks.ts';
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
-import { fileTextOf, } from './ci-push-checks-git-file-texts.ts';
+import {
+  fileTextOf,
+  fileTextsOf,
+} from './ci-push-checks-git-file-texts.ts';
 import { packageFilesOf, } from './ci-push-checks-manifest-reads.ts';
-import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
+import {
+  PACKAGE_TESTS_CHECK_ID,
+  type CommitTextReader,
+} from './ci-push-checks-package-tests-check.ts';
+import { jobFilesOf, } from './ci-push-checks-package-tests-job-files.ts';
 import {
   testedPackagesOf,
   type TestablePackages,
@@ -104,6 +111,8 @@ export const OTHER_CHECKS_TASKS: readonly string[] = [
 
  @param namedPackages - the package folders a manual run names, as the workflow's input gives them, or an empty text
 
+ @param folderOfName - the folder of each workspace package by name, which the job's programs import some by
+
  @returns the testable packages, the file reader, the named checks and packages and the folders the Oxlint check lints
 
  @example
@@ -116,11 +125,13 @@ export async function packageInputsOf({
   runner,
   namedChecks,
   namedPackages = '',
+  folderOfName,
 }: {
   readonly commit: string;
   readonly runner: ProgramRunner;
   readonly namedChecks: string;
   readonly namedPackages?: string;
+  readonly folderOfName: ReadonlyMap<string, string>;
 },): Promise<{
   readonly testablePackages: TestablePackages;
   readonly textAt: CommitTextReader;
@@ -170,14 +181,39 @@ export async function packageInputsOf({
     commit,
     path: BUILD_FILE_NAME,
   },);
+  /**
+   The root `BUILD`'s text, empty when the commit holds none.
+   */
+  const rootBuildText = rootBuild.present ? rootBuild.value : '';
+  /**
+   What the package tests check can test.
+   */
+  const testable = testedPackagesOf({
+    buildFiles,
+    tsconfigTexts,
+    rootBuildText,
+    otherChecksTasks: OTHER_CHECKS_TASKS,
+    exemptions: PACKAGE_TEST_EXEMPTIONS,
+  },);
   return {
-    testablePackages: testedPackagesOf({
-      buildFiles,
-      tsconfigTexts,
-      rootBuildText: rootBuild.present ? rootBuild.value : '',
-      otherChecksTasks: OTHER_CHECKS_TASKS,
-      exemptions: PACKAGE_TEST_EXEMPTIONS,
-    },),
+    testablePackages: {
+      ...testable,
+      jobFiles: await jobFilesOf({
+        job: PACKAGE_TESTS_CHECK_ID,
+        testable,
+        buildTextOf: function buildTextOf(folder: string,): string {
+          return folder === '' ? rootBuildText : buildFiles.get(folder,) ?? '';
+        },
+        textsOf: async function textsOf(paths: readonly string[],): Promise<ReadonlyMap<string, string>> {
+          return await fileTextsOf({
+            runner,
+            commit,
+            paths,
+          },);
+        },
+        folderOfName,
+      },),
+    },
     textAt: async function textAt({
       commit: at,
       path,

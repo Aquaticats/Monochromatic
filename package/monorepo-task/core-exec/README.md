@@ -2422,7 +2422,9 @@ and when a type check left to a step of the workflow is no longer run by one.
   one that left the tree,
   that another check now runs or that an exemption names is let go.
 - Every testable package when a change reaches them all:
-  the plan's shared inputs,
+  a file the job itself runs,
+  the root `BUILD`,
+  whose targets the job runs,
   the compiler options of `package/config/typescript/`,
   which some packages take without declaring the dependency,
   the root files `sandbox_root_inputs` names,
@@ -2430,8 +2432,20 @@ and when a type check left to a step of the workflow is no longer run by one.
   `pnpm` or `pants` in `chromapm.lock.json`,
   and a change of `pnpm-lock.yaml` that reaches them all.
 
-Two shared inputs of the plan are read more closely than that,
-because each changes many times a day:
+The files the job itself runs are read from the commit under test by
+`ci-push-checks-package-tests-job-files.ts`,
+so no list of them is kept:
+the programs the job's steps and composite actions start,
+the programs the preparation and every package's type check and test targets start,
+and everything those import,
+with the source folder of each workspace package they import by name.
+The rest of the package that holds most of them,
+`package/monorepo-task/core-exec`,
+is tested like any other package.
+This check does not use the plan's other shared inputs:
+a change to one selects the packages that depend on it or declare they read it.
+
+Two inputs that change many times a day are read more closely:
 
 - `.github/workflows/` and `.github/actions/` select only the packages that declare they read them,
   by the project's choice:

@@ -1,10 +1,15 @@
 /**
- The inputs that select every package's tests, and the two lock files the check reads by their content instead.
+ The inputs that select every package's tests, and the two lock files the check reads by their content instead. A change
+ to a workflow or a composite action selects only the packages that declare they read it, and the rest of the plan's
+ shared inputs select by what each package declares and depends on.
 
  @module
  */
 
-import { SHARED_INPUT_PATTERNS, } from './ci-push-checks-catalogue.ts';
+/**
+ The root `BUILD`, which declares every tool a target runs and the preparation the job runs.
+ */
+const ROOT_BUILD_PATH = 'BUILD';
 
 /**
  The package of the compiler options every package's `tsconfig.json` extends.
@@ -32,7 +37,8 @@ const TOOLS_THAT_RUN_TESTS: readonly string[] = [
 ];
 
 /**
- The plan's shared inputs that this check reads by their content rather than selecting every package: the two lock files.
+ The inputs every test declares that this check reads by their content rather than selecting every package: the two lock
+ files.
  */
 export const INPUTS_READ_BY_CONTENT: ReadonlySet<string> = new Set([
   PNPM_LOCK_PATH,
@@ -40,26 +46,12 @@ export const INPUTS_READ_BY_CONTENT: ReadonlySet<string> = new Set([
 ],);
 
 /**
- The plan's shared inputs that select only the packages that declare they read them: the workflows and composite actions.
-
- A workflow changes many times a day, and only the suites that pin it can find anything in that change.
- */
-const READ_BY_THEIR_DECLARERS: ReadonlySet<string> = new Set([
-  '.github/workflows/',
-  '.github/actions/',
-],);
-
-/**
- The plan's shared inputs that select every package's type check and tests: all of them but the lock files, which are read
- by content, and the workflows and actions, which select the packages that declare them; and the folder of the compiler
- options every package's type check reads, which some packages take without declaring the dependency.
-
- The files the root `BUILD` declares as inputs of every test join these when a plan is made.
+ The inputs that select every package's type check and tests beside those the root `BUILD` declares for every test and
+ the files the job itself runs: the root `BUILD`, whose targets the job runs, and the folder of the compiler options every
+ package's type check reads, which some packages take without declaring the dependency.
  */
 export const PACKAGE_TESTS_SHARED_INPUT_PATTERNS: readonly string[] = [
-  ...SHARED_INPUT_PATTERNS.filter(function selectsEveryTest(pattern: string,): boolean {
-    return !(INPUTS_READ_BY_CONTENT.has(pattern,) || READ_BY_THEIR_DECLARERS.has(pattern,));
-  },),
+  ROOT_BUILD_PATH,
   SHARED_COMPILER_OPTIONS_FOLDER,
 ];
 
