@@ -6213,13 +6213,16 @@ Claude proposed several threads there while no music plays.
 The owner:
 "even when music is playing."
 And on Claude's condition that nobody is using the phone (2026-12-25T03:12:00-05:00):
-"exempt when our app is in the foreground".
+"exempt when our app is in the foreground"
+"...and is the only app visible."
 
 It goes with the owner's words of 2026-12-23 on measuring everything in the background:
 "'on a phone it also slows down what you want to hear' - not necessarily true if we are smart."
 
-So several threads measure while nobody uses the phone and while the player itself is in front.
-While somebody uses another app,
+So several threads measure while nobody uses the phone,
+and while the player itself is in front and the only app visible.
+While another app is visible,
+also beside the player in split screen,
 one thread measures.
 Music never lowers the number:
 what keeps it whole is that what is heard is read and decoded first.
