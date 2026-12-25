@@ -68,7 +68,7 @@ object DeckButtonValues {
  * ```
  *
  * @param listRoomPx height the list would keep with the full deck under it.
- * @param rowPx measured height of one track row.
+ * @param rowPx height of the usual track row at the current text size.
  * @param slackPx extra room needed to leave the short state.
  * @param wasShort the previous answer.
  * @returns true when the deck becomes the button.

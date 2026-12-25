@@ -19,6 +19,7 @@ package dev.monochromatic.musicplayer
 // ```ts
 // import { clickable, LazyColumn } from "compose/foundation";
 // ```
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -140,8 +141,26 @@ import dev.monochromatic.musicplayer.core.trackRowColumns
 /** Smallest height of one track row or subfolder header, matching the 48dp touch target. */
 private val ROW_MIN_HEIGHT: Dp = 48.dp
 
-/** The same height for the deck's stage, which judges a list without rows by it. */
-internal val TRACK_LIST_ROW_MIN_HEIGHT: Dp = 48.dp
+/**
+ * Height of the usual track row, a title with its supporting line, at the current typography and text size, in pixels.
+ * The deck's stage judges the list's room by it, so the answer is the same before the tracks arrive and after, and
+ * does not change with whichever row was laid out last.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function usualTrackRowHeightPx(): number
+ * ```
+ */
+@Composable
+internal fun usualTrackRowHeightPx(): Int {
+    val title: TextUnit = MaterialTheme.typography.bodyLarge.lineHeight
+    val supporting: TextUnit = MaterialTheme.typography.bodySmall.lineHeight
+    // What:     `with(density) { }` lets `dp` and `sp` values turn themselves into pixels of this screen.
+    return with(LocalDensity.current) {
+        val text: Float = title.toPx() + TEXT_SPACING.toPx() + supporting.toPx()
+        maxOf(ROW_MIN_HEIGHT.toPx(), text + ROW_VERTICAL_PADDING.toPx() * 2).roundToInt()
+    }
+}
 
 // What:     `internal const val TRACK_LIST_TAG: String = "track-list"` names the drawn list for tests.
 // Why:      The wiring tests measure the list's viewport to pin that a feedback message never resizes it (D83).
@@ -806,9 +825,7 @@ private fun trackRow(
                 .fillMaxWidth()
                 .onGloballyPositioned { coordinates -> rowBounds = menuAnchorOfRect(coordinates.boundsInWindow()) }
                 .padding(start = columns.boxStartDp.dp, end = columns.boxEndDp.dp)
-                .heightIn(min = ROW_MIN_HEIGHT)
-                .reportsTrackRowHeight()
-                .background(rowBackground)
+                .heightIn(min = ROW_MIN_HEIGHT)                .background(rowBackground)
                 .keyboardFocusRing(visible = ringed, shape = RectangleShape, placement = FocusRingPlacement.INSIDE)
                 .focusProperties { canFocus = false }
                 .combinedClickable(

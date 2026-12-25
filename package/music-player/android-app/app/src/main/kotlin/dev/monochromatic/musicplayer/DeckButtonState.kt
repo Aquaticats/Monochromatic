@@ -79,9 +79,6 @@ class DeckButtonState(val restoredShort: Boolean?, restoredOpen: Boolean) {
     /** Measured height of the header over the list, in pixels; written by its measure, read later in that pass. */
     var headerPx: Int = 0
 
-    /** Measured height of one track row, in pixels; 0 while no row was laid out. */
-    var rowPx: Int by mutableIntStateOf(0)
-
     /** Height of the stage, set before its page is measured; a plain value read in the same pass. */
     var stagePx: Int = 0
 
@@ -259,13 +256,6 @@ internal fun Modifier.reportsDeckHeader(): Modifier {
         state.headerPx = placed.height
         layout(placed.width, placed.height) { placed.place(0, 0) }
     }
-}
-
-/** Reports this element as one track row. */
-@Composable
-internal fun Modifier.reportsTrackRowHeight(): Modifier {
-    val state: DeckButtonState = LocalDeckButton.current ?: return this
-    return this.onGloballyPositioned { coordinates -> state.rowPx = coordinates.size.height }
 }
 
 /** Room a list keeps under its last row while the button floats over the window's bottom. */

@@ -180,6 +180,7 @@ internal fun deckStage(
     page: @Composable (slot: @Composable () -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
+    val rowPx: Int = usualTrackRowHeightPx()
     val density: Density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val bars: WindowInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
@@ -239,7 +240,7 @@ internal fun deckStage(
                 if (state.headerPx > 0) {
                     state.short = isShortWindow(
                         listRoomPx = state.stagePx - state.headerPx - state.dockedPx - between.roundToPx(),
-                        rowPx = if (state.rowPx > 0) state.rowPx else TRACK_LIST_ROW_MIN_HEIGHT.roundToPx(),
+                        rowPx = rowPx,
                         slackPx = DeckButtonValues.RETURN_SLACK_DP.dp.roundToPx(),
                         wasShort = state.short,
                     )
