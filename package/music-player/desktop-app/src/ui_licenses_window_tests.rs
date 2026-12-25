@@ -909,7 +909,7 @@ fn the_notice_rule_fits_the_narrowest_licenses_pane() {
     let measured = crate::ui_deck_labels::layout_text(
         &mut fonts,
         &mut layout_context,
-        rule,
+        &rule,
         body_small,
         "Inter Variable",
         i_slint_core::textlayout::sharedparley::parley::style::FontWeight::NORMAL,
