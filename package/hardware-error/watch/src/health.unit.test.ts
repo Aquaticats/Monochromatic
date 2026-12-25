@@ -11,19 +11,23 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { MILLISECONDS_PER_SECOND, } from './constants.ts';
+import {
+  MILLISECONDS_PER_SECOND,
+  POOL_COMMAND_DEADLINE_MS,
+} from './constants.ts';
 import {
   DENIED,
   NOT_FOUND,
   type Found,
 } from './found.ts';
 import type { JournalReader, } from './journal-reader.ts';
-import type { Notification, } from './notify.ts';
+import type { DesktopNotification, } from '@monochromatic-dev/desktop-notification-core/ts';
 import {
   counterPass,
   type PassContext,
 } from './pass.ts';
 import { resolvePaths, } from './paths.ts';
+import { poolPass, } from './pool-health.ts';
 import type {
   TreeEntry,
   TreeReader,
@@ -78,7 +82,7 @@ const HOST: Readonly<Record<string, string>> = {
  */
 type Recorded = {
   readonly findings: Finding[];
-  readonly notifications: Notification[];
+  readonly notifications: DesktopNotification[];
   readonly warnings: string[];
   readonly said: Finding[];
 };
@@ -673,7 +677,7 @@ await describe({
               stateDir,
               poolFile,
             },);
-            const notifications: Notification[] = [];
+            const notifications: DesktopNotification[] = [];
             const controller = new AbortController();
             const ending = setTimeout(function stop() {
               controller.abort();
@@ -702,7 +706,7 @@ await describe({
               },).tree,
               signal: controller.signal,
               journal: quietJournal,
-              notify: async function keep(notification: Notification,) {
+              post: async function keep(notification: DesktopNotification,) {
                 notifications.push(notification,);
               },
               counterIntervalMs: 60_000,
@@ -976,7 +980,9 @@ await describe({
             expect(recorded.warnings,).toHaveLength(1,);
             expect(recorded.findings,).toHaveLength(1,);
             expect(second.poolHealth?.lastLine,).toBe(HEALTHY_POOL_LINE,);
-            await writeFile(markerFile, 'answer\n', 'utf8',);
+            // The pool answers again, and takes longer than the hung passes were given, as a healthy command can
+            // on a busy machine. The pass that reads it therefore keeps the shipped bound.
+            await writeFile(markerFile, `after ${String(TEST_POOL_DEADLINE_MS * 2,)}\n`, 'utf8',);
             await writeFile(poolFile, '  pool: zpcachyos\n state: DEGRADED\n', 'utf8',);
             /**
              A third pass once the pool answers, which compares with the last readable line the hangs kept.
@@ -989,7 +995,6 @@ await describe({
               },),
               previous: second,
               at: '2026-11-29T06:02:00-05:00',
-              poolDeadlineMs: TEST_POOL_DEADLINE_MS,
             },);
             expect(recorded.warnings,).toHaveLength(1,);
             expect(third.poolHealth?.lastLine,).toContain('pool: zpcachyos',);
@@ -1000,6 +1005,33 @@ await describe({
           },
         },),
       ],
+    },),
+  ],
+},);
+
+await describe({
+  name: poolPass.name,
+  children: [
+    it({
+      name: 'says nothing about a pool command that the stop of the watch ended, and keeps what it knew',
+      fn: async function stopped() {
+        const controller = new AbortController();
+        /**
+         The read, whose command is running when the stop comes.
+         */
+        const reading = poolPass({
+          words: ['/bin/sleep', '30',],
+          previous: { lastLine: HEALTHY_POOL_LINE, },
+          at: '2026-11-29T06:00:00-05:00',
+          signal: controller.signal,
+          deadlineMs: POOL_COMMAND_DEADLINE_MS,
+        },);
+        controller.abort();
+        expect(await reading,).toEqual({
+          snapshot: { lastLine: HEALTHY_POOL_LINE, },
+          finding: NOT_FOUND,
+        },);
+      },
     },),
   ],
 },);

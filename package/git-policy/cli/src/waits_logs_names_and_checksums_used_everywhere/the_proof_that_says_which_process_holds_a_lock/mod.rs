@@ -27,6 +27,9 @@
 //!   its slot,
 //!   the record of every file made,
 //!   and the step that makes and records one.
+//! - `which_namespaces_this_process_stands_in.rs`:
+//!   which user namespace and which process namespace the reading process stands in,
+//!   which the commit service asks before it removes a folder and a command before it removes a lock.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -49,6 +52,10 @@ pub mod service_index_prestage_the_markers_made_ahead;
 /// running,
 /// unknown).
 pub mod service_index_identity;
+
+/// Which user namespace and process namespace the reading process stands in,
+/// read from the process table it was given.
+pub mod which_namespaces_this_process_stands_in;
 
 /// The record a command writes about the processes it starts in a repository,
 /// and the proof that one of them is gone.

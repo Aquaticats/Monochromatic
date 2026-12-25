@@ -1,8 +1,9 @@
 /**
  The Google Cloud port of the provider-neutral `run-commit` core: worktree
  template disks, a create that attaches the kept disk or prepares a fresh one,
- a root-started disk-weight scope for the guest command, `gcloud compute scp`
- file pull, and a destroy that keeps the template disk.
+ a root-started disk-weight scope for the guest command, a file pull that reads
+ as root (`./run-commit-pull-file.ts`), and a destroy that keeps the template
+ disk.
 
  @module
  */
@@ -17,7 +18,7 @@ import type {
 } from '../run-commit/port.ts';
 import type { CreatedMachine, } from '../types.ts';
 import { validateGcloudName, } from './config.ts';
-import { gcloudPull, } from './scp.ts';
+import { gcloudPullRunCommitFile, } from './run-commit-pull-file.ts';
 import {
   GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,
 } from './run-commit-disk-weight.ts';
@@ -113,23 +114,26 @@ export function createGcloudRunCommitPort({
           message: `no Google Cloud run-commit machine named ${machineName} was recorded, so its disk cannot be saved as the template ${templateName}`,
         },);
       }
-      if ((!templatePresent) || state.diskWasCreatedThisRun) {
-        await markGcloudRunCommitTemplateDisk({
-          disk: {
-            name: state.diskName,
-            zone: state.zone,
-          },
+      state.saving = (async function saveTheDiskAsTemplate(): Promise<void> {
+        if ((!templatePresent) || state.diskWasCreatedThisRun) {
+          await markGcloudRunCommitTemplateDisk({
+            disk: {
+              name: state.diskName,
+              zone: state.zone,
+            },
+            project: state.project,
+            templateName,
+          },);
+        }
+        await removeOtherGcloudRunCommitTemplateDisks({
+          keepZone: state.zone,
           project: state.project,
+          rl,
           templateName,
+          zones: state.zones,
         },);
-      }
-      await removeOtherGcloudRunCommitTemplateDisks({
-        keepZone: state.zone,
-        project: state.project,
-        rl,
-        templateName,
-        zones: state.zones,
-      },);
+      })();
+      await state.saving;
       state.templateSaved = true;
     },
     async destroyMachine({
@@ -178,9 +182,13 @@ export function createGcloudRunCommitPort({
       guestPath,
       name,
     },): Promise<Buffer> {
-      return await gcloudPull({
+      return await gcloudPullRunCommitFile({
         guestPath,
         name,
+        project: machines.get(name,)
+          ?.project
+          .id
+          ?? '',
       },);
     },
     async removeTemplate({ templateName, },): Promise<void> {

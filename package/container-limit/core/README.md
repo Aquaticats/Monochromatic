@@ -131,14 +131,13 @@ still lists by the program name it holds,
 and its entry here says by hand what it does with the tool.
 
 No Rust source of this repository starts a container today:
-`package/cargo-shadow/cli/src/lean_podman_real.rs` runs `podman images`,
+`package/podman/lean/src/podman_real.rs` runs `podman images`,
 `ps`,
 `rmi`,
-`volume ls` and `volume rm` through `Command::new("podman").args(...)`,
-whose arguments its callers build;
-`package/cargo-shadow/cli/src/lean_podman_real_tests.rs` writes a stand-in program named `podman`
+`volume ls` and `volume rm` through a command whose program and arguments its callers hand it;
+`package/podman/lean/src/podman_real_tests.rs` writes a stand-in program named `podman`
 in a scratch folder under the build directory and runs `podman image inspect` through it;
-and the six other Rust sources that name the tool do so in prose,
+and the other Rust sources that name the tool do so in prose,
 in a sample source line,
 in a doc comment,
 and in the label a run summary's line opens with.
@@ -176,6 +175,11 @@ so an entry leaves the list with its fix.
 `src/disk-weight-support.unit.test.ts` covers the inspection over made-up control-group folders
 for rootful and rootless podman on cgroup v1 and v2,
 and the synchronous reads it needs are recorded in `DECISION.sync-cgroup-reads.md`.
+
+`src/fixture.control-groups.ts` writes a made-up hierarchy with the disk weight and one without it,
+for the tests of the packages that start containers:
+a test that reads this machine's hierarchy instead passes on one machine and fails on a GitHub runner,
+which delegates no `io` controller to the account that runs its tests.
 
 `src/container-start-sites.unit.test.ts` is the test that holds the ledger:
 a tracked file that names `podman` or `docker` as a program and is not listed fails it,

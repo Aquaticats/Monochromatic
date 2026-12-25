@@ -10,6 +10,7 @@
  @module
  */
 
+import { gradleMirrorLinesOf, } from './run-commit-gradle-mirror.ts';
 import type { ToolchainPins, } from './toolchain-pins.ts';
 
 //region Constants
@@ -116,8 +117,9 @@ function toolchainFolderOf({
 }
 
 /**
- The lines that install the locked JDK and Android SDK, their packages, and
- export the environment that reaches them.
+ The lines that install the locked JDK and Android SDK, their packages, export
+ the environment that reaches them, and give Gradle the repository's switch of
+ library sites.
 
  @param androidDigest - digest of the JDK and Android SDK pins
 
@@ -127,16 +129,16 @@ function toolchainFolderOf({
 
  @example
  ```ts
- androidSdkInstallLinesOf({ androidDigest: 'a'.repeat(32), pins });
+ await androidSdkInstallLinesOf({ androidDigest: 'a'.repeat(32), pins });
  ```
  */
-export function androidSdkInstallLinesOf({
+export async function androidSdkInstallLinesOf({
   androidDigest,
   pins,
 }: {
   readonly androidDigest: string;
   readonly pins: ToolchainPins;
-},): readonly string[] {
+},): Promise<readonly string[]> {
   /**
    Absolute folder the lock names for the JDK.
    */
@@ -225,6 +227,7 @@ export function androidSdkInstallLinesOf({
     `export ANDROID_HOME=${quotedWord(androidHome,)}`,
     `export ANDROID_SDK_ROOT=${quotedWord(androidSdkRoot,)}`,
     `export PATH=${quotedWord(`${destination}/bin`,)}:${quotedWord(`${androidHome}/platform-tools`,)}:${quotedWord(buildTools,)}:$PATH`,
+    ...(await gradleMirrorLinesOf()),
   ];
 }
 

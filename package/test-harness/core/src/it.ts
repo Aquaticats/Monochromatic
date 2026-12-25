@@ -79,6 +79,10 @@ export type ItResult = {
    Test name, returned so parent suites can log the hierarchy.
    */
   readonly name: string;
+  /**
+   Set when the test was skipped, so the parent suite does not list it as passed.
+   */
+  readonly isSkipped?: true;
 };
 
 /**
@@ -163,7 +167,10 @@ async function runIt(
      */
     const reason = (typeof skip) === 'string' ? skip : '(no reason)';
     skipLogger.info(reason,);
-    return { name, };
+    return {
+      name,
+      isSkipped: true,
+    };
   }
 
   /**
@@ -358,6 +365,8 @@ export function it(opts: ItOptions,): TestDescriptor<ItResult> {
       kind: 'test',
       name: opts.name,
       ...logger === undefined ? {} : { logger, },
+      ...(opts.skip ?? false) === false ? {} : { isSkipped: true, },
+      ...ctx.isRepeat === true ? { isRepeat: true, } : {},
       run: function runObservedTest(): Promise<ItResult> {
         return runIt({
           opts,

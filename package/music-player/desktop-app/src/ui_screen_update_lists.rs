@@ -102,7 +102,7 @@ pub(super) fn list_the_rows_of_a_walk(
     let rows: usize = {
         let mut state = write_screen();
         // `mem::replace` puts the new list in and hands back the old one, to be freed elsewhere.
-        free_elsewhere(std::mem::replace(&mut state.paths, Arc::clone(paths)));
+        free_elsewhere(state.paths_to_come.replace(Arc::clone(paths)));
         // `.clone()` copies two pointers: names and pages are shared.
         let shown = state.set_names_keeping_place(names.clone());
         state.walked = walking;

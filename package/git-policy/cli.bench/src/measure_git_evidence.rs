@@ -31,6 +31,19 @@ use crate::measure_git_error::MeasureGitError;
 /// ```
 use crate::measure_git_json::JsonValue;
 /// What:
+///  `Serialize` is serde's trait:
+///  a type that implements it describes itself as JSON.
+///  Its sibling `Deserialize` rebuilds a value from JSON text.
+/// Why:
+///  the evidence document writes itself through `Serialize`,
+///  because its keys are inserted in a computed order the derive macro would not keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface Serialize { serialize(serializer: Serializer): void }
+/// ```
+use serde::Serialize;
+/// What:
 ///  `Serialize`,
 ///  `SerializeMap` and `Serializer` write the ordered evidence map.
 ///  Their sibling `Deserialize` is not needed because evidence is only produced here.
@@ -45,19 +58,6 @@ use serde::ser::{
     SerializeMap,
     Serializer,
 };
-/// What:
-///  `Serialize` is serde's trait:
-///  a type that implements it describes itself as JSON.
-///  Its sibling `Deserialize` rebuilds a value from JSON text.
-/// Why:
-///  the evidence document writes itself through `Serialize`,
-///  because its keys are inserted in a computed order the derive macro would not keep.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface Serialize { serialize(serializer: Serializer): void }
-/// ```
-use serde::Serialize;
 /// What:
 ///  `Path` and `PathBuf` name the scratch root and each wrapped repository.
 /// Why:
@@ -219,7 +219,10 @@ impl Serialize for Evidence {
         // ```ts
         // map.set('commitTiming', commitTiming);
         // ```
-        map.serialize_entry("commitTiming", &CommitTimingMap(self.commit_timing.as_slice()))?;
+        map.serialize_entry(
+            "commitTiming",
+            &CommitTimingMap(self.commit_timing.as_slice()),
+        )?;
         // What: Write the landing lines under `serviceLandings`.
         // Why:  readers see the service's own account of each landing.
         //
@@ -380,7 +383,9 @@ pub async fn collect_evidence(
     // ```
     let service_landings: Vec<String> = log_text
         .split('\n')
-        .filter(|line| { return line.contains("answered request="); })
+        .filter(|line| {
+            return line.contains("answered request=");
+        })
         .map(String::from)
         .collect::<Vec<String>>();
     // What: Assemble the evidence record.

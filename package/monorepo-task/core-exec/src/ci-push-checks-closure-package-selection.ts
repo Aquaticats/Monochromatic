@@ -12,14 +12,19 @@ import { SHARED_INPUT_PATTERNS, } from './ci-push-checks-catalogue.data.ts';
 import {
   isClosurePackageFolder,
 } from './ci-push-checks-closure-record-state.ts';
+import { sharedPatternsWithJobFiles, } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
-import { dependentFoldersOf, } from './ci-push-checks-oxlint-package-selection.ts';
+import { isAmongSharedPaths, } from './ci-push-checks-per-package-selection.ts';
 import {
-  NOTHING_FOUND,
-  present,
-  type Absence,
-  type ChangedPaths,
-} from './ci-push-checks-types.ts';
+  orderedCrateFoldersOf,
+  reachedCratesOf,
+  type CrateReach,
+} from './ci-push-checks-rust-crates.ts';
+import type { ChangedPaths, } from './ci-push-checks-types.ts';
+import {
+  pathsForSharedInputsOf,
+  type RootBuildImpact,
+} from './ci-push-checks-what-a-root-build-change-reaches.ts';
 
 //region Constants
 
@@ -57,19 +62,9 @@ export const CLOSURE_SHARED_READ_PATTERNS: readonly string[] = [
  ```
  */
 export function isClosureSharedReadPath(path: string,): boolean {
-  return CLOSURE_SHARED_READ_PATTERNS.some(function matches(pattern: string,): boolean {
-    if (pattern.endsWith('/',)) return path.startsWith(pattern,);
-    if (pattern.endsWith('*',)) {
-      /**
-       The path the wildcard pattern starts with, without its trailing star.
-       */
-      const prefix = pattern.slice(
-        0,
-        -1,
-      );
-      return path.startsWith(prefix,);
-    }
-    return path === pattern;
+  return isAmongSharedPaths({
+    path,
+    patterns: CLOSURE_SHARED_READ_PATTERNS,
   },);
 }
 
@@ -101,6 +96,23 @@ function isClosureInputPath(path: string,): boolean {
     || (name === 'monochromatic-lint.prerequisites.jsonc');
 }
 
+/**
+ How far one changed path reaches for the closure rule: a Rust source or build input reaches the crates depending on its
+ package, and anything else nowhere.
+
+ @param path - repository-relative changed path
+
+ @returns how far it reaches
+
+ @example
+ ```ts
+ closureReachOf('package/logger/core/src/lib.rs'); // 'crate-and-dependents'
+ ```
+ */
+function closureReachOf(path: string,): CrateReach {
+  return isClosureInputPath(path,) ? 'crate-and-dependents' : 'none';
+}
+
 //endregion The shared inputs the closure rule reads
 
 //region Selecting the packages one push checks
@@ -117,6 +129,10 @@ export type ClosureSelection = {
    The selected package folders, ordered.
    */
   readonly packages: readonly string[];
+  /**
+   Why every package is selected, when it is not a changed shared input.
+   */
+  readonly reason?: string;
 };
 
 /**
@@ -146,96 +162,6 @@ export function allClosurePackages({ cargoFolders, }: {
 }
 
 /**
- The Rust package folder one changed path sits in, when it sits in one.
-
- The longest matching folder wins, so a nested crate under a package folder is selected as itself.
-
- @param path - repository-relative changed path
-
- @param cargoFolders - every folder the commit's tree holds a `Cargo.toml` for
-
- @returns the folder, or {@link NOTHING_FOUND}
-
- @example
- ```ts
- closureFolderOfPath({ path: 'package/music-player/desktop-app/src/main.rs', cargoFolders });
- // 'package/music-player/desktop-app'
- ```
- */
-function closureFolderOfPath({
-  path,
-  cargoFolders,
-}: {
-  readonly path: string;
-  readonly cargoFolders: ReadonlySet<string>;
-},): Absence<string> {
-  /**
-   The longest matching folder, folded once over every cargo folder.
-   */
-  const best = [...cargoFolders,].filter(function isMatching(folder: string,): boolean {
-    return isClosurePackageFolder(folder,)
-      && path.startsWith(`${folder}/`,);
-  },)
-    .reduce(function longest(
-      held: string,
-      folder: string,
-    ): string {
-      return folder.length > held.length ? folder : held;
-    },
-    '',
-    );
-  return best === '' ? NOTHING_FOUND : present(best,);
-}
-
-/**
- Every folder whose closure check reads one changed folder, itself included.
-
- @param folder - the changed package folder
-
- @param dependents - reverse dependency map
-
- @param cargoFolders - every folder the commit's tree holds a `Cargo.toml` for
-
- @returns the folder and every Rust package that depends on it, directly or transitively
-
- @example
- ```ts
- closureWithDependentsOf({ folder: 'package/logger/core', dependents, cargoFolders });
- ```
- */
-function closureWithDependentsOf({
-  folder,
-  dependents,
-  cargoFolders,
-}: {
-  readonly folder: string;
-  readonly dependents: ReadonlyMap<string, readonly string[]>;
-  readonly cargoFolders: ReadonlySet<string>;
-},): readonly string[] {
-  /**
-   The folders seen so far, in the order they were reached.
-   */
-  const seen = new Set<string>([folder,],);
-  /**
-   The folders still to follow.
-   */
-  const stack = [folder,];
-  while (stack.length > 0) {
-    /**
-     The folder at the top of the stack, taken off so it is never followed twice.
-     */
-    const current = stack.pop() ?? '';
-    for (const dependent of dependents.get(current,) ?? []) {
-      if (seen.has(dependent,)) continue;
-      if (!cargoFolders.has(dependent,)) continue;
-      seen.add(dependent,);
-      stack.push(dependent,);
-    }
-  }
-  return [...seen,];
-}
-
-/**
  The Rust packages one push checks: the changed packages, every Rust package whose check reads a changed package or a
  shared input, and every package that was red at the last run that looked at it.
 
@@ -246,6 +172,12 @@ function closureWithDependentsOf({
  @param cargoFolders - every folder the commit's tree holds a `Cargo.toml` for
 
  @param redPackages - packages the last record said were red
+
+ @param rootBuild - what the range's change of the root `BUILD` reaches, or nothing when it was not read by content, which
+   leaves that file a shared input
+
+ @param jobFiles - the files the check's job runs, or nothing when they were not read, which leaves all of the task folder
+   a shared input
 
  @returns every Rust package, or the selected package folders ordered
 
@@ -259,11 +191,15 @@ export function selectClosurePackages({
   graph,
   cargoFolders,
   redPackages,
+  rootBuild,
+  jobFiles,
 }: {
   readonly changed: ChangedPaths;
   readonly graph: DependencyGraph;
   readonly cargoFolders: ReadonlySet<string>;
   readonly redPackages: readonly string[];
+  readonly rootBuild?: RootBuildImpact;
+  readonly jobFiles?: readonly string[];
 },): ClosureSelection {
   if (changed.start === 'whole-tree') {
     return {
@@ -275,49 +211,71 @@ export function selectClosurePackages({
    The changed paths, in the order the range listed them.
    */
   const paths = [...changed.paths,];
-  if (paths.some(function isShared(path: string,): boolean {
-    return isClosureSharedReadPath(path,);
-  },)) {
+  /**
+   The inputs that select every package.
+   */
+  const shared = sharedPatternsWithJobFiles({
+    patterns: CLOSURE_SHARED_READ_PATTERNS,
+    ...(jobFiles === undefined ? {} : { jobFiles, }),
+  },);
+  if (pathsForSharedInputsOf({
+    paths,
+    rootBuildWasRead: rootBuild !== undefined,
+  },)
+    .some(function isShared(path: string,): boolean {
+      return isAmongSharedPaths({
+        path,
+        patterns: shared,
+      },);
+    },)) {
     return {
       all: true,
       packages: allClosurePackages({ cargoFolders, },),
     };
   }
+  if (rootBuild?.all === true) return {
+    all: true,
+    packages: allClosurePackages({ cargoFolders, },),
+    reason: `${rootBuild.reason}, so it checks every Rust package`,
+  };
   /**
-   The folders selected because something their check reads changed, or because they were still red.
+   The packages the changed files and the red ones select, a package whose run reaches a changed target of the root
+   counted as one whose manifest changed.
    */
-  const selected = new Set<string>();
-  for (const folder of redPackages) {
-    if (isClosurePackageFolder(folder,)) selected.add(folder,);
-  }
+  const selected = reachedCratesOf({
+    changed: {
+      start: changed.start,
+      paths: new Set([
+        ...paths,
+        ...(rootBuild?.reached ?? []).map(function manifestOf(folder: string,): string {
+          return `${folder}/Cargo.toml`;
+        },),
+      ],),
+    },
+    graph,
+    cargoFolders,
+    // A red package the tree no longer holds a crate in is let go: there is nothing left to check, and the step could
+    // only fail on it for ever.
+    redPackages: redPackages.filter(function holdsACrate(folder: string,): boolean {
+      return cargoFolders.has(folder,);
+    },),
+    isOwnCrate: isClosurePackageFolder,
+    reachOf: closureReachOf,
+  },);
   /**
-   The reverse dependency map, read once for this selection.
+   The packages a changed list of the root is for.
    */
-  const dependents = dependentFoldersOf(graph,);
-  for (const path of paths) {
-    if (!isClosureInputPath(path,)) continue;
-    /**
-     The package folder this changed path belongs to, when it belongs to one.
-     */
-    const folder = closureFolderOfPath({
-      path,
-      cargoFolders,
-    },);
-    if (!folder.present) continue;
-    for (const affected of closureWithDependentsOf({
-      folder: folder.value,
-      dependents,
-      cargoFolders,
-    },)) selected.add(affected,);
-  }
+  const listed = (rootBuild?.listed ?? []).filter(function isOwn(folder: string,): boolean {
+    return cargoFolders.has(folder,) && isClosurePackageFolder(folder,);
+  },);
   return {
     all: false,
-    packages: [...selected,].toSorted(function byPath(
-      left: string,
-      right: string,
-    ): number {
-      return left.localeCompare(right,);
-    },),
+    packages: orderedCrateFoldersOf([
+      ...new Set([
+        ...selected,
+        ...listed,
+      ],),
+    ],),
   };
 }
 

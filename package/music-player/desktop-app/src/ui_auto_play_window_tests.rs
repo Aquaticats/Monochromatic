@@ -327,14 +327,14 @@ fn the_menu_play_item_starts_the_row_with_the_setting_on_or_off_and_the_selected
         let (app, host) = window_at(1200.0, 800.0);
         with_setting(&app, enabled);
         host.clear();
-        crate::ui_wire::play_row_now(host.as_ref(), 0);
+        crate::ui_wire::play_row_now(host.as_ref(), 0, &crate::ui_screen::read_state(|state| return state.paths[0].clone()));
         assert_eq!(
             host.sent_texts(),
             ["select 0", "play"],
             "the explicit Play, setting {enabled}"
         );
         host.clear();
-        crate::ui_wire::play_row_now(host.as_ref(), 1);
+        crate::ui_wire::play_row_now(host.as_ref(), 1, &crate::ui_screen::read_state(|state| return state.paths[1].clone()));
         assert_eq!(
             host.sent_texts(),
             ["toggle"],
@@ -350,7 +350,7 @@ fn a_folder_choice_sends_only_a_scope_with_the_setting_on_or_off() {
         with_setting(&app, enabled);
         host.clear();
         crate::ui_wire::select_folder(host.as_ref(), "Beck");
-        assert_eq!(host.sent_texts(), ["scope 2"], "setting {enabled}");
+        assert_eq!(host.sent_texts(), ["page folder:Beck"], "setting {enabled}");
     }
 }
 

@@ -465,6 +465,21 @@ await describe({
             expect((caught as Error).message,).toContain('Two folders declare the workspace name',);
           },
         },),
+        it({
+          name: 'resolves a crate\'s path entry from the folder its manifest sits in, which may lie below the package folder',
+          fn: async () => {
+            /**
+             A package whose crate sits one folder down, as the Android app's native library does.
+             */
+            const graph = manifestGraphOf([
+              {
+                path: 'package/a/app/rust/Cargo.toml',
+                text: '[dependencies]\nshared = { path = "../../shared" }\n',
+              },
+            ],);
+            expect(graph.declares.get('package/a/app',),).toStrictEqual(['package/a/shared',],);
+          },
+        },),
       ],
     },),
 
@@ -1070,7 +1085,7 @@ await describe({
               id: 'semantic-bridge-macos',
               run: false,
               start: RECORDED,
-              reason: 'nothing it reads changed in the day since aaaaaaa',
+              reason: 'nothing it reads changed since the last daily run, at aaaaaaa',
               record: 'never',
               fail: false,
             },);
@@ -1289,10 +1304,10 @@ await describe({
           },
         },),
         it({
-          name: 'starts a deferred macOS check on the daily run only where something it reads changed in the day',
+          name: 'starts a deferred macOS check on the daily run only where something it reads changed since the last one',
           fn: async () => {
             /**
-             What the daily run decided for a macOS check whose dependency changed during the day.
+             What the daily run decided for a macOS check whose dependency changed since the daily run before it.
              */
             const decisions = await planOf({
               kind: 'schedule',
@@ -1592,6 +1607,15 @@ await describe({
               'package/search-shadow/cli/src/shadow_identity.rs',
               'package/search-shadow/cli/src/shadow_identity_tests.rs',
               'package/search-shadow/cli/tests/shadow_identity_copies.rs',
+              'package/test-harness/core-expect/src/disk-work.ts',
+              'package/test-harness/core/src/allowances-beside-the-once-rule.ts',
+              'package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts',
+              'package/test-harness/core/src/count-disk-work-in-a-trace.ts',
+              'package/test-harness/core/src/count-disk-work-of-a-run.ts',
+              'package/test-harness/core/src/disk-work-of-system-calls.data.ts',
+              'package/test-harness/core/src/expect-disk-work-of-a-run.ts',
+              'package/test-harness/core/src/read-one-line-of-strace.ts',
+              'package/test-harness/core/src/scratch-root.ts',
               'package/git-policy/cli.container-tests/src/bin/run_test_container.rs',
               'package/git-policy/cli.container-tests/src/bin/build_test_image.rs',
               'package/git-policy/cli.mutation/src/bin/run_git_container_campaign.rs',
@@ -1623,6 +1647,7 @@ await describe({
               'package/search-shadow/cli/src/shadow_identity.rs',
               'package/search-shadow/cli/src/shadow_identity_tests.rs',
               'package/search-shadow/cli/tests/shadow_identity_copies.rs',
+              'package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts',
               'package/git-policy/cli.container-tests/src/bin/run_test_container.rs',
               'package/git-policy/cli.container-tests/src/bin/run_fuzz_container.rs',
               'package/linter/monochromatic-lint/bin/mutate-container.ts',

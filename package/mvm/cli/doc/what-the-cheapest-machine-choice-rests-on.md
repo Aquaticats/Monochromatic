@@ -83,9 +83,13 @@ section "Per-second billing and prices".
 
 ## The order and the fallbacks
 
-This workstation is tried first while every `LXO` resource is under 60 percent,
+This workstation is tried first while the two lines of rule `LXO` in `AGENTS.md`
+(`LXO_THRESHOLD_PERCENT` for what is in use,
+`LXO_JOB_THRESHOLD_PERCENT` for what is in use plus what the job asks) admit the job,
 because it costs nothing by the hour.
 Then every fitting cloud offer is sorted cheapest first by hourly price.
+A workstation passed over only for its load is tried again after the last offer,
+because work never waits for room.
 Spot is before standard wherever its price is lower;
 the Google Cloud plan expands each machine type and zone into its spot and
 standard options before sorting,
@@ -95,7 +99,7 @@ A capacity or quota refusal moves to the next priced offer.
 A Beam outage and shared-size refusal also move on;
 a name-taken or malformed-config refusal stops the chain.
 The all-full notification requires this workstation and both cloud providers to
-have refused,
+have refused (load alone is no refusal when the workstation then takes the job),
 every cloud offer to have been a capacity,
 account-quota or quota refusal,
 and both providers to have had at least one offer.

@@ -91,6 +91,7 @@ import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 
 // What:     Imports from `dev.monochromatic.musicplayer.core` bring in the entry types the pane draws.
@@ -139,6 +140,30 @@ import dev.monochromatic.musicplayer.core.trackRowColumns
 // ```
 /** Smallest height of one track row or subfolder header, matching the 48dp touch target. */
 private val ROW_MIN_HEIGHT: Dp = 48.dp
+
+/**
+ * Height of the usual track row, a title with its supporting line, at the current typography and text size, in pixels.
+ * The deck's stage judges the list's room by it, so the answer is the same before the tracks arrive and after, and
+ * does not change with whichever row was laid out last.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function usualTrackRowHeightPx(): number
+ * ```
+ */
+@Composable
+internal fun usualTrackRowHeightPx(): Int {
+    /** Line height of a title. */
+    val title: TextUnit = MaterialTheme.typography.bodyLarge.lineHeight
+    /** Line height of the line under it. */
+    val supporting: TextUnit = MaterialTheme.typography.bodySmall.lineHeight
+    // What:     `with(density) { }` lets `dp` and `sp` values turn themselves into pixels of this screen.
+    return with(LocalDensity.current) {
+        /** Height of the two lines and the space between them. */
+        val text: Float = title.toPx() + TEXT_SPACING.toPx() + supporting.toPx()
+        maxOf(ROW_MIN_HEIGHT.toPx(), text + ROW_VERTICAL_PADDING.toPx() * 2).roundToInt()
+    }
+}
 
 // What:     `internal const val TRACK_LIST_TAG: String = "track-list"` names the drawn list for tests.
 // Why:      The wiring tests measure the list's viewport to pin that a feedback message never resizes it (D83).
@@ -237,6 +262,16 @@ internal val LocalTrackRowLines: ProvidableCompositionLocal<TrackRowLineSource?>
 /** Composition local holding the playing track's library index, or null when no track is loaded. */
 internal val LocalPlayingIndex: ProvidableCompositionLocal<Int?> = compositionLocalOf { null }
 
+// What:     `LocalKeptInView` carries the row to keep on screen from the host to the list.
+// Why:      the list alone knows where on the screen that row stands.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LocalKeptInView = createContext<KeptInView | null>(null);
+// ```
+/** Composition local holding the row the list keeps where it is, or null. */
+internal val LocalKeptInView: ProvidableCompositionLocal<KeptInView?> = compositionLocalOf { null }
+
 /** Composition local holding the library index of the track being opened behind the playing one, or null. */
 internal val LocalOpeningIndex: ProvidableCompositionLocal<Int?> = compositionLocalOf { null }
 
@@ -321,6 +356,7 @@ fun trackListPane(
     val listState = rememberLazyListState()
     /** Source of each row's supporting line, or null when the entries already carry theirs. */
     val rowLines: TrackRowLineSource? = LocalTrackRowLines.current
+    keepRowInPlace(listState = listState, entries = entries)
     /** Library index of the playing track, which the entries do not carry so that a track change keeps them. */
     val playingIndex: Int? = LocalPlayingIndex.current
     /** Position of the playing row among the entries, or null when no row in this list is playing. */
@@ -481,7 +517,7 @@ fun trackListPane(
         // <LazyColumn contentPadding={{ bottom: px(hop.heightPx) }} />
         // ```
         contentPadding = PaddingValues(
-            bottom = with(LocalDensity.current) { hop.heightPx.toDp() },
+            bottom = with(LocalDensity.current) { hop.heightPx.toDp() } + deckButtonClearance(),
         ),
         modifier = modifier
             .testTag(TRACK_LIST_TAG)

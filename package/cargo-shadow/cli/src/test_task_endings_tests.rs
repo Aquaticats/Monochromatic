@@ -366,6 +366,12 @@ fn the_standin_for_cargo() -> String {
         "#!/bin/sh\n\
 printf '%s\\n' \"$*\" >> \"$CARGO_SHADOW_TEST_TASK_CALLS\"\n\
 printf 'XDG=%s DBUS=%s\\n' \"$XDG_RUNTIME_DIR\" \"$DBUS_SESSION_BUS_ADDRESS\" >> \"$CARGO_SHADOW_TEST_TASK_CALLS\"\n\
+if [ \"$CARGO_SHADOW_TEST_TASK_STANDIN\" = leaves-a-closed-folder ] && [ ! -d \"$XDG_RUNTIME_DIR/closed\" ]; then\n\
+  mkdir -p \"$XDG_RUNTIME_DIR/closed/inner\"\n\
+  : > \"$XDG_RUNTIME_DIR/closed/inner/file\"\n\
+  chmod 000 \"$XDG_RUNTIME_DIR/closed/inner\"\n\
+  chmod 500 \"$XDG_RUNTIME_DIR/closed\"\n\
+fi\n\
 case \" $* \" in\n\
   *\" nextest list \"*) kind=list ;;\n\
   *\" --failure-output=final -E \"*) kind=report ;;\n\
@@ -1152,6 +1158,34 @@ fn the_test_task_gives_host_tests_a_disposable_runtime_and_asks_no_session_bus()
             "the host cargo run received the account's runtime directory: {line}"
         );
     }
+}
+
+/// What:
+/// `fn a_folder_a_test_left_closed_changes_no_ending()` lets the stand-in for the tests leave a folder nobody may read,
+/// with a file in it,
+/// where the task cleans up afterwards.
+/// Why:
+/// The removal of such a folder is refused until somebody opens it,
+/// and a removal that throws replaces the ending the tests earned:
+/// a run at GitHub whose 1831 tests had all passed ended red that way on 2026-12-24.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('ends as the tests ended although one left a closed folder', () => { ... });
+/// ```
+#[test]
+fn a_folder_a_test_left_closed_changes_no_ending() {
+    let ran: Ran = run_the_task_for(
+        "//package/cargo-shadow/cli:test",
+        "leaves-a-closed-folder",
+        true,
+    );
+    assert_the_ending(&ran, TESTS_LEFT_OUT_STATUS);
+    assert!(
+        !ran.stderr.contains("stays behind") && !ran.stderr.contains("could not be opened"),
+        "the task did not remove the folder it was left with:\n{}",
+        ran.stderr
+    );
 }
 
 /// What:

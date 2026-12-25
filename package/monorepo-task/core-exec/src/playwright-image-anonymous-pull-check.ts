@@ -2,13 +2,17 @@
 
 /**
  The "Check that anyone can pull it" step of `.github/workflows/playwright-image.yml`: asks `ghcr.io` for the manifest of
- `<IMAGE>:<TAG>` the way a person without a login (or `prepare:playwright`) would, records the answer in the job summary,
- and warns when the package is private or the tag is missing.
+ `<IMAGE>:<TAG>` the way a person without a login (or `prepare:playwright`) would, and records the answer in the job
+ summary.
 
- Advisory only: a fault here is reported as the status below (`000` when nothing answered) and never fails a run that has
- already published the image. No credentials of ours are sent. Reads `IMAGE`, `TAG` and `RUNNER_TEMP` from the
- environment and appends to `GITHUB_STEP_SUMMARY`. Imports only `node:` modules and sibling files that do, because the
- workflow runs it before any dependency is installed.
+ A refusal (HTTP 401, 403 or 404) fails the run: the package is private or the tag is missing, so every machine builds
+ the image for itself until somebody acts, and a warning on a green run is not read. Failing undoes nothing that was
+ published, and running the job again repeats only the cheap steps, because the tag is then found. Any other answer
+ (`000` when nothing answered, a rate limit, a fault of the registry) says neither way, so it only warns.
+
+ No credentials of ours are sent. Reads `IMAGE`, `TAG` and `RUNNER_TEMP` from the environment and appends to
+ `GITHUB_STEP_SUMMARY`. Imports only `node:` modules and sibling files that do, because the workflow runs it before any
+ dependency is installed.
 
  @example
  ```bash
@@ -32,12 +36,41 @@ import {
   requiredEnvironment,
   runStep,
   say,
+  StepExitError,
 } from './github-actions-step-support.ts';
 
 /**
  The answer of a request that succeeded.
  */
 const HTTP_OK = '200';
+
+/**
+ The answers with which the registry says that a person without a login cannot have what was asked for: no
+ credentials, not allowed, not there.
+ */
+const HTTP_REFUSALS: ReadonlySet<string> = new Set([
+  '401',
+  '403',
+  '404',
+],);
+
+/**
+ What an anonymous request for the tag left.
+ */
+type AnonymousAnswer = {
+  /**
+   The HTTP status that decides, as `curl` printed it.
+   */
+  readonly status: string;
+  /**
+   What the summary and the message show: the status, with the registry's error code after it when there is one.
+   */
+  readonly shown: string;
+  /**
+   Whether the status is the one of the request for the manifest, which alone shows that the tag can be pulled.
+   */
+  readonly ofManifest: boolean;
+};
 
 /**
  Asks for the manifest with a bearer token, reporting what the registry answered.
@@ -90,8 +123,7 @@ async function askManifest(
 
  @param tag - Tag to ask for
 
- @returns The text the summary and the warning show: the HTTP status, with the registry's error code after it when the
-   first request was refused with one
+ @returns The status of the last request made, and whether that was the request for the manifest
 
  @example
  ```ts
@@ -106,7 +138,7 @@ async function anonymousAnswer(
     readonly repository: string;
     readonly tag: string;
   },
-): Promise<string> {
+): Promise<AnonymousAnswer> {
   /**
    Options for every request of this step; `curl` stays quiet.
    */
@@ -130,23 +162,41 @@ async function anonymousAnswer(
      */
     const bearer = await tokenOf(body,);
     if (bearer === '')
-      return tokenAnswer.httpStatus;
-    return await askManifest({
+      return {
+        status: tokenAnswer.httpStatus,
+        shown: tokenAnswer.httpStatus,
+        ofManifest: false,
+      };
+    /**
+     What the request for the manifest answered.
+     */
+    const status = await askManifest({
       repository,
       tag,
       bearer,
       flags,
     },);
+    return {
+      status,
+      shown: status,
+      ofManifest: true,
+    };
   }
   /**
    What the first refused request answered: the registry's error code for a private package.
    */
   const code = await errorCodeOf(body,);
-  return code === '' ? tokenAnswer.httpStatus : `${tokenAnswer.httpStatus} (${code})`;
+  return {
+    status: tokenAnswer.httpStatus,
+    shown: code === '' ? tokenAnswer.httpStatus : `${tokenAnswer.httpStatus} (${code})`,
+    ofManifest: false,
+  };
 }
 
 /**
- Records the anonymous answer in the job summary and warns when anyone cannot pull the image.
+ Records the anonymous answer in the job summary and fails when the registry refuses a person without a login.
+
+ @throws {@link StepExitError} With status 1 when the answer is a refusal
 
  @example
  ```ts
@@ -171,15 +221,22 @@ async function checkAnonymousPull(): Promise<void> {
   },);
   await appendToRunnerFile({
     variable: 'GITHUB_STEP_SUMMARY',
-    text: `## Playwright image\n- image: \`${image}:${tag}\`\n- anonymous pull check: HTTP ${answer}\n`,
+    text: `## Playwright image\n- image: \`${image}:${tag}\`\n- anonymous pull check: HTTP ${answer.shown}\n`,
   },);
-  if (answer === HTTP_OK) {
+  if (answer.ofManifest && (answer.status === HTTP_OK)) {
     say(`anyone can pull ${image}:${tag}`,);
     return;
   }
+  if (!HTTP_REFUSALS.has(answer.status,)) {
+    say(
+      `::warning title=Cannot tell whether the Playwright image is public::An anonymous request for ${image}:${tag} answered HTTP ${answer.shown}, which says neither that anyone can pull it nor that nobody can. Run the job again to ask again.`,
+    );
+    return;
+  }
   say(
-    `::warning title=Playwright image is not public::An anonymous request for ${image}:${tag} answered HTTP ${answer}, so the package is private or the tag is missing. The owner makes the package public once: open it from https://github.com/orgs/Aquaticats/packages, then Package settings, Danger Zone, Change visibility, Public. Until then prepare:playwright falls back to building playwright.Dockerfile locally.`,
+    `::error title=Playwright image is not public::An anonymous request for ${image}:${tag} answered HTTP ${answer.shown}, so nobody without a login can pull it: the package is private or the tag is missing, and prepare.playwright builds playwright.Dockerfile on every machine until that is fixed. The owner makes the package public once: open it from https://github.com/orgs/Aquaticats/packages, then Package settings, Danger Zone, Change visibility, Public. For a missing tag, run this workflow again.`,
   );
+  throw new StepExitError(1,);
 }
 
 await runStep(checkAnonymousPull,);

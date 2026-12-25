@@ -1,0 +1,8 @@
+#!/usr/bin/python3
+# The listed app: an ordinary Python script.
+import os, socket, sys
+def ask():
+    s = socket.socket(socket.AF_UNIX); s.connect('/run/st.sock'); s.send(b'password'); return s.recv(400).decode()
+print('search: ' + ask())
+try: print('search reads its password file: ' + open('/home/you/.config/search.password').read().strip())
+except OSError as e: print('search reads its password file: ' + e.strerror)

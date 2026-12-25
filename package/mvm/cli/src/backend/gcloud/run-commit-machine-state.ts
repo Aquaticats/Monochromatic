@@ -14,7 +14,6 @@ import {
   SETTLED_GONE_READS,
 } from './config.ts';
 import { deleteGcloudInstance, } from './destroy-and-list.ts';
-import { deleteGcloudRunCommitDisk, } from './run-commit-templates.ts';
 import {
   listGcloudDisks,
   gcloudMachinesHolding,
@@ -38,7 +37,15 @@ export type GcloudRunCommitMachineState = {
   readonly diskName: string;
   readonly diskWasCreatedThisRun: boolean;
   readonly templateName: string;
+  /**
+   Mark of the data folder, which this run's disks carry.
+   */
+  readonly hostMark: string;
   templateSaved: boolean;
+  /**
+   The save of the template while it runs, which a removal waits for.
+   */
+  saving?: Promise<void>;
 };
 
 //endregion State
@@ -127,57 +134,6 @@ export async function waitUntilGcloudDiskGone({
 //region Cleanup
 
 /**
- Deletes one candidate disk when it was created by this run and has not become
- the kept template.
-
- @param state - machine state recorded by the successful create, or omitted
-
- @param project - project the commands run in
-
- @param zones - zones searched
-
- @param templateSaved - whether the run saved the disk as its template
-
- @param rl - logger
-
- @throws Error when deleting or confirming the disk gone fails
-
- @example
- ```ts
- await removeRunCommitCandidateDisk({ project, rl, state, templateSaved: false, zones });
- ```
- */
-export async function removeRunCommitCandidateDisk({
-  project,
-  rl,
-  state,
-  templateSaved,
-  zones,
-}: {
-  readonly project: GcloudProject;
-  readonly rl: GcloudLog;
-  readonly state?: GcloudRunCommitMachineState;
-  readonly templateSaved: boolean;
-  readonly zones: readonly string[];
-},): Promise<void> {
-  if ((state === undefined) || (!state.diskWasCreatedThisRun)
-    || templateSaved)
-    return;
-  rl.info(`removing the unclaimed run-commit disk ${state.diskName} in ${state.zone}`,);
-  await deleteGcloudRunCommitDisk({
-    diskName: state.diskName,
-    project,
-    zone: state.zone,
-  },);
-  await waitUntilGcloudDiskGone({
-    diskName: state.diskName,
-    project,
-    zone: state.zone,
-    zones,
-  },);
-}
-
-/**
  Deletes one instance of the full name in every selected zone that lists it and
  confirms it gone.
 
@@ -191,6 +147,9 @@ export async function removeRunCommitCandidateDisk({
 
  @param zones - zones searched
 
+ @param candidateZone - zone whose instance of this name boots from a disk this
+ run created, which then goes with it; omitted when there is none
+
  @throws Error when deleting or confirming the instance gone fails
 
  @example
@@ -199,12 +158,14 @@ export async function removeRunCommitCandidateDisk({
  ```
  */
 export async function removeRunCommitInstance({
+  candidateZone,
   fullName,
   name,
   project,
   rl,
   zones,
 }: {
+  readonly candidateZone?: string;
   readonly fullName: string;
   readonly name: string;
   readonly project: GcloudProject;
@@ -229,6 +190,7 @@ export async function removeRunCommitInstance({
      */
     // oxlint-disable-next-line no-await-in-loop -- one instance at a time, each named in the failure
     const answer = await deleteGcloudInstance({
+      deletesDisks: machine.zone === candidateZone,
       fullName,
       project,
       zone: machine.zone,

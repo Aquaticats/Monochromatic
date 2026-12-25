@@ -41,10 +41,15 @@ export const SIDECAR_MANIFESTS: readonly string[] = [
 ];
 
 /**
+ The header of the table that holds the build settings.
+ */
+const BUILD_TABLE = '[build]';
+
+/**
  The Cargo settings appended to the runner's `config.toml`: no incremental cache, and no debugging data.
  */
 const CARGO_CONFIG_LINES = [
-  '[build]',
+  BUILD_TABLE,
   'incremental = false',
   '[profile.dev]',
   'debug = 0',
@@ -58,6 +63,48 @@ const DEFAULT_CARGO_HOME = '.cargo';
 //endregion Constants
 
 //region The step
+
+/**
+ Appends the Cargo settings to `config.toml` of the Cargo home folder: no incremental cache and no debugging data, which a
+ runner's compile needs neither of. A file carries them because Pants hands a task only the environment variables its
+ target names.
+
+ @param cargoHome - The Cargo home folder whose `config.toml` the settings go into
+
+ @param buildLines - further lines of the `[build]` table
+
+ @example
+ ```ts
+ await appendCargoSettings({ cargoHome: '/home/runner/.cargo', },);
+ ```
+ */
+export async function appendCargoSettings({
+  cargoHome,
+  buildLines = [],
+}: {
+  readonly cargoHome: string;
+  readonly buildLines?: readonly string[];
+},): Promise<void> {
+  await mkdir(
+    cargoHome,
+    { recursive: true, },
+  );
+  await appendFile(
+    join(
+      cargoHome,
+      'config.toml',
+    ),
+    `${CARGO_CONFIG_LINES.flatMap(function withBuildLines(line: string,): readonly string[] {
+      if (line !== BUILD_TABLE) return [line,];
+      return [
+        line,
+        ...buildLines,
+      ];
+    },)
+      .join('\n',)}\n`,
+    'utf8',
+  );
+}
 
 /**
  Writes the Cargo settings and fetches the locked crates of the three sidecar manifests.
@@ -82,18 +129,7 @@ async function fetchLockedCrates(
     readonly cwd: string;
   },
 ): Promise<void> {
-  await mkdir(
-    cargoHome,
-    { recursive: true, },
-  );
-  await appendFile(
-    join(
-      cargoHome,
-      'config.toml',
-    ),
-    `${CARGO_CONFIG_LINES.join('\n',)}\n`,
-    'utf8',
-  );
+  await appendCargoSettings({ cargoHome, },);
   // The three fetches run one after another, as the shell step ran them: the first that fails ends the step.
   for (const manifest of SIDECAR_MANIFESTS) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- a failed fetch must end the step before the next starts.
@@ -142,7 +178,7 @@ function environmentValueOf(name: string,): string {
  const cargoHome = cargoHomeOf({ cargoHome: '/home/runner/.cargo', home: '/home/runner', },);
  ```
  */
-function cargoHomeOf(
+export function cargoHomeOf(
   {
     cargoHome,
     home,

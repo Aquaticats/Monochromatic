@@ -56,52 +56,52 @@ function commandReleaseCratesOfBuildLine(line: string): readonly string[] {
 }
 
 /**
- Read the quoted words of the first `args` list on a BUILD line, stopping at its closing bracket.
+ Read the quoted words of one `args` list, stopping at its closing bracket.
 
- @param line - one line of a BUILD file
+ @param rest - a BUILD file from just after the list's opening bracket
  @returns the words inside the list, in order
  */
-function argumentWordsOfBuildLine(line: string): readonly string[] {
-  const marker = 'args=[';
-  const markerStart = line.indexOf(marker);
-  if (markerStart === (-1))
-    return [];
+function argumentWordsOfList(rest: string): readonly string[] {
   const words: string[] = [];
-  let index = markerStart + marker.length;
-  while (index < line.length) {
-    if (line.startsWith(']', index))
+  let index = 0;
+  while (index < rest.length) {
+    if (rest.startsWith(']', index))
       break;
-    if (!line.startsWith('"', index)) {
+    if (!rest.startsWith('"', index)) {
       index += 1;
       continue;
     }
-    const quoteEnd = line.indexOf('"', index + 1);
+    const quoteEnd = rest.indexOf('"', index + 1);
     if (quoteEnd === (-1))
       break;
-    words.push(line.slice(index + 1, quoteEnd));
+    words.push(rest.slice(index + 1, quoteEnd));
     index = quoteEnd + 1;
   }
   return words;
 }
 
 /**
- Read the crate names a BUILD line passes to the dispatch script in an `args` list.
+ Read the crate names a BUILD file passes to the dispatch script in its `args` lists. A list is laid out one item per
+ line, so the file is read as a whole.
 
- @param line - one line of a BUILD file
- @returns the crate names on the line's dispatch arguments
+ @param text - a BUILD file
+ @returns the crate names on the file's dispatch arguments
  */
-function argumentReleaseCratesOfBuildLine(line: string): readonly string[] {
-  const words = argumentWordsOfBuildLine(line);
-  const crates: string[] = [];
-  for (let index = 0; (index + 2) < words.length; index += 1) {
-    const script = words[index] ?? '';
-    const flag = words[index + 1] ?? '';
-    const crate = words[index + 2] ?? '';
-    const runsDispatch = (script === 'dispatch-release.ts') || script.endsWith('/dispatch-release.ts');
-    if (runsDispatch && (flag === '--crate') && (crate !== ''))
-      crates.push(crate);
-  }
-  return crates;
+function argumentReleaseCratesOfBuildFile(text: string): readonly string[] {
+  const [, ...lists] = text.split('args=[');
+  return lists.flatMap(function cratesOfList(rest) {
+    const words = argumentWordsOfList(rest);
+    const crates: string[] = [];
+    for (let index = 0; (index + 2) < words.length; index += 1) {
+      const script = words[index] ?? '';
+      const flag = words[index + 1] ?? '';
+      const crate = words[index + 2] ?? '';
+      const runsDispatch = (script === 'dispatch-release.ts') || script.endsWith('/dispatch-release.ts');
+      if (runsDispatch && (flag === '--crate') && (crate !== ''))
+        crates.push(crate);
+    }
+    return crates;
+  });
 }
 
 /**
@@ -154,6 +154,18 @@ function expectRefusal({
   expect((caught as Error).message).toContain(mention);
 }
 
+/**
+ What an entry that names no publishing field gets.
+ */
+const emptyPublishSettings = {
+  systemPackages: [],
+  publishCache: '',
+  lockedPublish: false,
+  publishWaitsFor: [],
+  heldWhenADependencyStateFails: false,
+  notTestedBecause: '',
+};
+
 await describe({
   name: '',
   children: [
@@ -171,6 +183,7 @@ await describe({
               pinFiles: ['package/git-policy/cli.fuzz/Cargo.toml'],
               checkBins: ['monochromatic-git-policy-cli'],
               lockDirectories: ['package/git-policy/cli.fuzz'],
+              publishSettings: emptyPublishSettings,
             });
           },
         }),
@@ -248,6 +261,7 @@ await describe({
               pinFiles: [],
               checkBins: [],
               lockDirectories: [],
+              publishSettings: emptyPublishSettings,
             });
           },
         }),
@@ -410,12 +424,15 @@ await describe({
             }));
             const named = (await Promise.all(taskFiles.map(async function releaseTaskCrates(path) {
               const text = await readFile(join(repositoryRoot, path), 'utf8');
-              return text.split('\n').flatMap(function crateOfLine(line) {
-                return [
-                  ...commandReleaseCratesOfBuildLine(line),
-                  ...argumentReleaseCratesOfBuildLine(line),
-                ];
-              });
+              const commands = text
+                .split('\n')
+                .flatMap(function crateOfLine(line) {
+                  return commandReleaseCratesOfBuildLine(line);
+                });
+              return [
+                ...commands,
+                ...argumentReleaseCratesOfBuildFile(text),
+              ];
             }))).flat();
             expect(named.length).toBeGreaterThan(0);
             expect(registryCrateNames(registry).toSorted()).toEqual([...new Set(named)].toSorted());

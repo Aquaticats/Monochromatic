@@ -1,10 +1,5 @@
 # Local config, secrets, and machine-specific files
 .kopiaignore
-# .mcp.json is intentionally TRACKED (not ignored): it only holds the local Slint
-# embedded-MCP endpoints (127.0.0.1 loopback, no auth, no tokens), wired to the
-# local Slint MCP endpoints for agent-driven UI testing. Its own "//" comment warns
-# against adding secret-bearing MCP servers there; those belong in a separate,
-# genuinely local file. See doc/runbook (Slint testing).
 /betterleaks.toml
 .env
 .env*.local
@@ -109,6 +104,8 @@ locks/
 # Build outputs and generated code
 .dist/
 dist/
+# What a build collects beside its output folder before moving it in, left only by a build that was stopped.
+.*.building-*/
 target/
 *.bun-build
 *.js

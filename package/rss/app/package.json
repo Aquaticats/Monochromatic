@@ -24,6 +24,7 @@
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@playwright/test": "catalog:",
     "@types/node": "catalog:"
   }
 }

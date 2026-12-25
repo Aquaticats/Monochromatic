@@ -20,6 +20,8 @@
 //!   and the one byte stream they are assembled into.
 //! - `doctor_failure.rs`:
 //!   the action for a doctor run that could not examine the repository.
+//! - `what_a_short_report_counts.rs`:
+//!   the parts of the report a short one only counts.
 //! - `doctor.rs`:
 //!   the report itself:
 //!   the traditional hooks a repository holds,
@@ -39,6 +41,9 @@ pub mod doctor_explained_report;
 
 /// The action for a doctor run that could not examine the repository.
 pub mod doctor_failure;
+
+/// What a short report counts instead of printing.
+mod what_a_short_report_counts;
 
 /// `git monochromatic-git-policy-cli doctor`:
 /// the traditional hooks a repository holds,

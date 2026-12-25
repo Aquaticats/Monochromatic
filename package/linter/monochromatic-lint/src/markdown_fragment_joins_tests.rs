@@ -417,10 +417,12 @@ fn each_answer_belongs_to_its_fragment_and_crlf_is_removed_whole() {
     let prose: ParagraphProse = ParagraphProse::new(&context, paragraph).expect("no cycle");
     let first_guarded = join_offered_by_guards(&context, &prose, paragraph, paragraph_end, first)
         .expect("the first fragment joins");
-    let second_guarded =
-        join_offered_by_guards(&context, &prose, paragraph, paragraph_end, second)
-            .expect("the second fragment joins");
-    assert_eq!(&source[first_guarded.join.start..first_guarded.join.end], "\r\n");
+    let second_guarded = join_offered_by_guards(&context, &prose, paragraph, paragraph_end, second)
+        .expect("the second fragment joins");
+    assert_eq!(
+        &source[first_guarded.join.start..first_guarded.join.end],
+        "\r\n"
+    );
     assert_eq!(
         &source[second_guarded.join.start..second_guarded.join.end],
         "\r\n"

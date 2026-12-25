@@ -1,0 +1,60 @@
+/**
+ Built testing seam for the Rust tests check.
+
+ This sub-entry exists only so package tests exercise bundled code. Every re-exported declaration is internal and carries
+ no compatibility promise: the workflow runs the programs from source, and nothing imports this seam but the tests beside
+ it.
+
+ @module
+ */
+
+export {
+  CHECK_CATALOGUE,
+} from './ci-push-checks-catalogue.ts';
+export { manifestGraphOf, } from './ci-push-checks-manifests.ts';
+export {
+  decideRustTestsCheck,
+  RUST_TESTS_CHECK_ID,
+  selectTestedCrates,
+} from './ci-push-checks-rust-tests-check.ts';
+export { CRATE_TEST_EXEMPTIONS, } from './ci-push-checks-rust-tests-exemptions.data.ts';
+export { crateLegNeedsOf, } from './ci-push-checks-rust-tests-leg-needs.ts';
+export { testCrates, } from './ci-push-checks-rust-tests-run.ts';
+export { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
+export { stepsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';
+export {
+  rustTestsShardFoldersOf,
+  rustTestsShardMatrixOf,
+} from './ci-push-checks-rust-tests-shards.ts';
+export {
+  foldersTestedByOtherChecks,
+  targetsReaderOf,
+  targetsRunBy,
+} from './ci-push-checks-rust-tests-other-checks.ts';
+export {
+  crateTestTaskOf,
+  testedCratesOf,
+  type TestableCrates,
+} from './ci-push-checks-rust-tests-targets.ts';
+export {
+  crateFailingLinesOf,
+  crateRedReasonOf,
+  testsRunOf,
+  withoutColorCodes,
+} from './ci-push-checks-rust-tests-task.ts';
+export {
+  crateWindowTaskIn,
+  testCrateWindows,
+} from './ci-push-checks-rust-tests-window.ts';
+export { WINDOW_COMPOSITOR_BUILD_TASK, } from './ci-push-checks-rust-tests-window-compositor.ts';
+export {
+  clearTestEvidence,
+  keepWindowEvidence,
+  WINDOW_EVIDENCE_FOLDER,
+  WINDOW_EVIDENCE_OF_TESTS_FOLDER,
+} from './ci-push-checks-rust-tests-window-evidence.ts';
+export {
+  windowRedReasonOf,
+  withWindowOutcomes,
+  type CrateWindowOutcome,
+} from './ci-push-checks-rust-tests-window-outcomes.ts';

@@ -1176,6 +1176,18 @@ On Linux the parts are:
   These are third-party tools;
   `Trial T14` checks the exact page path on this host's Plasma.
 
+### What the manifest holds for drives
+
+`--system-talk-name=org.freedesktop.UDisks2` (D168).
+What it is for:
+hearing that the drive of the opened folder is being ejected or unmounted,
+so the player closes what it holds there.
+What goes without it:
+the eject can answer "busy" for as long as the player has a file of the drive open,
+and nothing else changes.
+A person switches it off with
+`flatpak override --user --system-no-talk-name=org.freedesktop.UDisks2 dev.monochromatic.musicplayer`.
+
 ### How the player reads present state
 
 Inside the sandbox the effective context is at `/.flatpak-info`,
@@ -1696,6 +1708,18 @@ not built here):
   the manifest must not be AI-generated,
   and the submission pull request must be opened by a person.
   Who authors the manifest and who submits it?
+
+## Tried in GNOME and Plasma sessions on Wayland
+
+On 2026-12-24 the Flatpak of the task `build.flatpak` was used in GNOME 49 and Plasma 6.7.6 on Fedora 43:
+[what was seen](../audit/music-player-desktop-as-a-flatpak-in-gnome-and-plasma-on-wayland-2026-12-24.md).
+Of the trials in "Trials still owed",
+this answers `Trial T11` for the manifest's `--socket=x11` only:
+"copy file name" reaches another program in both sessions.
+The player offered no MPRIS service then.
+On 2026-12-25 media keys,
+the panels and an ejected drive were tried
+([the same page](../audit/music-player-desktop-as-a-flatpak-in-gnome-and-plasma-on-wayland-2026-12-24.md#media-keys-and-drives-tried-on-2026-12-25)).
 
 ## Trials still owed
 

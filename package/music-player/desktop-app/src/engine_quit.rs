@@ -14,8 +14,6 @@ use super::{
     Engine,
     panic_payload,
 };
-/// Import the command that asks the worker to quit.
-use crate::command::Command;
 /// Import the shared slot's two wrappers.
 use std::sync::{
     Arc,
@@ -23,6 +21,13 @@ use std::sync::{
 };
 /// Import the parent module's controller.
 use crate::controller::Controller;
+/// The quit as a value any thread can hold.
+#[path = "engine_quit_from_any_thread.rs"]
+mod from_any_thread;
+/// Offered to the engine and,
+/// through it,
+/// to the app.
+pub use self::from_any_thread::EngineQuit;
 /// Import the cache handle,
 /// which seals a track's name.
 use crate::peakcache::CacheHandle;
@@ -41,7 +46,6 @@ use std::sync::mpsc::{
 /// Import the clock and its length of time.
 use std::time::{
     Duration,
-    Instant,
 };
 
 /// How long a quit waits for the engine thread to save the session
@@ -59,6 +63,13 @@ pub(super) const ENGINE_END_WAIT: Duration = Duration::from_millis(750);
 
 /// How long sealing the track's name may take in a quit without the engine.
 const SEAL_WAIT: Duration = Duration::from_millis(200);
+
+/// How long after a quit asked from outside the window the window has to leave its event loop.
+/// A window that runs leaves it within a tenth of a second of such a quit,
+/// measured on 2026-12-25 over 126 runs of the real player on half a processor to two,
+/// so this is many times that,
+/// and with the engine's two waits after it the process still ends within five seconds.
+pub const WINDOW_LEAVE_WAIT: Duration = Duration::from_secs(2);
 
 /// How long after the window closes the process is told to end,
 /// whatever any thread does.
@@ -94,6 +105,9 @@ pub(super) struct PlaceAtQuit {
     volume: f32,
     /// Playback mode.
     playback_mode: PlaybackMode,
+    /// Whether the open folder is a visit (D171),
+    /// whose place the session does not take.
+    away: bool,
 }
 
 /// The quit methods of the controller.
@@ -109,6 +123,7 @@ impl Controller {
             written_at_nanos: self.time_of_the_present_place(),
             volume: self.volume,
             playback_mode: self.queue.playback_mode(),
+            away: self.music_folder_start.away_from_the_chosen_folder,
         }
     }
 
@@ -201,8 +216,19 @@ fn session_with_place(
     place: &PlaceAtQuit,
     sealed: Option<Option<String>>,
 ) -> Session {
+    // During a visit only the settings are the player's: the folder and the place in it stay as stored.
+    if place.away {
+        let mut kept: Session = stored;
+        kept.volume = place.volume;
+        kept.playback_mode = place.playback_mode;
+        return kept;
+    }
     let before: Option<PathBuf> = stored.source_root.clone();
     let mut next: Session = session_with_named_place(stored, place, sealed);
+    // A track of the stored folder was written, so no visit is newer than the stored place.
+    if place.track.is_some() && next.source_root == place.root {
+        next.visited_since_the_place = false;
+    }
     // What:     `if let (Some(a), Some(b)) = (x, y) && ...` runs when both are present and the folder is the stored one.
     // Why:      A hash is only good for the folder it was taken in.
     // In TS you'd write (pseudocode):
@@ -253,8 +279,13 @@ fn session_with_named_place(
     };
     if place.track.is_none() {
         next.source_root = Some(root.clone());
+        // The stored name, position and time belong to the folder that was left: with them the next start would
+        // take them for a newer place than the one this folder records.
         if stored.source_root.as_ref() != Some(root) {
+            next.selected = None;
+            next.selected_sealed = None;
             next.position_secs = 0.0;
+            next.position_written_at_nanos = None;
         }
         return next;
     }
@@ -391,46 +422,26 @@ pub fn end_the_process_after(wait: Duration) {
 /// The quit of the engine as the window sees it.
 impl Engine {
     /// Stop the sound and save the session,
-    /// within a stated short time whatever any thread does.
-    /// Only the first call does anything.
+    /// as [`EngineQuit::quit`] says.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// quit(): void
     /// ```
     pub fn quit(&self) {
-        // What:     `replace(true)` sets the flag and gives what it was.
-        // Why:      The window's close and the engine's drop both come here.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (this.hasQuit) return; this.hasQuit = true;
-        // ```
-        if self.has_quit.replace(true) {
-            return;
-        }
-        let _ = self.tx.send(Command::Quit);
-        self.worker.unpark();
-        // What:     The lock gives turns on the shared slot; `clone()` copies the place out and frees the lock at once.
-        // Why:      The worker may be held by a drive while it is not holding this lock.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const place = this.knownPlace.current;
-        // ```
-        let place: Option<PlaceAtQuit> =
-            crate::mutex_poison_recovery::lock_recovering_from_poison(&self.known_place).clone();
-        let started = Instant::now();
-        wait_for_the_engine(&self.quit_stages, place, &self.cache);
-        // Nothing waits for the cache's thread when the process ends, so it is asked here.
-        // It gets what the engine thread left of its own two waits, so the quit takes no longer than before.
-        // What is not written by then is measured again at a later start.
-        // `saturating_sub` stops at nothing instead of going below it.
-        let left: Duration = (SESSION_SAVE_WAIT + ENGINE_END_WAIT).saturating_sub(started.elapsed());
-        if !self.cache.finish_writes_within(left) {
-            tracing::warn!(
-                wait_ms = left.as_millis(),
-                "the private cache did not finish writing before the quit"
-            );
-        }
+        self.quit.quit();
+    }
+
+    /// Another handle on this engine's quit,
+    /// for a thread other than the window's.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// quitHandle(): EngineQuit
+    /// ```
+    pub fn quit_handle(&self) -> EngineQuit {
+        // `clone()` shares the channel, the thread and the slots; nothing behind them is copied.
+        return self.quit.clone();
     }
 }
 

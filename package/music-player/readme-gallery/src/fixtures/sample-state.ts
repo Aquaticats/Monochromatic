@@ -60,6 +60,7 @@ export function sampleState(overrides: Partial<UiState> = {},): UiState {
     search_query: '',
     search_ring: -1,
     seq: 1,
+    settings_row: '',
     settings_selected: 0,
     text_size_folder_name_px: 14,
     text_size_group_heading_px: 12,

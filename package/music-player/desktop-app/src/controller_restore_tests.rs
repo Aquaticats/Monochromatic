@@ -677,12 +677,35 @@ fn observe_notice_events(
 ) -> (bool, bool, bool, bool, KeystoreNoticeDecider) {
     let mut decider = KeystoreNoticeDecider::new();
     decider.observe(KeystoreNoticeEvent::LaunchFolderReopened, Duration::ZERO);
+    // What:     Wait for the keystore's answer, then take whatever else has arrived.
+    // Why:      The cache reports the answer from its own thread.
+    //           A restore with no sealed last track does not wait for it,
+    //           so the walk of a small folder can end first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arrived = [];
+    // do arrived.push(await updates.next(10_000)); while (!isAnswer(arrived.at(-1)));
+    // ```
+    let mut arrived: Vec<Update> = Vec::new();
+    loop {
+        let update: Update = updates
+            .recv_timeout(Duration::from_secs(10))
+            .expect("the keystore's answer arrives");
+        let is_answer: bool =
+            matches!(update, Update::KeystoreEvent(KeystoreNoticeEvent::KeystoreAnswered(_)));
+        arrived.push(update);
+        if is_answer {
+            break;
+        }
+    }
+    arrived.extend(updates.try_iter());
     let mut opened = false;
     let mut needs_you = false;
     let mut stayed_sealed = false;
     let mut answer_before_report = false;
     let mut answer_seen = false;
-    for update in updates.try_iter() {
+    for update in arrived {
         let Update::KeystoreEvent(event) = update else {
             continue;
         };
@@ -834,6 +857,68 @@ fn a_restore_whose_keystore_opens_reports_no_last_track() {
             .last_track_not_reopened,
         "the last-track notice stays hidden when the keystore opened"
     );
+    drop(controller);
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&cache_path);
+}
+
+/// The order the release's x64 Windows job met:
+/// the walk of a one-file folder ends before the keystore has answered.
+/// The answer is held back until the restore is over,
+/// and let go a moment after the test has begun to look for it.
+#[test]
+fn a_restore_that_ends_before_the_keystore_answers_reports_no_last_track() {
+    let root = test_root("notice-opens-late");
+    let saved = put_track(&root, "Z Album/track.flac");
+    let cache_path = test_root("notice-opens-late-cache");
+    let (updates_tx, updates) = mpsc::channel::<Update>();
+    let event_updates = updates_tx.clone();
+    // What:     A second channel as a gate, its receiving end behind a `Mutex`.
+    // Why:      The cache's thread waits on it before it passes the answer on,
+    //           and the callback must be shareable between threads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const gate = Promise.withResolvers<void>();
+    // ```
+    let (let_go, gate) = mpsc::channel::<()>();
+    let shared_gate = std::sync::Mutex::new(gate);
+    let events = crate::peakcache_events::keystore_notice_sink_from(move |event: KeystoreNoticeEvent| {
+        if matches!(event, KeystoreNoticeEvent::KeystoreAnswered(_)) {
+            let _ = shared_gate.lock().expect("the gate").recv_timeout(Duration::from_secs(10));
+        }
+        let _ = event_updates.send(Update::KeystoreEvent(event));
+    });
+    let cache = CacheHandle::open_at_with_answer(
+        cache_path.clone(),
+        KeystoreAnswer::Opened([0xA5_u8; 32]),
+        events,
+    );
+    let mut controller = Controller::new(
+        Box::new(move |update| {
+            let _ = updates_tx.send(update);
+        }),
+        None,
+        cache,
+    );
+    controller.handle_command(Command::Restore {
+        root: root.clone(),
+        selected: Some(saved.clone()),
+        position: 0.0,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    wait_for_restore(&mut controller);
+    assert_eq!(controller.queue.current_path(), Some(&saved));
+    let releaser = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(100));
+        return let_go.send(());
+    });
+    let (opened, needs_you, told, _, mut decider) = observe_notice_events(updates);
+    releaser.join().expect("the releaser ends").expect("the cache still waits");
+    assert!(opened, "the restore reported the Opened answer");
+    assert!(!needs_you && !told, "a track that comes back is not reported");
+    assert!(!decider.decide(Duration::ZERO).last_track_not_reopened);
     drop(controller);
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&cache_path);

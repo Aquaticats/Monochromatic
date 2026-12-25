@@ -438,9 +438,9 @@ fn refuse_a_submodule_in_the_matched_tree(
     let entries: Vec<FlatEntry> = match flatten_tree(&database, tree_name.as_slice(), format) {
         Some(found) => found,
         None => {
-            return Err(CleanRefusal::unreadable(String::from(
-                "the matched tree is unreadable",
-            )));
+            return Err(CleanRefusal::unreadable(
+                database.unreadable_words("the matched tree"),
+            ));
         }
     };
     for entry in entries {

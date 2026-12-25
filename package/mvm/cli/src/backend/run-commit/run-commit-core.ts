@@ -14,6 +14,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
+import { keepCleaningUpThroughSignals, } from './keep-cleaning-up-through-signals.ts';
 import { acquireRunCommitLock, } from './run-commit-lock.ts';
 import { chooseAttempt, } from './run-commit-choose-attempt.ts';
 import {
@@ -283,51 +284,37 @@ async function runOnChosenPort({
     return teardown.started;
   }
   /**
-   Removes the listeners this run registered for both interruption signals.
+   Listening for the signals that end this run, kept until its machine is gone.
    */
-  function detachSignals(): void {
-    process.removeListener(
-      'SIGINT',
-      onSignal,
-    );
-    process.removeListener(
-      'SIGTERM',
-      onSignal,
-    );
-  }
-  /**
-   Handler that stops the command, destroys the machine and re-raises the signal.
-
-   @param signal - signal that ended the run
-   */
-  function onSignal(signal: NodeJS.Signals,): void {
-    rl.info(`received ${signal}, cleaning up...`,);
-    interrupted.flag = true;
-    detachSignals();
-    abort.abort();
-    void (async function cleanUpThenReraise(): Promise<void> {
-      await teardownOnce();
-      process.kill(
-        process.pid,
-        signal,
+  const watching = keepCleaningUpThroughSignals({
+    onFirst: function stopAndCleanUp(signal,): void {
+      rl.info(`received ${signal}, cleaning up...`,);
+      interrupted.flag = true;
+      abort.abort();
+      void (async function cleanUpThenReraise(): Promise<void> {
+        await teardownOnce();
+        watching[Symbol.dispose]();
+        process.kill(
+          process.pid,
+          signal,
+        );
+      })();
+    },
+    onLater: function sayStillCleaningUp(signal,): void {
+      rl.info(
+        `received ${signal} again: still removing what this run made, so it does not stop yet. ${
+          port.mayStillStandSentence(machineName,)
+        }`,
       );
-    })();
-  }
-  process.on(
-    'SIGINT',
-    onSignal,
-  );
-  process.on(
-    'SIGTERM',
-    onSignal,
-  );
+    },
+  },);
   /**
-   Guard that detaches signal handlers and destroys the ephemeral machine on scope exit.
+   Guard that destroys the ephemeral machine on scope exit, then stops listening.
    */
   await using _guard = {
     async [Symbol.asyncDispose](): Promise<void> {
-      detachSignals();
       await teardownOnce();
+      watching[Symbol.dispose]();
     },
   };
   /**

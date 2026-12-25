@@ -32,6 +32,8 @@ use music_player::feedback::{
 /// Imports the component handle that reaches the window.
 use slint::ComponentHandle;
 
+/// Imports the window the overlay is drawn in.
+use crate::AppWindow;
 /// Imports the file error type.
 use crate::ui_files::FileActionError;
 /// Imports the pure models of the overlays.
@@ -46,11 +48,7 @@ use crate::ui_overlays_rows::{
     publish_feedback_rows,
 };
 /// Imports the model builder and the state reader of the screen.
-use crate::ui_screen::{
-    read_state,
-};
-/// Imports the window the overlay is drawn in.
-use crate::AppWindow;
+use crate::ui_screen::read_state;
 
 /// What:
 /// `OverlayState` is the feedback queue,
@@ -223,6 +221,29 @@ pub(crate) fn show_undo(
 }
 
 /// What:
+/// `offered_undo` names the message on the screen whose `Undo` can run,
+/// or `None` when there is none.
+/// Why:
+/// D163 binds the Undo chord only while that message is there,
+/// so the keyboard reads the same queue and targets the button reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const offeredUndo = (): string | null => queue.visible().find(m => undoTargets.has(m.id))?.id ?? null;
+/// ```
+pub(crate) fn offered_undo() -> Option<String> {
+    let state = overlays().borrow();
+    for message in state.queue.visible() {
+        for target in state.undo_targets.iter() {
+            if target.0 == message.id() {
+                return Some(message.id().to_string());
+            }
+        }
+    }
+    return None;
+}
+
+/// What:
 /// `show_notice` shows a plain message with no action.
 /// Why:
 /// a keyboard action such as Copy filename reports its result as a message;
@@ -325,7 +346,11 @@ fn expire(window: &AppWindow) {
 /// both sit above the track area,
 /// so they are projected from the same state read.
 pub(crate) fn project(window: &AppWindow) {
-    let items = feedback_items(&overlays().borrow().queue);
+    let mut items = feedback_items(&overlays().borrow().queue);
+    // What the system's question about notifications is for leads the messages while it waits (D170).
+    if let Some(reason) = crate::ui_notification_reason::item() {
+        items.insert(0, reason);
+    }
     publish_feedback_rows(window, items);
     let first_run = read_state(first_run_view);
     window.set_first_run_state(if first_run.is_some() { 1 } else { 0 });
@@ -373,6 +398,9 @@ pub(crate) fn wire_messages(app: &AppWindow) {
     app.on_feedback_dismiss(move |id| {
         if let Some(window) = dismiss_weak.upgrade() {
             dismiss(id.as_str());
+            if id.as_str() == crate::ui_notification_reason::REASON_ID {
+                crate::ui_notification_reason::take_away(&window);
+            }
             project(&window);
         }
     });
@@ -437,6 +465,7 @@ fn start_expiry_timer(app: &AppWindow) {
         move || {
             if let Some(window) = tick_weak.upgrade() {
                 crate::keystore_notices::tick(&window);
+                crate::ui_notification_reason::expire(&window, Instant::now());
                 expire(&window);
             }
         },

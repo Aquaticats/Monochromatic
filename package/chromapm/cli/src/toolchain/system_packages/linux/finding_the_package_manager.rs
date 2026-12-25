@@ -74,7 +74,9 @@ pub(in crate::toolchain::system_packages) fn mutable_root(root: &Path) -> bool {
 }
 
 /// The package manager whose installed records and program this root holds.
-pub(in crate::toolchain::system_packages) fn package_manager(root: &Path) -> Option<PackageManager> {
+pub(in crate::toolchain::system_packages) fn package_manager(
+    root: &Path
+) -> Option<PackageManager> {
     let usr: PathBuf = root.join("usr");
     let bin: PathBuf = usr.join("bin");
     let owner: u32 = root.metadata().ok()?.uid();

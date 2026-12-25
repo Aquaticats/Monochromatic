@@ -35,6 +35,7 @@ import { readFile, } from 'node:fs/promises';
 import {
   dirname,
   join,
+  relative,
 } from 'node:path/posix';
 import { fileURLToPath, } from 'node:url';
 import { isDeepStrictEqual, } from 'node:util';
@@ -78,6 +79,18 @@ const WORKFLOW_PATH = join(
   '.github',
   'workflows',
   'site-publish.yml',
+);
+
+/**
+ The program the workflow's release job runs, which packs the archive.
+ */
+const RELEASE_PROGRAM_PATH = join(
+  REPOSITORY_FOLDER,
+  'package',
+  'monorepo-task',
+  'core-exec',
+  'src',
+  'site-publish-create-release.ts',
 );
 
 /**
@@ -1054,10 +1067,16 @@ function invocationsOf({
       /**
        Every word written after `--`.
        */
-      const words = wordsOf({ text: line.slice(runAt + RUN_NODE_PREFIX.length,).trim(), },)
+      const written = wordsOf({ text: line.slice(runAt + RUN_NODE_PREFIX.length,).trim(), },)
         .map(function withoutQuotes(word,) {
           return unquoted(word,);
         },);
+      /**
+       The same without the runtime's own flags, which stand before the script: a test file is started with a preload.
+       */
+      const words = written.slice(written.findIndex(function isNotRuntimeFlag(word,) {
+        return !word.startsWith('--',);
+      },),);
       /**
        The script word, which runs to the first space.
        */
@@ -1172,6 +1191,22 @@ const PANTS_SETUP_ACTION = './.github/actions/pants-setup';
 const DEPENDENCY_DOTS = '...';
 
 /**
+ The programs the sweep starts, which its control starts too.
+ */
+const SWEEP_PROGRAMS: readonly ProgramNeed[] = [
+  {
+    program: 'caddy',
+    module: 'sweep/serve-a-built-tree-with-caddy.ts',
+    text: '    \'caddy\',',
+  },
+  {
+    program: 'agent-browser',
+    module: 'sweep/browse-with-agent-browser.ts',
+    text: '    \'agent-browser\',',
+  },
+];
+
+/**
  The programs each task's own code starts, keyed by the task whose body runs it.
 
  The workflow's Pants calls run each task's code with no program installed on `PATH` beyond what the job's setup
@@ -1201,18 +1236,12 @@ const TASK_PROGRAMS: ReadonlyMap<string, readonly ProgramNeed[]> = new Map([
   ],
   [
     'test:sweep',
-    [
-      {
-        program: 'caddy',
-        module: 'sweep/serve-a-built-tree-with-caddy.ts',
-        text: '    \'caddy\',',
-      },
-      {
-        program: 'agent-browser',
-        module: 'sweep/browse-with-agent-browser.ts',
-        text: '    \'agent-browser\',',
-      },
-    ],
+    SWEEP_PROGRAMS,
+  ],
+  // The control runs the sweep itself over its own fixtures, so it needs what the sweep needs.
+  [
+    'test:sweep:control',
+    SWEEP_PROGRAMS,
   ],
 ]);
 
@@ -1267,7 +1296,13 @@ function declaredTasksOf(source: string,): Readonly<Record<string, DeclaredTask>
     const close = source.indexOf(closeMarker, open + openMarker.length,);
     if (close === (-1)) break;
     const block = source.slice(open, close + closeMarker.length,);
-    const lines = block.split('\n',);
+    // The formatter puts each item of a long list on its own line; this puts the list back on one.
+    const lines = block
+      .replaceAll(',\n    ]', ']',)
+      .replaceAll('\n    ]', ']',)
+      .replaceAll('\n        "', ' "',)
+      .replaceAll("\n        '", " '",)
+      .split('\n',);
     let name = '';
     let runnable = '';
     let argsText = '';
@@ -1307,7 +1342,13 @@ function declaredTasksOf(source: string,): Readonly<Record<string, DeclaredTask>
       if (deps.length > 0) declaration.depends = deps;
     }
     const args = quotedStringsIn(argsText,);
-    const firstArg = args[0] ?? '';
+    // A sandboxed target runs the sandbox setup first, and its own program stands after `-- node`.
+    const sandboxed = args.indexOf('--',);
+    // The runtime's own flags, as the preload of a test file, stand before the script.
+    const firstArg = args.slice(sandboxed === (-1) ? 0 : sandboxed + 2,)
+      .find(function isNotRuntimeFlag(word,) {
+        return !word.startsWith('--',);
+      },) ?? '';
     if ((runnable === '//:node') && firstArg.endsWith('.ts',))
       declaration.run = `node ${firstArg}`;
     let commandWords = command.split(' ').filter(function isWord(word: string,): boolean {
@@ -1358,6 +1399,34 @@ const invocations = invocationsOf({
 },);
 
 /**
+ The script of the whole-site build, which starts the scripts of other tasks rather than depending on them.
+ */
+const WHOLE_SITE_BUILD = 'src/build/build-the-site.ts';
+
+/**
+ Text of the whole-site build.
+ */
+const wholeSiteBuildText = await readFile(
+  join(
+    PACKAGE_FOLDER,
+    WHOLE_SITE_BUILD,
+  ),
+  'utf8',
+);
+
+/**
+ The tasks whose scripts the whole-site build starts, read from its calls, so that a removed call takes its task and
+ the programs that task's code starts out of the build's reach.
+ */
+const tasksStartedByTheWholeSiteBuild: readonly string[] = [...scriptTasks,]
+  .filter(function isStarted([script,],) {
+    return wholeSiteBuildText.includes(`script('${script}',)`,);
+  },)
+  .map(function taskOf([, task,],) {
+    return task;
+  },);
+
+/**
  Every task one workflow call starts: the task itself, then every task its `depends` names, in order.
 
  A package target hands its work to other targets through `execution_dependencies` (`BUILD`, `build`), so a target whose own body starts
@@ -1385,6 +1454,7 @@ function tasksRunBy(task: string,): readonly string[] {
     reached.push(name,);
     for (const dependency of declaredTasks[name]?.depends ?? []) pending.push(dependency,);
     const run = declaredTasks[name]?.run;
+    if (run === `${NODE_SCRIPT_PREFIX}${WHOLE_SITE_BUILD}`) pending.push(...tasksStartedByTheWholeSiteBuild,);
     if (run !== undefined) {
       for (const [other, declaration,] of Object.entries(declaredTasks,)) {
         if ((other !== name) && (declaration.run === run)) pending.push(other,);
@@ -2000,10 +2070,17 @@ await describe({
                 message: `the ${move.stepName} step of the ${move.job} job must name ${SITE_TREE}: every publish task resolves dist against the package folder, so a tree left at the workspace root is a tree no task reads`,
               },);
             }
-            // The release job packs the archive from the same tree, so its constant is held to the same path.
+            // The release job packs the archive from the same tree, so its program's constant is held to the same path.
             requireTrue({
-              condition: workflowText.includes(`const DIST_DIRECTORY = '${SITE_TREE}';`,),
-              message: `the release job packs its archive from the tree the publish tasks read, so it must hold const DIST_DIRECTORY = '${SITE_TREE}';`,
+              condition: (await readFile(
+                RELEASE_PROGRAM_PATH,
+                'utf8',
+              )).includes(`const DIST_DIRECTORY = '${SITE_TREE}';`,),
+              message: `the release job packs its archive from the tree the publish tasks read, so its program must hold const DIST_DIRECTORY = '${SITE_TREE}';`,
+            },);
+            requireTrue({
+              condition: workflowText.includes(`node ${relative(REPOSITORY_FOLDER, RELEASE_PROGRAM_PATH,)}`,),
+              message: `the workflow's release job must run ${relative(REPOSITORY_FOLDER, RELEASE_PROGRAM_PATH,)}, the program whose tree was just checked`,
             },);
           },
         },),

@@ -220,7 +220,7 @@ fn play_with_nothing_selected_first_scopes_the_engine_to_the_folder_on_screen() 
     settle();
     host.clear();
     crate::ui_wire::toggle_play(host.as_ref());
-    assert_eq!(host.sent_texts(), ["scope 1", "toggle"]);
+    assert_eq!(host.sent_texts(), ["page folder:A", "toggle"]);
 }
 
 #[test]

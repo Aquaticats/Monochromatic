@@ -160,6 +160,19 @@ mod ui_wire;
 
 /// Window focus callback that reports a lost front.
 mod ui_window_focus;
+/// Whether the system asks for less motion,
+/// and what the player does then (D172).
+mod system_motion;
+
+/// The deck published to the system's media controls,
+/// and their buttons answered (D160).
+mod media_controls_feed;
+
+/// Controls that are made once the window has a handle,
+/// as Windows asks;
+/// other systems compile it for its tests only.
+#[cfg(any(windows, test))]
+mod media_controls_start;
 
 /// Platform file actions behind the track menu:
 /// show in the file manager,
@@ -172,12 +185,6 @@ mod ui_files;
 /// so the window draws and answers while a track goes to the trash or comes back.
 mod ui_trash;
 
-/// Keyboard shortcuts for the player:
-/// each key becomes a `ShortcutRequest`,
-/// the `keymap` classifier names the action,
-/// and the action runs against the window and the host (D102,
-/// D106).
-mod ui_keys;
 /// What:
 ///     `mod main_window_leaving;` declares the sibling file that takes the window off the screen at the end.
 /// Why:
@@ -188,6 +195,12 @@ mod ui_keys;
 /// import { letTheWindowGo } from './main_window_leaving';
 /// ```
 mod main_window_leaving;
+/// Keyboard shortcuts for the player:
+/// each key becomes a `ShortcutRequest`,
+/// the `keymap` classifier names the action,
+/// and the action runs against the window and the host (D102,
+/// D106).
+mod ui_keys;
 
 /// What each classified shortcut does (D102,
 /// D106).
@@ -295,6 +308,9 @@ mod ui_folder_write_notice;
 /// Pure models for the first-run pane and the feedback messages.
 mod ui_overlays_model;
 
+/// The message while the system's question about notifications waits (D170).
+mod ui_notification_reason;
+
 /// The overlay's row list:
 /// one model the window keeps,
 /// rewritten row by row.
@@ -366,7 +382,6 @@ mod ui_font_scale;
 /// import * as uiDeckLabels from "./ui_deck_labels";
 /// ```
 mod ui_deck_labels;
-
 
 /// What:
 ///      `use anyhow::Result;` imports `anyhow`'s one-parameter application result alias.
@@ -1150,78 +1165,85 @@ fn main() -> Result<()> {
             watch.read_again();
         }
     });
+    // Held until the event loop ends: it follows the system's "less motion" setting (D172).
+    let _system_motion = system_motion::follow(&app);
+    // What:     `Rc::clone(&engine) as Rc<dyn ui_host::Host>` is one more owner of the engine, seen as "what the
+    //           buttons send to".
+    // Why:      The system's media controls and media keys press the same buttons (D160). Started once the buttons are
+    //           wired; the engine's first updates reach the deck after this, so nothing shown is missed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mediaControlsFeed.start(app, engine);
+    // ```
+    media_controls_feed::start(&app, Rc::clone(&engine) as Rc<dyn ui_host::Host>, engine.quit_handle());
 
-    // What:     `match cli.path { Some(path) => ..., None => ... }`. The single optional positional path.
-    // Why:      A named path takes precedence over the saved session.
+    // What:     `if ... { } else { }` on `cli.paths.is_empty()`, whether the command line named nothing.
+    // Why:      What is named takes precedence over the saved session, as a visit (D171).
     //           Nothing here asks the music's drive: the engine does that on a thread of its own,
     //           so the window comes at once.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (cli.path) { ... } else { ... }
+    // if (cli.paths.length > 0) { ... } else { ... }
     // ```
-    match cli.path {
-        // What:     `Some(path) => ...`, a path was named.
-        // Why:      The engine tells a folder from a file.
+    if !cli.paths.is_empty() {
+        // What:     `Session::load()` reads the saved session, defaults if none.
+        // Why:      The saved volume and mode hold for a visit too; a quit saves what the player then has.
+        //           The `Auto-play on select` setting decides whether the selected song plays.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // engine.send({ kind: 'openPath', path, play: cli.startPlaying });
+        // const session = Session.load();
         // ```
-        Some(path) => {
-            engine.send(Command::OpenPath {
-                path,
-                play: cli.start_playing,
+        let session = Session::load();
+        engine.send(Command::OpenNamed {
+            paths: cli.paths,
+            start_playing: cli.start_playing,
+            auto_play: session.auto_play_on_select,
+            volume: session.volume,
+            playback_mode: session.playback_mode,
+        });
+    } else {
+        // What:     `Session::load()` reads the saved session, defaults if none.
+        // Why:      It lies in the app's own folder, not on the music's drive.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const session = Session.load();
+        // ```
+        let session = Session::load();
+        crate::keystore_notices::launch_folder_reopened(&app);
+        // What:     `if let Some(root) = session.source_root { ... } else { ... }` runs the first block
+        //           when a folder is saved.
+        // Why:      A saved folder is waited for while it is away and never replaced by the music folder:
+        //           the music folder is for a player that never had one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (session.sourceRoot) restoreWhenThere(...); else restoreDefault(musicDir, ...);
+        // ```
+        if let Some(root) = session.source_root {
+            engine.send(Command::RestoreWhenThere {
+                root,
+                selected: session.selected,
+                position: session.position_secs,
+                volume: session.volume,
+                playback_mode: session.playback_mode,
             });
-        }
-        // What:     `None => { ... }`, nothing was named.
-        // Why:      Resume where the user left off.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // else { /* restore or open the music folder */ }
-        // ```
-        None => {
-            // What:     `Session::load()` reads the saved session, defaults if none.
-            // Why:      It lies in the app's own folder, not on the music's drive.
+        } else {
+            // What:     `music_dir` without parentheses hands over the function itself.
+            // Why:      It asks the drive, so the looking thread calls it.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const session = Session.load();
+            // engine.send({ kind: 'restoreDefault', find: musicDir });
             // ```
-            let session = Session::load();
-            crate::keystore_notices::launch_folder_reopened(&app);
-            // What:     `if let Some(root) = session.source_root { ... } else { ... }` runs the first block
-            //           when a folder is saved.
-            // Why:      A saved folder is waited for while it is away and never replaced by the music folder:
-            //           the music folder is for a player that never had one.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (session.sourceRoot) restoreWhenThere(...); else restoreDefault(musicDir, ...);
-            // ```
-            if let Some(root) = session.source_root {
-                engine.send(Command::RestoreWhenThere {
-                    root,
-                    selected: session.selected,
-                    position: session.position_secs,
-                    volume: session.volume,
-                    playback_mode: session.playback_mode,
-                });
-            } else {
-                // What:     `music_dir` without parentheses hands over the function itself.
-                // Why:      It asks the drive, so the looking thread calls it.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // engine.send({ kind: 'restoreDefault', find: musicDir });
-                // ```
-                engine.send(Command::RestoreDefault {
-                    find: music_dir,
-                    volume: session.volume,
-                    playback_mode: session.playback_mode,
-                });
-            }
+            engine.send(Command::RestoreDefault {
+                find: music_dir,
+                volume: session.volume,
+                playback_mode: session.playback_mode,
+            });
         }
     }
 
@@ -1253,6 +1275,14 @@ fn main() -> Result<()> {
     // setTimeout(() => process.exit(0), processExitWait).unref();
     // ```
     music_player::engine::end_the_process_after(music_player::engine::PROCESS_EXIT_WAIT);
+    // What:     close the media controls feed before the event loop runs once more.
+    // Why:      A media key pressed now is not answered, so it cannot start a track and move the place the quit saves.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mediaControlsFeed.stop();
+    // ```
+    media_controls_feed::stop();
     // What:     `let_the_window_go` runs the event loop for one turn, in which the hidden window is destroyed.
     // Why:      `run` hides the window after its loop ended, and the window system hears of it only from a loop:
     //           without this turn the window stays on the screen through every wait that follows.

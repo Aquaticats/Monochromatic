@@ -115,9 +115,12 @@ mod thread_idle_priority;
 /// Which files the sweeps have taken (`src/measure/tracks_taken_by_sweeps.rs`).
 pub(crate) mod tracks_taken_by_sweeps;
 /// How many files are read at once (`src/measure/how_many_readers.rs`).
-mod how_many_readers;
+pub(crate) mod how_many_readers;
 /// Whose turn it is to read (`src/measure/reading_turns.rs`).
 mod reading_turns;
+/// How long a silent question still counts,
+/// shared with the walk's questions.
+pub(crate) use reading_turns::STALLED_AFTER;
 /// Reads that wait their turn (`src/measure/paced_reads.rs`).
 pub(crate) mod paced_reads;
 /// What the sweeps of one controller share (`src/measure/shared_by_sweeps.rs`).

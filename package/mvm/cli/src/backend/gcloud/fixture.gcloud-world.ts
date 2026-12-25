@@ -17,6 +17,7 @@ import {
 import { join, } from 'node:path';
 
 import type { Sandbox, } from '../../fixture.cli-harness.ts';
+import { standInPauseEnvironment, } from '../../fixture.stand-in-pause.ts';
 
 /**
  Absolute path of the stand-in command.
@@ -31,6 +32,7 @@ export const GCLOUD_STAND_IN_PATH: string = join(
  */
 export type WorldInstance = {
   readonly name: string;
+  readonly id?: string;
   readonly zone: string;
   readonly status?: string;
   readonly machineType?: string;
@@ -119,6 +121,12 @@ export type WorldFamilyQuotaRefusal = {
 };
 
 /**
+ How one listing's text arrives: whole in small pieces over a while, or half of
+ it and then the end of the command by a signal, by exit status 0, or never.
+ */
+export type WorldListArrival = 'cut' | 'hangs' | 'killed' | 'pieces';
+
+/**
  The scenario and records a case writes for the stand-in.
  */
 export type GcloudWorld = {
@@ -137,8 +145,7 @@ export type GcloudWorld = {
   readonly haltSshExitCode?: number;
   readonly deleteFailsTimes?: number;
   readonly sshCommandFails?: string;
-  readonly sshCommandDelayContains?: string;
-  readonly sshCommandDelayMs?: number;
+  readonly sshCommandHeldContains?: string;
   readonly machineTypes?: readonly WorldMachineType[];
   readonly zones?: readonly WorldZone[];
   readonly routers?: readonly WorldRouter[];
@@ -157,12 +164,25 @@ export type GcloudWorld = {
   readonly listFails?: string;
   readonly disksFails?: string;
   readonly machineTypesFails?: string;
+  /**
+   How the list of each next `compute machine-types list` arrives, one word used up by each call, then whole.
+   */
+  readonly machineTypesArrivals?: readonly WorldListArrival[];
+  /**
+   Characters of a `description` each listed machine type carries, so a list can have the size of a real one.
+   */
+  readonly machineTypeDescriptionCharacters?: number;
   readonly deleteFails?: string;
   readonly deleteLeaves?: boolean;
   readonly deleteLeavesDisk?: boolean;
   readonly disksDeleteFails?: string;
   readonly diskCreateFails?: string;
+  readonly diskCapacityZones?: readonly string[];
+  readonly diskQuotaRegions?: readonly string[];
   readonly diskUpdateFails?: string;
+  readonly holdAfter?: string;
+  readonly holdBefore?: string;
+  readonly signalledOnce?: string;
   readonly attachedDiskNames?: readonly string[];
   readonly snapshotDeleteFails?: string;
   readonly snapshotFails?: string;
@@ -183,10 +203,31 @@ export type GcloudWorld = {
   readonly sshStderr?: string;
   readonly sshExitCode?: number;
   readonly sshFails?: string;
-  readonly sshDelayMs?: number;
+  readonly maxSessions?: number;
+  readonly sshBindFails?: boolean;
+  readonly closeAfterTrue?: boolean;
+  readonly tunnelRefusals?: number;
+  /**
+   Characters a refused tunnel writes on standard error before its sentence, and as many after it.
+   */
+  readonly tunnelRefusalNoiseCharacters?: number;
+  readonly tunnelDelayMs?: number;
+  readonly tunnelOutlivesMachine?: boolean;
+  readonly controlHeld?: boolean;
+  readonly sshHeld?: boolean;
   readonly sshTransientFailures?: number;
+  /**
+   Characters a transient failure writes on standard error before its sentence, and as many after it.
+   */
+  readonly sshTransientNoiseCharacters?: number;
   readonly scpFails?: string;
   readonly pullContents?: string;
+  /**
+   Folder of a pretend guest (`./fixture.gcloud-guest-files.ts`), whose command
+   lines and copies are then really carried out.
+   */
+  readonly guestFolder?: string;
+  readonly guestVanishesWithTheCommand?: boolean;
 };
 
 /**
@@ -249,6 +290,7 @@ export function gcloudEnv({ state, }: { readonly state: string; },): {
   readonly MVM_GCLOUD_DESTROY_POLL_MS: string;
   readonly MVM_GCLOUD_QUOTA_RETRY_MS: string;
   readonly MVM_GCLOUD_SSH_READY_POLL_MS: string;
+  readonly XDG_RUNTIME_DIR: string;
 } {
   return {
     MVM_FAKE_GCLOUD_DIR: state,
@@ -259,6 +301,10 @@ export function gcloudEnv({ state, }: { readonly state: string; },): {
     MVM_GCLOUD_DESTROY_POLL_MS: '1',
     MVM_GCLOUD_QUOTA_RETRY_MS: '1',
     MVM_GCLOUD_SSH_READY_POLL_MS: '1',
+    // No runtime folder, so no connection is kept and none is made in the
+    // account's own.
+    XDG_RUNTIME_DIR: '',
+    ...standInPauseEnvironment(),
   };
 }
 

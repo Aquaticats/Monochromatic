@@ -1,3 +1,5 @@
+import type { NotificationChannel, } from '@monochromatic-dev/desktop-notification-core/ts';
+
 /**
  Milliseconds in one second, for converting between the loop interval and rates.
  */
@@ -48,9 +50,10 @@ export const HOOK_RUN_QUIET_INTERVALS = 2;
 export const PERIOD_USEC = 100_000;
 
 /**
- Thread count used when the cap file is absent or invalid.
+ Hardware threads the default cap leaves out of the quota, used when the cap file is absent or invalid: the default is
+ all of the machine's threads but these, and at least `MIN_THREADS`. On the 32-thread host this was written for it is 30.
  */
-export const DEFAULT_THREADS = 30;
+export const THREADS_LEFT_UNCAPPED = 2;
 
 /**
  Default IO weight of the `claude-code-bash` cgroup (the kernel default is 100). It is a proportional share, so it only
@@ -94,7 +97,7 @@ export const CLEAR_AFTER_SAMPLES = 5;
 export const TONE_DOWN_STEP = 2;
 
 /**
- Smallest thread count the alert text will suggest.
+ Smallest thread count the default cap takes and the alert text will suggest.
  */
 export const MIN_THREADS = 1;
 
@@ -257,33 +260,33 @@ export const CLAUDE_PROGRAM_NAME = 'claude';
 export const NO_CONTROLLING_TERMINAL = 0;
 
 /**
- Executable implementing the Freedesktop desktop-notification boundary, the one `package/pi-shared/subagent-driver` and
- `package/pi-plugin/agent-settled-notification` use.
- */
-export const NOTIFICATION_COMMAND = 'notify-send';
-
-/**
- Application name the desktop attributes a watcher notification to, so it is told from Pi's and Claude Code's own.
+ Application name the desktop shows in the header of a watcher notification, so it is told from Pi's and Claude Code's own.
  */
 export const NOTIFICATION_APP_NAME = 'Claude Code watch';
 
 /**
- Milliseconds after which one notification attempt is killed.
+ Channel of the notification about sessions alone over their limits.
 
- The driver's bound for one `notify-send` (`NAMED_CALL_NOTIFICATION_ATTEMPT_MILLISECONDS` in
- `package/pi-shared/subagent-driver/src/notification-of-a-named-call.ts`), which it sized from twenty real notifications taking
- 20 ms to 3 060 ms on this host at load average 81 to 96: about twice the worst of them, and far below the 25 s GLib
- method-call default such a call would otherwise wait.
+ The owner wants these in the notification history and not on the screen, so it starts without a pop-up. A machine that
+ already lists the channel keeps what the person chose for it: the name, the title and the description are the ones it
+ was first set up with.
  */
-export const NOTIFICATION_ATTEMPT_MILLISECONDS = 6_000;
+export const SESSION_LIMITS_CHANNEL: NotificationChannel = {
+  name: 'monochromatic-claude-code-over-limits',
+  title: 'Claude Code over limits',
+  description: 'A Claude Code session passed a limit on its processes, memory or hook runs',
+  icon: 'utilities-system-monitor',
+  startsWithoutPopUp: true,
+};
 
 /**
- Bytes of a notification attempt's standard error kept for a diagnostic, the driver's own capture limit: Plasma's refusal is
- about 200 bytes.
+ Channel of a notification that says the host's memory is short, alone or beside a session over its limits. It pops up,
+ because short memory concerns the whole computer.
  */
-export const NOTIFICATION_CAPTURE_LIMIT_BYTES = 4_096;
-
-/**
- Text appended to a captured standard error that reached its limit, so a reader knows the executable said more than is quoted.
- */
-export const STDERR_TRUNCATION_MARKER = ' [stderr truncated]';
+export const HOST_MEMORY_CHANNEL: NotificationChannel = {
+  name: 'monochromatic-host-memory-short',
+  title: 'Host memory short',
+  description: 'This computer is running short of memory',
+  icon: 'utilities-system-monitor',
+  startsWithoutPopUp: false,
+};

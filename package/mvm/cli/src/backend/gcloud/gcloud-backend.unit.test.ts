@@ -25,7 +25,6 @@ import spawn from 'nano-spawn';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -117,6 +116,10 @@ import {
   readGcloudWorld,
   type GcloudWorld,
 } from './fixture.gcloud-world.ts';
+import {
+  it,
+  HANG_LIMIT_MS,
+} from '../../fixture.test-limits.ts';
 
 //region Helpers
 
@@ -956,6 +959,7 @@ await describe({
             name: 'mvm-dev',
             status: 'READY',
             type: 'hyperdisk-balanced',
+            users: ['https://www.googleapis.com/compute/v1/projects/p/zones/us-central1-a/instances/mvm-dev',],
             zone: 'https://www.googleapis.com/compute/v1/projects/p/zones/us-central1-a',
           },
           what: 'disks list',
@@ -966,6 +970,7 @@ await describe({
           region: 'us-central1',
           status: 'READY',
           type: 'hyperdisk-balanced',
+          usedBy: ['mvm-dev',],
           zone: 'us-central1-a',
         },);
         expect(() => diskOfRecord({
@@ -2144,7 +2149,8 @@ await describe({
           pollMs: 5,
           project: STAND_IN_PROJECT_RECORD,
           rl: QUIET_LOG,
-          timeoutMs: 1_000,
+          // Success is wanted here, so the bound must not be what decides.
+          timeoutMs: HANG_LIMIT_MS,
           zones: ['northamerica-northeast1-a',],
         },);
         /**
@@ -2293,7 +2299,7 @@ await describe({
           return (call[0] === 'compute') && (call[1] === 'machine-types') && (call[2] === 'list');
         },);
         expect(typeCall,).toContain('--zones=northamerica-northeast1-a,northamerica-northeast1-b,northamerica-northeast1-c,us-central1-a,us-central1-b',);
-        expect(typeCall,).toContain('--format=json',);
+        expect(typeCall,).toContain('--format=json(name,zone,guestCpus,memoryMb,architecture)',);
       },
     },),
     it({
@@ -2774,7 +2780,7 @@ await describe({
             'list',
             '--zones=northamerica-northeast1-a',
           ],
-          deadlineMs: 5_000,
+          deadlineMs: HANG_LIMIT_MS,
         },);
         expect(answer.status,).toBe(0,);
       },

@@ -3,17 +3,18 @@
  address or provider link anywhere else.
 
  Only the fields mvm needs are read out of a record: an instance's name, zone,
- status, machine type and labels; a machine type's name, vCPUs, memory and
+ status, machine type and labels, and, only to connect to it, its
+ instance number and external address; a machine type's name, vCPUs, memory and
  zone; a zone's name, region and status; a disk's name, zone, status, type and
- labels. Every other field `gcloud` prints, such as an identifier, an address,
- a self link or a service account, is ignored, so none can reach a listing, an
- error message or a log through this module.
+ labels. Every other field `gcloud` prints, such as a self link or a service
+ account, is ignored; the instance number and the address go to the SSH client
+ alone, behind a function no printing of the record follows.
 
  @module
  */
 
 import { MEBIBYTES_PER_GIBIBYTE, } from '../../config.ts';
-import { maskGcloudText, } from './masking.ts';
+import { parseGcloudJson, } from './gcloud-answer-json.ts';
 import {
   attachedDiskNamesOf,
   basenameOf,
@@ -26,6 +27,7 @@ import {
 } from './record-fields.ts';
 import type { GcloudAnswer, } from './runner.ts';
 import type {
+  GcloudConnectionFacts,
   GcloudDisk,
   GcloudMachine,
   GcloudMachineType,
@@ -35,65 +37,28 @@ import type {
 //region JSON parsing
 
 /**
- Parses the JSON the command printed, or throws the command's own error with
- the project id masked.
+ The external address an instance record names, or empty text.
 
- @param answer - what one run of the command answered
+ @param interfaces - `networkInterfaces` of the record
 
- @param project - project id to mask in the error words, or empty text
-
- @param what - operation named in the error, such as `instances list`
-
- @returns the parsed JSON value
-
- @throws Error when the answer's status is nonzero, it timed out or its standard
- output is not JSON, naming the operation and the command's masked words
-
- @example
- ```ts
- const records = parseGcloudJson({ answer, project, what: 'instances list' });
- ```
+ @returns `natIP` of the first access configuration of the first interface
  */
-export function parseGcloudJson({
-  answer,
-  project,
-  what,
-}: {
-  readonly answer: GcloudAnswer;
-  readonly project?: string;
-  readonly what: string;
-},): unknown {
+function externalAddressOf(interfaces: unknown,): string {
   /**
-   The command's words from both streams, masked before they reach a message.
+   First interface of the record.
    */
-  const said = maskGcloudText({
-    ...(project === undefined ? {} : { project, }),
-    text: `${answer.stderr}${answer.stdout}`.trim(),
-  },);
-  if (answer.timedOut) {
-    throw new Error(
-      `the gcloud command for ${what} did not finish before its deadline${(said === '') ? '' : `; it said: ${said}`}`,
-    );
-  }
-  if ((answer.status !== undefined) && (answer.status !== 0)) {
-    throw new Error(
-      `the gcloud command for ${what} exited ${String(answer.status,)}${(said === '') ? '' : `: ${said}`}`,
-    );
-  }
-  try {
-    return JSON.parse(answer.stdout,);
-  }
-  catch (error) {
-    throw new Error(
-      `the gcloud command for ${what} printed no JSON${(said === '') ? '' : `; it said: ${said}`}`,
-      { cause: error, },
-    );
-  }
+  const first: unknown = Array.isArray(interfaces,) ? interfaces[0] : undefined;
+  if ((!isRecord(first,)) || (!Array.isArray(first.accessConfigs,)))
+    return '';
+  /**
+   First access configuration of that interface.
+   */
+  const access: unknown = first.accessConfigs[0];
+  return (isRecord(access,) && ((typeof access.natIP) === 'string')) ? access.natIP : '';
 }
 
 /**
- Reads one Compute Engine instance record into the machine facts mvm uses,
- keeping no identifier, address or link.
+ Reads one Compute Engine instance record into the machine facts mvm uses.
 
  @param value - one record parsed from the command's JSON
 
@@ -153,7 +118,25 @@ export function machineOfRecord({
    `resourceStatus.scheduling.terminationTimestamp`.
    */
   const terminationTimestamp = resourceScheduling?.terminationTimestamp;
+  /**
+   Instance number, which `gcloud` prints as a text of digits.
+   */
+  const { id, } = value;
+  /**
+   External address of the first network interface, when it has one.
+   */
+  const externalAddress = externalAddressOf(value.networkInterfaces,);
+  /**
+   What a connection needs.
+   */
+  const facts = {
+    externalAddress,
+    instanceId: ((typeof id) === 'string') ? id : '',
+  };
   return {
+    connectionFacts: function connectionFacts(): GcloudConnectionFacts {
+      return facts;
+    },
     attachedDiskNames: attachedDiskNamesOf(value.disks,),
     fullName: name,
     labels: labelsOf(value.labels,),
@@ -320,6 +303,7 @@ export function diskOfRecord({
     status,
     zone,
     type,
+    users,
   } = value;
   if ((typeof name) !== 'string') {
     throw new Error(`the gcloud command for ${what} answered a record with no name`,);
@@ -340,6 +324,11 @@ export function diskOfRecord({
     region: regionOfZone(zoneName,),
     status: ((typeof status) === 'string') ? status : '',
     type: ((typeof type) === 'string') ? type : '',
+    usedBy: Array.isArray(users,)
+      ? users.flatMap(function machineNameOf(user: unknown,) {
+        return ((typeof user) === 'string') ? [basenameOf(user,),] : [];
+      },)
+      : [],
     zone: zoneName,
   };
 }

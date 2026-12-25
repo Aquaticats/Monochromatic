@@ -54,7 +54,59 @@ export type AdvisorStatedSize =
 
 //region Shapes
 
-/* oxlint-disable no-restricted-syntax/no-regex -- Each entry is one vendor's documented refusal wording, matched by a literal pattern copied from that producer's own text; the table is a fixed list scanned once per refused request over one provider error body, every pattern is anchored on words, adds no nested quantifier, and no string-API form reads a count out of the wording around it. */
+/**
+ A shape with any text between its two halves, on one line.
+
+ Written as one pattern with `.*` between them, a line that holds the first
+ half very many times and never the second was read to its end once for each,
+ which took the square of the line: 500 kilobytes of it took 14 seconds.
+ */
+type TwoHalfShape = {
+  /**
+   First half, searched once on each line.
+   */
+  readonly opening: RegExp;
+  /**
+   Second half, searched after the first; global, since the last one counts.
+   */
+  readonly closing: RegExp;
+};
+
+/**
+ One shape: a whole wording, or two halves of one.
+ */
+type RefusalShape = RegExp | TwoHalfShape;
+
+/**
+ What ends a line, which is what `.` in a pattern stops at.
+ */
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- four single characters, with no quantifier; splitting on each needs the class.
+const LINE_ENDS = /[\n\r\u2028\u2029]/u;
+
+/**
+ The counts a shape captured, under the names its groups give them.
+ */
+type CapturedCounts = {
+  /**
+   Text of the limit.
+   */
+  readonly limit?: string;
+  /**
+   Text of the size sent.
+   */
+  readonly sent?: string;
+  /**
+   Text of the distance over the limit.
+   */
+  readonly excess?: string;
+};
+
+/**
+ A shape that does not stand in the text.
+ */
+const NOT_THIS_SHAPE: unique symbol = Symbol('advisor/refusal-shape-absent',);
+
+/* oxlint-disable no-restricted-syntax/no-regex -- Each entry is one vendor's documented refusal wording, matched by a literal pattern copied from that producer's own text; the table is a fixed list scanned once per refused request over one provider error body, every pattern is anchored on words, adds no nested quantifier and no `.*`, and no string-API form reads a count out of the wording around it. */
 /**
  Refusal shapes that state sizes, each as the producer documents it.
 
@@ -63,7 +115,7 @@ export type AdvisorStatedSize =
  for a text that matches two shapes, which no recorded refusal does; the first
  match wins so one answer yields one reading.
  */
-const SIZE_REFUSAL_SHAPES: readonly RegExp[] = [
+const SIZE_REFUSAL_SHAPES: readonly RefusalShape[] = [
   // Anthropic: "prompt is too long: 213462 tokens > 200000 maximum".
   /prompt is too long: *(?<sent>[\d,]+) tokens? *> *(?<limit>[\d,]+) maximum/iu,
   // Claude Code's API refusal after sending: "Prompt is too long · the request is
@@ -92,7 +144,10 @@ const SIZE_REFUSAL_SHAPES: readonly RegExp[] = [
   /prompt has (?<sent>[\d,]+) tokens?,? but the configured context size is (?<limit>[\d,]+) tokens?/iu,
   // Mistral: "Prompt contains X tokens ... too large for model with Y maximum
   // context length".
-  /prompt contains (?<sent>[\d,]+) tokens?.*too large for model with (?<limit>[\d,]+) maximum context length/iu,
+  {
+    opening: /prompt contains (?<sent>[\d,]+) tokens?/iu,
+    closing: /too large for model with (?<limit>[\d,]+) maximum context length/giu,
+  },
   // Google: "The input token count (X) exceeds the maximum number of tokens
   // allowed (Y)".
   /input token count \((?<sent>[\d,]+)\) exceeds the maximum number of tokens allowed \((?<limit>[\d,]+)\)/iu,
@@ -116,6 +171,71 @@ const SIZE_REFUSAL_SHAPES: readonly RegExp[] = [
 
 //endregion Shapes
 
+//region Matching
+
+/**
+ The counts one shape captures from a refusal.
+
+ A shape in two halves reads each line once: the first `opening` on it, then
+ the last `closing` after that. A line whose first opening has no closing has
+ none for a later opening either.
+
+ @param shape - wording to look for
+
+ @param refusalText - failed response's own error text
+
+ @returns captured counts by name, or that the shape does not stand in the text
+ */
+function capturedBy({
+  shape,
+  refusalText,
+}: {
+  readonly shape: RefusalShape;
+  readonly refusalText: string;
+},): CapturedCounts | typeof NOT_THIS_SHAPE {
+  if (shape instanceof RegExp) {
+    return shape.exec(refusalText,)
+      ?.groups
+      ?? NOT_THIS_SHAPE;
+  }
+  for (const line of refusalText.split(LINE_ENDS,)) {
+    /**
+     First half on this line, if it stands there.
+     */
+    const opening = shape.opening
+      .exec(line,);
+    if (opening === null)
+      continue;
+    /**
+     Where the first half ends.
+     */
+    const restStart = opening.index
+      + opening[0]
+        .length;
+    /**
+     What follows the first half on the line.
+     */
+    const rest = line.slice(restStart,);
+    /**
+     Every second half after the first one, of which the last counts.
+     */
+    const closings = [...rest.matchAll(shape.closing,),];
+    /**
+     Last second half on the line.
+     */
+    const closing = closings.at(-1,);
+    if (closing !== undefined) {
+      return {
+        ...opening.groups,
+        ...closing.groups,
+      };
+    }
+  }
+  return NOT_THIS_SHAPE;
+}
+
+//endregion Matching
+
 //region Public API
 
 /**
@@ -132,31 +252,30 @@ const SIZE_REFUSAL_SHAPES: readonly RegExp[] = [
  ```
  */
 export function sizeRefusalNumbers(refusalText: string,): AdvisorSizeRefusalNumbers {
-  for (const pattern of SIZE_REFUSAL_SHAPES) {
+  for (const shape of SIZE_REFUSAL_SHAPES) {
     /**
-     Match of this shape against the refusal text.
+     Counts this shape captures from the refusal text.
      */
-    const match = pattern
-      .exec(refusalText,);
-    if ((match === null) || (match.groups === undefined))
+    const captured = capturedBy({
+      shape,
+      refusalText,
+    },);
+    if (captured === NOT_THIS_SHAPE)
       continue;
     /**
      Limit this shape names, absent when the shape states none.
      */
-    const limit = readCount(match.groups
-      .limit
+    const limit = readCount(captured.limit
       ?? '',);
     /**
      Size this shape says the provider counted, absent when unstated.
      */
-    const sent = readCount(match.groups
-      .sent
+    const sent = readCount(captured.sent
       ?? '',);
     /**
      Distance over the limit this shape names, absent when unstated.
      */
-    const excess = readCount(match.groups
-      .excess
+    const excess = readCount(captured.excess
       ?? '',);
     return {
       ...(limit.stated ? { limitTokens: limit.tokens, } : {}),

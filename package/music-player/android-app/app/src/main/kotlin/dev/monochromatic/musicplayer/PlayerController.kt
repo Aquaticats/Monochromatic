@@ -106,6 +106,14 @@ import dev.monochromatic.musicplayer.core.PageEntry
 // import { Queue } from "./core/Queue";
 // ```
 import dev.monochromatic.musicplayer.core.Queue
+// What:     `import ...core.QueuePartPlace` brings in the class that says which part of the queue is handed out.
+// Why:      The media session is given a part of a long queue only (decision D169).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { QueuePartPlace } from './core/QueuePart';
+// ```
+import dev.monochromatic.musicplayer.core.QueuePartPlace
 
 // What:     `import dev.monochromatic.musicplayer.core.Session` imports the pure
 //           "where the user left off" model (selected track + settings + position).
@@ -226,6 +234,9 @@ class PlayerController(private val engine: AudioEngine) {
 
     /** Tab-order page of each load-order index, which turns "which page holds this track" into one read. */
     private var pageLookup: IntArray = IntArray(0)
+
+    /** How many lists were installed; see [PlayerUiState.installedList]. */
+    private var installedLists: Int = 0
 
     /** Stable identity of the page currently displayed by the UI. */
     private var selectedPageIdentity: String? = null
@@ -485,6 +496,20 @@ class PlayerController(private val engine: AudioEngine) {
     var loadFailure: LoadFailureNotice? by mutableStateOf(null)
         private set
 
+    // What:     `private var askedAgainSerial: Int = 0` remembers which failure a later tap or Play has overtaken.
+    // Why:      The host words a failure only after asking the folder, which can take seconds; by then the person may
+    //           have asked for the same track again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private askedAgainSerial = 0;
+    // ```
+    /** [LoadFailureNotice.serial] of the newest failure whose track the person has asked for again since. */
+    private var askedAgainSerial: Int = 0
+
+    /** Whether the person has asked for the track of [failure] again since it failed, so its message is stale. */
+    fun askedAgainSince(failure: LoadFailureNotice): Boolean = failure.serial <= askedAgainSerial
+
     /** True from the moment the sound output is told to be gone until it opens again (D150). */
     var outputMissing: Boolean by mutableStateOf(false)
         private set
@@ -516,6 +541,9 @@ class PlayerController(private val engine: AudioEngine) {
 
     /** Timeline rows of the playback snapshot, kept between snapshots so a track change does not rebuild the queue. */
     private val snapshotItems: SnapshotItemCache = SnapshotItemCache()
+
+    /** Which part of a long queue the last snapshot held. */
+    private val queuePart: QueuePartPlace = QueuePartPlace()
 
     /** Called with the URI of each track that is loaded, so the service can read its tags off the main thread. */
     var onTrackLoaded: ((String) -> Unit)? = null
@@ -1187,6 +1215,7 @@ class PlayerController(private val engine: AudioEngine) {
     // ```
     /** Adopts the URIs, queue, pages and page lookup of [built]. */
     private fun installParts(built: BuiltLibrary) {
+        installedLists += 1
         libraryUnavailable = false
         // The list's columns are what is known of each song's file; the playing song keeps its facts if it leaves.
         HeldTrackFacts.hold(this, (built.uris as? PackedUris)?.packed, playing = loadedUri)
@@ -1470,6 +1499,41 @@ class PlayerController(private val engine: AudioEngine) {
      */
     fun finishLoad(tracks: List<Track>, session: Session, feedSearch: Boolean = true): FinishLoadResult =
         finishBuilt(buildLibrary(tracks), session, feedSearch)
+
+    // What:     `var lookedAtRow: () -> Int` is a function the screen sets, answering the first track row it shows.
+    // Why:      the controller has no screen, and reads this only when another list takes the shown one's place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // lookedAtRow: () => number = () => -1;
+    // ```
+    /** Library index of the first track row on screen, negative without a screen or a row. */
+    var lookedAtRow: () -> Int = { -1 }
+
+    /**
+     * What:
+     * `fun keepingTheLookedAtRow(install: () -> Unit)` runs [install], which puts another list in place, and then
+     * names the new index of the track that was first on screen.
+     * Why:
+     * the list screen scrolls to it, so the song a person looks at stays where it is.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * keepingTheLookedAtRow(install: () => void): void
+     * ```
+     */
+    fun keepingTheLookedAtRow(install: () -> Unit) {
+        /** The track looked at, while the old list still names it. */
+        val looked: String? = uris.getOrNull(lookedAtRow())
+        install()
+        /** Where the new list holds it. */
+        val row: Int = looked?.let { uri -> uris.indexOf(uri) } ?: -1
+        if (row >= 0) {
+            // A walk's first rows can all lie in one folder, which then is one page that the whole list splits.
+            pageOfLibraryIndex(row)?.let { page -> selectPage(page) }
+            uiState = uiState.copy(keptInView = KeptInView(row = row, turn = (uiState.keptInView?.turn ?: 0) + 1))
+        }
+    }
 
     /**
      * Finishes a load with the library already built off the main thread: it keeps a track the user tapped while the
@@ -2866,21 +2930,41 @@ class PlayerController(private val engine: AudioEngine) {
 
         /** Position of that track in the playback order, -1 when the order of the viewed page lacks it. */
         val heldPosition: Int = held?.let { index -> order.indexOf(index) } ?: -1
+        /** Whether the shown song stands alone: the resumed one, or one the viewed page's order lacks. */
+        val alone: Boolean = detached != null || (held != null && heldPosition < 0)
+        // What:     `val part: IntRange = if (alone) 0..0 else ...` uses `if` as a value (TS's `cond ? a : b`).
+        //           `0..0` is the range holding only 0, and `?: 0` is "0 when the left side is null".
+        // Why:      Decision D169: the session holds rows for a part of the queue around the shown song. A song that
+        //           stands alone has no queue around it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const part = alone ? { first: 0, last: 0 }
+        //   : this.queuePart.place(held !== null ? heldPosition : this.queue.cursorPosition() ?? 0, order.length);
+        // ```
+        /** Positions of the playback order that get rows. */
+        val part: IntRange = if (alone) {
+            0..0
+        } else {
+            /** Position of the shown song: the one still shown while another opens, else the queue's cursor. */
+            val shown: Int = if (held != null) heldPosition else queue.cursorPosition() ?: 0
+            queuePart.place(current = shown, size = order.size)
+        }
         // What:     `snapshotItems.itemsFor(...)` returns the timeline rows from a cache that rebuilds only what
         //           changed.
         // Why:      Building a row per queue position on every media session refresh made a track change cost time
         //           proportional to the queue size; the order, display and URI lists are replaced when they change,
-        //           so identical instances mean identical rows, and an artist tag patches only its own rows.
-        //           The `if (detached != null) listOf(detached) else ...` expression is Kotlin's `if` used as a value
-        //           (TS's `cond ? a : b`), because one row is cheaper than asking the cache to rebuild nothing.
+        //           so identical instances and an unmoved part mean identical rows, and an artist tag patches only
+        //           its own rows. The `if (detached != null) listOf(detached) else ...` expression is Kotlin's
+        //           `if` used as a value, because one row is cheaper than asking the cache to rebuild nothing.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const items = detached !== null
         //   ? [detached]
-        //   : this.snapshotItems.itemsFor({ order, display, uris: this.uris, artists: this.trackArtists });
+        //   : this.snapshotItems.itemsFor({ order, display, uris: this.uris, artists: this.trackArtists, part });
         // ```
-        /** Timeline rows: the one resumed track, or the library's playback order shared with the previous snapshot. */
+        /** Timeline rows: the one shown song, or the part of the library's playback order. */
         val items: List<SnapshotItem> = if (detached != null) {
             listOf(detached)
         } else if (held != null && heldPosition < 0) {
@@ -2891,6 +2975,7 @@ class PlayerController(private val engine: AudioEngine) {
                 display = display,
                 uris = uris,
                 artists = trackArtists,
+                part = part,
             )
         }
         // What:     `return PlaybackSnapshot( ... )` constructs and returns the snapshot with
@@ -2934,9 +3019,9 @@ class PlayerController(private val engine: AudioEngine) {
             // currentIndex: detached !== null ? 0 : this.queue.cursorPosition(),
             // ```
             currentIndex = when {
-                detached != null -> 0
-                held != null -> heldPosition.coerceAtLeast(0)
-                else -> queue.cursorPosition()
+                alone -> 0
+                held != null -> heldPosition - part.first
+                else -> queue.cursorPosition()?.minus(part.first)
             },
             // What:     `playWhenReady = engine.playWhenReady()` passes the engine's play
             //           intent (a `Boolean`) by name.
@@ -2974,6 +3059,15 @@ class PlayerController(private val engine: AudioEngine) {
             // positionMs: Math.trunc(this.positionSec() * MILLIS_PER_SEC),
             // ```
             positionMs = (positionSec() * MILLIS_PER_SEC).toLong(),
+            // What:     `partStart = part.first` passes the queue position of the first row by name; `first` is the
+            //           lower end of the range.
+            // Why:      A place a controller names is a place in the rows, and this turns it into one in the queue.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // partStart: part.first,
+            // ```
+            partStart = part.first,
         )
     }
 
@@ -3191,6 +3285,11 @@ class PlayerController(private val engine: AudioEngine) {
         }
         latestLoadOrigin = origin
         latestLoadPlays = play
+        /** The newest failure, when the person now asks for the track it named. */
+        val asksAgainAfter: LoadFailureNotice? = loadFailure?.takeIf { origin == LoadOrigin.TAP && it.uri == uri }
+        if (asksAgainAfter != null) {
+            askedAgainSerial = asksAgainAfter.serial
+        }
         if (keeps && loadedUri != null && engine.keepsCurrentWhileOpening()) {
             // A held track stays held until the new one has taken over; a failed open leaves it as it was.
             openingUri = uri
@@ -3633,6 +3732,7 @@ class PlayerController(private val engine: AudioEngine) {
         /** Tab-order index of the page that holds the current track, or null when no track is current. */
         val playingPage: Int? = shown?.let { index -> pageOfLibraryIndex(index) }
         uiState = PlayerUiState(
+            installedList = installedLists,
             // What:     `pageLabels = pages.map { it.label }` passes the page-tab labels by
             //           name; `pages.map { it.label }` maps each `Page` to its `label`
             //           (implicit `it`).

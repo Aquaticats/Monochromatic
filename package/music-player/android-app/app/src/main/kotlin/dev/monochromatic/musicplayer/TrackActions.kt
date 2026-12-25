@@ -56,6 +56,7 @@ import android.net.Uri
 // ```
 import androidx.core.net.toUri
 import android.provider.DocumentsContract
+import android.provider.MediaStore
 import android.util.Log
 import dev.monochromatic.musicplayer.core.PlaybackMode
 import dev.monochromatic.musicplayer.core.TRASH_SAF_AUTHORITY
@@ -108,7 +109,8 @@ internal fun trackActionFailure(failure: TrackActionFailure, cause: Throwable? =
     throw TrackActionException(failure, cause)
 
 // What:     `internal data class TrackMenuTarget` pins the track a menu was opened for.
-// Why:      The menu must act on the track it opened for, even if a rescan moves the library index meanwhile.
+// Why:      The menu must act on the track it opened for, even if a rescan moves the library index meanwhile. So the
+//           track names the song and the index is only where to look first (`rowNow`).
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -117,7 +119,7 @@ internal fun trackActionFailure(failure: TrackActionFailure, cause: Throwable? =
 /** Library index and track of the row whose context menu is open. */
 internal data class TrackMenuTarget(
     // What:     `val indexInLibrary: Int` is the load-order index the controller plays by.
-    // Why:      Play and shuffle start the track at this index.
+    // Why:      Play and shuffle look at this index first for the track.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -135,6 +137,35 @@ internal data class TrackMenuTarget(
     /** Track the menu was opened for, with its URI and display path. */
     val track: Track,
 )
+
+// What:     `internal fun rowNow(...)` answers the row that holds the menu's song in the list as it is now. `Int?` is a
+//           whole number that may be null, TS's `number | null`.
+// Why:      another list can arrive while the menu is open, and then the row the menu opened on holds another song.
+// Gotcha:   a song that left the list, or moved in a list whose addresses are not made from their paths, is found by
+//           comparing the rows one by one (`PackedTracks.positionOfUri`); an unchanged row is answered at once.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function rowNow(controller: PlayerController, target: TrackMenuTarget): number | null {
+//   if (controller.uriAt(target.indexInLibrary) === target.track.uri) return target.indexInLibrary;
+//   const found = controller.indexOfUri(target.track.uri);
+//   return found < 0 ? null : found;
+// }
+// ```
+/** Row that holds the target's track now, found by its URI, or null when the list no longer holds it. */
+internal fun rowNow(controller: PlayerController, target: TrackMenuTarget): Int? {
+    // The row the menu opened on is looked at first: most often the list is still the same one.
+    if (controller.uriAt(target.indexInLibrary) == target.track.uri) {
+        return target.indexInLibrary
+    }
+    /** Where the list holds the track, or -1. */
+    val found: Int = controller.indexOfUri(target.track.uri)
+    if (found < 0) {
+        Log.i(TRACK_ACTION_TAG, "the menu's song left the list; nothing is played")
+        return null
+    }
+    return found
+}
 
 // What:     `internal fun copyFilename(...)` places the track's file name on the clipboard.
 // Why:      Copy filename is a plain clipboard write, and a failed write must be reported instead of looking copied.
@@ -170,13 +201,22 @@ internal fun copyFilename(context: Context, track: Track) {
 /**
  * Opens the folder of a picked-folder track in the system file manager.
  *
- * @throws TrackActionException with FILE_MANAGER_NO_FOLDER for media-library tracks, or FILE_MANAGER_FAILED when no
- *     folder can be confirmed or no app opens it
+ * @throws TrackActionException with FILE_MANAGER_NO_FOLDER for media-library tracks, FILE_MANAGER_OTHER_PROVIDER for
+ *     tracks of any other source than the device's storage, or FILE_MANAGER_FAILED when no folder can be confirmed or
+ *     no app opens it
  */
 internal fun showInFileManager(context: Context, track: Track) {
-    if (authorityOf(track.uri) != TRASH_SAF_AUTHORITY) {
-        Log.w(TRACK_ACTION_TAG, "show in file manager has no folder route for this source")
-        trackActionFailure(TrackActionFailure.FILE_MANAGER_NO_FOLDER)
+    /** Provider the track comes from, or null when it is not a content URI. */
+    val authority: String? = authorityOf(track.uri)
+    if (authority != TRASH_SAF_AUTHORITY) {
+        Log.w(TRACK_ACTION_TAG, "show in file manager has no folder for tracks of authority=$authority")
+        trackActionFailure(
+            if (authority == MediaStore.AUTHORITY) {
+                TrackActionFailure.FILE_MANAGER_NO_FOLDER
+            } else {
+                TrackActionFailure.FILE_MANAGER_OTHER_PROVIDER
+            },
+        )
     }
     /** URI of the track document under its granted tree. */
     val documentUri: Uri = track.uri.toUri()

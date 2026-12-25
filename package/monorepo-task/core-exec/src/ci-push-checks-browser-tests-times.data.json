@@ -1,0 +1,15 @@
+{
+  "package/done/app": 24648,
+  "package/done/variant-postcss": 30196,
+  "package/dom/core": 17792,
+  "package/doodle-widget/app": 24249,
+  "package/fs-path/core": 13871,
+  "package/logger/core": 32135,
+  "package/logger/core.fuzz": 9593,
+  "package/rss/app": 17480,
+  "package/syllable-break-demo/app": 12543,
+  "package/terminal-recording/player-page": 27536,
+  "package/terminal-recording/readme-images": 14810,
+  "package/test-harness/core": 12309,
+  "package/wc/app": 14095
+}

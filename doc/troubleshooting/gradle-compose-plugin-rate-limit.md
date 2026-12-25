@@ -100,6 +100,35 @@ Inspect the resource failures before treating the summary as a bad version.
 
 ## Verified workarounds
 
+### The builds switch library sites by themselves
+
+The Android app and the Kotlin linter apply
+[`package/gradle/switch-library-sites`](../../package/gradle/switch-library-sites/README.md):
+Maven Central's content is asked of Google's copy first and of Maven Central second,
+for plugin markers,
+`buildscript` blocks,
+libraries and their files.
+A refusal by one is served by the other,
+within one run.
+It does not cover the plugin portal,
+Google's own repository or the Gradle distribution.
+Why Gradle's own setting is not enough:
+[a refused file is not taken from another repository](gradle-does-not-take-a-file-from-another-repository-when-one-refuses-it.md).
+
+### The plugin portal sends Gradle on to Maven Central
+
+A refusal that reads as Maven Central's can come through the plugin portal:
+`plugins.gradle.org` answers a file it does not hold with `303 See Other` to `repo.maven.apache.org`
+(read with `curl --head` on 2026-12-24 for `kotlin-gradle-plugins-bom-2.4.21.pom`).
+The Kotlin linter asks the portal first for its plugins.
+In run 51711878199 on 2026-12-24 its build ended with
+`Could not get resource 'https://plugins.gradle.org/m2/…'` over
+`Could not GET 'https://repo.maven.apache.org/maven2/…'` and status 429,
+while the Android app's builds in the same job switched to Google's copy and passed.
+The switching script takes such a refused file from the two library sites.
+
+### Rerunning the job
+
 Rerunning the failed jobs of 49976778274 succeeded while retaining the completed desktop jobs.
 For an affected run with intact artifacts use the [release runbook](../runbook/release-the-music-player.md).
 
@@ -118,6 +147,42 @@ The [download cache](../decision/ci-caching.md#gradle-downloads-for-the-player) 
 Codex ran the same 53 Gradle tasks with a cold home and with a restored home offline.
 The offline exercise excluded production signing and the native engine.
 A new dependency or cache miss can still require the network.
+
+### Google's mirror on a rented machine
+
+On Beam,
+Maven Central refused downloads with `Received status code 429 from server: Too Many Requests`,
+and two Android runs in a row ended before their first test on 2026-12-24.
+`mvm run-commit` therefore writes a Gradle init script on every machine it prepares for Gradle
+(`package/mvm/cli/src/backend/run-commit/run-commit-gradle-mirror.ts`):
+a repository that points at Maven Central loads from `https://maven-central.storage-download.googleapis.com/maven2/`,
+and Maven Central is added back as the last repository.
+
+Seen on Beam on 2026-12-24,
+with the Android app's `:app:testDebugUnitTest`:
+a run on a new machine and a second one from its saved state ended without a 429,
+and the Gradle cache of that state named the mirror 398 times and Maven Central never.
+
+Seen with Gradle 9.9.3 against local stand-in repositories:
+a library the mirror answers `404` for is looked for in the later repositories
+and then in Maven Central,
+and a library another repository holds does not reach Maven Central.
+
+What it costs:
+
+- A library only Maven Central holds,
+  newer than the mirror's copy,
+  is still asked of Maven Central,
+  which may refuse.
+- Google's repository,
+  the plugin portal and the Gradle distribution keep their addresses.
+- A plugin of a settings file's own `plugins {}` block
+  and a classpath of a build file's `buildscript {}` block are resolved before Maven Central is added back,
+  so they come from the mirror or another repository.
+- The downloads depend on a mirror that Maven Central's operator does not run.
+
+The GitHub job of the Android app does not write this init script:
+the builds apply the switching script from their settings files.
 
 ## What does not work
 

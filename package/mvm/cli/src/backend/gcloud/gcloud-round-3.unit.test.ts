@@ -23,7 +23,6 @@ import { join, } from 'node:path';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -43,6 +42,7 @@ import {
   gcloudScpFlagArgs,
   gcloudSshBaseArgs,
   gcloudSshFlagArgs,
+  QUOTED_END_CHARACTERS,
   quotaRefOf,
   roundPrefixOf,
   snapshotNameOf,
@@ -63,6 +63,10 @@ import {
   prepareGcloudWorld,
   readGcloudWorld,
 } from './fixture.gcloud-world.ts';
+import {
+  it,
+  UNDECIDING_QUOTA_WAIT_SECONDS,
+} from '../../fixture.test-limits.ts';
 
 //region Helpers
 
@@ -184,12 +188,6 @@ async function runGcloudCli({
     sandbox,
   },);
 }
-
-/**
- Longest one case of this suite may take; above the slowest measured case so a
- loaded machine's slower work does not trip the former 10 s bound.
- */
-const GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS = 120_000;
 
 /**
  One create attempt for the pure line and argument controls.
@@ -746,7 +744,7 @@ await describe({
          What this create printed.
          */
         const result = await runGcloudCli({
-          args: ['create', 'dev', '--server-type', 'n4-highcpu-4', '--location', 'northamerica-northeast1-a', '--quota-wait-seconds', '5',],
+          args: ['create', 'dev', '--server-type', 'n4-highcpu-4', '--location', 'northamerica-northeast1-a', '--quota-wait-seconds', UNDECIDING_QUOTA_WAIT_SECONDS,],
           env: {
             ...gcloudEnv({ state, }),
             ...await hostKeyEnv({ sandbox, }),
@@ -755,6 +753,7 @@ await describe({
         },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toContain('waiting for room on Google Cloud',);
+        expect(result.stdout,).toContain('use --backend local-beam-gcloud',);
         expect(result.stdout,).toContain('Google Cloud accepted mvm-dev',);
         expect(result.stdout,).toContain('Google Cloud',);
         /**
@@ -766,7 +765,6 @@ await describe({
         expect(calls,).toHaveLength(2,);
         expect((await readGcloudWorld({ state, },)).instances,).toHaveLength(1,);
       },
-      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'tries the next priced option at once when one family and region quota is full and logs one line naming the quota and where it went on',
@@ -792,7 +790,7 @@ await describe({
           },
         },);
         const result = await runGcloudCli({
-          args: ['create', 'dev', '--location', 'us-central1-a,northamerica-northeast1-a', '--quota-wait-seconds', '5',],
+          args: ['create', 'dev', '--location', 'us-central1-a,northamerica-northeast1-a', '--quota-wait-seconds', UNDECIDING_QUOTA_WAIT_SECONDS,],
           env: {
             ...gcloudEnv({ state, }),
             ...await hostKeyEnv({ sandbox, }),
@@ -813,7 +811,6 @@ await describe({
         expect(creates.at(1,),).toContain('--zone=northamerica-northeast1-a',);
         expect((await readGcloudWorld({ state, },)).instances?.at(0,)?.zone,).toBe('northamerica-northeast1-a',);
       },
-      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'asks one full family-and-region quota once in a pass, leaves its other options there out, and names the option in the other region it asks next',
@@ -864,7 +861,6 @@ await describe({
         expect(creates.at(1,)?.join(' ',),).toContain('--zone=europe-west1-a',);
         expect(creates.at(1,)?.join(' ',),).toContain('--machine-type=c3-highcpu-22',);
       },
-      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'asks a smaller size of the refused family in the same region when it would fit under the limit',
@@ -902,7 +898,6 @@ await describe({
         expect(creates.at(0,)?.join(' ',),).toContain('--machine-type=c3-highcpu-22',);
         expect(creates.at(1,)?.join(' ',),).toContain('--machine-type=c3-highcpu-8',);
       },
-      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'asks options left out of the previous pass again after the wait',
@@ -930,7 +925,7 @@ await describe({
           },
         },);
         const result = await runGcloudCli({
-          args: ['create', 'dev', '--server-type', 'c3-highcpu-22', '--location', 'us-central1-a,us-central1-b', '--quota-wait-seconds', '5',],
+          args: ['create', 'dev', '--server-type', 'c3-highcpu-22', '--location', 'us-central1-a,us-central1-b', '--quota-wait-seconds', UNDECIDING_QUOTA_WAIT_SECONDS,],
           env: {
             ...gcloudEnv({ state, }),
             ...await hostKeyEnv({ sandbox, }),
@@ -947,7 +942,6 @@ await describe({
         expect(creates.at(1,)?.join(' ',),).toContain('--zone=us-central1-a',);
         expect(creates.at(2,)?.join(' ',),).toContain('--zone=us-central1-b',);
       },
-      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'waits and retries a refused family option and leaves the same family option out until the quota clears',
@@ -970,7 +964,7 @@ await describe({
           },
         },);
         const result = await runGcloudCli({
-          args: ['create', 'dev', '--server-type', 'c3-highcpu-4', '--location', 'us-central1-a', '--quota-wait-seconds', '5',],
+          args: ['create', 'dev', '--server-type', 'c3-highcpu-4', '--location', 'us-central1-a', '--quota-wait-seconds', UNDECIDING_QUOTA_WAIT_SECONDS,],
           env: {
             ...gcloudEnv({ state, }),
             ...await hostKeyEnv({ sandbox, }),
@@ -989,7 +983,6 @@ await describe({
         expect(creates.at(2,),).toContain('--provisioning-model=SPOT',);
         expect((await readGcloudWorld({ state, },)).instances,).toHaveLength(1,);
       },
-      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'refuses at once at zero when a family and region quota refuses the first option and says none is left in the pass',
@@ -1032,7 +1025,6 @@ await describe({
         expect(creates,).toHaveLength(1,);
         expect((await readGcloudWorld({ state, },)).instances ?? [],).toEqual([],);
       },
-      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'waits after a family quota refusal and a capacity refusal and takes the machine the second pass offers',
@@ -1060,7 +1052,7 @@ await describe({
           },
         },);
         const result = await runGcloudCli({
-          args: ['create', 'dev', '--location', 'us-central1-a,northamerica-northeast1-a', '--quota-wait-seconds', '5',],
+          args: ['create', 'dev', '--location', 'us-central1-a,northamerica-northeast1-a', '--quota-wait-seconds', UNDECIDING_QUOTA_WAIT_SECONDS,],
           env: {
             ...gcloudEnv({ state, }),
             ...await hostKeyEnv({ sandbox, }),
@@ -1083,7 +1075,6 @@ await describe({
         expect(instances,).toHaveLength(1,);
         expect(instances.at(0,)?.zone,).toBe('us-central1-a',);
       },
-      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'ends at once at zero when options are refused by a family quota and by capacity',
@@ -1130,7 +1121,6 @@ await describe({
         expect(creates,).toHaveLength(3,);
         expect((await readGcloudWorld({ state, },)).instances ?? [],).toEqual([],);
       },
-      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'stops without waiting when every option is refused for capacity alone',
@@ -1153,7 +1143,7 @@ await describe({
           },
         },);
         const result = await runGcloudCli({
-          args: ['create', 'dev', '--server-type', 'c3-highcpu-4', '--location', 'us-central1-a', '--quota-wait-seconds', '5',],
+          args: ['create', 'dev', '--server-type', 'c3-highcpu-4', '--location', 'us-central1-a', '--quota-wait-seconds', UNDECIDING_QUOTA_WAIT_SECONDS,],
           env: {
             ...gcloudEnv({ state, }),
             ...await hostKeyEnv({ sandbox, }),
@@ -1167,7 +1157,6 @@ await describe({
         },);
         expect(creates,).toHaveLength(2,);
       },
-      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'stops at once without walking the list on a whole-project all-processors quota refusal',
@@ -1208,7 +1197,6 @@ await describe({
         },);
         expect(creates,).toHaveLength(1,);
       },
-      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'leaves another caller\'s machine alone on a name conflict and names both commands',
@@ -1306,7 +1294,6 @@ await describe({
           return (call[0] === 'compute') && (call[1] === 'disks') && (call[2] === 'delete');
         },),).toBe(true,);
       },
-      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'removes a machine an unreadable create answer named',
@@ -1340,7 +1327,6 @@ await describe({
         expect(result.stderr,).toContain('was removed, so nothing is left billed',);
         expect((await readGcloudWorld({ state, },)).instances,).toEqual([],);
       },
-      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
   ],
 },);
@@ -1405,6 +1391,40 @@ await describe({
         expect(sshCall,).toContain('--ssh-flag=StrictHostKeyChecking=accept-new',);
         expect(sshCall,).not.toContain('--format=json',);
         expect(result.stdout,).not.toContain('blue-example-project',);
+      },
+    },),
+    it({
+      name: 'waits out an IAP refusal that stands in the middle of more output than a message quotes',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory whose first ssh refuses among long warnings.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            instances: [
+              { machineType: 'n4-highcpu-4', name: 'mvm-dev', status: 'RUNNING', zone: 'northamerica-northeast1-a', },
+            ],
+            sshStdout: 'Linux dev\n',
+            sshTransientFailures: 1,
+            sshTransientNoiseCharacters: QUOTED_END_CHARACTERS + QUOTED_END_CHARACTERS,
+            zones: standardZones(),
+          },
+        },);
+        /**
+         What this exec printed.
+         */
+        const result = await runGcloudCli({
+          args: ['exec', 'dev', '--', 'uname -a',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stderr,).toContain('answered through IAP',);
       },
     },),
     it({
@@ -1693,7 +1713,6 @@ await describe({
         expect(world.instances,).toEqual([],);
         expect(world.disks,).toEqual([],);
       },
-      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'tries a fresh instance\'s first SSH again while IAP answers 4047 and runs the command once it connects',
@@ -1735,7 +1754,6 @@ await describe({
         expect(sshCalls,).toHaveLength(4,);
         expect((await readGcloudWorld({ state, },)).instances,).toEqual([],);
       },
-      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'ends an SSH failure that is not IAP lacking the instance at once with its own words',
@@ -1773,7 +1791,6 @@ await describe({
         expect(sshCalls,).toHaveLength(1,);
         expect((await readGcloudWorld({ state, },)).instances,).toEqual([],);
       },
-      timeout: GCLOUD_ROUND_THREE_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'reports the current image and the pinned rate read date on update and never prints the project id',

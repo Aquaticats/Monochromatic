@@ -336,6 +336,20 @@ and what those links point at decides which code answers a call:
 - [The Konsole guide](konsole-launches-with-odytty-as-default.md) lists the programs that pick Konsole themselves,
   the per-application changes and how Konsole was removed.
 
+### KDE System Monitor
+
+- [Closing its window changes `overview.page`, and can save it without its charts](kde-system-monitor-saves-its-overview-page-when-nothing-was-edited.md):
+  how to tell a saved copy from an edited page,
+  what to delete when its charts stay empty,
+  and what that means for restoring one.
+- [System Monitor crashes with its applications table shown](kde-system-monitor-crashes-while-its-applications-table-is-shown.md)
+  traces two uses of freed memory in libksysguard,
+  the pages that stay clear of them and a patch.
+- [Saved System Monitor presets are greyed out as unsupported](kde-system-monitor-widget-presets-are-called-unsupported-and-lose-their-chart-options.md),
+  and widgets made from a preset start with default chart options
+- [Blank pages and missing sensors](plasma-systemmonitor-blank-pages.md)
+  after a missing temporary directory and an inactive sensor service.
+
 ### [Bash and CLI](bash.md)
 
 Bash shell and CLI tool quirks that cause confusing behavior:
@@ -344,6 +358,7 @@ Bash shell and CLI tool quirks that cause confusing behavior:
    producing interleaved output that misrepresents execution order
 - [Clack note formatter snapshots need newer nested `styleText()` behavior](clack-note-nested-styletext-node-floor.md)
 - [GitHub CLI implicit repository lookup invokes a PATH-shadowed Git wrapper](gh-implicit-repository-git-wrapper.md)
+- [`gh run watch` spends one annotation read per job each refresh, and `gh api rate_limit` shows another count](gh-run-watch-asks-for-every-job-and-rate-limit-shows-another-count.md)
 - [GitHub CLI JSON readbacks rewrite literal control escapes](github-cli-json-control-escapes.md)
 - [A `pgrep --full` wait loop matches its own shell and never exits](pgrep-wait-loop-matches-itself.md),
    so the step it was gating silently never runs
@@ -503,6 +518,8 @@ For common issues:
   → [Add virtio-gpu host-memory capsets](qemu-11-virtio-gpu-hostmem-capsets.md)
 - **Slint nested Wayland client still inherits host dark or light preference?**
   → [Serve a private XDG Settings portal](slint-nested-color-scheme-portal.md)
+- **A click on accessibility bounds misses after a scale change?**
+  → [Read the bounds before the scale changes](slint-accessibility-bounds-keep-the-old-scale-factor.md)
 - **Mise inline TypeScript task reports an already-declared imported binding?**
   → [Keep interpolated imports in one scope owner](mise-inline-task-import-collision.md)
 - **Mise inline Node task receives no declared usage arguments?**

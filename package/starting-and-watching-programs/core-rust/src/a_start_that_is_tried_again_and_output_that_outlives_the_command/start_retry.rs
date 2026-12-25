@@ -247,7 +247,11 @@ pub trait RefusableAwaitingStart<T> {
 /// ```ts
 /// await retryRefusedAwaitingStart({ what, budgetMs, start }); // resolves with Git's last words after the budget
 /// ```
-pub fn retry_refused_awaiting_start<'a, T: Send + 'a, Start: RefusableAwaitingStart<T> + Send + 'a>(
+pub fn retry_refused_awaiting_start<
+    'a,
+    T: Send + 'a,
+    Start: RefusableAwaitingStart<T> + Send + 'a,
+>(
     what: &'a str,
     budget: Duration,
     start: &'a mut Start,
@@ -413,8 +417,8 @@ impl RetryStart for Command {
 ///  so it can go back after it.
 ///
 /// A caller outside this file reads the action before a replacement it makes itself:
-///  the commit service's own start forks and calls `execv` (`service_server_start_spawns_a_detached_process.rs`),
-///  and the scan that holds every file to putting the action back names that call too.
+///  the start of a server as a process of its own forks and calls `execv` (`server_start_as_a_process_of_its_own.rs`),
+///  and the Git wrapper's scan that holds every file to putting the action back reads that call too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

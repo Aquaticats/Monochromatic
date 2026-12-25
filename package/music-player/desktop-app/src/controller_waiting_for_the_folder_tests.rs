@@ -15,8 +15,6 @@ use crate::peakcache::CacheHandle;
 use crate::engine::Engine;
 /// Import the session record.
 use crate::session::Session;
-/// Import the look at a path named on the command line.
-use super::look_at_named_path;
 /// Import what a look finds.
 use crate::waiting_for_a_folder::Looked;
 /// Import the owned path type.
@@ -33,6 +31,11 @@ use std::time::{
 };
 
 /// A fresh scratch folder.
+/// The look at one path named on the command line.
+fn look_at_named_path(path: &std::path::Path) -> Looked {
+    return crate::named_paths::look_at_named_paths(&[path.to_path_buf()]);
+}
+
 fn scratch(label: &str) -> PathBuf {
     let root: PathBuf = crate::test_scratch::scratch_root().join(format!(
         "mp_away_{label}_{}",
@@ -296,9 +299,12 @@ fn a_named_drive_that_is_gone_is_waited_for_under_its_own_name() {
     let base = scratch("named_gone");
     put_track(&base.join("Other"));
     let (engine, updates) = engine();
-    engine.send(Command::OpenPath {
-        path: base.join("Drive"),
-        play: false,
+    engine.send(Command::OpenNamed {
+        paths: vec![base.join("Drive")],
+        start_playing: false,
+        auto_play: false,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
     });
     wait_for(&updates, |update| {
         assert!(!matches!(update, Update::Queue(_) | Update::Reading { .. }), "nothing is read");
@@ -491,4 +497,29 @@ fn another_folder_at_the_path_of_the_open_one_that_went_away_is_not_taken_back()
         assert!(controller.folder_wait.is_some(), "another folder was taken back");
         std::thread::sleep(Duration::from_millis(10));
     }
+}
+
+// A player started with a path, as from a file manager, keeps the volume and the mode it was left with.
+#[test]
+fn a_named_folder_is_opened_with_the_saved_volume_and_mode() {
+    crate::session::disposable_session_path();
+    let base = scratch("named_settings");
+    put_track(&base.join("Music"));
+    let (engine, updates) = engine();
+    engine.send(Command::OpenNamed {
+        paths: vec![base.join("Music")],
+        start_playing: false,
+        auto_play: false,
+        volume: 0.25,
+        playback_mode: PlaybackMode::ShuffleAll,
+    });
+    wait_for(&updates, |update| return matches!(update, Update::Queue(_)));
+    engine.quit();
+    let saved = Session::load();
+    assert!(
+        (saved.volume - 0.25).abs() < f32::EPSILON,
+        "the volume saved was {}",
+        saved.volume
+    );
+    assert_eq!(saved.playback_mode, PlaybackMode::ShuffleAll);
 }

@@ -1,0 +1,1133 @@
+# Plan: songs opened from a file manager
+
+How D171 in [`decisions.md`](decisions.md) is built.
+Not approved and not final.
+**Written by Claude** wherever it chooses;
+the owner answered the question about the next start (2026-12-24T22:43:01-05:00,
+D171) and has seen nothing else of it.
+Steps 1 and 2 are built (see "What happens today"),
+the others are not.
+
+## What it rests on
+
+- Linux and the Flatpak were tried on 2026-12-24 (local time) on a rented Ubuntu 26.04 guest without a desktop session:
+  Flatpak 1.16.6,
+  GLib 2.88.0,
+  `xdg-desktop-portal` 1.21.1,
+  runtime 26.08,
+  a private session bus from `dbus-run-session`,
+  small stand-in programs and `gio launch`.
+  Nautilus,
+  Dolphin and a KDE launcher were not run.
+- macOS and Windows rest on their documents and on the sources of `winit` 0.30.13 and Slint 1.19.1.
+  Nothing was run on macOS;
+  what was run on Windows is under "Ways for Windows to know the player".
+- Android rests on its documents and on the source of Android's own Files app.
+  No phone or emulator was run.
+- What the desktop player does today is covered by its tests.
+
+## What happens today
+
+### Desktop
+
+Steps 1 and 2 of this plan are built,
+for every desktop system alike.
+
+- [`cli.rs`](../desktop-app/src/cli.rs) takes any number of paths.
+- [`named_paths.rs`](../desktop-app/src/named_paths.rs) asks about them on a thread for each drive
+  and gives one folder and one song,
+  by the rule of [`common-folder`](../../common-folder/core-rust/README.md).
+- [`controller_visit.rs`](../desktop-app/src/controller_visit.rs) opens that folder as a visit,
+  or selects the song where the folder is open already.
+- Songs on different drives open the first one's folder,
+  and the others are left out,
+  until step 3.
+- Once one named path has answered,
+  the other drives are waited for until a second and a half have passed since the start of the look.
+  A spun-down disk can take longer and is then left out.
+  Step 3 has to keep such songs.
+- While the list of the open folder is still on its way,
+  a second opening of that folder takes over its song.
+  A song that the walk has not found yet,
+  named while another song is current,
+  is passed over;
+  step 4 meets this case.
+- No second copy is looked for:
+  each launch is a player of its own.
+- The desktop entries
+  ([native](../desktop-app/share/applications/monochromatic.music-player.desktop),
+  [Flatpak](../desktop-app/flatpak/dev.monochromatic.musicplayer.desktop)) say `Exec=music-player %F`.
+  The Flatpak build installs its entry;
+  the native one is copied by the person.
+  [`Info.plist`](../desktop-app/macos/Info.plist) declares no document types,
+  and nothing registers the player on Windows as an opener.
+
+How a visit is kept (**Written by Claude**,
+open to a veto):
+
+- The session takes no folder,
+  track or position from a visit,
+  whether it is saved by the player,
+  by a change of track,
+  or by a quit that the engine does not answer.
+- The drive remembered for the chosen folder stays the one remembered.
+- The chosen folder itself,
+  or a song whose folder it is,
+  is no visit:
+  nothing tells the two apart for the person,
+  and the folder's own record would bring back the newer place anyway.
+- A visit to a folder below the chosen one,
+  or above it,
+  can write its newer place into the record that the chosen folder reads.
+  The session notes such a visit,
+  and the next opening of the chosen folder takes the session's place over that record.
+  A newer place that another computer wrote into the record meanwhile is passed over that one time.
+
+### Android
+
+- [`AndroidManifest.xml`](../android-app/app/src/main/AndroidManifest.xml) has only the launcher filter
+  on `MainActivity`,
+  with no launch mode.
+- A folder becomes the opened one through the folder picker:
+  `onFolderChosen` keeps the persistable grant,
+  `LibraryRoot.save` stores the tree address,
+  `PlaybackService.reloadFromRoot` lists it.
+- A list without a folder needs little of its own:
+  a track is `Track(uri, displayPath)`,
+  and the engine opens any content address with `openFileDescriptor`.
+  What is new is a third source beside the chosen folder and the media library in
+  [`LibrarySource.kt`](../android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/LibrarySource.kt),
+  and a session that is not overwritten while it shows.
+
+## How songs arrive on each system
+
+### Linux without a sandbox
+
+Tried:
+
+- With `%F` all songs come in one process;
+  with `%U` too;
+  with `%f` GLib starts one process for each.
+  Spaces,
+  quotes and `ü` arrive whole.
+- The command line ends between 14,000 and 20,000 songs with paths of 116 bytes
+  (`ARG_MAX` 2,097,152).
+  GLib then starts nothing and answers "Argument list too long".
+- With [`DBusActivatable=true`](https://specifications.freedesktop.org/desktop-entry/latest/dbus.html)
+  GLib ignores `Exec` and sends one `org.freedesktop.Application.Open`.
+  100,000 addresses arrived in one call,
+  at a program that already ran.
+- A second process started by hand found the name taken,
+  sent `Open` to the first and left.
+- A launcher that exits at once can lose the call:
+  five cold starts by `gio launch` started the program five times and delivered nothing;
+  five by a launcher that lived five seconds more delivered all five.
+  A file manager stays alive.
+  Trials of the player use such a launcher,
+  never `gio launch`.
+- The native entry's `MimeType` catches what this guest called FLAC,
+  MP3,
+  Ogg Vorbis,
+  Opus,
+  WAV,
+  M4A and AAC files.
+  The list needs no change.
+
+Built as (**Written by Claude**):
+
+- The player takes any number of paths.
+- Before it opens a window it asks for its application id on the session bus.
+  Taken:
+  it sends `Open` to the holder and ends;
+  without songs it sends `Activate` or starts,
+  as the owner answers.
+  Free:
+  it serves `org.freedesktop.Application` and goes on.
+  No session bus:
+  it goes on as today.
+- Both entries get `DBusActivatable=true` and a service file,
+  which lifts the length limit for file managers.
+  The native entry is named `monochromatic.music-player`,
+  so its object path is `/monochromatic/music_player`,
+  as the specification says for a hyphen.
+  For a native install the person copies two files instead of one,
+  and the service file names the program by its full path,
+  so the release's install lines change.
+- The name can be set for a test,
+  so no test takes it on a person's bus.
+- A player that is ending still holds the name until it has gone,
+  and a quit can take a while on a slow drive (D158).
+  It gives the name up as the first thing of the quit,
+  so a new start does not hand its songs to a player that will not play them.
+  `a_second_start_while_the_first_still_ends_works_and_undoes_nothing` stays true and gets a companion for this.
+- Removing the two files takes a native registration away;
+  uninstalling the Flatpak removes its export.
+- Whether a start **without** songs also goes to the running player is under "Open for the owner".
+  Today two players can run at once,
+  on purpose.
+- The window coming to the front is not promised.
+  Wayland wants the caller's activation token,
+  and `winit` 0.30 offers a token when a window is made,
+  not for one that stands.
+  A trial in GNOME and Plasma decides what is possible.
+
+### Flatpak
+
+Tried,
+with the finish arguments that matter here (`xdg-music` and `~/Music`):
+
+- The exported entry runs `flatpak run --file-forwarding … @@ %F @@`.
+- A song under `~/Music` arrives as its own path,
+  and the program sees the whole folder.
+- A song outside arrives as `/run/user/<uid>/doc/<id>/<name>`,
+  a folder that holds that one file.
+  Each song gets its own `<id>`,
+  also songs of one folder.
+  The program **has only the songs,
+  not their folder**.
+- Size and modification time are those of the file,
+  so the private cache knows it again.
+  The attribute `user.document-portal.host-path` names the real path.
+- These lent paths **do not survive a restart of the document portal**:
+  after it,
+  a forwarded song was gone and one exported by hand (the control) was still there.
+  So a virtual folder of lent songs ends at logout at the latest.
+- A lent song could be appended to,
+  renamed and moved away,
+  which removed the original.
+  A file made beside it stays on the host as a hidden `.xdp-…` file in the song's folder:
+  nothing may be written beside a lent song.
+  Plain deletion was not tried.
+- A symlink in `~/Music` to a song outside arrived as a lent path that could not be read.
+- A plain path outside,
+  given to `flatpak run` without forwarding,
+  is not there.
+- With `DBusActivatable=true` GLib lends an outside song itself before `Open`.
+  It sent `file:/run/user/1000/doc/<id>/it's ü.flac`,
+  with one slash and nothing escaped,
+  beside a proper `file:///` address for the song under `~/Music`.
+  The reader of `Open` must take both,
+  and a test keeps these two strings.
+- That guest's bus did not look for services among Flatpak's exports,
+  so a cold activation of a Flatpak was not seen.
+  GNOME and Plasma must show it.
+
+Built as (**Written by Claude**):
+
+- The same code as Linux without a sandbox,
+  so no more permissions.
+  Flatpak lets an app own its own id.
+- A path under `$XDG_RUNTIME_DIR/doc/` is a lent song.
+  Any lent song makes the whole opening a virtual folder:
+  the deepest common folder of lent paths would be the portal's own mount.
+- A song the sandbox cannot read is left out and told as unplayable,
+  as today.
+
+### macOS
+
+From the documents and the sources:
+
+- The bundle declares what it opens with
+  [`CFBundleDocumentTypes`](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundledocumenttypes)
+  in `Info.plist`.
+  Launch Services reads it from the bundle,
+  so the player writes nothing and removing the app removes it (to be confirmed on the Mac).
+  [`LSHandlerRank`](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundledocumenttypes/lshandlerrank)
+  `Alternate` offers the player under "Open With" without taking songs from another app.
+- Songs do not come as arguments.
+  AppKit calls
+  [`application(_:open:)`](https://developer.apple.com/documentation/appkit/nsapplicationdelegate/application(_:open:))
+  on the app's delegate,
+  one call with the selected files,
+  and a running app gets the same call.
+- The delegate is `winit`'s own,
+  set in `platform_impl/macos/event_loop.rs`,
+  and 0.30.13 has no such method.
+  Its documentation says `winit` sets no delegate;
+  the code does,
+  and panics when another delegate is put there
+  (`app_state.rs`,
+  `ApplicationDelegate::get`).
+  Slint offers no way in:
+  [slint issue 12976](https://github.com/slint-ui/slint/issues/12976) is open.
+
+Built as (**Written by Claude**):
+add `application:openURLs:` to the class `WinitApplicationDelegate` with `class_addMethod`
+after Slint has made its event loop and before it runs,
+and set the delegate again.
+Another project describes the same way and says it has
+[not run it on a Mac](https://github.com/jessolmstead/greycard/blob/main/docs/notes/148-the-finders-open.md).
+The method stores the paths and wakes the engine,
+so it works before the window stands and after.
+The way not taken first is a handler for the Apple event `odoc`,
+registered when `NSApplicationWillFinishLaunchingNotification` comes;
+it replaces AppKit's own handler,
+and stays as the second way if the added method is not called.
+
+To be tried on the Mac,
+with the signed bundle:
+
+- a double click and "Open With" while the player is not running:
+  the call comes,
+  and whether it comes before or after the window stands;
+- the same while it runs,
+  with one song and several:
+  one process,
+  one call;
+- a drop on the Dock icon;
+- which of `.ogg` and `.opus` need their type declared by the bundle;
+- a song in Downloads,
+  Desktop or Documents:
+  macOS may ask before the player lists the folder,
+  and what a refusal leaves readable.
+
+### Windows
+
+From the documents:
+
+- A program registers under
+  [`HKCU\Software\Classes`](https://learn.microsoft.com/en-us/windows/win32/shell/fa-file-types):
+  a ProgID of its own,
+  listed under each extension's `OpenWithProgids`.
+  That offers it under "Open with" and leaves the default with the person.
+- A command verb (`"…\music-player.exe" "%1"`) starts **one process for each selected file**.
+  Explorer also drops the verb above [15 items,
+  or 100 with `MultiSelectModel=Player`](https://learn.microsoft.com/en-us/windows/win32/shell/how-to-employ-the-verb-selection-model).
+- A `DropTarget` verb served by the program gets all selected files in one object,
+  without a limit,
+  and
+  [can be answered by a process that already runs](https://learn.microsoft.com/en-us/windows/win32/shell/shortcut-choose-method).
+- `winit` and Slint play no part:
+  nothing of this comes through the window's events.
+- `windows` is a dependency already,
+  with `Win32_System_Com` and `Win32_UI_Shell`.
+
+Built as (**Written by Claude**):
+a `DropTarget` local server on a thread of its own,
+for Explorer;
+for starts from a command line,
+the paths as arguments,
+and a named pipe that hands them to a running player.
+
+Ways for Explorer:
+
+1. **`DropTarget`.**
+   All files at once,
+   no limit,
+   one process.
+   Costs COM code and a class id in the registry.
+2. **Command verb with `Player` and a gathering pause.**
+   Little code.
+   At most 100 songs,
+   one process for each,
+   no order,
+   and a wait that is either too short on a busy laptop or felt by the person.
+
+Ranking:
+1 > 2,
+because only the first opens any number of songs without guessing when the last one has come.
+
+To be tried on Windows before step 7 is built on it:
+the verb shows for one and several files of each extension,
+Explorer starts the server when the player is closed and calls the running one when it is open,
+and the drag and drop setup of `winit` on the main thread does not disturb the server.
+
+### Android
+
+From the documents and the source of Android's own Files app (AOSP DocumentsUI):
+
+- A click on one song sends
+  [`ACTION_VIEW`](https://android.googlesource.com/platform/packages/apps/DocumentsUI/+/refs/heads/main/src/com/android/documentsui/AbstractActionHandler.java)
+  (`buildViewIntent`) with the provider's document address,
+  a read grant,
+  a write grant where the document takes writes,
+  and `FLAG_ACTIVITY_SINGLE_TOP`.
+- Several selected songs have no "open":
+  they arrive only through **Share**,
+  as
+  [`ACTION_SEND_MULTIPLE`](https://android.googlesource.com/platform/packages/apps/DocumentsUI/+/refs/heads/main/src/com/android/documentsui/files/ActionHandler.java)
+  with `EXTRA_STREAM` and a read grant only;
+  one shared song as `ACTION_SEND`.
+  So the player registers all three for `audio/*`,
+  or D171's "multiple files" cannot happen there.
+  The price:
+  the player then stands in the share sheet of every app that shares audio,
+  not only of file managers.
+- The grant lasts
+  [while the stack of the receiving activity is active](https://developer.android.com/reference/androidx/core/content/FileProvider).
+  Neither intent asks for a persistable one,
+  so **the next start cannot show the virtual folder**,
+  and shows the last real folder,
+  as D171 says.
+- A cloud provider sends addresses of its own authority,
+  with no path in them.
+  Its grants and names must be read from a real one.
+
+Built as (**Written by Claude**):
+
+- `MainActivity` gets `launchMode="singleTask"` and reads the intent in `onCreate` and `onNewIntent`,
+  so the running player takes the songs and no copy of it starts inside the Files app's task.
+- The activity passes the addresses to `PlaybackService` with a start intent that holds them as clip data
+  and asks for the read grant again,
+  so playing goes on after the activity's stack is gone
+  (to be tried:
+  swipe the app away while the second song is still to come).
+- **Is the song in a folder the player was given?**
+  For each kept tree of the same authority,
+  build the document address under that tree and query it.
+  The provider refuses a document outside the tree.
+  Inside:
+  it is a real folder,
+  and the tracks take their addresses under the tree.
+  An address of the media library (`content://media/…`) is first turned into a document address with
+  [`MediaStore.getDocumentUri`](https://developer.android.com/reference/android/provider/MediaStore#getDocumentUri(android.content.Context,%20android.net.Uri)),
+  where that answers.
+- Opening a folder below the granted tree is new:
+  today the saved folder is a tree address,
+  and code finds a folder's tracks by the prefix `<tree>/document/`
+  (`MusicFolderMeasuring.folderOf` and `stillToWrite`).
+
+To be tried on an emulator,
+and on the phone with its cloud app,
+before steps 9 and 10:
+the action,
+address,
+type and grant that the phone's Files app and a cloud app send for one and several songs;
+whether "Files by Google" sends media-library or file-provider addresses;
+whether `takePersistableUriPermission` is refused;
+the service's grant after the activity is gone;
+providers that call a song `application/octet-stream`.
+
+## The virtual folder
+
+**What it is.**
+A list of the opened songs as the source,
+in place of a folder.
+Desktop:
+where the source is `Option<PathBuf>` today (`source_root`,
+113 mentions in 35 files),
+it becomes one of a folder or a list of songs.
+Android:
+the third source in `LibrarySource`.
+No walk,
+no watcher,
+no library file,
+no facts file,
+no place written into any music folder.
+
+**Least code (Written by Claude):**
+feed the list the walk would have given into the same preparation,
+with the file name as the shown path.
+Everything that works on the queue needs no change.
+
+- **Name:**
+  "Opened songs",
+  in the header,
+  and as the folder line of the media controls (D160).
+- **One page.**
+  Loose files sit on letter pages,
+  and "In order" and "Shuffle the folder" stay on the current page.
+  Opened songs on letter pages would play only those with the same first letter,
+  so all of them make one page.
+- **Order:**
+  the list's own,
+  by file name.
+  The first of the opened songs is the first the system named;
+  where the order of names means nothing,
+  the first in the list.
+- **Two songs with one name** are told apart by the supporting line,
+  which names the song's folder where the system tells it
+  (desktop paths,
+  the portal's host path).
+- **Search and shuffle** work on the queue as they are.
+- **Trash:**
+  offered only where Undo can put the song back,
+  so for ordinary files on several drives,
+  and not for songs that are only lent (D171).
+  A lent song's trash entry would hold the lent path,
+  which is gone after logout,
+  and Android has no trash for a lent document.
+- **Refresh:**
+  ask each song again whether it is there,
+  drop those that are not.
+  Nothing new can appear.
+- **Levels:**
+  into the private cache,
+  nowhere else.
+  It knows a file by size,
+  modification time,
+  name and content
+  (`stat_input` in `truepeak-core`),
+  so it needs **no key for the folder**.
+  On Android `TrackFingerprint.metaOf` takes the name from the last part of the address,
+  which for a media or cloud address is a number or an opaque id;
+  opened songs must give it the provider's display name,
+  or one file gets as many records as it has addresses.
+- **Next start:**
+  the folder the person chose,
+  as after every opening from outside (D171).
+  The session keeps it and its place untouched meanwhile.
+- **Do not apply:**
+  folder pages and letter pages,
+  the notice that a folder can only be read,
+  the folder chooser's remembered folder,
+  drive recognition and following a moved folder,
+  the watcher,
+  the walk's notices,
+  the folder's write warnings,
+  the Android media index and background scan of the folder.
+
+## The opened folder
+
+- One song:
+  its own folder.
+  Several:
+  the deepest folder that holds them all.
+  The first one is selected,
+  and "Auto-play on select" decides whether it plays,
+  read from the running player's setting.
+  `--start-playing` still plays.
+  A song that is current already is not paused.
+- **The folder is open already:**
+  select,
+  without reading anything again.
+- A song in a subfolder of the open folder makes that subfolder the opened one,
+  because the song's own folder is the most common parent.
+  Where the library's hidden folder lies at the music root,
+  it is found upward and used.
+- **Different drives:**
+  a virtual folder,
+  as D171's reading (Written by Claude there) has it.
+  "Drive" is the mount point from [`mounted-volumes`](../../mounted-volumes/core-rust/README.md),
+  on Windows the drive letter or share;
+  not the device number,
+  which differs between subvolumes of one disk.
+  These songs are ordinary files,
+  nothing is lent.
+- **The home folder or a whole drive** (songs in `Downloads` and `Music` give the home folder):
+  it is opened,
+  as D171 says,
+  and the remembered folder stays the one the person chose.
+  What that costs is under "What opening a home folder costs".
+  The same hidden folder appears in any folder a song is opened from.
+- On Android the opened folder is the deepest folder below the granted tree that holds them,
+  found from the document ids.
+  Songs under two trees,
+  or some outside every tree,
+  make a virtual folder.
+- A mix of folders and songs on the command line:
+  a folder counts as itself in the common folder;
+  one folder alone is opened as today.
+
+## What opening a home folder costs
+
+Measured on 2026-12-25 on a rented guest with 7 processors and 16 GB,
+release build without link-time optimization,
+one run of each.
+The home folder is invented:
+303,520 files in some 30,500 folders,
+most of them small files in hidden folders and projects,
+with 2,020 songs of 12 KB each.
+Two songs are named,
+one in `Downloads` and one in `Music`,
+so the home folder is opened.
+The storages are those of [`imitated-storage`](../../imitated-storage/core/README.md):
+the guest's own disk,
+and a hard disk that is the computer's only one.
+The songs are tiny,
+so measuring a real library takes far longer than here.
+
+- Guest's own disk,
+  first visit:
+  the song is selected after 4.5 s,
+  which is when the walk ends;
+  every level is known after 7.6 s.
+  Second visit:
+  0.06 s and 1.0 s.
+- Hard disk,
+  first visit:
+  the window names the folder after 0.1 s,
+  the song is selected after **280 s**,
+  every level is known after 316 s.
+  Second visit:
+  0.25 s and 1.0 s.
+- The watcher takes **30,508 watches**,
+  one for each folder,
+  out of the person's limit for all programs
+  (129,235 on the guest where this was counted).
+  It was counted on the guest's own disk;
+  the time to set them on a hard disk was not measured.
+- The hidden `.monochromatic-music-player` folder written into the home folder holds 380 KB after the quit.
+- The quit takes under 0.1 s.
+
+Suggested,
+and not built (**Written by Claude**),
+best first:
+
+1. Load the named song as soon as its folder is opened,
+   without waiting for the walk.
+   The path has answered already.
+   This takes the 280 s away from what the person waits for,
+   here and in every large folder visited for the first time.
+2. For the home folder or a drive's root opened from outside,
+   leave hidden folders out of the walk and the watcher,
+   unless a named song lies in one.
+   How much of the 280 s and of the watches that saves depends on the home folder and was not measured.
+3. Leave the record folder as it is:
+   it is small,
+   and it is why the second visit is fast.
+
+## Ways for Windows to know the player
+
+Tried on 2026-12-25 in a guest with Windows 11 Enterprise Evaluation 10.0.26100,
+with the `windows-x64` program of the release run 51723983874 (commit `dfe33c8b188`),
+which is not signed.
+**Written by Claude**;
+the owner has seen none of it.
+Every file and certificate in the guest was made for the trial.
+
+### What holds for every way
+
+- Without anything,
+  the media panel says "Unknown app",
+  and "Open with" does not list the player.
+- A Start menu shortcut to the program names it in the panel,
+  by the shortcut's file name and with the program's icon.
+  It needs no `System.AppUserModel.ID` property and no code in the player.
+  A shortcut that scoop made,
+  through its `current` folder link,
+  did not name it.
+- The registry alone did not name it:
+  `DisplayName` under `AppUserModelId\music-player.exe` and `FriendlyAppName` under
+  `Applications\music-player.exe` both left "Unknown app".
+- "Open with" is missing from Windows 11's menu when several songs are selected,
+  and from the older menu under "Show more options" too.
+  Several songs reach the player only through "Open" or Enter once it is their default,
+  or through a command of its own.
+- With the player as the default for `.wav`,
+  three songs opened at once started three players,
+  all playing.
+  The hand-over of step 7 is needed with every way.
+- No way tried makes the registry key of the notifications unneeded.
+  The registry ways and the installer leave it as it is,
+  and it stayed after the trial's uninstaller,
+  which was not told to remove it.
+  Under both packages no notification appeared.
+- Windows makes nobody's default by itself.
+  The person picks it under "Open with" or in Settings.
+- After a removal,
+  Windows keeps its own records:
+  the chosen default under `Explorer\FileExts`,
+  an entry under `ApplicationAssociationToasts`,
+  `Compatibility Assistant` and `MuiCache` entries,
+  and the notification settings.
+  The next double click asks which app to use and lists nothing of the player.
+- A release's program is called `music-player-<version>-windows-x64.exe`,
+  so an update that is downloaded and started is a new path.
+- The program's version resource names it `music-player`.
+  Where Windows takes the name from the program,
+  that is what a person reads.
+
+![The media panel without a registration](https://monochromatic-lfs.aquaticat.workers.dev/f6ddce28030a7c2003a747d8d6cb64da2fb87f5af8de412d8a528e91d1e5c551/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/panel-unknown-app.png)
+
+![Three songs opened at once: three players](https://monochromatic-lfs.aquaticat.workers.dev/2100684126945d95313ba0a46fbf077c7059dea6a263efef7eb5e35af632022b/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/three-songs-three-players.png)
+
+### Way 1: the player registers itself
+
+Tried with a script that wrote what the player would write (23 lines of PowerShell).
+
+- Written,
+  all for the current person:
+  a ProgID `Monochromatic.MusicPlayer.Song` under `Software\Classes` with its command,
+  icon and `Application\ApplicationName`;
+  one value under `OpenWithProgids` of each file type;
+  `Software\Monochromatic\MusicPlayer\Capabilities`;
+  one value under `Software\RegisteredApplications`;
+  the Start menu shortcut.
+- Seen:
+  "Music Player" with its icon under "Open with",
+  a page of its own under Default apps,
+  and its name in the media panel.
+- The program moved:
+  a double click on a song asks which app to use.
+  The Start menu entry still started it,
+  and Windows had rewritten the shortcut's target.
+  Writing the registration again with the new path mended the double click.
+- The program deleted without turning the registration off:
+  the entries stay (the moved program showed what a dead path looks like).
+- Removed by the script:
+  nothing of its own is left.
+- Rights and signature:
+  none needed.
+- Code:
+  writing and removing those keys and the shortcut,
+  and a row in Settings.
+  It can live in the `opened-files` crate and serve other programs.
+- Copies side by side and a stick:
+  one registration for each person,
+  so the last copy that wrote it wins.
+  A stick that is pulled out leaves the dead entries.
+  No stick was tried.
+
+![Open with after the registration](https://monochromatic-lfs.aquaticat.workers.dev/3f67b94ec78176dd192ed4e77061e43932872255e4b63dd7e3c4619d607c540d/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/open-with-after-registration.png)
+
+![The player on the Default apps page](https://monochromatic-lfs.aquaticat.workers.dev/a1be02be21c6ef7fa2acb92fb3914d888b2fb48af14e3c161f511fb3d1e2222c/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/default-apps-page.png)
+
+![A double click after the program moved](https://monochromatic-lfs.aquaticat.workers.dev/b88f2695f3baf7d6409e173b5debace1ece8ebd7c6b71cd7cc0491896e3568d9/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/double-click-after-the-program-moved.png)
+
+### Way 2: an installer
+
+Tried with Inno Setup 6.7.1,
+whose script had 42 lines,
+and with a smaller MSI from WiX 3.14.1,
+which had one file type and a shortcut.
+Both were compiled by a command without a person.
+GitHub's [Windows Server 2025 image](https://github.com/actions/runner-images/blob/main/images/windows/Windows2025-Readme.md)
+lists both tools.
+An installer for ARM64 was not tried.
+
+- Written,
+  all for the current person,
+  without a question for rights:
+  the program under `%LOCALAPPDATA%\Programs\Music Player`,
+  the uninstaller beside it,
+  the Start menu shortcut,
+  the keys of way 1,
+  and one entry under `Uninstall`.
+- Seen:
+  the setup pages,
+  then "Music Player" in the media panel.
+- Removed:
+  program,
+  shortcut and keys are gone.
+- Removed while the player ran:
+  the keys and the shortcut went,
+  the program and its folder stayed.
+  Inno Setup's `AppMutex` would ask the person to close it first;
+  not tried.
+- The MSI installed without pages and was removed without a key of its own left.
+- Rights and signature:
+  none needed to build or install.
+- Code:
+  none in the player for registration,
+  the script in the repository and one step in the release.
+  A generator of that script could serve other programs.
+- Copies side by side and a stick:
+  the plain program stays as it is and registers nothing.
+  A portable copy beside an installed one was not tried.
+- Update by running a newer setup:
+  not tried.
+
+![The first page of the setup](https://monochromatic-lfs.aquaticat.workers.dev/102815425d9ec47953a878aa87b673041122b8a00f38ba1ed4b976ada20c67db/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/installer-first-page.png)
+
+### Way 3: an MSIX package
+
+Tried with a manifest of 11 lines,
+`makeappx` and `signtool` from the `Microsoft.Windows.SDK.BuildTools` package,
+and a self-signed certificate.
+
+- Untrusted certificate:
+  the install window says the publisher could not be verified and "Install" cannot be pressed.
+  After an administrator trusted the certificate,
+  it installed with one press and started without a warning.
+- [Unsigned](https://learn.microsoft.com/en-us/windows/msix/package/unsigned-package):
+  refused for a normal user;
+  an elevated `Add-AppxPackage -AllowUnsigned` installed it.
+- Written:
+  the program under `C:\Program Files\WindowsApps`,
+  and what the player writes into `%APPDATA%` and into the registry goes to a private place of the package.
+- Seen:
+  name and icon in the media panel and under "Open with".
+- Removed:
+  the program and the private place,
+  with the session and settings in it.
+  The measured levels beside the songs stay.
+- **The player's notifications did not appear.**
+  The same unplayable file gave "Cannot play a file" from the plain program and nothing from the package.
+  The player posts under an id of its own;
+  posting under the package's identity was not tried.
+- **Three songs opened at once reached one player with one of them.**
+  The manifest said `MultiSelectModel="Player"` and `%1`;
+  one process started,
+  with the last song.
+  Taking all of them needs code in the player that was not tried.
+- A copy for a stick is not this package:
+  it installs for a person,
+  one version at a time.
+
+![A package whose certificate is not trusted](https://monochromatic-lfs.aquaticat.workers.dev/3c739b169e4c65814a7023c58a357c299281cf3784d352964779527aa196dd52/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/package-with-an-untrusted-certificate.png)
+
+![The notification of the plain program](https://monochromatic-lfs.aquaticat.workers.dev/0c1d993b80c8b0e2fc3fc7391c984f3514cb063619b047923dc7373f856c717f/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/notification-from-the-plain-program.png)
+
+![The same case from the package: no notification](https://monochromatic-lfs.aquaticat.workers.dev/57ab392d6f351da73cba67a7200eef24cbcd3cee3d7314fc28af311d0e40beb6/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/no-notification-from-the-package.png)
+
+### Way 4: a package beside the plain program
+
+[Packaging with external location](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/grant-identity-to-nonpackaged-apps)
+(a manifest of 11 lines).
+The release's program has no manifest resource,
+so one that names the package was added with `mt.exe`.
+
+- It registered for a normal user after the certificate was trusted.
+  Microsoft asks for a trusted signature.
+- Seen:
+  name and icon in the media panel and under "Open with".
+  The notification did not appear here either.
+  The player's files stay in the real `%APPDATA%`.
+- The folder moved:
+  "Open with" still lists the player,
+  and choosing it says "Windows cannot find" and names the song.
+- Removing the package leaves the program and what the player wrote.
+- It needs both a signature and somebody who registers it,
+  an installer or the player.
+
+![The media panel named by a package](https://monochromatic-lfs.aquaticat.workers.dev/93f0d8b8eaa8db419e7a2aea3077c62759e7f21a12f064f9d7598f9ae106e834/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/panel-named-by-a-package.png)
+
+![After the folder beside the package moved](https://monochromatic-lfs.aquaticat.workers.dev/f4312f49a2063442460525282885a816d0ddc65aeb6a5657dbae757da6c9d0ab/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/package-moved-beside-the-program.png)
+
+### winget, scoop and the Store
+
+- winget with a
+  [portable](https://github.com/microsoft/winget-cli/blob/master/doc/specs/%23182%20-%20Support%20for%20installation%20of%20portable%20standalone%20apps.md)
+  manifest:
+  the program under `%LOCALAPPDATA%\Microsoft\WinGet\Packages`,
+  a command on `PATH`,
+  an `Uninstall` entry.
+  No shortcut and no file type.
+  `winget uninstall` took it away.
+- scoop:
+  the program under `scoop\apps`,
+  a command,
+  a Start menu shortcut.
+  No file type,
+  and the panel said "Unknown app".
+  `scoop uninstall` took it away.
+- Neither registers the player.
+  winget could hand out an installer;
+  not tried.
+- The Store was not tried:
+  no account.
+  From Microsoft's pages:
+  an [individual or company account costs nothing](https://learn.microsoft.com/en-us/windows/apps/publish/partner-center/open-a-developer-account),
+  an MSIX is [signed again by the Store](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options)
+  and shows no download warning,
+  and an [MSI or EXE installer](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/app-package-requirements)
+  in the Store needs a signature of our own and a silent install.
+
+### Way 0: nothing
+
+Tried:
+"Open with",
+"Choose another app",
+"Choose an app on your PC",
+the program's path,
+"Always".
+
+- Windows then lists it as `music-player`,
+  writes `Software\Classes\Applications\music-player.exe` and its own default record,
+  and a double click starts it with the song chosen.
+- The media panel stays "Unknown app".
+- It breaks when the program moves,
+  and for every downloaded update.
+
+### Signing and what Windows warns of
+
+- Unsigned and downloaded (the mark of a download set by hand):
+  the program,
+  the setup and the MSI each showed "Windows protected your PC",
+  with "Run anyway" behind "More info" and "Unknown publisher".
+- Signed with the trial's certificate,
+  trusted in the guest only as a person's certificate:
+  the same window,
+  naming the publisher.
+- Microsoft says a
+  [bought certificate still warns until the file or publisher has a reputation](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation),
+  and that EV certificates no longer skip this.
+- Prices on [Microsoft's page](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options)
+  read that day:
+  Artifact Signing about 9.99 USD a month,
+  for organizations in the USA,
+  Canada,
+  the EU and the UK and for individuals in the USA and Canada;
+  an OV certificate 150 to 300 USD a year;
+  an EV certificate from 400 USD a year.
+- [SignPath Foundation](https://signpath.org/terms.html) signs open source projects for nothing,
+  under its own name as publisher.
+- [The signing decision](../../../doc/decision/desktop-app-code-signing.md) already asks for a signature
+  of an organization.
+  The releases are not signed yet.
+  Ways 1,
+  2 and 0 work without it;
+  ways 3 and 4 do not reach a person without it or the Store.
+
+![Windows on the downloaded program](https://monochromatic-lfs.aquaticat.workers.dev/40868ef1c090e6364ab5151111458177305acd869e6e130e420ed4d3ef311443/doc/audit/music-player-desktop-how-windows-gets-to-know-the-player-2026-12-25/smartscreen-on-the-download.png)
+
+### Not tried
+
+A stick,
+a drive letter that changes,
+an update in place by setup or package,
+ARM64,
+the Store,
+a bought certificate,
+the 15 and 100 item limits of a command,
+a `DropTarget` under any way,
+and a person's own computer.
+
+### Pros, cons and ranking
+
+- Installer.
+  For:
+  no registration code in the player;
+  the person removes it under Windows' Installed apps;
+  the path stays;
+  nothing to buy;
+  the portable program stays as it is.
+  Against:
+  a second thing to download and release;
+  its own download warning;
+  only who installs gets the name and "Open with".
+- The player registers itself when asked.
+  For:
+  one download;
+  works from wherever it lies.
+  Against:
+  registry code of our own;
+  dead entries when the program is deleted first;
+  every downloaded update needs the registration written again;
+  copies take it from each other.
+- MSIX.
+  For:
+  Windows writes and removes everything;
+  the Store would take the download warning away.
+  Against:
+  a certificate or the Store;
+  notifications and several songs need new code;
+  settings leave with the package;
+  no stick.
+- Package beside the program.
+  For:
+  the player's files stay where they are.
+  Against:
+  every cost of a signature,
+  plus somebody who registers it;
+  no notifications as built.
+- Nothing.
+  For:
+  no code and nothing of ours stored.
+  Against:
+  "Unknown app",
+  and a person has to browse to the program.
+
+Ranking:
+
+1.  Installer > the player registers itself,
+    because Windows removes what the installer wrote even after the person forgot the player,
+    and the player needs no registry code.
+2.  The player registers itself > MSIX,
+    because it needs nothing bought and keeps notifications,
+    settings and the portable program.
+3.  MSIX > the package beside the program,
+    because both need a signature and only MSIX does without a second registrar.
+4.  The package beside the program > nothing,
+    because it gives the name and "Open with".
+
+winget and scoop are not ranked:
+they register nothing.
+
+## What stands on its own
+
+D154 asks for it.
+
+- **The rule for the common folder** needs nothing of the player:
+  paths and mount points in,
+  "this folder" or "no folder" out.
+  A new crate,
+  `package/common-folder/core-rust`.
+  Android needs the same rule over document ids;
+  it is a few lines of Kotlin there,
+  and both sides run the same table of cases from one file,
+  which costs less than a second native binding.
+- **Receiving what a file manager hands over** needs nothing of the player either:
+  the D-Bus service and hand-over,
+  the Mac's method,
+  the Windows server and registration,
+  answering with a list of paths and a waker.
+  A new crate,
+  `package/opened-files/core-rust`,
+  beside `media-controls`.
+- The Android side has no part that another program here needs today.
+
+## Steps
+
+Each is one run.
+
+1. **Built.**
+   The `common-folder` crate with its table of cases:
+   one song,
+   nested folders,
+   a shared first part of a name that is not a folder,
+   two mount points,
+   the home folder,
+   the root.
+2. **Built.**
+   Desktop:
+   several paths,
+   the common folder,
+   "Auto-play on select" for `OpenPath`,
+   no second read of the open folder,
+   the person's own folder and place kept in the session
+   (what comes from outside is a visit,
+   D171),
+   a dead drive among several.
+   Tests in `cli_tests` and the controller's,
+   each branch;
+   different drives still open the first song's folder until step 3.
+3. Desktop:
+   the virtual folder.
+   Tests:
+   one page,
+   nothing written under the songs' folders,
+   levels in the private cache and found again,
+   the next start shows the last real folder,
+   refresh drops a removed song.
+   A test times the opening of 10,000 songs.
+4. `opened-files` for Linux,
+   the hand-over before the window,
+   `DBusActivatable`,
+   the service file and the install lines.
+   Tests on a private bus:
+   cold start,
+   running player,
+   100,000 songs,
+   both address forms,
+   no bus.
+   Time from launch to hand-over's end is measured.
+   **A person:**
+   in GNOME and Plasma,
+   one and several songs from Nautilus and Dolphin,
+   player closed and open,
+   and whether the window comes forward.
+5. Flatpak:
+   the service file in the manifest,
+   lent paths.
+   Check:
+   the built Flatpak in a guest with a portal,
+   songs inside and outside Music,
+   cold activation.
+   **A person:**
+   the same in a real GNOME and Plasma session.
+6. macOS:
+   document types in `Info.plist`,
+   the added method.
+   Check:
+   build and tests on CI.
+   **The Mac:**
+   the list under "macOS".
+7. Windows:
+   first the trial under "Windows" in a guest,
+   then the server,
+   the pipe and the registration,
+   with tests that write a registry key of their own.
+   **The laptop:**
+   "Open with" for one,
+   20 and 200 songs.
+8. The Android trial listed under "Android",
+   on an emulator,
+   headful;
+   its captured intents become the test fixtures.
+9. Android:
+   the three intent filters,
+   `singleTask`,
+   the service's grant,
+   real folder or not,
+   the folder below a tree,
+   auto-play.
+10. Android:
+    the virtual folder as a source,
+    the name for the cache,
+    the saved session left alone.
+    **The phone:**
+    Files and a cloud app,
+    one and several songs,
+    with the app swiped away.
+
+A later tidy step renames "virtual folder" to "letter page" where it means a letter,
+in comments and test names of `desktop-app`,
+`search-core`,
+`android-app` and `desktop-e2e`,
+as the two READMEs now say.
+
+## Open for the owner
+
+### A start without songs while the player runs
+
+D171 says the running player takes the songs.
+It says nothing of a start without any.
+
+1. **One player for each person.**
+   Every start goes to the running one.
+   Two folders can no longer sound side by side.
+2. **Only songs go to the running one;
+   a start without them makes a second player,
+   as today.**
+   On Linux this rules out `DBusActivatable`,
+   which starts no process from the menu,
+   so more than about 14,000 songs opened at once start nothing.
+
+Ranking:
+1 > 2,
+because 2 keeps second players at the price of large selections.
+1 has one catch:
+where the window cannot be brought to the front,
+a click in the menu shows nothing,
+so the trial in step 4 comes before this is asked.
+
+### Who registers the player on Windows
+
+Draft of the question,
+not asked yet.
+The findings are under [Ways for Windows to know the player](#ways-for-windows-to-know-the-player).
+
+"Windows knows nothing of the player:
+the media panel says 'Unknown app',
+and songs do not offer it under 'Open with'.
+Something has to write that into Windows.
+Who should?"
+
+1.  **A setup file beside the plain program** (recommended).
+    You download and run it;
+    Windows warns once that it does not know the publisher.
+    Afterwards the player is in the Start menu,
+    under "Open with" and in Default apps,
+    and the panel names it.
+    Stored for you only:
+    the program,
+    a shortcut and registry entries,
+    all removed under Installed apps.
+    The plain program stays in the release and stores none of this.
+2.  **A button in the player's Settings.**
+    Nothing is written until you press it,
+    and the same button takes it away.
+    Stored:
+    the shortcut and the registry entries.
+    Delete the program without pressing it first and they stay.
+3.  **A Windows package.**
+    One install window,
+    and removing it takes everything,
+    your settings included.
+    It needs a certificate that costs money each month or year,
+    or the Store,
+    and work before notifications and several songs behave again.
+4.  **Nothing.**
+    To open songs with it you find the program yourself under "Open with".
+    The panel keeps saying "Unknown app".
+    The player writes nothing for this.
+
+Ranking:
+1 > 2,
+because Windows can remove the setup's entries without the player and it adds no registry code;
+2 > 3,
+because 3 costs money and loses notifications until more is built;
+3 > 4,
+because 4 never names the player.

@@ -1,0 +1,930 @@
+/**
+ Cases for which crates the Rust tests check tests: from fixture `BUILD` files and from the repository's own, what a changed
+ file selects, what stays red, and what the check's catalogue entry and its data name.
+
+ @module
+ */
+
+import {
+  readdirSync,
+  readFileSync,
+} from 'node:fs';
+import { join, } from 'node:path';
+import { fileURLToPath, } from 'node:url';
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  CHECK_CATALOGUE,
+  CRATE_TEST_EXEMPTIONS,
+  CRATE_TEST_RUNNER_NEEDS,
+  decideRustTestsCheck,
+  foldersTestedByOtherChecks,
+  manifestGraphOf,
+  RUST_TESTS_CHECK_ID,
+  rustTestsShardFoldersOf,
+  rustTestsShardMatrixOf,
+  selectTestedCrates,
+  stepsNeededBy,
+  targetsReaderOf,
+  targetsRunBy,
+  testedCratesOf,
+  type TestableCrates,
+} from '../dist/final/node/ci-push-checks-rust-tests-testing.mjs';
+
+/**
+ A commit the stand-in ranges start at.
+ */
+const BASE = 'a'.repeat(40,);
+/**
+ A commit the stand-in ranges end at.
+ */
+const HEAD = 'b'.repeat(40,);
+
+//region Fixture crates
+
+/**
+ One target of a generated `BUILD` file.
+
+ @param name - the target's name
+
+ @param dependencies - its execution dependencies
+
+ @param kind - the target type
+
+ @returns the target's lines
+
+ @example
+ ```ts
+ target({ name: 'test' });
+ ```
+ */
+function target({
+  name,
+  dependencies = [],
+  kind = 'adhoc_tool',
+}: {
+  readonly name: string;
+  readonly dependencies?: readonly string[];
+  readonly kind?: string;
+},): string {
+  return [
+    `${kind}(`,
+    `    name="${name}",`,
+    `    execution_dependencies=[${dependencies.map(function quoted(dependency,) {
+      return `"${dependency}"`;
+    },)
+      .join(', ',)}],`,
+    ')',
+    '',
+  ].join('\n',);
+}
+
+/**
+ A crate manifest that depends on other crates by path.
+
+ @param paths - the dependencies' paths from the crate
+
+ @returns the manifest's text
+
+ @example
+ ```ts
+ manifest(['../core-rust']);
+ ```
+ */
+function manifest(paths: readonly string[],): string {
+  return [
+    '[dependencies]',
+    ...paths.map(function dependencyLine(path, at,) {
+      return `dependency${String(at,)} = { path = "${path}" }`;
+    },),
+  ].join('\n',);
+}
+
+/**
+ The fixture tree's `BUILD` files: a library crate, a program that depends on it, a crate another check's task reaches
+ through a dependency, one no check's folders hold, one without a test target, and a package that is no crate.
+ */
+const FIXTURE_BUILDS: ReadonlyMap<string, string> = new Map([
+  [
+    'package/a/core-rust',
+    target({ name: 'test', },),
+  ],
+  [
+    'package/a/cli',
+    target({
+      name: 'test',
+      dependencies: ['//package/e/core:build',],
+      kind: 'run_shell_command',
+    },),
+  ],
+  [
+    'package/b/core-rust',
+    target({ name: 'test', },),
+  ],
+  [
+    'package/b/runner',
+    target({
+      name: 'test.unit',
+      dependencies: [
+        ':_step',
+        '//package/b/core-rust:test',
+      ],
+    },) + target({
+      name: '_step',
+      dependencies: ['//package/c/core-rust:test',],
+    },),
+  ],
+  [
+    'package/c/core-rust',
+    target({ name: 'test', },),
+  ],
+  [
+    'package/d/core-rust',
+    target({ name: 'lint', },),
+  ],
+  [
+    'package/e/core',
+    target({ name: 'test', },) + target({ name: 'build', },),
+  ],
+],);
+
+/**
+ The fixture tree's crate manifests.
+ */
+const FIXTURE_MANIFESTS = [
+  {
+    path: 'package/a/core-rust/Cargo.toml',
+    text: manifest([],),
+  },
+  {
+    path: 'package/a/cli/Cargo.toml',
+    text: manifest(['../core-rust',],),
+  },
+  {
+    path: 'package/b/core-rust/Cargo.toml',
+    text: manifest([],),
+  },
+  {
+    path: 'package/c/core-rust/Cargo.toml',
+    text: manifest([],),
+  },
+  {
+    path: 'package/d/core-rust/Cargo.toml',
+    text: manifest([],),
+  },
+];
+
+/**
+ The fixture tree's other check: it runs the runner's unit tests and is started by folders `b` alone.
+ */
+const RUNNER_CHECK = {
+  id: 'unit-runner',
+  title: 'run the runner',
+  tier: 'heavy',
+  platform: 'linux',
+  job: 'heavy-linux',
+  marker: 'm',
+  reads: [
+    'package/b/runner/',
+    'package/b/core-rust/',
+  ],
+  wholeTree: false,
+  alwaysRun: false,
+  task: '//package/b/runner:test:unit',
+} as const;
+
+/**
+ What the fixture tree lets the check test.
+ */
+const FIXTURE = testedCratesOf({
+  buildFiles: FIXTURE_BUILDS,
+  rootBuildText: '',
+  cargoFolders: new Set([
+    'package/a/core-rust',
+    'package/a/cli',
+    'package/b/core-rust',
+    'package/c/core-rust',
+    'package/d/core-rust',
+    'package/a/cli/tests/nested',
+  ],),
+  cargoGraph: manifestGraphOf(FIXTURE_MANIFESTS,),
+  graph: manifestGraphOf(FIXTURE_MANIFESTS,),
+  otherChecks: [RUNNER_CHECK,],
+  exemptions: [],
+},);
+
+/**
+ A tool lock naming the compiler and the two tools the runner needs of the fixtures.
+
+ @param rust - the compiler's version
+
+ @param zig - zig's version
+
+ @param other - a tool no crate names
+
+ @returns the lock's text
+
+ @example
+ ```ts
+ toolLock({ rust: 'nightly-1', zig: '1', other: '1' });
+ ```
+ */
+function toolLock({
+  rust,
+  zig,
+  other,
+}: {
+  readonly rust: string;
+  readonly zig: string;
+  readonly other: string;
+},): string {
+  return JSON.stringify({
+    tools: {
+      rust: { version: rust, },
+      'cargo:cargo-nextest': { version: '1', },
+      pants: { version: '1', },
+      zig: { version: zig, },
+      hyperfine: { version: other, },
+    },
+  },);
+}
+
+/**
+ The crates one set of changed paths selects in the fixture tree.
+
+ @param paths - the changed paths
+
+ @param redPackages - the red crates of the record
+
+ @param before - the tool lock at the range's start
+
+ @param after - the tool lock at its head
+
+ @returns the selection
+
+ @example
+ ```ts
+ await selectionOf({ paths: ['package/a/core-rust/src/lib.rs'] });
+ ```
+ */
+async function selectionOf({
+  paths,
+  redPackages = [],
+  before = '',
+  after = '',
+}: {
+  readonly paths: readonly string[];
+  readonly redPackages?: readonly string[];
+  readonly before?: string;
+  readonly after?: string;
+},) {
+  return await selectTestedCrates({
+    changed: {
+      start: BASE,
+      paths: new Set(paths,),
+    },
+    redPackages,
+    testable: FIXTURE,
+    headCommit: HEAD,
+    textAt: async function textAt({ commit, },) {
+      return commit === BASE ? before : after;
+    },
+    needs: [
+      {
+        folder: 'package/a/cli',
+        needs: ['tool:zig',],
+        reason: 'fixture',
+      },
+    ],
+  },);
+}
+
+//endregion Fixture crates
+
+//region This checkout
+
+/**
+ The repository root, which a test file does not run from.
+ */
+const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),);
+
+/**
+ One tracked file's text, or an empty string when the checkout holds no such file.
+
+ @param path - repository-relative path
+
+ @returns the text
+
+ @example
+ ```ts
+ textOf('BUILD');
+ ```
+ */
+function textOf(path: string,): string {
+  try {
+    return readFileSync(
+      join(
+        REPOSITORY_ROOT,
+        path,
+      ),
+      'utf8',
+    );
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return '';
+    throw error;
+  }
+}
+
+/**
+ Every package folder of the checkout.
+ */
+const PACKAGE_FOLDERS: readonly string[] = readdirSync(join(
+  REPOSITORY_ROOT,
+  'package',
+),).flatMap(function foldersOfCategory(category: string,): readonly string[] {
+  return readdirSync(
+    join(
+      REPOSITORY_ROOT,
+      'package',
+      category,
+    ),
+    { withFileTypes: true, },
+  )
+    .filter(function isFolder(entry,): boolean {
+      return entry.isDirectory();
+    },)
+    .map(function folderOfEntry(entry,): string {
+      return `package/${category}/${entry.name}`;
+    },);
+},);
+
+/**
+ Each package's `BUILD` text, as the plan reads it.
+ */
+const BUILD_FILES: ReadonlyMap<string, string> = new Map(PACKAGE_FOLDERS
+  .map(function entryOf(folder: string,) {
+    return [
+      folder,
+      textOf(`${folder}/BUILD`,),
+    ] as const;
+  },)
+  .filter(function holdsOne(entry,): boolean {
+    return entry[1] !== '';
+  },),);
+
+/**
+ The crate manifests of the checkout's package folders.
+ */
+const CARGO_MANIFESTS = PACKAGE_FOLDERS
+  .map(function manifestOfFolder(folder: string,) {
+    return {
+      path: `${folder}/Cargo.toml`,
+      text: textOf(`${folder}/Cargo.toml`,),
+    };
+  },)
+  .filter(function holdsText(file,): boolean {
+    return file.text !== '';
+  },);
+
+/**
+ Every manifest of the checkout's package folders.
+ */
+const ALL_MANIFESTS = [
+  ...CARGO_MANIFESTS,
+  ...PACKAGE_FOLDERS
+    .map(function manifestOfFolder(folder: string,) {
+      return {
+        path: `${folder}/package.json`,
+        text: textOf(`${folder}/package.json`,),
+      };
+    },)
+    .filter(function holdsText(file,): boolean {
+      return file.text !== '';
+    },),
+];
+
+/**
+ What can be tested in this checkout.
+ */
+const TESTABLE: TestableCrates = testedCratesOf({
+  buildFiles: BUILD_FILES,
+  rootBuildText: textOf('BUILD',),
+  cargoFolders: new Set(CARGO_MANIFESTS.map(function folderOfManifest(file,) {
+    return file.path
+      .slice(
+      0,
+      -'/Cargo.toml'.length,
+      );
+  },),),
+  cargoGraph: manifestGraphOf(CARGO_MANIFESTS,),
+  graph: manifestGraphOf(ALL_MANIFESTS,),
+  otherChecks: CHECK_CATALOGUE,
+  exemptions: CRATE_TEST_EXEMPTIONS,
+},);
+
+/**
+ Whether a `BUILD` text declares a window test.
+
+ @param text - the file's text
+
+ @returns whether it does
+
+ @example
+ ```ts
+ declaresWindowTest('adhoc_tool(\n    name="test.wayland",\n)');
+ ```
+ */
+function declaresWindowTest(text: string,): boolean {
+  return text.includes('\n    name="test.wayland",\n',);
+}
+
+//endregion This checkout
+
+await describe({
+  name: '',
+  children: [
+    describe({
+      name: testedCratesOf.name,
+      children: [
+        it({
+          name: 'tests every crate with a test target of its own, whatever kind of target it is, and no folder without one',
+          fn: async () => {
+            /**
+             The folders the fixture tree lets the check test.
+             */
+            const folders = [...FIXTURE.tested
+              .keys(),];
+            expect(folders,).toEqual([
+              'package/a/cli',
+              'package/a/core-rust',
+              'package/c/core-rust',
+            ],);
+          },
+        },),
+        it({
+          name: 'leaves a crate to the check whose task runs its test target through dependencies, only when that check is started by the crate folder',
+          fn: async () => {
+            /**
+             The fixture tree's targets.
+             */
+            const targetsOf = targetsReaderOf({
+              buildFiles: FIXTURE_BUILDS,
+              rootBuildText: '',
+            },);
+            expect([...targetsRunBy({
+              task: '//package/b/runner:test:unit',
+              targetsOf,
+            },),],).toContain('package/c/core-rust:test',);
+            expect([...foldersTestedByOtherChecks({
+              targetsOf,
+              otherChecks: [RUNNER_CHECK,],
+            },),],).toEqual(['package/b/core-rust',],);
+            expect(FIXTURE.leftOut,).toEqual(new Set(['package/b/core-rust',],),);
+          },
+        },),
+        it({
+          name: 'leaves to the checks of this repository the crates whose tests they run, and to the exemptions the rest',
+          fn: async () => {
+            for (const folder of [
+              'package/git-policy/cli.container-tests',
+              'package/git-policy/cli.e2e',
+              'package/git-policy/cli.mutation',
+              'package/forbidden-strings/cli',
+              'package/linter/monochromatic-lint',
+              'package/fy/cli-rust',
+              'package/cargo-shadow/cli',
+              'package/windows-firewall/rule-core-rust',
+              'package/windows-firewall/service-messages-rust',
+              'package/windows-firewall/windows-access-rust',
+            ]) {
+              expect(TESTABLE.leftOut,).toContain(folder,);
+              expect(TESTABLE.tested
+                .has(folder,),).toBe(false,);
+            }
+          },
+        },),
+        it({
+          name: 'follows no declared read of a package that holds no crate and only the manifests reach, for a test that runs Cargo alone',
+          fn: async () => {
+            /**
+             What a crate whose test declares its whole tooling closure is selected by.
+             */
+            const reads = TESTABLE.tested
+              .get('package/forbidden-strings/core',)
+              ?.outsideReads
+              ?? [];
+            expect(reads.some(function isHarness(pattern,): boolean {
+              return pattern.startsWith('package/test-harness/core/',);
+            },),).toBe(false,);
+            expect(reads.some(function isCrate(pattern,): boolean {
+              return pattern.startsWith('package/mutation-test/cli-cargo-mutants/',);
+            },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'tests the crates of this checkout that no other check runs, the git-policy fuzz sidecar among them, and the firewall crates with tests of their own for other systems',
+          fn: async () => {
+            for (const folder of [
+              'package/jsonc-edit/core-rust',
+              'package/git-policy/cli.fuzz',
+              'package/music-player/desktop-app',
+              'package/terminal/app',
+              'package/linter/monochromatic-lint-closure',
+              'package/media-controls/core-rust',
+              'package/wg/cli-quicker-exempt',
+              'package/windows-firewall/command-app',
+              'package/windows-firewall/pop-up-app',
+              'package/windows-firewall/service-app',
+            ]) expect(TESTABLE.tested
+              .has(folder,),).toBe(true,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the left-out entries and runner needs',
+      children: [
+        it({
+          name: 'name a crate test target that exists, and a check of the catalogue when another one runs the tests',
+          fn: async () => {
+            for (const entry of CRATE_TEST_EXEMPTIONS) {
+              /**
+               The folder the entry's task names.
+               */
+              const folder = entry.task
+                .slice(
+                '//'.length,
+                -':test'.length,
+                );
+              expect(BUILD_FILES.get(folder,),).toContain('\n    name="test",\n',);
+              if (entry.coveredBy !== undefined) expect(CHECK_CATALOGUE.map(function idOf(check,) {
+                return check.id;
+              },),).toContain(entry.coveredBy,);
+            }
+          },
+        },),
+        it({
+          name: 'give every crate with a window test what the nested compositor needs',
+          fn: async () => {
+            for (const [folder, text,] of BUILD_FILES) {
+              if (!declaresWindowTest(text,)) continue;
+              if (!TESTABLE.tested
+                .has(folder,)) continue;
+              /**
+               What the crate's tests need of the runner.
+               */
+              const needs = new Set(CRATE_TEST_RUNNER_NEEDS
+                .filter(function isOfCrate(need,): boolean {
+                  return need.folder === folder;
+                },)
+                .flatMap(function wordsOf(need,): readonly string[] {
+                  return need.needs;
+                },),);
+              expect({
+                folder,
+                missing: [
+                  'apt:dbus',
+                  'apt:libegl-mesa0',
+                  'apt:libgl1-mesa-dri',
+                  'apt:libwayland-dev',
+                ].filter(function isNotNamed(word: string,): boolean {
+                  return !needs.has(word,);
+                },),
+              },).toEqual({
+                folder,
+                missing: [],
+              },);
+            }
+          },
+        },),
+        it({
+          name: 'name crates the check tests, or another check tests for it, and tasks that exist',
+          fn: async () => {
+            /**
+             The crates another check tests, which the publish workflow's test job tests through that check's task.
+             */
+            const coveredFolders = new Set(CRATE_TEST_EXEMPTIONS.filter(function isCovered(entry,) {
+              return entry.coveredBy !== undefined;
+            },)
+              .map(function folderOfEntry(entry,) {
+                return entry.task
+                  .slice(
+                  '//'.length,
+                  -':test'.length,
+                  );
+              },),);
+            for (const need of CRATE_TEST_RUNNER_NEEDS) {
+              expect(TESTABLE.tested
+                .has(need.folder,) || coveredFolders.has(need.folder,),).toBe(true,);
+              for (const step of stepsNeededBy({
+                folder: need.folder,
+                needs: [need,],
+              },)) {
+                /**
+                 The task's folder and target name.
+                 */
+                const [folder, targetName,] = step.target
+                  .slice('//'.length,)
+                  .split(':',);
+                expect(BUILD_FILES.get(folder ?? '',),).toContain(`\n    name="${targetName ?? ''}",\n`,);
+              }
+            }
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: selectTestedCrates.name,
+      children: [
+        it({
+          name: 'selects a changed crate and the crates that depend on it by path, and no other',
+          fn: async () => {
+            expect((await selectionOf({ paths: ['package/a/core-rust/src/lib.rs',], },)).packages,).toEqual([
+              'package/a/cli',
+              'package/a/core-rust',
+            ],);
+          },
+        },),
+        it({
+          name: 'selects every crate with a window test when the nested compositor it starts changes',
+          fn: async () => {
+            /**
+             The crates of this checkout that declare a window test.
+             */
+            const windowed = [...TESTABLE.tested
+              .keys(),]
+              .filter(function declaresOne(folder: string,): boolean {
+                return declaresWindowTest(BUILD_FILES.get(folder,) ?? '',);
+              },);
+            expect(windowed,).toContain('package/file-manager/app',);
+            expect(windowed,).toContain('package/file-manager/variant-qt',);
+            expect(windowed,).toContain('package/terminal/app',);
+            /**
+             What a change of the compositor's sources selects.
+             */
+            const selected = await selectTestedCrates({
+              changed: {
+                start: BASE,
+                paths: new Set(['package/nested-wayland-session/cli/src/main.rs',],),
+              },
+              redPackages: [],
+              testable: TESTABLE,
+              headCommit: HEAD,
+              textAt: async function noText(): Promise<string> {
+                return '';
+              },
+            },);
+            expect(windowed.filter(function isLeftOut(folder: string,): boolean {
+              return !selected.packages
+                .includes(folder,);
+            },),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'selects a crate whose test runs a changed package\'s task first',
+          fn: async () => {
+            expect((await selectionOf({ paths: ['package/e/core/src/index.ts',], },)).packages,)
+              .toEqual(['package/a/cli',],);
+          },
+        },),
+        it({
+          name: 'selects nothing for a change outside every crate and what crates read',
+          fn: async () => {
+            expect(await selectionOf({ paths: [
+              'README.md',
+              'clippy.toml',
+              'package/d/core-rust/src/lib.rs',
+            ], },),).toEqual({
+              all: false,
+              packages: [],
+            },);
+          },
+        },),
+        it({
+          name: 'selects every crate for Cargo\'s repository settings and the settings of the program that starts the tests',
+          fn: async () => {
+            expect((await selectionOf({ paths: ['.cargo/config.toml',], },)).all,).toBe(true,);
+            expect((await selectionOf({ paths: ['pants.toml',], },)).all,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'selects every crate when the tool lock moves the compiler, the crates that name a moved tool when it moves that, and none for another tool',
+          fn: async () => {
+            /**
+             The lock the range starts at.
+             */
+            const before = toolLock({
+              rust: 'nightly-1',
+              zig: '1',
+              other: '1',
+            },);
+            expect((await selectionOf({
+              paths: ['chromapm.lock.json',],
+              before,
+              after: toolLock({
+                rust: 'nightly-2',
+                zig: '1',
+                other: '1',
+              },),
+            },)).all,).toBe(true,);
+            expect((await selectionOf({
+              paths: ['chromapm.lock.json',],
+              before,
+              after: toolLock({
+                rust: 'nightly-1',
+                zig: '2',
+                other: '1',
+              },),
+            },)).packages,).toEqual(['package/a/cli',],);
+            expect(await selectionOf({
+              paths: ['chromapm.lock.json',],
+              before,
+              after: toolLock({
+                rust: 'nightly-1',
+                zig: '1',
+                other: '2',
+              },),
+            },),).toEqual({
+              all: false,
+              packages: [],
+            },);
+          },
+        },),
+        it({
+          name: 'selects the ide of this checkout when the Containerfile of the terminal image it builds from changes, not for the terminal\'s sources',
+          fn: async () => {
+            /**
+             The crates of this checkout one changed path selects.
+
+             @param path - the changed path
+
+             @returns their folders
+
+             @example
+             ```ts
+             await selectedBy('package/terminal/app/Containerfile');
+             ```
+             */
+            async function selectedBy(path: string,): Promise<readonly string[]> {
+              return (await selectTestedCrates({
+                changed: {
+                  start: BASE,
+                  paths: new Set([path,],),
+                },
+                redPackages: [],
+                testable: TESTABLE,
+                headCommit: HEAD,
+                textAt: async function textAt() {
+                  return '';
+                },
+              },)).packages;
+            }
+            expect(await selectedBy('package/terminal/app/Containerfile',),).toContain('package/ide/app',);
+            expect(await selectedBy('package/terminal/app/src/main.rs',),).not.toContain('package/ide/app',);
+          },
+        },),
+        it({
+          name: 'keeps a red crate selected, also one that lost its test target, and lets go one another check now runs',
+          fn: async () => {
+            expect((await selectionOf({
+              paths: ['README.md',],
+              redPackages: [
+                'package/c/core-rust',
+                'package/d/core-rust',
+                'package/b/core-rust',
+                'package/gone/core-rust',
+              ],
+            },)).packages,).toEqual([
+              'package/c/core-rust',
+              'package/d/core-rust',
+            ],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: decideRustTestsCheck.name,
+      children: [
+        it({
+          name: 'says in a request that nothing the Rust crates\' tests read changed, and starts nothing',
+          fn: async () => {
+            /**
+             The decision for a request that changed one document.
+             */
+            const decision = await decideRustTestsCheck({
+              record: { kind: 'absent', },
+              kind: 'request',
+              requestChanged: {
+                start: BASE,
+                paths: new Set(['README.md',],),
+              },
+              changedPathsFrom: async function unused(start,) {
+                return {
+                  start,
+                  paths: new Set<string>(),
+                };
+              },
+              testable: FIXTURE,
+              headCommit: HEAD,
+              textAt: async function nothing() {
+                return '';
+              },
+            },);
+            expect(decision.run,).toBe(false,);
+            expect(decision.reason,).toBe('nothing the Rust crates\' tests read changed in the request',);
+          },
+        },),
+        it({
+          name: 'fails without running anything when the record store cannot be read, as a heavy check does',
+          fn: async () => {
+            /**
+             The decision of a push whose record could not be read.
+             */
+            const decision = await decideRustTestsCheck({
+              record: {
+                kind: 'unreadable',
+                message: 'boom',
+              },
+              kind: 'push-main',
+              requestChanged: {
+                start: BASE,
+                paths: new Set<string>(),
+              },
+              changedPathsFrom: async function unused(start,) {
+                return {
+                  start,
+                  paths: new Set<string>(),
+                };
+              },
+              testable: FIXTURE,
+              headCommit: HEAD,
+              textAt: async function nothing() {
+                return '';
+              },
+            },);
+            expect(decision.run,).toBe(false,);
+            expect(decision.fail,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'is the check of the catalogue that the rust-tests job runs',
+          fn: async () => {
+            expect(CHECK_CATALOGUE.find(function isRustTests(check,) {
+              return check.id === RUST_TESTS_CHECK_ID;
+            },)
+              ?.job,).toBe('rust-tests',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: rustTestsShardMatrixOf.name,
+      children: [
+        it({
+          name: 'starts no more legs than there are crates, and gives every crate to exactly one leg',
+          fn: async () => {
+            /**
+             The crates of one plan.
+             */
+            const folders = [...TESTABLE.tested
+              .keys(),];
+            /**
+             The legs of their matrix.
+             */
+            const legs = JSON.parse(rustTestsShardMatrixOf({ packages: folders.join(' ',), },),) as readonly {
+              readonly shard: number;
+              readonly shards: number;
+            }[];
+            expect(legs.length,).toBeLessThanOrEqual(folders.length,);
+            expect(legs.flatMap(function cratesOfLeg(leg,) {
+              return rustTestsShardFoldersOf({
+                packages: folders.join(' ',),
+                shard: {
+                  index: leg.shard,
+                  total: leg.shards,
+                },
+              },);
+            },)
+              .toSorted(),).toEqual(folders.toSorted(),);
+            /**
+             The matrix of a plan that holds one crate.
+             */
+            const single: unknown = JSON.parse(rustTestsShardMatrixOf({ packages: folders[0] ?? '', },),);
+            expect(single,).toEqual([
+              {
+                shard: 1,
+                shards: 1,
+              },
+            ],);
+          },
+        },),
+      ],
+    },),
+  ],
+},);

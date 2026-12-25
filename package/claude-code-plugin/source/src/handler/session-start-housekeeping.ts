@@ -26,6 +26,7 @@ import {
   type LocalGeneratedFilesReader,
   refreshTheLocalGeneratedFiles,
 } from './session-start-local-generated-files.ts';
+import { removeUntrackedMcpJson, } from './session-start-mcp-json.ts';
 
 /**
  Stale artifact names that git metadata or Claude config can leak into nested
@@ -275,24 +276,6 @@ async function cleanRootSentinelArtifacts(workspaceRoot: string,): Promise<void>
 }
 
 /**
- Removes the ephemeral `.mcp.json` file from the workspace root. Regenerated
- each session and must not persist across sessions.
- 
- @param workspaceRoot - absolute path to the monorepo root
- 
- @example
- ```ts
- await removeMcpJson('~/Monochromatic');
- ```
- */
-async function removeMcpJson(workspaceRoot: string,): Promise<void> {
-  await rm(
-    `${workspaceRoot}/.mcp.json`,
-    { force: true, },
-  );
-}
-
-/**
  What a session start says to the session: the daily update's sentence, a line when the local generated files could
  not be brought up to date, and nothing when both are healthy.
 
@@ -319,7 +302,7 @@ type SessionStartHousekeepingOutput = {
    root exist (see {@link sandboxRootPaths})
  - Removes stale git metadata leaked into nested `dist/final/` directories
  - Removes zero-byte Claude Code sandbox sentinels from the workspace root
- - Removes the ephemeral `.mcp.json` from the workspace root
+ - Removes a `.mcp.json` that Git does not track from the workspace root (see {@link removeUntrackedMcpJson})
  
  Side-effecting by design. The text a session reads is the daily update's state when the timer is healthy it is empty,
  and the one warning line when the local generated files could not be brought up to date.
@@ -403,7 +386,7 @@ async function performHousekeeping(
     },),
     cleanDistArtifacts(workspaceRoot,),
     cleanRootSentinelArtifacts(workspaceRoot,),
-    removeMcpJson(workspaceRoot,),
+    removeUntrackedMcpJson({ workspaceRoot, },),
   ],);
   return {
     notice,

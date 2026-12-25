@@ -12,7 +12,10 @@ import { join, } from 'node:path';
 
 import spawn from 'nano-spawn';
 
-import { diskWeightArguments, } from '@monochromatic-dev/container-limit-core/ts';
+import {
+  diskWeightArguments,
+  type DiskWeightOptions,
+} from '@monochromatic-dev/container-limit-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
@@ -89,7 +92,7 @@ function volumeMount(options: {
  SELinux label separation is turned off (`label=disable`) unless relabeling was asked for: a relabeling run keeps the
  default separation and passes `,z` on every mount, which is coherent while the two together are not.
  
- @param options - Paths, image, and resource caps.
+ @param options - Paths, image, resource caps, and where the disk weight reads the machine's control groups.
  
  @returns Full podman argv (starting with `run`).
  
@@ -105,6 +108,10 @@ export function buildShardArgs(options: {
   readonly reportDir: string;
   readonly resources: ShardResources;
   readonly selinuxRelabel: boolean;
+  /**
+   Where the disk weight reads the machine's control groups; this machine's when absent, a made-up hierarchy in a test.
+   */
+  readonly diskWeight?: DiskWeightOptions;
 },): readonly string[] {
   return [
     'run',
@@ -124,7 +131,7 @@ export function buildShardArgs(options: {
     '--pids-limit',
     String(options.resources
       .pidsLimit,),
-    ...diskWeightArguments(),
+    ...diskWeightArguments(options.diskWeight,),
     '--timeout',
     String(options.resources
       .sessionTimeoutSeconds,),

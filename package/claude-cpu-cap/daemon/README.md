@@ -78,10 +78,9 @@ the evidence behind the settings is in `doc/handover/claude-cpu-cap-and-thermal-
   the limits one Claude Code session's descendants and the host's memory are judged by,
   the alert lines and the one notification an episode sends.
 - `src/desktop-notification.ts`:
-  one `notify-send`,
-  one attempt,
-  bounded and never awaited,
-  the shape `package/pi-shared/subagent-driver` uses.
+  that notification,
+  posted through `@monochromatic-dev/desktop-notification-core` on the channel of its kind and never awaited,
+  and the opening of the package's library when the watcher starts.
 - `src/days-back-argument.ts`:
   the optional days-back argument `src/summarize-samples.ts` reads,
   refusing blank or non-positive text instead of treating it as no cutoff.
@@ -315,20 +314,49 @@ it is sent when a kind newly alerts,
 carries every line that newly alerted in that pass as its body,
 and is not sent again while the alert stands.
 A clear followed by a new alert is a new episode and sends one more.
-The notification is one `notify-send --app-name=Claude Code watch <title> <body>`,
-one attempt,
-killed with `SIGKILL` at 6 seconds,
-started and never awaited,
-exactly as `package/pi-shared/subagent-driver` tells the desktop about a tool call open too long.
+Its header says `Claude Code watch`.
 Its title is `Claude Code session over its limits`,
 `Host memory running short`,
-or the two joined when both newly alerted in the same pass.
+or `Claude Code session over its limits and host memory short` when both newly alerted in the same pass.
+It has normal urgency and goes away by the desktop's own rule.
 
-With no desktop session the executable exits nonzero or is killed at its bound:
-the alert lines are already in the journal,
-the pass is not delayed,
-and one line `NOTIFICATION-NOT-SENT` names what the executable reported.
-A machine with no notification server therefore loses the popup and keeps everything else.
+Each kind of notification has a channel of its own,
+with switches of its own in System Settings under notifications:
+
+- `Claude Code over limits`
+  (`monochromatic-claude-code-over-limits`):
+  sessions alone over their limits.
+  It starts without a pop-up,
+  so it goes to the notification history and not on the screen,
+  which is what the owner wants of it.
+- `Host memory short`
+  (`monochromatic-host-memory-short`):
+  the host's memory is short,
+  alone or beside a session over its limits.
+  It pops up.
+
+`package/desktop-notification/core-rust` creates a channel at its first notification,
+so no machine needs a setup step,
+and what a person chose for a channel stands
+([what it writes and when](../../desktop-notification/core-rust/README.md#channel-linux-only)).
+The owner's decision is in `doc/decision/plain-notify-send-is-deprecated-everywhere.md`.
+
+The library that posts is a file of its own,
+`desktop-notification-linux-<processor>.so`,
+which the watcher looks for beside its own bundle.
+It opens the library when it starts,
+so it still posts after an install removed the release it runs from.
+Where the file is missing or cannot be opened,
+the watcher logs `NOTIFICATION-LIBRARY-NOT-OPENED` with the reason and watches as before.
+A watcher run from `src` or `dist` has no library beside it and so shows nothing.
+
+A notification that could not be shown,
+as with no desktop session,
+no notification server or no library,
+leaves the alert lines in the journal,
+does not delay the pass,
+and logs one line `NOTIFICATION-NOT-SENT` with the reason.
+The package gives each step on the bus a time of its own and ends the wait itself.
 
 ### A hook run that makes no progress
 
@@ -685,11 +713,14 @@ The service runs a built copy,
 never repository source.
 `pants --no-pantsd export-codegen //package/claude-cpu-cap/daemon:build` writes `dist/final/node/cpu-watch.mjs`,
 a self-contained bundle that
-imports only node built-ins.
-`pants --no-pantsd export-codegen //package/claude-cpu-cap/daemon:install` copies that bundle into
-`~/.local/share/claude-cpu-cap/daemon/releases/<sha256>/cpu-watch.mjs` and points the symbolic link
+imports only node built-ins,
+and builds `@monochromatic-dev/desktop-notification-core`,
+whose library needs Cargo.
+`pants --no-pantsd export-codegen //package/claude-cpu-cap/daemon:install` copies the bundle and that library into
+`~/.local/share/claude-cpu-cap/daemon/releases/<sha256>/` and points the symbolic link
 `~/.local/share/claude-cpu-cap/daemon/current` at that release.
-The release folder is named by the SHA-256 digest of its bundle bytes.
+The release folder is named by the SHA-256 digest of the two files' SHA-256 digests,
+so a change of either makes another release.
 
 Before the link moves,
 the copied bundle runs once with `--check-start` under a disposable `.probe-*` folder inside the
@@ -697,7 +728,9 @@ installed daemon folder.
 That run resolves paths,
 sensors,
 limits and inputs,
+opens the notification library beside the bundle,
 writes the `WATCHER-STARTED` line and exits zero.
+A copy that cannot open the library exits nonzero.
 Its `CPU_WATCH_CAP_FILE`,
 `CPU_WATCH_CGROUP_FILE`,
 `CPU_WATCH_IO_WEIGHT_FILE`,
@@ -707,6 +740,9 @@ Its `CPU_WATCH_CAP_FILE`,
 so even a copy that ignored `--check-start` could not write the live cgroup,
 sample log or hook claims before a ten
 second deadline kills it.
+Its bus address names a socket that is not there,
+and its data and config folders are inside the probe folder,
+so it can show nothing on the desktop.
 
 A copy that does not start is removed and the install command exits one,
 naming the failure,
@@ -753,7 +789,7 @@ systemctl --user restart claude-cpu-watch.service
 ```
 
 `pants --no-pantsd export-codegen //package/claude-cpu-cap/daemon:check.installed-unit` compares the installed unit with the one in `systemd/`,
-checks that `current` points at a release whose bundle digest matches its folder name,
+checks that `current` points at a release whose bundle and library match the digest in its folder name,
 and fails with the difference.
 
 ## State that stays on the host
@@ -765,6 +801,9 @@ so they are not in the repo:
 - `~/.config/claude-cpu-cap/threads`:
   the current thread cap,
   one integer from 1 to 32.
+  When it is absent or holds anything else,
+  the cap is all of the machine's threads but two,
+  and at least one.
 - `~/.local/share/claude-cpu-cap/samples/`:
   the CSV sample log,
   14 days kept.

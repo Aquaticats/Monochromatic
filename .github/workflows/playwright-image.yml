@@ -4,6 +4,11 @@ name: playwright-image
 # the first 16 hex digits of the SHA-256 of playwright.Dockerfile. `pants --no-pantsd export-codegen //:prepare.playwright` computes the same tag,
 # pulls it, and builds the file locally only when the pull fails (doc/runbook/publish-playwright-image.md).
 #
+# - What is built is started before it is pushed: the step "Start the image" runs the programs the browser suites need in
+#   it and opens a page in Chromium, Firefox and WebKit, and nothing is pushed or attested when that fails. A published
+#   tag is never built again, so this is the only place that can keep a broken image out of one.
+# - A workflow_dispatch with check-only set builds and starts the image from the chosen ref and pushes nothing, whether
+#   the tag exists or not.
 # - A tag names one content: when it already exists nothing is built or pushed, so a rerun, or an edit of this file
 #   alone, never replaces an image that people already pulled (playwright.Dockerfile pins bun's version and archive
 #   digests, but whether a rebuild under the same tag gives the same bytes is not measured). The check that decides
@@ -12,13 +17,14 @@ name: playwright-image
 # - Authentication is the workflow's own GITHUB_TOKEN (packages: write). The first push creates the package, linked to
 #   this repository by the org.opencontainers.image.source label; a new package is private until the owner makes it
 #   public in its package settings (Danger Zone, Change visibility), which GitHub offers nowhere else. While it is
-#   private, the last step of every run says so in a warning.
+#   private, the last step of every run fails and says so.
 # - The image is linux/amd64, the runner's architecture. `pants --no-pantsd export-codegen //:prepare.playwright` pulls it only on a machine that
 #   reports linux/amd64 and builds locally on any other, because podman pulls a single-platform image of another
 #   platform with only a warning.
-# - Only runs on main publish. A workflow_dispatch from another ref skips the job, and the concurrency group is per ref
-#   so such a run cannot cancel or delay a run on main. The guard lives in this file, so a branch that edits the file
-#   is not stopped by it (doc/runbook/publish-playwright-image.md says what would be).
+# - Only runs on main publish. A workflow_dispatch from another ref skips the job unless it asks for check-only, and the
+#   concurrency group is per ref and apart for check-only, so such a run cannot cancel or delay a run that publishes.
+#   The guard lives in this file, so a branch that edits the file is not stopped by it
+#   (doc/runbook/publish-playwright-image.md says what would be).
 
 on:
   push:
@@ -28,6 +34,11 @@ on:
       - 'playwright.Dockerfile'
       - '.github/workflows/playwright-image.yml'
   workflow_dispatch:
+    inputs:
+      check-only:
+        description: Build and start the image of the chosen ref, and push nothing
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -35,13 +46,13 @@ env:
   IMAGE: ghcr.io/aquaticats/monochromatic-playwright
 
 concurrency:
-  group: playwright-image-${{ github.ref }}
+  group: playwright-image-${{ github.ref }}${{ inputs.check-only && '-check-only' || '' }}
   cancel-in-progress: false
 
 jobs:
   publish:
     name: Publish the Playwright image
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || inputs.check-only
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -66,6 +77,8 @@ jobs:
 
       - name: Check whether the tag exists
         id: exists
+        # A check-only run skips this, so that the steps below build and start the image of a tag that exists too.
+        if: ${{ !inputs.check-only }}
         # Asks ghcr.io with the registry's own token flow (the workflow's token is the password of a basic-auth request, the
         # answer is a bearer token for this repository; credentials go through curl's standard input, not its command
         # line). A transport fault ends the step with curl's own message, so the build and the push are skipped.
@@ -82,9 +95,21 @@ jobs:
           REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
         run: node package/monorepo-task/core-exec/src/playwright-image-build.ts
 
+      - name: Start the image
+        if: steps.exists.outputs.present != 'true'
+        # A failure here ends the job, so the image is neither pushed nor attested.
+        env:
+          TAG: ${{ steps.tag.outputs.value }}
+          # Hosted runners do not delegate the cgroup io controller, so a container started with the disk weight is refused
+          # there (run 42447009237 of music-player-release.yml, 2026-11-08, whose log reads
+          # `crun: opening file 'io.weight' for writing: No such file or directory`); this tells package/container-limit/core
+          # to leave it out.
+          CONTAINER_LIMIT_DISK_WEIGHT: 'off'
+        run: node package/monorepo-task/core-exec/src/playwright-image-start-check.ts
+
       - name: Push the image
         id: push
-        if: steps.exists.outputs.present != 'true'
+        if: steps.exists.outputs.present != 'true' && !inputs.check-only
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_ACTOR_NAME: ${{ github.actor }}
@@ -95,16 +120,17 @@ jobs:
       # attests (no push-to-registry, so no registry credential is involved). Consumers still pull by tag and nothing
       # in a pull checks it; `gh attestation verify oci://<image>@<digest> --owner Aquaticats` does.
       - name: Attest provenance
-        if: steps.exists.outputs.present != 'true'
+        if: steps.exists.outputs.present != 'true' && !inputs.check-only
         uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
         with:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.push.outputs.digest }}
 
       - name: Check that anyone can pull it
-        # Advisory only: a fault here is reported as the status in the summary (000 when nothing answered) and never fails a
-        # run that has already published the image. No credentials of ours are sent: this is what a person without a login
-        # (or prepare:playwright) sees.
+        if: ${{ !inputs.check-only }}
+        # Fails the run when the registry refuses (the package is private or the tag is missing) and only warns when it
+        # gives no answer either way. No credentials of ours are sent: this is what a person without a login (or
+        # prepare.playwright) sees.
         env:
           TAG: ${{ steps.tag.outputs.value }}
         run: node package/monorepo-task/core-exec/src/playwright-image-anonymous-pull-check.ts

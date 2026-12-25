@@ -250,11 +250,11 @@ class PeakSweepWorkerTest {
     // function measureAndCacheMeasuresThenCachesOneTrack(): void { /* body */ }
     // ```
     fun measureAndCacheMeasuresThenCachesOneTrack() {
-        // What:     `val tracks: List<Track> = runBlocking { LibrarySource.load(context) }` declares
+        // What:     `val tracks: List<Track> = runBlocking { LibrarySource.load(context).tracks }` declares
         //           a read-only local `tracks` of type `List<Track>` (an immutable, read-only list
         //           of `Track`). `runBlocking { ... }` runs the async block on this thread and waits
         //           for its result. Inside, `LibrarySource.load(context)` is a `suspend` (async)
-        //           call returning `List<Track>`; its result becomes the value of the whole
+        //           call returning a walk result; its `tracks` become the value of the whole
         //           `runBlocking { ... }` expression and thus of `tracks`.
         //           `List<Track>` (not `MutableList<Track>`) is the read-only list interface: you
         //           can read/iterate it but its API has no `add`/`set`. Sibling the reader might
@@ -266,9 +266,9 @@ class PeakSweepWorkerTest {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const tracks: readonly Track[] = await LibrarySource.load(context);
+        // const { tracks } = await LibrarySource.load(context);
         // ```
-        val tracks: List<Track> = runBlocking { LibrarySource.load(context) }
+        val tracks: List<Track> = runBlocking { LibrarySource.load(context).tracks }
         // What:     `InstrumentedFixtureRequirement.require(tracks.isNotEmpty(), ...)` fails the case loudly
         //           when no indexed track exists for the sweep.
         // Why:      Missing audio must end the sweep coverage red and name the fixture preparation route.

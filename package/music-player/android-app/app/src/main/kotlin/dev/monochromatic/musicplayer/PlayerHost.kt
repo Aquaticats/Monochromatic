@@ -91,6 +91,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 
+// What:     `SideEffect` runs a block after each successful drawing.
+// Why:      the controller is told how to ask for the first row on screen.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { useEffect } from "react";
+// ```
+import androidx.compose.runtime.SideEffect
+
 // What:     `import androidx.compose.runtime.saveable.rememberSaveable` keeps state across configuration changes.
 // Why:      The route, the query, and the picker flag survive a rotation.
 //
@@ -131,6 +140,7 @@ import dev.monochromatic.musicplayer.core.trackActionFailureMessage
 import dev.monochromatic.musicplayer.core.trackLoadFailureMessage
 import dev.monochromatic.musicplayer.core.trackMenuActionsFor
 import dev.monochromatic.musicplayer.core.trashRouteFor
+import dev.monochromatic.musicplayer.core.offeredUndoId
 import dev.monochromatic.musicplayer.core.trashUndoMessage
 import dev.monochromatic.musicplayer.core.RailSection
 import dev.monochromatic.musicplayer.core.TEMPLATE_PREVIEW_ROW_COUNT
@@ -179,6 +189,8 @@ import androidx.compose.ui.Modifier
 // ```
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+// The window's own width, which decides where messages stand.
+import androidx.compose.ui.platform.LocalWindowInfo
 
 // What:     `import dev.monochromatic.musicplayer.core.PlayerHostModel` and the core types the host reads.
 // Why:      The pure rules and the core values live in the core package and are shared with the tests.
@@ -594,6 +606,8 @@ fun playerHost(
     // ```
     /** Height of the transport deck at the player's bottom edge in dp, or zero until the deck has been measured. */
     var deckHeightDp: Dp by remember { mutableStateOf(0.dp) }
+    /** What the round button of a short window remembers (D162). */
+    val deckButton: DeckButtonState = rememberDeckButtonState()
     /** Whether the playback area, which is the host's own focusable root, holds focus itself. */
     var rootFocused: Boolean by remember { mutableStateOf(false) }
     /** Whether the host root or any control inside it holds focus. */
@@ -719,6 +733,14 @@ fun playerHost(
     val firstVisibleTrack: MutableIntState = remember { mutableIntStateOf(NO_VISIBLE_TRACK) }
     /** Count of track rows on screen, which a page too wide for one read looks up first. */
     val visibleTrackCount: MutableIntState = remember { mutableIntStateOf(0) }
+    // What:     `SideEffect` runs its block after each successful drawing of this function.
+    // Why:      a list that takes the shown one's place asks the screen which row a person looks at.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useEffect(() => { controller.lookedAtRow = () => firstVisibleTrack.value; });
+    // ```
+    SideEffect { controller.lookedAtRow = { firstVisibleTrack.intValue } }
     /** Library indices of the track rows laid out on screen, collected from the track list. */
     val visibleTrackIndices: MutableState<List<Int>> = remember { mutableStateOf(emptyList()) }
     /** Indices of Search result rows laid out on screen, collected from the Search list. */
@@ -941,6 +963,8 @@ fun playerHost(
     // ```
     /** Moves the host to one destination and saves the destination in the instance state. */
     fun go(next: PlayerRoute) {
+        // Another destination finds the deck as the button again.
+        deckButton.close()
         Log.i(LOG_TAG, "player host route=${PlayerRouteRules.encode(next)}")
         if (next == PlayerRoute.Settings && route != PlayerRoute.Settings) {
             settingsSelection = TemplateKind.entries.first()
@@ -1243,7 +1267,8 @@ fun playerHost(
     var menuAnchor: MenuAnchorRect? by remember { mutableStateOf<MenuAnchorRect?>(null) }
 
     // What:     `fun openMenu(index: Int)` binds the menu to the track at a library index.
-    // Why:      The track is read once here, so a later rescan that moves the index cannot redirect the action.
+    // Why:      The track is read once here, and Play and Shuffle find its row again when chosen (`rowNow`), so a later
+    //           list that moves the index cannot redirect the action.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1619,9 +1644,20 @@ fun playerHost(
         /** Name of the bound track, used in any failure message. */
         val name: String = trackFileNameOf(target.track.displayPath)
         when (action) {
-            TrackMenuAction.PLAY -> controller.playIndex(target.indexInLibrary)
-            TrackMenuAction.SHUFFLE_FROM_HERE ->
-                shuffleFromHere(controller = controller, indexInLibrary = target.indexInLibrary)
+            // What:     `?.let { row -> ... }` runs the block only when there is a row, like `if (row !== null)`.
+            // Why:      a song that left the list while its menu was open is not played, and nothing takes its place.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const row = rowNow(controller, target); if (row !== null) controller.playIndex(row);
+            // ```
+            TrackMenuAction.PLAY -> rowNow(controller = controller, target = target)?.let { row ->
+                controller.playIndex(row)
+            }
+            // As for Play; without the song the playback mode stays as it was too.
+            TrackMenuAction.SHUFFLE_FROM_HERE -> rowNow(controller = controller, target = target)?.let { row ->
+                shuffleFromHere(controller = controller, indexInLibrary = row)
+            }
             TrackMenuAction.DETAILS -> detailsTrack = target.track
             TrackMenuAction.SHOW_IN_FILE_MANAGER ->
                 attempt(name) { showInFileManager(context = context, track = target.track) }
@@ -1656,6 +1692,12 @@ fun playerHost(
             /** Name of the chosen folder when the track failed because that folder is not there. */
             val folderNotThere: String? = withContext(Dispatchers.IO) {
                 nameOfFolderNotThere(context, loadFailure.uri)
+            }
+            // A slow folder answers after seconds: a failure the person has meanwhile answered with Play or a tap on
+            // the same track is not told over the new attempt, which tells its own failure.
+            if (controller.askedAgainSince(loadFailure)) {
+                Log.i(LOG_TAG, "load failure not shown: the track was asked for again since")
+                return@LaunchedEffect
             }
             feedback.showFeedback(
                 trackLoadFailureMessage(
@@ -1711,6 +1753,12 @@ fun playerHost(
     // ```ts
     // const keyLayout = isCoverLayout(window.innerWidth) ? "folded-cover" : "unfolded";
     // ```
+    /**
+     * Whether messages have a right half to stand in (D162), by the width the window really has, as the page lays
+     * itself out: in split screen Android told the player 426 dp for a window 883 dp wide (Android 17 emulator,
+     * 2026-12-25).
+     */
+    val twoHalves: Boolean = !isCoverLayout(LocalWindowInfo.current.containerDpSize.width.value)
     /** Layout the screen draws at the current window width, which the keyboard rules read. */
     val keyLayout: HostKeyLayout = if (isCoverLayout(LocalConfiguration.current.screenWidthDp.toFloat())) {
         HostKeyLayout.FOLDED_COVER
@@ -1753,6 +1801,8 @@ fun playerHost(
         zone = keyZone,
         pickerOpen = pickerOpen,
         numberEditing = route == PlayerRoute.Settings && trackLevelMemoryEditing,
+        // The messages are drawn on the player page only, so the chord is bound there only (D163).
+        undoOffered = route == PlayerRoute.Player && offeredUndoId(feedback.queue.visible()) != null,
     )
 
     // What:     `val keyActions: HostKeyActions` runs each keyboard command through its on-screen control's path.
@@ -1999,6 +2049,18 @@ fun playerHost(
         override fun closePicker() {
             pickerOpen = false
         }
+
+        // What:     `override fun undoTrash()` presses the message's `Undo` button, if the message is still there.
+        // Why:      The queue is read at the press, so a message that just went leaves nothing to do (D163).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // undoTrash(): void { const id = offeredUndoId(feedback.visible()); if (id) startUndo(id); }
+        // ```
+        /** Does what the message's `Undo` button does. */
+        override fun undoTrash() {
+            offeredUndoId(feedback.queue.visible())?.let { id -> startUndo(id) }
+        }
     }
 
     // What:     `val keyDispatcher: HostKeyDispatcher` runs the command that each consumed key-down resolves to.
@@ -2074,6 +2136,8 @@ fun playerHost(
             // The playback area is a focus stop of its own (its keys work while it holds focus), so it shows that:
             // the ring runs inside the window's edge, where nothing clips it (D117, D120).
             .keyboardFocusRing(visible = rootFocused, shape = RectangleShape, placement = FocusRingPlacement.INSIDE)
+            // Before the host's keys, so Escape closes the open deck first; and it sees every press beside it.
+            .closesDeckButton(state = deckButton)
             .hostKeyboard(binding = keyBinding),
     ) {
         CompositionLocalProvider(
@@ -2125,6 +2189,7 @@ fun playerHost(
                             LocalTrackRowMenuOpener provides { index, anchor -> openMenu(index, anchor) },
                             LocalTrackRowLines provides rowLines,
                             LocalPlayingIndex provides state.currentIndex,
+                            LocalKeptInView provides state.keptInView,
                             LocalOpeningIndex provides waitedFor?.takeIf { row -> row == state.openingIndex },
                             LocalFirstVisibleTrack provides firstVisibleTrack,
                             LocalVisibleTrackCount provides visibleTrackCount,
@@ -2138,6 +2203,8 @@ fun playerHost(
                                 tabletopBandPx = tabletopBand,
                                 onDeckHeight = { height -> deckHeightDp = height },
                                 placeholder = placeholder,
+                                deckButton = deckButton,
+                                trackFailed = controller.loadFailure != null,
                             )
                         }
                         /** Start inset of the track menu: none on the folded cover, the inner-pane inset otherwise. */
@@ -2168,7 +2235,7 @@ fun playerHost(
                                 onDismiss = { menuTarget = null },
                             )
                         }
-                        // What:     The feedback overlay floats over the list, 16dp above the deck's top edge (D29).
+                        // What:     The feedback overlay floats over the list, in one column 16dp above the deck (D29).
                         // Why:      Drawn at the bottom edge of the page, it covered the deck's mode control on the
                         //           folded cover; floated over the list, it never changes the layout beneath it (D83).
                         //
@@ -2178,11 +2245,11 @@ fun playerHost(
                         // ```
                         // True-peak analysis shows no in-app indicator (D107): its progress is a system notification,
                         // so nothing here reserves space for it.
-                        // On the unfolded screen with a crease the overlay spans the left pane only, ending before the
-                        // crease band, so its text never crosses the fold (E2, D110).
+                        // With two panes the overlay stands at the bottom of the right one, clear of the crease,
+                        // whether the deck or the round button stands in the left one (D162).
                         feedbackOverlayPlacement(
                             deckHeightDp = deckHeightDp,
-                            unfolded = keyLayout == HostKeyLayout.UNFOLDED,
+                            unfolded = twoHalves,
                             creaseWidthPx = creaseWidthPx,
                         ) {
                             /**
@@ -2234,38 +2301,48 @@ fun playerHost(
                     /** Playing track's URI, which marks its row among the results. */
                     val playingUri: String? = state.currentIndex?.let { index -> controller.uriAt(index) }
                     CompositionLocalProvider(LocalAutoPlayOnSelect provides autoPlayOnSelect) {
-                        searchPage(
+                        deckBesideSearch(
+                            hasDeck = keyLayout != HostKeyLayout.FOLDED_COVER,
+                            state = deckButton,
+                            model = model.deck,
+                            actions = deckActions.copy(onRevealPlaying = null, onRevealFolder = null),
+                            failed = controller.loadFailure != null,
                             creaseWidthPx = creaseWidthPx,
-                            state = results,
-                            query = query,
-                            onQueryChange = { text -> query = text },
-                            onBack = { go(PlayerRoute.Player) },
-                            onClear = { query = "" },
-                            onOpenResult = { result -> openSearchResult(result) },
-                            currentTrackIndex = playingResultId(results, playingUri),
-                            deck = {
-                                transportDeck(
-                                    model = model.deck,
-                                    actions = deckActions.copy(onRevealPlaying = null, onRevealFolder = null),
-                                )
-                            },
-                            isPlaying = state.playing,
-                            complete = answer?.complete ?: true,
-                            onVisibleResultRows = { indices -> visibleSearchIndices = indices },
-                            folderBrowser = { browserModifier ->
-                                // The retained browser keeps its header (D51), which also pads for the status bar, so
-                                // the rail letters never draw over the clock while the keyboard shortens the viewport.
-                                Column(modifier = browserModifier) {
-                                    unfoldedFoldersHeader(title = model.libraryName, onOpen = playerActions.onOpen)
-                                    folderPickerPane(
-                                        sections = model.sections,
-                                        currentFolder = model.currentFolder,
-                                        onSelectFolder = { folder -> selectFolder(folder) },
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-                            },
-                        )
+                        ) { deckSlot ->
+                            searchPage(
+                                creaseWidthPx = creaseWidthPx,
+                                state = results,
+                                query = query,
+                                onQueryChange = { text -> query = text },
+                                onBack = { go(PlayerRoute.Player) },
+                                onClear = { query = "" },
+                                onOpenResult = { result -> openSearchResult(result) },
+                                currentTrackIndex = playingResultId(results, playingUri),
+                                deck = deckSlot,
+                                isPlaying = state.playing,
+                                complete = answer?.complete ?: true,
+                                onVisibleResultRows = { indices -> visibleSearchIndices = indices },
+                                folderBrowser = { browserModifier ->
+                                    // The retained browser keeps its header (D51), which also pads for the status
+                                    // bar, so the rail letters never draw over the clock while the keyboard shortens
+                                    // the viewport.
+                                    Column(modifier = browserModifier) {
+                                        Box(modifier = Modifier.reportsDeckHeader()) {
+                                            unfoldedFoldersHeader(
+                                                title = model.libraryName,
+                                                onOpen = playerActions.onOpen,
+                                            )
+                                        }
+                                        folderPickerPane(
+                                            sections = model.sections,
+                                            currentFolder = model.currentFolder,
+                                            onSelectFolder = { folder -> selectFolder(folder) },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
                 PlayerRoute.Settings,
@@ -2380,6 +2457,11 @@ fun playerHost(
                 }
 
             }
+            // What the system's question about notifications is for, over whichever page is shown (D170).
+            notificationReasonOverlay(
+                unfolded = twoHalves,
+                creaseWidthPx = creaseWidthPx,
+            )
         }
     }
 }

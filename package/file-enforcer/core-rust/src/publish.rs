@@ -269,33 +269,45 @@ fn clean_staging(
     root: &Path,
     drifts: &[Drift],
 ) {
-    let mut directories: Vec<String> = Vec::new();
+    // What:     `BTreeMap<&str, Vec<String>>` is a map kept in key order, from a directory
+    //           to the beginnings of the staging-file names to look for in it.
+    //           The key borrows its text from the drift it came from.
+    // Why:      One pass over the drifts gathers every directory's names.
+    //           Going over all drifts again for each directory grew with directories times drifts
+    //           (`tests/time_grows_linearly.rs`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const prefixesByDirectory = new Map<string, string[]>();
+    // ```
+    let mut prefixes_by_directory: BTreeMap<&str, Vec<String>> = BTreeMap::new();
     for drift in drifts {
-        let parent = parent_directory(&drift.path).to_string();
-        if !directories.contains(&parent) {
-            directories.push(parent);
-        }
+        let name = match drift.path.rsplit_once('/') {
+            Some((_, name)) => name,
+            None => drift.path.as_str(),
+        };
+        // What:     `.entry(key).or_default()` finds the directory's list, making an empty one first
+        //           when there is none, and `.push(x)` appends to it.
+        // Why:      The target's staging files begin with this.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // (prefixesByDirectory.get(parent) ?? prefixesByDirectory.set(parent, []).get(parent)).push(prefix);
+        // ```
+        prefixes_by_directory
+            .entry(parent_directory(&drift.path))
+            .or_default()
+            .push(format!(".{name}{STAGING_MARKER}"));
     }
-    for directory in directories {
+    for (directory, prefixes) in prefixes_by_directory {
         let full = if directory.is_empty() {
             root.to_path_buf()
         } else {
-            absolute(root, &directory)
+            absolute(root, directory)
         };
         let Ok(reader) = fs::read_dir(&full) else {
             continue;
         };
-        let mut prefixes: Vec<String> = Vec::new();
-        for drift in drifts {
-            if parent_directory(&drift.path) != directory {
-                continue;
-            }
-            let name = match drift.path.rsplit_once('/') {
-                Some((_, name)) => name,
-                None => drift.path.as_str(),
-            };
-            prefixes.push(format!(".{name}{STAGING_MARKER}"));
-        }
         for entry in reader.flatten() {
             let name = entry.file_name().to_string_lossy().to_string();
             let Some(pid) = prefixes
@@ -304,7 +316,11 @@ fn clean_staging(
             else {
                 continue;
             };
-            if !pid.is_empty() && pid.chars().all(|character| return character.is_ascii_digit()) {
+            if !pid.is_empty()
+                && pid
+                    .chars()
+                    .all(|character| return character.is_ascii_digit())
+            {
                 let _ = fs::remove_file(entry.path());
             }
         }

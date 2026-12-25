@@ -130,10 +130,18 @@ enum OnceThere {
         /// Saved position in seconds.
         position: f64,
     },
-    /// Open what the command line named.
+    /// Open a folder that was chosen and may not be read yet.
     Open {
         /// Whether to start playing.
         play: bool,
+    },
+    /// Open what was named from outside,
+    /// which is a visit (D171).
+    Visit {
+        /// Whether `--start-playing` was given.
+        start_playing: bool,
+        /// The `Auto-play on select` setting.
+        auto_play: bool,
     },
     /// Take up the open folder again,
     /// which went away while the player ran.
@@ -192,47 +200,6 @@ fn unless_denied(
         root,
         select,
     };
-}
-
-/// What a look at the path named on the command line finds.
-/// Only a folder that is there opens itself,
-/// and only a file that is there opens the folder it is in.
-/// A path that is denied,
-/// not there or not answering is waited for under its own name,
-/// and nothing above it is read:
-/// a drive that is gone or denied must not open the folder that lists all drives.
-/// A missing file cannot be told from a missing drive,
-/// so it is waited for too.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function lookAtNamedPath(path: string): Looked
-/// ```
-fn look_at_named_path(path: &std::path::Path) -> Looked {
-    // What:     `match std::fs::metadata(path)` asks what the path is, following links; `Ok` carries the answer and
-    //           `Err` the failure.
-    // Why:      `Path::is_dir` answers `false` to every failure, which would pass for "it is a file".
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // try { stats = statSync(path); } catch (error) { return isDenial(error) ? 'denied' : 'away'; }
-    // ```
-    let found: std::fs::Metadata = match std::fs::metadata(path) {
-        Ok(metadata) => metadata,
-        Err(error) => {
-            tracing::debug!(?error, path = %path.display(), "the named path does not answer");
-            if error.kind() == std::io::ErrorKind::PermissionDenied {
-                return Looked::Denied;
-            }
-            return Looked::Away;
-        }
-    };
-    // A pipe or a device is neither a folder of music nor a track.
-    if !found.is_dir() && !found.is_file() {
-        return Looked::Away;
-    }
-    let (root, select) = crate::cli::open_target(path, found.is_dir());
-    return unless_denied(root, select);
 }
 
 /// The waiting methods of the controller.
@@ -312,19 +279,26 @@ impl Controller {
         );
     }
 
-    /// Open the folder or file the command line named.
+    /// Open the folders and songs named from outside (the command line),
+    /// under the first one's name while they are asked about.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// openPath(path: string, play: boolean): void
+    /// openNamed(paths: string[], startPlaying: boolean, autoPlay: boolean): void
     /// ```
-    pub(crate) fn open_path(
+    pub(crate) fn open_named(
         &mut self,
-        path: PathBuf,
-        play: bool,
+        paths: Vec<PathBuf>,
+        start_playing: bool,
+        auto_play: bool,
     ) {
-        let name: String = crate::controller_measures::display_name_of(&path);
-        self.wait_for_a_folder(name, OnceThere::Open { play }, move || return look_at_named_path(&path));
+        // `first()` is the first path or nothing; a command that names nothing opens nothing.
+        let Some(first) = paths.first() else {
+            return;
+        };
+        let name: String = crate::controller_measures::display_name_of(first);
+        let then = OnceThere::Visit { start_playing, auto_play };
+        self.wait_for_a_folder(name, then, move || return crate::named_paths::look_at_named_paths(&paths));
     }
 
     /// Waits for a folder that was opened and turned out to be denied:
@@ -468,6 +442,9 @@ impl Controller {
                         self.start_restore(root, selected, position, self.volume, mode);
                     }
                     OnceThere::Rejoin => self.rejoin_or_follow(root),
+                    OnceThere::Visit { start_playing, auto_play } => {
+                        self.visit_the_folder(root, select, start_playing, auto_play);
+                    }
                     OnceThere::Open { play } => {
                         if !self.start_open_root_with_cache(&root, select.clone(), play) {
                             self.open_root_plain(root, select, play);
@@ -498,7 +475,9 @@ impl Controller {
     }
 
     /// Put back into a session about to be saved what the player does not know better.
-    /// With no folder open the saved folder,
+    /// With no folder open,
+    /// and during a visit,
+    /// the saved folder,
     /// track and position all stay.
     /// With the saved folder open and no track yet,
     /// the position stays,
@@ -513,7 +492,11 @@ impl Controller {
         stored: Session,
         mut next: Session,
     ) -> Session {
-        let no_folder: bool = self.source_root.is_none();
+        // During a visit the folder shown is not the chosen one, so for the session no folder is open.
+        let no_folder: bool = self.source_root.is_none() || self.music_folder_start.away_from_the_chosen_folder;
+        if self.music_folder_start.away_from_the_chosen_folder {
+            next.selected_sealed.clone_from(&stored.selected_sealed);
+        }
         let no_track_in_the_saved_folder: bool =
             self.queue.current_path().is_none() && stored.source_root == self.source_root;
         if no_folder {
@@ -524,6 +507,13 @@ impl Controller {
         if no_folder || no_track_in_the_saved_folder {
             next.position_secs = stored.position_secs;
             next.position_written_at_nanos = stored.position_written_at_nanos;
+            next.visited_since_the_place = stored.visited_since_the_place;
+        } else if self.queue.current_path().is_none() {
+            // Another folder than the stored one, and no track of it: the stored name, position and time belong to
+            // the folder that was left. Kept, they would pass for a newer place than the one this folder records.
+            next.selected_sealed = None;
+            next.position_secs = 0.0;
+            next.position_written_at_nanos = None;
         }
         return next
     }

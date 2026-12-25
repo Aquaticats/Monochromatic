@@ -5,10 +5,12 @@
  materialize the addressed node, so they always agree with what `tomlStringify`
  would emit.
  
- Materialized objects are built immutably and prototype-safely: every key is
- written through a computed object property (never plain assignment) and every
- read goes through {@link Object.hasOwn}, so a `__proto__` key becomes a normal
- own property instead of mutating a prototype.
+ Materialized objects are built prototype-safely, and no value held by the
+ document is written to: every key is defined as a property (never plain
+ assignment) and every read goes through {@link Object.hasOwn}, so a
+ `__proto__` key becomes a normal own property instead of mutating a prototype.
+ A build writes into the records it made itself instead of copying them for
+ each key, which would take the square of the number of keys.
  
  @module
  */
@@ -39,256 +41,310 @@ export function isRecord(value: unknown,): value is Record<string, unknown> {
 }
 
 /**
- Return a shallow clone of `source` with `key` set to `value` as an own data
- property.
- 
- Uses a computed object property rather than assignment so a `__proto__` key
- becomes an own property instead of invoking the prototype setter. Object
- spread likewise copies an existing own `__proto__` through data-property
- creation, keeping the clone prototype-safe.
- 
- @param source - Object cloned so the update stays immutable.
- 
+ Objects and arrays one materialization made itself, and so may write into.
+ A value the document holds, such as a date, is never among them.
+ */
+export type MadeHere = WeakSet<object>;
+
+/**
+ Write `value` at `key` of `target` as an own data property.
+
+ `Object.defineProperty` rather than assignment, so a `__proto__` key becomes
+ an own property instead of invoking the prototype setter.
+
+ @param target - Record being built.
+
  @param key - Property name written, safe for `__proto__` and friends.
- 
+
  @param value - Value stored at `key`.
- 
- @returns Fresh object equal to `source` but with `key` set to `value`.
- 
+
+ @mutates target - Defines the property, which can invoke proxy hooks.
+
  @example
  ```ts
- assocOwn({ source: { a: 1, }, key: 'b', value: 2, },); // { a: 1, b: 2 }
+ writeOwn({ target: record, key: 'b', value: 2, },);
  ```
  */
-function assocOwn(
+export function writeOwn(
   {
-    source,
+    target,
     key,
     value,
   }: {
-    readonly source: Readonly<Record<string, unknown>>;
+    readonly target: Record<string, unknown>;
     readonly key: string;
     readonly value: unknown;
   },
-): Record<string, unknown> {
-  return {
-    ...source,
-    [key]: value,
-  };
+): void {
+  Object.defineProperty(
+    target,
+    key,
+    {
+      configurable: true,
+      enumerable: true,
+      value,
+      writable: true,
+    },
+  );
 }
 
 /**
- Descent frame recording, per intermediate segment, the parent object and key
- to rebuild through, plus the crossed array when descent stepped into an
- array-of-tables instance.
- */
-type DescentFrame = {
-  readonly parent: Readonly<Record<string, unknown>>;
-  readonly key: string;
-  readonly array?: readonly unknown[];
-};
+ The record that keys below `value` are written into: `value` itself when this
+ materialization made it, else a copy of it, or a fresh record when it is none.
 
-/**
- Immutably transform the value at nested `path` within `container`.
- 
- Descends the intermediate segments, stepping into the last element of any
- array crossed (array-of-tables sub-table semantics) and creating records for
- absent segments, then applies `update` to the value at the final segment and
- rebuilds every crossed container bottom-up. Reads use {@link Object.hasOwn}
- and writes use {@link assocOwn}, so a `__proto__` segment is handled as a
- normal own property. Iterative (reduce / reduceRight) rather than recursive
- over the flat `path` spine.
- 
- @param container - Root object the update is threaded through.
- 
- @param path - Segment chain addressing the value to transform.
- 
- @param update - Maps the current value at `path` (or `undefined`) to its
-   replacement, letting one primitive serve replace, ensure, and append.
- 
- @returns Fresh root object with the addressed value transformed.
- 
- @mutates container - `Object.hasOwn` can invoke caller-owned proxy descriptor hooks while descending.
- 
- @mutates update - Invoking caller-supplied updater can change captured or otherwise reachable state.
- 
+ Copying once keeps a value held by the document unwritten, and writing into
+ the same record from then on keeps the whole build in proportion to the
+ document rather than to its square.
+
+ @param value - What stands where a record is needed.
+
+ @param made - Records and arrays this materialization made.
+
+ @returns Record that may be written into.
+
+ @mutates made - Gains the record when one is created.
+
  @example
  ```ts
- updateDeep({ container: {}, path: ['a', 'b'], update: () => 1, },); // { a: { b: 1 } }
+ const record = recordToWriteInto({ value: undefined, made, },);
  ```
  */
-export function updateDeep(
+function recordToWriteInto(
   {
-    container,
-    path,
-    update,
+    value,
+    made,
   }: {
-    readonly container: Record<string, unknown>;
+    readonly value: unknown;
+    readonly made: MadeHere;
+  },
+): Record<string, unknown> {
+  if (isRecord(value,) && made.has(value,))
+    return value;
+  /**
+   Own copy of the record found there, empty when there was none.
+   */
+  const record: Record<string, unknown> = isRecord(value,) ? { ...value, } : {};
+  made.add(record,);
+  return record;
+}
+
+/**
+ Whether this materialization made `holder.array`, and so may write into it:
+ only arrays it made itself are ever added to `made`.
+
+ @param holder - Array found at a slot, and the record of what was made.
+
+ @returns Whether the array may be written into.
+
+ @example
+ ```ts
+ isArrayMadeHere({ array: [], made, },); // false
+ ```
+ */
+function isArrayMadeHere(
+  holder: {
+    readonly array: readonly unknown[];
+    readonly made: MadeHere;
+  },
+): holder is {
+  readonly array: unknown[];
+  readonly made: MadeHere;
+} {
+  return holder.made
+    .has(holder.array,);
+}
+
+/**
+ The array at a slot, as one this materialization may write into: the array
+ itself when it made it, else a copy.
+
+ @param array - Array found at the slot.
+
+ @param made - Records and arrays this materialization made.
+
+ @returns Array that may be written into.
+
+ @mutates made - Gains the copy when one is made.
+
+ @example
+ ```ts
+ const own = arrayToWriteInto({ array: [1,], made, },);
+ ```
+ */
+export function arrayToWriteInto(
+  {
+    array,
+    made,
+  }: {
+    readonly array: readonly unknown[];
+    readonly made: MadeHere;
+  },
+): unknown[] {
+  /**
+   The array with the record it is looked up in, so the guard narrows both.
+   */
+  const holder = {
+    array,
+    made,
+  };
+  if (isArrayMadeHere(holder,))
+    return holder.array;
+  /**
+   Own copy of the array found there.
+   */
+  const copy = [...array,];
+  made.add(copy,);
+  return copy;
+}
+
+/**
+ Walk `path` down from `root`, making each record on the way, and answer the
+ record the next key is written into.
+
+ A segment that holds an array steps into the array's last element, since a
+ sub-table belongs to the last element of an array of tables. Iterative over
+ the flat `path`, and reads use {@link Object.hasOwn}, so a `__proto__` segment
+ is a normal own property.
+
+ @param root - Record the walk starts from.
+
+ @param path - Segments to walk.
+
+ @param made - Records and arrays this materialization made.
+
+ @returns Record at the end of the walk.
+
+ @mutates root - Creates or copies each record and array on the way.
+
+ @mutates made - Gains each record and array created.
+
+ @example
+ ```ts
+ recordAt({ root: {}, path: ['a', 'b'], made, },); // the record at a.b
+ ```
+ */
+export function recordAt(
+  {
+    root,
+    path,
+    made,
+  }: {
+    readonly root: Record<string, unknown>;
     readonly path: readonly (string | number)[];
-    readonly update: (existing: unknown) => unknown;
+    readonly made: MadeHere;
   },
 ): Record<string, unknown> {
   /**
-   Final segment key; the intermediates are everything before it.
+   Record reached so far.
    */
-  const lastSeg = path.at(-1,);
-  if (lastSeg === undefined)
-    return { ...container, };
-  /**
-   Descent state: cursor at the current depth and the frames to rebuild.
-   */
-  const descent = path
-    .slice(
-    0,
-    -1,
-    )
-    .reduce<{
-      readonly cursor: Record<string, unknown>;
-      readonly frames: readonly DescentFrame[];
-    }>(
+  let cursor = root;
+  for (const segment of path) {
     /**
-     Descends one path segment through own properties.
-     
-     @param acc - Cursor and immutable rebuild frames.
-     
-     @param seg - Path segment being resolved.
-     
-     @returns Next cursor and appended rebuild frame.
-     
-     @mutates acc - `Object.hasOwn` can invoke proxy descriptor hooks reachable through cursor.
+     Property name of this segment.
      */
-    function step(
-      acc: {
-        readonly cursor: Record<string, unknown>;
-        readonly frames: readonly DescentFrame[];
-      },
-      seg,
-    ) {
+    const key = String(segment,);
+    /**
+     Existing child, read own-only so a `__proto__` segment cannot reach the prototype.
+     */
+    const existing = Object.hasOwn(
+      cursor,
+      key,
+    )
+      ? cursor[key]
+      : undefined;
+    if (isUnknownArray(existing,)) {
       /**
-       String key so numeric header slots address by string like the parser.
+       Array the walk passes through, writable.
        */
-      const key = String(seg,);
-      /**
-       Existing child, read own-only so a `__proto__` segment cannot reach the prototype.
-       */
-      const existing = Object.hasOwn(
-        acc.cursor,
-        key,
-      )
-        ? acc.cursor[key]
-        : undefined;
-      if (isUnknownArray(existing,)) {
-        /**
-         Last array-of-tables instance the sub-table descends into.
-         */
-        const last = nonNullishOrThrow(existing.at(-1,),);
-        return {
-          cursor: isRecord(last,) ? last : {},
-          frames: [
-            ...acc.frames,
-            {
-              parent: acc.cursor,
-              key,
-              array: existing,
-            },
-          ],
-        };
-      }
-      return {
-        cursor: isRecord(existing,) ? existing : {},
-        frames: [
-          ...acc.frames,
-          {
-            parent: acc.cursor,
-            key,
-          },
-        ],
-      };
-    },
-    {
-      cursor: container,
-      frames: [],
-    },
-    );
-  /**
-   Final key so the leaf value is read and rewritten own-only.
-   */
-  const finalKey = String(lastSeg,);
-  /**
-   Deepest container rebuilt with the transformed leaf value.
-   */
-  const rebuiltDeepest = assocOwn({
-    source: descent.cursor,
-    key: finalKey,
-    value: update(
-      Object.hasOwn(
-        descent.cursor,
-        finalKey,
-      )
-        ? descent.cursor[finalKey]
-        : undefined,
-    ),
-  },);
-  return descent.frames
-    .reduceRight<Record<string, unknown>>(
-    function rebuild(
-      child: Readonly<Record<string, unknown>>,
-      frame,
-    ) {
-      return assocOwn({
-        source: frame.parent,
-        key: frame.key,
-        value: frame.array === undefined
-          ? child
-          : frame.array
-            .with(
-            frame.array
-              .length
-              - 1,
-            child,
-            ),
+      const array = arrayToWriteInto({
+        array: existing,
+        made,
       },);
-    },
-    rebuiltDeepest,
-    );
+      /**
+       Last element of the array, which the sub-table belongs to.
+       */
+      const last = recordToWriteInto({
+        value: nonNullishOrThrow(array.at(-1,),),
+        made,
+      },);
+      array[array.length - 1] = last;
+      writeOwn({
+        target: cursor,
+        key,
+        value: array,
+      },);
+      cursor = last;
+      continue;
+    }
+    /**
+     Record at this segment, writable.
+     */
+    const child = recordToWriteInto({
+      value: existing,
+      made,
+    },);
+    if (child !== existing) {
+      writeOwn({
+        target: cursor,
+        key,
+        value: child,
+      },);
+    }
+    cursor = child;
+  }
+  return cursor;
 }
 
 /**
- Immutably set `value` at nested `path` within `container`.
- 
- Thin wrapper over {@link updateDeep} whose leaf op replaces the addressed
- value outright.
- 
- @param container - Root object the write is threaded through.
- 
- @param path - Segment chain addressing the slot to set.
- 
+ Set `value` at nested `path` below `root`, writing into the records on the way.
+
+ @param root - Record being built.
+
+ @param path - Segment chain addressing the slot to set; empty sets nothing.
+
  @param value - Value written at `path`.
- 
- @returns Fresh root object with `value` set at `path`.
- 
+
+ @param made - Records and arrays this materialization made.
+
+ @mutates root - Writes the value and creates the records on the way to it.
+
+ @mutates made - Gains each record and array created.
+
  @example
  ```ts
- setDeep({ container: {}, path: ['a', 'b'], value: 1, },); // { a: { b: 1 } }
+ setDeep({ root: {}, path: ['a', 'b'], value: 1, made, },); // root is { a: { b: 1 } }
  ```
  */
 export function setDeep(
   {
-    container,
+    root,
     path,
     value,
+    made,
   }: {
-    readonly container: Readonly<Record<string, unknown>>;
+    readonly root: Record<string, unknown>;
     readonly path: readonly (string | number)[];
     readonly value: unknown;
+    readonly made: MadeHere;
   },
-): Record<string, unknown> {
-  return updateDeep({
-    container,
-    path,
-    update: function replaceLeaf() {
-      return value;
-    },
+): void {
+  /**
+   Final segment; the ones before it are records to walk.
+   */
+  const lastSegment = path.at(-1,);
+  if (lastSegment === undefined)
+    return;
+  writeOwn({
+    target: recordAt({
+      root,
+      path: path.slice(
+        0,
+        -1,
+      ),
+      made,
+    },),
+    key: String(lastSegment,),
+    value,
   },);
 }
 
@@ -326,21 +382,24 @@ export function materializeValue({
       },);
   }
   assertValueDepth({ depth, },);
-  return value.entries
-    .reduce<Record<string, unknown>>(
-    function step(
-      acc: Readonly<Record<string, unknown>>,
-      entry,
-    ) {
-      return setDeep({
-        container: acc,
-        path: entry.keySegments,
-        value: materializeValue({
-          value: entry.value,
-          depth: depth + 1,
-        },),
-      },);
-    },
-    {},
-    );
+  /**
+   Plain object the inline table's entries are written into.
+   */
+  const table: Record<string, unknown> = {};
+  /**
+   What this fold made, so a dotted key writes into the table it opened before.
+   */
+  const made: MadeHere = new WeakSet([table,],);
+  for (const entry of value.entries) {
+    setDeep({
+      root: table,
+      path: entry.keySegments,
+      value: materializeValue({
+        value: entry.value,
+        depth: depth + 1,
+      },),
+      made,
+    },);
+  }
+  return table;
 }

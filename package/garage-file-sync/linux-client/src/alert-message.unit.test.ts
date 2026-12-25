@@ -14,7 +14,6 @@ import {
   composeMessage,
   describeOutcome,
 } from './alert-message.ts';
-import { notifySendArguments, } from './alert-notify.ts';
 import {
   ALERT_TRIGGERS,
   classifyOutcome,
@@ -149,30 +148,6 @@ await describe({
             expect(() => parseAlertArguments(['--trigger=later',],),).toThrow('--trigger must be one of',);
             expect(() => parseAlertArguments(['--force',],),).toThrow('unknown option',);
             expect(() => parseAlertArguments(['a.service', 'b.service',],),).toThrow('only one unit name',);
-          },
-        },),
-      ],
-    },),
-    describe({
-      name: notifySendArguments.name,
-      children: [
-        it({
-          name: 'a failure is critical with the error icon, a recovery normal with the information icon',
-          fn: async function urgencyByKind() {
-            expect(notifySendArguments({ kind: 'failure', summary: 'Garage sync failed', body: 'b', },),).toEqual([
-              '--urgency=critical',
-              '--app-name=Garage sync',
-              '--icon=dialog-error',
-              'Garage sync failed',
-              'b',
-            ],);
-            expect(notifySendArguments({ kind: 'recovery', summary: 'Garage sync recovered', body: 'b', },),).toEqual([
-              '--urgency=normal',
-              '--app-name=Garage sync',
-              '--icon=dialog-information',
-              'Garage sync recovered',
-              'b',
-            ],);
           },
         },),
       ],

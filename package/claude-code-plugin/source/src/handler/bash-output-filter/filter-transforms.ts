@@ -306,7 +306,7 @@ function collapseHomePaths(line: string,): string {
  
  @example
  ```ts
- truncateLine('x'.repeat(800)); // truncates with `... [800 chars]`
+ truncateLine('x'.repeat(800)); // ends in an ellipsis and the length of the whole line in brackets
  ```
  */
 function truncateLine(line: string,): string {

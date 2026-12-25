@@ -17,6 +17,8 @@
  @module
  */
 
+import { RUST_LINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-rust-lint-inputs.data.ts';
+import { WINDOWS_FIREWALL_JOB_INPUT_PATTERNS, } from './ci-push-checks-windows-firewall-job-inputs.ts';
 import type { PushCheck, } from './ci-push-checks-types.ts';
 
 //region The shared inputs every check reads
@@ -49,16 +51,26 @@ const ACTIONS_FOLDER = '.github/actions/';
  A change here reaches every job, which is why the plan names this package a shared input rather than following each
  task's dependency on it.
  */
-const MONOREPO_TASK_FOLDER = 'package/monorepo-task/';
+export const MONOREPO_TASK_FOLDER = 'package/monorepo-task/';
 
 /**
  The repository's root configuration and lock files: what a build, a lint, an install or the toolchain reads before it
  reads any package.
 
  These are files, not folders, so each one is written out. A change to any of them can change what every check does, and
- a new root configuration file belongs in this list beside the checks it reaches.
+ a new root configuration file belongs in this list beside the checks it reaches. The catalogue's coverage suite fails on
+ an entry that names no tracked file, and on a root file a check's task declares in its `BUILD` file and this list lacks.
+
+ The root `BUILD` and `sandbox-deps.json` are generated and change often. Over the 5,628 push ranges of `main` from
+ 2026-12-10 to 2026-12-24, `BUILD` changed in 92 and `sandbox-deps.json` in 133, of which 16 and 12 changed no other
+ shared input, so naming them here starts little that would not have started anyway.
  */
 const ROOT_CONFIGURATION_FILES: readonly string[] = [
+  '.browserslistrc',
+  '.gitignore',
+  '.pnpmfile.mjs',
+  '.pnpmfile.policies.json',
+  'BUILD',
   'browserslist-data.lock.json',
   'bunfig.toml',
   'clippy.toml',
@@ -73,15 +85,16 @@ const ROOT_CONFIGURATION_FILES: readonly string[] = [
   'playwright.Dockerfile',
   'playwright.browser.config.ts',
   'playwright.e2e.config.ts',
-  'playwright.config.ts',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
   'rust-catalog.toml',
   'rustfmt.toml',
+  'sandbox-deps.json',
   'socket.json',
   'chromapm.lock.json',
   'chromapm.plan.jsonc',
   'tsconfig.json',
+  'unit_test_exempt_packages.json',
 ];
 
 /**
@@ -151,6 +164,15 @@ type FastSubsetTask = {
 };
 
 /**
+ What the toml-edit package's tasks read: the package, and the fixtures its unit tests read by a relative path, which no
+ manifest declares.
+ */
+const TOML_EDIT_CORE_READS: readonly string[] = [
+  'package/toml-edit/core/',
+  'package/test-fixture/toml-edit/',
+];
+
+/**
  The twelve tasks of the fast subsets, as the checks the plan selects among.
 
  The build tasks come from the `Build fast subset` step and the unit tasks from the `Unit fast subset` step of
@@ -181,6 +203,7 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     folder: 'package/toml-edit/core/',
     task: '//package/toml-edit/core:build',
     alwaysRun: false,
+    reads: TOML_EDIT_CORE_READS,
   },
   {
     id: 'build-forbidden-strings-cli',
@@ -216,6 +239,7 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     folder: 'package/toml-edit/core/',
     task: '//package/toml-edit/core:test:unit',
     alwaysRun: false,
+    reads: TOML_EDIT_CORE_READS,
   },
   {
     id: 'unit-container-limit-core',
@@ -379,13 +403,16 @@ const QUICK_CHECKS: readonly PushCheck[] = [
     tier: 'quick',
     platform: 'linux',
     job: 'quick',
-    marker: `${MARKER_MASTHEAD}-static-changed-v4`,
+    marker: `${MARKER_MASTHEAD}-static-changed-v5`,
     reads: [
       '**/*.md',
       '**/*.mdx',
       '**/*.rs',
       '**/*.yml',
       '**/*.yaml',
+      '**/monochromatic-lint.config.jsonc',
+      '**/layout-allow-list/*.txt',
+      'chromapm.lock.json',
     ],
     wholeTree: false,
     alwaysRun: true,
@@ -396,7 +423,7 @@ const QUICK_CHECKS: readonly PushCheck[] = [
     tier: 'quick',
     platform: 'linux',
     job: 'oxlint-packages',
-    marker: `${MARKER_MASTHEAD}-oxlint-packages-v4`,
+    marker: `${MARKER_MASTHEAD}-oxlint-packages-v5`,
     reads: [
       'package/',
     ],
@@ -421,6 +448,19 @@ const QUICK_CHECKS: readonly PushCheck[] = [
     alwaysRun: false,
   },
   ...DRIFT_CHECKS,
+  {
+    // Every package is judged, so a change anywhere under `package/` starts it: a new package is what it exists for.
+    // It reads the root `BUILD` and the list of excused packages too, which are shared inputs.
+    id: 'package-test-kinds',
+    title: 'check that every package has the tests its kind needs',
+    tier: 'quick',
+    platform: 'linux',
+    job: 'quick',
+    marker: `${MARKER_MASTHEAD}-package-test-kinds-v1`,
+    reads: ['package/',],
+    wholeTree: false,
+    alwaysRun: false,
+  },
   {
     id: 'catalog-specifiers',
     title: 'check every tracked manifest against the catalog policy',
@@ -470,6 +510,120 @@ const QUICK_CHECKS: readonly PushCheck[] = [
 
 //endregion The quick checks
 
+//region The package tests check
+
+/**
+ The type check and the unit tests of every TypeScript package, found from the packages' own `BUILD` files.
+
+ Its packages are selected one by one, so its `reads` names every package folder and the plan's own selection decides the
+ rest; it runs in its own job, which the plan splits into shards.
+ */
+const PACKAGE_TEST_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'package-tests',
+    title: 'type check and test the changed TypeScript packages',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'package-tests',
+    marker: `${MARKER_MASTHEAD}-package-tests-v2`,
+    reads: [
+      'package/',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+  },
+];
+
+//endregion The package tests check
+
+//region The browser tests check
+
+/**
+ The browser and end-to-end tests of every package that holds some, found from the tracked test files.
+
+ Its packages are selected one by one, so its `reads` names every package folder and the harness server's, and the plan's
+ own selection decides the rest; it runs in its own job, because it pulls an image of several gigabytes that no unit test
+ should wait for.
+ */
+const BROWSER_TEST_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'browser-tests',
+    title: 'run the browser tests of the changed packages',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'browser-tests',
+    marker: `${MARKER_MASTHEAD}-browser-tests-v1`,
+    reads: [
+      'package/',
+      'playwright/',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+  },
+];
+
+//endregion The browser tests check
+
+//region The Rust lint check
+
+/**
+ Clippy and rustfmt of every Rust crate, each run through the crate's own `BUILD` targets.
+
+ Its crates are selected one by one, so its `reads` names every package folder and the plan's own selection decides the
+ rest; it runs in its own job, which the plan splits into shards. It reads its own shared inputs, because a run of every
+ crate takes several shards' worth of runner time.
+ */
+const RUST_LINT_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'rust-lint',
+    title: 'run Clippy and rustfmt over the changed Rust crates',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'rust-lint',
+    marker: `${MARKER_MASTHEAD}-rust-lint-v1`,
+    reads: [
+      'package/',
+      'chromapm.lock.json',
+      // An entry that leaves a crate's code for another system unlinted, so removing it lints that crate again.
+      'unit_test_exempt_packages.json',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+    sharedInputs: RUST_LINT_SHARED_INPUT_PATTERNS,
+  },
+];
+
+//endregion The Rust lint check
+
+//region The Rust tests check
+
+/**
+ The tests of every Rust crate, found from the crates' own `BUILD` files.
+
+ Its crates are selected one by one, so its `reads` names every package folder and the files every crate reads, and the
+ plan's own selection decides the rest; it runs in its own job, which the plan splits into shards.
+ */
+const RUST_TEST_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'rust-tests',
+    title: 'run the tests of the changed Rust crates',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'rust-tests',
+    marker: `${MARKER_MASTHEAD}-rust-tests-v1`,
+    reads: [
+      'package/',
+      '.cargo/config.toml',
+      'chromapm.lock.json',
+      'pants.toml',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+  },
+];
+
+//endregion The Rust tests check
+
 //region The heavy checks on Linux
 
 /**
@@ -512,6 +666,17 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
       'package/search-shadow/cli/src/shadow_identity.rs',
       'package/search-shadow/cli/src/shadow_identity_tests.rs',
       'package/search-shadow/cli/tests/shadow_identity_copies.rs',
+      // The counter the suite's disk work test runs from its source. Its log lines come from logger-core, which is not
+      // listed: a change there must not start this suite.
+      'package/test-harness/core-expect/src/disk-work.ts',
+      'package/test-harness/core/src/allowances-beside-the-once-rule.ts',
+      'package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts',
+      'package/test-harness/core/src/count-disk-work-in-a-trace.ts',
+      'package/test-harness/core/src/count-disk-work-of-a-run.ts',
+      'package/test-harness/core/src/disk-work-of-system-calls.data.ts',
+      'package/test-harness/core/src/expect-disk-work-of-a-run.ts',
+      'package/test-harness/core/src/read-one-line-of-strace.ts',
+      'package/test-harness/core/src/scratch-root.ts',
       'package/git-policy/cli.container-tests/src/bin/run_test_container.rs',
       'package/git-policy/cli.container-tests/src/bin/build_test_image.rs',
       'package/git-policy/cli.mutation/src/bin/run_git_container_campaign.rs',
@@ -675,7 +840,7 @@ const HOST_EVIDENCE_CHECKS: readonly PushCheck[] = [
       tier: 'heavy',
       platform,
       job: platform === 'linux' ? 'host-evidence-linux' : `fs-id-${platform}`,
-      marker: `${MARKER_MASTHEAD}-fs-id-v2`,
+      marker: `${MARKER_MASTHEAD}-fs-id-v3`,
       reads: [
         'package/fs-id/',
       ],
@@ -743,6 +908,157 @@ const ENV_LOCAL_JSON_CHECKS: readonly PushCheck[] = [
 
 //endregion The heavy checks on Linux
 
+//region The Android app
+
+/**
+ What builds or runs the Android app's host checks, in place of the shared inputs: the job's definition and setup actions,
+ the programs its steps run, and the toolchain.
+
+ The job takes many runner minutes, and it starts when the app, a shared crate or its toolchain changed
+ (`doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`), not on every change to another
+ workflow or to another check's program. A change this list misses is checked by the daily run, which starts every Linux
+ check over the whole tree. `ci-push-checks-android-app-selection.unit.test.ts` holds the list against the imports of the
+ job's programs.
+ */
+const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
+  '.github/workflows/push-checks.yml',
+  '.github/actions/pants-setup/',
+  '.github/actions/repo-tools-setup/',
+  'package/monorepo-task/core-exec/src/ci-push-checks-android-app*',
+  'package/monorepo-task/core-exec/src/chromapm-*',
+  'package/monorepo-task/core-exec/src/cache-folder-paths.ts',
+  'package/monorepo-task/core-exec/src/github-actions-step-support*',
+  'package/monorepo-task/core-exec/src/repo-tools-setup*',
+  'package/monorepo-task/core-exec/src/pants-task-invocation.ts',
+  'package/monorepo-task/core-exec/src/pants-target-kind-of-build.ts',
+  // The unit test runner reads the list of excused packages through this.
+  'package/monorepo-task/core-exec/src/package-test-kinds-excuses.ts',
+  'package/monorepo-task/core-exec/src/processor-allowance.ts',
+  'package/monorepo-task/core-exec/src/root-unit-test-discovery.ts',
+  // The unit test runner starts every file with the preload that refuses a file that ran no test.
+  'package/test-harness/core/src/async-failure-runtime-key.ts',
+  'package/test-harness/core/src/mark-the-process-of-a-test-file.ts',
+  'package/test-harness/core/src/refuse-a-test-file-that-ran-no-test.ts',
+  'package/monorepo-task/core-exec/src/rust-closure-preparation-repository.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-types.ts',
+  'chromapm.plan.jsonc',
+  'chromapm.lock.json',
+  'pants.toml',
+  // Cargo and Clippy read these from the folders above the native crate.
+  '.cargo/config.toml',
+  'clippy.toml',
+];
+
+/**
+ The Android music player's host checks, in a job of their own: an Android SDK, a JDK and a cross compiler are what no
+ other check needs.
+
+ The dependency graph adds the crates the app's native library is built from. Beside them it reads the desktop player's
+ manifest, whose version the app's Gradle build takes; detekt's rules; and the captured device pass one of its TypeScript
+ tests reads.
+ */
+const ANDROID_APP_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'music-player-android-app',
+    title: 'run the Android music player host checks',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'music-player-android-app',
+    marker: `${MARKER_MASTHEAD}-music-player-android-app-v1`,
+    reads: [
+      'package/music-player/android-app/',
+      'package/music-player/desktop-app/Cargo.toml',
+      'package/linter/kotlin/',
+      'package/gradle/switch-library-sites/switch-library-sites.gradle.kts',
+      'doc/audit/depot-complete-android-2026-10-16.evidence.json',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+    sharedInputs: ANDROID_APP_SHARED_INPUTS,
+  },
+];
+
+//endregion The Android app
+
+//region The Kotlin linter
+
+/**
+ What builds or runs the Kotlin linter's tests, in place of the shared inputs: they run in the Android app's job, so what
+ builds or runs that job, and their own programs.
+ */
+const LINTER_KOTLIN_SHARED_INPUTS: readonly string[] = [
+  ...ANDROID_APP_SHARED_INPUTS,
+  'package/monorepo-task/core-exec/src/ci-push-checks-linter-kotlin*',
+];
+
+/**
+ The Kotlin linter's own tests, as a second check of the Android app's job: that job installs the JDK, restores a Gradle
+ cache and builds the linter for its `detekt` check anyway, so a change to the app that selects these tests pays for
+ their step alone. A change to the app with no Kotlin source and no change to its `BUILD` file starts no step of theirs.
+
+ Most of what the tests open lies outside the linter's package, so `reads` names it:
+
+ - Both builds apply `package/gradle/switch-library-sites`' script from their settings files, so a change to the script
+   starts both checks.
+ - `IdeKotlinCompilerVersionTest` holds `.idea/kotlinc.xml` to the linter's Kotlin version.
+ - `KotlinSourceCoverageTest` reads the `BUILD` file of each package that runs detekt, and holds every Kotlin source of
+   that package against the paths the file gives detekt. The list names the `BUILD` files of the packages that run
+   detekt today, not every package's, which would start the job on most pushes.
+   `ci-push-checks-linter-kotlin-selection.unit.test.ts` fails when a package that runs detekt is missing here.
+ */
+const LINTER_KOTLIN_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'linter-kotlin',
+    title: 'run the Kotlin linter\'s tests',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'music-player-android-app',
+    marker: `${MARKER_MASTHEAD}-linter-kotlin-v1`,
+    task: '//package/linter/kotlin:test',
+    reads: [
+      'package/linter/kotlin/',
+      'package/gradle/switch-library-sites/switch-library-sites.gradle.kts',
+      '.idea/kotlinc.xml',
+      'package/music-player/android-app/BUILD',
+      'package/**/*.kt',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+    sharedInputs: LINTER_KOTLIN_SHARED_INPUTS,
+  },
+];
+
+//endregion The Kotlin linter
+
+//region The Windows firewall crates
+
+/**
+ The tests of the crates of `package/windows-firewall` on Windows, in a job of their own, because their Windows code
+ compiles and runs nowhere else.
+
+ The plan selects the crates one by one (`ci-push-checks-windows-firewall-selection.ts`), so a push starts the job
+ although it runs on Windows, and the daily run does not. The job takes many minutes of a Windows runner, so the job's own
+ parts stand in place of the shared inputs, and of the workflow and the tool lock only what the job reads counts.
+ */
+const WINDOWS_FIREWALL_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'windows-firewall-tests',
+    title: 'run the tests of the changed Windows firewall crates on Windows',
+    tier: 'heavy',
+    platform: 'windows',
+    job: 'windows-firewall-tests',
+    marker: `${MARKER_MASTHEAD}-windows-firewall-tests-v1`,
+    reads: [
+      'package/windows-firewall/',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+    sharedInputs: WINDOWS_FIREWALL_JOB_INPUT_PATTERNS,
+  },
+];
+
+//endregion The Windows firewall crates
+
 //region The catalogue
 
 /**
@@ -755,10 +1071,17 @@ const ENV_LOCAL_JSON_CHECKS: readonly PushCheck[] = [
  */
 export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...QUICK_CHECKS,
+  ...PACKAGE_TEST_CHECKS,
+  ...BROWSER_TEST_CHECKS,
+  ...RUST_TEST_CHECKS,
   ...FAST_SUBSET_TASKS.map(checkOfFastSubsetTask,),
   ...HEAVY_LINUX_CHECKS,
   ...HOST_EVIDENCE_CHECKS,
   ...ENV_LOCAL_JSON_CHECKS,
+  ...ANDROID_APP_CHECKS,
+  ...RUST_LINT_CHECKS,
+  ...LINTER_KOTLIN_CHECKS,
+  ...WINDOWS_FIREWALL_CHECKS,
 ].toSorted(function byId(
   left: PushCheck,
   right: PushCheck,

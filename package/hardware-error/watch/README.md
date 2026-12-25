@@ -20,7 +20,8 @@ because one is the fault and the other is an effect any bug can cause.
 
 Hard evidence,
 named `attested`,
-sent as a critical notification that the desktop keeps on screen until it is dismissed:
+sent as a critical notification on the Hardware errors channel,
+which the desktop keeps on screen until it is dismissed:
 
 - `mce: [Hardware Error]` records,
   which only the kernel transport may supply,
@@ -46,7 +47,8 @@ sent as a critical notification that the desktop keeps on screen until it is dis
 
 Symptoms,
 named `observed`,
-sent as a normal notification that fades,
+sent as a normal notification on the Program crashes channel,
+which starts without a pop-up,
 and counted in the since-boot answer:
 
 - a process's fatal signal,
@@ -83,16 +85,30 @@ whose text after `Started [systemd-run]` is the command line the caller asked to
 
 ## What reaches the owner
 
-A finding reaches the screen as one notification,
-from `notify-send`,
-titled `Hardware error watch`:
+A finding the screen's rule sends becomes one desktop notification,
+posted by [`@monochromatic-dev/desktop-notification-core`](../../desktop-notification/core/README.md)
+on the session bus,
+with `Hardware error watch` in its header and on one of two channels of its own,
+which System Settings lists under notifications:
 
 - hard evidence:
-  summary `Hardware error: <kind>`,
-  urgency `critical`;
+  title `Hardware error: <kind>`,
+  urgency `critical`,
+  stays until it is dismissed,
+  on **Hardware errors** (`monochromatic-hardware-errors`),
+  which pops up;
 - a symptom:
-  summary `Symptom: <kind>`,
-  urgency `normal`.
+  title `Symptom: <kind>`,
+  urgency `normal`,
+  goes by itself,
+  on **Program crashes** (`monochromatic-program-crashes`),
+  which starts without a pop-up,
+  so it goes to the notification history until the owner switches the pop-up on
+  ([the decision](../../../doc/decision/plain-notify-send-is-deprecated-everywhere.md)).
+
+The channel follows the urgency the screen's rule gave,
+so an ending of the previous boot that could not be judged is a symptom and goes on Program crashes:
+the watcher attests no reset (see "Reset and freeze detection").
 
 The body holds the line itself,
 its time,
@@ -102,8 +118,33 @@ cut at 400 characters.
 Every finding is also appended to `matches.jsonl` in the state folder and logged on the watcher's own journal,
 so a dismissed notification leaves a record.
 
+A start records and sends none of the findings the log already holds,
+however far back in it they are:
+a start reads back the last two days of the journal and the whole of the kernel's ring buffer.
+
+Posting never holds up the watch.
+Recording a finding hands its notification to a queue and goes on;
+one notification is posted at a time,
+hard evidence first,
+and at most 200 of each urgency wait (`MAX_WAITING_NOTIFICATIONS` in `src/constants.ts`).
+The library bounds each step on the bus,
+so a notification service that does not answer ends a post with an error.
+A notification that was not shown is said once on the watcher's journal,
+as `NOTIFY-FAILED <reason>` with its title and body,
+and is not tried again:
+the reason is one of the notification package's,
+such as `no-service`,
+`no-answer` or `library-unavailable`,
+or `queue-full` or `watch-ending` for one that was never posted.
+
+A finding can be posted before the desktop can show it:
+the unit starts with the user manager's `default.target`,
+and nothing makes it wait for Plasma.
+A post that fails then is not tried again either,
+and its finding is in the log and the journal only.
+
 A state folder that refuses the append does not end the watch:
-the finding is still shown,
+the finding is still sent,
 the watcher's own journal carries a `RECORD-FAILED` line naming it and the error the write gave,
 and the follower,
 the counter poll and the heartbeat go on.
@@ -184,6 +225,17 @@ the next pass tries again.
 The counter findings are recorded before this read runs,
 so a buffer command that waits cannot delay them.
 
+The deadline ends a command that is still running;
+it does not throw away an answer that is there.
+A busy machine can reach the deadline's timer before the watcher has read that the command ended,
+so the watcher tells the command to die and waits for its end,
+at most `COMMAND_DRAIN_AFTER_DEADLINE_MS` longer:
+a command that had ended with status 0 has answered.
+The same holds for `zpool status -x`.
+A command that the watcher's own stop ends says nothing about its source:
+nothing is warned,
+and what the last pass knew stands.
+
 Each pass reads the whole buffer and hands each line to the same stamp-and-text key as the journal's copies,
 so a line both sources hold is one finding,
 a line the kernel really wrote twice at two stamps stays two findings,
@@ -258,12 +310,16 @@ not the watcher's.
 ## What is shown and what is only counted
 
 Every finding is appended to the matches log and said on the watcher's own journal.
-What differs is whether it takes the owner's screen:
+What differs is whether it is sent to the owner's desktop,
+which the rest of this section calls shown or taking the screen.
+A symptom that is shown goes on the Program crashes channel,
+which starts without a pop-up,
+so until the owner switches its pop-up on it is in the notification history and not on screen.
 
 - hard evidence is shown at `critical` urgency,
   which the desktop keeps on screen until it is dismissed;
 - a symptom that is not a process's fatal signal is shown at `normal` urgency,
-  and the notification fades;
+  and the notification goes by itself;
 - a process's fatal signal is shown at `normal` urgency only when the record could be a hardware fault,
   and is counted and shown to nobody otherwise.
 
@@ -509,6 +565,22 @@ systemctl --user status hardware-error-watch.service
 journalctl --user --unit hardware-error-watch.service --lines 40
 ```
 
+The watcher needs one built file in the checkout the unit runs from,
+the notification package's library.
+Build it there before the first start,
+and again after a change to the notification crates:
+
+```bash
+# From the checkout the unit runs from.
+pants --no-pantsd export-codegen //package/desktop-notification/core:build
+```
+
+A watcher that is already running takes up new source,
+and a rebuilt library,
+at its next start (`systemctl --user restart hardware-error-watch.service`).
+Without the library it watches and records as before,
+and each notification is said on its journal as `NOTIFY-FAILED library-unavailable`.
+
 Three commands,
 and no reload of the service manager anywhere in them:
 
@@ -666,6 +738,12 @@ restarts after a failure thirty seconds later,
 and carries `StartLimitIntervalSec=0` so no sequence of failures ends in a failed state.
 `MemoryMax=256M` bounds the reader,
 which holds one journal follower and one counter pass.
+At its first notification the watcher loads the notification library,
+and Node prints one `ExperimentalWarning` for it on the unit's journal.
+In three runs on rented machines on 2026-12-25,
+over a log of 5,785 findings,
+the process held between 103 and 107 MiB,
+of which loading the library added about 2 MiB.
 
 The watcher does the whole watch itself:
 its counter pass reads the interrupt rows,
@@ -729,8 +807,11 @@ and the only thing lost is the ability to date a reset before that start.
   every 30 seconds,
   which bounds the window a freeze leaves unexplained.
 - Remembered findings:
-  1000,
-  so a restart inside a boot neither repeats a finding nor stalls on a long log.
+  every one the log holds,
+  so a start records and sends none of them again.
+- Notifications waiting behind the one being posted:
+  200 of each urgency;
+  the most shown findings within any minute of this machine's log on 2026-12-25 was 180.
 - Shown line:
   200 characters in the journal and in the state,
   400 in a notification body.
@@ -746,8 +827,36 @@ pants --no-pantsd export-codegen //package/hardware-error/watch:lint.oxlint
 The tests feed recorded text through the same readers the watcher runs,
 inject a disposable home and a disposable state folder,
 and never write under the real `~/.local/state` or put a notification on this machine's screen:
-the program that sends one is passed in,
-and the tests pass a collector.
+what posts a notification is passed in,
+and the tests pass a collector,
+except the one that runs `src/bin/watch.ts` itself on a private bus.
+
+`src/watcher-posts-its-findings-on-a-private-bus.unit.test.ts` starts that entry point with a disposable home,
+data and config folder,
+a stand-in journalctl and a recorded host,
+on a bus of the test's own with a recording notification service,
+and reads what was posted:
+the channel,
+urgency and words of hard evidence and of a symptom,
+the two channels as Plasma would find them,
+nothing for a counted finding or one the log already holds,
+the reason said when no bus answers,
+and the process's memory.
+It needs `dbus-daemon` and Cargo,
+which builds the notification package's recording service.
+
+The two controls of a log that refuses the write,
+in `src/recorder.unit.test.ts` and `src/watch.unit.test.ts`,
+need a user that file permissions bind:
+as root the write goes through and they fail.
+A rented machine runs commands as root,
+so the suite runs there under
+`setpriv --bounding-set=-dac_override,-dac_read_search --inh-caps=-dac_override,-dac_read_search`.
+`src/notification-queue.unit.test.ts` holds the queue's controls:
+one post at a time,
+hard evidence first,
+a full queue and an ending watch,
+and a burst recorded while a post is unanswered.
 
 Two of them control paths no reading of a file can reach.
 `src/watch-stop.unit.test.ts` starts `src/fixtures/watcher-as-a-child.ts` as a process of its own,
@@ -916,4 +1025,20 @@ changed no journal setting,
 ran no `sudo`,
 and put no notification on this machine's screen:
 the notifier its controls pass is a collector.
+Unapproved and non-final.
+
+The round that moved the watcher off `notify-send` connected its notifications,
+gave them the two channels,
+and made a start remember every finding the log holds.
+On rented machines it ran the package's unit tests,
+type check and linter,
+and the `BUILD` tests of `package/monorepo-task/pants-build`.
+The test of `src/bin/watch.ts` on a private bus failed before the change,
+passes after it,
+and failed again with a start that remembers only the last 1000 lines of the log.
+It installed nothing,
+started no unit,
+restarted no unit,
+and put no notification on this machine's screen,
+so how the two channels look on this machine's Plasma is not seen.
 Unapproved and non-final.

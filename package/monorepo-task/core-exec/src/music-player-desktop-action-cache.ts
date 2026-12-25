@@ -7,11 +7,14 @@
 import {
   readdir,
   rm,
-  stat,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
+import {
+  isDirectory,
+  matchesPattern,
+} from './cargo-profile-trim.ts';
 import {
   requiredEnvironment,
   runProgram,
@@ -63,62 +66,6 @@ export async function reportDesktopCacheRestore(): Promise<void> {
   },);
   if (result.status !== 0)
     say('no target directory restored',);
-}
-
-/**
- Whether a path is a directory, following links as `[ -d ]` does.
-
- @param path - Path to look at
-
- @returns True when it is a directory or a link to one
-
- @example
- ```ts
- const there = await isDirectory('package',);
- ```
- */
-async function isDirectory(path: string,): Promise<boolean> {
-  try {
-    return (await stat(path,)).isDirectory();
-  }
-  catch (error) {
-    if (((typeof error) === 'object') && (error !== null)
-      && ('code' in error)
-      && (error.code === 'ENOENT'))
-      return false;
-    throw error;
-  }
-}
-
-/**
- Whether a name matches one of the shell glob patterns the trim step removes.
-
- @param name - Entry name
-
- @param pattern - Pattern such as `music_player*`
-
- @returns True when the name matches the pattern
-
- @example
- ```ts
- matchesPattern({ name: 'music_player-abc', pattern: 'music_player*', },); // true
- ```
- */
-function matchesPattern(
-  {
-    name,
-    pattern,
-  }: {
-    readonly name: string;
-    readonly pattern: string;
-  },
-): boolean {
-  if (pattern.endsWith('*',))
-    return name.startsWith(pattern.slice(
-      0,
-      -1,
-    ),);
-  return name === pattern;
 }
 
 /**

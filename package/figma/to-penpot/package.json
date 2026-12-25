@@ -1,7 +1,7 @@
 {
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/figma-to-penpot",
-  "version": "0.1.76",
+  "version": "0.1.89",
   "private": true,
   "type": "module",
   "exports": {
@@ -25,6 +25,7 @@
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/or-throw-core": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@monochromatic-dev/test-harness-core-expect": "workspace:*",
     "@types/node": "catalog:"
   }
 }

@@ -8,18 +8,43 @@
 //! `Recorder` answers `Notify` and keeps every call,
 //! so a test can assert the exact arguments.
 
-/// Imports the map type of the hints that a recorded call carries.
-use std::collections::HashMap;
+/// Imports the path of the file a stand-in for a desktop looks for.
+use std::path::PathBuf;
 /// Imports the shared ownership and lock types that share the recorded calls.
 use std::sync::{
     Arc,
     Mutex,
+};
+/// Imports the counter of the questions about what the service can do.
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
 };
 /// Imports the duration type of the service's reply delay.
 use std::time::Duration;
 
 /// Imports the stream extension that reads messages one at a time.
 use futures_util::StreamExt;
+/// Imports one recorded call,
+/// how a message becomes one,
+/// and offers the record beside the service.
+pub use crate::linux::recorded_call::Call;
+/// Imports the body of a `Notify` call and its reduction to a record.
+use crate::linux::recorded_call::{
+    NotifyBody,
+    record,
+};
+/// Imports what makes the service stand for a desktop.
+use crate::linux::recording_desktop::{
+    Desktop,
+    answered_about_the_desktop,
+    listen_for_changed_configuration,
+};
+/// Offers what such a service saw beside the service.
+pub use crate::linux::recording_desktop::{
+    Arrived,
+    Arrivals,
+};
 /// Imports the private bus that the service is served on,
 /// and offers it beside the service.
 pub use crate::linux::private_bus::PrivateBus;
@@ -28,41 +53,7 @@ pub use crate::linux::private_bus::PrivateBus;
 use zbus::{
     Connection,
     MessageStream,
-    OwnedVariant,
 };
-
-/// One recorded `Notify` call,
-/// reduced to what the tests assert.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Call {
-    /// Application name that the caller gave.
-    pub app_name: String,
-    /// Identifier of the notification that the call replaces,
-    /// zero for a new one.
-    pub replaces_id: u32,
-    /// Icon name or path.
-    pub app_icon: String,
-    /// Headline of the notification.
-    pub summary: String,
-    /// Body text of the notification.
-    pub body: String,
-    /// Action keys and labels,
-    /// alternating,
-    /// as the call sends them.
-    pub actions: Vec<String>,
-    /// The names of the hints that the call carried,
-    /// in sorted order.
-    pub hint_names: Vec<String>,
-    /// The urgency hint,
-    /// when the call carried one.
-    pub urgency: Option<u8>,
-    /// The desktop entry hint,
-    /// when the call carried one.
-    pub desktop_entry: Option<String>,
-    /// Milliseconds until the notification expires,
-    /// or the server default.
-    pub expire_timeout: i32,
-}
 
 /// The calls a recorder has seen,
 /// shared with the test.
@@ -72,43 +63,10 @@ pub type Calls = Arc<Mutex<Vec<Call>>>;
 /// shared with the test.
 pub type Closed = Arc<Mutex<Vec<u32>>>;
 
-/// What the `Notify` call carries on the wire,
-/// in the order the specification gives.
-type NotifyBody = (
-    String,
-    u32,
-    String,
-    String,
-    String,
-    Vec<String>,
-    HashMap<String, OwnedVariant>,
-    i32,
-);
-
-/// Reduces a decoded `Notify` body to the fields the tests assert.
-fn record(body: NotifyBody) -> Call {
-    let (app_name, replaces_id, app_icon, summary, text, actions, hints, expire_timeout) = body;
-    let mut hint_names: Vec<String> = hints.keys().cloned().collect();
-    hint_names.sort();
-    let urgency = hints
-        .get("urgency")
-        .and_then(|value| return u8::try_from(value).ok());
-    let desktop_entry = hints
-        .get("desktop-entry")
-        .and_then(|value| return String::try_from(value.clone()).ok());
-    return Call {
-        app_name,
-        replaces_id,
-        app_icon,
-        summary,
-        body: text,
-        actions,
-        hint_names,
-        urgency,
-        desktop_entry,
-        expire_timeout,
-    };
-}
+/// How many times a recorder was asked what it can do (`GetCapabilities`),
+/// shared with the test.
+/// `AtomicUsize` is a whole number that the service's thread adds to while the test reads it.
+pub type Questions = Arc<AtomicUsize>;
 
 /// How a recording service misbehaves:
 /// a delay before every reply (a wedged service when long),
@@ -132,7 +90,9 @@ fn answer_notify_calls(
     closed: &Closed,
     behavior: Behavior,
     refuse_replacements: bool,
-    capabilities: Vec<String>,
+    capabilities: Option<Vec<String>>,
+    questions: &Questions,
+    desktop: Option<Desktop>,
 ) {
     zbus::block_on(answer_notify_calls_async(
         connection,
@@ -142,6 +102,8 @@ fn answer_notify_calls(
         behavior,
         refuse_replacements,
         capabilities,
+        questions,
+        desktop,
     ));
 }
 
@@ -156,7 +118,9 @@ async fn answer_notify_calls_async(
     closed: &Closed,
     behavior: Behavior,
     refuse_replacements: bool,
-    capabilities: Vec<String>,
+    capabilities: Option<Vec<String>>,
+    questions: &Questions,
+    desktop: Option<Desktop>,
 ) {
     let mut refused = 0;
     while let Some(received) = incoming.next().await {
@@ -168,11 +132,22 @@ async fn answer_notify_calls_async(
         // `GetCapabilities` is the freedesktop method through which a caller asks whether the server offers
         // action buttons ("actions") and other features. The recording service answers with the configured list.
         if member.as_deref() == Some("GetCapabilities") {
+            questions.fetch_add(1, Ordering::SeqCst);
+            // `None` is a service that never answers this question.
+            let Some(listed) = capabilities.as_ref() else {
+                continue;
+            };
             if connection
-                .reply(&header, &(capabilities.clone(),))
+                .reply(&header, &(listed.clone(),))
                 .await
                 .is_err()
             {
+                return;
+            }
+            continue;
+        }
+        if let Some(answered) = answered_about_the_desktop(connection, &message, desktop.as_ref()).await {
+            if answered.is_err() {
                 return;
             }
             continue;
@@ -195,6 +170,9 @@ async fn answer_notify_calls_async(
         let Ok(body) = message.body().deserialize::<NotifyBody>() else {
             continue;
         };
+        if let Some(stand_in) = desktop.as_ref() {
+            stand_in.notified();
+        }
         std::thread::sleep(behavior.delay);
         // The second field of the body is the id of the notification to replace, zero for a new one.
         if refuse_replacements && body.1 != 0 {
@@ -278,24 +256,74 @@ impl PrivateBus {
         behavior: Behavior,
         capabilities: &[&str],
     ) -> (Connection, Calls, Closed) {
-        return self.serve(behavior, capabilities, false);
+        let (connection, calls, closed, _questions) = self.serve(behavior, Some(capabilities), false, None);
+        return (connection, calls, closed);
+    }
+
+    /// The same service,
+    /// which also counts how often it is asked what it can do.
+    /// `None` is a service that never answers that question and takes every other call.
+    pub fn serve_counting_questions(
+        &self,
+        behavior: Behavior,
+        capabilities: Option<&[&str]>,
+    ) -> (Connection, Calls, Questions) {
+        let (connection, calls, _closed, questions) = self.serve(behavior, capabilities, false, None);
+        return (connection, calls, questions);
     }
 
     /// A service that takes a new notification and every close,
     /// and refuses with an error reply each call that would replace a notification already up.
     pub fn serve_refusing_replacements(&self) -> (Connection, Calls, Closed) {
-        return self.serve(Behavior::default(), &["actions"], true);
+        let (connection, calls, closed, _questions) = self.serve(Behavior::default(), Some(&["actions"]), true, None);
+        return (connection, calls, closed);
     }
 
-    /// Starts the recording service as the two methods above describe it.
+    /// A service that says it is Plasma and keeps,
+    /// in order,
+    /// who asked it,
+    /// KConfig's signals and the notifications,
+    /// each with whether the file `watched` existed by then.
+    pub fn serve_as_plasma(
+        &self,
+        watched: PathBuf,
+    ) -> (Connection, Calls, Arrivals) {
+        return self.serve_as_desktop(true, watched);
+    }
+
+    /// The same service saying that it is not Plasma.
+    pub fn serve_as_another_desktop(
+        &self,
+        watched: PathBuf,
+    ) -> (Connection, Calls, Arrivals) {
+        return self.serve_as_desktop(false, watched);
+    }
+
+    /// The service of the two methods above.
+    fn serve_as_desktop(
+        &self,
+        plasma: bool,
+        watched: PathBuf,
+    ) -> (Connection, Calls, Arrivals) {
+        let (desktop, arrivals) = Desktop::new(plasma, watched);
+        let (connection, calls, _closed, _questions) =
+            self.serve(Behavior::default(), Some(&["actions"]), false, Some(desktop));
+        return (connection, calls, arrivals);
+    }
+
+    /// Starts the recording service as the methods `serve_recording_closes`,
+    /// `serve_counting_questions` and `serve_refusing_replacements` describe it.
     fn serve(
         &self,
         behavior: Behavior,
-        capabilities: &[&str],
+        capabilities: Option<&[&str]>,
         refuse_replacements: bool,
-    ) -> (Connection, Calls, Closed) {
+        desktop: Option<Desktop>,
+    ) -> (Connection, Calls, Closed, Questions) {
         let closed: Closed = Arc::new(Mutex::new(Vec::new()));
         let recorded_closed = Arc::clone(&closed);
+        let questions: Questions = Arc::new(AtomicUsize::new(0));
+        let counted = Arc::clone(&questions);
         let calls: Calls = Arc::new(Mutex::new(Vec::new()));
         let connection = crate::linux::dbus_step_bound::connect(
             zbus::connection::Builder::address(self.address.as_str())
@@ -307,11 +335,16 @@ impl PrivateBus {
         // The iterator is made here, before the thread starts: a call that arrives before an iterator exists is never
         // delivered to it, and a loaded host delayed the thread past the first call, which then timed out.
         let incoming = MessageStream::from(&connection);
+        if desktop.is_some() {
+            listen_for_changed_configuration(&connection);
+        }
         let recorded = Arc::clone(&calls);
-        let answered: Vec<String> = capabilities
-            .iter()
-            .map(|capability| return (*capability).to_string())
-            .collect();
+        let answered: Option<Vec<String>> = capabilities.map(|listed| {
+            return listed
+                .iter()
+                .map(|capability| return (*capability).to_string())
+                .collect();
+        });
         std::thread::spawn(move || {
             answer_notify_calls(
                 &serving,
@@ -321,8 +354,10 @@ impl PrivateBus {
                 behavior,
                 refuse_replacements,
                 answered,
+                &counted,
+                desktop,
             )
         });
-        return (connection, calls, closed);
+        return (connection, calls, closed, questions);
     }
 }

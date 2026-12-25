@@ -95,6 +95,7 @@ impl Controller {
         // No library in the folder can hold the levels, so the private cache does.
         self.peaks.wake_up();
         self.begin_opening_without_the_cache(&root);
+        self.tell_whether_levels_need_the_keyring();
         // The walk runs on a thread of its own; `install_plain_open` takes its answer.
         self.ask_plain_open(root, Some((select, play)));
     }

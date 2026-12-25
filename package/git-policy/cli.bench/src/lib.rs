@@ -157,7 +157,7 @@ pub mod measure_git_git;
 /// What:
 ///  Shaped fixture repositories and page-cache eviction.
 /// Why:
-///  Commit scenarios run on reflink copies with the reference hooks and fresh index.
+///  A measurement's commit scenarios run on reflink copies with the reference hooks and fresh index.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -271,6 +271,10 @@ pub mod measure_git_options;
 
 /// The two signed repositories share one temporary key pair.
 mod measure_git_signed_pair;
+
+/// Every scenario a run asks for is measured one after the other,
+/// with the commit services they need.
+mod measure_git_every_scenario;
 
 /// What:
 ///  The latency program's orchestration with injected clocks and random sources.

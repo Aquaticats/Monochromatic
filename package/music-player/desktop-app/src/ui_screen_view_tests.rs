@@ -66,7 +66,7 @@ fn empty_selected_key_selects_the_first_page() {
 fn selected_page_scope_returns_the_indices_of_the_selected_page() {
     let mut state = state_with(&["Abba/one.mp3", "Beta/two.mp3"], None);
     state.selected_key = identity_at(&state, 1);
-    assert_eq!(selected_page_scope(&state), vec![1]);
+    assert_eq!(state.selected_page_scope_indices(), vec![1]);
 }
 
 #[test]

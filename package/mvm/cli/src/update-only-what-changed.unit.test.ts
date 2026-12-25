@@ -32,7 +32,6 @@ import {
   type TestContext,
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
@@ -41,6 +40,10 @@ import type {
   LinuxImageSpec,
   WindowsImageSpec,
 } from '../dist/final/node/index.mjs';
+import {
+  it,
+  LAST_RESORT_MS,
+} from './fixture.test-limits.ts';
 
 //region Disposable home and stand-in host tools
 
@@ -521,10 +524,30 @@ async function qemuCalls(): Promise<readonly (readonly string[])[]> {
 }
 
 /**
- Milliseconds a held Podman image bake lock is watched before the release, long
- enough that an update which ignored the lock would have answered.
+ Milliseconds between two counts of the looks at a held bake lock.
  */
-const LOCK_OBSERVATION_MS = 3_000;
+const LOCK_LOOK_COUNT_MS = 20;
+
+/**
+ Waits until a held bake lock has been looked at twice.
+
+ @param looks - looks made so far
+
+ @returns whether two came before the last-resort bound
+ */
+async function lookedTwice(looks: () => number,): Promise<boolean> {
+  /**
+   When this wait gives up.
+   */
+  const deadline = Date.now() + LAST_RESORT_MS;
+  while (Date.now() < deadline) {
+    if (looks() >= 2)
+      return true;
+    // oxlint-disable-next-line no-await-in-loop -- one pause between counts
+    await wait(LOCK_LOOK_COUNT_MS,);
+  }
+  return false;
+}
 
 /**
  Number of whole template conversions a case ran.
@@ -1062,7 +1085,7 @@ await describe({
       children: [
         it({
           name: 'waits for a standing Podman image bake lock before answering',
-          fn: async () => {
+          fn: async ctx => {
             await resetWorld();
             /**
              Recipe the current Podman image reference carries.
@@ -1089,6 +1112,14 @@ await describe({
              */
             let settled = false;
             /**
+             Signals this process was asked to send: each look at the standing
+             lock asks whether its holder, this process, still runs.
+             */
+            const signals = ctx.sinon.spy(
+              process,
+              'kill',
+            );
+            /**
              The waiting update's answer.
              */
             const pending = updatePodmanDevToolsImage()
@@ -1096,12 +1127,18 @@ await describe({
                 settled = true;
                 return value;
               },);
-            await wait(LOCK_OBSERVATION_MS,);
+            // A second look is an update that found the lock held and waited.
+            expect(await lookedTwice(function looks(): number {
+              return signals.getCalls()
+                .filter(function asksAfterThisProcess(call,) {
+                  return call.args[0] === process.pid;
+                },)
+                .length;
+            },),).toBe(true,);
             expect(settled,).toBe(false,);
             await claim.release();
             expect(await pending,).toBe(current,);
           },
-          timeout: 30_000,
         },),
       ],
     },),

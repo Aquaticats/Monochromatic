@@ -1,9 +1,12 @@
 import { redirectLogScratch, } from './log-scratch.ts';
+import { markTheProcessOfATestFile, } from './mark-the-process-of-a-test-file.ts';
 
 // First statement of the entry: the logger resolves its file sink destination
 // only on the first record, so redirecting here still lands every record in
 // per-run scratch even though the imports above evaluated first.
 redirectLogScratch();
+// Marked as the entry loads, so a process the file starts before its first suite runs stays quiet too.
+markTheProcessOfATestFile();
 
 export { RUNTIME_KEY, } from './async-failure-runtime-key.ts';
 
@@ -17,6 +20,15 @@ export {
   formatFailure,
 } from '@monochromatic-dev/test-harness-core-diagnostic/ts';
 export type { AssertionSite, } from '@monochromatic-dev/test-harness-core-diagnostic/ts';
+
+export {
+  NeedAbsentError,
+  testWithItsNeeds,
+} from './fail-or-skip-a-test-whose-need-is-absent.ts';
+export type {
+  Lack,
+  NeedProbe,
+} from './fail-or-skip-a-test-whose-need-is-absent.ts';
 
 export { describe, } from './describe.ts';
 export type {
@@ -51,6 +63,31 @@ export type {
   ExpectResult,
   MatcherSet,
   ScopedExpect,
+} from '@monochromatic-dev/test-harness-core-expect/ts';
+
+export {
+  TimeAgainstControlError,
+  TimeAgainstControlInputError,
+} from '@monochromatic-dev/test-harness-core-expect/ts';
+export type {
+  TimeAgainstControl,
+  TimeAgainstControlRequest,
+  TurnOfASide,
+} from '@monochromatic-dev/test-harness-core-expect/ts';
+export { expectWithinTimesOfControl, } from './time-against-control-with-report.ts';
+
+export {
+  diskWorkLines,
+  DiskWorkError,
+  DiskWorkInputError,
+  expectDiskWorkWithin,
+} from '@monochromatic-dev/test-harness-core-expect/ts';
+export type {
+  DiskWork,
+  DiskWorkRequest,
+  KindOfWork,
+  WorkAllowed,
+  WorkOnAPath,
 } from '@monochromatic-dev/test-harness-core-expect/ts';
 
 export type { DisposableSandbox, } from '@monochromatic-dev/test-harness-core-sandbox/ts';

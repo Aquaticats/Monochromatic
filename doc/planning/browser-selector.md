@@ -155,3 +155,142 @@ selected profile key,
 data root,
 and exact URL.
 Firefox channel detection still derives the installation from its executable.
+
+## Startup budget for issue 6449 2026-12-24T22:20:44-05:00
+
+**Written by Claude**,
+from the owner's decisions and measurements on the owner's machine.
+The owner accepted the client and server with Slint on 2026-12-24.
+
+### Owner decisions
+
+- "Budget:
+  20ms from calling it to everything showing on this machine under everything heavily loaded conditions."
+- "I believe spawning a fresh process per link in fact can.
+  And I'm setting that in stone."
+- On preparing files with a job at login:
+  "Use Bazel service architecture.
+  We accept first launch lag on a new boot."
+- On replacing Slint:
+  "What's going on with Slint?
+  Investigate that first."
+- On installing the picker from current `main` meanwhile:
+  "Wait for the new picker".
+- On building it with Slint as a client and a server:
+  "1,
+  and check ways to cut down on Slint overhead more."
+- On how long the idle server stays:
+  "And follow Bazel's 3h rule."
+- On other systems:
+  "We're planning to support Win and Mac for the picker too."
+- On timing real windows on the desktop:
+  "I believe you have nested wayland session?"
+
+### What was measured
+
+All runs used hidden sessions while other work loaded the machine.
+
+- The installed picker was built on 2026-12-02,
+  before the color fix of 2026-12-15 was committed.
+  Its first frame took 178 to 891 ms over 7 launches.
+- The picker built from `main` took 192 to 1096 ms over 7 launches alternated with those.
+- Slint's cold start is slow because it waits for system font discovery:
+  see [the Slint cold start record](../troubleshooting/slint-cold-start-waits-for-system-font-discovery.md).
+  With one supplied font a fresh Slint process took 19 to 148 ms (median 48 ms) over 10 launches,
+  against 99 to 479 ms (median 236 ms) with the system fonts.
+- A Slint process that was already running opened windows in a hidden KWin with a cache folder of its own.
+  KWin reported 37 of 38 windows shown within 20 ms of the request (median 6.4 ms,
+  slowest 27.4 ms).
+  The picker's own work was at most 4.6 ms per window.
+  The machine was quieter then:
+  the picker waited 0.3 ms at the median for a processor,
+  against 49 ms in an earlier run.
+  Later the same evening,
+  with a load average of 85 on 30 processors,
+  it was 30 of 39 (median 11.8 ms,
+  slowest 40.4 ms).
+  **The budget is not shown to hold under heavy load.**
+- Three earlier runs are withdrawn as evidence about KWin
+  (30 of 31,
+  15 of 39 and 6 of 33 windows within 20 ms).
+  Their hidden KWin shared the owner's cache folder but not the settings folder,
+  so KDE's application database was rebuilt on KWin's main thread at most windows.
+  A test with a hidden KWin gives it its own `XDG_CACHE_HOME`.
+- The runs stood in the cgroup slice for agent work,
+  whose processor weight was 100 against 10000 for the slice of the owner's applications.
+- A fresh static program with its files in memory reached its own code in about 1 ms at the median.
+  After its file was dropped from memory,
+  that took about 31 ms at the median,
+  at the lowest disk priority.
+
+### Design
+
+- **Client**:
+  a small program,
+  started fresh for each link.
+  It loads only the C library and the compiler's runtime library.
+  It sends the link to the server.
+  As Bazel's client does,
+  it starts the server when none is running or when the running one has another version.
+- **Server**:
+  the picker with Slint,
+  kept running after the first link.
+  It keeps fonts and the browser list loaded,
+  follows changes to browsers,
+  profiles and the color scheme,
+  and opens one window per link.
+- The server stops after 3 idle hours,
+  as Bazel's does by default.
+  The next link then starts it again and is slow.
+- The client starts the chosen browser itself and then exits,
+  as `bazel run` leaves starting the program to its client.
+  The browser then does not belong to the server,
+  so stopping the server never closes it.
+- How a server is started (through the service manager where there is one,
+  plainly where there is none,
+  then waiting until it answers) is one call of the library `starting-and-watching-programs`.
+  The Git wrapper starts its commit service through the same call.
+- The server keeps in memory what a link needs:
+  its own pages and the client's file with the libraries it loads,
+  so that neither program waits for the disk,
+  also after hours without a link.
+  This is not built yet.
+- **Other systems**:
+  Windows and macOS come later and are not built yet.
+  What is only for Linux stands behind functions whose names and types do not say Linux:
+  the connection,
+  finding browsers,
+  starting them,
+  the color scheme and window focus.
+  On Linux the connection is an abstract Unix socket,
+  which is gone when its process dies.
+  Suggested for macOS is a socket file in a private folder,
+  with the Git wrapper's code for replacing a dead server's file moved to the shared library then,
+  and for Windows a named pipe.
+- An automated test times the whole path from starting the client to the shown frame,
+  in a hidden session.
+
+### Limits and unknowns
+
+- The whole path,
+  client and server together,
+  has not been measured.
+- How long the picker and KWin wait for a processor at the place the real picker runs has not been measured.
+- An idle server does not stay in memory on this machine by itself.
+  On 2026-12-25T03:35-05:00,
+  170 of the 300 programs of 8 to 120 MB in the owner's session were more than half swapped out,
+  an idle tray program by 89%.
+  The control groups of the session protect no memory,
+  and a program may lock at most 8 MiB.
+  What this costs the first link after a pause has not been measured.
+- A server that takes a link and then hangs leaves the link without a window:
+  the client waits for its answer without a limit.
+  No run has met this.
+- The installed desktop entry starts the client through `/bin/sh`,
+  which adds a program start to each link.
+- The waiting probe held 24 MB,
+  5.6 MB of it private.
+  The real server also holds the browser list.
+- The nested session of this repository makes programs draw their own title bar,
+  which starts helper programs and adds tens of milliseconds or more per window.
+  Time the picker in a hidden KWin.

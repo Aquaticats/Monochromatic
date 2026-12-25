@@ -30,10 +30,7 @@ use crate::ui_keys::KeyContext;
 /// Imports the state accessors the playback actions read.
 use crate::ui_screen::{
     read_screen,
-    read_state,
 };
-/// Imports the page scope lookup the mode actions read.
-use crate::ui_screen_view::selected_page_scope;
 
 /// Seconds a plain seek moves.
 const SEEK_SHORT_SECONDS: f64 = 10.0;
@@ -60,6 +57,7 @@ pub(crate) fn run(
     return match action {
         ShortcutAction::Owner | ShortcutAction::Unbound => false,
         ShortcutAction::IgnoreRepeat => true,
+        ShortcutAction::Undo => run_undo(window),
         ShortcutAction::Toggle
         | ShortcutAction::Previous
         | ShortcutAction::Next
@@ -113,6 +111,27 @@ pub(crate) fn run(
             run_search_action(window, host, action)
         }
     };
+}
+
+/// What:
+/// `run_undo` runs the action of the `Undo` message on the screen;
+/// returns false when no such message is left.
+/// Why:
+/// D163:
+/// the chord does exactly what the button does,
+/// so it goes through the button's own function,
+/// and a message that went while the key came down leaves nothing to do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runUndo(win: AppWindow): boolean { const id = offeredUndo(); if (id) runFeedbackAction(win, id); return id !== null; }
+/// ```
+fn run_undo(window: &AppWindow) -> bool {
+    let Some(id) = crate::ui_overlays::offered_undo() else {
+        return false;
+    };
+    crate::ui_overlays::run_feedback_action(window, &id);
+    return true;
 }
 
 /// What:
@@ -174,8 +193,7 @@ fn set_mode(
     host: &dyn Host,
     mode: PlaybackMode,
 ) {
-    let scope = read_state(selected_page_scope);
-    host.send(Command::SetPageScope(scope));
+    crate::ui_wire::send_shown_page(host);
     host.send(Command::SetPlaybackMode(mode));
 }
 

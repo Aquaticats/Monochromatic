@@ -56,8 +56,9 @@ Ties keep the rail's first-seen order and the folder index's code point order.
 `:app:generateUniffiKotlin` generates Kotlin from Rust.
 The [loader setting](../search-core/uniffi.toml) selects the application loader for every build.
 [The R8 rules](app/proguard-rules.pro) keep the generated runtime and search bindings in release APKs.
-For the host tests run `./gradlew :app:testDebugUnitTest --no-daemon --console=plain` from this package.
-The Pants `test.unit` task covers the TypeScript runner.
+For the app's own host tests run `pants --no-pantsd export-codegen //package/music-player/android-app:test.unit.app`,
+which runs the whole `:app:testDebugUnitTest`.
+The Pants `test.unit` task covers the TypeScript runner alone.
 
 ## Permissions
 
@@ -577,6 +578,7 @@ as well.
 ## Test
 
 ```bash
+pants --no-pantsd export-codegen //package/music-player/android-app:test.unit.app
 pants --no-pantsd export-codegen //package/music-player/android-app:test.unit
 pants --no-pantsd export-codegen //package/music-player/android-app:test.native
 pants --no-pantsd export-codegen //package/music-player/android-app:test.instrumented.build
@@ -584,9 +586,22 @@ pants --no-pantsd export-codegen //package/music-player/android-app:test.instrum
 pants --no-pantsd run //package/music-player/android-app:test.instrumented.device
 ```
 
-- `test:unit` runs the pure-logic JVM tests without a device or native build.
+- `test:unit:app` runs the app's JVM tests without a device or an Android native build;
+  it builds the text bridge for the host with Cargo.
   It also runs the Compose wiring tests described below,
   which need JDK 21 or newer.
+- `test:unit` runs the TypeScript tests of `bin/`.
+- The push checks run these,
+  the Rust host tests,
+  detekt,
+  Android Lint,
+  Clippy for both ABIs
+  and `test:instrumented:build`
+  when the app,
+  a crate it is built from or its toolchain changed,
+  and once a day
+  ([what the check does](../../monorepo-task/core-exec/README.md#the-android-app-check)).
+  They run no test on a device.
 - `test:instrumented:build` builds the app and instrumented-test APKs without running them.
 - `test:instrumented` rebuilds the native libraries and runs the full instrumented suite on a connected device
   through `bin/instrumented-runner.ts`.
@@ -734,9 +749,10 @@ They cover the Compose call sites that no pure function can reach:
   and no text stays on the tabletop hinge.
   Each case was seen failing with the code it guards taken out.
 - the narrow header's Open action,
-  in `OpenActionWiringTest` at 360 dp and `OpenActionWideHeaderWiringTest` at 900 dp (D139):
-  a title that fits or fits nowhere keeps the word `Open`,
-  a title that only fits once the label is gone drops it,
+  in `OpenActionWiringTest` at 360 dp and `OpenActionWideHeaderWiringTest` at 900 dp (D166):
+  a title that fits keeps the word `Open`,
+  a cut title drops it,
+  also in the unfolded left pane header,
   and the icon-only button keeps a 48 dp target and speaks `Open`.
   The header measures a probe of the labelled action before it decides,
   so the cases count only the placed nodes.
@@ -1059,11 +1075,13 @@ The owner's visual check remains open.
 ```bash
 pants --no-pantsd export-codegen //package/music-player/android-app:lint
 pants --no-pantsd export-codegen //package/music-player/android-app:lint.detekt
+pants --no-pantsd export-codegen //package/music-player/android-app:lint.android
 pants --no-pantsd export-codegen //package/music-player/android-app:clean
 ```
 
 - `lint` runs Android Lint against the debug variant and enforces the repository's Kotlin documentation rules.
-- `lint:detekt` enforces the repository's Kotlin documentation rules on their own.
+- `lint:detekt` enforces the repository's Kotlin documentation rules on their own,
+  and `lint:android` runs Android Lint on its own.
 - The root `pants --no-pantsd export-codegen //:lint` runs the repository's Rust line-budget and rustdoc checks over the nested crate,
   and this app's Kotlin documentation check.
 - `clean` removes Gradle build outputs.
@@ -1622,8 +1640,13 @@ The other three section 8a notices do:
 - The last-track line is a neutral feedback pill with a warning glyph,
   in its own `KEYSTORE_LINE` slot so it can stand beside the measuring-again notice.
   `PlaybackService.ensureLibraryLoaded` reports `LaunchFolderReopened` when a saved sealed selection exists,
-  then `FirstAlbumListed` after the first library delivery,
-  and `PlayerController` reports `TrackPicked` through its callback.
+  then `LastTrackStayedSealed` once the library is listed and the saved track did not come back:
+  the sealed name did not open,
+  the folder's own record did not bring it back,
+  and nothing was chosen meanwhile.
+  `PlayerController` reports `TrackPicked` through its callback.
+  Listing another folder takes down this line and the measuring-again notice
+  (`KeystoreNoticeController.folderListed`).
   `TruePeakGain.openSelected` reports `SecretOpened` when a retained secret reopens a sealed payload.
   Its wording is `KEYSTORE_NOTICE_LAST_TRACK_TEXT` in the core file.
 - The no-keystore line appears only in Settings,
@@ -1682,7 +1705,7 @@ Where the room above the deck is lower than the messages,
 they come down over the deck by what is missing
 (`OpeningTrackWiringTest`).
 [`FeedbackPlacement.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackPlacement.kt) owns that placement:
-the container is aligned to the bottom start edge of the page and padded
+in one column the container is aligned to the bottom start edge of the page and padded
 16 dp above the transport deck's **measured** top edge,
 16 dp from the start and end edges,
 and the messages inside it stay at their content width and left alignment.
@@ -1706,9 +1729,12 @@ The container floats over the page and reserves nothing in it,
 so the deck,
 the track viewport and the folder browser keep their bounds when a message appears,
 expires or is dismissed (D83).
-On the unfolded screen with a crease it spans the left pane only,
-over that pane's folder list,
-and ends before the crease band (E2,
+With two panes it stands at the bottom of the right one,
+over the track list,
+above the system's gesture bar,
+and nothing lifts it (D162):
+the deck or the round button is in the left pane.
+It keeps that pane's clearance of the crease (E2,
 D110),
 and its message hops whole past the tabletop band (E3).
 
@@ -1849,6 +1875,8 @@ Implemented:
 `Ctrl+Shift+G` shows the playing track's folder,
 `Alt+1` and `Alt+2` focus the folder names and the track list,
 `Ctrl+Shift+O` opens the system folder chooser,
+`Ctrl+Z` does what the `Undo` button of the message does while that message is on the screen and no text field is focused,
+and is left alone otherwise (D163),
 `Escape` closes the cover's folder picker,
 inside a focused list the arrows,
 `Home`,
@@ -1928,6 +1956,37 @@ and `Repeat` replays the one track.
 and `PlayerController.handleNaturalEnd` turns that into the stop.
 Every entry of the system playlist has its own id (`core/PlaybackEntryIds.kt`),
 so a short folder in a shuffle mode can queue the same file again without the duplicate-id crash of the first review.
+
+The media session holds only a part of a long queue (D169):
+at most `QUEUE_PART_SONGS` songs around the one shown (`core/QueuePart.kt`),
+and the whole queue when it is no longer than that.
+The part stays where it is until the current song comes near one of its edges with more queue behind it,
+so most song changes send a controller no new list,
+and the next and previous songs are always in the part.
+At the seam an app with a media controller sees its list replaced:
+other rows,
+another index for the current song,
+and the same item (the same id) still playing.
+A shuffle history that grows at its end moves the part by a batch of songs at a time,
+so it can then hold somewhat fewer than the limit.
+A row a controller names is turned into a queue position with the start of the part that row was published with
+(`BrainPlayer`),
+also when the app has moved on and the session has not published the new part yet.
+media3 sends a jump as a row number and nothing else,
+so a press that reaches the session after it published a moved part,
+and before the controller received that part,
+lands on the row of the new part
+(read from the protocol,
+not measured).
+`Next` from the notification,
+the lock screen,
+headphones or a controller is the player's own `Next`,
+whatever row media3 names:
+in a shuffle mode it draws a song when the history ends at the current one,
+and after the last song of the queue it goes to the first one.
+A controller cannot add,
+remove or reorder songs:
+`BrainPlayer` does not offer that command.
 
 The track menu has six rows,
 and each has one access key taken from its own words
@@ -2201,8 +2260,8 @@ The template field,
 the help signature and the insert column of each field draw in the app's normal text font (D143),
 not a monospace face.
 
-A narrow cover header hides the Open action's label only when the folder title is cut beside the label
-and would show whole beside the icon alone (D139),
+The cover header and the unfolded left pane header hide the Open action's label whenever the folder title is cut
+beside the label and gets more room without it (D166),
 which `core/OpenActionLabel.kt` decides.
 The icon-only button keeps its 48 dp target and the word `Open` as its spoken name.
 
@@ -2225,6 +2284,15 @@ A file that could not be decoded is tried again at the next start and whenever t
 and it is reported once,
 in plain words,
 with no retry button.
+
+The charging sweep measures with one thread on every core,
+at the lowest priority,
+while nobody uses the phone or the player is in front and the only app visible,
+and with one thread otherwise (D173,
+`PlayerInFront.kt`);
+its reads wait behind the playing song's.
+It and `PeakSweepService` never measure side by side (`SweepTurn.kt`).
+[The decision page](DECISION.peak-sweep-parallelism.md) says what Android cannot tell it.
 
 The periodic charging sweep of `PeakSweepWorker` compares the media index's version and generation
 (`FolderIndexSource.mediaStoreMarkOf`,
@@ -2356,6 +2424,7 @@ which made timings measure the collector.
 
 ## Test documents provider
 
+[`tools/invented-library-provider`](tools/invented-library-provider/README.md) serves up to millions of invented songs.
 [`tools/test-documents-provider`](tools/test-documents-provider/README.md) builds a small DocumentsProvider
 with roots that refuse creation,
 take files and later refuse,

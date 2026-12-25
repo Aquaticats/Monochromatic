@@ -202,10 +202,7 @@ export {
 export {
   allProvidersFullBody,
   notifyOwnerAllFull,
-  OWNER_NOTIFICATION_COMMAND,
-  OWNER_NOTIFICATION_TIMEOUT_MS,
   OWNER_NOTIFICATION_TITLE,
-  ownerNotificationArguments,
   type OwnerNotificationOutcome,
 } from './notify-owner.ts';
 export {

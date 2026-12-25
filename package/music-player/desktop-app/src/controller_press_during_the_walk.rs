@@ -308,7 +308,7 @@ impl Controller {
         // ```
         match command {
             Command::Next | Command::Prev => press.held.moves.push(command),
-            Command::SetPageScope(_) => press.held.page_scope = Some(command),
+            Command::SetPageScope(_) | Command::SelectPage(_) => press.held.page_scope = Some(command),
             Command::SetVisibleTracks(_) => press.held.visible = Some(command),
             other => return Some(other),
         }

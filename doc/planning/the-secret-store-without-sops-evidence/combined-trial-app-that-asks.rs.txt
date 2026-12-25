@@ -1,0 +1,5 @@
+// Listed app that asks for itself. Keeps running when told to, and asks again.
+use std::{env, fs, io::Write, process::{Command, Stdio}, thread::sleep, time::{Duration, Instant}};
+fn ask() -> String { let pw = fs::read_to_string("/home/you/.config/web-search.password").unwrap(); let mut c = Command::new("/usr/local/bin/secret").args(["get", "EXA_API_KEY"]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap(); c.stdin.take().unwrap().write_all(pw.as_bytes()).unwrap(); String::from_utf8_lossy(&c.wait_with_output().unwrap().stdout).trim().to_string() }
+fn show(k: String) { if !k.is_empty() { println!("web-search: works (key ends in {})", &k[k.len() - 4..]) } }
+fn main() { match env::args().nth(1).as_deref() { Some("stay") => { show(ask()); sleep(Duration::from_millis(1500)); show(ask()) } Some("time") => { let mut t: Vec<f64> = (0..40).map(|_| { let s = Instant::now(); ask(); s.elapsed().as_secs_f64() * 1000.0 }).collect(); t.sort_by(f64::total_cmp); println!("40 asks: middle {:.1} ms, slowest {:.1} ms", t[20], t[39]) } _ => show(ask()) } }

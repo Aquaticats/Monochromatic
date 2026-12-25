@@ -12,7 +12,10 @@ import type { GcloudCreateFailureKind, } from '../gcloud/failure.ts';
 import type { ContainerRouteFailureKind, } from '../route-failure.ts';
 import { newRecord, } from './chain-records.ts';
 import type { VirtualContext, } from './chain-types.ts';
-import { allProvidersFullBody, } from './notify-owner.ts';
+import {
+  allProvidersFullBody,
+  type OwnerNotificationOutcome,
+} from './notify-owner.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -61,7 +64,29 @@ export function allProvidersFull({
 }
 
 /**
- Tells the owner, writes the refusal record and answers the line it wrote.
+ Says for the provider record whether the owner was told, and why not.
+
+ @param failure - why the notification did not go out, empty text when it did
+
+ @param sent - whether the notification server has it
+
+ @returns one sentence
+
+ @example
+ ```ts
+ ownerToldSentence({ sent: false, failure: 'no notification service' });
+ ```
+ */
+function ownerToldSentence({
+  failure,
+  sent,
+}: OwnerNotificationOutcome,): string {
+  return sent ? 'The owner was told by a desktop notification.' : `The owner was not told: ${failure}`;
+}
+
+/**
+ Tells the owner, writes the refusal record, with whether the owner was told,
+ and answers the refusal line.
 
  @param ctx - virtual context
 
@@ -69,7 +94,7 @@ export function allProvidersFull({
 
  @param refusals - one sentence per provider's refusal
 
- @returns the line written for the owner
+ @returns the refusal line written for the owner
 
  @example
  ```ts
@@ -112,7 +137,7 @@ export async function tellOwnerAllFull({
   const refused = await newRecord({
     ctx,
     name,
-    note: noteLine,
+    note: `${noteLine} ${ownerToldSentence(notice,)}`,
     provider: 'gcloud',
     state: 'refused',
   },);

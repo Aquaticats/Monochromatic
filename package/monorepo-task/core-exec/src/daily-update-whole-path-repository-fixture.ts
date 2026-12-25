@@ -26,7 +26,7 @@ import {
   CLIPPY_SCRIPT,
   crateManifest,
   FAKE_LAUNCHER,
-  FETCH_RUST_DEPENDENCIES_STAND_IN,
+  CORE_EXEC_STAND_INS,
   MOVE_SCRIPT,
   PANTS_FIXTURE,
   PNPM_LOCK,
@@ -191,16 +191,14 @@ export async function layOutRepository({
       ),
       content: FAKE_LAUNCHER,
     },),
-    put({
-      path: join(
-        root,
-        'package',
-        'monorepo-task',
-        'core-exec',
-        'src',
-        'fetch-rust-dependencies-that-are-missing.ts',
-      ),
-      content: FETCH_RUST_DEPENDENCIES_STAND_IN,
+    ...CORE_EXEC_STAND_INS.map(function standInOf(standIn: Readonly<(typeof CORE_EXEC_STAND_INS)[number]>,) {
+      return put({
+        path: join(
+          root,
+          standIn.path,
+        ),
+        content: standIn.content,
+      },);
     },),
     put({
       path: join(

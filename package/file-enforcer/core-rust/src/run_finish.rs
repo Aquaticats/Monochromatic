@@ -45,6 +45,10 @@ use crate::run::{
 };
 /// Imports `Value` from `serde_json`.
 use serde_json::Value;
+/// Imports `BTreeSet`,
+/// the standard library's sorted set,
+/// from `std::collections`.
+use std::collections::BTreeSet;
 /// Imports `PathBuf` from `std::path`.
 use std::path::PathBuf;
 
@@ -113,14 +117,16 @@ pub fn finish_check(
     drifts: &[Drift],
     expected_dir: &Option<PathBuf>,
 ) -> i32 {
-    let mut written: Vec<String> = Vec::new();
+    // What: The paths that got paired trees, as a set.
+    // Why: Each drift asks whether it is among them; asking a list took time that grew with drifts times drifts.
+    let mut written: BTreeSet<String> = BTreeSet::new();
     if let Some(dir) = expected_dir {
         let checked = match validate_expected_dir(dir, &request.root) {
             Ok(canonical) => write_expected_trees(&canonical, drifts),
             Err(error) => Err(error),
         };
         match checked {
-            Ok(paths) => written = paths,
+            Ok(paths) => written = paths.into_iter().collect(),
             Err(error) => {
                 emit_errors(sink, &[error]);
                 return EXIT_USAGE;

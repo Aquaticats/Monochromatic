@@ -24,4 +24,6 @@ moved verbatim on 2026-11-23:
   as `isErrnoException` and the absence marker,
   is what the new package is for;
   that reading is the session's (**Written by an agent**) and is open to correction.
-  No such package exists yet.
+  That package is `package/type-guard/core`,
+  made on 2026-12-16 (`831bfbca13d`);
+  none existed when this was decided.

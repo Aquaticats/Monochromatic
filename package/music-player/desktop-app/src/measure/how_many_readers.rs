@@ -18,6 +18,12 @@ const WORTH: f64 = 0.25;
 const FELL: f64 = 0.7;
 /// Windows to stay put between two trials.
 const REST: u32 = 10;
+/// As `FELL`,
+/// where a window holds few answers and so its rate jumps.
+const FELL_WHEN_RATES_JUMP: f64 = 0.5;
+/// The share of the newest window in the rate to beat,
+/// where rates jump.
+const NEWEST_SHARE_WHEN_RATES_JUMP: f64 = 0.3;
 
 /// What is being tried in the window that runs now.
 #[derive(Clone, Copy)]
@@ -54,7 +60,7 @@ fn worth_it(fewer: usize, more: usize, fewer_rate: f64, more_rate: f64) -> bool 
 }
 
 /// The search for the number of readers.
-pub(super) struct ReaderCount {
+pub(crate) struct ReaderCount {
     /// Never more than this.
     most: usize,
     /// The number that paid off so far.
@@ -71,6 +77,9 @@ pub(super) struct ReaderCount {
     /// The next rested trial goes up when true,
     /// down when false.
     up_next: bool,
+    /// True when the rate of one window differs much from the next with the same readers
+    /// (`ReaderCount::for_rates_that_jump`).
+    rates_jump: bool,
 }
 
 /// The one step:
@@ -78,7 +87,7 @@ pub(super) struct ReaderCount {
 /// the number of readers for the next window comes out.
 impl ReaderCount {
     /// A search that starts with one reader and never exceeds `most`.
-    pub(super) fn new(most: usize) -> ReaderCount {
+    pub(crate) fn new(most: usize) -> ReaderCount {
         // What:     a record literal; `most.max(1)` is at least one.
         // Why:      Without any reader nothing would ever be measured.
         return ReaderCount {
@@ -88,12 +97,31 @@ impl ReaderCount {
             trial: Trial::Kept,
             doubling: true,
             rest: 0,
+            rates_jump: false,
             up_next: true,
         };
     }
 
+    /// As `new`,
+    /// for readers whose rate differs much from one window to the next with the same number of them,
+    /// as the walk's askers of folders do:
+    /// a window holds two to six answers for each asker.
+    /// More readers are then tried by doubling every time,
+    /// the rate to beat follows the newest window only in part,
+    /// and only a fall to half takes a reader away.
+    pub(crate) fn for_rates_that_jump(most: usize) -> ReaderCount {
+        // What:     `..ReaderCount::new(most)` takes every other field from that record.
+        // Why:      Only how the rates are compared differs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { ...newReaderCount(most), ratesJump: true };
+        // ```
+        return ReaderCount { rates_jump: true, ..ReaderCount::new(most) };
+    }
+
     /// Readers allowed in the window that runs now.
-    pub(super) fn allowed(&self) -> usize {
+    pub(crate) fn allowed(&self) -> usize {
         // What:     `match` picks the number out of the trial.
         // Why:      A trial overrides the kept number while it runs.
         //
@@ -108,7 +136,7 @@ impl ReaderCount {
     }
 
     /// Takes the bytes per second of the window that just ended and returns the readers for the next.
-    pub(super) fn next(&mut self, rate: f64) -> usize {
+    pub(crate) fn next(&mut self, rate: f64) -> usize {
         match self.trial {
             Trial::More(readers) => {
                 if worth_it(self.kept, readers, self.rate, rate) {
@@ -144,13 +172,18 @@ impl ReaderCount {
                 if self.rate == 0.0 {
                     self.rate = rate;
                     self.try_more();
-                } else if rate < self.rate * FELL && self.kept > 1 {
+                } else if rate < self.rate * if self.rates_jump { FELL_WHEN_RATES_JUMP } else { FELL } && self.kept > 1 {
                     self.kept -= 1;
                     self.rate = rate;
                     self.rest = REST;
                 } else {
                     // The files differ, so the rate to beat follows what is measured now.
-                    self.rate = rate;
+                    // Where rates jump, one lucky window must not set the bar for the next trial.
+                    self.rate = if self.rates_jump {
+                        self.rate * (1.0 - NEWEST_SHARE_WHEN_RATES_JUMP) + rate * NEWEST_SHARE_WHEN_RATES_JUMP
+                    } else {
+                        rate
+                    };
                     if self.rest > 0 {
                         self.rest -= 1;
                     } else if self.up_next || self.kept == 1 {
@@ -175,7 +208,7 @@ impl ReaderCount {
         }
         // What:     an `if` used as a value: double while still doubling, else add one.
         // Why:      See the file's first lines.
-        let readers: usize = if self.doubling {
+        let readers: usize = if self.doubling || self.rates_jump {
             (self.kept * 2).min(self.most)
         } else {
             self.kept + 1

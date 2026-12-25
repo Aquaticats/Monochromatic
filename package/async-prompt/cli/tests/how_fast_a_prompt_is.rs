@@ -145,9 +145,9 @@ const PAUSE_BETWEEN_TURNS: Duration = Duration::from_millis(60);
 /// with half the digits,
 /// and the whole-number types).
 /// Why:
-/// In five runs on GitHub's runner on 2026-12-23 and 2026-12-24 (UTC),
-/// two shells with one and the same program differed by up to 4 percent in bash and zsh
-/// and up to 15 percent in fish and PowerShell.
+/// In five runs on GitHub's runner on 2026-12-25 (UTC),
+/// two shells with one and the same program differed by up to 6 percent in bash and zsh,
+/// up to 3 percent in fish and up to 9 percent in PowerShell.
 /// With one and the same source on both sides (run 51503136076),
 /// the program built in the job took 3 to 8 percent longer in zsh than the downloaded release,
 /// so a few percent there come from this comparison and not from a change.
@@ -205,7 +205,7 @@ struct RunningArm {
     until_late_parts: Vec<Duration>,
     /// The disposable home,
     /// removed when this value is dropped.
-    _scratch: ScreenReadingScratch,
+    scratch: ScreenReadingScratch,
 }
 
 /// What:
@@ -383,7 +383,7 @@ fn start(
         round_file,
         until_prompt: Vec::new(),
         until_late_parts: Vec::new(),
-        _scratch: scratch,
+        scratch,
     };
 }
 
@@ -493,7 +493,12 @@ fn take_turns(
     }
     for arm in &running {
         report(shell, arm.label, "until the prompt", &arm.until_prompt);
-        report(shell, arm.label, "until the late parts", &arm.until_late_parts);
+        report(
+            shell,
+            arm.label,
+            "until the late parts",
+            &arm.until_late_parts,
+        );
     }
     return running;
 }
@@ -599,6 +604,33 @@ fn the_build_is_as_fast_as_the_last_release(shell: ShellOnScreen) {
         panic!("four arms were given");
     };
     // What:
+    // `.read_dir` lists a folder and `.count()` says how many entries it gave.
+    // Why:
+    // A fish that writes completions in the background takes processors from the prompts being timed,
+    // and the ratios then say nothing about this build.
+    // The fixture keeps fish from it; this fails when that no longer works.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(readdirSync(join(arm.home, 'data/fish/generated_completions'))).toHaveLength(0);
+    // ```
+    if shell == ShellOnScreen::Fish {
+        for running in &done {
+            let written: usize = fs::read_dir(
+                running
+                    .scratch
+                    .root()
+                    .join("home/data/fish/generated_completions"),
+            )
+            .expect("read the completions folder")
+            .count();
+            assert_eq!(
+                written, 0,
+                "fish wrote completions while its prompts were timed, so the times say nothing"
+            );
+        }
+    }
+    // What:
     // `until_prompt` and `until_late_parts` pick one list of an arm; each entry of the array names what it picks.
     // Why:
     // Both times are judged the same way.
@@ -622,7 +654,9 @@ fn the_build_is_as_fast_as_the_last_release(shell: ShellOnScreen) {
         let last_spans: Vec<Duration> = [spans_of(last), spans_of(last_again)].concat();
         let build_spans: Vec<Duration> = [spans_of(build), spans_of(build_again)].concat();
         assert!(
-            build_spans.iter().all(|span| return *span < LATE_PARTS_LIMIT),
+            build_spans
+                .iter()
+                .all(|span| return *span < LATE_PARTS_LIMIT),
             "{} {what}: a late part of this build never showed",
             shell.name()
         );

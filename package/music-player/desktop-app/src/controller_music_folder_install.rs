@@ -88,7 +88,13 @@ impl Controller {
         position: f64,
         place: &SessionPlace,
     ) -> (Option<PathBuf>, f64) {
-        if let Some(state) = answer.last_listening_state.as_ref() {
+        // After a visit that may have written the folder's record, the session's place is the person's own.
+        let record = if place.visited_since && answer.saved_folder_is_opened {
+            None
+        } else {
+            answer.last_listening_state.as_ref()
+        };
+        if let Some(state) = record {
             let in_folder: (Option<PathBuf>, f64) =
                 (Some(path_from_below_root(root, &state.path)), state.position_secs);
             let session_is_newer: bool = answer.saved_folder_is_opened
@@ -274,8 +280,9 @@ impl Controller {
         // `?` leaves with `None` when the session holds no such place.
         let last = place.last_place.as_ref()?;
         let in_the_folder: i128 = match answer.last_listening_state.as_ref() {
-            Some(state) => state.written_at_nanos,
-            None => 0,
+            // What a visit wrote there does not count against the place saved before it.
+            Some(state) if !place.visited_since => state.written_at_nanos,
+            _ => 0,
         };
         let with_a_name: u64 = if place.selected.is_some() || place.holds_sealed_track {
             place.written_at_nanos.unwrap_or(0)

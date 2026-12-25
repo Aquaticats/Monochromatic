@@ -69,7 +69,9 @@ fn write_large_text_fixture(path: &std::path::Path) {
     for _ in 0..FIXTURE_LINE_COUNT {
         writer.write_all(&line).expect("write fixture line");
     }
-    writer.write_all(TAIL_SECRET.as_bytes()).expect("write tail secret");
+    writer
+        .write_all(TAIL_SECRET.as_bytes())
+        .expect("write tail secret");
     writer.write_all(b"\n").expect("write tail newline");
     writer.flush().expect("flush large text fixture");
 }
@@ -84,7 +86,6 @@ fn write_large_text_fixture(path: &std::path::Path) {
 /// ```ts
 /// command.preExec(() => setrlimit(RLIMIT_AS, ADDRESS_SPACE_LIMIT_BYTES));
 /// ```
-#[cfg(unix)]
 fn limit_address_space(command: &mut ProcessCommand) {
     use std::os::unix::process::CommandExt;
 
@@ -112,19 +113,18 @@ fn limit_address_space(command: &mut ProcessCommand) {
 // test("large text file is scanned under a bounded address space", () => { ... });
 // ```
 #[test]
-#[cfg(unix)]
 fn large_text_file_is_scanned_under_a_bounded_address_space() {
-    let dir = unique_tmp("stream-large-file",);
-    let rules = dir.join("rules.txt",);
-    fs::write(&rules, "SECRET_NEEDLE_XYZ_LONG_ENOUGH\n",).expect("write rules");
-    let target = dir.join("large_streaming.txt",);
-    write_large_text_fixture(&target,);
+    let dir = unique_tmp("stream-large-file");
+    let rules = dir.join("rules.txt");
+    fs::write(&rules, "SECRET_NEEDLE_XYZ_LONG_ENOUGH\n").expect("write rules");
+    let target = dir.join("large_streaming.txt");
+    write_large_text_fixture(&target);
 
-    let mut command = Command::configured(BIN,);
+    let mut command = Command::configured(BIN);
     // One scan thread: each thread's stack counts against the address space too, and a computer with 32 processors
     // starts 32 of them, which do not fit under the cap. The cap is for the file, not for the threads.
-    command.env("RAYON_NUM_THREADS", "1",);
-    limit_address_space(&mut command,);
+    command.env("RAYON_NUM_THREADS", "1");
+    limit_address_space(&mut command);
     let output = command
         .args(["--rules"])
         .arg(&rules)
@@ -150,5 +150,5 @@ fn large_text_file_is_scanned_under_a_bounded_address_space() {
         "the large file must be streamed rather than fail its read; got: {stderr}",
     );
 
-    let _ = fs::remove_dir_all(&dir,);
+    let _ = fs::remove_dir_all(&dir);
 }

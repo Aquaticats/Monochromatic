@@ -79,7 +79,7 @@ a single watched Source Root and broad codec coverage.
    Repeat replays the current track when it ends.
    In order and Shuffle the folder confine playback to
   the current page (the track's top-level folder under the opened folder,
-   or the virtual folder named by the first letter,
+   or the letter page named by the first letter,
   A to Z or `#`,
   for a track directly in the opened folder);
    In order plays the page in name order,
@@ -388,11 +388,39 @@ a folder reached through a bind mount of a subfolder is not found under another 
 a Flatpak portal folder is not searched for under `/run/flatpak/doc`.
 
 A folder or file named on the command line is waited for the same way,
-under its own name.
+under the first name given.
 Only a file that is there opens the folder it is in:
 a path that is missing,
 denied or silent never does,
 so that a drive that is gone does not open the folder that lists every drive.
+
+## Songs and folders opened from outside
+
+A file manager hands the songs you open to the player on its command line,
+and `music-player` takes any number of songs and folders there.
+
+- One folder opens as it is.
+- One song opens the folder it is in,
+  with the song selected.
+- Several open the deepest folder that holds them all,
+  with the first song selected.
+- Whether the selected song plays follows "Auto-play on select" in Settings,
+  as when you pick a song in the list.
+  `--start-playing` plays it in any case.
+- It is a visit.
+  The folder you chose with "Open folder",
+  and where you stopped in it,
+  are there at the next start without songs.
+  Choosing a folder with "Open folder" during a visit makes that one yours.
+  Your settings are saved as always,
+  and the folder you visit keeps its own record of where you were.
+- Songs of the folder that is already yours are not a visit:
+  your place moves to them.
+- Songs on different drives have no folder in common.
+  For now the first one's folder opens and the songs of other drives are left out.
+- A path that is not there and a file that is no song are passed over when something else opens.
+  A drive that has not answered after a second and a half is passed over too,
+  once another has answered.
 
 On a quit the window closes and the sound stops,
 and the session is saved by the engine thread,
@@ -456,6 +484,10 @@ It needs `flatpak`,
 `flatpak-builder`,
 `git` and a network for the runtime and the crates of `Cargo.lock`;
 compiling has no network.
+The task writes the license notices first,
+with `cargo-about` of the repository's tools
+(`pants --no-pantsd run //:chromapm.install`),
+and ends before it builds anything when that is not on `PATH`.
 `flatpak-builder` runs the host's `appstreamcli compose`,
 which needs the host's loader for SVG pictures:
 on Ubuntu 24.04 without recommended packages,
@@ -466,6 +498,12 @@ One crate is patched while it builds:
 [zbus and older D-Bus proxies](../../../doc/troubleshooting/zbus-6-inside-a-flatpak-with-xdg-dbus-proxy-before-0-1-6.md).
 The runtime and SDK go into `target/flatpak/installation` (about 5.5 GB),
 not into the person's own installation.
+The release workflow's job `build-flatpak` builds the released file with this task's script,
+runs the package's tests on the Flatpak runtime
+and starts the built file before it uploads it
+([what it checks](../../../doc/runbook/release-the-music-player.md#dry-run)).
+It passes `--keep-build-dirs`,
+which keeps the folder the player was built in for those tests.
 The manifest and what each permission is for:
 [`flatpak/dev.monochromatic.musicplayer.yml`](flatpak/dev.monochromatic.musicplayer.yml).
 What the sandbox changes:
@@ -1076,7 +1114,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the label is
   that folder,
    with deeper nesting shown in the row path),
-   and a track directly in the opened folder sits in a virtual folder named by its first letter
+   and a track directly in the opened folder sits on a letter page named by its first letter
   (the 26 English letters A-Z,
    case-insensitive,
    plus a `#` catch-all for digits,
@@ -1219,7 +1257,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
 - `ui/app.slint` and `ui/app_window.slint`:
    `app.slint` is the entry point that `build.rs` compiles;
    the window markup is in `app_window.slint` (see the `ui/*.slint` files it imports).
-   The folder picker lists the folders and the virtual letter folders of loose files,
+   The folder picker lists the folders and the letter pages of loose files,
    with a rail that jumps by letter or writing system (D28).
    Wide windows show the picker and the transport deck in the left pane and the selected folder's
   rows in the right pane,
@@ -1467,6 +1505,98 @@ or with nothing when the bar already shows the right thing.
   including a short restore after launch.
   There is no playback tick to correct a delayed display.
 
+## Media keys and the system's media controls
+
+On Linux and Windows the player shows what its deck shows in the system's media controls
+and answers the media keys and buttons as its own buttons do (D160),
+through [`package/media-controls/core-rust`](../../media-controls/core-rust/README.md)
+and `src/media_controls_feed.rs`.
+The folder line of the controls is the folder around the song;
+for a song directly in the opened folder it is the opened folder's name,
+where the deck shows the letter of the page.
+On Windows the controls start at the first publication that finds the window's handle
+(`src/media_controls_start.rs`),
+and Windows calls the player "Unknown app":
+a name and icon take a Start menu shortcut,
+which the player does not write (D160;
+[tried in a guest](../../../doc/audit/music-player-desktop-media-controls-in-a-windows-guest-2026-12-25.md)).
+On macOS the same code publishes to Now Playing and answers its commands,
+tried from inside the player's process (step 6);
+no key was pressed and no panel looked at.
+
+### A trial never takes the person's media keys
+
+A test or tool that starts the real player gives it a session bus of its own or none,
+or the next press of a media key reaches the trial's player.
+Each starter:
+
+- `desktop-e2e`,
+  `readme-gallery` and the imitated storage bench:
+  the nested compositor gets `--color-scheme`,
+  which starts a private bus and hands the player that one.
+  Without a bus option
+  (`--color-scheme`,
+  `--accent-color`,
+  `--launcher-log`,
+  `--notifications`,
+  `--a11y`) the compositor passes the person's bus on,
+  so a session started by hand names one of them.
+- The `mcp` task:
+  runs the player under `dbus-run-session`.
+- A program or Flatpak started by hand for a trial,
+  from the worktree root:
+
+  ```sh
+  # any shell; the player sees only the bus that dbus-run-session makes
+  dbus-run-session -- flatpak run dev.monochromatic.musicplayer
+  dbus-run-session -- package/music-player/desktop-app/target/release/music-player
+  ```
+
+- The window tests install a list in place of the controls;
+  the Alpine test runs in a container without the host's bus.
+- The `run`,
+  `run-quick` and `run-debug` tasks start the person's own player and use the person's bus.
+
+macOS has no private bus:
+a player that plays there takes Now Playing from whoever uses the computer,
+so try one only while nothing else plays.
+
+### Call the Mac's commands without pressing a key
+
+[`test-of-media-controls-on-mac/press_the_commands_inside_the_player.m`](test-of-media-controls-on-mac/press_the_commands_inside_the_player.m)
+is loaded into the player's own process.
+It calls the handlers registered with `MPRemoteCommandCenter`,
+prints what `MPNowPlayingInfoCenter` holds after each,
+and keeps the window invisible and the app inactive.
+`MP_PRESS` picks the script:
+`commands`,
+`identity`,
+`restored` (start with no path,
+after another run),
+`killed`,
+or a position that is none (`negative`,
+`nan`,
+`huge`,
+`infinite`).
+
+```sh
+# on a Mac, from this package's folder, after cargo build; music.flac is a silent file
+clang -fobjc-arc -dynamiclib -framework AppKit -framework MediaPlayer \
+  -o target/press.dylib test-of-media-controls-on-mac/press_the_commands_inside_the_player.m
+mkdir target/home-of-the-trial
+HOME="$PWD/target/home-of-the-trial" CFFIXED_USER_HOME="$PWD/target/home-of-the-trial" \
+  MP_PRESS=commands DYLD_INSERT_LIBRARIES="$PWD/target/press.dylib" \
+  target/debug/music-player "$PWD/music.flac"
+```
+
+A binary signed with the hardened runtime (as `sign:macos` signs) ignores `DYLD_INSERT_LIBRARIES`,
+so it runs as usual,
+with its window on the screen.
+Check that the first line,
+`the main queue runs`,
+appears,
+and end the player when it does not.
+
 ## Isolated visual verification
 
 Never change the host desktop environment's global theme to test this app.
@@ -1587,16 +1717,8 @@ so selecting never navigates and nothing moves:
 the selected row is a filled pill in the secondary container role with a bold title (two channels),
 the title's box is sized by a hidden bold copy,
 and the new content fades in over 150 ms.
-Slint 1.19 makes every animation honour the system's reduced-motion setting,
-and only the Windows backend reports that setting:
-`i-slint-backend-winit` 1.19.1 `windows_settings.rs` reads `SPI_GETCLIENTAREAANIMATION`
-(the "Animation effects" switch under Settings,
-Accessibility,
-Visual effects) and `i-slint-compiler` 1.19.1 `llr/lower_expression.rs` `honor_reduced_motion`
-takes it out of every animation's `enabled`.
-No XDG setting exists for it on Linux and no macOS backend reads one,
-so the fade is always that short on those two platforms,
-and it is instant on Windows when animations are switched off there.
+It is a small animation,
+so it stays when the system asks for less motion (see "Less motion").
 While Settings is open the player layouts are hidden,
 so nothing of the player shows through the fade.
 The first row is selected when Settings opens.
@@ -2133,6 +2255,11 @@ Browsing:
 - Alt+Up and Alt+Down show the previous and the next folder;
   Ctrl+G reveals the playing track (macOS:
   Command+L) and Ctrl+Shift+G shows the playing track's folder.
+- Ctrl+Z (macOS:
+  Command+Z) does what the `Undo` button of the message does,
+  while that message is on the screen and no text field holds the keyboard (D163);
+  otherwise the key is left alone.
+  The button's tooltip and its key hint badge show it.
 - Ctrl+Q quits.
   There is no key for refreshing the library or for measuring a track again:
   both happen by themselves
@@ -2355,6 +2482,8 @@ so Japanese and other scripts still fall back to a system font.
 Inter is licensed under the SIL Open Font License 1.1 (`LICENSES/OFL-1.1.txt`).
 Text sizes are the logical pixel sizes in `ui/theme.slint`,
 and main text is 16px.
+The four sizes a person can change are in `ui/text_size.slint`.
+No other file types a font size in (D161).
 The template editor's template field,
 help signature and field insert column take the window's own font,
 Inter Variable,
@@ -2367,8 +2496,8 @@ Wide windows show the folder picker beside the selected folder's rows as two ind
 so the picker and the track list scroll separately;
 narrow windows show one pane at a time with a folder button in the header.
 In a header that is too narrow for the folder title,
-the `Open folder` button shows its glyph alone when that lets the title show whole,
-and keeps its label when the title would stay cut anyway (D139).
+the `Open folder` button shows its glyph alone whenever the title then gets more room,
+also when the title stays cut (D166).
 The glyph-only button keeps its 48 px target,
 its tooltip and its spoken name `Open folder`.
 The picker lists every folder,
@@ -2383,6 +2512,86 @@ Rejected alternatives:
    rejected because hidden overflow makes late-alphabet artists such as Y and Z less discoverable.
 - Text-link index:
    rejected because it weakens the button affordance.
+
+## The controls in a short window
+
+A window is short when the transport deck,
+at its own measured height,
+would leave less than two track rows (144 px) in view under the 56 px top row or header.
+The rule is the same in the narrow and the wide form,
+where the deck stands under the folders.
+A short window that grows comes back to the deck only with 8 px to spare,
+so resizing to and fro at the limit does not change its form each time.
+
+In a short window a round button of 56 px stands where the deck was,
+16 px from the foot and the right edge of its list:
+the track list in the narrow form,
+the folder list in the wide one.
+Its quarters show the first character of the folder and of the title,
+whether it plays,
+and the mode.
+Pressing it opens the deck where it stands in a tall window,
+as wide and as high and with the same shape:
+across the bottom of the narrow window,
+or across the bottom of the left column in the wide form,
+over the list and taking no room from it.
+The button stands in the lower right corner of that area.
+The deck travels and grows from the button's centre to its own middle;
+resizing across the limit takes the deck over by the same motion.
+
+A press,
+a touch or a turn of the wheel anywhere outside the open deck closes it and does there what it always does.
+Slint markup cannot see a press and let it pass,
+so the window's one winit event filter (`src/ui_window_focus.rs`) tells the deck about each.
+Escape closes it too.
+Opened,
+the keyboard is on Play and Tab goes round the deck;
+closed,
+nothing in the deck can be reached,
+and every shortcut works without opening it.
+A screen reader hears the button as what plays,
+whether it plays,
+the mode,
+and that it opens the controls.
+
+The list under the button gets scroll room so its last row comes clear of it,
+and messages stand above the button.
+The open deck is at most as high as the window less the 56 px of the top row or header,
+which stay in view,
+so a press there closes it too;
+a deck taller than that scrolls inside,
+following the keyboard down to the selected mode.
+When the system asks for less motion the deck appears and goes at once (see "Less motion").
+The motion's parts and times are in `ui/deck_as_a_button.slint`.
+
+## Less motion
+
+When the system asks for less motion,
+the round button and its deck change places at once,
+and the small animations stay:
+changes of color,
+check marks,
+short fades,
+a switch that slides over (D172).
+The player follows the setting at the start and at every change while it runs:
+
+- Linux:
+  `reduced-motion` of the desktop's settings portal
+  ([`src/system_motion_from_the_linux_portal.rs`](src/system_motion_from_the_linux_portal.rs)).
+  Without the portal or the key the deck travels.
+- macOS:
+  "Reduce motion",
+  read from `NSWorkspace` and read again at its notification of changed display options
+  ([`src/system_motion_from_the_mac_workspace.rs`](src/system_motion_from_the_mac_workspace.rs)).
+- Windows:
+  "Animation effects" switched off,
+  read with `SystemParametersInfoW` and read again at `WM_SETTINGCHANGE`
+  ([`src/system_motion_from_the_windows_setting.rs`](src/system_motion_from_the_windows_setting.rs)).
+
+Slint 1.19.1 would on its own drop every animation on Windows while "Animation effects" is off,
+the small ones too.
+The player keeps Slint's preference at "no preference" ([`src/system_motion.rs`](src/system_motion.rs)),
+so lists also glide after a flick on Windows as they do on Linux and macOS.
 
 ## How the heading fits
 
@@ -2411,7 +2620,7 @@ so the deck reads `folder / title` without the folder twice.
 Files and folders of a folder are listed in natural order (`Track 2` before `Track 10`,
 case ignored).
 A library with one top-level folder shows that folder's own name;
-files directly in the opened folder sit in virtual folders named by their first letter.
+files directly in the opened folder sit on letter pages named by their first letter.
 
 While a folder is being read the window shows "Reading your library" (not "No folder is open"),
 the deck is dimmed and takes no input,
@@ -2431,7 +2640,7 @@ There is at most one button,
 and none while a folder is being read or waited for.
 A headline that needs more than one line is broken so that its lines are about equally long,
 with no line ending in a word of one or two letters;
-the player measures it with the font it draws (`src/even_line_break.rs`,
+the player measures it with the font it draws (`../paired-text/src/even_line_break.rs`,
 `src/ui_first_run_headline.rs`).
 In a window narrower than 600 px that leaves less than the message's height between the header and the controls,
 the headline and the sentence stand in the controls' empty title lines instead,
@@ -2446,9 +2655,83 @@ the line under the track title ends with a struck-out loudspeaker and "No sound 
 and the Previous,
 Play and Next buttons carry the same words as their description.
 Nothing moves.
+
+### A pulled-out output
+
+When the output that was playing is pulled out,
+the player pauses,
+the window and the system's media panel show it as paused,
+and nothing is said.
+Play goes on at the same place on the output that is there then.
+A paused player stays paused.
+[D164](../design/decisions.md) holds the owner's choice.
+
+- Linux with PipeWire:
+  the player listens to sinks,
+  links,
+  routes and the session manager on its own connection,
+  and is silent from the moment the sink that played goes or its route empties.
+  Half a second later `OutputWatch` of `package/music-player/sound-output-recovery` says what it was.
+  Pulled out is a sink that went with its sound card or headset (or never had one),
+  and a route that lists nothing plugged in (a jack,
+  an HDMI screen).
+  Not pulled out,
+  so the music goes on:
+  another output chosen,
+  a new device plugged in,
+  the session manager or the whole sound server restarted,
+  and a changed card profile.
+  A changed card profile is silent for that half second.
+- Linux through ALSA (no PipeWire to talk to):
+  the device reporting that it is not available pauses.
+  A PulseAudio server behind ALSA moves the sound itself and tells ALSA nothing,
+  so there the music goes on.
+- Windows and macOS:
+  after a stream ends or is moved,
+  the device it was opened on is looked for;
+  when the system no longer lists it,
+  the player pauses.
+  Not yet tried on either system ("To try on Windows and macOS").
+
+A program that plays into a filter of its own,
+such as EasyEffects,
+stays linked to the filter when headphones behind it are pulled out,
+so the player is not told.
+
+#### To try on Windows and macOS
+
+On each,
+with a track playing and again while paused:
+
+- Pull wired headphones from the jack.
+  It pauses,
+  the media panel shows it paused,
+  and Play goes on over the speakers at the same place.
+  Listen for sound from the speakers before the pause:
+  on macOS the system moves the stream before it tells the player.
+- Switch off Bluetooth headphones,
+  and unplug a USB headset.
+- Disconnect an HDMI screen that plays.
+- Plug headphones in,
+  and choose another output in the system's settings while the old one stays:
+  the music goes on.
+- Restart the sound system
+  (Windows:
+  the "Windows Audio" service;
+  macOS:
+  `sudo killall coreaudiod`):
+  it goes on or recovers as before,
+  and does not count as pulled out.
+- macOS with wired headphones:
+  whether they show as a device of their own,
+  as the player assumes.
+
 ### A lost output
 
 The player notices an output that goes away while it runs and opens one again by itself.
+
+A pulled-out output pauses first ("A pulled-out output");
+opening again works as here.
 
 - Linux with PipeWire:
   the server stopping or restarting ends the connection,
@@ -2470,6 +2753,7 @@ The player notices an output that goes away while it runs and opens one again by
 - macOS:
   the stream follows the default device by itself,
   and ends when no device is left.
+  It is silent for a moment while the player looks whether the old device is still there.
 - ALSA:
   the stream ends when the device is disconnected.
 
@@ -2528,7 +2812,16 @@ run it only against a server of its own.
 The opened folder can be renamed,
 or its drive detached or unmounted,
 while the player runs.
-Then:
+
+Where the system announces an eject,
+the player closes its files there,
+ends the FFmpeg that decodes a track there,
+reads no further folder of that drive,
+and answers once nothing is open;
+a folder being read counts as open.
+A called-off eject goes on where it stood.
+
+Once the drive or folder is gone:
 
 - the list stays,
    with the lengths and peaks it had,
@@ -2845,14 +3138,13 @@ and every further line makes the card higher by one line,
 upwards from where it sits.
 The text,
 the warning glyph and the controls stand at the middle of the card's height.
-In a window as small as 360 by 360 the deck leaves no room above itself,
-so the card stops 8 px under the window's top edge and lies over the header and the deck's title lines,
-above the playback buttons.
+In a short window the round button stands for the deck and a message stands above it.
+A message too high for that room stops 8 px under the window's top edge.
 A file name of more than 48 clusters and a line of more than 60 that another program or the system wrote
 are cut in the middle with `…` (`src/shortened_in_the_middle.rs`),
 so the end of the sentence stays;
 the log keeps the whole text.
-Several messages stacked in that smallest window can reach over the playback buttons.
+Several messages stacked in that smallest window can reach over the button.
 `src/ui_message_fit_window_tests.rs` draws the longest messages with the software renderer at 900 by 600,
 480 by 600 and 360 by 360,
 and compares each drawn text box with the height its words take.
@@ -3106,9 +3398,10 @@ the device flags from `/sys/dev/block`,
 the btrfs subvolume read-only flag,
 the folder's owner,
 the system's own error message and the class of the write error.
-`/proc/self/mountinfo` octal escapes are decoded,
-the deepest matching mount wins with the later line on top when two mounts stack on one point,
-and a folder that vanished leaves its signs unknown.
+The package `mounted-volumes` reads that table and chooses the mount:
+the one on top where mounts stack,
+also where one mounted over a parent folder hides those below it.
+A folder that vanished leaves its signs unknown.
 - `decide_folder_write_failure(facts)` is the pure decision.
 Every row of the Linux measurement is a test of this function in `src/folder_write_failure_tests.rs`.
 It says only what the signs settle and falls back to `FolderWriteFailureSituation::AnythingElse` with the system's own reason when they do not.

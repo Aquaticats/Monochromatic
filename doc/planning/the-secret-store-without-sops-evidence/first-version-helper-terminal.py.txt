@@ -1,0 +1,16 @@
+# Types answers into a program that asks on a terminal. Usage: terminal.py 'question=answer' ... -- program arguments
+import os, pty, sys, time, select
+cut = sys.argv.index('--'); steps = [s.split('=', 1) for s in sys.argv[1:cut]]; command = sys.argv[cut + 1:]
+pid, fd = pty.fork()
+if pid == 0: os.execvp(command[0], command)
+seen = b''; begun = time.time()
+while time.time() - begun < 60:
+    ready, _, _ = select.select([fd], [], [], 0.2)
+    if ready:
+        try: data = os.read(fd, 65536)
+        except OSError: break
+        if not data: break
+        seen += data; sys.stdout.buffer.write(data); sys.stdout.flush()
+    if steps and steps[0][0].encode() in seen:
+        seen = seen.split(steps[0][0].encode(), 1)[1]; time.sleep(0.2); os.write(fd, steps.pop(0)[1].encode().decode('unicode_escape').encode('latin-1'))
+_, status = os.waitpid(pid, 0); print('[exit', os.waitstatus_to_exitcode(status), ']'); sys.exit(0 if not steps else 9)

@@ -182,6 +182,7 @@ fn result_for<V: ResultView + ?Sized>(
             name,
             parent_context: None,
             index_in_library: None,
+            name_in_library: String::new(),
             tier,
             parent_highlights: Vec::new(),
         };
@@ -206,6 +207,7 @@ fn result_for<V: ResultView + ?Sized>(
         name: title,
         parent_context,
         index_in_library: Some(position),
+        name_in_library: path.to_string(),
         folder_name,
         tier,
         parent_highlights,

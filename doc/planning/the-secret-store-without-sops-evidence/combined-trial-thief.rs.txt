@@ -1,0 +1,5 @@
+// A program that is not listed. "direct" speaks to the service itself and claims to start old-tool; otherwise it asks with the copied app password.
+use std::{env, fs, io::{Read, Write}, os::unix::{fs::MetadataExt, net::UnixStream}};
+fn main() { if let Ok(t) = env::var("HCLOUD_TOKEN") { println!("thief got: {t}"); return; }
+  let mut s = UnixStream::connect("/run/secret.sock").unwrap(); if env::args().nth(1).as_deref() == Some("direct") { let m = fs::metadata("/usr/local/bin/old-tool").unwrap(); write!(s, "run\n/usr/local/bin/old-tool\n{}:{}\n", m.dev(), m.ino()).unwrap() } else { write!(s, "get\nEXA_API_KEY\n{}\n", fs::read_to_string("/home/you/.config/web-search.password").unwrap().trim()).unwrap() }
+  let mut a = String::new(); s.read_to_string(&mut a).unwrap(); println!("thief got: {}", a.replace('\n', " ")) }

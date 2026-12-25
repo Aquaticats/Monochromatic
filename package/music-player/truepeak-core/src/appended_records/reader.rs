@@ -103,11 +103,13 @@ use super::types::{
 
 /// Size of the sliding read window in bytes.
 /// What:
-///     `64 KiB` is one bounded window the scanner refills as its cursor moves forward.
+///     `1 MiB` is one bounded window the scanner refills as its cursor moves forward;
+///     on Android each refill opens a descriptor through the provider,
+/// so small windows cost a start seconds.
 /// Why:
 ///     The reader never loads a whole file into memory,
 ///     and each file byte is read once on an ordinary forward scan.
-const WINDOW_BYTES: usize = 64 * 1024;
+const WINDOW_BYTES: usize = 1024 * 1024;
 
 /// What:
 ///     `pub(super) fn start_status(file: &File) -> io::Result<StartStatus>` reads only the file start.

@@ -35,7 +35,14 @@ import {
   runsAnswerOf,
   STAND_IN_GH,
 } from './ci-push-checks-plan-fixture.ts';
-import { CHECK_CATALOGUE, } from '../dist/final/node/ci-push-checks-testing.mjs';
+import {
+  CHECK_CATALOGUE,
+  READ_ATTEMPTS,
+  RECORDING_CONCLUSIONS,
+  recordStepNameOf,
+  RUN_LIST_PAGE_SIZE,
+  RUNS_READ_LIMIT,
+} from '../dist/final/node/ci-push-checks-testing.mjs';
 
 //region The program under test, and the two records its output keeps
 
@@ -55,6 +62,100 @@ const OUTPUT_SENTINEL = 'previous=value\n';
 const WORKFLOW_FILE = 'push-checks.yml';
 
 //endregion The program under test, and the two records its output keeps
+
+//region The requests one plan makes, and runs a newer push replaced
+
+/**
+ The path every run list and count of the stand-in starts with.
+ */
+const RUNS_PATH = `repos/Example/Repository/actions/workflows/${WORKFLOW_FILE}/runs?branch=main&event=push`;
+
+/**
+ The lists of finished runs one plan asks for, in sorted order: it asks for them at once, so their order in the call log
+ is not fixed.
+ */
+const RUN_LIST_CALLS: readonly string[] = RECORDING_CONCLUSIONS.map(function listCallOf(conclusion: string,): string {
+  return `${RUNS_PATH}&status=${conclusion}&per_page=${String(RUN_LIST_PAGE_SIZE,)}`;
+},)
+  .toSorted();
+
+/**
+ The read of one run's jobs.
+ */
+function jobsCallOf(id: number,): string {
+  return `repos/Example/Repository/actions/runs/${String(id,)}/jobs?filter=latest&per_page=100`;
+}
+
+/**
+ The count of every push run since one moment.
+ */
+function countCallOf(since: string,): string {
+  return `${RUNS_PATH}&created=${encodeURIComponent(`>=${new Date(since,).toISOString()}`,)}&per_page=1`;
+}
+
+/**
+ Runs a newer push replaced while they waited, which conclude `cancelled` with no job.
+
+ @param options - how many, the first one's identifier, and the head they were started for
+
+ @returns the runs
+
+ @example
+ ```ts
+ replacedRunsOf({ count: 2, firstId: 1, headSha: 'a'.repeat(40) });
+ ```
+ */
+function replacedRunsOf({
+  count,
+  firstId,
+  headSha,
+}: {
+  readonly count: number;
+  readonly firstId: number;
+  readonly headSha: string;
+},): readonly {
+  readonly id: number;
+  readonly headSha: string;
+  readonly conclusion: string;
+}[] {
+  return Array.from(
+    { length: count, },
+    function replacedAt(_nothing: unknown, at: number,) {
+      return {
+        id: firstId + at,
+        headSha,
+        conclusion: 'cancelled',
+      };
+    },
+  );
+}
+
+/**
+ Gives each run of a list the creation moment a newest-first list would: a second before the run in front of it.
+
+ @param runs - the runs, newest first
+
+ @returns each run with its creation moment
+
+ @example
+ ```ts
+ createdNewestFirst([{ id: 2 }, { id: 1 }]);
+ ```
+ */
+function createdNewestFirst<const Run,>(runs: readonly Run[],): readonly (Run & { readonly createdAt: string; })[] {
+  /**
+   The moment the newest run of a list was created at.
+   */
+  const newest = Date.parse('2026-12-24T12:00:00Z',);
+  return runs.map(function createdAtPlace(run: Run, at: number,): Run & { readonly createdAt: string; } {
+    return {
+      ...run,
+      createdAt: new Date(newest - (at * 1_000),).toISOString(),
+    };
+  },);
+}
+
+//endregion The requests one plan makes, and runs a newer push replaced
 
 //region The fixture repository
 
@@ -387,11 +488,12 @@ await describe({
             expect(answerOf({ output: run.output, name: 'check-unit-p-map-runs', },),).toBe('false',);
             expect(answerOf({ output: run.output, name: 'check-unit-container-limit-core-runs', },),).toBe('true',);
             /**
-             The calls the plan made, which name one list and two jobs reads and no more.
+             The calls the plan made: the two lists, one jobs read and the count, and no more.
              */
-            expect(run.ghCalls,).toStrictEqual([
-              `repos/Example/Repository/actions/workflows/${WORKFLOW_FILE}/runs?branch=main&event=push&per_page=100`,
-              'repos/Example/Repository/actions/runs/71/jobs?filter=latest&per_page=100',
+            expect(run.ghCalls.slice(0, RUN_LIST_CALLS.length,).toSorted(),).toStrictEqual(RUN_LIST_CALLS,);
+            expect(run.ghCalls.slice(RUN_LIST_CALLS.length,),).toStrictEqual([
+              jobsCallOf(71,),
+              countCallOf(await fixture.committedAt(recorded,),),
             ],);
           },
         },),
@@ -418,14 +520,17 @@ await describe({
             expect(run.status,).toBe(0,);
             expect(answerOf({ output: run.output, name: 'check-lint-runs', },),).toBe('true',);
             expect(answerOf({ output: run.output, name: 'check-lint-since', },),).toBe('whole-tree',);
-            expect(answerOf({ output: run.output, name: 'check-semantic-bridge-macos-fail', },),).toBe('true',);
-            expect(answerOf({ output: run.output, name: 'check-semantic-bridge-macos-runs', },),).toBe('false',);
-            expect(answerOf({ output: run.output, name: 'checks-failed', },),).toContain('semantic-bridge-macos',);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-fail', },),).toBe('true',);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-runs', },),).toBe('false',);
+            expect(answerOf({ output: run.output, name: 'checks-failed', },),).toContain('build-logger-core',);
+            // A push starts no macOS job and so no push run holds a pass for one: nothing about it is unreadable.
+            expect(answerOf({ output: run.output, name: 'check-semantic-bridge-macos-fail', },),).toBe('false',);
+            expect(answerOf({ output: run.output, name: 'checks-failed', },),).not.toContain('semantic-bridge-macos',);
             expect(answerOf({ output: run.output, name: 'records', },),).toContain('could not be looked for',);
             /**
-             How many attempts one read was given, which is the retry the plan promises.
+             How many attempts each list was given, which is the retry the plan promises.
              */
-            expect(run.ghCalls.length,).toBe(3,);
+            expect(run.ghCalls.length,).toBe(RUN_LIST_CALLS.length * READ_ATTEMPTS,);
           },
         },),
         it({
@@ -451,7 +556,7 @@ await describe({
             expect(run.status,).toBe(0,);
             expect(answerOf({ output: run.output, name: 'check-forbidden-strings-since', },),).toBe('whole-tree',);
             expect(answerOf({ output: run.output, name: 'check-forbidden-strings-runs', },),).toBe('true',);
-            expect(run.ghCalls.length,).toBe(1,);
+            expect(run.ghCalls.toSorted(),).toStrictEqual(RUN_LIST_CALLS,);
           },
         },),
         it({
@@ -482,9 +587,10 @@ await describe({
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-runs', },),).toBe('false',);
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe(old,);
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-carry', },),).toBe(`passed=${head}`,);
-            expect(run.ghCalls,).toStrictEqual([
-              `repos/Example/Repository/actions/workflows/${WORKFLOW_FILE}/runs?branch=main&event=push&per_page=100`,
-              'repos/Example/Repository/actions/runs/90/jobs?filter=latest&per_page=100',
+            expect(run.ghCalls.slice(0, RUN_LIST_CALLS.length,).toSorted(),).toStrictEqual(RUN_LIST_CALLS,);
+            expect(run.ghCalls.slice(RUN_LIST_CALLS.length,),).toStrictEqual([
+              jobsCallOf(90,),
+              countCallOf(await fixture.committedAt(head,),),
             ],);
           },
         },),
@@ -557,7 +663,8 @@ await describe({
             expect(run.status,).toBe(0,);
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe('whole-tree',);
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-runs', },),).toBe('true',);
-            expect(run.ghCalls.length,).toBe(1,);
+            // The run of another line is listed and counted from, and its jobs are never asked for.
+            expect(run.ghCalls.slice(RUN_LIST_CALLS.length,),).toStrictEqual([countCallOf(await fixture.committedAt(head,),),],);
           },
         },),
         it({
@@ -601,9 +708,10 @@ await describe({
             expect(run.status,).toBe(0,);
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe(recorded,);
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-runs', },),).toBe('false',);
-            expect(run.ghCalls,).toStrictEqual([
-              `repos/Example/Repository/actions/workflows/${WORKFLOW_FILE}/runs?branch=main&event=push&per_page=100`,
-              'repos/Example/Repository/actions/runs/71/jobs?filter=latest&per_page=100',
+            expect(run.ghCalls.slice(0, RUN_LIST_CALLS.length,).toSorted(),).toStrictEqual(RUN_LIST_CALLS,);
+            expect(run.ghCalls.slice(RUN_LIST_CALLS.length,),).toStrictEqual([
+              jobsCallOf(71,),
+              countCallOf(recordedAt,),
             ],);
           },
         },),
@@ -644,6 +752,266 @@ await describe({
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe('whole-tree',);
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-runs', },),).toBe('true',);
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-carry', },),).toBe('',);
+          },
+        },),
+        it({
+          name: 'calls unreadable only the checks a failed read of an older run could have answered',
+          fn: async () => {
+            await using fixture = await createFixture();
+            const head = fixture.commits.at(-1,) ?? '';
+            const newer = fixture.commits.at(3,) ?? '';
+            const older = fixture.commits.at(1,) ?? '';
+            await fixture.answer('runs.json', runsAnswerOf({
+              runs: [
+                { id: 80, headSha: newer, createdAt: await fixture.committedAt(newer,), },
+                { id: 81, headSha: older, createdAt: await fixture.committedAt(older,), },
+              ],
+            },),);
+            /**
+             The newer run lists a record step for each check it knew, run or skipped, and none for build-p-map, as a run
+             from before that check was added does. It ended red, which takes nothing from the record steps that ran. Run
+             81 has no answer file, so every read of it fails.
+             */
+            /**
+             The checks of another system that no push starts, so no push run holds a pass for them. The Windows firewall
+             tests are the one check of another system a push does start.
+             */
+            const otherSystems = CHECK_CATALOGUE.filter(function isOtherSystem(check,): boolean {
+              return (check.platform !== 'linux') && (check.id !== 'windows-firewall-tests');
+            },);
+            /**
+             The checks whose carry steps the newer run lists as skipped, each under the marker it has today.
+             */
+            const listedUnrun = CHECK_CATALOGUE.filter(function isListed(check,): boolean {
+              return (check.id === 'unit-logger-core') || (check.id === 'lint') || otherSystems.includes(check,);
+            },);
+            await fixture.answer('jobs-80.json', jobsAnswerOf({
+              jobConclusion: 'failure',
+              jobs: [[
+                { name: 'record build-logger-core ci-push-checks-task-v1', conclusion: 'success', },
+                ...listedUnrun.map(function skippedCarryOf(check,) {
+                  return { name: `${recordStepNameOf({ check, },)} `, conclusion: 'skipped', };
+                },),
+              ],],
+            },),);
+            const run = await runPlan({
+              fixture,
+              environment: {
+                CI_PUSH_CHECKS_EVENT: 'push',
+                CI_PUSH_CHECKS_REF: 'refs/heads/main',
+                CI_PUSH_CHECKS_HEAD: head,
+                CI_PUSH_CHECKS_RUN_ID: '99',
+              },
+            },);
+            expect(run.status,).toBe(0,);
+            // A check an earlier read answered keeps its record.
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe(newer,);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-fail', },),).toBe('false',);
+            // A check the unread run could hold a pass for is unreadable.
+            expect(answerOf({ output: run.output, name: 'check-unit-logger-core-fail', },),).toBe('true',);
+            expect(answerOf({ output: run.output, name: 'check-lint-reason', },),).toContain('could not be read',);
+            // No push run starts a macOS or Windows job, so no run holds a pass for one.
+            expect(otherSystems.length,).toBeGreaterThan(0,);
+            for (const { id, } of otherSystems) {
+              expect(answerOf({ output: run.output, name: `check-${id}-fail`, },),).toBe('false',);
+              expect(answerOf({ output: run.output, name: `check-${id}-reason`, },),).toContain('macOS and Windows jobs run on the daily schedule only',);
+            }
+            // A check no newer run lists was added after the unread run, so that run cannot hold a pass for it either.
+            expect(answerOf({ output: run.output, name: 'check-build-p-map-fail', },),).toBe('false',);
+            expect(answerOf({ output: run.output, name: 'check-build-p-map-runs', },),).toBe('true',);
+            expect(answerOf({ output: run.output, name: 'check-build-p-map-since', },),).toBe('whole-tree',);
+          },
+        },),
+        it({
+          name: 'takes no word about which checks exist from a newer run that lists no record step, such as a replaced waiting run',
+          fn: async () => {
+            await using fixture = await createFixture();
+            const head = fixture.commits.at(-1,) ?? '';
+            const newer = fixture.commits.at(3,) ?? '';
+            const older = fixture.commits.at(1,) ?? '';
+            await fixture.answer('runs.json', runsAnswerOf({
+              runs: [
+                { id: 80, headSha: newer, createdAt: await fixture.committedAt(newer,), },
+                { id: 81, headSha: older, createdAt: await fixture.committedAt(older,), },
+              ],
+            },),);
+            await fixture.answer('jobs-80.json', jobsAnswerOf({ jobs: [], },),);
+            const run = await runPlan({
+              fixture,
+              environment: {
+                CI_PUSH_CHECKS_EVENT: 'push',
+                CI_PUSH_CHECKS_REF: 'refs/heads/main',
+                CI_PUSH_CHECKS_HEAD: head,
+                CI_PUSH_CHECKS_RUN_ID: '99',
+              },
+            },);
+            expect(run.status,).toBe(0,);
+            expect(answerOf({ output: run.output, name: 'check-build-p-map-fail', },),).toBe('true',);
+            expect(answerOf({ output: run.output, name: 'check-fs-id-macos-fail', },),).toBe('false',);
+          },
+        },),
+        it({
+          name: 'finds the newest pass of each check behind more replaced runs than a page or the read limit holds',
+          fn: async () => {
+            await using fixture = await createFixture();
+            const head = fixture.commits.at(-1,) ?? '';
+            const newer = fixture.commits.at(3,) ?? '';
+            const older = fixture.commits.at(1,) ?? '';
+            /**
+             How many runs a newer push replaced between each two that finished: more than one page of a list holds and
+             than a plan reads jobs for.
+             */
+            const replaced = RUN_LIST_PAGE_SIZE + RUNS_READ_LIMIT;
+            /**
+             Every run, newest first, one second apart: this run, then twice the replaced runs and a finished one.
+             */
+            const runs = createdNewestFirst([
+              { id: 99, headSha: head, status: 'in_progress', conclusion: '', },
+              ...replacedRunsOf({ count: replaced, firstId: 1_000, headSha: newer, },),
+              { id: 80, headSha: newer, conclusion: 'failure', },
+              ...replacedRunsOf({ count: replaced, firstId: 2_000, headSha: older, },),
+              { id: 81, headSha: older, conclusion: 'success', },
+            ],);
+            await fixture.answer('runs.json', runsAnswerOf({ runs, },),);
+            await fixture.answer('jobs-80.json', jobsAnswerOf({
+              jobs: [[{ name: 'record build-logger-core ci-push-checks-task-v1', conclusion: 'success', },],],
+            },),);
+            // The older run also passed build-logger-core: the two lists are read as one, newest first, so the newer
+            // run's pass is the one that counts.
+            await fixture.answer('jobs-81.json', jobsAnswerOf({
+              jobs: [[
+                { name: 'record build-logger-core ci-push-checks-task-v1', conclusion: 'success', },
+                { name: 'record unit-p-map ci-push-checks-task-v1', conclusion: 'success', },
+              ],],
+            },),);
+            const run = await runPlan({
+              fixture,
+              environment: {
+                CI_PUSH_CHECKS_EVENT: 'push',
+                CI_PUSH_CHECKS_REF: 'refs/heads/main',
+                CI_PUSH_CHECKS_HEAD: head,
+                CI_PUSH_CHECKS_RUN_ID: '99',
+              },
+            },);
+            expect(run.status,).toBe(0,);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe(newer,);
+            expect(answerOf({ output: run.output, name: 'check-unit-p-map-since', },),).toBe(older,);
+            /**
+             The creation moment of the oldest run the reading reached, which the count starts at.
+             */
+            const oldest = runs.at(-1,)?.createdAt ?? '';
+            expect(answerOf({ output: run.output, name: 'records', },),).toContain(
+              `2 run(s) read, 2 of ${String(CHECK_CATALOGUE.length,)} checks hold a record`,
+            );
+            expect(answerOf({ output: run.output, name: 'records', },),).toContain(
+              `${String(replaced + replaced,)} run(s) since ${oldest} left out unread: they did not end in success or failure`,
+            );
+            // No replaced run is asked for: two lists, the two finished runs' jobs, one count.
+            expect(run.ghCalls.slice(0, RUN_LIST_CALLS.length,).toSorted(),).toStrictEqual(RUN_LIST_CALLS,);
+            expect(run.ghCalls.slice(RUN_LIST_CALLS.length,),).toStrictEqual([
+              jobsCallOf(80,),
+              jobsCallOf(81,),
+              countCallOf(oldest,),
+            ],);
+          },
+        },),
+        it({
+          name: 'counts no finished run that lists no record step against the read limit',
+          fn: async () => {
+            await using fixture = await createFixture();
+            const head = fixture.commits.at(-1,) ?? '';
+            const newer = fixture.commits.at(3,) ?? '';
+            const older = fixture.commits.at(1,) ?? '';
+            await fixture.answer('runs.json', runsAnswerOf({
+              runs: createdNewestFirst([
+                { id: 80, headSha: newer, conclusion: 'failure', },
+                { id: 81, headSha: older, },
+              ],),
+            },),);
+            await fixture.answer('jobs-80.json', jobsAnswerOf({
+              jobs: [[{ name: 'Set up job', conclusion: 'failure', },],],
+            },),);
+            await fixture.answer('jobs-81.json', jobsAnswerOf({
+              jobs: [[{ name: 'record build-logger-core ci-push-checks-task-v1', conclusion: 'success', },],],
+            },),);
+            const run = await runPlan({
+              fixture,
+              environment: {
+                CI_PUSH_CHECKS_EVENT: 'push',
+                CI_PUSH_CHECKS_REF: 'refs/heads/main',
+                CI_PUSH_CHECKS_HEAD: head,
+                CI_PUSH_CHECKS_RUN_ID: '99',
+                // The smallest limit: the jobs of one run that can hold a record.
+                CI_PUSH_CHECKS_RUNS: '2',
+              },
+            },);
+            expect(run.status,).toBe(0,);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe(older,);
+            expect(answerOf({ output: run.output, name: 'records', },),).toContain(
+              '1 run(s) read held no record step and did not count against the limit',
+            );
+          },
+        },),
+        it({
+          name: 'keeps what one list answers when the other cannot be read, and calls the rest unreadable',
+          fn: async () => {
+            await using fixture = await createFixture();
+            const head = fixture.commits.at(-1,) ?? '';
+            const newer = fixture.commits.at(3,) ?? '';
+            const older = fixture.commits.at(1,) ?? '';
+            await fixture.answer('runs.json', runsAnswerOf({
+              runs: createdNewestFirst([
+                { id: 80, headSha: newer, conclusion: 'failure', },
+                { id: 81, headSha: older, },
+              ],),
+            },),);
+            await fixture.answer('jobs-81.json', jobsAnswerOf({
+              jobs: [[{ name: 'record build-logger-core ci-push-checks-task-v1', conclusion: 'success', },],],
+            },),);
+            const run = await runPlan({
+              fixture,
+              environment: {
+                CI_PUSH_CHECKS_EVENT: 'push',
+                CI_PUSH_CHECKS_REF: 'refs/heads/main',
+                CI_PUSH_CHECKS_HEAD: head,
+                CI_PUSH_CHECKS_RUN_ID: '99',
+                STAND_IN_GH_REFUSE_MATCHING: 'status=failure',
+              },
+            },);
+            expect(run.status,).toBe(0,);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe(older,);
+            expect(answerOf({ output: run.output, name: 'check-unit-p-map-fail', },),).toBe('true',);
+            expect(answerOf({ output: run.output, name: 'records', },),).toContain(
+              'the list of runs that ended in failure could not be read',
+            );
+          },
+        },),
+        it({
+          name: 'keeps the records and says so when the runs left out cannot be counted',
+          fn: async () => {
+            await using fixture = await createFixture();
+            const head = fixture.commits.at(-1,) ?? '';
+            const older = fixture.commits.at(1,) ?? '';
+            await fixture.answer('runs.json', runsAnswerOf({
+              runs: createdNewestFirst([{ id: 81, headSha: older, },],),
+            },),);
+            await fixture.answer('jobs-81.json', jobsAnswerOf({
+              jobs: [[{ name: 'record build-logger-core ci-push-checks-task-v1', conclusion: 'success', },],],
+            },),);
+            const run = await runPlan({
+              fixture,
+              environment: {
+                CI_PUSH_CHECKS_EVENT: 'push',
+                CI_PUSH_CHECKS_REF: 'refs/heads/main',
+                CI_PUSH_CHECKS_HEAD: head,
+                CI_PUSH_CHECKS_RUN_ID: '99',
+                STAND_IN_GH_REFUSE_MATCHING: 'created=',
+              },
+            },);
+            expect(run.status,).toBe(0,);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe(older,);
+            expect(answerOf({ output: run.output, name: 'check-unit-p-map-fail', },),).toBe('false',);
+            expect(answerOf({ output: run.output, name: 'records', },),).toContain('the runs left out could not be counted',);
           },
         },),
         it({

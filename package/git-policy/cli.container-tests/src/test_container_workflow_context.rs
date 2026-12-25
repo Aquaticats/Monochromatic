@@ -17,16 +17,26 @@ use std::collections::BTreeMap;
 /// Import borrowed path type for the caller's directories.
 use std::path::Path;
 
-/// Import the generated Containerfile builder,
-/// crate list and image path.
+/// Import the generated Containerfile builder and image path.
 use crate::container_image_containerfile::{
     IMAGE_ROOT_DIRECTORY,
     TestContainerfileInput,
     test_containerfile,
-    wrapper_crates,
 };
 /// Import the repository settings file name lookup.
 use crate::container_image_settings_file::repository_settings_file_name_of;
+/// Import the reading of the manifests.
+/// What:
+///  `wrapper_crates_of` lists the wrapper and every crate its manifests reach,
+///  the wrapper first.
+/// Why:
+///  The dependency stand-ins and the Containerfile name exactly the crates the snapshot copied.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { wrapperCratesOf } from './crates-read-from-the-manifests';
+/// ```
+use crate::crates_read_from_the_manifests::wrapper_crates_of;
 /// Import the gate build constants and identifier record.
 use crate::gate_live_build_types::GATE_LIVE_BUILD_VENDOR_MANIFEST;
 /// Import the snapshot copy and layered stand-in writers.
@@ -132,7 +142,7 @@ pub fn fill_test_container_workflow_context_in_environment(
         input.working_directory,
         context,
     )?;
-    let crates: Vec<String> = wrapper_crates();
+    let crates: Vec<String> = wrapper_crates_of(input.package_root);
     write_dependency_stubs_with_program_and_environment(
         context,
         crates.as_slice(),
@@ -164,6 +174,14 @@ pub fn fill_test_container_workflow_context_in_environment(
         base: input.base_image_id,
         jobs: parallel_jobs(input.container_limits),
         settings_file: settings_file.as_str(),
+        // What: `&crates[1..]` borrows every member after the first, the wrapper.
+        // Why:  The wrapper's layer is written apart.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // pathCrates: crates.slice(1),
+        // ```
+        path_crates: &crates[1..],
     });
     let containerfile_path = context.join("Containerfile");
     if let Err(error) = std::fs::write(containerfile_path.as_path(), containerfile_text.as_bytes())

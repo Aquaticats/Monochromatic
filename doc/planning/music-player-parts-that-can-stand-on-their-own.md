@@ -14,7 +14,8 @@ Not done:
 no product code was written,
 no split crate was built,
 no compile time or click-to-sound time was measured,
-and no step was carried out.
+and no step was carried out in that run.
+What has been done since stands under its step.
 Open:
 the owner's choice of which steps to take,
 the compile times of the split crates at their steps,
@@ -173,7 +174,7 @@ macOS and Windows,
 so this is our package and not an adopted crate.
 
 Check:
-`pants --no-pantsd export-codegen //package/music-player/desktop-app:test`
+`pants --no-pantsd run //package/music-player/desktop-app:test`
 and the new package's `:test`.
 The notification tests start their own `dbus-daemon`,
 so they stay off the session bus.
@@ -245,7 +246,7 @@ Kept library outside:
 the same comparison in the notifications plan applies.
 
 Check:
-`pants --no-pantsd export-codegen //package/music-player/desktop-app:test`,
+`pants --no-pantsd run //package/music-player/desktop-app:test`,
 including the existing private-bus tests of all three notifiers,
 and the new package's `:test`.
 This part does not lie on the way from a click to sound.
@@ -326,8 +327,8 @@ and chose the byte-exact parser of `search-shadow` with the line model of `cargo
 
 Check:
 `pants --no-pantsd export-codegen //package/mounted-volumes/core-rust:test`,
-`//package/music-player/desktop-app:test` (the write-failure tests),
-and `//package/fs-id/core-rust:test` after `fs-id` adopts it.
+`pants --no-pantsd run //package/music-player/desktop-app:test` (the write-failure tests),
+and `pants --no-pantsd export-codegen //package/fs-id/core-rust:test` after `fs-id` adopts it.
 This part does not lie on the way from a click to sound.
 
 Build:
@@ -404,7 +405,7 @@ and the repository holds no crate for this classification.
 No kept crate was found that separates a refusal and a silence from an absence.
 
 Check:
-`pants --no-pantsd export-codegen //package/music-player/desktop-app:test`
+`pants --no-pantsd run //package/music-player/desktop-app:test`
 and the new package's `:test`.
 Where the drive lies on the way from a click to sound,
 compare the imitated storage run on `control`,
@@ -493,7 +494,7 @@ which is what this module adds.
 `notify-debouncer-full` is not in the catalog and does not give the path-set contract either.
 
 Check:
-`pants --no-pantsd export-codegen //package/music-player/desktop-app:test`,
+`pants --no-pantsd run //package/music-player/desktop-app:test`,
 the new package's `:test`,
 and `//package/music-player/desktop-app:test.e2e`
 for the refresh states,
@@ -583,7 +584,7 @@ so no kept crate does this job.
 
 Check:
 `pants --no-pantsd export-codegen //package/music-player/truepeak-core:test`,
-`//package/music-player/desktop-app:test`,
+`pants --no-pantsd run //package/music-player/desktop-app:test`,
 the new package's `:test`,
 `//package/music-player/android-app:test.native`,
 and `//package/music-player/android-app:build.native` to show the Android native build still links.
@@ -608,63 +609,25 @@ so its lock is unchanged.
 
 ### Step 7: Even headline break into paired-text
 
-Files and lines in `package/music-player/desktop-app/src`:
+Done on 2026-12-25 by a Claude subagent run,
+on branch `refactor/music-player-paired-text-breaks-a-headline-evenly`.
 
-- `even_line_break.rs`:
-  179 lines.
-- `even_line_break_tests.rs`:
-  52 lines.
-- Its one caller is `ui_first_run_headline.rs:16` to `:18` and `:108`,
-  which already supplies the widths through Slint's font context.
+`package/music-player/paired-text/src/even_line_break.rs` and its tests hold the rule.
+The crate's public names are `break_evenly_or_leave_unchanged` and the caller's `LineMeasure` trait;
+[its README](../../package/music-player/paired-text/README.md) says what comes back unchanged.
+The one caller is `package/music-player/desktop-app/src/ui_first_run_headline.rs`,
+which supplies the widths through Slint's font context.
 
-What the part uses of the player:
-nothing.
-The only interface is the caller's `TextWidth` trait,
-and the function returns a string.
-The cut moves the module and tests into `package/music-player/paired-text`,
-beside `layout.rs`,
-`breaks.rs` and `fitting.rs`,
-and changes `desktop-app` to call `paired_text::even_break` and `paired_text::TextWidth`.
+The same job elsewhere:
+no other Rust code breaks a paragraph evenly.
+`paired-text/src/breaks.rs` cuts one name of a pair,
+which is a different job.
+Android asks its own line breaker (`LineBreak.Heading` in `TrackListPlaceholder.kt`)
+and keeps short words off line ends with `core/ShortWords.kt`,
+so it does not call the Rust function.
 
-The interface in a few lines:
-
-```rust monochromatic-lint-skip-rustdoc
-// proposed: package/music-player/paired-text/src/even_break.rs
-pub trait TextWidth { fn width(&mut self, text: &str) -> f32; }
-pub fn even_break(paragraph: &str, room: f32, measure: &mut impl TextWidth) -> String;
-```
-
-The same job elsewhere in the repository:
-none.
-`paired-text` is the existing owner of fitting two names around a separator with caller metrics;
-it does not break a paragraph into evenly sized lines yet.
-No other package has a line-balancing rule.
-
-Where it belongs:
-the existing `package/music-player/paired-text`,
-not a new package.
-It already has no window or playback dependency,
-both players depend on it by path,
-and a headline break that takes widths from the caller belongs beside its other width fitting.
-
-A kept library outside:
-none needed.
-The module depends on no crate,
-and `paired-text` already carries what it needs.
-
-Check:
-`pants --no-pantsd export-codegen //package/music-player/paired-text:test`,
-`//package/music-player/desktop-app:test`,
-the first-run window tests under that suite,
-and `//package/music-player/android-app:test.native`.
-This part is not on the way from a click to sound.
-
-Build:
-no new crate and no new dependency.
-`paired-text` compiles one more module for `desktop-app` and for Android's native build,
-where the module is unused and the linker drops it,
-but the compiler still reads its 179 source lines.
-`desktop-app` loses the same module and its 52 test lines.
+Android's native build compiles the module without using it,
+because it depends on `paired-text` for the deck heading.
 
 ### Step 8: Imitated storage trace and shell helpers
 
@@ -835,8 +798,8 @@ Check:
 `pants --no-pantsd export-codegen //package/music-player/desktop-e2e:test.unit`,
 the new package's `:test.unit`,
 `//package/music-player/desktop-e2e:lint`,
-`//package/music-player/desktop-app:test`,
-and `//package/music-player/desktop-app:test.e2e`.
+`pants --no-pantsd run //package/music-player/desktop-app:test`,
+and `pants --no-pantsd export-codegen //package/music-player/desktop-app:test.e2e`.
 Because this part is the bench,
 run `//package/music-player/desktop-e2e:run.imitated-storage`
 before and after on `control` and `hard-disk`,

@@ -170,11 +170,65 @@ none of the 226 accepted ones lost (see `slint-flickable-wheel-jump-outruns-the-
   the change committed as `7f044d224f` shipped in 0.6.2,
   and `is_mapped` at `package/nested-wayland-session/cli/src/window_list.rs:230` defines the gate,
   filtered into the listing at `:250`.
+- Note 2026-12-24:
+  `click`,
+  `move`,
+  `button` and `drag` are refused too in the source since commit `e0477246f63`
+  (2026-12-23),
+  which is in no release yet:
+  with the installed 0.7.1,
+  `click`,
+  `key` and `type` sent to a session without a window all answered `ok`.
+  Wait until `windows` lists the app before the first of them.
 - Workaround for 0.6.1:
   read the answer of `wheel` and `scroll` and send them again on `err`;
   before the first `click` or `key`,
   which never answer `err`,
   wait for the app's own "first frame drawn" fact.
+
+## A long `XDG_RUNTIME_DIR` ends the start with `Socket name too long` (2026-12-24)
+
+A session with a private bus option did not start when its `XDG_RUNTIME_DIR`
+was a folder of 50 bytes under `~/temp/agent`:
+
+```text
+# the session's log
+dbus-daemon[1727393]: Failed to start message bus: Socket name too long
+Error: starting the private session bus
+
+Caused by:
+    private dbus-daemon returned an empty address
+```
+
+The compositor binds each private bus at `$XDG_RUNTIME_DIR/monochromatic-nested-wayland-session-<label><pid>-<n>/bus`
+(`package/nested-wayland-session/cli/src/private_bus.rs:203` to `212`),
+with the label `a11y-` for the accessibility bus (`:185`).
+D-Bus refuses a longer path than the kernel does:
+[its source allows 99 bytes](https://android.googlesource.com/platform/external/dbus/+/d365dd8141e709222f3a619d7b04ec4ded6429fd/dbus/dbus-sysdeps-unix.c#:~:text=We%20use%2099%20for%20the%20max%20value%20to%20allow%20for%20the%20nul),
+in an older snapshot of `dbus-sysdeps-unix.c`.
+The installed `dbus-daemon` 1.16.6 agreed:
+started with `--address=unix:path=...`,
+a path of 99 bytes was bound and one of 100 bytes was refused with the message quoted in this section.
+
+The part the compositor adds takes up to 56 bytes,
+with a seven-digit process number and the accessibility label,
+so a `XDG_RUNTIME_DIR` of 43 bytes or fewer is safe.
+
+- Workaround:
+  make the folder under the runtime folder the machine already has,
+  `mktemp --directory "${XDG_RUNTIME_DIR:?}/slint.XXXXXX"`,
+  as `doc/handover/slint-app-testing.md` does.
+  Tradeoff:
+  it is emptied at logout,
+  so pictures worth keeping are copied out.
+- Does not work:
+  a folder under `~/temp/agent`,
+  whose length grows with the account's name;
+  one that works on one account fails on another.
+- Upstream filing decision:
+  the limit is D-Bus's documented choice and there is nothing to file there.
+  The error is this repository's to improve:
+  it names neither `XDG_RUNTIME_DIR` nor the length.
 
 ## A click whose log line is not in the file yet is not a lost click (2026-10-29)
 

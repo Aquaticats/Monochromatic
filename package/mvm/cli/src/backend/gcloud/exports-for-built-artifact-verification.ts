@@ -35,6 +35,7 @@ export {
   gcloudProjectOverride,
   gcloudZonesOverride,
   LIST_TIMEOUT_MS,
+  MACHINE_TYPES_LIST_TIMEOUT_MS,
   NO_PRICE_ROW,
   parseGcloudZoneList,
   SETTLED_GONE_READS as GCLOUD_SETTLED_GONE_READS,
@@ -58,6 +59,7 @@ export {
   maskGcloudText,
   shortProjectForm,
 } from './masking.ts';
+export { projectIdMaskingWriter, } from './project-id-masking-writer.ts';
 /**
  Google Cloud runner and project resolution, exposed for built-artifact
  verification.
@@ -98,24 +100,7 @@ export {
   regionOfZone,
   zoneNameOf,
 } from './record-fields.ts';
-/**
- Google Cloud record reading, exposed for built-artifact verification.
-
- @internal
- */
-export {
-  diskOfRecord,
-  disksFromListAnswer,
-  machineOfRecord as gcloudMachineOfRecord,
-  machineTypeOfRecord,
-  machineTypesFromListAnswer,
-  parseGcloudJson,
-  zoneOfRecord,
-  zonesFromListAnswer,
-} from './records.ts';
-export {
-  machinesFromListAnswer as gcloudMachinesFromListAnswer,
-} from './instance-list-records.ts';
+export * from './exports-of-answer-reading-for-built-artifact-verification.ts';
 /**
  Google Cloud record shapes, exposed for built-artifact verification.
 
@@ -245,6 +230,13 @@ export {
   keptMachineTypesDir,
 } from './kept-machine-types-file.ts';
 export * from './kept-machine-types.ts';
+/**
+ Ending the kept SSH connections to one machine, exposed for built-artifact
+ verification.
+
+ @internal
+ */
+export { closeGcloudConnections, } from './kept-ssh-connection-master.ts';
 export * from './zone-failures.ts';
 export {
   gcloudPricedOffersFromPlan,
@@ -326,6 +318,7 @@ export {
   gcloudPush,
 } from './scp.ts';
 export { gcloudRun, } from './run.ts';
+export { GCLOUD_ONE_COMMAND_DELETE_AFTER, } from './one-command-end.ts';
 export { gcloudRunCommit, } from './run-commit.ts';
 export {
   GCLOUD_SSH_READY_POLL_ENV,

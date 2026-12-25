@@ -928,7 +928,22 @@ impl Queue {
         // const valid = scopeOf(indices.filter((i) => i < this.tracks.length));
         // ```
         let count: usize = self.tracks.len();
-        let valid: Scope = Scope::within(indices, count);
+        self.take_page_scope(Scope::within(indices, count));
+    }
+
+    /// Takes the page of this identity as the displayed one;
+    /// an identity this list has no page for changes nothing.
+    pub(crate) fn set_page(&mut self, identity: &str) {
+        let Some(page) = self.index.page_with_identity(identity) else {
+            tracing::debug!(identity, "the list has no such page; the page scope stays");
+            return;
+        };
+        self.take_page_scope(self.index.scope_of(page));
+    }
+
+    /// Replaces the displayed page's scope,
+    /// rebuilding the play order where it follows the page.
+    fn take_page_scope(&mut self, valid: Scope) {
         if valid.same_as(&self.page_scope) {
             return;
         }

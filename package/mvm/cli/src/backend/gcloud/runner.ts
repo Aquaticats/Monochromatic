@@ -10,6 +10,8 @@
  @module
  */
 
+import { AsyncLocalStorage, } from 'node:async_hooks';
+
 import nanoSpawn, { SubprocessError, } from 'nano-spawn';
 
 import {
@@ -39,6 +41,39 @@ const PROJECT_ID_MAX_LENGTH = 30;
 
 //endregion Constants
 
+//region Signal reach
+
+/**
+ Set for the work whose `gcloud` commands stand in a process group of their own.
+ */
+const signalReach = new AsyncLocalStorage<boolean>();
+
+/**
+ Runs work whose `gcloud` commands a signal sent to this process's group does
+ not reach: the interrupt a terminal sends to every process of the group would
+ otherwise end the command that removes a machine or a disk. A service
+ manager's stop signals every process of its unit and still reaches them.
+
+ @param work - work whose commands are kept out of reach
+
+ @returns what the work answers
+
+ @example
+ ```ts
+ await runGcloudOutOfSignalReach(async () => await deleteGcloudRunCommitDisk({ diskName, project, zone }));
+ ```
+ */
+export async function runGcloudOutOfSignalReach<const Answer,>(
+  work: () => Promise<Answer>,
+): Promise<Answer> {
+  return await signalReach.run(
+    true,
+    work,
+  );
+}
+
+//endregion Signal reach
+
 //region Running
 
 /**
@@ -63,6 +98,10 @@ export type GcloudAnswer = {
    Everything the command wrote on standard error.
    */
   readonly stderr: string;
+  /**
+   Signal that ended the command, absent when it ended by itself.
+   */
+  readonly signalName?: string;
   /**
    Whether this call's deadline or abort signal ended the command.
    */
@@ -105,6 +144,7 @@ function failureAnswer({
       stderr: error.stderr,
       stdout: error.stdout,
       ...(error.exitCode === undefined ? {} : { status: error.exitCode, }),
+      ...(error.signalName === undefined ? {} : { signalName: error.signalName, }),
       timedOut: error.isCanceled,
     };
   }
@@ -112,20 +152,13 @@ function failureAnswer({
 }
 
 /**
- Runs the `gcloud` command once, captures both streams, and bounds the wait
- with a deadline and an optional abort signal.
+ Runs the `gcloud` command, captures both streams, and bounds the wait with a
+ deadline and an optional abort signal. A command kept out of a signal's reach
+ that a signal ended all the same is run again.
 
- @param args - words after the executable's own
-
- @param deadlineMs - milliseconds the command may run, or omitted for no bound
-
- @param formatJson - whether `--format=json` is added, the default for every
- compute command; `gcloud config get-value project` is asked without it
-
- @param forwardStdin - whether the command reads this process's own standard
- input instead of an input already at its end
-
- @param signal - abort signal that stops the command
+ @param run - words after the executable's own, the deadline, whether
+ `--format=json` is added (the default for every compute command), whether this
+ process's standard input is read, and the abort signal
 
  @returns the status and both streams
 
@@ -136,27 +169,77 @@ function failureAnswer({
  const answer = await runGcloud({ args: ['compute', 'instances', 'list'], deadlineMs: 60_000 });
  ```
  */
-export async function runGcloud({
-  args,
-  deadlineMs,
-  formatJson = true,
-  forwardStdin = false,
-  signal,
-}: {
+export async function runGcloud(run: GcloudRun,): Promise<GcloudAnswer> {
+  /**
+   What the command answered last.
+   */
+  let answer = await runGcloudOnce(run,);
+  // A process group of its own is joined only after the process starts, so a signal sent to this group in that
+  // moment still ends the command. Such a command is run again: it was never meant to be reached.
+  for (let again = 0; again < SIGNALLED_STARTS; again += 1) {
+    if ((signalReach.getStore() !== true)
+      || (answer.status !== undefined)
+      || answer.timedOut)
+      break;
+    // oxlint-disable-next-line no-await-in-loop -- one run at a time of the same command
+    answer = await runGcloudOnce(run,);
+  }
+  return answer;
+}
+
+/**
+ Times a command kept out of reach is run again after a signal ended it.
+ */
+const SIGNALLED_STARTS = 3;
+
+/**
+ What one run of the `gcloud` command is asked with.
+ */
+type GcloudRun = {
   readonly args: readonly string[];
   readonly deadlineMs?: number;
   readonly formatJson?: boolean;
   readonly forwardStdin?: boolean;
   readonly signal?: AbortSignal;
-},): Promise<GcloudAnswer> {
+};
+
+/**
+ Runs the command once.
+
+ @param args - words after the executable's own
+
+ @param deadlineMs - milliseconds the command may run, or omitted for no bound
+
+ @param formatJson - whether `--format=json` is added
+
+ @param forwardStdin - whether the command reads this process's standard input
+
+ @param signal - abort signal that stops the command
+
+ @returns the status and both streams
+
+ @throws {@link ExecutableNotFoundError} when the command cannot be started
+ */
+async function runGcloudOnce({
+  args,
+  deadlineMs,
+  formatJson = true,
+  forwardStdin = false,
+  signal,
+}: GcloudRun,): Promise<GcloudAnswer> {
   /**
    Command mvm runs for Google Cloud, read at call time.
    */
   const [executable, ...leading] = gcloudCommand();
+  // The deadline is an abort signal of this call's own, not nano-spawn's `timeout`: nano-spawn's `isCanceled` tells of
+  // an abort signal alone, so a command that `timeout` ended read as one nothing had stopped.
   /**
-   When this call started, used to tell a deadline stop from a signal stop.
+   What may end the command before it ends by itself: the caller's signal and the deadline.
    */
-  const startedAt = Date.now();
+  const ends = [
+    ...((signal === undefined) ? [] : [signal,]),
+    ...((deadlineMs === undefined) ? [] : [AbortSignal.timeout(deadlineMs,),]),
+  ];
   try {
     /**
      What the successful command printed.
@@ -170,11 +253,9 @@ export async function runGcloud({
       ],
       {
         stdin: forwardStdin ? 'inherit' : 'ignore',
-        ...(deadlineMs === undefined ? {} : {
-          killSignal: 'SIGKILL' as const,
-          timeout: deadlineMs,
-        }),
-        ...(signal === undefined ? {} : { signal, }),
+        detached: signalReach.getStore() === true,
+        ...(deadlineMs === undefined ? {} : { killSignal: 'SIGKILL' as const, }),
+        ...((ends.length === 0) ? {} : { signal: AbortSignal.any(ends,), }),
       },
     );
     return {
@@ -185,30 +266,10 @@ export async function runGcloud({
     };
   }
   catch (error: unknown) {
-    /**
-     What the failed command answered.
-     */
-    const answer = failureAnswer({
+    return failureAnswer({
       error,
       executable,
     },);
-    if (answer.timedOut) {
-      /**
-       Whether the caller's own signal was what stopped this command.
-       */
-      const aborted = signal?.aborted === true;
-      if (!aborted) {
-        /**
-         Milliseconds since this call started, compared with its deadline.
-         */
-        const elapsed = Date.now() - startedAt;
-        return {
-          ...answer,
-          timedOut: (deadlineMs !== undefined) && (elapsed >= deadlineMs),
-        };
-      }
-    }
-    return answer;
   }
 }
 

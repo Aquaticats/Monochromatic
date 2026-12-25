@@ -1,0 +1,28 @@
+(terminal: not a tty; session bus: none)
+the listed app, started through secret
+   -> search works (key ends in 7f3a)
+an app that is not listed
+   -> secret: no such app in the rules
+a program reads the key file
+   -> cat: /home/you/.config/secret/key: Permission denied
+a program asks without an app password
+   -> secret: an app password is needed
+a made-up app password
+   -> secret: an app password is needed
+a real app password asks for a secret not listed for it
+   -> secret: this app password does not open that secret
+another program starts the listed app itself
+   -> search works (key ends in 7f3a)
+a program plants code through its environment
+   -> search works (key ends in 7f3a)
+a program edits the rules file
+   -> sh: line 1: /home/you/.config/secret/rules: Permission denied
+a program swaps in a whole settings folder of its own
+   -> secret: the rules file was not written by secret, so it is ignored
+a program rewrites a listed app that lives in your own folder
+   -> rewritten app got exa-REAL-7f3a
+
+the same folder swap, if secret did not check who wrote the rules:
+thief got hz-REAL-11
+exit 0
+ptrace_scope on this computer: 1

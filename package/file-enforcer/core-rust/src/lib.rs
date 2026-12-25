@@ -566,6 +566,17 @@ pub mod registry;
 pub mod plan;
 
 /// What:
+///  `drift_record` holds what one drifted path is and the event that reports it.
+/// Why:
+///  The comparing in `drift` and every reader of its list share this shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type Drift = { path: string; rule: string; reason: DriftReason };
+/// ```
+mod drift_record;
+
+/// What:
 ///  `drift` compares the plan with the real files and names each difference.
 /// Why:
 ///  `check` reports the differences and `write` publishes exactly them.
@@ -944,11 +955,11 @@ pub mod watch;
 ///  `watch_notification` tells the desktop when `watch` reverts a hand-edited generated file.
 /// Why:
 ///  The retired TypeScript watcher sent this notification and the Rust watcher lost it;
-/// the module keeps the one bounded `notify-send` attempt out of the watch loop's own logic.
+/// the module keeps the posting and its failures out of the watch loop's own logic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function notifyManagedFileEdited(path: string): void
+/// export class WatchNotifier { notifyEdited(path: string): void }
 /// ```
 mod watch_notification;
 

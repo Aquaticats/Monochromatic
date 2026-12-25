@@ -9,8 +9,9 @@ the Git wrapper and its dependencies,
 the Pi driver and plugins,
 `chromapm` and the Cargo,
 pnpm and search shadows.
-Include Windows guests.
-Native Windows and Mac work and separate owner holds stay outside the assignment.
+Include Windows guests,
+and since 2026-12-25 the owner's Windows and Mac computers as hosts of `mvm`.
+Separate owner holds stay outside the assignment.
 The [original wrapper responsibility][original-scope] continues.
 
 [ownership]: ../decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md
@@ -185,33 +186,144 @@ Still open:
   which no longer proves it gone;
   their repository holds a file now.
   The program built here was copied in 15 s.
-- **A call to a machine at Google takes 12 to 16 s**,
-  also when its command does nothing.
-  The gate makes about a dozen before its first stage (`perf/mvm-cli-a-call-to-a-machine-at-google-takes-as-long-as-its-command`).
+- **A call to a machine at Google takes as long as its command** since 2026-12-24T18:22-05:00,
+  where it took 12 to 16 s before.
+  The gate makes about a dozen before its first stage;
+  the next gate shows what that saves.
 - A Claude subagent starts in the folder the session's shell stands in,
   whatever its brief names:
   one wrote into the collection branch's worktree on 2026-12-24.
   A brief therefore opens with the folder that is the writer's own.
-- **Being written beside it**,
-  needed by no release (writers' ids in `keep/sonnet-writers.txt` of the session's scratch):
-  - a call to a machine at Google takes as long as its command (`perf/mvm-cli-a-call-to-a-machine-at-google-takes-as-long-as-its-command`);
-  - Podman's leftovers get a tool of their own,
-    and `cargo-shadow` keeps only what its own builds leave
-    (issue 7277,
-    `feat/podman-leftover-cleanup-a-tool-of-its-own-cleans-up-after-podman`;
-    the finished rule for stopped containers is in it).
-    The owner named it `podman-lean` and wants one pass an hour.
-    After it:
-    its user timer,
-    its release and install,
-    and only then a release of `cargo-shadow` without the Podman part,
-    so that no day is without a cleaner.
-    That release also brings the working `cargo fetch` of issue 7213,
-    which is on `main`;
-  - lock-holder records of a boot that is over go (issue 7276,
-    `fix/git-policy-cli-lock-records-of-a-boot-that-is-over-go`);
-  - a `run-commit` ended early leaves no disk at Google (issue 7275,
-    `fix/mvm-cli-a-run-commit-ended-while-it-waits-leaves-no-disk`);
+- **Release `0.6.1-alpha.143` of the wrapper** is installed since 2026-12-25T00:38-05:00,
+  root's handler too.
+  It was published from a branch at its own release commit,
+  because other wrapper code landed on `main` while its publish job waited for a machine at GitHub
+  (run 51730315635).
+  Its repairs still have to meet their real case here:
+  - add the old boot's ID to `cli-git-lock-holder-boots-that-are-over` in the common Git directory,
+    after no lock with a PID file stands below `.git` and `.git/worktrees`,
+    and see some 564,000 records go (issue 7276);
+  - see the landed worktrees with untouched copied files go
+    ([issue 7282](https://github.com/Aquaticats/Monochromatic/issues/7282));
+  - see a Git object looked for again
+    ([issue 7280](https://github.com/Aquaticats/Monochromatic/issues/7280));
+  - measure the pool's write cycles again
+    ([page](../../package/git-policy/cli/doc/what-makes-a-write-cycle-of-the-pool-take-half-a-minute.md)):
+    they stretched to 49 s,
+    and from 16:20 to 19:35 on 2026-12-24
+    50 of 563 commits spent more than ten seconds writing the prepared index
+    (`index_before_lock_ms` in the service's journal,
+    44 minutes in all);
+  - an ordinary add did not become faster:
+    171 s at the median of the first eleven,
+    147 over the 124 comparable ones with `alpha.142`,
+    at less load.
+    Setting folders aside fell from 47 to 15 s;
+    the Git steps ask the same as before and took longer.
+    [What each step costs and five ways to spend less](../../package/git-policy/cli/doc/what-the-steps-of-a-worktree-add-cost-after-alpha-143.md).
+    Two are being written:
+    1,845 LFS images are no longer written again (about 30 s),
+    and Git is asked once for the untracked files (about 11 s).
+    Next in the same files:
+    the size read of `git ls-tree` starts early (about 10 s).
+    Not taken up:
+    the package repair after the add has returned,
+    because an agent builds as soon as the add ends;
+  - count how often the source of a filling is stale:
+    after a lock update or a change of the profile the first build compiles nearly everything,
+    filtered or not;
+  - stop naming `CARGO_BUILD_BUILD_DIR` in the briefs of writers.
+- **`podman-lean`** 0.1.0-alpha.2 cleans up after Podman each hour,
+  by its own user timer,
+  since 2026-12-24T21:00-05:00.
+  Its first pass removed the two containers and two images its dry run had named.
+  **`cargo-shadow`** 0.1.5-alpha.66,
+  without its Podman part and with the working `cargo fetch` of issue 7213,
+  is installed since 21:10.
+  Issues 7277 and 7213 close when both have been seen in use.
+- **Release `0.6.1-alpha.144` is being prepared** (writers' ids in `keep/sonnet-writers.txt` of the session's scratch).
+  Ten repairs are read by the session and joined in the gate's tree
+  (`perf/git-policy-cli-test-helpers-carry-no-debug-information-of-what-they-use`),
+  not on `main` yet;
+  the gate runs on that tree once its local check is green,
+  then the tree goes to `main`:
+  - an add that starts again asks the pool what was written instead of walking every entry (issue 7264).
+    It takes effect only with the ZFS permission `diff` on the clone container for this account,
+    which the owner decides
+    ([question](questions-for-the-owner.md));
+  - a merge judges a dead empty `index.lock` as a commit does
+    ([issue 7289](https://github.com/Aquaticats/Monochromatic/issues/7289));
+  - a saved merge whose target moved is made again
+    ([issue 7290](https://github.com/Aquaticats/Monochromatic/issues/7290));
+  - `doctor` says first what needs a person,
+    57 lines in place of 884
+    ([issue 7281](https://github.com/Aquaticats/Monochromatic/issues/7281));
+  - every option of a `git worktree add` is read
+    ([issue 7292](https://github.com/Aquaticats/Monochromatic/issues/7292));
+  - what the two reviews of `alpha.143` found,
+    in two parts;
+  - one leftover worktree registration holds up no other removal
+    ([issue 7294](https://github.com/Aquaticats/Monochromatic/issues/7294)).
+    The owner,
+    2026-12-24:
+    "even if there is a leftover worktree record,
+    it should still not block everything."
+    The folder `.claude/worktrees/feat-git-policy-cli-run-the-rust-concurrent-commit-suite` still stands,
+    with nothing in it that Git or the copy of 2026-12-22 does not hold;
+  - the gate reads its crates from the manifests,
+    and one red check of it stops no other.
+
+  It also holds the stricter scanner of issue 7295,
+  which refuses a rule file with a line that swallows the next.
+  42 of 82 worktrees carry such a file on 2026-12-25.
+  Before the release it has to be shown that merging `main` works from such a worktree,
+  and the refusal has to name that way.
+- **Being written for the release after it**:
+  - a cut-off worktree add is not tried again by every command
+    ([issue 7291](https://github.com/Aquaticats/Monochromatic/issues/7291));
+  - a fetch that would make the shared repository shallow is refused
+    ([issue 7298](https://github.com/Aquaticats/Monochromatic/issues/7298));
+  - Git typed in the folder of a worktree add still at work is refused,
+    because it acts on a copy that is thrown away
+    ([issue 7300](https://github.com/Aquaticats/Monochromatic/issues/7300));
+  - an add that starts again waits for a copy that is busy for a moment
+    ([issue 7301](https://github.com/Aquaticats/Monochromatic/issues/7301)).
+- **`mvm`**:
+  - landing together:
+    a `run-commit` goes on to Beam when Google is full
+    ([issue 7297](https://github.com/Aquaticats/Monochromatic/issues/7297)),
+    and a machine made for one command gets an end the provider enforces
+    ([issue 7296](https://github.com/Aquaticats/Monochromatic/issues/7296));
+  - **AWS joins `mvm`**:
+    the owner answered the design's questions on 2026-12-25
+    ([design,
+    answers and rounds](../planning/mvm-aws-backend-what-it-needs-and-what-the-owner-decides.md)).
+    Round 1 starts after that landing.
+    Its file of permissions is what the owner's steps for the sign-in are written from;
+    the session tries first how much of the setup `aws` does after one `aws login`;
+  - three more start with it:
+    the server for Claude Code loads a backend at its first use,
+    a test file that hangs is ended and named
+    (GitHub run 51727000959),
+    and the shared Gradle switch of libraries is used.
+- **A release that publishes the commit the gate tested**,
+  whatever `main` holds meanwhile,
+  is written by the session "CI setup coverage and rule enforcement"
+  (`feat/crate-release-cli-a-release-publishes-the-commit-that-was-tested`).
+  Until that command is on `main` this session does the same by hand:
+  a branch at the release commit,
+  and `cargo-publish.yml` started on it.
+- **Open beside it**:
+  - the tests of the Pi driver are on `main` and wait for the job on GitHub to link Node and name the missing wrapper;
+  - the `advisor` tool reviews the wrong conversation for a subagent that asks from a script
+    ([issue 7293](https://github.com/Aquaticats/Monochromatic/issues/7293)),
+    nobody on it;
+  - 7019,
+    7155,
+    7191,
+    7243,
+    6556 and 7213 have not been met since their repair;
+    6996 was met again on 2026-12-24.
 
   The four answers the owner gave on 2026-12-24 stand in
   [their record](../decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md).
@@ -271,7 +383,7 @@ Still open:
   with a tested patch.
   Whether to send it to the Git project waits in [questions for the owner](questions-for-the-owner.md).
 - **Podman pause processes and container images**:
-  `cargo-shadow` `0.1.5-alpha.65` is installed since 2026-12-24T07:36-05:00.
+  `cargo-shadow` `0.1.5-alpha.66` is installed since 2026-12-24T21:10-05:00.
   Its first pass left 280 of 816 images and 2 of 114 pause processes,
   and Podman's images take 88.5 GB instead of 137.4.
   The `fuse-overlayfs` processes that share a namespace with some pause processes
@@ -321,9 +433,9 @@ Still open:
 - **A release waits for a machine GitHub does not have** (issue 7263):
   repaired on `main`;
   the issue closes when a real release was started again by it.
-- **Who writes and who reviews** changed on 2026-12-23:
-  [Sonnet writes and DeepSeek reviews](../decision/sonnet-writes-and-deepseek-reviews.md),
-  and what Sonnet's runs show is collected in [its record](../agent/how-sonnet-5-6-does-as-a-writer.md).
+- **Who writes and who reviews** changed back on 2026-12-25:
+  [DeepSeek writes and Sonnet reviews](../decision/deepseek-writes-and-sonnet-reviews.md),
+  and what Sonnet's runs as a writer showed is in [its record](../agent/how-sonnet-5-6-does-as-a-writer.md).
 The next guest run of the checkout boot check should be one whole run,
 which also shows the repaired shutdown scene.
 Keep the separate mutation campaign hold and native platform holds.
@@ -586,6 +698,72 @@ The old `mise-free-path.txt` expired with scratch.
 [handler]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md
 [handler-steps]: ../runbook/zfs-checkout-migration-and-boot-setup.md#the-release-that-unmounts-at-the-slot
 
+### `mvm` at 2026-12-25T03:31:00-05:00
+
+Reports and run folders lie in the session's scratch
+(`~/temp/agent/resume-codex-session-01a295da-2026-12-22`,
+its `keep/` and `match-old-tests-with-rust-tests-run-folders/<name>/summary.json`).
+
+- **The Windows computer and the Mac as hosts**
+  ([the owner's answers](../decision/owner-answers-of-2026-12-25-on-the-windows-computer-and-the-mac-as-hosts-of-mvm.md)).
+  Trials that run:
+  `mvm-windows-sandbox-in-the-signed-in-session`,
+  `mvm-hyper-v-machines-on-the-windows-computer` (Linux),
+  `mvm-a-windows-machine-under-hyper-v`,
+  `mvm-a-macos-machine-through-utm` (the owner gave the Mac's permission at 03:28),
+  `mvm-a-windows-arm64-machine-through-utm`.
+  Linux through UTM works
+  (`keep/mvm-can-utm-do-it-on-the-mac-report-2026-12-25.md`).
+  Next:
+  one design for both computers,
+  a DeepSeek review of it,
+  the questions it leaves for the owner,
+  then writers.
+- **Amazon.**
+  The account is set up and `mvm --backend aws sizes` answers from it.
+  Spot limits at 03:19:
+  32 processors each in `us-east-1`,
+  `us-west-2` and `eu-west-3`;
+  64 are asked for in `eu-west-3`.
+  Two writers:
+  AW1 (`sizes` took eight minutes and lost two regions under load) and AW2 (make,
+  reach and end a machine;
+  `session-manager-plugin` is not installed here,
+  its source is `aws/session-manager-plugin`,
+  Apache-2.0).
+  Then `run-commit` there.
+- **An Android emulator on a rented graphics card** works at Google
+  (Tesla T4 with KVM;
+  `keep/one-android-emulator-on-a-google-graphics-card-report-2026-12-25.md`).
+  A second trial with two at once runs:
+  `two-android-emulators-on-one-google-graphics-card`.
+  Then an option for the card,
+  after the session "gcloud vs Beam for MVM" has landed its KVM and price rule.
+- **`local-beam-gcloud` becomes `auto`.**
+  The owner,
+  about 03:18:
+  "Rename local-beam-gcloud in a more generic way.",
+  and at 03:23:
+  "And auto is good."
+  It waits for the same session,
+  which says when its branch is on `main`.
+- **The size of a rented machine** follows the cost of the whole job (rule `CPF`).
+  `mvm` is to record size,
+  time and cost for each job and to pick the size itself.
+- **On `main` since tonight:**
+  a Google zone without room for the disk is passed over
+  ([issue 7312](https://github.com/Aquaticats/Monochromatic/issues/7312);
+  closes when a real run passed one),
+  waiting runs ask every 20 seconds,
+  the shared Gradle switch.
+- **Found and not begun:**
+  a clean-up that is itself cut off leaves its machine;
+  about 40 kept disks fill the disk limit of `asia-south2`,
+  two of them overdue;
+  a template whose disk is gone;
+  a merge of many files loses to small commits,
+  and a commit that lands before the checkout has taken it over left conflict markers in three `package.json` files.
+
 ### Older issue references
 
 The list includes other projects for historical context.
@@ -751,11 +929,9 @@ and each stays in force until the owner changes it.
 - At 2026-12-10T11:49:04-05:00 the owner declared the split finished.
   The [split handover][split-result] records the passing tree check and the decision.
   Questions held in [the owner list](questions-for-the-owner.md) stay there until the owner opens the review.
-- Use local resources first.
-  Once any local resource is at 60% or more,
-  and for work that cannot run here,
-  use `beam`,
-  on spot capacity and on on-demand capacity when spot is unavailable.
+- Where work runs follows `AGENTS.md` rule `LXO`.
+  Rented work goes to spot capacity first,
+  and to on-demand capacity when spot is unavailable.
   Use guests only when required and install verified prebuilt archives.
   The [compute and release decisions][compute] distinguish today's policy from previous providers.
 - For new managed ZFS worktrees use fresh slot names.

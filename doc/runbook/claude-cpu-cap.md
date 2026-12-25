@@ -212,8 +212,13 @@ Read them with `journalctl --user --unit=claude-cpu-watch --follow --lines=0 --o
   the IO weight,
   the other alerts and the sample row of that pass still happen.
 - `NOTIFICATION-NOT-SENT`:
-  the alert lines are in the journal but the desktop did not take the notification,
-  with what the executable reported.
+  the alert lines are in the journal but the notification was not shown,
+  with the reason.
+- `NOTIFICATION-LIBRARY-NOT-OPENED`:
+  the watcher runs but cannot open its notification library,
+  so nothing is shown on the desktop until it is installed again and restarted;
+  logged once at start,
+  with the reason.
 - `CAP-APPLIED`:
   the quota was rewritten (the cgroup is new,
   or the file changed).
@@ -265,14 +270,29 @@ it goes out when a kind newly passes its limit,
 its body is every line that newly alerted in that pass,
 and nothing more is sent while the alert stands.
 A clear and then a new alert is a new episode and sends one more.
-The notification is one `notify-send --app-name=Claude Code watch` with one attempt,
-killed at 6 seconds,
-started and never awaited,
-the way `package/pi-shared/subagent-driver` tells the desktop about a tool call that stayed open too long.
-On a machine with no desktop session the executable fails,
+The notification says `Claude Code watch` in its header,
+is posted through `@monochromatic-dev/desktop-notification-core`,
+and is never awaited by the pass.
+On a machine with no desktop session it fails,
 the pass is not delayed,
 and `NOTIFICATION-NOT-SENT` says why;
 everything else in the journal stands.
+
+Each kind has a channel of its own,
+which System Settings lists under notifications and the watcher creates at its first notification of that kind,
+so no machine needs a setup step:
+
+- `Claude Code over limits`:
+  sessions alone over their limits.
+  It starts in the history only,
+  without a pop-up.
+- `Host memory short`:
+  the host's memory is short,
+  alone or beside a session.
+  It pops up.
+
+To see a kind on the screen or to silence it,
+switch the pop-up of its channel there.
 
 The unit is not restarted by a change to the package.
 After a merge that changes the watcher,
@@ -282,17 +302,21 @@ install the built copy and restart the unit once:
 pants --no-pantsd export-codegen //package/claude-cpu-cap/daemon:install
 systemctl --user restart claude-cpu-watch.service
 ```
-The install task checks that the new copy starts before switching `current`;
+The install task builds the notification library,
+which needs Cargo,
+and places it beside the watcher.
+It checks that the new copy starts and can open that library before switching `current`;
 a failed check leaves the old copy running and prints why.
 
 To plant the positive control once,
-stop the unit and start one pass with a limit of 0,
-so every session and the host's memory fire:
+stop the unit and start the installed copy with a limit of 0,
+so every session and the host's memory fire
+(a copy run from the checkout has no notification library beside it and shows nothing):
 
 ```bash
 systemctl --user stop claude-cpu-watch.service
 CPU_WATCH_LIMIT_SESSION_HOOK_RUN_AGE_S=0 CPU_WATCH_LIMIT_MEMORY_TAKEN_PERCENT=0 \
-  node package/claude-cpu-cap/daemon/src/cpu-watch.ts
+  node "${HOME}/.local/share/claude-cpu-cap/daemon/current/cpu-watch.mjs"
 # Ctrl-C after the first ALERT lines; then start the unit again.
 systemctl --user start claude-cpu-watch.service
 ```

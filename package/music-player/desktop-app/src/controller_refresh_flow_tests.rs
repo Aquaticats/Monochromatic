@@ -640,3 +640,37 @@ fn a_seek_raises_the_sign_that_what_is_heard_goes_first() {
     rig.controller.set_playing(false);
     assert!(!heard.is_raised());
 }
+
+#[test]
+fn an_opened_folder_is_read_once_also_with_the_watcher() {
+    let mut rig = Rig::new("flow-read-once", &[("a.flac", "tone.flac")]);
+    // The root and three folders below it.
+    for folder in ["one", "two", "two/deeper"] {
+        std::fs::create_dir(rig.root.join(folder)).expect("the folder is made");
+    }
+    rig.put("two/deeper/b.flac", "tone.wav");
+    let (told_in, told) = std::sync::mpsc::channel::<Change>();
+    rig.controller.watcher = monochromatic_debounced_folder_watch::FolderWatcher::new(
+        monochromatic_debounced_folder_watch::IgnoredFolders::NONE,
+        move |change| {
+            let _heard = told_in.send(change);
+        },
+    );
+    crate::folder_listing::reset_listing_counts();
+    rig.open();
+    rig.settle();
+    // What the watcher tells goes to the controller, as in the engine, until it is quiet.
+    while let Ok(change) = told.recv_timeout(std::time::Duration::from_secs(3)) {
+        rig.controller.handle_command(match change {
+            Change::Everything => Command::Rescan,
+            paths @ Change::Paths(_) => Command::SourceChanged(paths),
+        });
+        rig.settle();
+    }
+    assert_eq!(crate::folder_listing::listed_folders(), 4, "each folder was read once");
+    rig.put("two/deeper/c.flac", "tone.wav");
+    assert!(
+        told.recv_timeout(std::time::Duration::from_secs(10)).is_ok(),
+        "a song added in a folder below is told"
+    );
+}

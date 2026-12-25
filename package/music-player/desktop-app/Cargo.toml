@@ -30,6 +30,9 @@ sound-output-recovery = { path = "../sound-output-recovery", version = "=0.1.0" 
 # System notifications: post, replace, withdraw, buttons and a job's progress (D154). Words and what is told when
 # stay here.
 monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0" }
+# The system's media controls and media keys (D160): MPRIS on Linux, through playwire. What is shown and what a
+# button does stay here (src/media_controls_feed.rs).
+monochromatic-media-controls = { path = "../../media-controls/core-rust", version = "=0.1.0" }
 swash = { workspace = true }
 # `anyhow` carries application-level startup and Slint event-loop errors.
 anyhow = { workspace = true }
@@ -76,6 +79,8 @@ i-slint-backend-winit = { workspace = true }
 # version must stay compatible with the transitive pin so cargo unifies, not
 # duplicates. See doc/troubleshooting/slint-parley-icu-cjk-segmentation.md.
 icu_provider = { workspace = true, features = ["logging"] }
+# Where one character a reader sees ends and the next begins, for the round button that stands for the deck (D162).
+icu_segmenter = { workspace = true }
 # The crates.io 0.4.0 release (2026-08-23) is the opus-rs backend that replaced
 # audiopus_sys. The former 0.3.1 release depended on audiopus_sys 0.2.2, whose BUNDLED
 # libopus (commit 7b05f44) declares cmake_minimum_required(VERSION 3.1); CMake 4.x removed
@@ -107,6 +112,8 @@ symphonia = { workspace = true, features = ["all"] }
 # Path dependencies like truepeak-core: unpublished in-repo crates with their own empty [workspace].
 monochromatic-fs-id = { path = "../../fs-id/core-rust", version = "=0.1.0" }
 monochromatic-mounted-volumes = { path = "../../mounted-volumes/core-rust", version = "=0.1.0" }
+# The rule for the folder that songs named from outside are opened as (D171).
+monochromatic-common-folder = { path = "../../common-folder/core-rust", version = "=0.1.0" }
 monochromatic-file-read-ahead = { path = "../../file-read-ahead/core-rust", version = "=0.1.0" }
 # The watcher of the Source Root (package/debounced-folder-watch/core-rust): a burst of changes is one report.
 monochromatic-debounced-folder-watch = { path = "../../debounced-folder-watch/core-rust", version = "=0.1.0" }
@@ -209,6 +216,13 @@ cpal = { workspace = true }
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
 libc = { workspace = true }
 
+# The Mac's "Reduce motion" setting and its notification (src/system_motion_from_the_mac_workspace.rs, D172), at the
+# versions Slint's winit backend and arboard already pull.
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = { workspace = true }
+objc2-app-kit = { workspace = true, default-features = false, features = ["std", "NSWorkspace", "NSAccessibility"] }
+objc2-foundation = { workspace = true, default-features = false, features = ["std", "NSNotification", "NSOperation", "NSString", "block2"] }
+
 # Windows-only runtime bindings. Four Windows features need the Win32 API:
 # - src/measure.rs lowers the background sweep thread with SetThreadPriority /
 #   THREAD_PRIORITY_IDLE (the Windows counterpart to Linux SCHED_IDLE and macOS
@@ -228,7 +242,7 @@ libc = { workspace = true }
 # machinery; the same crate also exposes the threading call, so one dependency
 # covers both. The same crate builds for both Windows ABIs (MSVC and GNU).
 [target.'cfg(windows)'.dependencies]
-windows = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Console", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows = { workspace = true, features = ["Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_Foundation", "Win32_Security", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Console", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 # `alsa-fallback` makes the Linux output try PipeWire first and the default ALSA device second (src/output_linux.rs).
 # Alpine Linux and other minimal installs run no sound server by default, so the Alpine build turns it on
@@ -256,6 +270,8 @@ search-core = { path = "../search-core", version = "=0.1.0", features = ["testin
 # Which processes hold a file under a folder, for the test that nothing is held after an eject. That test reads /proc,
 # and the crate builds on Linux only.
 [target.'cfg(target_os = "linux")'.dev-dependencies]
+# A connection of the test's own, both ends in one process, for the motion setting's test.
+zbus = { workspace = true, features = ["p2p"] }
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 
 [build-dependencies]
@@ -303,6 +319,7 @@ i-slint-core = "pinned"
 [workspace.dependencies]
 anyhow = ">=1.0.105"
 arboard = ">=3.7.0"
+block2 = ">=0.6.2"
 clap = ">=4.6.10"
 cpal = ">=0.18.2"
 directories = ">=6"
@@ -311,7 +328,10 @@ i-slint-backend-testing = "=1.19.1"
 i-slint-backend-winit = ">=1.19.1"
 i-slint-core = "=1.19.1"
 icu_provider = ">=2.4.0"
+icu_segmenter = ">=2.4.0"
 libc = ">=0.2.192"
+objc2-app-kit = { version = ">=0.3.2", default-features = false }
+objc2-foundation = { version = ">=0.3.2", default-features = false }
 opus = ">=0.4"
 pipewire = ">=0.10.1"
 rfd = ">=0.18.0"

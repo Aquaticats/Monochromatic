@@ -1,8 +1,10 @@
 /**
- Tests for the bounded, retried settled-agent delivery.
+ Tests for posting the settled-agent notification and posting it again when the desktop refuses it, through a
+ stand-in for `postNotification`.
 
- The clock, the retry delay and the process boundary are all injected, so no case
- waits a real backoff or reaches a desktop.
+ The stand-in and the delay are injected, so no case reaches a desktop, and only the case about the wait itself
+ waits.
+
  @module
  */
 
@@ -13,174 +15,125 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  NOTIFICATION_ATTEMPT_TIMEOUT_MS,
+  DesktopNotificationError,
   NOTIFICATION_DELAYS_BEFORE_RETRY_MS,
-  NOTIFICATION_TOTAL_BOUND_MS,
-  NotificationSpawnError,
-  NotificationUnavailableError,
   deliverSettledNotification,
-  notificationFailureReason,
-  type NotificationAttemptOutcome,
-  type NotificationInvocation,
-  type NotificationProcessInput,
+  settledNotification,
+  type DesktopNotification,
+  type DesktopNotificationFailure,
+  type NotificationPoster,
 } from '../dist/final/node/index.mjs';
 
 //region Fixtures
 
 /**
- Notification the delivery cases send, with a folder so the payload is a real one.
+ Notification the delivery cases post.
  */
-const INVOCATION: NotificationInvocation = {
-  command: 'notify-send',
-  args: [
-    '--app-name=Pi',
-    'Pi agent finished',
-    'Idle in /work/agent-7',
-  ],
-};
+const NOTIFICATION = settledNotification({ folder: '/work/agent-7', },);
 
 /**
- Plasma's own words when it refuses one repeated notification.
+ Words of Plasma's refusal of a repeated notification as `postNotification` carries them, built the way the
+ producers write them: zbus 6.8.0 writes a method error as `{name}: {detail}` (`src/error.rs:259-264`), and the
+ name and the detail are those of `libnotificationmanager/server_p.cpp` in plasma-workspace v6.8.4.
  */
-const PLASMA_REFUSAL = 'Failed to show notification: GDBus.Error:org.freedesktop.Notifications.Error.'
-  + 'ExcessNotificationGeneration: Created too many similar notifications in quick succession';
+const PLASMA_REFUSAL_WORDS = 'org.freedesktop.Notifications.Error.ExcessNotificationGeneration: '
+  + 'Created too many similar notifications in quick succession';
 
 /**
- An attempt the desktop accepted.
+ Reasons after which the same notification is not posted again: the desktop may still show an unanswered one, and
+ the others do not end by waiting.
  */
-const ACCEPTED: NotificationAttemptOutcome = {
-  ending: {
-    kind: 'exited',
-    exitCode: 0,
-  },
-  stderr: '',
-};
+const REASONS_NOT_REPEATED: readonly DesktopNotificationFailure[] = [
+  'no-answer',
+  'no-service',
+  'refused',
+  'library-unavailable',
+  'bad-request',
+  'panic',
+  'unreadable-answer',
+];
 
 /**
- An attempt Plasma refused, as measured on this host.
+ Share of a wait a measured wait may fall short of, since Node's timers count whole milliseconds.
  */
-const REFUSED: NotificationAttemptOutcome = {
-  ending: {
-    kind: 'exited',
-    exitCode: 1,
-  },
-  stderr: PLASMA_REFUSAL,
-};
+const TIMER_TOLERANCE_MS = 5;
 
 /**
- An attempt killed by this package's deadline.
+ Longest the case that waits the first delay for real may take.
  */
-const KILLED_BY_DEADLINE: NotificationAttemptOutcome = {
-  ending: { kind: 'killed-at-its-deadline', },
-  stderr: '',
-};
+const REAL_WAIT_TIMEOUT_MS = 30_000;
 
 /**
- An attempt a signal ended before any deadline.
+ Makes the failure the crate's `other` reason gives for Plasma's refusal.
+
+ @returns the error `postNotification` throws then
  */
-const KILLED_BY_SIGNAL: NotificationAttemptOutcome = {
-  ending: {
-    kind: 'ended-by-signal',
-    signalName: 'SIGTERM',
-  },
-  stderr: '',
-};
+function plasmaRefusal(): DesktopNotificationError {
+  return new DesktopNotificationError({
+    reason: 'other',
+    words: PLASMA_REFUSAL_WORDS,
+  },);
+}
 
 /**
- Virtual milliseconds the first attempt spends in the bound-sharing case, leaving room for one retry.
+ A stand-in for `postNotification` and what it was asked.
  */
-const SLOW_FIRST_ATTEMPT_MS = NOTIFICATION_TOTAL_BOUND_MS - 3_000;
-
-/**
- Recorded run of one delivery: what it asked for and when it asked.
- */
-type DeliveryReplay = {
+type StandInPoster = {
   /**
-   Requests the delivery handed to the process boundary, in order.
+   The stand-in.
    */
-  readonly requests: readonly NotificationProcessInput[];
+  readonly post: NotificationPoster;
 
   /**
-   Retry delays the delivery asked for, in order.
+   Notifications it was asked to post, in order.
    */
+  readonly posted: readonly DesktopNotification[];
+};
+
+/**
+ Builds a stand-in that fails with each given failure in turn and takes every later notification.
+
+ @param failures - what the first posts throw
+
+ @returns the stand-in and what it was asked
+ */
+function standInPoster(failures: readonly Error[],): StandInPoster {
+  /**
+   Notifications asked for so far.
+   */
+  const posted: DesktopNotification[] = [];
+  return {
+    posted,
+    post: async function post(notification: DesktopNotification,): Promise<void> {
+      posted.push(notification,);
+      /**
+       What this post fails with, when it does.
+       */
+      const failure = failures[posted.length - 1];
+      if (failure !== undefined) throw failure;
+    },
+  };
+}
+
+/**
+ A delay that records what it was asked to wait and returns at once.
+
+ @returns the delay and the waits asked of it
+ */
+function recordedDelay(): {
   readonly delays: readonly number[];
-
+  readonly delay: (milliseconds: number,) => Promise<void>;
+} {
   /**
-   Virtual milliseconds the delivery used, retries and waits included.
-   */
-  readonly elapsedMs: () => number;
-
-  /**
-   Delivery under test, running on the virtual clock.
-   */
-  readonly delivery: Promise<void>;
-};
-
-/**
- Builds a delivery that replays one outcome per attempt on a virtual clock.
-
- @param outcomes - outcomes each attempt returns, in order; the last one repeats
-
- @param attemptCostMs - virtual milliseconds each attempt costs
-
- @returns requests, delays, elapsed virtual time and the delivery itself
-
- @example
- ```ts
- const replay = deliveryReplay([REFUSED, ACCEPTED]);
- await replay.delivery;
- ```
- */
-function deliveryReplay(
-  outcomes: readonly NotificationAttemptOutcome[],
-  attemptCostMs = 100,
-): DeliveryReplay {
-  /**
-   Virtual milliseconds elapsed since the delivery started.
-   */
-  let virtualMs = 0;
-
-  /**
-   One entry per attempt, appended as the delivery makes it.
-   */
-  const requests: NotificationProcessInput[] = [];
-
-  /**
-   Retry delays the delivery asked for.
+   Waits asked for so far.
    */
   const delays: number[] = [];
-
-  /**
-   Attempts the delivery started so far.
-   */
-  let attemptIndex = 0;
-
-  /**
-   Record of this replay, built from the bindings above.
-   */
-  const replay: DeliveryReplay = {
-    requests,
+  return {
     delays,
-    elapsedMs: () => virtualMs,
-    delivery: deliverSettledNotification({
-      invocation: INVOCATION,
-      now: function readVirtualClock(): number {
-        return virtualMs;
-      },
-      delay: async function chargeDelay(milliseconds: number,): Promise<void> {
-        delays.push(milliseconds,);
-        virtualMs += milliseconds;
-      },
-      run: async function replayAttempt(input: NotificationProcessInput,): Promise<NotificationAttemptOutcome> {
-        requests.push(input,);
-        const outcome = outcomes[Math.min(attemptIndex, outcomes.length - 1,)] ?? ACCEPTED;
-        attemptIndex += 1;
-        virtualMs += attemptCostMs;
-        return outcome;
-      },
-    },),
+    delay: async function delay(milliseconds: number,): Promise<void> {
+      delays.push(milliseconds,);
+    },
   };
-  return replay;
 }
 
 /**
@@ -189,11 +142,6 @@ function deliveryReplay(
  @param delivery - delivery expected to fail
 
  @returns value the delivery threw, or `undefined` when it resolved
-
- @example
- ```ts
- const error = await failureOf(deliveryReplay([REFUSED]).delivery);
- ```
  */
 async function failureOf(delivery: Promise<void>,): Promise<unknown> {
   try {
@@ -208,184 +156,118 @@ async function failureOf(delivery: Promise<void>,): Promise<unknown> {
 //endregion Fixtures
 
 await describe({
-  name: '',
+  name: deliverSettledNotification.name,
   children: [
-    describe({
-      name: deliverSettledNotification.name,
-      children: [
-        it({
-          name: 'returns after the first attempt the desktop accepted',
-          fn: async () => {
-            /** Delivery replay whose first attempt is accepted. */
-            const replay = deliveryReplay([ACCEPTED,],);
+    it({
+      name: 'posts once what it is given when the desktop takes it',
+      fn: async () => {
+        /** Stand-in that takes the first post. */
+        const { post, posted, } = standInPoster([],);
+        /** Waits the delivery asked for. */
+        const { delay, delays, } = recordedDelay();
 
-            await replay.delivery;
+        await deliverSettledNotification({ notification: NOTIFICATION, post, delay, },);
 
-            expect(replay.requests,).toHaveLength(1,);
-            expect(replay.delays,).toEqual([],);
-            expect(replay.requests[0]?.timeoutMs,).toBe(NOTIFICATION_ATTEMPT_TIMEOUT_MS,);
-          },
-        },),
-
-        it({
-          name: 'retries a refusal after the first measured delay and keeps the payload',
-          fn: async () => {
-            /** Delivery replay refused once, then accepted. */
-            const replay = deliveryReplay(
-              [
-                REFUSED,
-                ACCEPTED,
-              ],
-            );
-            const [firstDelay,] = NOTIFICATION_DELAYS_BEFORE_RETRY_MS;
-
-            await replay.delivery;
-
-            expect(replay.requests,).toHaveLength(2,);
-            expect(replay.delays,).toEqual([firstDelay,],);
-            expect(replay.requests[1]?.args,).toEqual(INVOCATION.args,);
-            expect(replay.requests[1]?.command,).toBe(INVOCATION.command,);
-          },
-        },),
-
-        it({
-          name: 'reports the refusal text the executable wrote once every attempt failed',
-          fn: async () => {
-            /** Delivery replay refused by every attempt. */
-            const replay = deliveryReplay([REFUSED,],);
-            /** Failure the exhausted delivery reported. */
-            const caught = await failureOf(replay.delivery,);
-
-            expect(caught,).toBeInstanceOf(NotificationUnavailableError,);
-            expect((caught as NotificationUnavailableError).attempts,).toBe(
-              NOTIFICATION_DELAYS_BEFORE_RETRY_MS.length + 1,
-            );
-            expect((caught as Error).message,).toContain(PLASMA_REFUSAL,);
-            expect((caught as Error).message,).toContain('exited with code 1',);
-            expect(replay.delays,).toEqual([...NOTIFICATION_DELAYS_BEFORE_RETRY_MS,],);
-          },
-        },),
-
-        it({
-          name: 'gives a retry only the time the total bound leaves',
-          fn: async () => {
-            /** Delivery replay whose first attempt spends most of the total bound. */
-            const replay = deliveryReplay(
-              [
-                REFUSED,
-                ACCEPTED,
-              ],
-              SLOW_FIRST_ATTEMPT_MS,
-            );
-            /**
-             Milliseconds left for the retry once the first attempt and its delay are paid.
-             */
-            const expectedRetryMs = NOTIFICATION_TOTAL_BOUND_MS
-              - SLOW_FIRST_ATTEMPT_MS
-              - (NOTIFICATION_DELAYS_BEFORE_RETRY_MS[0] ?? 0);
-
-            await replay.delivery;
-
-            expect(replay.requests,).toHaveLength(2,);
-            expect(replay.requests[1]?.timeoutMs,).toBe(expectedRetryMs,);
-          },
-        },),
-
-        it({
-          name: 'stops retrying when the next delay would cross the total bound',
-          fn: async () => {
-            /** Delivery replay whose single attempt exhausts the total bound. */
-            const replay = deliveryReplay([REFUSED,], NOTIFICATION_TOTAL_BOUND_MS - 1,);
-            /** Failure the bound-bound delivery reported. */
-            const caught = await failureOf(replay.delivery,);
-
-            expect(replay.requests,).toHaveLength(1,);
-            expect(replay.delays,).toEqual([],);
-            expect((caught as NotificationUnavailableError).attempts,).toBe(1,);
-            expect(replay.elapsedMs(),).toBeLessThanOrEqual(NOTIFICATION_TOTAL_BOUND_MS,);
-          },
-        },),
-
-        it({
-          name: 'never retries an executable that could not be started',
-          fn: async () => {
-            /**
-             Start failure standing in for a missing notify-send.
-             */
-            const startFailure = new NotificationSpawnError({
-              command: INVOCATION.command,
-              cause: new Error('spawn notify-send ENOENT',),
-            },);
-            /** Attempts the unreachable delivery started. */
-            let attempts = 0;
-            /** Failure the unreachable delivery reported. */
-            const caught = await failureOf(deliverSettledNotification({
-              invocation: INVOCATION,
-              run: async function failToStart(): Promise<NotificationAttemptOutcome> {
-                attempts += 1;
-                throw startFailure;
-              },
-              delay: async function neverDelay(): Promise<void> {
-                throw new Error('a start failure must not reach a retry delay',);
-              },
-            },),);
-
-            expect(attempts,).toBe(1,);
-            expect(caught,).toBe(startFailure,);
-          },
-        },),
-
-        it({
-          name: 'reports a killed attempt as killed rather than as an exit code',
-          fn: async () => {
-            /** Delivery replay whose attempts are all killed by the deadline. */
-            const replay = deliveryReplay([KILLED_BY_DEADLINE,],);
-            /** Failure the exhausted delivery reported. */
-            const caught = await failureOf(replay.delivery,);
-
-            expect((caught as Error).message,).toContain(
-              `no answer within ${String(NOTIFICATION_ATTEMPT_TIMEOUT_MS,)} ms`,
-            );
-          },
-        },),
-      ],
+        expect(posted,).toEqual([NOTIFICATION,],);
+        expect(delays,).toEqual([],);
+      },
     },),
 
-    describe({
-      name: notificationFailureReason.name,
-      children: [
-        it({
-          name: 'names the exit code and the standard error together',
-          fn: async () => {
-            expect(notificationFailureReason({ outcome: REFUSED, timeoutMs: NOTIFICATION_ATTEMPT_TIMEOUT_MS, },),).toBe(
-              `exited with code 1; stderr: ${PLASMA_REFUSAL}`,
-            );
-          },
-        },),
+    it({
+      name: 'posts a notification Plasma refused as a repeat again, unchanged, after the first delay',
+      fn: async () => {
+        /** Stand-in that refuses once. */
+        const { post, posted, } = standInPoster([plasmaRefusal(),],);
+        /** Waits the delivery asked for. */
+        const { delay, delays, } = recordedDelay();
 
-        it({
-          name: 'names a signal that ended an attempt before its deadline',
-          fn: async () => {
-            expect(notificationFailureReason({ outcome: KILLED_BY_SIGNAL, timeoutMs: NOTIFICATION_ATTEMPT_TIMEOUT_MS, },),).toBe(
-              'killed by SIGTERM',
-            );
-          },
-        },),
+        await deliverSettledNotification({ notification: NOTIFICATION, post, delay, },);
 
-        it({
-          name: 'quotes the deadline an attempt ran out of',
-          fn: async () => {
-            /**
-             Deadline this case reports, short enough to read in the expected text.
-             */
-            const pressedDeadlineMs = 1_500;
+        expect(posted,).toEqual([NOTIFICATION, NOTIFICATION,],);
+        expect(delays,).toEqual(NOTIFICATION_DELAYS_BEFORE_RETRY_MS.slice(0, 1,),);
+      },
+    },),
 
-            expect(notificationFailureReason({ outcome: KILLED_BY_DEADLINE, timeoutMs: pressedDeadlineMs, },),).toBe(
-              `no answer within ${String(pressedDeadlineMs,)} ms, so it was killed`,
-            );
-          },
-        },),
-      ],
+    it({
+      name: 'gives up with the last refusal once every repeat is used',
+      fn: async () => {
+        /** Refusal of the last attempt. */
+        const lastRefusal = plasmaRefusal();
+        /** Stand-in that refuses every attempt. */
+        const { post, posted, } = standInPoster([
+          ...NOTIFICATION_DELAYS_BEFORE_RETRY_MS.map(function refusal() {
+            return plasmaRefusal();
+          },),
+          lastRefusal,
+        ],);
+        /** Waits the delivery asked for. */
+        const { delay, delays, } = recordedDelay();
+
+        /** What the exhausted delivery threw. */
+        const caught = await failureOf(deliverSettledNotification({ notification: NOTIFICATION, post, delay, },),);
+
+        expect(caught,).toBe(lastRefusal,);
+        expect(posted,).toHaveLength(NOTIFICATION_DELAYS_BEFORE_RETRY_MS.length + 1,);
+        expect(delays,).toEqual([...NOTIFICATION_DELAYS_BEFORE_RETRY_MS,],);
+      },
+    },),
+
+    it({
+      name: 'waits the first delay, longer than the 1000 ms Plasma refuses a repeat for, before it posts again',
+      fn: async () => {
+        /** Stand-in that refuses once. */
+        const { post, } = standInPoster([plasmaRefusal(),],);
+        /** When the delivery began. */
+        const started = performance.now();
+
+        await deliverSettledNotification({ notification: NOTIFICATION, post, },);
+
+        /** First wait, which this case sits through. */
+        const [firstDelay = 0,] = NOTIFICATION_DELAYS_BEFORE_RETRY_MS;
+        expect(firstDelay,).toBeGreaterThan(1_000,);
+        expect(performance.now() - started,).toBeGreaterThanOrEqual(firstDelay - TIMER_TOLERANCE_MS,);
+      },
+      timeout: REAL_WAIT_TIMEOUT_MS,
+    },),
+
+    ...REASONS_NOT_REPEATED.map(function notRepeated(reason,) {
+      return it({
+        name: `does not post again when the reason is ${reason}`,
+        fn: async () => {
+          /** Failure of the only attempt. */
+          const failure = new DesktopNotificationError({ reason, words: 'stand-in words', },);
+          /** Stand-in that fails once. */
+          const { post, posted, } = standInPoster([failure,],);
+          /** Waits the delivery asked for. */
+          const { delay, delays, } = recordedDelay();
+
+          /** What the delivery threw. */
+          const caught = await failureOf(deliverSettledNotification({ notification: NOTIFICATION, post, delay, },),);
+
+          expect(caught,).toBe(failure,);
+          expect(posted,).toHaveLength(1,);
+          expect(delays,).toEqual([],);
+        },
+      },);
+    },),
+
+    it({
+      name: 'passes on a failure that is not the notification package\'s, without posting again',
+      fn: async () => {
+        /** A defect, not an answer of the desktop. */
+        const defect = new TypeError('stand-in defect',);
+        /** Stand-in that fails once. */
+        const { post, posted, } = standInPoster([defect,],);
+        /** Waits the delivery asked for. */
+        const { delay, delays, } = recordedDelay();
+
+        /** What the delivery threw. */
+        const caught = await failureOf(deliverSettledNotification({ notification: NOTIFICATION, post, delay, },),);
+
+        expect(caught,).toBe(defect,);
+        expect(posted,).toHaveLength(1,);
+        expect(delays,).toEqual([],);
+      },
     },),
   ],
 },);

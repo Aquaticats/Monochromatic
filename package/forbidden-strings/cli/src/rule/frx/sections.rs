@@ -18,10 +18,25 @@
 /// Imports the redacted load-error type reported on every fail-closed condition.
 use super::error::LoadError;
 
-/// Imports the shared significance test and the two-form single-line compiler.
+/// What:
+///     `shows_a_written_pattern` answers whether one character shows that a pattern was meant.
+///     It lives with the escaper of literals,
+///     a sibling file of this module's parent.
+/// Why:
+///     A body of several lines without any such character is plain words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { showsAWrittenPattern } from './escape.ts';
+/// ```
+use super::escape::shows_a_written_pattern;
+
+/// Imports the shared significance test,
+/// the test for the `/PATTERN/FLAGS` shape and the two-form single-line compiler.
 use super::format::{
     is_significant,
     significant_line_rule,
+    slashed_line_parts,
 };
 
 /// Imports the name-to-line map backing duplicate-name enforcement.
@@ -149,6 +164,39 @@ fn has_strict_name(line: &str) -> bool {
     return strict_name(line).is_some();
 }
 
+/// What:
+///     Whether a line,
+///     as an iterator hands it out by reference,
+///     has the `/PATTERN/FLAGS` shape.
+///     `&&str` is a borrow of a borrowed text,
+///     which is what walking a list of borrowed lines yields.
+/// Why:
+///     A body of several lines may not hold such a line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isSlashedLine = (line: string): boolean => slashedLineParts(line) !== undefined;
+/// ```
+fn is_slashed_line(line: &&str) -> bool {
+    // `.is_some()` asks whether the `Option` holds a value
+    return slashed_line_parts(line).is_some();
+}
+
+/// What:
+///     Whether a line holds no character that shows a pattern was meant.
+///     `.chars()` walks its characters and `.any(...)` asks whether one of them passes the test.
+/// Why:
+///     Lines like this one after another are words,
+///     not parts of one pattern.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isPlainTextLine = (line: string): boolean => ![...line].some(showsAWrittenPattern);
+/// ```
+fn is_plain_text_line(line: &str) -> bool {
+    return !line.chars().any(shows_a_written_pattern);
+}
+
 /// Whether a line,
 /// as an iterator hands it out by reference,
 /// holds anything but whitespace.
@@ -180,10 +228,14 @@ pub(super) fn detect_tail_format(text: &str) -> bool {
 ///  so they are trimmed before significance is counted and before the verbatim body is formed.
 ///  A body with no significant line fails closed as an empty section.
 ///  One significant line classifies by the incumbent two-form rule at `index` (a
-/// single-line regex there can still fail the flag policy).
+/// single-line regex there can still fail the flag policy or hold a skipped space).
 ///  More than one keeps the trimmed body verbatim as one pattern,
 ///  comments and interior blanks included,
-///  for the always-verbose engine to consume.
+///  for the always-verbose engine to consume;
+///  a `/PATTERN/FLAGS` line among them fails closed,
+///  because it is a rule of its own that was given no header,
+///  and so does a body whose lines are all plain text,
+///  which would be one word that nobody wrote.
 fn finish_section(
     section: OpenSection<'_>,
     index: usize,
@@ -194,18 +246,58 @@ fn finish_section(
         .rposition(is_filled_line)
         .map_or(0, one_past);
     let body = &section.body[..end];
-    let significant: Vec<&str> = body.iter().copied().filter(is_significant_line).collect();
-    if significant.is_empty() {
+    // What:     `let Some(first) = ... else { ... }` names the position `position` found,
+    //           or runs the `else` block, which must leave the function, when there is none.
+    // Why:      The first significant line is the whole rule of a one-line section.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const first = body.findIndex(isSignificantLine);
+    // if (first < 0) throw emptySection(section.nameLine);
+    // ```
+    let Some(first) = body.iter().position(is_significant_line) else {
         return Err(LoadError::EmptySection {
             line: section.name_line,
         });
-    }
-    if significant.len() == 1 {
-        let classified = significant_line_rule(significant[0], index)?;
+    };
+    // The body starts on the source line after the header
+    let first_body_line = section.name_line + 1;
+    // `.copied()` turns each borrowed entry back into the line itself; `.count()` counts what the filter keeps
+    if body.iter().copied().filter(is_significant_line).count() == 1 {
+        let classified = significant_line_rule(body[first], index, first_body_line + first)?;
         return Ok(ParsedRule {
             name: Some(section.name),
             pattern: classified.pattern,
             literal: classified.literal,
+        });
+    }
+    // A comment line opens with `#`, so it never has the shape
+    if let Some(offset) = body.iter().position(is_slashed_line) {
+        return Err(LoadError::SharedSectionPatternLine {
+            header_line: section.name_line,
+            line: first_body_line + offset,
+        });
+    }
+    // What:     `.all(...)` asks whether every significant line passes.
+    //           `&& let Some(...)` goes on only when it did and names where the second significant line is,
+    //           counted from behind the first, which `&body[first + 1..]` views.
+    // Why:      Lines of plain text would be joined into one long word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (body.filter(isSignificantLine).every(isPlainTextLine)) {
+    //   const afterFirst = body.slice(first + 1).findIndex(isSignificantLine);
+    // ```
+    if body
+        .iter()
+        .copied()
+        .filter(is_significant_line)
+        .all(is_plain_text_line)
+        && let Some(after_first) = body[first + 1..].iter().position(is_significant_line)
+    {
+        return Err(LoadError::PlainTextLines {
+            header_line: section.name_line,
+            line: first_body_line + first + 1 + after_first,
         });
     }
     return Ok(ParsedRule {

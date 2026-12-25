@@ -44,6 +44,10 @@ class MusicFolderEventResult {
     @JvmField var paths: Array<String> = emptyArray()
     /** Length in seconds aligned with [paths], NaN when unknown. */
     @JvmField var durations: DoubleArray = doubleArrayOf()
+    /** Size in bytes aligned with [paths], as the last look found it. */
+    @JvmField var sizes: LongArray = longArrayOf()
+    /** Modification time in nanoseconds aligned with [paths]. */
+    @JvmField var timesNanos: LongArray = longArrayOf()
     /** Gains aligned with [paths], NaN when the track has no level. */
     @JvmField var gains: FloatArray = floatArrayOf()
     /** Level kinds aligned with [paths]: 0 estimate, 1 short track whole, 2 exact whole. */
@@ -64,6 +68,11 @@ class MusicFolderEventResult {
     @JvmField var damagedStart: Boolean = false
     /** Whether the own facts file had a newer format. */
     @JvmField var newerFormat: Boolean = false
+    /**
+     * An opening only: whether further runs of the same list follow this one. Rust hands a long opened list over in
+     * runs of rows, one to an event, so that neither side holds a second copy of the whole of it.
+     */
+    @JvmField var moreFollows: Boolean = false
     /** Opened only: path of the track last played here, or null. */
     @JvmField var lastPath: String? = null
     /** Position in [lastPath], in seconds. */

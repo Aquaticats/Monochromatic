@@ -17,3 +17,4 @@ export {
   VMS_DIR,
   WINDOWS_VIRTIO_BIND_DISK_SIZE,
 } from './config.ts';
+export { QUOTED_END_CHARACTERS, } from './backend/command-output-excerpt.ts';

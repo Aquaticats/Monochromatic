@@ -106,7 +106,8 @@ finish(rule.status, 0);
 /**
  Source of the stand-in `podman`.
 
- `--version` prints a fixed version; `build` prints one line and ends with the status in `FAKE_PODMAN_BUILD_EXIT`;
+ `--version` prints a fixed version; `build` prints one line and ends with the status in `FAKE_PODMAN_BUILD_EXIT`; `run`
+ prints one line and ends with the status in `FAKE_PODMAN_RUN_EXIT`;
  `login` records what it read on standard input; `push --digestfile <file>` writes `FAKE_PODMAN_DIGEST` (unless `FAKE_PODMAN_SKIP_DIGEST_FILE` is set; a well-formed
  digest when unset) into the file and ends with the status in `FAKE_PODMAN_PUSH_EXIT`.
  */
@@ -121,6 +122,9 @@ if (args[0] === '--version') {
 } else if (args[0] === 'build') {
   console.log('STEP 1/1: FROM fake');
   process.exit(Number(process.env.FAKE_PODMAN_BUILD_EXIT ?? 0));
+} else if (args[0] === 'run') {
+  console.log('fake container output');
+  process.exit(Number(process.env.FAKE_PODMAN_RUN_EXIT ?? 0));
 } else if (args[0] === 'login') {
   fs.appendFileSync(path.join(records, '${PODMAN_LOGIN_INPUT_FILE}'), fs.readFileSync(0, 'utf8') + '---\\n');
   console.log('Login Succeeded!');

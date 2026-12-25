@@ -1,0 +1,14 @@
+# cargo-nextest reads this file from the package folder,
+# because the package is its own workspace root.
+
+# nextest starts one process per test and runs several at once.
+# These tests set the rights of the folder `C:\wfwc-review-tests` once per process,
+# and Windows then passes them on to every folder below,
+# also to one whose rights another test is just checking.
+[test-groups]
+one-change-of-folder-rights-at-a-time = { max-threads = 1 }
+
+[[profile.default.overrides]]
+platform = 'cfg(windows)'
+filter = 'test(/^win::(acl|takeover_record)::/)'
+test-group = 'one-change-of-folder-rights-at-a-time'

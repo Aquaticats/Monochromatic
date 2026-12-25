@@ -21,6 +21,8 @@ use std::rc::Rc;
 use music_player::command::Command;
 /// Imports the menu action that the recording host logs.
 use music_player::track_menu::TrackMenuAction;
+/// Imports the activation a row press carries.
+use music_player::row_activation::RowActivation;
 /// Imports the key and window event types that tests dispatch.
 use slint::platform::{
     Key,
@@ -83,6 +85,15 @@ impl RecordingHost {
             Command::SetPlaybackMode(mode) => format!("mode {mode:?}"),
             Command::SetPageScope(indices) => format!("scope {}", indices.len()),
             Command::SelectIndex(index) => format!("select {index}"),
+            Command::SelectPage(identity) => format!("page {identity}"),
+            Command::PressRow {
+                activation: RowActivation::TogglePlay,
+                ..
+            } => "toggle".to_owned(),
+            Command::PressRow {
+                row,
+                ..
+            } => format!("select {row}"),
             _ => "other".to_owned(),
         };
     }
@@ -116,6 +127,10 @@ impl Host for RecordingHost {
         command: Command,
     ) {
         self.sent.borrow_mut().push(Self::describe(&command));
+        // A press that starts the row reads as the selection and the start it asks for.
+        if matches!(command, Command::PressRow { activation: RowActivation::SelectAndPlay, .. }) {
+            self.sent.borrow_mut().push("play".to_owned());
+        }
     }
 
     /// What:
