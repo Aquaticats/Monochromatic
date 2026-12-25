@@ -1166,12 +1166,23 @@ fn main() -> Result<()> {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // engine.send({ kind: 'openPath', path, play: cli.startPlaying });
+        // const session = Session.load();
+        // engine.send({ kind: 'openPath', path, play: cli.startPlaying, volume: session.volume, playbackMode });
         // ```
         Some(path) => {
+            // What:     `Session::load()` reads the saved session, defaults if none.
+            // Why:      The saved volume and mode hold for a named path too; a quit saves what the player then has.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const session = Session.load();
+            // ```
+            let session = Session::load();
             engine.send(Command::OpenPath {
                 path,
                 play: cli.start_playing,
+                volume: session.volume,
+                playback_mode: session.playback_mode,
             });
         }
         // What:     `None => { ... }`, nothing was named.
