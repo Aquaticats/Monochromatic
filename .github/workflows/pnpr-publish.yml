@@ -69,6 +69,7 @@ jobs:
     name: Find the versions the registry lacks
     if: ${{ inputs.verify_image == '' }}
     runs-on: ubuntu-latest
+    # Took 72 to 81 s in three trial runs (51709152121, 51710470462, 51712748981).
     timeout-minutes: 10
     permissions:
       contents: read
@@ -142,8 +143,9 @@ jobs:
     needs: plan
     if: ${{ needs.plan.outputs.packages != '' }}
     runs-on: ubuntu-latest
-    # The shards are sized as the push checks size theirs, and a leg stops starting packages after
-    # START_LIMIT_MINUTES, holding the rest back.
+    # The shards are sized as the push checks size theirs: with all 163 packages planned, four legs took 648 to 1077 s
+    # (run 51712748981). A leg stops starting packages after START_LIMIT_MINUTES, holding the rest back, and the limit
+    # is the one the package tests job of push-checks.yml has for the same work.
     timeout-minutes: 75
     permissions:
       contents: read
@@ -209,7 +211,9 @@ jobs:
     # Runs also when a shard is red: what that shard reported green still publishes.
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.packages != '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Took 68 to 77 s with nothing to upload (runs 51709152121, 51712748981). Real runs upload a package every 4 to 5 s,
+    # builds included (run 50534521218, 119 packages in 516 s), so every package the config lists stays near 15 minutes.
+    timeout-minutes: 20
     permissions:
       contents: read
       id-token: write
