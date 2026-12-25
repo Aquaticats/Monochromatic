@@ -5,13 +5,14 @@
  */
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import {
-  IncompleteListingError,
+import { IncompleteListingError,
   UnreadPlacesListingError,
 } from '../../incomplete-listing.ts';
 import type { VmInfo, } from '../../list.ts';
 import type { Backend, } from '../types.ts';
+import { AwsSignInError, } from '../aws/failure.ts';
 import {
   PROVIDER_NAMES,
   type ProviderName,
@@ -24,6 +25,11 @@ import {
 } from './chain-types.ts';
 
 //region Listings
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
 
 /**
  The listings as far as they were read: a listing whose only gap is places that
@@ -139,6 +145,15 @@ export async function listProvider({
     };
   }
   catch (error: unknown) {
+    if ((provider === 'aws') && (error instanceof AwsSignInError)) {
+      tagged({ tag: listProvider.name, l, },)
+        .info(`leaving AWS out of this listing: ${error.message}`,);
+      return {
+        failure: '',
+        machines: [],
+        provider,
+      };
+    }
     return {
       ...(error instanceof IncompleteListingError ? { partialMachines: error.machines, } : {}),
       ...(error instanceof UnreadPlacesListingError

@@ -12,6 +12,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import type { VmInfo, } from '../../list.ts';
 import { ephemeralRun, } from '../ephemeral-run.ts';
+import { AwsSignInError, } from '../aws/failure.ts';
 import {
   isProviderName,
   NO_PROVIDER_RECORD,
@@ -271,6 +272,10 @@ export async function destroyAllOverChain({ ctx, }: { readonly ctx: VirtualConte
      */
     const answer = swept[index];
     if ((answer !== undefined) && (answer.status === 'rejected')) {
+      if ((provider === 'aws') && (answer.reason instanceof AwsSignInError)) {
+        rl.info(`leaving AWS out of this sweep: ${answer.reason.message}`,);
+        return;
+      }
       failures.push(`${providerLabel(provider,)} sweep failed: ${caughtValueText(answer.reason,)}`,);
     }
   },);

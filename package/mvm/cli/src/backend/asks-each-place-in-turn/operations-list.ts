@@ -13,6 +13,7 @@ import { VM_PREFIX, } from '../../config.ts';
 import { IncompleteListingError, } from '../../incomplete-listing.ts';
 import type { VmInfo, } from '../../list.ts';
 import { ephemeralRun, } from '../ephemeral-run.ts';
+import { AwsSignInError, } from '../aws/failure.ts';
 import {
   PROVIDER_NAMES,
   type ProviderName,
@@ -171,6 +172,10 @@ export async function leftoversOverChain({ ctx, }: { readonly ctx: VirtualContex
     if (answer === undefined)
       return;
     if (answer.status === 'rejected') {
+      if ((provider === 'aws') && (answer.reason instanceof AwsSignInError)) {
+        l.info(`leaving AWS out of this leftovers listing: ${answer.reason.message}`,);
+        return;
+      }
       failures.push(`${providerLabel(provider,)} leftovers failed: ${caughtValueText(answer.reason,)}`,);
       return;
     }

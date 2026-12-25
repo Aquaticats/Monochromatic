@@ -7,6 +7,7 @@
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import type { AwsCreateFailureKind, } from '../aws/refusal-kinds.ts';
 import type { BeamCreateFailureKind, } from '../beam/failure.ts';
 import type { GcloudCreateFailureKind, } from '../gcloud/failure.ts';
 import type { ContainerRouteFailureKind, } from '../route-failure.ts';
@@ -40,10 +41,12 @@ const l = tagged({ tag: 'mvm', },);
  ```
  */
 export function allProvidersFull({
+  awsKinds = [],
   beamKinds,
   gcloudKinds,
   localCapacityRefusal,
 }: {
+  readonly awsKinds?: readonly AwsCreateFailureKind[];
   readonly beamKinds: readonly (BeamCreateFailureKind | GcloudCreateFailureKind | ContainerRouteFailureKind)[];
   readonly gcloudKinds: readonly (BeamCreateFailureKind | GcloudCreateFailureKind | ContainerRouteFailureKind)[];
   readonly localCapacityRefusal: boolean;
@@ -51,6 +54,10 @@ export function allProvidersFull({
   if ((!localCapacityRefusal) || (beamKinds.length === 0)
     || (gcloudKinds.length === 0))
     return false;
+  for (const kind of awsKinds) {
+    if ((kind !== 'capacity') && (kind !== 'quota'))
+      return false;
+  }
   for (const kind of beamKinds) {
     if ((kind !== 'capacity') && (kind !== 'account-quota')
       && (kind !== 'quota'))
