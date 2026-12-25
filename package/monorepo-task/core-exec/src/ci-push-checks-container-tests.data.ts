@@ -96,10 +96,10 @@ export const CONTAINER_TEST_NEEDS: readonly ContainerTestNeed[] = [
     of: 'package/ide/app',
     needs: [
       'task://package/terminal/app:image',
-      'task://package/ide/app:image',
+      'task://package/ide/app:fetch',
     ],
-    reason: 'its images start from localhost/monochromatic/terminal, and building both first keeps a test task from '
-      + 'spending its own time limit on them',
+    reason: 'its image starts from localhost/monochromatic/terminal, and a test container has no network, so its image is '
+      + 'built and its Cargo dependencies fetched before the first test, outside that test\'s own time limit',
   },
   {
     of: 'package/linter/monochromatic-lint',
