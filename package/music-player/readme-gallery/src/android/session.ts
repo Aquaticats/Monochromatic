@@ -356,21 +356,6 @@ async function runAndroidStep(
       view: step.view,
     },),];
   }
-  /**
-   The node the tap names.
-   */
-  const node = await findLabel({
-    adb,
-    label: step.label,
-    sessionLabel: entry.label,
-  },);
-  if (step.does === 'tap') {
-    await tapNode({
-      adb,
-      node,
-    },);
-    return [];
-  }
   if (step.does === 'tapIfPresent') {
     /**
      The tree as the app publishes it.
@@ -407,6 +392,21 @@ async function runAndroidStep(
         String(Math.round(heightPx * step.toYFraction,),),
         '300',
       ],
+    },);
+    return [];
+  }
+  /**
+   The node the tap names.
+   */
+  const node = await findLabel({
+    adb,
+    label: step.label,
+    sessionLabel: entry.label,
+  },);
+  if (step.does === 'tap') {
+    await tapNode({
+      adb,
+      node,
     },);
     return [];
   }
