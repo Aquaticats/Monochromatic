@@ -184,7 +184,7 @@ await describe({
         const { awaiting, } = JSON.parse(result.checkStateText,) as {
           readonly awaiting: Readonly<Record<string, { readonly commits: readonly string[]; }>>;
         };
-        const nightsCommits = result.commitSubjects.length - EARLIER_SUBJECTS.length + 1;
+        const nightsCommits = (result.commitSubjects.length - EARLIER_SUBJECTS.length) + 1;
         expect(awaiting['rust-lint']?.commits.length,).toBe(nightsCommits,);
         expect(result.journal,).toContain('error connecting to api.github.com',);
         expect(result.notifications.length,).toBe(1,);

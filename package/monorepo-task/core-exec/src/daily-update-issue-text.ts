@@ -262,6 +262,28 @@ export function landedCommitsText(commits: readonly LandedCommit[],): string {
 }
 
 /**
+ How many backticks a line begins with.
+
+ @param line - the line
+
+ @returns the count
+
+ @example
+ ```ts
+ leadingBackticks('``code',); // 2
+ ```
+ */
+function leadingBackticks(line: string,): number {
+  /**
+   How many backticks have been passed.
+   */
+  let count = 0;
+  while (line.charAt(count,) === '`')
+    count += 1;
+  return count;
+}
+
+/**
  A code fence no line of a text can close: longer than every run of backticks that begins a line of it.
 
  @param text - the text that goes inside
@@ -281,16 +303,9 @@ export function fenceAround(text: string,): string {
       line: string,
     ): string {
       /**
-       Where the line's first character past its indentation is.
+       How many backticks begin the line past its indentation.
        */
-      const start = line.length - line.trimStart()
-        .length;
-      /**
-       How many backticks begin the line there.
-       */
-      let run = 0;
-      while (line.charAt(start + run,) === '`')
-        run += 1;
+      const run = leadingBackticks(line.trimStart(),);
       return run < fence.length ? fence : '`'.repeat(run + 1,);
     },
     SHORTEST_FENCE,

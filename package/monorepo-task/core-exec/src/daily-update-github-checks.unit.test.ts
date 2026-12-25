@@ -225,8 +225,9 @@ await describe({
           .flatMap(step => step.commands
             .map(command => command.label)),),);
         expect(world.ran.length,).toBeGreaterThan(0,);
-        expect(world.ran.filter(label => !planned.has(label,) && !label.includes(FETCH_RUST_DEPENDENCIES_PROGRAM,),),)
-          .toEqual([],);
+        const unplanned = world.ran.filter(label => (!planned.has(label,))
+          && (!label.includes(FETCH_RUST_DEPENDENCIES_PROGRAM,)));
+        expect(unplanned,).toEqual([],);
       },
     },),
     it({
@@ -382,7 +383,8 @@ await describe({
         ].join('\n',);
         const answer = packageLinesOf({ log, folder: BROKEN, },);
         expect(answer.lines.length,).toBe(KEPT_LOG_LINES,);
-        expect(Math.max(...answer.lines.map(line => line.length,),),).toBe(KEPT_LINE_CHARACTERS,);
+        const lengths = answer.lines.map(line => line.length);
+        expect(Math.max(...lengths,),).toBe(KEPT_LINE_CHARACTERS,);
         const { world, } = await night({
           runs: [{ commit: UPDATED, records: records({ rust: TWO_RED_CRATES, },), log, },],
         },);
@@ -464,7 +466,8 @@ await describe({
       fn: async () => {
         if (WAITING.kind !== 'present')
           throw new Error('the waiting state is present',);
-        expect(decodeCheckState(encodeCheckState(WAITING,),),).toEqual(WAITING,);
+        const written = encodeCheckState(WAITING,);
+        expect(decodeCheckState(written,),).toEqual(WAITING,);
         for (const other of [
           '{"failedPackages":[],"lastFullRustPassAt":"x"}',
           '{"redPackages":{"rust-lint":[1]},"awaiting":{}}',

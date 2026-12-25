@@ -101,7 +101,14 @@ export function emptyWorld(options: FixtureOptions,): FixtureWorld {
     FIXTURE_GLOBAL_PLAN,
     '{"tools":{}}',
     );
-  for (const commit of ['c0', ...options.earlierCommits ?? [],]) {
+  /**
+   The commits that are in history before the run, oldest first.
+   */
+  const earlier = [
+    'c0',
+    ...options.earlierCommits ?? [],
+  ];
+  for (const commit of earlier) {
     world.history
       .set(
       commit,
@@ -134,7 +141,11 @@ export function fixture(options: FixtureOptions,): Fixture {
   /**
    The commit the repository is at.
    */
-  const state = { head: options.earlierCommits?.at(-1,) ?? 'c0', };
+  const state = {
+    head: options.earlierCommits
+      ?.at(-1,)
+      ?? 'c0',
+  };
   return {
     effects: updateEffects({
       options,

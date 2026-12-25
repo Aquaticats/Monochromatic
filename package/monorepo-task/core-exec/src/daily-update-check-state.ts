@@ -101,11 +101,43 @@ function isTextList(value: unknown,): value is readonly string[] {
  ```
  */
 function isAwaitingCommits(value: unknown,): value is AwaitingCommits {
-  return ((typeof value) === 'object') && (value !== null)
-    && ('before' in value) && ((typeof value.before) === 'string')
-    && ('commits' in value) && isTextList(value.commits,)
-    && (value.commits
-      .length > 0);
+  if (((typeof value) !== 'object') || (value === null)
+    || (!('before' in value))
+    || (!('commits' in value)))
+    return false;
+  /**
+   The commit before and the update's commits, not yet narrowed.
+   */
+  const {
+    before,
+    commits,
+  } = value;
+  if (((typeof before) !== 'string') || (!isTextList(commits,)))
+    return false;
+  return commits.length > 0;
+}
+
+/**
+ The test of an object whose every value passes a test.
+
+ @param isEntry - the test of one value
+
+ @returns the test of the object
+
+ @example
+ ```ts
+ recordOf(isTextList,)({ a: [], },); // true
+ ```
+ */
+function recordOf<const Entry,>(
+  isEntry: (entry: unknown,) => entry is Entry,
+): (value: unknown,) => value is Readonly<Record<string, Entry>> {
+  return function isRecord(value: unknown,): value is Readonly<Record<string, Entry>> {
+    return ((typeof value) === 'object')
+      && (value !== null)
+      && Object.values(value,)
+        .every(isEntry,);
+  };
 }
 
 /**
@@ -149,7 +181,9 @@ export function decodeCheckState(text: string,): CheckState {
      The parsed text.
      */
     const parsed: unknown = JSON.parse(text,);
-    if (((typeof parsed) !== 'object') || (parsed === null) || (!('redPackages' in parsed))
+    if (((typeof parsed) !== 'object')
+      || (parsed === null)
+      || (!('redPackages' in parsed))
       || (!('awaiting' in parsed))) {
       return {
         kind: 'unreadable',
@@ -163,17 +197,13 @@ export function decodeCheckState(text: string,): CheckState {
       redPackages,
       awaiting,
     } = parsed;
-    if (((typeof redPackages) !== 'object') || (redPackages === null)
-      || (!Object.values(redPackages,)
-        .every(isTextList,))) {
+    if (!recordOf(isTextList,)(redPackages,)) {
       return {
         kind: 'unreadable',
         reason: 'its redPackages is not a list of folders for each check',
       };
     }
-    if (((typeof awaiting) !== 'object') || (awaiting === null)
-      || (!Object.values(awaiting,)
-        .every(isAwaitingCommits,))) {
+    if (!recordOf(isAwaitingCommits,)(awaiting,)) {
       return {
         kind: 'unreadable',
         reason: 'its awaiting is not a commit with a list of commits for each check',
@@ -181,8 +211,8 @@ export function decodeCheckState(text: string,): CheckState {
     }
     return {
       kind: 'present',
-      redPackages: redPackages as Readonly<Record<string, readonly string[]>>,
-      awaiting: awaiting as Readonly<Record<string, AwaitingCommits>>,
+      redPackages,
+      awaiting,
     };
   }
   catch (error) {
@@ -213,7 +243,9 @@ export async function readCheckState(path: string,): Promise<CheckState> {
     ),);
   }
   catch (error) {
-    if ((Error.isError(error,)) && ('code' in error) && (error.code === 'ENOENT'))
+    if ((Error.isError(error,))
+      && ('code' in error)
+      && (error.code === 'ENOENT'))
       return { kind: 'missing', };
     return {
       kind: 'unreadable',
@@ -246,23 +278,24 @@ export async function writeCheckState({
     { recursive: true, },
   );
   /**
-   Temporary path in the same folder.
+   Path of the fresh file written beside the state file, in the same folder so the rename stays on one filesystem.
    */
-  const temporary = `${path}.${randomUUID()}.tmp`;
+  const fresh = `${path}.${randomUUID()}.tmp`;
   try {
     await writeFile(
-      temporary,
+      fresh,
       encodeCheckState(state,),
     );
     await rename(
-      temporary,
+      fresh,
       path,
     );
   }
-  finally {
+  catch (error) {
     await rm(
-      temporary,
+      fresh,
       { force: true, },
     );
+    throw error;
   }
 }

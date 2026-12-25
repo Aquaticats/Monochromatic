@@ -14,6 +14,7 @@ import {
 import {
   cargoLockMoves,
   dailyUpdateGroups,
+  fenceAround,
   issueMarker,
   MAXIMUM_MOVE_LINES,
   NOTIFIER_VARIABLE,
@@ -32,6 +33,18 @@ import {
 } from './daily-update-checks-fixture.ts';
 import { answerLikeAnEmptyTracker, } from './daily-update-checks-fixture-replies.ts';
 
+//region Lock texts
+
+/**
+ Moves left out of the issue by the cap, in the test of the cap.
+ */
+const LEFT_OUT_MOVES = 7;
+
+/**
+ A Cargo lock text with `zbus` at a version.
+
+ @param zbusVersion - the version
+
  @returns lock text
  */
 function cargoLock(zbusVersion: string,): string {
@@ -39,7 +52,6 @@ function cargoLock(zbusVersion: string,): string {
     '[[package]]',
     'name = "zbus"',
     `version = "${zbusVersion}"`,
-    'source = "registry+https://github.com/rust-lang/crates.io-index"',
     '',
     '[[package]]',
     'name = "serde"',
@@ -71,9 +83,6 @@ function pnpmLock({
     '',
     '  package/a/b:',
     '    devDependencies:',
-    "      '@types/node':",
-    "        specifier: 'catalog:'",
-    '        version: 22.1.0',
     '      typescript:',
     "        specifier: 'catalog:'",
     `        version: ${version}`,
@@ -105,24 +114,12 @@ function toolchainLock({
   readonly rust: string;
   readonly zig: string;
 },): string {
-  return JSON.stringify({ tools: { rust: { version: rust, }, zig: { version: zig, }, bin: { version: '0.29.4', }, }, },);
+  return JSON.stringify({ tools: { rust: { version: rust, }, zig: { version: zig, }, }, },);
 }
 
-/**
+//endregion Lock texts
 
-/**
- The one value of a list.
-
- @param values - the list
-
- @returns its first value
- */
-function onlyFirst<Value,>(values: readonly Value[],): Value {
-  const [first,] = values;
-  if (first === undefined)
-    throw new Error('the list is empty',);
-  return first;
-}
+//region Issues
 
 /**
  The issue of one red package.
@@ -133,20 +130,59 @@ function onlyFirst<Value,>(values: readonly Value[],): Value {
 
  @returns the issue
  */
-function issueFor(
-  folder: string,
-  moves: Parameters<typeof renderIssue>[0]['moves'] = [],
-): RenderedIssue {
+function issueFor({
+  folder,
+  moves = [],
+}: {
+  readonly folder: string;
+  readonly moves?: Parameters<typeof renderIssue>[0]['moves'];
+},): RenderedIssue {
   return renderIssue({
     check: 'rust-lint',
     package: folder,
     resultCommit: 'd61dc1934a',
-    logLines: ['error[E0433]: failed to resolve',],
+    logLines: ['##[error]error[E0433]: failed to resolve',],
     updateCommits: ['d61dc1934a',],
     baselineCommit: 'c0ffee0001',
     moves,
   },);
 }
+
+/**
+ The calls a publishing made, with what the stand-in answered.
+
+ @param issues - the issues to publish
+
+ @param answer - how the stand-in answers one call
+
+ @returns the outcomes and the calls
+ */
+async function published({
+  issues,
+  answer = answerLikeAnEmptyTracker,
+}: {
+  readonly issues: readonly RenderedIssue[];
+  readonly answer?: typeof answerLikeAnEmptyTracker;
+},) {
+  /**
+   Calls the stand-in received.
+   */
+  const calls: Parameters<typeof answerLikeAnEmptyTracker>[0][] = [];
+  const outcomes = await publishIssues({
+    gh: async request => {
+      calls.push(request,);
+      return answer(request,);
+    },
+    issues,
+  },);
+  return {
+    calls,
+    outcomes,
+    verbs: calls.map(call => call.args[1]),
+  };
+}
+
+//endregion Issues
 
 await describe({
   name: 'what the daily update writes about a red package',
@@ -202,33 +238,55 @@ await describe({
             expect(toolchainLockMoves({ before: 'not json', after, },),).toEqual([],);
           },
         },),
+      ],
+    },),
     describe({
       name: renderIssue.name,
       children: [
         it({
           name: 'says the update commit, what moved, what the job said and how to run the check again on GitHub',
           fn: async () => {
-            const issue = issueFor('package/a/b', [
-              { source: 'package/a/b/Cargo.lock', moves: [{ name: 'zbus', from: '5.19.0', to: '6.2.1', },], },
-            ],);
+            const issue = issueFor({
+              folder: 'package/a/b',
+              moves: [{ source: 'package/a/b/Cargo.lock', moves: [{ name: 'zbus', from: '5.19.0', to: '6.2.1', },], },],
+            },);
             expect(issue.title,).toBe('package/a/b: the GitHub check rust-lint fails after the daily update',);
             for (const text of ['d61dc1934a', 'c0ffee0001', '`zbus` 5.19.0 to 6.2.1', 'E0433',])
               expect(issue.body,).toContain(text,);
             expect(issue.body,).toContain('gh workflow run push-checks.yml --ref main --field checks=rust-lint',);
+            expect(issue.body,).not.toContain('--field packages=',);
             expect(issue.body.includes('\n\n\n',),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'asks the run again for one package where the workflow takes a package list',
+          fn: async () => {
+            const issue = renderIssue({
+              check: 'package-tests',
+              package: 'package/a/b',
+              resultCommit: 'd61dc1934a',
+              logLines: [],
+              updateCommits: ['d61dc1934a',],
+              baselineCommit: 'c0ffee0001',
+              moves: [],
+            },);
+            expect(issue.body,).toContain('--field checks=package-tests --field packages=package/a/b',);
+            expect(issue.body,).toContain('No line of the job log names this package.',);
+            expect(issue.body,).toContain('No lock of this package moved',);
           },
         },),
         it({
           name: 'caps the moves it lists and says how many it left out',
           fn: async () => {
-            const many = Array.from({ length: MAXIMUM_MOVE_LINES + 7, }, (_, index,) => ({
+            const many = Array.from({ length: MAXIMUM_MOVE_LINES + LEFT_OUT_MOVES, }, (_, index,) => ({
               name: `crate${String(index,).padStart(3, '0',)}`,
               from: '1.0.0',
               to: '1.0.1',
             }),);
-            const issue = issueFor('package/a/b', [{ source: 'package/a/b/Cargo.lock', moves: many, },],);
-            expect(issue.body.split('\n',).filter((line,) => line.startsWith('- `crate',),).length,).toBe(MAXIMUM_MOVE_LINES,);
-            expect(issue.body,).toContain('and 7 more',);
+            const issue = issueFor({ folder: 'package/a/b', moves: [{ source: 'package/a/b/Cargo.lock', moves: many, },], },);
+            expect(issue.body.split('\n',).filter((line,) => line.startsWith('- `crate',),).length,)
+              .toBe(MAXIMUM_MOVE_LINES,);
+            expect(issue.body,).toContain(`and ${String(LEFT_OUT_MOVES,)} more`,);
           },
         },),
         it({
@@ -240,6 +298,13 @@ await describe({
             expect(other.includes(one,),).toBe(false,);
           },
         },),
+        it({
+          name: `${fenceAround.name} is longer than every run of backticks that begins a line, and only those`,
+          fn: async () => {
+            expect(fenceAround('a ````` in the middle',),).toBe('```',);
+            expect(fenceAround('text\n  ````\ntext',),).toBe('`````',);
+          },
+        },),
       ],
     },),
     describe({
@@ -248,67 +313,49 @@ await describe({
         it({
           name: 'creates an issue with the triage label and sends the body on standard input, never on the command line',
           fn: async () => {
-            const issue = issueFor('package/a/b',);
-            const calls: { readonly args: readonly string[]; readonly stdin: string; }[] = [];
-            const outcomes = await publishIssues({
-              gh: (request,) => {
-                calls.push(request,);
-                return Promise.resolve(answerLikeAnEmptyTracker(request,),);
-              },
-              issues: [issue,],
-            },);
+            const issue = issueFor({ folder: 'package/a/b', },);
+            const { calls, outcomes, verbs, } = await published({ issues: [issue,], },);
             expect(outcomes[0]?.action,).toBe('created',);
             expect(outcomes[0]?.issueNumber,).toBe(501,);
-            expect(calls.map((call,) => call.args.slice(0, 2,).join(' ',),),).toEqual(['issue list', 'issue create',],);
-            const create = onlyFirst(calls.slice(1,),);
-            expect(create.args,).toContain('--label',);
-            expect(create.args,).toContain('needs-triage',);
-            expect(create.args,).toContain('--title',);
-            expect(create.args.join(' ',),).not.toContain(issue.body,);
-            expect(create.stdin,).toBe(issue.body,);
+            expect(verbs,).toEqual(['list', 'create',],);
+            const [, create,] = calls;
+            expect(create?.args,).toContain('--label',);
+            expect(create?.args,).toContain('needs-triage',);
+            expect(create?.args,).toContain('--title',);
+            expect(create?.args.join(' ',),).not.toContain(issue.body,);
+            expect(create?.stdin,).toBe(issue.body,);
           },
         },),
         it({
           name: 'comments on an open issue for the same package and cause instead of opening another',
           fn: async () => {
-            const issue = issueFor('package/a/b',);
-            const calls: { readonly args: readonly string[]; readonly stdin: string; }[] = [];
-            const outcomes = await publishIssues({
-              gh: (request,) => {
-                calls.push(request,);
-                return Promise.resolve(
-                  request.args[1] === 'list'
-                    ? {
-                      exitCode: 0,
-                      stdout: JSON.stringify([{ number: 42, body: `an earlier report\n${issue.marker}`, },],),
-                      stderr: '',
-                    }
-                    : answerLikeAnEmptyTracker(request,),
-                );
-              },
+            const issue = issueFor({ folder: 'package/a/b', },);
+            const { calls, outcomes, verbs, } = await published({
               issues: [issue,],
+              answer: request => request.args[1] === 'list'
+                ? {
+                  exitCode: 0,
+                  stdout: JSON.stringify([{ number: 42, body: `an earlier report\n${issue.marker}`, },],),
+                  stderr: '',
+                }
+                : answerLikeAnEmptyTracker(request,),
             },);
             expect(outcomes[0]?.action,).toBe('commented',);
             expect(outcomes[0]?.issueNumber,).toBe(42,);
-            expect(calls.some((call,) => call.args[1] === 'create',),).toBe(false,);
-            const comment = onlyFirst(calls.filter((call,) => call.args[1] === 'comment',),);
-            expect(comment.args[2],).toBe('42',);
-            expect(comment.stdin,).toBe(issue.comment,);
+            expect(verbs,).toEqual(['list', 'comment',],);
+            expect(calls[1]?.args[2],).toBe('42',);
+            expect(calls[1]?.stdin,).toBe(issue.comment,);
           },
         },),
         it({
           name: 'does not mistake an open issue of a package whose path starts the same for the same package',
           fn: async () => {
-            const issue = issueFor('package/a/b',);
-            const neighbor = issueMarker({ package: 'package/a/bc', task: 'lint:clippy', cause: 'E0433', },);
-            const outcomes = await publishIssues({
-              gh: (request,) =>
-                Promise.resolve(
-                  request.args[1] === 'list'
-                    ? { exitCode: 0, stdout: JSON.stringify([{ number: 7, body: neighbor, },],), stderr: '', }
-                    : answerLikeAnEmptyTracker(request,),
-                ),
-              issues: [issue,],
+            const neighbor = issueMarker({ package: 'package/a/bc', task: 'rust-lint', cause: 'red-on-github', },);
+            const { outcomes, } = await published({
+              issues: [issueFor({ folder: 'package/a/b', },),],
+              answer: request => request.args[1] === 'list'
+                ? { exitCode: 0, stdout: JSON.stringify([{ number: 7, body: neighbor, },],), stderr: '', }
+                : answerLikeAnEmptyTracker(request,),
             },);
             expect(outcomes[0]?.action,).toBe('created',);
           },
@@ -316,12 +363,9 @@ await describe({
         it({
           name: 'turns a second finding with the same marker in one run into a comment on the issue the first created',
           fn: async () => {
-            const issue = issueFor('package/a/b',);
-            const outcomes = await publishIssues({
-              gh: (request,) => Promise.resolve(answerLikeAnEmptyTracker(request,),),
-              issues: [issue, issue,],
-            },);
-            expect(outcomes.map((outcome,) => [outcome.action, outcome.issueNumber,],),).toEqual([
+            const issue = issueFor({ folder: 'package/a/b', },);
+            const { outcomes, } = await published({ issues: [issue, issue,], },);
+            expect(outcomes.map(outcome => [outcome.action, outcome.issueNumber,]),).toEqual([
               ['created', 501,],
               ['commented', 501,],
             ],);
@@ -330,15 +374,17 @@ await describe({
         it({
           name: 'reports every issue as failed with the reason when listing fails, and when gh cannot even start',
           fn: async () => {
-            const issue = issueFor('package/a/b',);
-            const offline = await publishIssues({
-              gh: () => Promise.resolve({ exitCode: 1, stdout: '', stderr: 'error connecting to api.github.com', },),
+            const issue = issueFor({ folder: 'package/a/b', },);
+            const { outcomes: offline, } = await published({
               issues: [issue,],
+              answer: () => ({ exitCode: 1, stdout: '', stderr: 'error connecting to api.github.com', }),
             },);
             expect(offline[0]?.action,).toBe('failed',);
             expect(offline[0]?.reason,).toContain('error connecting to api.github.com',);
             const missing = await publishIssues({
-              gh: () => Promise.reject(new Error('spawn gh ENOENT',),),
+              gh: async () => {
+                throw new Error('spawn gh ENOENT',);
+              },
               issues: [issue,],
             },);
             expect(missing[0]?.action,).toBe('failed',);
@@ -348,55 +394,46 @@ await describe({
         it({
           name: 'keeps going after one issue fails to be created and reports that one as failed',
           fn: async () => {
-            const first = issueFor('package/a/b',);
-            const second = issueFor('package/c/d',);
-            let creates = 0;
-            const outcomes = await publishIssues({
-              gh: (request,) => {
+            const counted = { creates: 0, };
+            const { outcomes, } = await published({
+              issues: [issueFor({ folder: 'package/a/b', },), issueFor({ folder: 'package/c/d', },),],
+              answer: request => {
                 if (request.args[1] === 'create') {
-                  creates += 1;
-                  if (creates === 1)
-                    return Promise.resolve({ exitCode: 1, stdout: '', stderr: 'HTTP 502', },);
+                  counted.creates += 1;
+                  if (counted.creates === 1)
+                    return { exitCode: 1, stdout: '', stderr: 'HTTP 502', };
                 }
-                return Promise.resolve(answerLikeAnEmptyTracker(request,),);
+                return answerLikeAnEmptyTracker(request,);
               },
-              issues: [first, second,],
             },);
-            expect(outcomes.map((outcome,) => outcome.action,),).toEqual(['failed', 'created',],);
+            expect(outcomes.map(outcome => outcome.action),).toEqual(['failed', 'created',],);
           },
         },),
         it({
           name: 'asks gh for nothing when there is nothing to publish',
           fn: async () => {
-            let called = false;
-            const outcomes = await publishIssues({
-              gh: () => {
-                called = true;
-                return Promise.resolve({ exitCode: 0, stdout: '', stderr: '', },);
-              },
-              issues: [],
-            },);
+            const { calls, outcomes, } = await published({ issues: [], },);
             expect(outcomes,).toEqual([],);
-            expect(called,).toBe(false,);
+            expect(calls,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'retries a pending issue at the next run, even when that run moves nothing, and forgets it once created',
+          fn: async () => {
+            const { effects, checkEffects, world, } = fixture({
+              tracked: { 'chromapm.lock.json': '{}', },
+              pending: [issueFor({ folder: 'package/a/b', },),],
+            },);
+            await runUpdateWithChecks({
+              effects,
+              checkEffects,
+              groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
+            },);
+            expect(world.ghCalls.filter(call => call.args[1] === 'create').length,).toBe(1,);
+            expect(world.pending,).toEqual([],);
           },
         },),
       ],
-    },),
-    it({
-      name: 'retries a pending issue at the next run, even when that run moves nothing, and forgets it once created',
-      fn: async () => {
-        const { effects, checkEffects, world, } = fixture({
-          tracked: { 'chromapm.lock.json': '{}', },
-          pending: [issueFor('package/a/b',),],
-        },);
-        await runUpdateWithChecks({
-          effects,
-          checkEffects,
-          groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
-        },);
-        expect(world.ghCalls.filter((call,) => call.args[1] === 'create',).length,).toBe(1,);
-        expect(world.pending,).toEqual([],);
-      },
     },),
     describe({
       name: notifierProgram.name,
@@ -421,9 +458,11 @@ await describe({
           name: 'never invents a session bus address: an unset one stays unset, a set one is passed on unchanged',
           fn: async () => {
             expect('DBUS_SESSION_BUS_ADDRESS' in notifierEnvironment({ environment: { PATH: '/bin', }, },),).toBe(false,);
-            expect(
-              notifierEnvironment({ environment: { DBUS_SESSION_BUS_ADDRESS: 'unix:path=/nowhere', }, },).DBUS_SESSION_BUS_ADDRESS,
-            ).toBe('unix:path=/nowhere',);
+            const passed = notifierEnvironment({ environment: { DBUS_SESSION_BUS_ADDRESS: 'unix:path=/nowhere', }, },);
+            expect(passed.DBUS_SESSION_BUS_ADDRESS,).toBe('unix:path=/nowhere',);
           },
+        },),
+      ],
+    },),
   ],
 },);

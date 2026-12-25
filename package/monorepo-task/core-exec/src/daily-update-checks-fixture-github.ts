@@ -10,6 +10,43 @@ import type { GhResult, } from '../dist/final/node/testing.mjs';
 import type { FixtureRun, } from './daily-update-checks-fixture-types.ts';
 
 /**
+ The character that begins a terminal escape sequence.
+ */
+const ESCAPE = '\u001B';
+
+/**
+ When the oldest run of a fixture was created.
+ */
+const OLDEST_RUN_AT = Date.parse('2026-12-20T00:00:00Z',);
+
+/**
+ Milliseconds between two runs of a fixture.
+ */
+const BETWEEN_RUNS_MS = 1_000;
+
+/**
+ One run as the list of runs names it.
+ */
+type ListedRun = {
+  /**
+   The run's identifier, its place in the fixture's list counted from one.
+   */
+  readonly id: number;
+  /**
+   Commit it ran at.
+   */
+  readonly head_sha: string;
+  /**
+   When it was created.
+   */
+  readonly created_at: string;
+  /**
+   How it ended.
+   */
+  readonly conclusion: string;
+};
+
+/**
  A successful answer.
 
  @param stdout - what was printed
@@ -30,7 +67,37 @@ function printed(stdout: string,): GhResult {
 }
 
 /**
- Answers one `gh api` path from the runs, where a run and its one job are numbered by the run's place, from one.
+ The answer for one job's log. `gh` 2.108.0 prints no body that holds terminal escape sequences unless it is told to.
+
+ @param log - the log
+
+ @param args - arguments of the call
+
+ @returns the log, or the refusal
+
+ @example
+ ```ts
+ answerLog({ log: 'plain', args: [], },);
+ ```
+ */
+function answerLog({
+  log,
+  args,
+}: {
+  readonly log: string;
+  readonly args: readonly string[];
+},): GhResult {
+  return log.includes(ESCAPE,) && (!args.includes('--allow-escape-sequences',))
+    ? {
+      exitCode: 1,
+      stdout: '',
+      stderr: 'the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway',
+    }
+    : printed(log,);
+}
+
+/**
+ Answers one `gh api` call from the runs, where a run and its one job are numbered by the run's place, from one.
 
  @param args - arguments of the call, the API path last
 
@@ -51,36 +118,31 @@ export function answerApi({
   readonly runs: readonly FixtureRun[];
 },): GhResult {
   /**
-   The API path asked for.
+   The API path asked for and its query.
    */
-  const path = args.at(-1,) ?? '';
+  const [route = '', query = '',] = (args.at(-1,) ?? '').split('?',);
   /**
-   The log asked for, by job number.
+   The parts of the path after `actions`: what is asked about, its number and what of it.
    */
-  const logOfJob = /\/actions\/jobs\/(\d+)\/logs/u.exec(path,)?.[1];
-  if (logOfJob !== undefined) {
-    /**
-     The log of that job.
-     */
-    const log = runs[Number(logOfJob,) - 1]?.log ?? '';
-    // `gh` 2.108.0 prints no body that holds terminal escape sequences unless it is told to.
-    return log.includes('\u001B',) && (!args.includes('--allow-escape-sequences',))
-      ? {
-        exitCode: 1,
-        stdout: '',
-        stderr: 'the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway',
-      }
-      : printed(log,);
+  const [kind, id = '', leaf,] = route.split('/actions/',)
+    .slice(1,)
+    .join('',)
+    .split('/',);
+  /**
+   The run the number names.
+   */
+  const run = runs[Number(id,) - 1];
+  if ((kind === 'jobs') && (leaf === 'logs')) {
+    return answerLog({
+      log: run?.log ?? '',
+      args,
+    },);
   }
-  /**
-   The run whose jobs are asked for.
-   */
-  const jobsOfRun = /\/actions\/runs\/(\d+)\/jobs/u.exec(path,)?.[1];
-  if (jobsOfRun !== undefined) {
+  if ((kind === 'runs') && (leaf === 'jobs')) {
     return printed(JSON.stringify({
       jobs: [{
-        id: Number(jobsOfRun,),
-        steps: (runs[Number(jobsOfRun,) - 1]?.records ?? []).map(function step(name,) {
+        id: Number(id,),
+        steps: (run?.records ?? []).map(function step(name: string,) {
           return {
             name,
             conclusion: 'success',
@@ -90,25 +152,25 @@ export function answerApi({
     },),);
   }
   /**
-   The commit a list of one commit's runs names, absent for a list of all.
+   The commits a list of one commit's runs names, none for a list of all.
    */
-  const wanted = /[?&]head_sha=([^&]+)/u.exec(path,)?.[1];
+  const wanted = new URLSearchParams(query,).getAll('head_sha',);
   /**
    Each run as the list names it; a list of one conclusion holds every run, which the reader takes once each.
    */
   const listed = runs.map(function entry(
-    run,
-    at,
-  ) {
+    one: FixtureRun,
+    at: number,
+  ): ListedRun {
     return {
       id: at + 1,
-      head_sha: run.commit,
-      created_at: new Date(Date.UTC(2026, 11, 20, 0, runs.length - at,),).toISOString(),
+      head_sha: one.commit,
+      created_at: new Date(OLDEST_RUN_AT + ((runs.length - at) * BETWEEN_RUNS_MS),).toISOString(),
       conclusion: 'success',
     };
   },)
-    .filter(function ofCommit(run,) {
-      return (wanted === undefined) || (run.head_sha === wanted);
+    .filter(function ofCommit(one: ListedRun,): boolean {
+      return (wanted.length === 0) || wanted.includes(one.head_sha,);
     },);
   return printed(JSON.stringify({
     total_count: listed.length,

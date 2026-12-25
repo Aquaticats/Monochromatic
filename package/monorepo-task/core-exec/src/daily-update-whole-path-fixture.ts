@@ -60,14 +60,13 @@ import {
 } from './daily-update-whole-path-recorded-state-fixture.ts';
 import {
   layOutRepository,
-  layOutUpdateOfLastNight,
   put,
   putExecutable,
 } from './daily-update-whole-path-repository-fixture.ts';
+import { layOutNightBefore, } from './daily-update-whole-path-night-before-fixture.ts';
+import { layOutStartedPrograms, } from './daily-update-whole-path-started-programs-fixture.ts';
 import {
-  COMPILER_STAND_IN_NAMES,
   FAKE_CARGO_SHADOW,
-  FAKE_COMPILER,
   FAKE_PANTS,
   FAKE_PNPM,
 } from './daily-update-whole-path-scripts-fixture.ts';
@@ -170,20 +169,6 @@ export async function runWholePath({
     'gh-calls.jsonl',
   );
   /**
-   The file the stand-in `pants` records its calls in.
-   */
-  const pantsLog = join(
-    base,
-    'pants-calls.jsonl',
-  );
-  /**
-   The file the compiler stand-ins record being started in.
-   */
-  const compilerLog = join(
-    base,
-    'compiler-calls.txt',
-  );
-  /**
    The machine-global lock the update changes.
    */
   const globalLock = join(
@@ -222,6 +207,13 @@ export async function runWholePath({
     home,
     mvmFailBackends,
     mvmUnusableBackends,
+  },);
+  /**
+   The compiler stand-ins and the record of what was started.
+   */
+  const started = await layOutStartedPrograms({
+    base,
+    bin,
   },);
   /**
    Environment of every process: the stand-ins first on `PATH`, fixture-owned homes, no ambient credentials.
@@ -264,8 +256,7 @@ export async function runWholePath({
     ),
     FIXTURE_NOTIFY_LOG: notificationLog,
     FIXTURE_GH_LOG: ghLog,
-    FIXTURE_PANTS_LOG: pantsLog,
-    FIXTURE_COMPILER_LOG: compilerLog,
+    ...started.environment,
     FIXTURE_GH_EXIT: String(ghExitCode,),
     FIXTURE_PNPM_SKIPS_LOCKFILE_WRITE: pnpmSkipsLockfileWrite ? '1' : '0',
     FIXTURE_CARGO_SHADOW_SKIPS_LOCK_WRITE: cargoShadowSkipsLockWrite ? '1' : '0',
@@ -286,13 +277,6 @@ export async function runWholePath({
     ),
   );
   await Promise.all([
-    ...COMPILER_STAND_IN_NAMES.map(function putsCompiler(name,) {
-      return putExecutable({
-        directory: bin,
-        name,
-        content: FAKE_COMPILER,
-      },);
-    },),
     putExecutable({
       directory: bin,
       name: 'pants',
@@ -337,38 +321,11 @@ export async function runWholePath({
     environment,
   },);
   /**
-   The commit of the update of the night before and the one it started from.
+   The commit of the update of the night before.
    */
-  const { before, commit: checked, } = await layOutUpdateOfLastNight({
+  const checked = await layOutNightBefore({
     root,
     environment,
-  },);
-  // The night before left one crate already red and its own commit waiting for GitHub's results.
-  await put({
-    path: join(
-      root,
-      GITHUB_CHECKS_STATE_PATH,
-    ),
-    content: `${JSON.stringify(
-      {
-        redPackages: {
-          'oxlint-packages': [],
-          'package-tests': [],
-          'rust-lint': ['package/c/red-crate',],
-        },
-        awaiting: Object.fromEntries(['package-tests', 'rust-lint', 'oxlint-packages',].map(function waits(check,) {
-          return [
-            check,
-            {
-              before,
-              commits: [checked,],
-            },
-          ] as const;
-        },),),
-      },
-      undefined,
-      2,
-    )}\n`,
   },);
   /**
    The daily update, run the way the task runs it.
@@ -446,19 +403,7 @@ export async function runWholePath({
     pendingText,
     globalLockExists: globalLockAfter !== undefined,
     globalPlanExists: globalPlanAfter !== undefined,
-    pantsCalls: (await readTextOrEmpty(pantsLog,))
-      .split('\n',)
-      .filter(function nonEmpty(line,) {
-        return line !== '';
-      },)
-      .map(function parseCall(line,): readonly string[] {
-        return JSON.parse(line,) as readonly string[];
-      },),
-    compilerCalls: (await readTextOrEmpty(compilerLog,))
-      .split('\n',)
-      .filter(function nonEmpty(line,) {
-        return line !== '';
-      },),
+    ...await started.read(),
     checkStateText: await readTextOrEmpty(join(
       root,
       GITHUB_CHECKS_STATE_PATH,

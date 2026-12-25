@@ -283,26 +283,6 @@ process.stderr.write('pants: unsupported fixture goal ' + String(goal) + '\\n');
 `;
 
 /**
- A stand-in for a compiler or a linter on `PATH`: it records that it was started and does nothing.
- */
-export const FAKE_COMPILER: string = `#!/usr/bin/env node
-const { appendFileSync } = require('node:fs');
-appendFileSync(process.env.FIXTURE_COMPILER_LOG, process.argv.slice(1).join(' ') + '\\n');
-`;
-
-/**
- Names a compile or a check would start by.
- */
-export const COMPILER_STAND_IN_NAMES: readonly string[] = [
-  'cargo',
-  'go',
-  'node-gyp',
-  'oxlint',
-  'rustc',
-  'tsrs',
-];
-
-/**
  The stand-in environment launcher: runs the program after `exec --` with the fixture's own environment.
  */
 export const FAKE_LAUNCHER: string = `const { spawnSync } = require('node:child_process');

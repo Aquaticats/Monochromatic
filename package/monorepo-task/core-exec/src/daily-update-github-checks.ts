@@ -12,6 +12,7 @@ import { readApi, } from './ci-push-checks-api-answer.ts';
 import {
   decodeFoldersRecordState,
   decodePackageRecordState,
+  type PackageRecordStateRead,
 } from './ci-push-checks-per-package-record-state.ts';
 import { isRustLintCrateFolder, } from './ci-push-checks-rust-lint-check.ts';
 import {
@@ -25,6 +26,7 @@ import {
 import {
   NOTHING_FOUND,
   present,
+  type Absence,
   type ProgramRunner,
 } from './ci-push-checks-types.ts';
 import { stripAnsi, } from './oxlint-augment.ts';
@@ -149,15 +151,11 @@ export function ghRunner({ gh, }: { readonly gh: CheckEffects['gh']; },): Progra
  */
 function redFoldersOf({
   check,
-  state,
+  state: token,
 }: {
   readonly check: GithubCheckId;
-  readonly state: string | undefined;
-},) {
-  /**
-   The token as the decoders take it.
-   */
-  const token = state === undefined ? NOTHING_FOUND : present(state,);
+  readonly state: Absence<string>;
+},): PackageRecordStateRead {
   return check === 'rust-lint'
     ? decodeFoldersRecordState({
       state: token,
@@ -230,7 +228,7 @@ export async function readGithubVerdicts({
      */
     const red = redFoldersOf({
       check,
-      state: record.state,
+      state: record.state === undefined ? NOTHING_FOUND : present(record.state,),
     },);
     return red.present
       ? {
@@ -381,8 +379,13 @@ export function packageLinesOf({
      */
     const ofSummary = startsSummary || (reading.summary && line.startsWith('    ',));
     reading.summary = ofSummary;
-    if ((lines.length < KEPT_LOG_LINES)
-      && (ofSummary || line.includes(`${folder} is red`,) || line.includes(`${folder} failed`,)))
+    /**
+     Whether the line says something of the package.
+     */
+    const names = ofSummary
+      || line.includes(`${folder} is red`,)
+      || line.includes(`${folder} failed`,);
+    if (names && (lines.length < KEPT_LOG_LINES))
       lines.push(line.slice(
         0,
         KEPT_LINE_CHARACTERS,
@@ -496,7 +499,8 @@ export async function readCheckLog({
       stdin: '',
     },);
     if (answer.exitCode !== 0)
-      throw new Error(`the log of job ${id} could not be read: ${answer.stderr.trim()}`,);
+      throw new Error(`the log of job ${id} could not be read: ${answer.stderr
+        .trim()}`,);
     return answer.stdout;
   },),);
   return stripAnsi(logs.join('\n',),);
