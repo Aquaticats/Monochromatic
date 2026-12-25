@@ -4,18 +4,12 @@
 
  A crate that is red at the end of a run is named in the run's last lines and carried in the state token the record step
  takes, so the next push tests it again even when it changed nothing. A crate the run had no time left to start is carried
- the same way. Each crate's build folder is removed after its tests on a runner, which has not the disk for all of them.
+ the same way.
 
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's own Node.
 
  @module
  */
-
-import {
-  rm,
-  statfs,
-} from 'node:fs/promises';
-import { join, } from 'node:path';
 
 import { fetchLockedPackage, } from './cargo-fetch-locked-package.ts';
 import type { PackageTestOutcome, } from './ci-push-checks-package-tests-run.ts';
@@ -23,14 +17,27 @@ import {
   legNeedsOf,
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
-import type { PackageTestRun, } from './ci-push-checks-package-tests-task.ts';
-import { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
+import {
+  redReasonOf,
+  runTestTask,
+  type PackageTestRun,
+} from './ci-push-checks-package-tests-task.ts';
+import {
+  CRATE_TEST_PREREQUISITES,
+  CRATE_TEST_RUNNER_NEEDS,
+  type CrateTestPrerequisite,
+} from './ci-push-checks-rust-tests-runner-needs.data.ts';
 import {
   crateFailingLinesOf,
   crateRedReasonOf,
   runCrateTest,
 } from './ci-push-checks-rust-tests-task.ts';
 import { systemLibrariesFor, } from './ci-push-checks-system-libraries.ts';
+import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+} from './ci-push-checks-types.ts';
 import type { ProgramResult, } from './github-actions-step-support-program.ts';
 import {
   runProgram,
@@ -45,16 +52,6 @@ import {
  */
 const MILLISECONDS_PER_SECOND = 1_000;
 
-/**
- How many bytes one mebibyte holds.
- */
-const BYTES_PER_MEBIBYTE = 1_048_576;
-
-/**
- The folder under a crate that Cargo builds into.
- */
-const BUILD_FOLDER = 'target';
-
 //endregion Constants
 
 //region What a run reads and does
@@ -66,6 +63,14 @@ export type CrateFetcher = (request: {
   readonly folder: string;
   readonly cwd: string;
 },) => Promise<ProgramResult>;
+
+/**
+ Runs one task that has to run before a crate's tests.
+ */
+export type TaskRunner = (request: {
+  readonly task: string;
+  readonly cwd: string;
+},) => Promise<PackageTestRun>;
 
 /**
  Runs one crate's test task.
@@ -168,94 +173,67 @@ async function fetchCrate({
   },);
 }
 
-/**
- Removes what one crate's tests built, after saying how much disk it took.
- */
-export type CrateBuildRemover = (request: {
-  readonly folder: string;
-  readonly cwd: string;
-  readonly print: (line: string,) => void;
-},) => Promise<void>;
+//endregion What a run reads and does
+
+//region Testing the crates of one shard
 
 /**
- Says how much disk one crate's build folder holds and how much the disk has left, and removes the build folder when this
- is a runner. A developer's build folder is never removed.
+ The first task that has to run before one crate's tests and failed, or nothing when each of them ended well.
 
  @param folder - the crate folder
 
  @param cwd - the checkout root
 
- @param print - where the step's lines go
+ @param prerequisites - the tasks that run before a crate's tests
 
- @param onRunner - whether this is a GitHub runner, where alone the folder is removed
+ @param runBefore - runs one such task
+
+ @returns why the tests cannot run, and what the task printed, or nothing
 
  @example
  ```ts
- await removeCrateBuild({ folder: 'package/a/core-rust', cwd: process.cwd(), print: say });
+ await failedPrerequisiteOf({ folder: 'package/file-enforcer/cli', cwd: process.cwd(), prerequisites, runBefore });
  ```
  */
-export async function removeCrateBuild({
+async function failedPrerequisiteOf({
   folder,
   cwd,
-  print,
-  onRunner = process.env
-    .GITHUB_ACTIONS
-    === 'true',
+  prerequisites,
+  runBefore,
 }: {
   readonly folder: string;
   readonly cwd: string;
-  readonly print: (line: string,) => void;
-  readonly onRunner?: boolean;
-},): Promise<void> {
-  /**
-   The crate's build folder.
-   */
-  const build = join(
-    cwd,
-    folder,
-    BUILD_FOLDER,
-  );
-  /**
-   What the build folder takes, as `du` counts it.
-   */
-  const used = await runProgram({
-    file: 'du',
-    args: [
-      '--summarize',
-      '--block-size=1M',
-      build,
-    ],
-    cwd,
-    captureStdout: true,
-    captureStderr: true,
-  },);
-  /**
-   What the disk has left.
-   */
-  const disk = await statfs(cwd,);
-  /**
-   The free space in mebibytes.
-   */
-  const free = Math.floor((disk.bavail * disk.bsize) / BYTES_PER_MEBIBYTE,);
-  /**
-   The build folder's size as `du` wrote it, before its tab.
-   */
-  const [size,] = used.stdout
-    .split('\t',);
-  print(`rust-test-disk ${folder} build-mebibytes=${used.status === 0 ? (size ?? '0') : '0'} free-mebibytes=${String(free,)}`,);
-  if (!onRunner) return;
-  await rm(
-    build,
-    {
-      recursive: true,
-      force: true,
-    },
-  );
+  readonly prerequisites: readonly CrateTestPrerequisite[];
+  readonly runBefore: TaskRunner;
+},): Promise<Absence<{
+  readonly reason: string;
+  readonly output: string;
+}>> {
+  /* oxlint-disable eslint/no-await-in-loop -- a task may build what the next one uses, so they run in order. */
+  for (const prerequisite of prerequisites) {
+    if (prerequisite.folder !== folder) continue;
+    /**
+     What the task left.
+     */
+    const run = await runBefore({
+      task: prerequisite.task,
+      cwd,
+    },);
+    /**
+     Why it is red, or an empty string.
+     */
+    const reason = redReasonOf({ run, },);
+    if (reason !== '') return present({
+      reason: `${prerequisite.task}, which its tests need, failed: ${reason.replace(
+        'its test task',
+        'the task',
+      )}`,
+      output: run.output,
+    },);
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
+  return NOTHING_FOUND;
 }
-
-//endregion What a run reads and does
-
-//region Testing the crates of one shard
 
 /**
  What one crate's fetch and tests left.
@@ -266,6 +244,10 @@ export async function removeCrateBuild({
 
  @param fetch - fetches the crate's dependencies
 
+ @param prerequisites - the tasks that run before a crate's tests
+
+ @param runBefore - runs one such task
+
  @param runTest - runs its test task
 
  @param print - where the step's lines go
@@ -274,19 +256,23 @@ export async function removeCrateBuild({
 
  @example
  ```ts
- await outcomeOfCrate({ folder: 'package/a/core-rust', cwd: process.cwd(), fetch: fetchCrate, runTest: runCrateTest, print: say });
+ await outcomeOfCrate({ folder: 'package/a/core-rust', cwd: process.cwd(), fetch: fetchCrate, prerequisites: [], runBefore: runTestTask, runTest: runCrateTest, print: say });
  ```
  */
 async function outcomeOfCrate({
   folder,
   cwd,
   fetch,
+  prerequisites,
+  runBefore,
   runTest,
   print,
 }: {
   readonly folder: string;
   readonly cwd: string;
   readonly fetch: CrateFetcher;
+  readonly prerequisites: readonly CrateTestPrerequisite[];
+  readonly runBefore: TaskRunner;
   readonly runTest: CrateTestRunner;
   readonly print: (line: string,) => void;
 },): Promise<Omit<PackageTestOutcome, 'milliseconds'>> {
@@ -307,6 +293,23 @@ async function outcomeOfCrate({
       failingLines: [],
     };
   }
+  /**
+   The task before the tests that failed, when one did.
+   */
+  const before = await failedPrerequisiteOf({
+    folder,
+    cwd,
+    prerequisites,
+    runBefore,
+  },);
+  if (before.present) return {
+    folder,
+    verdict: 'failed',
+    reason: before.value
+      .reason,
+    failingLines: crateFailingLinesOf({ output: before.value
+      .output, },),
+  };
   /**
    What the test task left.
    */
@@ -339,9 +342,11 @@ async function outcomeOfCrate({
 
  @param fetch - fetches one crate's dependencies
 
- @param runTest - runs one crate's test task
+ @param prerequisites - the tasks that run before a crate's tests
 
- @param removeBuild - removes what a crate's tests built
+ @param runBefore - runs one such task
+
+ @param runTest - runs one crate's test task
 
  @param print - where the step's lines go
 
@@ -360,8 +365,9 @@ export async function testCrates({
   deadline = Number.POSITIVE_INFINITY,
   now = Date.now,
   fetch = fetchCrate,
+  prerequisites = CRATE_TEST_PREREQUISITES,
+  runBefore = runTestTask,
   runTest = runCrateTest,
-  removeBuild = removeCrateBuild,
   print = say,
   printError = sayOnStandardError,
 }: {
@@ -370,8 +376,9 @@ export async function testCrates({
   readonly deadline?: number;
   readonly now?: () => number;
   readonly fetch?: CrateFetcher;
+  readonly prerequisites?: readonly CrateTestPrerequisite[];
+  readonly runBefore?: TaskRunner;
   readonly runTest?: CrateTestRunner;
-  readonly removeBuild?: CrateBuildRemover;
   readonly print?: (line: string,) => void;
   readonly printError?: (line: string,) => void;
 },): Promise<readonly PackageTestOutcome[]> {
@@ -408,6 +415,8 @@ export async function testCrates({
       folder,
       cwd,
       fetch,
+      prerequisites,
+      runBefore,
       runTest,
       print,
     },);
@@ -421,11 +430,6 @@ export async function testCrates({
      */
     const seconds = (milliseconds / MILLISECONDS_PER_SECOND).toFixed(1,);
     print(`rust-test-time ${folder} ${String(milliseconds,)}`,);
-    await removeBuild({
-      folder,
-      cwd,
-      print,
-    },);
     if (outcome.verdict === 'passed') print(`Passed ${folder} in ${seconds} s`,);
     else printError(`::error::${folder} is red: ${outcome.reason} (after ${seconds} s)`,);
     outcomes.push({

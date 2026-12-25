@@ -20,10 +20,12 @@ export {
 export { CRATE_TEST_EXEMPTIONS, } from './ci-push-checks-rust-tests-exemptions.data.ts';
 export {
   crateLegNeedsOf,
-  removeCrateBuild,
   testCrates,
 } from './ci-push-checks-rust-tests-run.ts';
-export { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
+export {
+  CRATE_TEST_PREREQUISITES,
+  CRATE_TEST_RUNNER_NEEDS,
+} from './ci-push-checks-rust-tests-runner-needs.data.ts';
 export {
   rustTestsShardFoldersOf,
   rustTestsShardMatrixOf,

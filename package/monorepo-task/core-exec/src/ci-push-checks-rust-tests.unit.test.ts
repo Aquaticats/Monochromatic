@@ -22,6 +22,7 @@ import {
   addressesRunBy,
   CHECK_CATALOGUE,
   CRATE_TEST_EXEMPTIONS,
+  CRATE_TEST_PREREQUISITES,
   CRATE_TEST_RUNNER_NEEDS,
   decideRustTestsCheck,
   foldersTestedByOtherChecks,
@@ -504,10 +505,22 @@ await describe({
           },
         },),
         it({
-          name: 'name crates the check tests',
+          name: 'name crates the check tests, and tasks that exist',
           fn: async () => {
-            for (const need of CRATE_TEST_RUNNER_NEEDS) expect(TESTABLE.tested
+            for (const need of [
+              ...CRATE_TEST_RUNNER_NEEDS,
+              ...CRATE_TEST_PREREQUISITES,
+            ]) expect(TESTABLE.tested
               .has(need.folder,),).toBe(true,);
+            for (const prerequisite of CRATE_TEST_PREREQUISITES) {
+              /**
+               The task's folder and target name.
+               */
+              const [folder, targetName,] = prerequisite.task
+                .slice('//'.length,)
+                .split(':',);
+              expect(BUILD_FILES.get(folder ?? '',),).toContain(`\n    name="${targetName ?? ''}",\n`,);
+            }
           },
         },),
       ],

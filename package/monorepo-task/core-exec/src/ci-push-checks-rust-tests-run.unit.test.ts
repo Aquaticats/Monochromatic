@@ -9,25 +9,15 @@
  */
 
 import {
-  access,
-  mkdir,
-  mkdtemp,
-  writeFile,
-} from 'node:fs/promises';
-import { join, } from 'node:path';
-
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   crateFailingLinesOf,
   crateLegNeedsOf,
   crateRedReasonOf,
-  removeCrateBuild,
   testCrates,
   testsRunOf,
   withoutColorCodes,
@@ -186,6 +176,16 @@ await describe({
              */
             const asked: string[] = [];
             /**
+             A task that has to run before the first crate's tests.
+             */
+            const prerequisites = [
+              {
+                folder: 'package/a/core-rust',
+                task: '//package/c/core:build',
+                reason: 'fixture',
+              },
+            ];
+            /**
              What became of each crate.
              */
             const outcomes = await testCrates({
@@ -209,18 +209,22 @@ await describe({
                   output: PASSING,
                 };
               },
-              removeBuild: async function remove({ folder, },) {
-                asked.push(`remove ${folder}`,);
+              prerequisites,
+              runBefore: async function runBefore({ task, },) {
+                asked.push(`before ${task}`,);
+                return {
+                  status: 0,
+                  output: '',
+                };
               },
               print: function quiet() {},
               printError: function quiet() {},
             },);
             expect(asked,).toEqual([
               'fetch package/a/core-rust',
+              'before //package/c/core:build',
               'test package/a/core-rust',
-              'remove package/a/core-rust',
               'fetch package/b/core-rust',
-              'remove package/b/core-rust',
             ],);
             expect(outcomes.map(function verdictOf(outcome,) {
               return [
@@ -240,6 +244,46 @@ await describe({
           },
         },),
         it({
+          name: 'is red for a crate whose earlier task failed, and runs no test of it',
+          fn: async () => {
+            /**
+             What became of a crate whose earlier task failed.
+             */
+            const outcomes = await testCrates({
+              folders: ['package/a/core-rust',],
+              cwd: '/nowhere',
+              fetch: async function fetch() {
+                return {
+                  status: 0,
+                  stdout: '',
+                  stderr: '',
+                };
+              },
+              prerequisites: [
+                {
+                  folder: 'package/a/core-rust',
+                  task: '//package/c/core:build',
+                  reason: 'fixture',
+                },
+              ],
+              runBefore: async function runBefore() {
+                return {
+                  status: 101,
+                  output: 'error: could not compile',
+                };
+              },
+              runTest: async function never() {
+                throw new Error('a crate whose earlier task failed was tested',);
+              },
+              print: function quiet() {},
+              printError: function quiet() {},
+            },);
+            expect(outcomes[0]?.verdict,).toBe('failed',);
+            expect(outcomes[0]?.reason,)
+              .toBe('//package/c/core:build, which its tests need, failed: the task ended with exit status 101',);
+          },
+        },),
+        it({
           name: 'starts no crate after the deadline and names each it left, red',
           fn: async () => {
             /**
@@ -256,87 +300,6 @@ await describe({
               printError: function quiet() {},
             },);
             expect(outcomes[0]?.verdict,).toBe('not-looked-at',);
-          },
-        },),
-      ],
-    },),
-    describe({
-      name: removeCrateBuild.name,
-      children: [
-        it({
-          name: 'removes the build folder on a runner and leaves it on any other machine',
-          fn: async () => {
-            /**
-             A crate with a build folder.
-             */
-            const root = await mkdtemp(join(
-              scratchRoot(),
-              'rust-tests-build-',
-            ),);
-            /**
-             The file in its build folder.
-             */
-            const built = join(
-              root,
-              'crate',
-              'target',
-              'built',
-            );
-            await mkdir(
-              join(
-                root,
-                'crate',
-                'target',
-              ),
-              { recursive: true, },
-            );
-            await writeFile(
-              built,
-              'built',
-            );
-            /**
-             The lines it printed.
-             */
-            const printed: string[] = [];
-            /**
-             Whether the built file is still there.
-
-             @returns whether it can be read
-
-             @example
-             ```ts
-             await isBuilt();
-             ```
-             */
-            async function isBuilt(): Promise<boolean> {
-              try {
-                await access(built,);
-                return true;
-              }
-              catch (error) {
-                if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
-                throw error;
-              }
-            }
-            await removeCrateBuild({
-              folder: 'crate',
-              cwd: root,
-              print: function keep(line,) {
-                printed.push(line,);
-              },
-              onRunner: false,
-            },);
-            expect(await isBuilt(),).toBe(true,);
-            await removeCrateBuild({
-              folder: 'crate',
-              cwd: root,
-              print: function keep(line,) {
-                printed.push(line,);
-              },
-              onRunner: true,
-            },);
-            expect(await isBuilt(),).toBe(false,);
-            expect(printed[0],).toContain('rust-test-disk crate build-mebibytes=',);
           },
         },),
       ],

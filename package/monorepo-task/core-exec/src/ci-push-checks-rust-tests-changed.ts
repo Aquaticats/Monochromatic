@@ -44,6 +44,13 @@ import {
 } from './github-actions-step-support.ts';
 
 /**
+ Where Cargo puts what it builds on the way: a folder of each workspace's own under Cargo's home, outside the checkout, as
+ the developers' machine has it. A test's temporary folder then lies in no repository and under no folder that names its
+ package, which tests that search upwards or compare printed paths need.
+ */
+const BUILD_FOLDER_LINE = 'build-dir = "{cargo-cache-home}/build/{workspace-path-hash}"';
+
+/**
  Makes the toolchain the job installed the one every task finds, and writes the Cargo settings a runner's compile needs.
 
  @param cwd - the checkout root
@@ -76,6 +83,7 @@ async function settleToolchain(cwd: string,): Promise<void> {
     cwd,
   },);
   await appendCargoSettings({
+    buildLines: [BUILD_FOLDER_LINE,],
     cargoHome: cargoHomeOf({
       cargoHome: process.env
         .CARGO_HOME

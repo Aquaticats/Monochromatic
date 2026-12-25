@@ -28,7 +28,7 @@ export const RUST_TESTS_SHARD_TARGET_MILLISECONDS: number = 900_000;
 /**
  The time one shard spends before its first crate starts.
  */
-export const RUST_TESTS_SETUP_MILLISECONDS: number = 180_000;
+export const RUST_TESTS_SETUP_MILLISECONDS: number = 130_000;
 
 //endregion The measured shard sizing
 
@@ -47,7 +47,7 @@ export const RUST_TESTS_SETUP_MILLISECONDS: number = 180_000;
  ```
  */
 function crateTestMillisecondsOf(folder: string,): number {
-  return CRATE_TEST_MILLISECONDS.get(folder,) ?? DEFAULT_CRATE_TEST_MILLISECONDS;
+  return CRATE_TEST_MILLISECONDS[folder] ?? DEFAULT_CRATE_TEST_MILLISECONDS;
 }
 
 /**
