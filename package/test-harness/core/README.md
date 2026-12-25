@@ -77,10 +77,16 @@ the page main thread's processor time the browser reports.
 It takes turns with an empty HTML page loaded from a `file://` URL in the same browser,
 compares them through `expectWithinTimesOfControl`,
 and fails when the page takes more than `mostTimes` times the empty page.
-No request leaves the built folder,
-the inline `data:` and `blob:` URLs a self-contained page carries,
-or the empty page's own folder:
-everything else is blocked and fails the test with its URL.
+A built page that reads a fixed remote address names it in `servedFolders`,
+a list of `urlPrefix`,
+`folder` and `contentType` entries,
+so its requests under those prefixes are answered from disk with no request on the network.
+Any other remote request,
+one whose path would leave its served folder,
+any request outside the built folder,
+and anything outside the inline `data:` and `blob:` URLs a self-contained page carries
+or the empty page's own folder
+is blocked and fails the test with its URL.
 
 A test file that uses it needs no browser fixture and skips the other browser projects itself,
 because `Performance.getMetrics` comes from Chromium's CDP.
