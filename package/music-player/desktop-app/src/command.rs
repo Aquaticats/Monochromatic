@@ -476,13 +476,11 @@ pub enum Command {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// { kind: "restoreWhenThere"; root: string; selected?: string; position: number; playbackMode: PlaybackMode }
+    /// { kind: "restoreWhenThere"; root: string; position: number; playbackMode: PlaybackMode }
     /// ```
     RestoreWhenThere {
         /// The saved folder.
         root: std::path::PathBuf,
-        /// Saved selected track.
-        selected: Option<std::path::PathBuf>,
         /// Saved position in seconds.
         position: f64,
         /// Saved playback mode.
