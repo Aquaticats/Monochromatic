@@ -73,7 +73,7 @@ fn what_the_portal_says_is_told_at_once_and_at_every_change() {
         near.set_nonblocking(true).expect("non-blocking");
         let outcome: zbus::Result<()> = zbus::block_on(async move {
             let connection = zbus::connection::Builder::unix_stream(near).p2p().build().await?;
-            return listen(&connection, |less| {
+            return listen(&connection, move |less| {
                 let _ = told.send(less);
             })
             .await;

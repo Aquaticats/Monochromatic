@@ -36,7 +36,7 @@ const KEY: &str = "reduced-motion";
 
 /// Whether a setting's value asks for reduced motion.
 fn asks_for_less(value: &OwnedVariant) -> bool {
-    return u32::try_from(value).is_ok_and(|set| return set == 1);
+    return matches!(u32::try_from(value), Ok(1));
 }
 
 /// Tells `tell` what the portal behind `connection` asks for,
@@ -48,7 +48,7 @@ fn asks_for_less(value: &OwnedVariant) -> bool {
 /// The bus refuses to be listened to or the portal does not answer.
 pub(crate) async fn listen(
     connection: &Connection,
-    tell: impl Fn(bool),
+    tell: impl Fn(bool) + 'static,
 ) -> zbus::Result<()> {
     // Listening begins before the first question, so a change in between is not lost.
     let rule = MatchRule::builder()
@@ -82,7 +82,7 @@ pub(crate) fn follow(app: &crate::AppWindow) {
         .spawn(move || {
             let outcome = zbus::block_on(async move {
                 let connection = Connection::session().await?;
-                return listen(&connection, |less| {
+                return listen(&connection, move |less| {
                     tracing::info!(less, "the system's reduced motion setting");
                     if let Err(error) = weak.upgrade_in_event_loop(move |window| window.set_reduced_motion(less)) {
                         tracing::debug!(%error, "the window is gone, so it is not told about motion");
