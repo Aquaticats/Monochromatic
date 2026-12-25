@@ -77,8 +77,12 @@ function Start-Player([string]$binary, [AllowEmptyCollection()][string[]]$argume
   Remove-Item -Force $out,$err -ErrorAction SilentlyContinue
   $env:RUST_LOG = 'debug'
   $common = @{ FilePath = $binary; RedirectStandardOutput = $out; RedirectStandardError = $err; PassThru = $true }
-  if ($arguments.Count -gt 0) { $p = Start-Process @common -ArgumentList $arguments } else { $p = Start-Process @common }
-  Trace "started $name pid=$($p.Id) args=$($arguments -join ' ')"
+  $quoted = @()
+  foreach ($arg in $arguments) {
+    if ($arg -match '[\s"]') { $quoted += '"' + $arg.Replace('"', '\"') + '"' } else { $quoted += $arg }
+  }
+  if ($quoted.Count -gt 0) { $p = Start-Process @common -ArgumentList ($quoted -join ' ') } else { $p = Start-Process @common }
+  Trace "started $name pid=$($p.Id) args=$($quoted -join ' ')"
   return $p
 }
 function Wait-TextAfter([string]$file, [int]$afterLine, [string]$pattern, [int]$seconds) {
@@ -96,7 +100,7 @@ function LineCount([string]$file) {
   if (Test-Path $file) { return @(Get-Content $file -ErrorAction SilentlyContinue).Count }
   return 0
 }
-function Count-Players { return @(Get-Process music-player -ErrorAction SilentlyContinue).Count }
+function Count-Players { return @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like 'music-player-*' }).Count }
 function Stop-Started([int[]]$ids) { foreach ($id in $ids) { Stop-Process -Id $id -Force -ErrorAction SilentlyContinue } }
 function Make-Songs([string]$folder, [int]$count) {
   New-Item -ItemType Directory -Force -Path $folder | Out-Null
@@ -139,7 +143,7 @@ $firstUi = Wait-TextAfter $err1 0 'ui_state' 25
 Start-Sleep -Seconds 2
 $title1 = [WinTool]::MainTitle([uint32]$p1.Id)
 $alive1 = -not $p1.HasExited
-Trace "after-first alive=$alive1 count=$(Count-Players) title='$title1' ui=$firstUi"
+Trace "after-first alive=$alive1 count=$(Count-Players) title='$title1' ui=$firstUi inFront=$([WinTool]::MainForeground([uint32]$p1.Id))"
 if (-not $alive1 -or [string]::IsNullOrEmpty($title1) -or (Count-Players) -ne 1) { $ok = $false }
 
 Trace '=== AFTER: second start without songs'
@@ -149,7 +153,7 @@ $exited2 = $p2.WaitForExit(15000); $code2 = if ($exited2) { $p2.ExitCode } else 
 $handed0 = Wait-TextAfter $err1 $before 'the running player was asked to come forward' 10
 Start-Sleep -Seconds 1
 $title2 = [WinTool]::MainTitle([uint32]$p1.Id)
-Trace "after-empty exited=$exited2 code=$code2 count=$(Count-Players) title='$title2' handed=$handed0"
+Trace "after-empty exited=$exited2 code=$code2 count=$(Count-Players) title='$title2' handed=$handed0 inFront=$([WinTool]::MainForeground([uint32]$p1.Id))"
 Show-Log $err1 'the running player was asked to come forward|a later start handed' $before 4
 if (-not $exited2 -or $code2 -ne 0 -or -not $handed0 -or (Count-Players) -ne 1 -or [string]::IsNullOrEmpty($title2)) { $ok = $false }
 if (-not $exited2) { Stop-Started @($p2.Id) }
@@ -163,7 +167,7 @@ $queued1 = Wait-TextAfter $err1 $before 'queue applied; the library rows are pro
 $played1 = Wait-TextAfter $err1 $before 'now playing emitted name=song 00\.wav' 10
 Start-Sleep -Milliseconds 500
 $title3 = [WinTool]::MainTitle([uint32]$p1.Id)
-Trace "after-one exited=$exited3 code=$code3 count=$(Count-Players) title='$title3' handed=$handed1 queued=$queued1 played=$played1"
+Trace "after-one exited=$exited3 code=$code3 count=$(Count-Players) title='$title3' handed=$handed1 queued=$queued1 played=$played1 inFront=$([WinTool]::MainForeground([uint32]$p1.Id))"
 Show-Log $err1 'the running player took songs|now playing emitted|queue applied' $before 5
 if (-not $exited3 -or $code3 -ne 0 -or -not $handed1 -or -not $queued1 -or -not $played1 -or (Count-Players) -ne 1 -or [string]::IsNullOrEmpty($title3)) { $ok = $false }
 if (-not $exited3) { Stop-Started @($p3.Id) }
@@ -176,7 +180,7 @@ $handedFolder = Wait-TextAfter $err1 $before 'the running player took songs from
 $queuedFolder = Wait-TextAfter $err1 $before 'queue applied; the library rows are projected next.*names=2' 15
 Start-Sleep -Milliseconds 500
 $titleFolder = [WinTool]::MainTitle([uint32]$p1.Id)
-Trace "after-folder exited=$exitedFolder code=$codeFolder count=$(Count-Players) title='$titleFolder' handed=$handedFolder queued=$queuedFolder"
+Trace "after-folder exited=$exitedFolder code=$codeFolder count=$(Count-Players) title='$titleFolder' handed=$handedFolder queued=$queuedFolder inFront=$([WinTool]::MainForeground([uint32]$p1.Id))"
 Show-Log $err1 'the running player took songs|queue applied' $before 5
 if (-not $exitedFolder -or $codeFolder -ne 0 -or -not $handedFolder -or -not $queuedFolder -or (Count-Players) -ne 1 -or [string]::IsNullOrEmpty($titleFolder)) { $ok = $false }
 if (-not $exitedFolder) { Stop-Started @($pFolder.Id) }
@@ -196,7 +200,7 @@ $exited5 = $p5.WaitForExit(15000); $code5 = if ($exited5) { $p5.ExitCode } else 
 $handed5 = Wait-TextAfter $err4 $before 'the running player was asked to come forward' 10
 $playing5 = Wait-TextAfter $err4 $before 'ui_state .*"reason":"playing".*"playing":true' 10
 $title4 = [WinTool]::MainTitle([uint32]$p4.Id)
-Trace "after-paused ui=$ui4 played=$played4 title='$title4'; play-alone exited=$exited5 code=$code5 count=$(Count-Players) handed=$handed5 playing=$playing5"
+Trace "after-paused ui=$ui4 played=$played4 title='$title4' inFront=$([WinTool]::MainForeground([uint32]$p4.Id)); play-alone exited=$exited5 code=$code5 count=$(Count-Players) handed=$handed5 playing=$playing5 inFront=$([WinTool]::MainForeground([uint32]$p4.Id))"
 Show-Log $err4 'now playing emitted|ui_state|the running player was asked' $before 8
 if (-not $ui4 -or -not $played4 -or -not $exited5 -or $code5 -ne 0 -or -not $handed5 -or -not $playing5 -or (Count-Players) -ne 1 -or [string]::IsNullOrEmpty($title4)) { $ok = $false }
 if (-not $exited5) { Stop-Started @($p5.Id) }
@@ -206,7 +210,7 @@ $exited6 = $p6.WaitForExit(15000); $code6 = if ($exited6) { $p6.ExitCode } else 
 $handed6 = Wait-TextAfter $err4 $beforePlay 'the running player was asked to come forward' 10
 Start-Sleep -Seconds 1
 $playingAgain = Wait-TextAfter $err4 $beforePlay 'ui_state .*"reason":"playing".*"playing":true' 2
-Trace "play-again exited=$exited6 code=$code6 count=$(Count-Players) handed=$handed6 newPlayingUpdate=$playingAgain"
+Trace "play-again exited=$exited6 code=$code6 count=$(Count-Players) handed=$handed6 newPlayingUpdate=$playingAgain inFront=$([WinTool]::MainForeground([uint32]$p4.Id))"
 if (-not $exited6 -or $code6 -ne 0 -or -not $handed6 -or $playingAgain -or (Count-Players) -ne 1) { $ok = $false }
 if (-not $exited6) { Stop-Started @($p6.Id) }
 
@@ -218,14 +222,15 @@ $before = LineCount $err4
 $p7 = Start-Player $AfterBinary @() 'after-restore'
 $exited7 = $p7.WaitForExit(15000); $code7 = if ($exited7) { $p7.ExitCode } else { -999 }
 $handed7 = Wait-TextAfter $err4 $before 'the running player was asked to come forward' 10
+$front7 = Wait-TextAfter $err4 $before 'a later start asked the window to come forward' 10
 Start-Sleep -Seconds 1
 $minAfter = [WinTool]::MainMinimized([uint32]$p4.Id)
 $inFront = [WinTool]::MainForeground([uint32]$p4.Id)
 $attention = Wait-TextAfter $err4 $before 'the running window could not be brought forward; asked for taskbar attention' 3
 $title7 = [WinTool]::MainTitle([uint32]$p4.Id)
-Trace "restore minBefore=$minBefore minAfter=$minAfter inFront=$inFront attention=$attention exited=$exited7 code=$code7 count=$(Count-Players) title='$title7'"
+Trace "restore minBefore=$minBefore minAfter=$minAfter inFront=$inFront attention=$attention frontAsked=$front7 exited=$exited7 code=$code7 count=$(Count-Players) title='$title7'"
 Show-Log $err4 'asked the window to come forward|asked for taskbar attention' $before 4
-if (-not $minBefore -or $minAfter -or -not $exited7 -or $code7 -ne 0 -or -not $handed7 -or (Count-Players) -ne 1 -or [string]::IsNullOrEmpty($title7) -or (-not $inFront -and -not $attention)) { $ok = $false }
+if (-not $minBefore -or $minAfter -or -not $exited7 -or $code7 -ne 0 -or -not $handed7 -or -not $front7 -or (Count-Players) -ne 1 -or [string]::IsNullOrEmpty($title7) -or (-not $inFront -and -not $attention)) { $ok = $false }
 if (-not $exited7) { Stop-Started @($p7.Id) }
 
 Trace '=== AFTER: twenty songs started together as Explorer does'
@@ -241,7 +246,7 @@ $queued20 = Wait-TextAfter $err4 $before 'queue applied; the library rows are pr
 $played20 = Wait-TextAfter $err4 $before 'now playing emitted name=song 00\.wav' 10
 Start-Sleep -Milliseconds 500
 $title20 = [WinTool]::MainTitle([uint32]$p4.Id)
-Trace "after-twenty exitedAll=$exitedAll count=$(Count-Players) title='$title20' handed20=$handed20 queued20=$queued20 played20=$played20"
+Trace "after-twenty exitedAll=$exitedAll count=$(Count-Players) title='$title20' handed20=$handed20 queued20=$queued20 played20=$played20 inFront=$([WinTool]::MainForeground([uint32]$p4.Id))"
 Show-Log $err4 'the running player took songs|queue applied|now playing emitted' $before 10
 if (-not $exitedAll -or -not $handed20 -or -not $queued20 -or -not $played20 -or (Count-Players) -ne 1 -or [string]::IsNullOrEmpty($title20)) { $ok = $false }
 foreach ($p in $started) { if (-not $p.HasExited) { Stop-Started @($p.Id) } }

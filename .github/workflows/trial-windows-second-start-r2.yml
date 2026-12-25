@@ -163,15 +163,17 @@ jobs:
         New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\bin-out" | Out-Null
         Copy-Item package/music-player/desktop-app/target/debug/music-player.exe "$env:RUNNER_TEMP\bin-out\music-player-after.exe"
     - name: Check out main whole in its own folder and build it
+      if: ${{ inputs.tests_only != true }}
       shell: bash
       run: |
+        mkdir -p "$RUNNER_TEMP/bin-out"
         git fetch --no-tags origin main
         git worktree add --detach "$RUNNER_TEMP/main-before" FETCH_HEAD
         cd "$RUNNER_TEMP/main-before/package/music-player/desktop-app"
         CARGO_TARGET_DIR="$RUNNER_TEMP/before-target" cargo build --locked --bin music-player
         cp "$RUNNER_TEMP/before-target/debug/music-player.exe" "$RUNNER_TEMP/bin-out/music-player-before.exe"
     - name: Check the three suite failures on main
-      if: ${{ inputs.trial_only != true }}
+      if: ${{ inputs.trial_only != true && inputs.tests_only != true }}
       continue-on-error: true
       shell: bash
       env:
