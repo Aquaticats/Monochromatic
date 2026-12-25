@@ -19,6 +19,7 @@ import {
  entries land under `dist/final/node/` as `.mjs`; command-line shebangs remain
  preserved.
  `testing-release-step-programs.ts` carries the rules of the release step programs.
+ `testing-publish-and-cache-steps.ts` carries the rules of the cache prune step.
  node-only (node:fs/node:path, shells out to oxlint/tsrs/pnpm).
  `package.json#bin` names the source command-line files, and the build writes
  launchers at the old built paths for shims from older installs. Bootstrap-critical
@@ -56,6 +57,7 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/testing-music-player-release.ts',
     './src/testing-step-support.ts',
     './src/testing-release-step-programs.ts',
+    './src/testing-publish-and-cache-steps.ts',
   ],
 },);
 
