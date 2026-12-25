@@ -45,10 +45,10 @@ const YAML_EXTENSIONS: readonly string[] = [
 /**
  The action file names under `.github/actions/`.
  */
-const ACTION_FILE_NAMES: readonly string[] = [
+const ACTION_FILE_NAMES: ReadonlySet<string> = new Set([
   'action.yml',
   'action.yaml',
-];
+],);
 
 //endregion The names the check uses
 
@@ -68,16 +68,16 @@ export type WorkflowAptUpdateViolation =
      */
     readonly line: string;
   }
-  | {
-    /**
-     The workflow's or action's repository-relative path.
-     */
-    readonly path: string;
-    /**
-     Why the file could not be read as YAML.
-     */
-    readonly unreadable: string;
-  };
+    | {
+      /**
+       The workflow's or action's repository-relative path.
+       */
+      readonly path: string;
+      /**
+       Why the file could not be read as YAML.
+       */
+      readonly unreadable: string;
+    };
 
 /**
  Whether a path is a workflow or composite action GitHub reads.
@@ -118,7 +118,7 @@ export function isWorkflowAptUpdatePath({ path, }: { readonly path: string; },):
    The action file name.
    */
   const fileName = rest.slice(slash + 1,);
-  return ACTION_FILE_NAMES.includes(fileName,);
+  return ACTION_FILE_NAMES.has(fileName,);
 }
 
 /**

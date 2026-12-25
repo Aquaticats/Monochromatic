@@ -27,7 +27,6 @@ import {
   type GitRunner,
   type LintAnswer,
   type LintRunner,
-  type WorkflowTextReader,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 
 //region Fixtures
@@ -75,7 +74,7 @@ const FAKE_CHECKOUT = '/checkout';
  ```
  */
 function workflowWithRunStep(script: string,): string {
-  return `name: fixture\non: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n${script.split('\n',)
+  return `name: fixture\non: push\npermissions: read-all\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n${script.split('\n',)
     .map(function indented(line: string,): string {
       return `          ${line}`;
     },)
@@ -197,15 +196,14 @@ await describe({
         it({
           name: 'prints one line per violation and one line for a file that cannot be read',
           fn: async () => {
-            const readWorkflow: WorkflowTextReader = async function read(request,) {
-              if (request.path === ORDINARY_WORKFLOW)
-                return workflowWithRunStep('sudo apt-get update\n',);
-              throw new Error('read refused',);
-            };
             const lines = await workflowAptUpdateLinesOf({
               paths: [ORDINARY_WORKFLOW, COMPOSITE_ACTION,],
               cwd: FAKE_CHECKOUT,
-              readWorkflow,
+              readWorkflow: async function read(request,): Promise<string> {
+                if (request.path === ORDINARY_WORKFLOW)
+                  return workflowWithRunStep('sudo apt-get update\n',);
+                throw new Error('read refused',);
+              },
             },);
             expect(lines,).toHaveLength(2,);
             expect(lines[0],).toContain(ORDINARY_WORKFLOW,);

@@ -21,10 +21,23 @@ export type RunScriptsRead =
     readonly readable: true;
     readonly scripts: readonly string[];
   }
+    | {
+      readonly readable: false;
+      readonly reason: string;
+    };
+
+/**
+ What one parsed YAML document's conversion to JavaScript values holds.
+ */
+type WorkflowValueRead =
   | {
-    readonly readable: false;
-    readonly reason: string;
-  };
+    readonly readable: true;
+    readonly value: unknown;
+  }
+    | {
+      readonly readable: false;
+      readonly error: string;
+    };
 
 /**
  Whether a parsed YAML value is a mapping.
@@ -95,8 +108,49 @@ function runScriptsOfWorkflow(value: unknown,): readonly string[] {
       scripts.push(...runScriptsOfSteps(job.steps,),);
     }
   }
-  if (isMapping(value.runs,)) scripts.push(...runScriptsOfSteps(value.runs.steps,),);
+  /**
+   The action's `runs` value, when it declares one.
+   */
+  const runs = value.runs;
+  if (isMapping(runs,)) {
+    /**
+     The steps the action declares.
+     */
+    const actionSteps = runs.steps;
+    scripts.push(...runScriptsOfSteps(actionSteps,),);
+  }
   return scripts;
+}
+
+/**
+ Converts one parsed YAML document to JavaScript values.
+
+ @param document - the parsed YAML document
+
+ @returns the value, or why the conversion failed
+
+ @example
+ ```ts
+ readDocumentValueOf({ document });
+ ```
+ */
+function readDocumentValueOf({
+  document,
+}: {
+  readonly document: ReturnType<typeof parseDocument>;
+},): WorkflowValueRead {
+  try {
+    return {
+      readable: true,
+      value: document.toJS(),
+    };
+  }
+  catch (error) {
+    return {
+      readable: false,
+      error: String(error,),
+    };
+  }
 }
 
 /**
@@ -122,12 +176,16 @@ export function runScriptsOfWorkflowText({ text, }: { readonly text: string; },)
       version: '1.2',
     },
   );
-  if (document.errors.length > 0) {
+  /**
+   The errors the YAML parser reported for this document.
+   */
+  const { errors, } = document;
+  if (errors.length > 0) {
     /**
-     Every message the YAML library gave.
+     Every message the YAML library gave for the document.
      */
     const messages: string[] = [];
-    for (const parseError of document.errors) messages.push(parseError.message,);
+    for (const parseError of errors) messages.push(parseError.message,);
     return {
       readable: false,
       reason: `the workflow could not be read as YAML: ${messages.join('; ',)}`,
@@ -136,16 +194,15 @@ export function runScriptsOfWorkflowText({ text, }: { readonly text: string; },)
   /**
    The parsed workflow value, when it can be converted to JavaScript values.
    */
-  let value: unknown;
-  try {
-    value = document.toJS();
-  }
-  catch (error) {
-    return {
-      readable: false,
-      reason: `the workflow could not be read as YAML: ${String(error,)}`,
-    };
-  }
+  const read = readDocumentValueOf({ document, },);
+  if (!read.readable) return {
+    readable: false,
+    reason: `the workflow could not be read as YAML: ${read.error}`,
+  };
+  /**
+   The parsed workflow value.
+   */
+  const { value, } = read;
   if (!isMapping(value,)) return {
     readable: false,
     reason: 'the workflow could not be read as a YAML mapping',

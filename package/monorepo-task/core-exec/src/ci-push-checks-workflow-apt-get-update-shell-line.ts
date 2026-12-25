@@ -9,10 +9,10 @@
  */
 
 import {
-  UBUNTU_PACKAGE_LISTS_FILE,
-} from './apt-get-update-arguments-for-ubuntu-package-lists.ts';
+  hasUbuntuOnlyAptOptions,
+} from './ci-push-checks-workflow-apt-get-update-apt-options.ts';
 
-//region The words and options the scan looks for
+//region The words the scan looks for
 
 /**
  The command that starts a package-list update.
@@ -25,41 +25,11 @@ const APT_GET_COMMAND_WORD = 'apt-get';
 const UPDATE_COMMAND_WORD = 'update';
 
 /**
- The option name that points APT at Ubuntu's own package-list file.
- */
-const UBUNTU_SOURCELIST_OPTION_NAME = 'dir::etc::sourcelist';
-
-/**
- Ubuntu's own package-list file, lower-case for the scan.
- */
-const UBUNTU_PACKAGE_LISTS_FILE_LOWER = UBUNTU_PACKAGE_LISTS_FILE.toLowerCase();
-
-/**
- The option name that switches the source-parts folder off.
- */
-const SOURCEPARTS_OPTION_NAME = 'dir::etc::sourceparts';
-
-/**
- The value of the option that switches the source-parts folder off.
- */
-const SOURCEPARTS_OFF_VALUE = '-';
-
-/**
- A character that ends an option value in a shell line.
- */
-const OPTION_VALUE_ENDINGS: ReadonlySet<string> = new Set([
-  ' ',
-  '\t',
-  '"',
-  '\'',
-],);
-
-/**
  The lower-case characters that can sit inside a command word or a file name.
  */
 const WORD_CHARACTERS = 'abcdefghijklmnopqrstuvwxyz0123456789-_';
 
-//endregion The words and options the scan looks for
+//endregion The words the scan looks for
 
 //region The linear scan
 
@@ -95,13 +65,21 @@ function isWordCharacter(character: string,): boolean {
  hasCommandWord({ line: 'node apt-get-update-for-ubuntu-package-lists.ts', word: 'apt-get' }); // false
  ```
  */
-function hasCommandWord({ line, word, }: { readonly line: string; readonly word: string; },): boolean {
-  let from = 0;
-  while (from <= (line.length - word.length)) {
+function hasCommandWord({
+  line,
+  word,
+}: {
+  readonly line: string;
+  readonly word: string;
+},): boolean {
+  for (let from = 0; from <= (line.length - word.length); from += 1) {
     /**
      Position of the next occurrence at or after the cursor.
      */
-    const at = line.indexOf(word, from,);
+    const at = line.indexOf(
+      word,
+      from,
+    );
     if (at === (-1)) return false;
     /**
      The character before the word, when one stands there.
@@ -113,91 +91,8 @@ function hasCommandWord({ line, word, }: { readonly line: string; readonly word:
     const after = line[at + word.length];
     if (((before === undefined) || (!isWordCharacter(before,)))
       && ((after === undefined) || (!isWordCharacter(after,)))) return true;
-    from = at + 1;
   }
   return false;
-}
-
-/**
- Whether a lower-case line passes one option with the expected value, allowing spaces around the equals sign.
-
- @param line - the lower-case line
-
- @param name - the lower-case option name
-
- @param value - the lower-case option value
-
- @returns whether the option stands with that value
-
- @example
- ```ts
- passesOption({ line: 'apt-get -o dir::etc::sourceparts=- update', name: 'dir::etc::sourceparts', value: '-' }); // true
- ```
- */
-function passesOption({
-  line,
-  name,
-  value,
-}: {
-  readonly line: string;
-  readonly name: string;
-  readonly value: string;
-},): boolean {
-  let from = 0;
-  while (from <= (line.length - name.length)) {
-    /**
-     Position of the next occurrence of the option name at or after the cursor.
-     */
-    const at = line.indexOf(name, from,);
-    if (at === (-1)) return false;
-    /**
-     Where the character after the option name is read.
-     */
-    let cursor = at + name.length;
-    while ((line[cursor] === ' ') || (line[cursor] === '\t')) cursor += 1;
-    if (line[cursor] === '=') {
-      cursor += 1;
-      while ((line[cursor] === ' ') || (line[cursor] === '\t')) cursor += 1;
-      if (line.startsWith(value, cursor,)) {
-        /**
-         The character after the value, when one stands there.
-         */
-        const after = line[cursor + value.length];
-        if ((after === undefined) || OPTION_VALUE_ENDINGS.has(after,)) return true;
-      }
-    }
-    from = at + 1;
-  }
-  return false;
-}
-
-/**
- Whether a line passes both options that ask only Ubuntu's own package lists.
-
- @param line - one run-step line
-
- @returns whether it names Ubuntu's sourcelist and switches the source-parts folder off
-
- @example
- ```ts
- hasUbuntuOnlyAptOptions('sudo apt-get -o Dir::Etc::sourceparts=- -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources update'); // true
- ```
- */
-function hasUbuntuOnlyAptOptions(line: string,): boolean {
-  /**
-   The line lower-case, since option names are case-insensitive.
-   */
-  const lower = line.toLowerCase();
-  return passesOption({
-    line: lower,
-    name: UBUNTU_SOURCELIST_OPTION_NAME,
-    value: UBUNTU_PACKAGE_LISTS_FILE_LOWER,
-  },)
-    && passesOption({
-      line: lower,
-      name: SOURCEPARTS_OPTION_NAME,
-      value: SOURCEPARTS_OFF_VALUE,
-    },);
 }
 
 /**
@@ -219,9 +114,22 @@ export function isPlainAptGetUpdateLine(trimmed: string,): boolean {
    The line lower-case for the command and option scans.
    */
   const lower = trimmed.toLowerCase();
-  if (!hasCommandWord({ line: lower, word: APT_GET_COMMAND_WORD, })
-    || !hasCommandWord({ line: lower, word: UPDATE_COMMAND_WORD, })) return false;
-  return !hasUbuntuOnlyAptOptions(trimmed,);
+  /**
+   Whether the line names the command word that starts a package-list update.
+   */
+  const namesAptGet = hasCommandWord({
+    line: lower,
+    word: APT_GET_COMMAND_WORD,
+  },);
+  /**
+   Whether the line names the update command word.
+   */
+  const namesUpdate = hasCommandWord({
+    line: lower,
+    word: UPDATE_COMMAND_WORD,
+  },);
+  if (namesAptGet && namesUpdate) return !hasUbuntuOnlyAptOptions(trimmed,);
+  return false;
 }
 
 //endregion The linear scan
