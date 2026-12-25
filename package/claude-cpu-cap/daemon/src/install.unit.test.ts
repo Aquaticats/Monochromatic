@@ -4,6 +4,7 @@ import {
 } from 'node:child_process';
 import {
   mkdtempDisposable,
+  readdir,
   readFile,
   readlink,
   writeFile,
@@ -12,6 +13,7 @@ import {
   dirname,
   join,
 } from 'node:path';
+import { fileURLToPath, } from 'node:url';
 import {
   describe,
   expect,
@@ -21,6 +23,7 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   currentReleaseLinkOf,
   installedDaemonDirectory,
+  NOTIFICATION_LIBRARY_FILE_NAME,
   releaseNameOf,
 } from '../dist/final/node/index.mjs';
 
@@ -43,6 +46,27 @@ const PACKAGE_FOLDER = join(
   import.meta.dirname,
   '..',
 );
+
+/**
+ Bytes of the library the notification package's build made, which the command places when it is given no other.
+ */
+const BUILT_LIBRARY_BYTES = await readFile(fileURLToPath(import.meta.resolve(
+  `@monochromatic-dev/desktop-notification-core/native/${NOTIFICATION_LIBRARY_FILE_NAME}`,
+),),);
+
+/**
+ Name of the release that holds a bundle beside the built library.
+
+ @param bundle - bytes of the bundle
+
+ @returns release folder name
+ */
+function releaseOf(bundle: Buffer,): string {
+  return releaseNameOf({
+    bundle,
+    library: BUILT_LIBRARY_BYTES,
+  },);
+}
 
 /**
  A fixture bundle that starts and exits zero.
@@ -127,6 +151,11 @@ function runInstall({
       encoding: 'utf8',
       env: {
         HOME: home,
+        // A bus address that leads nowhere, and data and config folders of the run's own: nothing the command
+        // starts can reach a desktop or write beside the person's notification settings.
+        DBUS_SESSION_BUS_ADDRESS: 'unix:path=/nonexistent/claude-cpu-cap-install-test-bus',
+        XDG_DATA_HOME: join(home, 'data',),
+        XDG_CONFIG_HOME: join(home, 'config',),
         PATH: [
           dirname(process.execPath,),
           '/usr/bin',
@@ -174,7 +203,7 @@ await describe({
         /**
          Release name derived from the source bytes.
          */
-        const expectedName = releaseNameOf(Buffer.from(GOOD_BUNDLE,),);
+        const expectedName = releaseOf(Buffer.from(GOOD_BUNDLE,),);
         expect(result.status,).toBe(0,);
         expect(result.stderr,).toBe('',);
         expect(result.stdout,).toContain(`installed ${join(daemonDirectory, 'releases', expectedName, 'cpu-watch.mjs',)}`,);
@@ -208,7 +237,7 @@ await describe({
         /**
          Release name derived from that watcher's bytes.
          */
-        const expectedName = releaseNameOf(await readFile(builtWatcher,),);
+        const expectedName = releaseOf(await readFile(builtWatcher,),);
         expect(result.stderr,).toBe('',);
         expect(result.status,).toBe(0,);
         /**
@@ -216,6 +245,50 @@ await describe({
          */
         const currentLink = currentReleaseLinkOf(installedDaemonDirectory(home.path,),);
         expect(await readlink(currentLink,),).toBe(`releases/${expectedName}`,);
+        // The library stands beside the installed watcher, which is where the watcher looks for it.
+        expect(await readFile(join(
+          installedDaemonDirectory(home.path,),
+          'releases',
+          expectedName,
+          NOTIFICATION_LIBRARY_FILE_NAME,
+        ),),).toEqual(BUILT_LIBRARY_BYTES,);
+      },
+    },),
+    it({
+      name: 'installs nothing when the built watcher cannot open the library placed beside it, and says why',
+      fn: async function refusesUnopenableLibrary() {
+        await using home = await disposableHome();
+        await using work = await mkdtempDisposable(join(
+          scratchRoot(),
+          'claude-cpu-cap-cli-source-',
+        ),);
+        /**
+         A file that can be copied and is no shared library.
+         */
+        const libraryPath = join(
+          work.path,
+          'no-library.so',
+        );
+        await writeFile(
+          libraryPath,
+          'no shared library\n',
+        );
+        /**
+         Result of installing the built watcher beside that file.
+         */
+        const result = runInstall({
+          home: home.path,
+          args: [`--library=${libraryPath}`,],
+        },);
+        expect(result.status,).toBe(1,);
+        expect(result.stderr,).toContain('did not start with',);
+        expect(result.stderr,).toContain('the notification library',);
+        expect(result.stderr,).toContain('cannot be opened',);
+        expect(result.stderr,).toContain('no copy was installed before this attempt',);
+        expect(await readdir(join(
+          installedDaemonDirectory(home.path,),
+          'releases',
+        ),),).toEqual([],);
       },
     },),
     it({
@@ -245,11 +318,11 @@ await describe({
         /**
          First release name.
          */
-        const firstName = releaseNameOf(Buffer.from(GOOD_BUNDLE,),);
+        const firstName = releaseOf(Buffer.from(GOOD_BUNDLE,),);
         /**
          Second release name.
          */
-        const secondName = releaseNameOf(Buffer.from(`${GOOD_BUNDLE}// changed\n`,),);
+        const secondName = releaseOf(Buffer.from(`${GOOD_BUNDLE}// changed\n`,),);
         /**
          Common CLI arguments.
          */
@@ -323,7 +396,7 @@ await describe({
         /**
          Release name of the working copy.
          */
-        const goodName = releaseNameOf(Buffer.from(GOOD_BUNDLE,),);
+        const goodName = releaseOf(Buffer.from(GOOD_BUNDLE,),);
         /**
          Common CLI arguments.
          */
@@ -390,7 +463,7 @@ await describe({
         },);
         expect(unknown.status,).toBe(1,);
         expect(unknown.stderr,).toContain('claude-cpu-cap install:',);
-        expect(unknown.stderr,).toContain('usage: install [--home=<folder>] [--node=<path>] [--bundle=<path>]',);
+        expect(unknown.stderr,).toContain('usage: install [--home=<folder>] [--node=<path>] [--bundle=<path>] [--library=<path>]',);
         /**
          Result of an empty home value.
          */
