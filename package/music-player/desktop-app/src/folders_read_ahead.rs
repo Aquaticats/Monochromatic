@@ -197,6 +197,9 @@ pub(crate) const MOST_FOLDERS_AT_ONCE: usize = 32;
 
 static THROWN: [std::sync::atomic::AtomicUsize; 3] = [const { std::sync::atomic::AtomicUsize::new(0) }; 3];
 
+static SUM_OUT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+static SUM_US: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
 /// How long a rate is taken over at least.
 const WINDOW: Duration = Duration::from_millis(200);
 
@@ -420,7 +423,13 @@ impl Shared {
         let mut questions = self.lock();
         let allowed: usize = questions.count.allowed();
         let was_full: bool = questions.in_flight.len() >= allowed;
-        questions.in_flight.remove(&folder);
+        let now_out: usize = questions.in_flight.values().filter(|a| a.elapsed() <= self.how.silent_after).count();
+        if let Some(asked) = questions.in_flight.remove(&folder)
+            && asked.elapsed() <= self.how.silent_after
+        {
+            SUM_OUT.fetch_add(now_out, Ordering::Relaxed);
+            SUM_US.fetch_add(usize::try_from(asked.elapsed().as_micros()).unwrap_or(0), Ordering::Relaxed);
+        }
         // `if let Some(..) = &read.folder` looks into an answer that could list the folder.
         if let Some(listing) = &read.folder {
             // `.iter().enumerate()` gives each subfolder with its number.
@@ -445,6 +454,8 @@ impl Shared {
 
     /// Begin a new rate.
     fn new_window(&self, questions: &mut Questions) {
+        SUM_OUT.store(0, Ordering::Relaxed);
+        SUM_US.store(0, Ordering::Relaxed);
         questions.window_start = Instant::now();
         questions.answers = 0;
         questions.raised_before = self.how.heard.times_raised();
@@ -469,8 +480,10 @@ impl Shared {
         }
         let undisturbed: bool = !self.how.heard.is_raised() && self.how.heard.times_raised() == questions.raised_before;
         if undisturbed {
-            // `as f64` turns the whole number into a floating one.
-            let rate: f64 = questions.answers as f64 / elapsed.as_secs_f64();
+            let waited = questions.answers as f64 / elapsed.as_secs_f64();
+            let by_latency = SUM_OUT.load(Ordering::Relaxed) as f64 / (SUM_US.load(Ordering::Relaxed).max(1) as f64 / 1e6);
+            let rate: f64 = if std::env::var("MP_ARM").is_ok_and(|a| a == "latency") { by_latency } else { waited };
+            eprintln!("TRACE est wall={waited:.1} latency={by_latency:.1}");
             let before: String = questions.count.trace();
             let next: usize = questions.count.next(rate);
             eprintln!("TRACE win id={:p} heard={} ms={} answers={} rate={:.0} [{}] -> [{}] next={} askers={} inflight={} waiting={} thrown(empty,fewaskers,other)={},{},{}",
