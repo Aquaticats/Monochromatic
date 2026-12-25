@@ -305,7 +305,14 @@ const TURNS_AT_MOST: usize = 90;
 /// What:
 /// How far the two arms of `true` may differ before a run says nothing about the check.
 /// Why:
-/// SPREAD-EVIDENCE
+/// The fastest of thirty turns or more is compared,
+/// which a busy moment barely moves.
+/// Measured 2026-12-25 (rented Google Cloud machine,
+/// 8 processors,
+/// with nothing else to do):
+/// the two arms differed by 0 to 6 percent over eight runs.
+/// A quarter is four times the most of those,
+/// and half of what the bound of a check leaves above the highest reading it was set from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
