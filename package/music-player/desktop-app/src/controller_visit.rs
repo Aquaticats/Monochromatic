@@ -107,6 +107,12 @@ fn note_the_visit(session: &mut Session, root: &Path) {
     }
 }
 
+/// The controller's methods for a visit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Controller { visitTheFolder() {} }
+/// ```
 impl Controller {
     /// Open the folder that what was named from outside came to,
     /// and select the song.
@@ -135,8 +141,8 @@ impl Controller {
             self.save_session();
         }
         // `!=` compares the two `Option`s: no chosen folder differs from every folder.
-        self.away_from_the_chosen_folder = Session::load().source_root.as_deref() != Some(root.as_path());
-        if self.away_from_the_chosen_folder
+        self.music_folder_start.away_from_the_chosen_folder = Session::load().source_root.as_deref() != Some(root.as_path());
+        if self.music_folder_start.away_from_the_chosen_folder
             && let Err(error) = Session::update(root.as_path(), note_the_visit)
         {
             tracing::warn!(?error, "the visit was not noted; the next start may show its place");
@@ -206,7 +212,15 @@ impl Controller {
         }
         // A walk that still runs has shown the song as a row, and the list has not got it yet.
         let shown = &self.folder_questions.rows;
-        let Some(row) = (0..shown.len()).find(|row| return shown.get(*row) == Some(&song)) else {
+        let mut at: Option<usize> = None;
+        for row in 0..shown.len() {
+            if shown.get(row) == Some(&song) {
+                at = Some(row);
+                break;
+            }
+        }
+        // `let ... else` takes the row out of the `Option`, or leaves.
+        let Some(row) = at else {
             tracing::info!(path = %song.display(), "the named song is not in the open folder's list");
             return;
         };

@@ -107,7 +107,7 @@ impl Controller {
         let session: Session = Session::load();
         let mut saved: Option<PathBuf> = None;
         let mut position: f64 = session.position_secs;
-        if self.away_from_the_chosen_folder {
+        if self.music_folder_start.away_from_the_chosen_folder {
             saved = playing_here;
             position = position_here;
         } else if let Some(below) = session.selected {

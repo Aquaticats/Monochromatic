@@ -94,9 +94,13 @@ const WAIT_FOR_THE_OTHERS: Duration = Duration::from_millis(SILENCE_WORTH_TELLIN
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Kind {
+    /// A folder.
     Folder,
+    /// A file the player lists.
     Song,
+    /// A file it does not.
     OtherFile,
+    /// The system refuses to say.
     Denied,
     /// Not there,
     /// or neither a file nor a folder.
@@ -106,8 +110,7 @@ pub(crate) enum Kind {
 /// The function that asks a drive what a path is;
 /// tests put a drive that does not answer in its place.
 /// What:
-///     `dyn Fn(&Path) -> Kind + Send + Sync` is "any function of this shape that may be called from several
-///     threads".
+///     `dyn Fn(&Path) -> Kind + Send + Sync` is "any function of this shape that may be called from several threads".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -163,7 +166,11 @@ fn each_once(paths: &[PathBuf]) -> Vec<PathBuf> {
     let mut kept: Vec<PathBuf> = Vec::new();
     for path in paths {
         // `unwrap_or_else` takes the value, or what the closure `|_| …` makes when there is an error.
-        let whole: PathBuf = std::path::absolute(path).unwrap_or_else(|_| return path.clone());
+        // Only an empty path cannot be completed; it is asked about as it is.
+        let whole: PathBuf = match std::path::absolute(path) {
+            Ok(completed) => completed,
+            Err(_) => path.clone(),
+        };
         // `clone()` makes a second owned copy: one for the set, one for the list.
         if seen.insert(whole.clone()) {
             kept.push(whole);
@@ -175,11 +182,24 @@ fn each_once(paths: &[PathBuf]) -> Vec<PathBuf> {
 /// Resolve a path that climbs with `..`,
 /// which the folder rule cannot compare by names.
 fn without_climbing(path: PathBuf) -> PathBuf {
-    let climbs: bool = path.components().any(|part| return part == std::path::Component::ParentDir);
+    let mut climbs: bool = false;
+    for part in path.components() {
+        climbs = climbs || part == std::path::Component::ParentDir;
+    }
     if !climbs {
         return path;
     }
     return std::fs::canonicalize(&path).unwrap_or(path);
+}
+
+/// The place of an answer in the order the paths were named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placeNamed = ([place]: [number, string, Kind]): number => place;
+/// ```
+fn place_named(answer: &(usize, PathBuf, Kind)) -> usize {
+    return answer.0;
 }
 
 /// What:
@@ -225,9 +245,9 @@ fn ask_each(paths: Vec<PathBuf>, mount_points: &[PathBuf], ask: &Ask, wait: Dura
     drop(send);
     let until: Instant = Instant::now() + wait;
     let mut heard: Vec<(usize, PathBuf, Kind)> = Vec::with_capacity(count);
+    let mut something: bool = false;
     while heard.len() < count {
         // With nothing to open yet there is nothing to go on with, so the wait has no end of its own.
-        let something: bool = heard.iter().any(|(_, _, kind)| return matches!(kind, Kind::Folder | Kind::Song));
         let next = if something {
             receive.recv_timeout(until.saturating_duration_since(Instant::now())).ok()
         } else {
@@ -237,10 +257,15 @@ fn ask_each(paths: Vec<PathBuf>, mount_points: &[PathBuf], ask: &Ask, wait: Dura
         let Some(answer) = next else {
             break;
         };
+        something = something || matches!(answer.2, Kind::Folder | Kind::Song);
         heard.push(answer);
     }
-    heard.sort_by_key(|(place, _, _)| return *place);
-    return heard.into_iter().map(|(_, path, kind)| return (path, kind)).collect();
+    heard.sort_by_key(place_named);
+    let mut answered: Vec<(PathBuf, Kind)> = Vec::with_capacity(heard.len());
+    for (_place, path, kind) in heard {
+        answered.push((path, kind));
+    }
+    return answered;
 }
 
 /// The folder to open and the song to select for what answered.
@@ -261,13 +286,18 @@ fn chosen_from(answers: &[(PathBuf, Kind)], mount_points: &[PathBuf]) -> Looked 
     }
     if named.is_empty() {
         // `find` gives the first that fits, or nothing.
-        if let Some((path, _)) = answers.iter().find(|(_, kind)| return *kind == Kind::OtherFile) {
-            named.push(monochromatic_common_folder::Named { path, is_folder: false });
+        for (path, kind) in answers {
+            if *kind == Kind::OtherFile {
+                named.push(monochromatic_common_folder::Named { path, is_folder: false });
+                break;
+            }
         }
     }
     let Some(first) = named.first().copied() else {
-        if answers.iter().any(|(_, kind)| return *kind == Kind::Denied) {
-            return Looked::Denied;
+        for (_path, kind) in answers {
+            if *kind == Kind::Denied {
+                return Looked::Denied;
+            }
         }
         return Looked::Away;
     };
@@ -283,10 +313,13 @@ fn chosen_from(answers: &[(PathBuf, Kind)], mount_points: &[PathBuf]) -> Looked 
         return Looked::Denied;
     }
     // The first song named that lies in the opened folder; a file that is no song is never in its list.
-    let select: Option<PathBuf> = named
-        .iter()
-        .find(|entry| return !entry.is_folder && entry.path.starts_with(&root))
-        .map(|entry| return entry.path.to_path_buf());
+    let mut select: Option<PathBuf> = None;
+    for entry in &named {
+        if !entry.is_folder && entry.path.starts_with(&root) {
+            select = Some(entry.path.to_path_buf());
+            break;
+        }
+    }
     return Looked::Found { root, select };
 }
 
@@ -309,13 +342,20 @@ pub(crate) fn look_with(paths: &[PathBuf], mount_points: &[PathBuf], ask: &Ask, 
 /// const lookAtNamedPaths = (paths: string[]): Looked => lookWith(paths, mountPoints(), kindOf, WAIT);
 /// ```
 pub(crate) fn look_at_named_paths(paths: &[PathBuf]) -> Looked {
-    // `use` inside a function brings the trait's method `mounts` into reach there.
+    /// What:
+    ///     `use` inside a function brings the trait's method `mounts` into reach there.
+    /// Why:
+    ///     The mount list is the one the drive's record is made from.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import { Drives } from './drive_of_the_folder';
+    /// ```
     use crate::drive_of_the_folder::Drives;
-    let mount_points: Vec<PathBuf> = crate::drive_of_the_folder::ThisComputer
-        .mounts()
-        .into_iter()
-        .map(crate::drive_of_the_folder::mount_point_of)
-        .collect();
+    let mut mount_points: Vec<PathBuf> = Vec::new();
+    for volume in crate::drive_of_the_folder::ThisComputer.mounts() {
+        mount_points.push(volume.mount_point);
+    }
     // `as Ask` turns the plain function into the shared kind of function.
     return look_with(paths, &mount_points, &(Arc::new(kind_of) as Ask), WAIT_FOR_THE_OTHERS);
 }

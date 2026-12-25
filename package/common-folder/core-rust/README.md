@@ -42,8 +42,7 @@ assert_eq!(common_folder(&named, &mount_points), Some(PathBuf::from("/home/x/Mus
 [`src/cases.json`](src/cases.json) holds the cases,
 so that another program that follows the same rule
 (the Android app,
-over its own document ids)
-runs the same table.
+over its own document ids) runs the same table.
 Each case has a `name`,
 the `mounts`,
 the `named` entries as `{"file": …}` or `{"folder": …}`,

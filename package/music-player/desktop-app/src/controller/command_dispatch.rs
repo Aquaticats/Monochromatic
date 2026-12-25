@@ -105,7 +105,7 @@ impl Controller {
                 // The old folder gets its place before the session names the new one.
                 self.leave_the_folder();
                 // A folder chosen in the window ends a visit: it is the chosen one from here on.
-                self.away_from_the_chosen_folder = false;
+                self.music_folder_start.away_from_the_chosen_folder = false;
                 self.keep_a_chosen_folder(&root);
                 if !self.start_open_root_with_cache(&root, select.clone(), play) {
                     self.open_root_plain(root, select, play);

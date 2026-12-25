@@ -220,7 +220,7 @@ impl Controller {
             return;
         };
         // During a visit (D171) the session keeps the chosen folder and the place in it.
-        if self.away_from_the_chosen_folder {
+        if self.music_folder_start.away_from_the_chosen_folder {
             return;
         }
         let relative = crate::music_folder_library_service::path_from_below_root(

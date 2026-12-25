@@ -493,8 +493,8 @@ impl Controller {
         mut next: Session,
     ) -> Session {
         // During a visit the folder shown is not the chosen one, so for the session no folder is open.
-        let no_folder: bool = self.source_root.is_none() || self.away_from_the_chosen_folder;
-        if self.away_from_the_chosen_folder {
+        let no_folder: bool = self.source_root.is_none() || self.music_folder_start.away_from_the_chosen_folder;
+        if self.music_folder_start.away_from_the_chosen_folder {
             next.selected_sealed.clone_from(&stored.selected_sealed);
         }
         let no_track_in_the_saved_folder: bool =

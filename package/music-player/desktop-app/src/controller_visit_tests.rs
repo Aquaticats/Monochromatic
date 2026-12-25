@@ -224,7 +224,7 @@ fn a_song_of_the_open_folder_is_selected_without_reading_it_again() {
     assert_eq!(rig.lists_read(), read, "no list came again");
     assert_eq!(rig.controller.restore_generation, generation, "no folder was opened again");
     // The chosen folder is no visit: its place is saved as ever.
-    assert!(!rig.controller.away_from_the_chosen_folder);
+    assert!(!rig.controller.music_folder_start.away_from_the_chosen_folder);
 }
 
 #[test]

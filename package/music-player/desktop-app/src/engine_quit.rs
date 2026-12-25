@@ -112,7 +112,7 @@ impl Controller {
             written_at_nanos: self.time_of_the_present_place(),
             volume: self.volume,
             playback_mode: self.queue.playback_mode(),
-            away: self.away_from_the_chosen_folder,
+            away: self.music_folder_start.away_from_the_chosen_folder,
         }
     }
 

@@ -89,8 +89,7 @@ pub struct Session {
     /// Why:
     ///     A visit (D171) to a folder inside the chosen one,
     ///     or holding it,
-    ///     may write a newer place into the
-    ///     music folder's record that the chosen folder reads too.
+    ///     may write a newer place into the music folder's record that the chosen folder reads too.
     ///     While this is set,
     ///     the next opening of the chosen folder takes the place saved here over that record.
     ///     The next place saved here clears it.
