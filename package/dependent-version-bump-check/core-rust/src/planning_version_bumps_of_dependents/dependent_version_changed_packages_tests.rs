@@ -104,8 +104,7 @@ fn raises_a_second_branch_above_the_version_main_already_holds() {
     let mut memory: MemoryWorkspace = workspace(package("@s/pkg", "0.1.1", "0.1.1", "\"src\""));
     let plan: WorkspaceBumpPlan = planned(&mut memory, &["package/module/pkg/src/index.ts"]);
     assert_eq!(plan.bumps[0].planned.bump.to, "0.1.2");
-    let mut lowered: MemoryWorkspace =
-        workspace(package("@s/pkg", "0.1.0", "0.1.1", "\"src\""));
+    let mut lowered: MemoryWorkspace = workspace(package("@s/pkg", "0.1.0", "0.1.1", "\"src\""));
     let plan_of_lowered: WorkspaceBumpPlan =
         planned(&mut lowered, &["package/module/pkg/src/index.ts"]);
     assert_eq!(plan_of_lowered.bumps[0].planned.bump.to, "0.1.2");

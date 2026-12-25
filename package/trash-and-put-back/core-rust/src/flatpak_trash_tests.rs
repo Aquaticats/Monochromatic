@@ -82,16 +82,25 @@ mod served {
             // The move below is the same for both; only the answer of this one comes late.
             let late = self.how == Portal::MovesAndAnswersLate;
             let number = std::os::fd::AsRawFd::as_raw_fd(&fd);
-            let path = std::fs::read_link(format!("/proc/self/fd/{number}")).expect("the descriptor names a file");
-            let name = path.file_name().expect("a file has a name").to_string_lossy().into_owned();
+            let path = std::fs::read_link(format!("/proc/self/fd/{number}"))
+                .expect("the descriptor names a file");
+            let name = path
+                .file_name()
+                .expect("a file has a name")
+                .to_string_lossy()
+                .into_owned();
             if self.how == Portal::MovesElsewhere {
                 std::fs::remove_file(&path).expect("the file is taken away");
                 // Another program trashes a file of its own meanwhile; that entry is not this one.
                 std::fs::create_dir_all(self.trash.join("files")).expect("files");
                 std::fs::create_dir_all(self.trash.join("info")).expect("info");
-                std::fs::write(self.trash.join("files/other.flac"), b"not ours").expect("other file");
-                std::fs::write(self.trash.join("info/other.flac.trashinfo"), "[Trash Info]\nPath=/elsewhere/other.flac\n")
-                    .expect("other note");
+                std::fs::write(self.trash.join("files/other.flac"), b"not ours")
+                    .expect("other file");
+                std::fs::write(
+                    self.trash.join("info/other.flac.trashinfo"),
+                    "[Trash Info]\nPath=/elsewhere/other.flac\n",
+                )
+                .expect("other note");
                 return 1;
             }
             std::fs::create_dir_all(self.trash.join("files")).expect("files");
@@ -103,7 +112,10 @@ mod served {
                 taken = format!("{count}.{name}");
             }
             // The note as `trash.c` writes it: the whole path, escaped, for the home trash.
-            let escaped = path.to_string_lossy().replace('%', "%25").replace(' ', "%20");
+            let escaped = path
+                .to_string_lossy()
+                .replace('%', "%25")
+                .replace(' ', "%20");
             std::fs::write(
                 self.trash.join("info").join(format!("{taken}.trashinfo")),
                 format!("[Trash Info]\nPath={escaped}\nDeletionDate=2026-01-02T03:04:05\n"),
@@ -135,7 +147,11 @@ impl Stage {
         // Beside the test program, which is in the build folder.
         let root = std::env::current_exe()
             .expect("the test program has a path")
-            .with_file_name(format!("flatpak-trash-{}-{}", std::process::id(), MADE.fetch_add(1, Ordering::SeqCst)));
+            .with_file_name(format!(
+                "flatpak-trash-{}-{}",
+                std::process::id(),
+                MADE.fetch_add(1, Ordering::SeqCst)
+            ));
         std::fs::create_dir_all(root.join("Music")).expect("music folder");
         // The person's trash is there before the program runs: the permission's `:create` makes it.
         std::fs::create_dir_all(root.join("Trash")).expect("trash");
@@ -144,7 +160,10 @@ impl Stage {
         std::fs::File::options()
             .write(true)
             .open(&track)
-            .and_then(|file| return file.set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000_000)))
+            .and_then(|file| {
+                return file
+                    .set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000_000));
+            })
             .expect("date");
         return Stage {
             trash: root.join("Trash"),
@@ -198,7 +217,8 @@ impl Stage {
     fn mark_as_served_by_the_document_portal(&self) -> PathBuf {
         let name = self.track.file_name().expect("a track has a name");
         let host = Path::new("/home/someone/Chosen folder").join(name);
-        let file = std::ffi::CString::new(self.track.as_os_str().as_encoded_bytes()).expect("no zero byte");
+        let file = std::ffi::CString::new(self.track.as_os_str().as_encoded_bytes())
+            .expect("no zero byte");
         let value = host.as_os_str().as_encoded_bytes();
         // Sound: both texts and the value outlive the call, and the length is the value's own.
         let done = unsafe {
@@ -225,7 +245,12 @@ impl Stage {
         };
         let mut names = Vec::new();
         for item in listing {
-            names.push(item.expect("an item").file_name().to_string_lossy().into_owned());
+            names.push(
+                item.expect("an item")
+                    .file_name()
+                    .to_string_lossy()
+                    .into_owned(),
+            );
         }
         names.sort();
         return names;
@@ -251,12 +276,26 @@ fn a_moved_file_is_in_the_persons_trash_and_comes_back_with_its_date() {
     crate::put_back(&trashed).expect("put back");
     let after = std::fs::metadata(&stage.track).expect("facts");
     assert_eq!(std::fs::read(&stage.track).expect("content"), b"the sound");
-    assert_eq!(after.modified().expect("date"), before.modified().expect("date"));
+    assert_eq!(
+        after.modified().expect("date"),
+        before.modified().expect("date")
+    );
     assert_eq!(after.mode(), before.mode());
     for folder in ["files", "info"] {
-        assert_eq!(std::fs::read_dir(stage.trash.join(folder)).expect("listing").count(), 0, "{folder}");
+        assert_eq!(
+            std::fs::read_dir(stage.trash.join(folder))
+                .expect("listing")
+                .count(),
+            0,
+            "{folder}"
+        );
     }
-    assert_eq!(std::fs::read_dir(stage.root.join("Music")).expect("listing").count(), 1);
+    assert_eq!(
+        std::fs::read_dir(stage.root.join("Music"))
+            .expect("listing")
+            .count(),
+        1
+    );
 }
 
 #[test]
@@ -267,7 +306,10 @@ fn a_file_that_took_the_name_is_not_replaced() {
     std::fs::write(&stage.track, b"another").expect("another file");
     assert_eq!(crate::put_back(&trashed), Err(PutBackFailure::NameTaken));
     assert_eq!(std::fs::read(&stage.track).expect("content"), b"another");
-    assert_eq!(std::fs::read(stage.trash.join("files/a.flac")).expect("content"), b"the sound");
+    assert_eq!(
+        std::fs::read(stage.trash.join("files/a.flac")).expect("content"),
+        b"the sound"
+    );
 }
 
 #[test]
@@ -278,8 +320,14 @@ fn an_older_entry_of_the_same_name_is_left_where_it_is() {
     std::fs::write(&stage.track, b"newer sound").expect("second track");
     let trashed = stage.move_track().expect("second move");
     crate::put_back(&trashed).expect("put back");
-    assert_eq!(std::fs::read(&stage.track).expect("content"), b"newer sound");
-    assert_eq!(std::fs::read(stage.trash.join("files/a.flac")).expect("older"), b"the sound");
+    assert_eq!(
+        std::fs::read(&stage.track).expect("content"),
+        b"newer sound"
+    );
+    assert_eq!(
+        std::fs::read(stage.trash.join("files/a.flac")).expect("older"),
+        b"the sound"
+    );
 }
 
 #[test]
@@ -327,7 +375,10 @@ fn a_refusal_of_the_portal_leaves_the_file_of_a_sandbox_without_the_persons_tras
     let mut surroundings = stage.surroundings();
     surroundings.trash = None;
     let told = move_to_trash(&stage.track, &surroundings).expect_err("refused");
-    assert_eq!(told, MoveFailure::Other("the trash portal answered 0".to_string()));
+    assert_eq!(
+        told,
+        MoveFailure::Other("the trash portal answered 0".to_string())
+    );
     assert!(stage.track.exists());
 }
 
@@ -341,7 +392,8 @@ fn a_file_held_by_a_permission_that_the_portal_does_not_take_goes_into_the_trash
     let trashed = stage.move_track().expect("moved");
     assert!(!stage.track.exists());
     assert_eq!(stage.in_trash("files"), ["a song.flac"]);
-    let note = std::fs::read_to_string(stage.trash.join("info/a song.flac.trashinfo")).expect("note");
+    let note =
+        std::fs::read_to_string(stage.trash.join("info/a song.flac.trashinfo")).expect("note");
     let recorded = format!("Path={}", stage.track.to_string_lossy().replace(' ', "%20"));
     assert_eq!(note.lines().nth(1), Some(recorded.as_str()));
     crate::put_back(&trashed).expect("put back");
@@ -364,7 +416,10 @@ fn a_file_reached_through_a_linked_folder_is_noted_under_its_real_path() {
     std::os::unix::fs::symlink(stage.root.join("Music"), &linked).expect("link");
     let trashed = move_to_trash(&linked.join("a.flac"), &stage.surroundings()).expect("moved");
     let note = std::fs::read_to_string(stage.trash.join("info/a.flac.trashinfo")).expect("note");
-    assert_eq!(note.lines().nth(1), Some(format!("Path={}", stage.track.display()).as_str()));
+    assert_eq!(
+        note.lines().nth(1),
+        Some(format!("Path={}", stage.track.display()).as_str())
+    );
     crate::put_back(&trashed).expect("put back");
     assert!(stage.track.exists());
 }
@@ -376,7 +431,10 @@ fn a_file_of_the_sandboxs_own_file_system_is_not_taken_from_here() {
     let mut surroundings = stage.surroundings();
     surroundings.sandbox_root = stage.root.clone();
     let told = move_to_trash(&stage.track, &surroundings).expect_err("refused");
-    assert_eq!(told, MoveFailure::Other("the trash portal answered 0".to_string()));
+    assert_eq!(
+        told,
+        MoveFailure::Other("the trash portal answered 0".to_string())
+    );
     assert!(stage.track.exists() && stage.in_trash("info").is_empty());
 }
 
@@ -403,7 +461,12 @@ fn a_file_below_run_without_a_host_path_is_not_taken_from_here() {
     let told = move_to_trash(&track, &stage.surroundings());
     let stays = track.exists();
     std::fs::remove_dir_all(&served).expect("removed");
-    assert_eq!(told.err(), Some(MoveFailure::Other("the trash portal answered 0".to_string())));
+    assert_eq!(
+        told.err(),
+        Some(MoveFailure::Other(
+            "the trash portal answered 0".to_string()
+        ))
+    );
     assert!(stays && stage.in_trash("info").is_empty());
 }
 
@@ -420,7 +483,12 @@ fn a_file_of_the_sandboxs_own_is_not_taken_into_a_trash_the_person_keeps() {
     let told = move_to_trash(&stage.track, &surroundings);
     let taken = trash.join("files").exists();
     std::fs::remove_dir_all(&trash).expect("removed");
-    assert_eq!(told.err(), Some(MoveFailure::Other("the trash portal answered 0".to_string())));
+    assert_eq!(
+        told.err(),
+        Some(MoveFailure::Other(
+            "the trash portal answered 0".to_string()
+        ))
+    );
     assert!(stage.track.exists() && !taken);
 }
 
@@ -435,7 +503,10 @@ fn only_a_path_that_is_the_same_outside_the_sandbox_goes_into_a_note() {
         "/var/mnt/drive/a.flac",
         "/srv/music/a.flac",
     ] {
-        assert!(flatpak_home_trash::has_the_same_path_outside(Path::new(same)), "{same}");
+        assert!(
+            flatpak_home_trash::has_the_same_path_outside(Path::new(same)),
+            "{same}"
+        );
     }
     for other in [
         "/run/user/1000/doc/1a2b/Folder/a.flac",
@@ -450,7 +521,10 @@ fn only_a_path_that_is_the_same_outside_the_sandbox_goes_into_a_note() {
         "/usr/share/a.flac",
         "/etc/a.flac",
     ] {
-        assert!(!flatpak_home_trash::has_the_same_path_outside(Path::new(other)), "{other}");
+        assert!(
+            !flatpak_home_trash::has_the_same_path_outside(Path::new(other)),
+            "{other}"
+        );
     }
 }
 
@@ -461,7 +535,10 @@ fn a_portal_that_moves_the_file_and_answers_late_leaves_one_entry() {
     let mut surroundings = stage.surroundings();
     surroundings.bound = Duration::from_millis(500);
     let told = move_to_trash(&stage.track, &surroundings).expect_err("no answer");
-    assert!(matches!(&told, MoveFailure::Other(why) if why.contains("did not answer")), "{told:?}");
+    assert!(
+        matches!(&told, MoveFailure::Other(why) if why.contains("did not answer")),
+        "{told:?}"
+    );
     assert_eq!(stage.in_trash("files"), ["a.flac"]);
     assert_eq!(stage.in_trash("info"), ["a.flac.trashinfo"]);
 }
@@ -473,7 +550,10 @@ fn a_link_is_not_trashed_and_neither_is_what_it_points_at() {
     let link = stage.root.join("Music/link.flac");
     std::os::unix::fs::symlink(&stage.track, &link).expect("link");
     let told = move_to_trash(&link, &stage.surroundings()).expect_err("a link");
-    assert!(matches!(&told, MoveFailure::Other(why) if why.contains("symbolic link")), "{told:?}");
+    assert!(
+        matches!(&told, MoveFailure::Other(why) if why.contains("symbolic link")),
+        "{told:?}"
+    );
     assert!(stage.track.exists() && link.is_symlink());
 }
 
@@ -489,7 +569,8 @@ fn a_drive_without_a_rename_that_keeps_others_still_replaces_nothing() {
     let stage = Stage::new("a.flac");
     let copy = stage.root.join("copy");
     std::fs::write(&copy, b"copy").expect("copy");
-    let taken = crate::flatpak_put_back::name_over_a_placeholder(&copy, &stage.track).expect_err("taken");
+    let taken =
+        crate::flatpak_put_back::name_over_a_placeholder(&copy, &stage.track).expect_err("taken");
     assert_eq!(taken.kind(), std::io::ErrorKind::AlreadyExists);
     let free = stage.root.join("Music/free.flac");
     crate::flatpak_put_back::name_over_a_placeholder(&copy, &free).expect("named");
@@ -515,16 +596,32 @@ fn a_file_the_portal_does_not_take_goes_into_the_trash_from_here_and_comes_back(
     assert_eq!(stage.in_trash("files"), ["a song 100% é.flac"]);
     assert_eq!(stage.in_trash("info"), ["a song 100% é.flac.trashinfo"]);
     let copy = std::fs::metadata(stage.trash.join("files/a song 100% é.flac")).expect("copy");
-    assert_eq!(copy.modified().expect("date"), before.modified().expect("date"));
+    assert_eq!(
+        copy.modified().expect("date"),
+        before.modified().expect("date")
+    );
     assert_eq!(copy.mode(), before.mode());
-    let note = std::fs::read_to_string(stage.trash.join("info/a song 100% é.flac.trashinfo")).expect("note");
+    let note = std::fs::read_to_string(stage.trash.join("info/a song 100% é.flac.trashinfo"))
+        .expect("note");
     let lines: Vec<&str> = note.lines().collect();
-    assert_eq!(lines[..2], ["[Trash Info]", "Path=/home/someone/Chosen%20folder/a%20song%20100%25%20%C3%A9.flac"]);
+    assert_eq!(
+        lines[..2],
+        [
+            "[Trash Info]",
+            "Path=/home/someone/Chosen%20folder/a%20song%20100%25%20%C3%A9.flac"
+        ]
+    );
     let date = lines[2].strip_prefix("DeletionDate=").expect("a date line");
     assert_eq!(date.len(), "2026-01-02T03:04:05".len(), "{date}");
     crate::put_back(&trashed).expect("put back");
     assert_eq!(std::fs::read(&stage.track).expect("content"), b"the sound");
-    assert_eq!(std::fs::metadata(&stage.track).expect("facts").modified().expect("date"), before.modified().expect("date"));
+    assert_eq!(
+        std::fs::metadata(&stage.track)
+            .expect("facts")
+            .modified()
+            .expect("date"),
+        before.modified().expect("date")
+    );
     assert!(stage.in_trash("files").is_empty() && stage.in_trash("info").is_empty());
 }
 
@@ -543,7 +640,10 @@ fn a_portal_that_does_not_answer_is_not_gone_around() {
     let mut surroundings = stage.surroundings();
     surroundings.bound = Duration::from_millis(200);
     let told = move_to_trash(&stage.track, &surroundings).expect_err("no answer");
-    assert!(matches!(&told, MoveFailure::Other(why) if why.contains("did not answer")), "{told:?}");
+    assert!(
+        matches!(&told, MoveFailure::Other(why) if why.contains("did not answer")),
+        "{told:?}"
+    );
     assert!(stage.track.exists() && stage.in_trash("files").is_empty());
 }
 
@@ -555,7 +655,10 @@ fn a_folder_of_the_sandboxs_own_is_never_taken_for_the_persons_trash() {
     let mut surroundings = stage.surroundings();
     surroundings.sandbox_root = stage.root.clone();
     let told = move_to_trash(&stage.track, &surroundings).expect_err("refused");
-    assert_eq!(told, MoveFailure::Other("the trash portal answered 0".to_string()));
+    assert_eq!(
+        told,
+        MoveFailure::Other("the trash portal answered 0".to_string())
+    );
     assert!(stage.track.exists() && stage.in_trash("info").is_empty());
 }
 
@@ -571,9 +674,18 @@ fn names_already_in_the_trash_are_left_as_they_are() {
     std::fs::write(stage.trash.join("files/a.2.flac"), b"older file").expect("file");
     stage.move_track().expect("moved");
     assert_eq!(stage.in_trash("files"), ["a.2.flac", "a.3.flac"]);
-    assert_eq!(stage.in_trash("info"), ["a.3.flac.trashinfo", "a.flac.trashinfo"]);
-    assert_eq!(std::fs::read(stage.trash.join("info/a.flac.trashinfo")).expect("note"), b"older note");
-    assert_eq!(std::fs::read(stage.trash.join("files/a.2.flac")).expect("file"), b"older file");
+    assert_eq!(
+        stage.in_trash("info"),
+        ["a.3.flac.trashinfo", "a.flac.trashinfo"]
+    );
+    assert_eq!(
+        std::fs::read(stage.trash.join("info/a.flac.trashinfo")).expect("note"),
+        b"older note"
+    );
+    assert_eq!(
+        std::fs::read(stage.trash.join("files/a.2.flac")).expect("file"),
+        b"older file"
+    );
 }
 
 #[test]
@@ -585,7 +697,10 @@ fn a_name_too_long_for_its_note_is_shortened_and_comes_back_whole() {
     stage.mark_as_served_by_the_document_portal();
     let trashed = stage.move_track().expect("moved");
     let names = stage.in_trash("files");
-    assert!(names[0].ends_with(".flac") && names[0].len() < name.len(), "{names:?}");
+    assert!(
+        names[0].ends_with(".flac") && names[0].len() < name.len(),
+        "{names:?}"
+    );
     crate::put_back(&trashed).expect("put back");
     assert_eq!(std::fs::read(&stage.track).expect("content"), b"the sound");
 }
@@ -596,7 +711,13 @@ fn an_unfinished_copy_of_a_killed_program_is_in_nobodys_way() {
     let _portal = stage.portal(Portal::Refuses);
     stage.mark_as_served_by_the_document_portal();
     std::fs::create_dir_all(stage.trash.join("files")).expect("files");
-    std::fs::write(stage.trash.join(format!("files/.partial-{}", std::process::id())), b"half").expect("leftover");
+    std::fs::write(
+        stage
+            .trash
+            .join(format!("files/.partial-{}", std::process::id())),
+        b"half",
+    )
+    .expect("leftover");
     stage.move_track().expect("moved");
     assert_eq!(stage.in_trash("files"), ["a.flac"]);
 }
@@ -630,7 +751,11 @@ fn an_original_that_cannot_be_removed_takes_the_copy_and_the_note_back() {
 fn a_copy_of_another_size_than_the_file_is_not_trusted() {
     let stage = Stage::new("a.flac");
     // The system says a file of `/proc` is empty and then gives bytes: a copy and a file that differ.
-    let told = flatpak_home_trash::move_into(&stage.trash, Path::new("/proc/version"), Path::new("/proc/version"));
+    let told = flatpak_home_trash::move_into(
+        &stage.trash,
+        Path::new("/proc/version"),
+        Path::new("/proc/version"),
+    );
     let Err(MoveFailure::Other(why)) = told else {
         panic!("the copy was trusted");
     };

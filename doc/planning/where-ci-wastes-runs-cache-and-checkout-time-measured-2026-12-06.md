@@ -1834,6 +1834,8 @@ not an independent review.
 - Builds and tests of every touched package:
   "Later proposal (Recommended)":
   this work selects among the 11 tasks the fast subsets run today.
+  Widened for unit tests by "Amended on 2026-12-24:
+  every TypeScript package's unit tests".
 
 ### Confirmation, answered 2026-12-06T13:24:40Z
 
@@ -1951,3 +1953,57 @@ at the current push rate
 (298 in the 5 h 41 m after the Oxlint split;
 122 in the newest 2 h),
 and `src/ci-push-checks-many-pushes.unit.test.ts` holds sixty pushes and the newest state's result.
+
+## Amended on 2026-12-24: every TypeScript package's unit tests
+
+Status:
+unapproved and non-final;
+**Written by Claude**.
+The owner accepted none of the choices under this heading.
+
+The owner,
+on 2026-12-24:
+
+> Currently our CI setup isn't good enough or expansive enough and many violate our own rules.
+> Fix it.
+
+and:
+
+> many packages don't even have any form of CI,
+> which violates multiple rules.
+
+These words are newer than the answer of 2026-12-06 that chose builds and tests among the fast subsets' tasks,
+and widen it for unit tests.
+Read here,
+taken with the owner's veto open:
+
+- A push tests every TypeScript package it can have changed,
+  found from the package's own `BUILD` file,
+  never from a list of packages to include.
+- Runner minutes are still counted as if billed,
+  so a push runs only what it can have changed,
+  and the daily run covers the whole tree.
+
+How it is built:
+[the package tests check](../../package/monorepo-task/core-exec/README.md#the-package-tests-check).
+
+## Amended on 2026-12-24: every changed TypeScript package's type check
+
+Status:
+unapproved and non-final;
+**Written by Claude**.
+The owner accepted none of the choices under this heading.
+
+- A push type checks every TypeScript package it can have changed,
+  the packages that read it through others included,
+  and a type error turns the run red and names the package.
+- The type check runs in the package tests job,
+  before the package's tests,
+  so what both need built is built once.
+- The Oxlint package check already reports compiler errors for the files it lints (`typeCheck: true`),
+  so a changed package is now checked by the compiler twice.
+  Whether one of the two stops doing it is open.
+
+How it is built,
+and the measurements:
+[the package tests check](../../package/monorepo-task/core-exec/README.md#the-package-tests-check).

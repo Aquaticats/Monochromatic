@@ -157,7 +157,10 @@ async fn assert_service_answers_matches_captured_cases() {
         let result =
             assert_service_answers(root.as_path(), runtime.as_path(), root.as_path(), &clock).await;
         let expected_object: &JsonValue = field(case, "expected");
-        let has_error = matches!(maybe_field(expected_object, "error"), Some(JsonValue::Object(_)));
+        let has_error = matches!(
+            maybe_field(expected_object, "error"),
+            Some(JsonValue::Object(_))
+        );
         if !has_error {
             assert!(result.is_ok(), "{}", case_id(case));
             assert!(

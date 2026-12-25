@@ -819,7 +819,7 @@ process.exit(0);
               `WIN(${join(fixture.checkout, 'package/music-player/desktop-app/target/x86_64-pc-windows-msvc/debug/music-player.exe',)})`,
               'music-player 1.2.3',
               `WIN(${fixture.runnerTemp})`,
-              `WIN(${join(fixture.checkout, 'package/music-player/desktop-app/fixture',)})`,
+              `WIN(${join(fixture.runnerTemp, 'music-player-fixture-copy',)})`,
             ],);
             const colorsCall = calls[1] as readonly string[];
             expect((colorsCall[0] ?? '').endsWith('music-player-windows-tests-console-colors-startup-failure.py',),).toBe(true,);
