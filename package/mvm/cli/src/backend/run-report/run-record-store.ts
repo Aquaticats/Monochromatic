@@ -148,7 +148,24 @@ export function runRecordsDir(): string {
 }
 
 /**
- Reads one job's existing records, ignoring a missing or unreadable file.
+ Whether two job identities name the same repository, package folder and command.
+
+ @param left - one job identity
+
+ @param right - other job identity
+
+ @returns whether all three fields match
+ */
+function sameJob(left: RunJob | undefined, right: RunJob,): boolean {
+  return (left !== undefined)
+    && (left.repository === right.repository)
+    && (left.packageFolder === right.packageFolder)
+    && (left.command === right.command);
+}
+
+/**
+ Reads one job's existing records, ignoring a missing, unreadable or foreign
+ file and keeping only records of the asked job.
 
  @param path - record file path
 
@@ -180,7 +197,16 @@ async function readRunRecords({
       || (!('records' in parsed))
       || (!Array.isArray(parsed.records)))
       return [];
-    return parsed.records as readonly RunRecord[];
+    if (('job' in parsed)
+      && (((typeof parsed.job) !== 'object') || (parsed.job === null)
+        || (!sameJob(parsed.job as RunJob, job,))))
+      return [];
+    return (parsed.records as readonly RunRecord[])
+      .filter(function isThisJob(record,) {
+        return ((typeof record) === 'object')
+          && (record !== null)
+          && ((!('job' in record)) || sameJob(record.job, job,));
+      },);
   }
   catch (error: unknown) {
     tagged({
@@ -190,6 +216,32 @@ async function readRunRecords({
       .debug(`could not read the run records of ${jobKeyOf(job,)}: ${caughtValueText(error,)}`,);
     return [];
   }
+}
+
+/**
+ Reads one job's records from its file under a records folder, treating a
+ missing, unreadable, malformed or foreign file as no history.
+
+ @param dir - folder records live in, defaulting to {@link runRecordsDir}
+
+ @param job - job whose records are wanted
+
+ @returns the job's records, newest first, or an empty list
+ */
+export async function readRunRecordsForJob({
+  dir = runRecordsDir(),
+  job,
+}: {
+  readonly dir?: string;
+  readonly job: RunJob;
+},): Promise<readonly RunRecord[]> {
+  return await readRunRecords({
+    job,
+    path: join(
+      dir,
+      `${jobKeyOf(job,)}.json`,
+    ),
+  },);
 }
 
 /**

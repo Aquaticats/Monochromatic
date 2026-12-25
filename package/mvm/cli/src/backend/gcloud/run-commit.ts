@@ -17,6 +17,34 @@ import {
   gcloudRunCommitAttempt,
 } from './run-commit-port.ts';
 import { validateGcloudName, } from './config.ts';
+import { gcloudMachineTypes, } from './kept-machine-types.ts';
+import { resolveGcloudProject, } from './runner.ts';
+import { resolveGcloudZones, } from './zones.ts';
+import type { ProviderSize, } from '../run-report/run-size-choice-types.ts';
+
+/**
+ Reads the sizes Google Cloud offers in every zone it lists, for clamping a
+ recorded size choice to the provider's own catalogue.
+
+ @returns offered sizes, or the fallback empty list when the catalogue cannot be read
+ */
+async function gcloudOfferedSizes(): Promise<readonly ProviderSize[]> {
+  /**
+   Project the machine types are read in.
+   */
+  const project = await resolveGcloudProject();
+  /**
+   Zones whose offered machine types are read.
+   */
+  const zones = await resolveGcloudZones({ project, },);
+  return (await gcloudMachineTypes({ project, zones, },))
+    .map(function sizeOf(type,) {
+      return {
+        memoryGiB: type.memoryGiB,
+        vcpus: type.vcpus,
+      };
+    },);
+}
 
 //region Operations
 
@@ -88,17 +116,18 @@ export async function gcloudRunCommit({
       ...(vcpus === undefined ? {} : { vcpus, }),
       words,
     },
-    attemptsFor: function gcloudAttempts() {
+    attemptsFor: function gcloudAttempts({ args: sizedArgs, }) {
       return [
         gcloudRunCommitAttempt({
-          ...(memoryGiB === undefined ? {} : { memoryGiB, }),
-          ...(needs === undefined ? {} : { needs, }),
-          ...(quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds, }),
-          ...(vcpus === undefined ? {} : { vcpus, }),
+          ...(sizedArgs.memoryGiB === undefined ? {} : { memoryGiB: sizedArgs.memoryGiB, }),
+          ...(sizedArgs.needs === undefined ? {} : { needs: sizedArgs.needs, }),
+          ...(sizedArgs.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: sizedArgs.quotaWaitSeconds, }),
+          ...(sizedArgs.vcpus === undefined ? {} : { vcpus: sizedArgs.vcpus, }),
         },),
       ];
     },
     logName: 'gcloudRunCommit',
+    recordedSize: { providerSizesOf: gcloudOfferedSizes, },
     validateName: validateGcloudName,
   },);
   return {

@@ -47,6 +47,8 @@ import {
   runCommitJobOf,
 } from './run-commit-report.ts';
 import type { RunJob, } from '../run-report/job.ts';
+import { chooseSizeForJobFromRunRecords, } from '../run-report/recorded-size-choice.ts';
+import type { ProviderSize, } from '../run-report/run-size-choice-types.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -82,6 +84,7 @@ export async function runCommitWithPorts({
   args,
   attemptsFor,
   logName = 'runCommit',
+  recordedSize,
   root = process.cwd(),
   validateName,
 }: {
@@ -90,6 +93,9 @@ export async function runCommitWithPorts({
     input: RunCommitAttemptsInput,
   ) => readonly RunCommitAttempt[] | Promise<readonly RunCommitAttempt[]>;
   readonly logName?: string;
+  readonly recordedSize?: {
+    readonly providerSizesOf?: () => Promise<readonly ProviderSize[]>;
+  };
   readonly root?: string;
   readonly validateName: (name: string,) => void;
 },): Promise<RunCommitOutcome> {
@@ -118,6 +124,51 @@ export async function runCommitWithPorts({
     name: plan.templateName,
   },);
   /**
+   Job identity the run's record belongs to, absent when it cannot be derived
+   without failing the run.
+   */
+  const { job, } = await runCommitJobOf({
+    commit: plan.source
+      .commit,
+    cwd: root,
+    knownRemoteUrl: plan.source
+      .remoteUrl,
+    temporaryNames: [plan.machineName,],
+    words: args.words,
+  },);
+  /**
+   Size chosen from records when the caller named neither number and this
+   provider rents a virtual machine, absent otherwise.
+   */
+  const recordedChoice = (recordedSize === undefined)
+    || (args.vcpus !== undefined)
+    || (args.memoryGiB !== undefined)
+    ? undefined
+    : await (async function sizeFromRecords() {
+      /**
+       Chosen size and its line.
+       */
+      const choice = await chooseSizeForJobFromRunRecords({
+        ...((job === undefined) ? {} : { job, }),
+        ...((recordedSize.providerSizesOf === undefined)
+          ? {}
+          : { providerSizesOf: recordedSize.providerSizesOf, }),
+      },);
+      process.stderr.write(`${choice.line}\n`,);
+      return choice;
+    })();
+  /**
+   Arguments every attempt reads: the recorded choice's numbers when it has
+   them, else the caller's own.
+   */
+  const effectiveArgs: RunCommitArguments = (recordedChoice === undefined)
+    ? args
+    : {
+      ...args,
+      memoryGiB: recordedChoice.memoryGiB,
+      vcpus: recordedChoice.vcpus,
+    };
+  /**
    Offers passed over before any create, with why each could not run the job.
    */
   const passovers: string[] = [];
@@ -125,7 +176,7 @@ export async function runCommitWithPorts({
    Provider attempts in the order they are tried.
    */
   const attempts = await attemptsFor({
-    args,
+    args: effectiveArgs,
     notePassover: function notePassover(reason: string,): void {
       passovers.push(reason,);
     },
@@ -197,19 +248,6 @@ export async function runCommitWithPorts({
    Milliseconds the host spent making the machine.
    */
   const machineCreateMilliseconds = performance.now() - createStartedAt;
-  /**
-   Job identity the run's record belongs to, absent when it cannot be derived
-   without failing the run.
-   */
-  const { job, } = await runCommitJobOf({
-    commit: plan.source
-      .commit,
-    cwd: root,
-    knownRemoteUrl: plan.source
-      .remoteUrl,
-    temporaryNames: [plan.machineName,],
-    words: args.words,
-  },);
   return await runOnChosenPort({
     chosen,
     ...(job === undefined ? {} : { job, }),

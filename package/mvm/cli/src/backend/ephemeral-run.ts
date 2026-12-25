@@ -33,7 +33,10 @@ import type {
   CreatedMachine,
   RunOutcome,
 } from './types.ts';
-import type { VirtualMachineNeed, } from './machine-kind.ts';
+import {
+  machineKindForNeeds,
+  type VirtualMachineNeed,
+} from './machine-kind.ts';
 import {
   describeSizeRequest,
   isEmptySizeRequest,
@@ -50,6 +53,9 @@ import {
   type ScreenMode,
 } from '../screen-mode.ts';
 import { execWithGuestMetrics, } from './run-report/measured-exec.ts';
+import { chooseSizeForJobFromRunRecords, } from './run-report/recorded-size-choice.ts';
+import { jobOfRun, } from './run-report/job.ts';
+import type { ProviderSize, } from './run-report/run-size-choice-types.ts';
 import {
   NO_GUEST_METRICS,
   parseGuestMetrics,
@@ -229,6 +235,7 @@ export async function ephemeralRun(
     network,
     measure,
     ops,
+    providerSizesOf,
     quotaWaitSeconds,
     screen,
     vcpus,
@@ -241,6 +248,7 @@ export async function ephemeralRun(
     readonly needs?: readonly VirtualMachineNeed[];
     readonly network?: NetworkMode;
     readonly ops: EphemeralOps;
+    readonly providerSizesOf?: () => Promise<readonly ProviderSize[]>;
     readonly quotaWaitSeconds?: number;
     readonly screen?: ScreenMode;
     readonly vcpus?: number;
@@ -428,6 +436,55 @@ export async function ephemeralRun(
    only the environment variable.
    */
   /**
+   Whether this kind rents a virtual machine whose size may come from records:
+   containers and local machines keep their defaults, and an auto run that
+   declares no virtual-machine need runs in a container.
+   */
+  const rented = (ops.kind === 'beam') || (ops.kind === 'gcloud')
+    || (ops.kind === 'hetzner') || (ops.kind === 'ovh') || (ops.kind === 'aws')
+    || ((ops.kind === 'auto')
+      && (machineKindForNeeds(needs ?? [],) === 'virtual-machine'));
+  /**
+   Size chosen from records when the caller named neither number and the run
+   rents a virtual machine, absent otherwise.
+   */
+  const recordedChoice = (rented && (from === undefined)
+    && isEmptySizeRequest({ request, },))
+    ? await (async function sizeFromRecords() {
+      /**
+       Job identity the records are keyed by, absent when naming it failed.
+       */
+      const job = await jobOfRun({
+        cwd: process.cwd(),
+        words,
+      },)
+        .catch(function noJob(error: unknown,) {
+          rl.debug(`could not name the job for a size choice: ${caughtValueText(error,)}`,);
+          return undefined;
+        },);
+      /**
+       Chosen size and its line.
+       */
+      const choice = await chooseSizeForJobFromRunRecords({
+        ...((job === undefined) ? {} : { job, }),
+        ...((providerSizesOf === undefined) ? {} : { providerSizesOf, }),
+      },);
+      process.stderr.write(`${choice.line}\n`,);
+      return {
+        memoryGiB: choice.memoryGiB,
+        vcpus: choice.vcpus,
+      };
+    })()
+    : undefined;
+  /**
+   Processors the create asks for: the recorded choice, or the caller's number.
+   */
+  const effectiveVcpus = recordedChoice?.vcpus ?? vcpus;
+  /**
+   Memory the create asks for: the recorded choice, or the caller's number.
+   */
+  const effectiveMemoryGiB = recordedChoice?.memoryGiB ?? memoryGiB;
+  /**
    Start of the host's machine-create measurement, when the run measures.
    */
   const createStartedAt = performance.now();
@@ -478,12 +535,12 @@ export async function ephemeralRun(
         forOneCommand: true,
         name,
         ...((image === undefined) ? {} : { image, }),
-        ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+        ...((effectiveMemoryGiB === undefined) ? {} : { memoryGiB: effectiveMemoryGiB, }),
         ...((needs === undefined) ? {} : { needs, }),
         ...(network === undefined ? {} : { network, }),
         ...((screen === undefined) ? {} : { screen, }),
         ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
-        ...((vcpus === undefined) ? {} : { vcpus, }),
+        ...((effectiveVcpus === undefined) ? {} : { vcpus: effectiveVcpus, }),
       },)
       : await cloneKeepingSourceSize({
         name,

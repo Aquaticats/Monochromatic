@@ -95,14 +95,15 @@ export async function beamRunCommit({
       ...(vcpus === undefined ? {} : { vcpus, }),
       words,
     },
-    attemptsFor: function beamAttempts() {
+    attemptsFor: function beamAttempts({ args: sizedArgs, }) {
       return [beamRunCommitAttempt({
-        ...(memoryGiB === undefined ? {} : { memoryGiB, }),
-        ...(quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds, }),
-        ...(vcpus === undefined ? {} : { vcpus, }),
+        ...(sizedArgs.memoryGiB === undefined ? {} : { memoryGiB: sizedArgs.memoryGiB, }),
+        ...(sizedArgs.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: sizedArgs.quotaWaitSeconds, }),
+        ...(sizedArgs.vcpus === undefined ? {} : { vcpus: sizedArgs.vcpus, }),
       },),];
     },
     logName: beamRunCommit.name,
+    recordedSize: {},
     validateName: validateBeamName,
   },);
   return {

@@ -49,6 +49,8 @@ import {
   GUEST_METRICS_VERSION,
   RUN_COMMIT_METRICS_PATH,
   RUN_RECORDS_DIR_ENV,
+  RUN_RECORD_VERSION,
+  jobKeyOf,
   GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,
   GCLOUD_HYPERDISK_QUOTA_METRIC,
   RUN_COMMIT_KEPT_DISK_LIFETIME_MS,
@@ -364,6 +366,83 @@ function subcommandOf(call: readonly string[],): string[] {
    */
   const at = call.indexOf('vm',);
   return call.slice(at + 1,);
+}
+
+/**
+ Writes one made-up successful measured record for the fixture's job under a
+ records folder, at the given processor count and memory.
+
+ @param fields - folder to write into and size to record
+
+ @returns the records folder path
+ */
+async function writeFixtureRunRecord({
+  directory,
+  memoryGiB,
+  vcpus,
+}: {
+  readonly directory: string;
+  readonly memoryGiB: number;
+  readonly vcpus: number;
+},): Promise<string> {
+  await mkdir(directory, { recursive: true, },);
+  /**
+   Job identity a fixture worktree's `run-commit -- true` records under.
+   */
+  const job = {
+    command: 'true',
+    packageFolder: '.',
+    repository: 'https://example.invalid/owner/repo.git',
+  };
+  await writeFile(
+    join(directory, `${jobKeyOf(job,)}.json`,),
+    JSON.stringify({
+      job,
+      records: [
+        {
+          commandSeconds: 10,
+          cost: { amount: 0.001, currency: 'USD', },
+          date: '2026-12-25T10:00:00.000Z',
+          job,
+          kind: 'virtual-machine',
+          provider: 'beam',
+          size: { memoryGiB, vcpus, },
+          setupSeconds: 20,
+          status: 0,
+          usage: {
+            averageProcessors: vcpus * 0.6,
+            commandSeconds: 10,
+            cpuSeconds: 12,
+            highestProcessors: vcpus * 0.75,
+            machineCreateSeconds: 5,
+            memoryKills: 0,
+            peakMemoryBytes: 536_870_912,
+            setupSeconds: 20,
+          },
+          version: RUN_RECORD_VERSION,
+        },
+      ],
+      version: RUN_RECORD_VERSION,
+    },),
+  );
+  return directory;
+}
+
+/**
+ Reads the value after one flag in a recorded argument vector.
+
+ @param args - argument vector
+
+ @param flag - flag whose value follows it
+
+ @returns the value, or undefined when the flag is absent
+ */
+function flagValueOf(args: readonly string[], flag: string,): string | undefined {
+  /**
+   Position of the flag in the argument vector.
+   */
+  const at = args.indexOf(flag,);
+  return (at < 0) ? undefined : args[at + 1];
 }
 
 /**
@@ -2280,6 +2359,68 @@ await describe({
           },
         },),
         it({
+          name: 'asks the recorded cheap size without caller numbers, keeps the default with no record, and leaves a named size untouched',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareBeamWorld({ machines: {}, sandbox, },);
+            /**
+             Folder holding one made-up record at two processors and four gibibytes.
+             */
+            const withRecords = await writeFixtureRunRecord({
+              directory: join(sandbox.state, 'run-records-choice',),
+              memoryGiB: 4,
+              vcpus: 2,
+            },);
+            /**
+             Empty records folder for the run with no history.
+             */
+            const withoutRecords = join(sandbox.state, 'run-records-empty',);
+            await mkdir(withoutRecords, { recursive: true, },);
+            /**
+             Runs the command on Beam with one records folder.
+             */
+            async function runWithRecords(recordsDir: string, extra: readonly string[],) {
+              return await runCli({
+                args: ['run-commit', ...extra, '--', 'true',],
+                backendWords: ['--backend', 'beam',],
+                env: {
+                  ...cliEnv({ sandbox, state, },),
+                  [RUN_RECORDS_DIR_ENV]: recordsDir,
+                },
+                sandbox: { ...sandbox, },
+                cwd: fixture.work,
+              },);
+            }
+            /**
+             Last `beam vm new` argument vector recorded so far.
+             */
+            async function lastNewArgs(): Promise<readonly string[]> {
+              const calls = await beamCalls({ state, },);
+              return calls.filter(function isNew(call,) {
+                return subcommandOf(call,)[0] === 'new';
+              },).at(-1,) ?? [];
+            }
+            const noHistory = await runWithRecords(withoutRecords, [],);
+            expect(noHistory.exitCode,).toBe(0,);
+            expect(noHistory.stderr,).toContain('no successful measured run of this job',);
+            const defaultArgs = await lastNewArgs();
+            expect(flagValueOf(defaultArgs, '--cpu',),).toBe('4',);
+            expect(flagValueOf(defaultArgs, '--memory',),).toBe('8192',);
+            const withHistory = await runWithRecords(withRecords, [],);
+            expect(withHistory.exitCode,).toBe(0,);
+            expect(withHistory.stderr,).toContain('mvm: taking 2 vCPUs and 4 GiB because',);
+            const recordedArgs = await lastNewArgs();
+            expect(flagValueOf(recordedArgs, '--cpu',),).toBe('2',);
+            expect(flagValueOf(recordedArgs, '--memory',),).toBe('4096',);
+            const named = await runWithRecords(withRecords, ['--vcpus', '8', '--memory', '16',],);
+            expect(named.exitCode,).toBe(0,);
+            const namedArgs = await lastNewArgs();
+            expect(flagValueOf(namedArgs, '--cpu',),).toBe('8',);
+            expect(flagValueOf(namedArgs, '--memory',),).toBe('16384',);
+          },
+        },),
+        it({
           name: 'asks nothing about its use under --no-run-report',
           fn: async () => {
             await using sandbox = await createSandbox({},);
@@ -2654,6 +2795,74 @@ await describe({
             expect(weighted,).toContain('--slice=workload.slice',);
             expect(weighted,).toContain('--property=IOWeight=10',);
             expect(weighted.at(-4,),).toBe('--',);
+          },
+        },),
+        it({
+          name: 'asks the recorded cheap machine type without caller numbers, keeps the default with no record, and leaves a named size untouched',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: [
+                  { guestCpus: 2, memoryMb: 4_096, name: 'n4-highcpu-2', zone: 'northamerica-northeast1-a', },
+                  { guestCpus: 2, memoryMb: 4_096, name: 'n4-highcpu-2', zone: 'northamerica-northeast1-b', },
+                  { guestCpus: 4, memoryMb: 8_192, name: 'n4-highcpu-4', zone: 'northamerica-northeast1-a', },
+                  { guestCpus: 4, memoryMb: 8_192, name: 'n4-highcpu-4', zone: 'northamerica-northeast1-b', },
+                ],
+                zones: gcloudStandardZones(),
+              },
+            },);
+            /**
+             Folder holding one made-up record at two processors and four gibibytes.
+             */
+            const withRecords = await writeFixtureRunRecord({
+              directory: join(sandbox.state, 'run-records-choice',),
+              memoryGiB: 4,
+              vcpus: 2,
+            },);
+            /**
+             Empty records folder for the run with no history.
+             */
+            const withoutRecords = join(sandbox.state, 'run-records-empty',);
+            await mkdir(withoutRecords, { recursive: true, },);
+            /**
+             Runs the command on Google Cloud with one records folder.
+             */
+            async function runWithRecords(recordsDir: string, extra: readonly string[],) {
+              return await runCli({
+                args: ['run-commit', ...extra, '--', 'true',],
+                backendWords: ['--backend', 'gcloud',],
+                env: {
+                  ...await gcloudCliEnv({ sandbox, state, },),
+                  [RUN_RECORDS_DIR_ENV]: recordsDir,
+                },
+                sandbox: { ...sandbox, },
+                cwd: fixture.work,
+              },);
+            }
+            /**
+             Machine type the last `gcloud compute instances create` call asked for.
+             */
+            async function lastMachineType(): Promise<string> {
+              const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
+              const args = creates.at(-1,) ?? [];
+              return args.find(function isType(arg,) {
+                return arg.startsWith('--machine-type=',);
+              },) ?? '';
+            }
+            const noHistory = await runWithRecords(withoutRecords, [],);
+            expect(noHistory.exitCode,).toBe(0,);
+            expect(noHistory.stderr,).toContain('no successful measured run of this job',);
+            expect(await lastMachineType(),).toBe('--machine-type=n4-highcpu-4',);
+            const withHistory = await runWithRecords(withRecords, [],);
+            expect(withHistory.exitCode,).toBe(0,);
+            expect(withHistory.stderr,).toContain('mvm: taking 2 vCPUs and 4 GiB because',);
+            expect(await lastMachineType(),).toBe('--machine-type=n4-highcpu-2',);
+            const named = await runWithRecords(withRecords, ['--vcpus', '4', '--memory', '8',],);
+            expect(named.exitCode,).toBe(0,);
+            expect(await lastMachineType(),).toBe('--machine-type=n4-highcpu-4',);
           },
         },),
         it({
