@@ -39,7 +39,10 @@ import {
   BEAM_CONTAINER_REGION,
   validateBeamContainerName,
 } from './config.ts';
-import { beamContainerCreate, beamContainerAllocation, } from './create.ts';
+import {
+  beamContainerAllocation,
+  beamContainerCreate,
+} from './create.ts';
 import { beamContainerExec, } from './exec.ts';
 
 //region Constants

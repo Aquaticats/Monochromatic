@@ -13,7 +13,10 @@ import {
 } from '../../config.ts';
 import type { NetworkMode, } from '../../network-mode.ts';
 import { pathExists, } from '../../path-exists.ts';
-import { IMAGES, WINDOWS_PLAIN_IMAGES, } from '../../registry.ts';
+import {
+  IMAGES,
+  WINDOWS_PLAIN_IMAGES,
+} from '../../registry.ts';
 import type { ScreenMode, } from '../../screen-mode.ts';
 import { beamBackend, } from '../beam/index.ts';
 import { beamContainerBackend, } from '../beam-container/index.ts';

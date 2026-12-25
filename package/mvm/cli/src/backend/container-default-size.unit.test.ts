@@ -73,7 +73,7 @@ const BEAM_DEFAULT_HOUR_USD = '0.0360';
  */
 function valueAfter(args: readonly string[], flag: string,): string {
   const at = args.indexOf(flag,);
-  return (at < 0) ? '' : (args[at + 1] ?? '');
+  return (at === -1) ? '' : (args[at + 1] ?? '');
 }
 
 //endregion Fixtures
@@ -199,7 +199,7 @@ await describe({
           fn: async () => {
             await using sandbox = await createSandbox({},);
             /**
-             * What the listing printed.
+             What the listing printed.
              */
             const result = await runCli({
               args: ['sizes',],
@@ -208,7 +208,7 @@ await describe({
             },);
             expect(result.exitCode,).toBe(0,);
             /**
-             * Both streams, where a line lands.
+             Both streams, where a line lands.
              */
             const text = `${result.stdout}${result.stderr}`;
             expect(text,).toContain(`${String(DEFAULT_PROCESSORS,)} vCPUs and ${String(DEFAULT_MEMORY_MIB,)} MiB`,);
@@ -225,7 +225,7 @@ await describe({
           fn: async () => {
             await using sandbox = await createSandbox({},);
             /**
-             * What the create printed.
+             What the create printed.
              */
             const result = await runCli({
               args: ['create', 'dev-01',],
@@ -234,7 +234,7 @@ await describe({
             },);
             expect(result.exitCode,).toBe(0,);
             /**
-             * What the Podman stand-in recorded.
+             What the Podman stand-in recorded.
              */
             const calls = (await readFile(
               join(
@@ -251,7 +251,7 @@ await describe({
                 return JSON.parse(line,) as string[];
               },);
             /**
-             * The create call.
+             The create call.
              */
             const create = calls.find(function creates(args,) {
               return args[0] === 'create';
@@ -268,14 +268,14 @@ await describe({
           fn: async () => {
             await using sandbox = await createSandbox({},);
             /**
-             * State directory of the Beam stand-in.
+             State directory of the Beam stand-in.
              */
             const state = await prepareBeamWorld({
               machines: {},
               sandbox,
             },);
             /**
-             * What the create printed.
+             What the create printed.
              */
             const result = await runCli({
               args: ['create', 'dev-01',],
@@ -285,7 +285,7 @@ await describe({
             },);
             expect(result.exitCode,).toBe(0,);
             /**
-             * The `beam container create` call the stand-in recorded.
+             The `beam container create` call the stand-in recorded.
              */
             const create = (await beamCalls({ state, },)).find(function creates(args,) {
               return (args[0] === 'container') && (args[1] === 'create');
