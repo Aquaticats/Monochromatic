@@ -187,6 +187,9 @@ export async function readAwsCreateOffers({
    Offers that can have `/dev/kvm`, when the job needs it.
    */
   const kvm = needs?.includes('kvm',) === true;
+  /**
+   Offers the job may take, which also have `/dev/kvm` when it needs KVM.
+   */
   const fitting = kvm
     ? offers.filter(function offersKvm(offer,) {
       return typeOffersKvm(offer.name,);
