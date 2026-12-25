@@ -16,6 +16,33 @@ import type { GcloudMachine, } from './types.ts';
 //region Finding one machine
 
 /**
+ A listing that answered and named no machine under the name asked for.
+ */
+export class GcloudMachineNotFoundError extends Error {
+  /**
+   Name a log prints beside the words.
+   */
+  override readonly name = 'GcloudMachineNotFoundError';
+}
+
+/**
+ Whether a machine the listing named stands as stopped or terminated, so it can
+ run nothing any more and is gone for a connection that reconnects.
+
+ @param machine - machine read from the listing
+
+ @returns whether its status names it stopped or terminated
+
+ @example
+ ```ts
+ machineStatusSaysGone({ ...machine, status: 'terminated' }); // true
+ ```
+ */
+export function machineStatusSaysGone(machine: { readonly status: string; },): boolean {
+  return (machine.status === 'stopped') || (machine.status === 'terminated');
+}
+
+/**
  Every Google Cloud machine the listing holds under one full name.
 
  @param machines - machines read from the listing
@@ -82,7 +109,7 @@ export async function findGcloudMachine({
     zones,
   },);
   if (found.length === 0) {
-    throw new Error(
+    throw new GcloudMachineNotFoundError(
       `no Google Cloud machine is named ${fullName} in the selected zones (${zones.join(', ',)}): list the machines with \`mvm --backend gcloud list\``,
     );
   }
