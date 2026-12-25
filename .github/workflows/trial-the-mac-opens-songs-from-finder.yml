@@ -164,6 +164,38 @@ jobs:
         ) | tee "$OUT/desktop-tests.txt"
         exit "${PIPESTATUS[0]}"
 
+    - name: Show the new tests fail without the stored-name change
+      shell: bash
+      run: |
+        set -u
+        OUT="$RUNNER_TEMP/trial-out"
+        cp package/disk-stored-names/core-rust/src/lib.rs "$RUNNER_TEMP/lib.rs.saved"
+        python3 - package/disk-stored-names/core-rust/src/lib.rs <<'PY'
+        import pathlib, sys
+        path = pathlib.Path(sys.argv[1])
+        text = path.read_text()
+        old = '    #[cfg(target_os = "macos")]\n    {\n        return macos::stored_names(path);\n    }'
+        new = '    #[cfg(target_os = "macos")]\n    {\n        return path.to_path_buf();\n    }'
+        assert old in text, "the macOS arm was not found"
+        path.write_text(text.replace(old, new, 1))
+        PY
+        (
+          cd package/disk-stored-names/core-rust
+          cargo test --lib --locked --target "$TARGET" -- --nocapture 2>&1 || true
+          cd ../../music-player/desktop-app
+          cargo test --lib --locked --target "$TARGET" named_paths::tests -- --nocapture 2>&1 || true
+          cargo test --lib --locked --target "$TARGET" folder_chooser::tests -- --nocapture 2>&1 || true
+          cargo test --lib --locked --target "$TARGET" controller_visit::tests::a_saved_folder_and_a_song_from_finder_are_one_folder_without_a_visit -- --nocapture 2>&1 || true
+        ) > "$OUT/without-change-tests.txt" 2>&1
+        cp "$RUNNER_TEMP/lib.rs.saved" package/disk-stored-names/core-rust/src/lib.rs
+        cat "$OUT/without-change-tests.txt"
+        if grep -q "test result: FAILED" "$OUT/without-change-tests.txt"; then
+          echo "the new tests failed as they must without the change"
+          exit 0
+        fi
+        echo "no new test failed without the change"
+        exit 1
+
     - name: Save cargo and target caches
       if: ${{ !cancelled() && steps.cache.outputs.cache-hit != 'true' }}
       continue-on-error: true
