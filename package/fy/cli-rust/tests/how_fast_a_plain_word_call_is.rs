@@ -63,19 +63,6 @@ use monochromatic_speed_comparison_in_turns::judging_the_turns::{
     Figure,
 };
 
-/// Import the type of a borrowed file system path.
-/// What:
-///     `Path` views a path someone else owns;
-/// its sibling `PathBuf` owns its text.
-/// Why:
-///     The timing helper only reads the fixture folder and manifest paths it is given.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: a path is a plain string.
-/// ```
-use std::path::Path;
-
 /// Import the way to start another program.
 /// What:
 ///     `Command` describes a program,
