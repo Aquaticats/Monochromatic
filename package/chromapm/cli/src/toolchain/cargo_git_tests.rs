@@ -47,6 +47,7 @@ const REVISION: &str = "abc123";
 /// nothing else of the sample plan may run a program or write a directory in these tests.
 fn one_tool_built_from_a_git_source() -> Rig {
     let mut rig: Rig = Rig::new();
+    rig.scope.compile_on_this_computer = true;
     rig.lock
         .tools
         .retain(|tool| return tool.declaration.id == "cargo:fd-find");

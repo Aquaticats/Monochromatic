@@ -2,8 +2,8 @@
  The Google Cloud port of the provider-neutral `run-commit` core: worktree
  template disks, a create that attaches the kept disk or prepares a fresh one,
  a root-started disk-weight scope for the guest command, a file pull that reads
- as root (`./run-commit-pull-file.ts`), and a destroy that keeps the template
- disk.
+ as root (`./gcloud-guest-file-transfer.ts`), and a destroy that keeps the
+ template disk.
 
  @module
  */
@@ -18,7 +18,7 @@ import type {
 } from '../run-commit/port.ts';
 import type { CreatedMachine, } from '../types.ts';
 import { validateGcloudName, } from './config.ts';
-import { gcloudPullRunCommitFile, } from './run-commit-pull-file.ts';
+import { pullFileFromGcloudMachine, } from './gcloud-guest-file-transfer.ts';
 import {
   GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,
 } from './run-commit-disk-weight.ts';
@@ -39,14 +39,10 @@ import {
 import {
   deleteGcloudRunCommitDisk,
   listGcloudRunCommitTemplates,
+  markGcloudRunCommitTemplateDisk,
+  removeOtherGcloudRunCommitTemplateDisks,
   RUN_COMMIT_TEMPLATE_LABEL,
-  templateDiskNameOf,
 } from './run-commit-templates.ts';
-import { deleteSnapshotQuietly, } from './clone-parts.ts';
-import {
-  publishGcloudRunCommitTemplate,
-  snapshotGcloudRunCommitDisk,
-} from './run-commit-stage-template.ts';
 import {
   guestCommandOutcomeOf,
   type GuestCommandOutcome,
@@ -110,6 +106,7 @@ export function createGcloudRunCommitPort({
     async createTemplate({
       machineName,
       templateName,
+      templatePresent,
     },): Promise<void> {
       /**
        Machine state recorded by this run's create.
@@ -118,29 +115,22 @@ export function createGcloudRunCommitPort({
       if (state === undefined) {
         throw new GcloudRunCommitFailureError({
           kind: 'outage',
-          message: `no Google Cloud run-commit machine named ${machineName} was recorded, so the disk holds no snapshot of its setup for template ${templateName}`,
+          message: `no Google Cloud run-commit machine named ${machineName} was recorded, so its disk cannot be kept as the template ${templateName}`,
         },);
       }
-      state.saving = (async function snapshotTheDiskNow(): Promise<void> {
+      if (!templatePresent) {
         /**
-         Snapshot holding the disk's state at this save point.
+         Keep the machine's own disk as the worktree template.
          */
-        const snapshotName = await snapshotGcloudRunCommitDisk({
-          diskName: state.diskName,
+        await markGcloudRunCommitTemplateDisk({
+          disk: {
+            name: state.diskName,
+            zone: state.zone,
+          },
           project: state.project,
           templateName,
-          zone: state.zone,
         },);
-        if (state.snapshotName !== undefined) {
-          await deleteSnapshotQuietly({
-            name: state.snapshotName,
-            project: state.project,
-            rl,
-          },);
-        }
-        state.snapshotName = snapshotName;
-      })();
-      await state.saving;
+      }
     },
     async destroyMachine({
       name,
@@ -156,29 +146,13 @@ export function createGcloudRunCommitPort({
         rl,
         templateSaved,
       },);
-      if ((state?.snapshotName !== undefined) && templateSaved) {
-        try {
-          await publishGcloudRunCommitTemplate({
-            ...((state.diskType === undefined) ? {} : { diskType: state.diskType, }),
-            oldDiskName: state.diskName,
-            project: state.project,
-            rl,
-            snapshotName: state.snapshotName,
-            templateDiskName: state.templateDiskName ?? templateDiskNameOf(state.templateName,),
-            templateName: state.templateName,
-            zone: state.zone,
-            zones: state.zones,
-          },);
-        }
-        catch (error: unknown) {
-          rl.info(`could not publish the run-commit template ${state.templateName}: ${String(error)}`,);
-        }
-      }
-      else if (state?.snapshotName !== undefined) {
-        await deleteSnapshotQuietly({
-          name: state.snapshotName,
+      if (templateSaved && (state !== undefined)) {
+        await removeOtherGcloudRunCommitTemplateDisks({
+          keepZone: state.zone,
           project: state.project,
           rl,
+          templateName: state.templateName,
+          zones: state.zones,
         },);
       }
     },
@@ -217,7 +191,7 @@ export function createGcloudRunCommitPort({
       guestPath,
       name,
     },): Promise<Buffer> {
-      return await gcloudPullRunCommitFile({
+      return await pullFileFromGcloudMachine({
         guestPath,
         name,
         project: machines.get(name,)

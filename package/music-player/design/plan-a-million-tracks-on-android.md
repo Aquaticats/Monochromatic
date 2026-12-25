@@ -844,6 +844,12 @@ in each run.
   At 576 MB the dump holds a `HashMap<String, KnownTrack>` of a million entries,
   an array of a million strings,
   and 293 MB of strings and their bytes.
+  Mended:
+  an answer about written levels arrives in runs of 512 rows
+  (`REPORTED_ROWS_AT_ONCE` in `rust/src/music_folder_library_events.rs`),
+  and each run is applied and let go before the next,
+  so the passing map of one answer holds one run only.
+  `KnownLevelsAnswerRunsHeapTest` measures 0 bytes a song added in runs and 196 in one piece.
 - **A start,
   or a rescan of the folder as it was** (main thread,
   31 s after a start at 256 MB,
@@ -852,7 +858,20 @@ in each run.
   one a batch of 128 songs,
   each keeping its own `PackedRows` with its own copy of the folder numbers:
   350 of 443 MB.
-  Which list holds the batches was not traced.
+  `walkShown` in `FirstListOfFolder.kt` held them.
+  Mended (**Written by Claude**,
+  2026-12-25):
+  the list keeps one view of the rows shown so far,
+  and every view reads one shared folder table up to the count it was made with.
+  `WalkBatchesHeapTest` shows a start,
+  a rescan and one added song holding one list,
+  and fails without the mend.
+  In the running app on an emulator with a limit of 192 MB,
+  a start at a million songs ran out of memory after 84 s before the mend;
+  with it the app lived for the 287 s it was watched,
+  at 163 MB after a collection,
+  with the walk still going on.
+  The rescan and the added song were not reached there.
 - **Search and the folder pane** (at 576 MB):
   an `ArrayList` of a million address strings,
   about 265 MB with their bytes,

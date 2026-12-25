@@ -465,7 +465,7 @@ internal class BackgroundSweepRun(
         // Held while the run lasts, for the measuring that asks by address.
         HeldTrackFacts.hold(this, rows)
         /** Every listed address, in the list's order, each made when it is read. */
-        val listed: List<String> = if (rows != null) PackedUris(rows) else indexed.map { track -> track.uri }
+        val listed: List<String> = sweepAddressesOf(indexed)
         needCache()
         // The one owner of the folder looks and answers before anything is measured; nothing it uses is closed.
         /** Where the folder's levels belong. */

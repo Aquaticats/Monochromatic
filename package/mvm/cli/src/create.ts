@@ -8,6 +8,7 @@ import {
   NO_SEED_ISO,
 } from './cloud-init.ts';
 import {
+  MEBIBYTES_PER_GIBIBYTE,
   SHARED_DIR_NAME,
   validateName,
   VMS_DIR,
@@ -322,12 +323,22 @@ export async function create({
   },),);
   progress.ready = true;
   return {
+    machineKind: 'virtual-machine',
     notes: [
       ...template.notes,
       ...memoryNotes,
     ],
+    osFamily: guest.osFamily,
     provider: 'libvirt',
     providerName: name,
+    size: {
+      hourlyPrice: {
+        amount: 0,
+        currency: 'USD',
+      },
+      memoryGiB: allocation.memoryMiB / MEBIBYTES_PER_GIBIBYTE,
+      vcpus: allocation.vcpus,
+    },
     sizeLine: describeGuestAllocation({ allocation, },),
   };
 }

@@ -11,10 +11,14 @@
 
 import { runCommitScriptOf, } from './commit-checkout.ts';
 import {
+import {
   runCommitCommandScriptOf,
   runCommitSetupScriptOf,
 } from './run-commit-phase-scripts.ts';
-import { commitSourceOf, } from './commit-source.ts';
+import {
+  commitSourceOf,
+  type CommitSource,
+} from './commit-source.ts';
 import {
   ephemeralRunCommitMachineNameOf,
   worktreeMachineNameOf,
@@ -41,6 +45,7 @@ export type RunCommitArguments = {
   readonly memoryGiB?: number;
   readonly needs?: readonly VirtualMachineNeed[];
   readonly pull?: readonly string[];
+  readonly quietReport?: boolean;
   readonly words: readonly string[];
 };
 
@@ -52,6 +57,10 @@ export type RunCommitPlan = {
    Worktree root the run starts in.
    */
   readonly root: string;
+  /**
+   Pushed commit the guest checks out and its anonymous remote URL.
+   */
+  readonly source: CommitSource;
   /**
    Name of the worktree template and lock key.
    */
@@ -178,6 +187,7 @@ export async function prepareRunCommitPlan({
       preparation: preparationLines,
       source,
     },),
+    source,
     templateName,
   };
 }

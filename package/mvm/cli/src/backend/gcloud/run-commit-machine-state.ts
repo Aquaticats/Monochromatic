@@ -51,10 +51,6 @@ export type GcloudRunCommitMachineState = {
    The save of the template while it runs, which a removal waits for.
    */
   saving?: Promise<void>;
-  /**
-   Snapshot of the disk taken after setup and before the caller's command.
-   */
-  snapshotName?: string;
 };
 
 //endregion State

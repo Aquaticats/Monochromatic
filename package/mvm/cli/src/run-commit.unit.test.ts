@@ -83,7 +83,7 @@ import {
   fixtureBeamPriceListRead,
   fixtureCloudRunPriceListRead,
 } from './backend/price-lists/fixture.price-lists.ts';
-import { probeWithOnlyTheDiskBusy, } from './backend/fixture.disks-of-a-machine.ts';
+import { probeWithOnlyTheDiskBusy, } from './backend/fixture.probe-with-only-the-disk-busy.ts';
 import {
   it,
   UNDECIDING_QUOTA_WAIT_SECONDS,
