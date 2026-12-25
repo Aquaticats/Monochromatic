@@ -74,6 +74,8 @@ None of this is code to ship.
   where the made-up key reached the wrong site,
   and with the real one,
   which refused it.
+  In `real-programs-steps` one made-up key is replaced by a description of it,
+  because this repository refuses every text in the shape of a key from GitHub.
 - The files that begin with `remaining-checks-` try certificates,
   keys in a file,
   containers and one real website.
