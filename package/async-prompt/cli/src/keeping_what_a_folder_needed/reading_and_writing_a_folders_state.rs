@@ -899,12 +899,11 @@ pub fn write_kept_state(
     })?;
     // `fs::set_permissions` gives the temporary file exactly `0600` before it replaces the old file.
     set_private_permissions(&temporary_path, STATE_FILE_MODE).map_err(|error| {
-            return format!(
-                "cannot keep the state file {} private: {error}",
-                temporary_path.display()
-            );
-        },
-    )?;
+        return format!(
+            "cannot keep the state file {} private: {error}",
+            temporary_path.display()
+        );
+    })?;
     // What:
     // `fs::rename(&temporary_path, &path)` moves the finished temporary file onto the state file's name
     // in one step,

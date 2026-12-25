@@ -57,6 +57,16 @@ const publishLines = await readRepositoryLines(`.github/workflows/${defaultWorkf
 const publishActionLines = await readRepositoryLines('.github/actions/cargo-publish-crate/action.yml');
 
 /**
+ Lines of the composite action every release job runs.
+ */
+const releaseActionLines = await readRepositoryLines('.github/actions/cargo-github-release-crate/action.yml');
+
+/**
+ The line by which a job runs that action.
+ */
+const releaseActionUse = './.github/actions/cargo-github-release-crate';
+
+/**
  Every job of the publish workflow.
  */
 const jobs = jobBlocks(publishLines);
@@ -170,7 +180,55 @@ function detectOutputReferences(): readonly string[] {
     });
 }
 
+/**
+ Every job a job waits for, directly or through another one.
+
+ @param job - one job
+
+ @returns the job ids, each once
+ */
+function everyNeedOf(job: JobBlock): readonly string[] {
+  /**
+   The jobs found so far.
+   */
+  const found = new Set<string>();
+  /**
+   The jobs still to be followed.
+   */
+  const open = [...needsOf(job)];
+  for (let id = open.pop(); id !== undefined; id = open.pop()) {
+    if (found.has(id))
+      continue;
+    found.add(id);
+    /**
+     The job of that id.
+     */
+    const needed = jobs.find(function hasId(candidate) {
+      return candidate.id === id;
+    });
+    if (needed !== undefined)
+      open.push(...needsOf(needed));
+  }
+  return [...found];
+}
+
 //endregion Reading the workflow
+
+/**
+ The jobs that publish or release a crate.
+ */
+const publishingJobs = jobs.filter(function publishes(job) {
+  const text = stepText(job.lines);
+  return text.includes('./.github/actions/cargo-publish-crate') || text.includes(releaseActionUse);
+});
+
+/**
+ The jobs of alphas, which wait for no test job.
+ */
+const alphaJobIds: readonly string[] = [
+  'publish-crate-alpha',
+  'create-release-alpha',
+];
 
 /**
  The one `detect` job.
@@ -206,12 +264,15 @@ await describe({
             })).toEqual([
               'detect',
               'detection-result',
+              'test-crate',
               'publish-crate',
               'publish-crate-stage-2',
               'publish-crate-stage-3',
+              'publish-crate-alpha',
               'build-binary',
               'async-prompt-speed',
               'create-release',
+              'create-release-alpha',
             ]);
           },
         }),
@@ -297,6 +358,126 @@ await describe({
     }),
 
     //endregion One detect job for the whole registry
+
+    //region The test gate
+
+    describe({
+      name: 'the test gate',
+      children: [
+        it({
+          name: 'keeps every job that publishes or releases another version than an alpha after its test jobs, also when one failed',
+          fn: async () => {
+            const waiting = publishingJobs.filter(function isForNoAlpha(job) {
+              return !alphaJobIds.includes(job.id);
+            });
+            // The control: the three publish jobs and the release job, beside the two of alphas.
+            expect(waiting.length).toBe(4);
+            expect(publishingJobs.length).toBe(waiting.length + alphaJobIds.length);
+            for (const job of waiting) {
+              expect(needsOf(job)).toContain('test-crate');
+              // Without this a job that needs test-crate is skipped whole when one entry of its matrix failed.
+              expect(job.lines.find(function isCondition(line) {
+                return line.startsWith('    if:');
+              })).toContain('!cancelled()');
+              // None of them takes a leg the plan made for an alpha.
+              expect(stepText(job.lines).includes('_alpha')).toBe(false);
+            }
+          },
+        }),
+        it({
+          name: 'publishes and releases an alpha through jobs that wait for no test job, fed by the alpha outputs alone',
+          fn: async () => {
+            const alphas = publishingJobs.filter(function isForAlphas(job) {
+              return alphaJobIds.includes(job.id);
+            });
+            expect(alphas.map(function idOf(job) {
+              return job.id;
+            })).toEqual(alphaJobIds);
+            for (const job of alphas) {
+              // Also through another job: a release job that waited for one that waits for the tests would wait too.
+              expect(everyNeedOf(job)).not.toContain('test-crate');
+              expect(stepText(job.lines)).toContain('_alpha) }}');
+              // An alpha goes to no crates.io, so no job of alphas may mint the token an upload needs.
+              expect(stepText(job.lines).includes('id-token')).toBe(false);
+            }
+          },
+        }),
+        it({
+          name: 'gives the test jobs no publishing credential, and ends none of them for another\'s failure',
+          fn: async () => {
+            const tests = stepText(jobs.find(function isTestJob(job) {
+              return job.id === 'test-crate';
+            })?.lines ?? []);
+            expect(tests).toContain('fail-fast: false');
+            expect(tests).toContain('    permissions:\n      contents: read\n    steps:');
+            expect(tests.includes('id-token')).toBe(false);
+            expect(tests.includes('crates-io-auth')).toBe(false);
+          },
+        }),
+        it({
+          name: 'refuses before any step of the publish action that attests or uploads, and nothing runs past the refusal',
+          fn: async () => {
+            const steps = stepBlocks(publishActionLines);
+            const refusesAt = steps.findIndex(function isRefusal(step) {
+              return stepText(step)
+                .includes('crate-publish-step.ts require-tested');
+            });
+            expect(refusesAt).toBeGreaterThan(-1);
+            const first = steps.findIndex(function touchesCratesIo(step) {
+              return cratesIOMarkers.some(function appearsInStep(marker) {
+                return stepText(step)
+                  .includes(marker);
+              });
+            });
+            expect(first).toBeGreaterThan(refusesAt);
+            // A step of a composite action runs after a failed one only where its condition says so.
+            for (const step of steps.slice(refusesAt)) {
+              const condition = stepValue({
+                step,
+                key: 'if',
+              });
+              if (condition.includes('always()') || condition.includes('failure()'))
+                expect(stepText(step)).toContain('crate-publish-step.ts report-cache');
+              expect(stepValue({
+                step,
+                key: 'continue-on-error',
+              })).toBe('');
+            }
+          },
+        }),
+        it({
+          name: 'refuses in the release action before the step that creates the release, and both release jobs run it',
+          fn: async () => {
+            const steps = stepBlocks(releaseActionLines);
+            const [refusesAt, createsAt] = ['refuse-unready', 'crate-github-release-step.ts create']
+              .map(function positionOf(words) {
+                return steps.findIndex(function holds(step) {
+                  return stepText(step)
+                    .includes(words);
+                });
+              });
+            expect(refusesAt).toBeGreaterThan(-1);
+            expect(createsAt).toBeGreaterThan(refusesAt ?? 0);
+            for (const step of steps)
+              expect(stepValue({
+                step,
+                key: 'if',
+              }).includes('always()')).toBe(false);
+            expect(jobs.filter(function runsTheAction(job) {
+              return stepText(job.lines).includes(releaseActionUse);
+            })
+              .map(function idOf(job) {
+                return job.id;
+              })).toEqual([
+                'create-release',
+                'create-release-alpha',
+              ]);
+          },
+        }),
+      ],
+    }),
+
+    //endregion The test gate
 
     //region The crates.io label gate
 

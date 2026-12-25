@@ -3900,10 +3900,7 @@ and `--arcstats-file`.
 It starts each waiting brief of a folder's queue as soon as it is queued,
 with no agent count:
 where work runs follows `AGENTS.md` rule `LXO`,
-use local resources first and,
-once 60% or more of any one is in use or when work cannot run locally,
-prefer external ones,
-because work never waits for room.
+and work never waits for room.
 Each start stands for itself so a slow start holds up no other.
 It is the scratch script `fill-each-place.py` as a command of this package,
 so the day-old cleaner of `~/temp/agent` cannot remove it mid-session.
@@ -8876,7 +8873,9 @@ setting `MONOCHROMATIC_VERBOSE=true` also prints one line per test.
 ### A test without what it needs fails
 
 Some tests ask this machine's systemd user manager,
-its Podman or its `systemctl` and `systemd-run`.
+its Podman,
+its `systemctl` and `systemd-run`,
+or this repository's wrapper as its `git`.
 Without one of them such a test fails and names what is missing and what was answered.
 It is passed over only when the run states that it knows of that absence,
 by setting the variable of that thing to anything but the empty text,
@@ -8889,6 +8888,9 @@ the test runs.
 
 - `PI_SUBAGENT_USER_MANAGER_ABSENT_ACKNOWLEDGED`:
   no systemd user manager answers `systemd-run --user`.
+- `PI_SUBAGENT_GIT_WRAPPER_ABSENT_ACKNOWLEDGED`:
+  the `git` on the test process's `PATH` is not this repository's wrapper,
+  so no commit service starts.
 - `PI_SUBAGENT_PODMAN_ABSENT_ACKNOWLEDGED`:
   no account `podman` is on the test process's `PATH`,
   or it does not answer.

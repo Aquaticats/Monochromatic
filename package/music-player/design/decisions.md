@@ -5880,7 +5880,42 @@ The owner on the built button and its recording (2026-12-24T21:38:43-05:00):
   sound bars for playing and two bars for paused,
   a shadow with a thin edge in place of darkening.
 
-Turned down with it:
+The owner on the button built for Android (2026-12-24T23:04:22-05:00),
+which had opened a floating card in the middle of the window:
+
+"This ain't it.
+The FAB and deck should always be at their usual positions
+(so phone held sideways would have the fab on right bottom corner of left half
+and expands into a deck taking up the bottom of left half)."
+
+How that is read (**Written by Claude**):
+
+- The opened deck is the deck of a tall window,
+  at the same place and of the same width,
+  height and shape:
+  in one column across the whole bottom,
+  with two panes across the bottom of the left one.
+  It lies over the list there and takes no room from it.
+  There is no card of its own,
+  so no margin,
+  rounded corner or width limit.
+- The button stands in the lower corner,
+  at the end of the line,
+  of the area that deck takes.
+- Only the list under the button keeps room at its end;
+  with two panes the track list keeps its whole height.
+- Everything outside that deck is "beside it".
+- The opened deck never covers the top row or the header,
+  as in a tall window.
+  Where the rest is too low for the whole deck,
+  as in a window of 360 by 360,
+  the deck scrolls inside.
+  So a click or a finger always finds a place beside it.
+
+What it does when the system asks for less motion is decided in D172:
+it appears and goes at once.
+
+Turned down with the floating card:
 a smallest window height,
 title lines that give way first,
 one button for the four modes,
@@ -6065,7 +6100,17 @@ How the rest is read (**Written by Claude**):
 - The most common parent is the deepest folder that holds all the opened songs;
   for one song it is the song's own folder.
   It is opened like a folder a person chose,
-  so the next start shows it again.
+  except for the next start.
+- The owner on the next ordinary start (2026-12-24T22:42:09-05:00),
+  between "My own folder again" and "The folder of that song":
+  "My own folder again".
+  So what comes in from outside is a visit:
+  the next start shows the folder the person chose with "Open folder",
+  at the place where they stopped there.
+  It holds for a real folder,
+  a virtual one and songs from several drives alike.
+  A folder or song named on the command line comes in the same way and is a visit too
+  (**Written by Claude**).
 - The first of the opened songs is selected,
   and "Auto-play on select" in Settings decides whether it plays
   (D129,
@@ -6077,8 +6122,9 @@ How the rest is read (**Written by Claude**):
 - A virtual folder lists the opened songs and nothing else.
   Nothing is written beside them;
   their levels go to the private cache.
-  Where the system takes the permission back,
-  the next start shows the last real folder.
+- A song can be moved to the trash from there only where Undo can put it back:
+  yes for ordinary files on several drives,
+  no for songs the Flatpak or Android was only lent.
 - A player that already runs takes the songs,
   and no second one starts.
 - Songs from different drives have no folder in common that anybody means,
@@ -6086,3 +6132,50 @@ How the rest is read (**Written by Claude**):
 - The documents used "virtual folder" for the pages named by a letter;
   those get another word,
   so the term means one thing.
+
+### D172. Less motion takes away the big movement and leaves the small animations (2026-12-25T01:24:13-05:00)
+
+The owner,
+first about the Mac (2026-12-25T01:22:52-05:00):
+"Mac's reduce motion is different than everyone else's.
+Even with reduce motion,
+Mac only eliminates some animations."
+Then for every system:
+"And what we really should do for reduce motion on every platform:
+as in Android dev settings terminology,
+animator animations are not eliminated,
+unless Android dev settings explicitly turns that one off too."
+
+Asked what the round button of D162 does then,
+which travels and grows into the full controls,
+the owner chose "At once" over a fade and over keeping the movement.
+
+So,
+on every system that asks for less motion:
+
+- The round button and its deck change places at once,
+  with nothing in between.
+- The small animations stay:
+  changes of color,
+  check marks,
+  short fades,
+  a switch that slides over.
+
+How each system says it (**Written by Claude** from the sources linked):
+
+- Android has three scales:
+  for windows,
+  for transitions and for animators.
+  With the scale for windows or for transitions at zero the big movement goes.
+  With the scale for animators at zero everything goes.
+  The accessibility setting `Remove animations`
+  [sets all three to zero](https://android.googlesource.com/platform/packages/apps/Settings/+/refs/heads/main/src/com/android/settings/accessibility/DisableAnimationsPreferenceController.java),
+  so an app cannot tell it from the developer settings,
+  and everything goes there too.
+- macOS asks an app to
+  [avoid large animations](https://developer.apple.com/documentation/appkit/nsworkspace/accessibilitydisplayshouldreducemotion),
+  which is this rule.
+- Linux says it through the
+  [settings portal](https://raw.githubusercontent.com/flatpak/xdg-desktop-portal/main/data/org.freedesktop.portal.Settings.xml).
+- On Windows Slint 1.19 drops every animation by itself when the system's animations are off.
+  The player has to keep the small ones there.

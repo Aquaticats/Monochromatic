@@ -9,9 +9,6 @@
  @module
  */
 
-import { readFileSync, } from 'node:fs';
-import { join, } from 'node:path';
-
 import { jsPDF, } from 'jspdf';
 
 import {
@@ -27,6 +24,7 @@ import {
   getExportSize,
   initPages,
 } from '../../dist/final/node/index.mjs';
+import { ONE_PIXEL_PNG_BYTES, } from './fixture.one-pixel-png.ts';
 
 //region Fixtures
 
@@ -90,20 +88,6 @@ const EXPECTED_Y_FRACTION = VERTICAL_PERCENT / 100;
  matching `PX_TO_PT` in `src/client/export-pdf.ts`.
  */
 const CSS_PX_PER_PDF_POINT = 96 / 72;
-
-/**
- Valid PNG bytes read from the package asset, so jsPDF embeds a real image.
- */
-const VALID_PNG_BYTES = new Uint8Array(
-  readFileSync(
-    join(
-      import.meta.dirname,
-      '..',
-      'asset',
-      'output_1.png',
-    ),
-  ),
-);
 
 //endregion Fixtures
 
@@ -378,7 +362,7 @@ function installFakeBrowser({
     };
     this.convertToBlob = async function convertToBlob(): Promise<Blob> {
       return new Blob(
-        [VALID_PNG_BYTES,],
+        [ONE_PIXEL_PNG_BYTES,],
         { type: 'image/png', },
       );
     };

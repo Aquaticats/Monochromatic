@@ -201,26 +201,7 @@ internal class PackedTracks(
     fun setKnown(position: Int, known: KnownTrack?) {
         /** The row's place. */
         val place: Int = order[position]
-        /** Its block. */
-        val block: PackedRowBlock = rows.block(place)
-        /** Its element. */
-        val row: Int = place % ROWS_PER_BLOCK
-        if (known == null) {
-            block.known[row] = 0
-            return
-        }
-        // What:     `?:` gives the right side when the left is null, TS's `??`. `Float.NaN` is not-a-number.
-        // Why:      the columns hold numbers only.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // block.gain[row] = known.gain ?? NaN;
-        // ```
-        block.gain[row] = known.gain ?: Float.NaN
-        block.peak[row] = known.peak ?: Float.NaN
-        block.seconds[row] = known.seconds ?: Double.NaN
-        block.kind[row] = known.kind
-        block.known[row] = 1
+        rows.block(place).setKnown(place % ROWS_PER_BLOCK, known)
     }
 
     /**
@@ -283,13 +264,24 @@ internal class PackedTracks(
         return -1
     }
 
-    /** The position of the row at [path] with this address, or -1. */
-    private fun derivedPosition(uri: String, path: String): Int {
+    /** The position of the first row whose display path is [path], or -1: a binary search of the order. */
+    fun positionOfPath(path: String): Int {
         /** The path looked for. */
         val wanted = PackedPathSpan()
         wanted.whole(packText(path))
         /** The path of the row being looked at. */
         val here = PackedPathSpan()
+        /** Where it would stand. */
+        val at: Int = firstNotBefore(wanted, here)
+        if (at == order.size) {
+            return -1
+        }
+        rows.fill(here, order[at])
+        return if (here.compareTo(wanted) == 0) at else -1
+    }
+
+    /** The position of the first row whose path does not come before [wanted]; [here] is scratch for a row's path. */
+    private fun firstNotBefore(wanted: PackedPathSpan, here: PackedPathSpan): Int {
         /** Binary search for the first row not before the path. */
         var low = 0
         /** End of the part still searched. */
@@ -304,9 +296,19 @@ internal class PackedTracks(
                 high = middle
             }
         }
+        return low
+    }
+
+    /** The position of the row at [path] with this address, or -1. */
+    private fun derivedPosition(uri: String, path: String): Int {
+        /** The path looked for. */
+        val wanted = PackedPathSpan()
+        wanted.whole(packText(path))
+        /** The path of the row being looked at. */
+        val here = PackedPathSpan()
         // Several rows may share a display path; each is asked for its address.
         /** The row being asked. */
-        var position: Int = low
+        var position: Int = firstNotBefore(wanted, here)
         while (position < order.size) {
             rows.fill(here, order[position])
             if (here.compareTo(wanted) != 0) {

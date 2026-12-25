@@ -160,10 +160,20 @@ mod ui_wire;
 
 /// Window focus callback that reports a lost front.
 mod ui_window_focus;
+/// Whether the system asks for less motion,
+/// for the round button's deck (D162).
+#[cfg(target_os = "linux")]
+mod system_motion;
 
 /// The deck published to the system's media controls,
 /// and their buttons answered (D160).
 mod media_controls_feed;
+
+/// Controls that are made once the window has a handle,
+/// as Windows asks;
+/// other systems compile it for its tests only.
+#[cfg(any(windows, test))]
+mod media_controls_start;
 
 /// Platform file actions behind the track menu:
 /// show in the file manager,
@@ -1156,6 +1166,8 @@ fn main() -> Result<()> {
             watch.read_again();
         }
     });
+    #[cfg(target_os = "linux")]
+    system_motion::follow(&app);
     // What:     `Rc::clone(&engine) as Rc<dyn ui_host::Host>` is one more owner of the engine, seen as "what the
     //           buttons send to".
     // Why:      The system's media controls and media keys press the same buttons (D160). Started once the buttons are

@@ -307,9 +307,7 @@ fn an_early_result_waits_for_the_next_prompt_to_be_drawn() {
     let start: String = start_command(&scratch, &start_output, 40, 1, "");
     // The command prints a previous output line, starts the worker, then sleeps before bash draws the next prompt;
     // the sleep is the planted delay that makes an early paint happen during command execution.
-    let command: String = format!(
-        "printf 'PREVIOUS-COMMAND-OUTPUT\\n'; {start}; sleep 1"
-    );
+    let command: String = format!("printf 'PREVIOUS-COMMAND-OUTPUT\\n'; {start}; sleep 1");
     // `before_command` records where the terminal bytes of this command begin.
     let before_command: usize = bash.collected().len();
     bash.send_line(&command);
@@ -561,8 +559,14 @@ fn a_layout_needing_more_rows_inserts_rows_and_records_the_larger_need() {
         paint.moved_down_rows, 1,
         "the worker moved down one row to make room"
     );
-    assert_eq!(paint.moved_up_rows, 1, "the worker painted one row above the prompt");
-    assert_eq!(paint.inserted_rows, 1, "the worker inserted the missing row");
+    assert_eq!(
+        paint.moved_up_rows, 1,
+        "the worker painted one row above the prompt"
+    );
+    assert_eq!(
+        paint.inserted_rows, 1,
+        "the worker inserted the missing row"
+    );
     assert_eq!(paint.rows.len(), 1);
     assert!(
         paint.rows[0].contains("LATE-RESULT"),
@@ -678,7 +682,10 @@ fn paint_bytes_paints_reserved_rows_and_restores_the_cursor() {
     assert_eq!(paint.moved_down_rows, 0);
     assert_eq!(paint.moved_up_rows, 2);
     assert_eq!(paint.inserted_rows, 0);
-    assert_eq!(paint.rows, vec![String::from("first"), String::from("second")]);
+    assert_eq!(
+        paint.rows,
+        vec![String::from("first"), String::from("second")]
+    );
     assert_eq!(paint.raw, bytes);
     assert!(bytes.starts_with(b"\x1b7\x1b[2A\r"));
     assert!(find_bytes(&bytes, b"\x1b[1B").is_some());
@@ -804,7 +811,14 @@ fn a_key_wait_is_known_by_every_name_a_kernel_gives_it() {
         assert!(is_a_wait_for_a_key(name), "{name} is a wait for a key");
     }
     // `0` is what the kernel shows for a running process or a hidden name.
-    for name in ["", "0", "do_wait", "do_selection", "wait_woken", "anon_pipe_read"] {
+    for name in [
+        "",
+        "0",
+        "do_wait",
+        "do_selection",
+        "wait_woken",
+        "anon_pipe_read",
+    ] {
         assert!(!is_a_wait_for_a_key(name), "{name:?} is no wait for a key");
     }
 }

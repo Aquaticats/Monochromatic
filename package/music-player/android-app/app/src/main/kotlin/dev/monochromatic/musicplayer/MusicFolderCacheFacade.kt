@@ -61,9 +61,14 @@ private const val OPENED_EVENT_KIND: Int = 1
 internal class MusicFolderCacheFacade(
     context: Context,
     folder: Uri,
+    /** Rust's side of the cache; a test stands in for it. */
+    native: MusicFolderNativeCalls = RustMusicFolderCalls,
 ) : MusicFolderFacade {
     /** Facade over the native owner; making it asks no provider. */
-    private val cache = MusicFolderCache(context = context, openedTreeUri = folder)
+    private val cache = MusicFolderCache(context = context, openedTreeUri = folder, native = native)
+
+    /** Whether the runs of an opening are still arriving; touched only by [nextEvent]. */
+    private var opening: Boolean = false
 
     /** Hands the held addresses to the native owner's path translation. */
     override fun remember(tracks: List<Pair<String, String>>) {
@@ -76,7 +81,17 @@ internal class MusicFolderCacheFacade(
     }
 
     /** Waits for the next answer; null once closed or ended. */
-    override fun nextEvent(): MusicFolderAnswer? = cache.nextEvent()?.let(::answerOf)
+    override fun nextEvent(): MusicFolderAnswer? {
+        /** The next event Rust has; a long opened list arrives as several of them. */
+        val event: MusicFolderEventResult = cache.nextEvent() ?: return null
+        if (event.kind != OPENED_EVENT_KIND) {
+            return answerOf(event)
+        }
+        /** The run as an answer of its own. */
+        val answer: MusicFolderAnswer = answerOf(event, first = !opening)
+        opening = event.moreFollows
+        return answer
+    }
 
     /** Hands one walk on. */
     override fun look(walk: FolderWalkResult) {
@@ -90,6 +105,11 @@ internal class MusicFolderCacheFacade(
 
     /** Address of the track at [path] below the folder. */
     override fun trackUriOf(path: String): String? = cache.trackUriOf(path)
+
+    /** Lets the paths read the installed [rows] in place of their own. */
+    override fun appHolds(rows: PackedTracks) {
+        cache.appHolds(rows)
+    }
 
     /** Holds one measured level. */
     override fun recordMeasured(level: MusicFolderMeasuredLevel) {
@@ -108,9 +128,11 @@ internal class MusicFolderCacheFacade(
 }
 
 /** Turns a native answer into the owner's. */
-internal fun answerOf(event: MusicFolderEventResult): MusicFolderAnswer {
+internal fun answerOf(event: MusicFolderEventResult, first: Boolean = true): MusicFolderAnswer {
+    /** The rows this answer is made of. */
+    val rows: IntRange = event.paths.indices
     /** Levels of the paths that carry one. */
-    val levels: List<MusicFolderLevel> = event.paths.indices.mapNotNull { index ->
+    val levels: List<MusicFolderLevel> = rows.mapNotNull { index ->
         event.gains.getOrNull(index)?.takeUnless { gain -> gain.isNaN() }?.let { gain ->
             MusicFolderLevel(
                 path = event.paths[index],
@@ -134,10 +156,12 @@ internal fun answerOf(event: MusicFolderEventResult): MusicFolderAnswer {
             FolderPlace(null, path, event.lastPositionSeconds, event.lastWrittenAtNanos)
         }
         return MusicFolderAnswer.Opened(
-            paths = event.paths.toList(),
+            paths = event.paths.asList(),
             levels = levels,
-            facts = factsByPath(event.paths, event.sizes, event.timesNanos),
-            seconds = secondsByPath(event.paths, event.durations),
+            facts = factsByPath(event.paths, event.sizes, event.timesNanos, rows),
+            seconds = secondsByPath(event.paths, event.durations, rows),
+            first = first,
+            last = !event.moreFollows,
             failed = event.errorCode != MUSIC_FOLDER_ERROR_NONE,
             lastPlace = lastPlace,
         )
@@ -160,14 +184,19 @@ internal fun answerOf(event: MusicFolderEventResult): MusicFolderAnswer {
         failure = failure,
         looked = event.looked,
         kept = event.keptPaths.toList(),
-        seconds = secondsByPath(event.paths, event.durations),
+        seconds = secondsByPath(event.paths, event.durations, rows),
         paths = event.paths.toList(),
     )
 }
 
 /** Size and time of each path; the native answer gives nanoseconds, a walk gives milliseconds. */
-private fun factsByPath(paths: Array<String>, sizes: LongArray, timesNanos: LongArray): Map<String, FileFacts> =
-    paths.indices
+private fun factsByPath(
+    paths: Array<String>,
+    sizes: LongArray,
+    timesNanos: LongArray,
+    rows: IntRange,
+): Map<String, FileFacts> =
+    rows
         // `mapNotNull` drops the rows the arrays are too short for; `to` makes a key and value pair.
         .mapNotNull { index ->
             /** Size of this path, when the answer carries one. */
@@ -182,8 +211,8 @@ private fun factsByPath(paths: Array<String>, sizes: LongArray, timesNanos: Long
 private const val NANOS_PER_MILLISECOND: Long = 1_000_000L
 
 /** Pairs each path with its length, leaving out the "not a number" of a track without one. */
-private fun secondsByPath(paths: Array<String>, seconds: DoubleArray): Map<String, Double> =
-    paths.indices
+private fun secondsByPath(paths: Array<String>, seconds: DoubleArray, rows: IntRange): Map<String, Double> =
+    rows
         .mapNotNull { index ->
             seconds.getOrNull(index)?.takeUnless { length -> length.isNaN() }?.let { length -> paths[index] to length }
         }

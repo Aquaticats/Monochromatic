@@ -79,7 +79,7 @@ a single watched Source Root and broad codec coverage.
    Repeat replays the current track when it ends.
    In order and Shuffle the folder confine playback to
   the current page (the track's top-level folder under the opened folder,
-   or the virtual folder named by the first letter,
+   or the letter page named by the first letter,
   A to Z or `#`,
   for a track directly in the opened folder);
    In order plays the page in name order,
@@ -470,6 +470,12 @@ One crate is patched while it builds:
 [zbus and older D-Bus proxies](../../../doc/troubleshooting/zbus-6-inside-a-flatpak-with-xdg-dbus-proxy-before-0-1-6.md).
 The runtime and SDK go into `target/flatpak/installation` (about 5.5 GB),
 not into the person's own installation.
+The release workflow's job `build-flatpak` builds the released file with this task's script,
+runs the package's tests on the Flatpak runtime
+and starts the built file before it uploads it
+([what it checks](../../../doc/runbook/release-the-music-player.md#dry-run)).
+It passes `--keep-build-dirs`,
+which keeps the folder the player was built in for those tests.
 The manifest and what each permission is for:
 [`flatpak/dev.monochromatic.musicplayer.yml`](flatpak/dev.monochromatic.musicplayer.yml).
 What the sandbox changes:
@@ -1080,7 +1086,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the label is
   that folder,
    with deeper nesting shown in the row path),
-   and a track directly in the opened folder sits in a virtual folder named by its first letter
+   and a track directly in the opened folder sits on a letter page named by its first letter
   (the 26 English letters A-Z,
    case-insensitive,
    plus a `#` catch-all for digits,
@@ -1223,7 +1229,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
 - `ui/app.slint` and `ui/app_window.slint`:
    `app.slint` is the entry point that `build.rs` compiles;
    the window markup is in `app_window.slint` (see the `ui/*.slint` files it imports).
-   The folder picker lists the folders and the virtual letter folders of loose files,
+   The folder picker lists the folders and the letter pages of loose files,
    with a rail that jumps by letter or writing system (D28).
    Wide windows show the picker and the transport deck in the left pane and the selected folder's
   rows in the right pane,
@@ -1473,12 +1479,17 @@ or with nothing when the bar already shows the right thing.
 
 ## Media keys and the system's media controls
 
-On Linux the player shows what its deck shows in the system's media controls
+On Linux and Windows the player shows what its deck shows in the system's media controls
 and answers the media keys and buttons as its own buttons do (D160),
 through [`package/media-controls/core-rust`](../../media-controls/core-rust/README.md)
 and `src/media_controls_feed.rs`.
-Windows has none yet (step 5 of [the plan](../design/plan-the-media-controls-of-the-desktop.md));
-on macOS the same code runs and nothing of it was tried (step 6).
+On Windows the controls start at the first publication that finds the window's handle
+(`src/media_controls_start.rs`),
+and the system knows the player only by its program's file name:
+[the plan](../design/plan-the-media-controls-of-the-desktop.md) says what a name and icon would take.
+On macOS the same code publishes to Now Playing and answers its commands,
+tried from inside the player's process (step 6);
+no key was pressed and no panel looked at.
 
 ### A trial never takes the person's media keys
 
@@ -1512,6 +1523,46 @@ Each starter:
   the Alpine test runs in a container without the host's bus.
 - The `run`,
   `run-quick` and `run-debug` tasks start the person's own player and use the person's bus.
+
+macOS has no private bus:
+a player that plays there takes Now Playing from whoever uses the computer,
+so try one only while nothing else plays.
+
+### Call the Mac's commands without pressing a key
+
+[`test-of-media-controls-on-mac/press_the_commands_inside_the_player.m`](test-of-media-controls-on-mac/press_the_commands_inside_the_player.m)
+is loaded into the player's own process.
+It calls the handlers registered with `MPRemoteCommandCenter`,
+prints what `MPNowPlayingInfoCenter` holds after each,
+and keeps the window invisible and the app inactive.
+`MP_PRESS` picks the script:
+`commands`,
+`identity`,
+`restored` (start with no path,
+after another run),
+`killed`,
+or a position that is none (`negative`,
+`nan`,
+`huge`,
+`infinite`).
+
+```sh
+# on a Mac, from this package's folder, after cargo build; music.flac is a silent file
+clang -fobjc-arc -dynamiclib -framework AppKit -framework MediaPlayer \
+  -o target/press.dylib test-of-media-controls-on-mac/press_the_commands_inside_the_player.m
+mkdir target/home-of-the-trial
+HOME="$PWD/target/home-of-the-trial" CFFIXED_USER_HOME="$PWD/target/home-of-the-trial" \
+  MP_PRESS=commands DYLD_INSERT_LIBRARIES="$PWD/target/press.dylib" \
+  target/debug/music-player "$PWD/music.flac"
+```
+
+A binary signed with the hardened runtime (as `sign:macos` signs) ignores `DYLD_INSERT_LIBRARIES`,
+so it runs as usual,
+with its window on the screen.
+Check that the first line,
+`the main queue runs`,
+appears,
+and end the player when it does not.
 
 ## Isolated visual verification
 
@@ -2437,6 +2488,60 @@ Rejected alternatives:
 - Text-link index:
    rejected because it weakens the button affordance.
 
+## The controls in a short window
+
+A window is short when the transport deck,
+at its own measured height,
+would leave less than two track rows (144 px) in view under the 56 px top row or header.
+The rule is the same in the narrow and the wide form,
+where the deck stands under the folders.
+A short window that grows comes back to the deck only with 8 px to spare,
+so resizing to and fro at the limit does not change its form each time.
+
+In a short window a round button of 56 px stands where the deck was,
+16 px from the foot and the right edge of its list:
+the track list in the narrow form,
+the folder list in the wide one.
+Its quarters show the first character of the folder and of the title,
+whether it plays,
+and the mode.
+Pressing it opens the deck where it stands in a tall window,
+as wide and as high and with the same shape:
+across the bottom of the narrow window,
+or across the bottom of the left column in the wide form,
+over the list and taking no room from it.
+The button stands in the lower right corner of that area.
+The deck travels and grows from the button's centre to its own middle;
+resizing across the limit takes the deck over by the same motion.
+
+A press,
+a touch or a turn of the wheel anywhere outside the open deck closes it and does there what it always does.
+Slint markup cannot see a press and let it pass,
+so the window's one winit event filter (`src/ui_window_focus.rs`) tells the deck about each.
+Escape closes it too.
+Opened,
+the keyboard is on Play and Tab goes round the deck;
+closed,
+nothing in the deck can be reached,
+and every shortcut works without opening it.
+A screen reader hears the button as what plays,
+whether it plays,
+the mode,
+and that it opens the controls.
+
+The list under the button gets scroll room so its last row comes clear of it,
+and messages stand above the button.
+The open deck is at most as high as the window less the 56 px of the top row or header,
+which stay in view,
+so a press there closes it too;
+a deck taller than that scrolls inside,
+following the keyboard down to the selected mode.
+With reduced motion the deck appears and goes at once:
+Windows drops animations in Slint itself,
+on Linux the player reads and follows the settings portal (`src/system_motion.rs`),
+and on macOS nothing is read yet.
+The motion's parts and times are in `ui/deck_as_a_button.slint`.
+
 ## How the heading fits
 
 The folder and title share the width between the clock edges.
@@ -2464,7 +2569,7 @@ so the deck reads `folder / title` without the folder twice.
 Files and folders of a folder are listed in natural order (`Track 2` before `Track 10`,
 case ignored).
 A library with one top-level folder shows that folder's own name;
-files directly in the opened folder sit in virtual folders named by their first letter.
+files directly in the opened folder sit on letter pages named by their first letter.
 
 While a folder is being read the window shows "Reading your library" (not "No folder is open"),
 the deck is dimmed and takes no input,
@@ -2907,14 +3012,13 @@ and every further line makes the card higher by one line,
 upwards from where it sits.
 The text,
 the warning glyph and the controls stand at the middle of the card's height.
-In a window as small as 360 by 360 the deck leaves no room above itself,
-so the card stops 8 px under the window's top edge and lies over the header and the deck's title lines,
-above the playback buttons.
+In a short window the round button stands for the deck and a message stands above it.
+A message too high for that room stops 8 px under the window's top edge.
 A file name of more than 48 clusters and a line of more than 60 that another program or the system wrote
 are cut in the middle with `…` (`src/shortened_in_the_middle.rs`),
 so the end of the sentence stays;
 the log keeps the whole text.
-Several messages stacked in that smallest window can reach over the playback buttons.
+Several messages stacked in that smallest window can reach over the button.
 `src/ui_message_fit_window_tests.rs` draws the longest messages with the software renderer at 900 by 600,
 480 by 600 and 360 by 360,
 and compares each drawn text box with the height its words take.

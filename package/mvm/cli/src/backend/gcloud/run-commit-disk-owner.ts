@@ -1,8 +1,8 @@
 /**
- The labels a Google Cloud `run-commit` puts on a boot disk as it creates it:
- the name of its run, so `remove-template` removes a leftover by that name, and
- a mark of the data folder that made it, so a later run of the same name knows
- which leftovers its own lock proves abandoned.
+ The labels a Google Cloud `run-commit` puts on a boot disk and a machine as it
+ creates them: the name of its run, so `remove-template` removes a leftover disk
+ by that name, and a mark of the data folder that made it, so a later run of the
+ same name knows which leftovers its own lock proves abandoned.
 
  @module
  */
@@ -16,6 +16,7 @@ import {
 import { join, } from 'node:path';
 
 import { DATA_DIR, } from '../../config.ts';
+import { gcloudLabelsOf, } from './create-arguments.ts';
 import type { GcloudDisk, } from './types.ts';
 
 //region Labels
@@ -107,6 +108,36 @@ export function runCommitDiskLabels({
   readonly runName: string;
 },): string {
   return `mvm=true,${RUN_COMMIT_RUN_LABEL}=${runName},${RUN_COMMIT_HOST_LABEL}=${hostMark}`;
+}
+
+/**
+ The `--labels` value of a run's machine: every mvm machine's labels, and the
+ run and data folder that made it, so a later run of the same name knows a
+ machine its own lock proves abandoned.
+
+ @param name - machine name without mvm's prefix
+
+ @param runName - name of the run, which is its template's name
+
+ @param hostMark - mark of this data folder
+
+ @returns comma-separated labels
+
+ @example
+ ```ts
+ runCommitMachineLabels({ hostMark: '0123456789abcdef', name: 'wt-e1a2b3c4', runName: 'wt-0123456789ab' });
+ ```
+ */
+export function runCommitMachineLabels({
+  hostMark,
+  name,
+  runName,
+}: {
+  readonly hostMark: string;
+  readonly name: string;
+  readonly runName: string;
+},): string {
+  return `${gcloudLabelsOf(name,)},${RUN_COMMIT_RUN_LABEL}=${runName},${RUN_COMMIT_HOST_LABEL}=${hostMark}`;
 }
 
 /**

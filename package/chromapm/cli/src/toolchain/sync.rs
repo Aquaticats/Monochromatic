@@ -42,6 +42,8 @@
 mod a_control_holds_the_instant_between_the_two_steps;
 /// Bringing the lock up to date with the plan without installing anything.
 mod preparing_the_lock;
+/// The recovery of a killed install and the newest-only rule applied to an older repository tool.
+mod recovering_a_killed_install;
 /// What the run says about a declared bin the exposure folder holds no link for.
 mod the_bins_that_did_not_resolve;
 /// Whether a plan ahead of the lock is resolved or refused.
@@ -59,8 +61,6 @@ mod the_parts_step;
 /// The install of every selected tool,
 /// and the steps that follow it.
 mod the_sync_itself;
-/// The recovery of a killed install and the newest-only rule applied to an older repository tool.
-mod recovering_a_killed_install;
 /// What one sync did,
 /// the warning for a replaced version,
 /// and the sentence for a version a killed install left unfinished,

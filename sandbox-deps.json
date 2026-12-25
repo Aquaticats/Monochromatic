@@ -285,6 +285,10 @@
         "kind": "workspace",
         "path": "package/test-harness/core"
       },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
+      },
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
@@ -484,6 +488,10 @@
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
       },
       "@types/node": {
         "kind": "store",
@@ -755,6 +763,10 @@
         "kind": "workspace",
         "path": "package/test-harness/core"
       },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
+      },
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
@@ -841,6 +853,10 @@
         "kind": "workspace",
         "path": "package/test-harness/core"
       },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
+      },
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
@@ -862,6 +878,10 @@
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
       },
       "@types/node": {
         "kind": "store",
@@ -1294,6 +1314,10 @@
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
       },
       "@monochromatic-dev/type-guard-core": {
         "kind": "workspace",
@@ -1851,6 +1875,10 @@
         "kind": "workspace",
         "path": "package/test-harness/core"
       },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
+      },
       "@optique/core": {
         "kind": "store",
         "version": "1.4.0"
@@ -2212,6 +2240,36 @@
         "version": "3.0.0-2"
       }
     },
+    "package/desktop-notification/core": {
+      "@monochromatic-dev/async-time-core": {
+        "kind": "workspace",
+        "path": "package/async-time/core"
+      },
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/dom/core": {
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -2224,6 +2282,10 @@
       "@monochromatic-dev/ownership-marker-foreign-borrowed": {
         "kind": "workspace",
         "path": "package/ownership-marker/foreign-borrowed"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
       },
       "@playwright/test": {
         "kind": "store",
@@ -2309,6 +2371,10 @@
         "kind": "workspace",
         "path": "package/test-harness/core"
       },
+      "@playwright/test": {
+        "kind": "store",
+        "version": "1.66.1"
+      },
       "@tursodatabase/database": {
         "kind": "store",
         "version": "0.8.4"
@@ -2346,6 +2412,10 @@
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
+      },
+      "@playwright/test": {
+        "kind": "store",
+        "version": "1.66.1"
       },
       "@types/node": {
         "kind": "store",
@@ -2631,6 +2701,10 @@
         "kind": "workspace",
         "path": "package/test-harness/core"
       },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
+      },
       "@monochromatic-dev/type-guard-core": {
         "kind": "workspace",
         "path": "package/type-guard/core"
@@ -2672,6 +2746,10 @@
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
       },
       "@monochromatic-dev/zip-writer-core": {
         "kind": "workspace",
@@ -3090,6 +3168,20 @@
       "@monochromatic-dev/terminal-recording-recorder": {
         "kind": "workspace",
         "path": "package/terminal-recording/recorder"
+      }
+    },
+    "package/gradle/switch-library-sites": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
       }
     },
     "package/hardware-error/watch": {
@@ -4304,6 +4396,10 @@
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
         "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
       }
     },
     "package/oxlint-plugin/no-restricted-syntax": {
@@ -4400,6 +4496,10 @@
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
       },
       "@monochromatic-dev/type-guard-core": {
         "kind": "workspace",
@@ -5200,6 +5300,52 @@
         "version": "1.4.12"
       }
     },
+    "package/pi-plugin/openference": {
+      "@earendil-works/pi-ai": {
+        "kind": "store",
+        "version": "1.11.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+      },
+      "@earendil-works/pi-coding-agent": {
+        "kind": "store",
+        "version": "1.11.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/const-core": {
+        "kind": "workspace",
+        "path": "package/const/core"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
+      },
+      "@monochromatic-dev/ownership-marker-foreign-borrowed": {
+        "kind": "workspace",
+        "path": "package/ownership-marker/foreign-borrowed"
+      },
+      "@monochromatic-dev/pi-shared-extension-verification": {
+        "kind": "workspace",
+        "path": "package/pi-shared/extension-verification"
+      },
+      "@monochromatic-dev/pi-shared-model-pool": {
+        "kind": "workspace",
+        "path": "package/pi-shared/model-pool"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/pi-plugin/qwen-token-plan-individual": {
       "@earendil-works/pi-ai": {
         "kind": "store",
@@ -5934,6 +6080,10 @@
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
+      },
+      "@playwright/test": {
+        "kind": "store",
+        "version": "1.66.1"
       },
       "@types/node": {
         "kind": "store",
@@ -6966,6 +7116,10 @@
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
       },
       "@monochromatic-dev/type-guard-core": {
         "kind": "workspace",
@@ -8026,6 +8180,10 @@
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
       },
       "@types/node": {
         "kind": "store",

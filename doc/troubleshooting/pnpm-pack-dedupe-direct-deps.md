@@ -75,7 +75,9 @@ Tradeoffs:
 
 ## pnpm 12.3.4 ignores the command-line override
 
-Found 2026-09-15 while verifying `package/config/pnpr/src/publish-missing-versions.ts`.
+Found 2026-09-15 while verifying `package/config/pnpr/src/publish-missing-versions.ts`
+(split on 2026-12-24:
+packing is now `package/config/pnpr/src/pack-tested-package.ts`).
 On pnpm 12.3.4,
 `--config.dedupe-direct-deps=false` no longer changes the install layout,
 so the `pack:npm` workaround in the top-level "Verified workaround" section

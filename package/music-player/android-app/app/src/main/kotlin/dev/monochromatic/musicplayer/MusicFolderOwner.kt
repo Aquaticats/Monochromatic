@@ -62,6 +62,7 @@ import kotlinx.coroutines.CompletableDeferred
 // type Deferred<T> = Promise<T>;
 // ```
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 
 // What:     `fun interface`-like `interface` of the two calls the gain table takes.
 // Why:      the tests record the calls instead of loading the native library.
@@ -94,6 +95,9 @@ internal interface MusicFolderWrites {
     fun worked(folder: String)
 }
 
+/** A run without what [MusicFolderOwner] has no more use for once its rows are made: its paths and their facts. */
+private fun MusicFolderAnswer.Opened.toName(): MusicFolderAnswer.Opened = copy(paths = emptyList(), facts = emptyMap())
+
 /** One open folder: its facade and the list its file answered with. */
 private class OpenFolder(
     val folder: String,
@@ -102,9 +106,9 @@ private class OpenFolder(
     /** Track URIs and paths of the folder's list; empty when there is none. */
     val list: CompletableDeferred<List<Pair<String, String>>> = CompletableDeferred()
 
-    /** Size and time by path as the file's opening answer gave them, until the first list has taken them. */
+    /** True from the opening's list until [MusicFolderOwner.takeFileFacts] has handed its facts out. */
     @Volatile
-    var facts: Map<String, FileFacts> = emptyMap()
+    var factsUntaken: Boolean = false
 
     /** The place this device's file held when the folder opened; null when it has none. */
     val place: CompletableDeferred<FolderPlace?> = CompletableDeferred()
@@ -121,7 +125,10 @@ private class OpenFolder(
      * walk may still give one.
      */
     @Volatile
-    var opened: MusicFolderAnswer.Opened? = null
+    var opened: List<MusicFolderAnswer.Opened> = emptyList()
+
+    /** What the runs of the opening have made while more follow; touched only on the answers' thread. */
+    var reading: OpeningRead? = null
 
     /** Whether a whole walk was handed to the library, after which no address is still to come. */
     @Volatile
@@ -182,8 +189,27 @@ internal class MusicFolderOwner(
     /** The open folder, or null when none is chosen. */
     private var open: OpenFolder? = null
 
-    /** The list held for one folder as last read or written; touched only on [heldWork]. */
-    private var heldNow: Pair<String, List<Pair<String, String>>>? = null
+    /** A digest of the list held for one folder as last read or written; touched only on [heldWork]. */
+    private var heldNow: Pair<String, String>? = null
+
+    init {
+        // A list the app holds anyway is read instead of an equal one of the folder's own.
+        known.tookUp = { rows ->
+            synchronized(lock) { open }?.let { current ->
+                shareRows(current.list, rows)
+                shareRows(current.held, rows)
+                current.facade.appHolds(rows)
+            }
+        }
+    }
+
+    /** Has the pairs of [list], once it is in, read from [rows] when both name the same files. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun shareRows(list: Deferred<List<Pair<String, String>>>, rows: PackedTracks) {
+        if (list.isCompleted) {
+            (list.getCompleted() as? PackedFileList)?.readFrom(rows)
+        }
+    }
 
     /**
      * Opens the folder [chosen] answers, closing another; null closes. Returns at once.
@@ -212,8 +238,8 @@ internal class MusicFolderOwner(
             if (current != null && current.folder == folder) {
                 // A provider whose addresses no path gives is named by this walk, when no held list did; before the
                 // look is sent, so that its answer finds the file's levels under their tracks.
-                if (current.opened != null) {
-                    current.facade.remember(walk.tracks.map { track -> track.uri to track.displayPath })
+                if (current.opened.isNotEmpty()) {
+                    current.facade.remember(pairsOf(walk.tracks))
                     nameAgain(current)
                 }
                 known.lookSent(folder)
@@ -224,7 +250,7 @@ internal class MusicFolderOwner(
                 }
                 // A walk that is not whole would take tracks out of the held list.
                 if (walk.complete && heldLists.keeps(folder)) {
-                    heldWork.execute { hold(folder, walk.tracks.map { track -> track.uri to track.displayPath }) }
+                    heldWork.execute { hold(folder, walk.tracks) }
                 }
             }
         }
@@ -275,10 +301,13 @@ internal class MusicFolderOwner(
     fun takeFileFacts(folder: String): Map<String, FileFacts> {
         /** The open folder, when it is still [folder]. */
         val current: OpenFolder = synchronized(lock) { open }?.takeIf { it.folder == folder } ?: return emptyMap()
-        /** What the opening left. */
-        val facts: Map<String, FileFacts> = current.facts
-        current.facts = emptyMap()
-        return facts
+        if (!current.factsUntaken || !current.list.isCompleted) {
+            return emptyMap()
+        }
+        current.factsUntaken = false
+        /** The list the opening made, whose rows carry the facts. */
+        val listed: PackedFileList = current.list.getCompleted() as? PackedFileList ?: return emptyMap()
+        return FactsInRows(listed.tracks)
     }
 
     /**
@@ -414,37 +443,41 @@ internal class MusicFolderOwner(
     private fun ticketOf(current: OpenFolder): Int? =
         synchronized(lock) { if (open === current) known.switches() else null }
 
-    /** Applies what the folder's file held when it was opened. */
+    /** Applies one run of what the folder's file held when it was opened; the last run completes the list. */
     private fun applyOpened(current: OpenFolder, answer: MusicFolderAnswer.Opened, ticket: Int) {
-        // Stored before the tracks are named: addresses that arrive meanwhile then name them again.
-        current.opened = answer
         if (answer.failed) {
             current.ended = true
         }
+        /** What the runs so far have made. */
+        val reading: OpeningRead = current.reading
+            ?: OpeningRead(
+                installed = known.listHeld(),
+                levelsInRows = known.holdsNoList(),
+                unit = current.folder,
+            ).also { begun -> current.reading = begun }
         // What:     A `HashMap` from path to address, like a JS `Map`, filled by the loop below and dropped on return.
         // Why:      Making an address is the dearest step a song has here, so each is made once
-        //           and the levels look it up.
-        /** Address by path, for this answer only. */
+        //           and the levels look it up; it holds one run's addresses only.
+        /** Address by path, for this run only. */
         val addresses: HashMap<String, String> = HashMap()
-        // What:     `PackedTracksBuilder` packs rows into arrays of bytes and numbers.
-        // Why:      The list stays as long as the folder is open, and a pair a song took hundreds of bytes each.
-        /** The folder's list with the address of each track, in the form the app's own list has. */
-        val rows = PackedTracksBuilder()
+        /** Row by address, for this run only, to put levels into the rows. */
+        val rowOf: HashMap<String, Int> = HashMap()
         for (path in answer.paths) {
             // `?: continue` skips a path that no address is known for yet.
             /** Address of this path's track. */
             val uri: String = current.facade.trackUriOf(path) ?: continue
             addresses[path] = uri
-            // `val held: FileFacts?` is the file's size and time, or null when the answer has none.
-            /** Size and time of the file, when the answer has them. */
-            val held: FileFacts? = answer.facts[path]
-            rows.add(
-                uri = uri,
-                displayPath = path,
-                sizeBytes = held?.sizeBytes ?: 0L,
-                modifiedMs = held?.modifiedMs ?: 0L,
-                unit = if (held == null) "" else current.folder,
-            )
+            /** The row built for this song, or -1. */
+            val row: Int = reading.add(uri, path, answer.facts[path])
+            if (row >= 0 && reading.levelsInRows) {
+                rowOf[uri] = row
+            }
+        }
+        // A run with a path no address is known for yet is kept, so that a held list or a walk may name it.
+        /** Whether this run has such a path. */
+        val unnamed: Boolean = addresses.size != answer.paths.size
+        if (unnamed) {
+            reading.unnamed.add(answer.toName())
         }
         // `addresses::get` passes the map's lookup as the function that names a path.
         setLevels(current, answer.levels, addresses::get)
@@ -453,39 +486,84 @@ internal class MusicFolderOwner(
             tracksOf(current, answer.levels, answer.seconds, uriOf = addresses::get)
         // Before the folder counts as read, so that nothing measured already is taken for unmeasured.
         if (!answer.failed) {
-            writeAgain(current, tracks)
+            forgetWritten(tracks)
+            if (answer.last) {
+                writeAgain(current)
+            }
         }
-        known.opened(current.folder, tracks, answer.failed, ticket)
+        for ((uri, row) in rowOf) {
+            tracks[uri]?.let { track -> reading.setKnown(row, track) }
+        }
+        /** The whole list, once its last run stands in it. */
+        val rows: PackedTracks? = if (answer.last) reading.rows() else null
+        // Before the folder counts as read, so that whoever waits for a level finds it.
+        if (rows != null && reading.levelsInRows && !answer.failed) {
+            known.holdOpening(current.folder, rows, ticket)
+        }
+        known.opened(
+            current.folder,
+            tracks,
+            answer.failed,
+            ticket,
+            first = answer.first,
+            last = answer.last,
+            inRows = reading.levelsInRows,
+        )
+        if (rows != null) {
+            finishOpened(current, answer, reading, rows, lastRunKept = unnamed)
+        }
+    }
+
+    /** Completes the folder's list and, when every track has its address, its last place. */
+    private fun finishOpened(
+        current: OpenFolder,
+        answer: MusicFolderAnswer.Opened,
+        reading: OpeningRead,
+        rows: PackedTracks,
+        lastRunKept: Boolean,
+    ) {
+        current.reading = null
         /** The last place with its track's address. */
         val place: FolderPlace? =
             answer.lastPlace?.let { last -> last.copy(trackUri = current.facade.trackUriOf(last.path)) }
         /** The list as the callers of [listOf] read it. */
-        val list = PackedFileList(rows.snapshot())
+        val list = PackedFileList(rows)
         synchronized(lock) {
             if (open !== current) {
                 return
             }
             // Before the list, so that whoever waits for the list finds them.
-            current.facts = answer.facts
+            current.factsUntaken = true
             current.list.complete(list)
         }
+        known.listHeld()?.let(list::readFrom)
         // With every track named, the whole library's levels do not stay in memory a second time.
-        if (list.size == answer.paths.size && (place == null || place.trackUri != null)) {
-            current.opened = null
+        if (reading.unnamed.isEmpty() && (place == null || place.trackUri != null)) {
+            current.opened = emptyList()
             current.place.complete(place)
             return
         }
-        // Set again, since a naming that ran meanwhile may have let it go before `known.opened` replaced its work.
-        current.opened = answer
+        // The last run is kept for its last place even when its own paths are all named.
+        if (!lastRunKept) {
+            reading.unnamed.add(answer.toName())
+        }
+        current.opened = reading.unnamed
         nameAgain(current)
     }
 
-    /** Writes into [current] what this process measured and its file, holding [tracks], does not. */
-    private fun writeAgain(current: OpenFolder, tracks: Map<String, KnownTrack>) {
-        /** Tracks the file holds a whole measurement of. */
+    /** Lets go of measured levels that wait to be written and that the file, holding [tracks], has already. */
+    private fun forgetWritten(tracks: Map<String, KnownTrack>) {
+        /** Tracks of this run the file holds a whole measurement of. */
         val held: Set<String> = tracks.filterValues { track -> track.gain != null && track.kind != ESTIMATE_KIND }.keys
+        if (held.isNotEmpty()) {
+            wrote(held.toList())
+        }
+    }
+
+    /** Writes into [current] what this process measured and its file does not hold; see [forgetWritten]. */
+    private fun writeAgain(current: OpenFolder) {
         /** Levels that still wait to be written. */
-        val levels: List<MusicFolderMeasuredLevel> = stillToWrite(current.folder, held)
+        val levels: List<MusicFolderMeasuredLevel> = stillToWrite(current.folder, emptySet())
         if (levels.isEmpty()) {
             return
         }
@@ -547,11 +625,12 @@ internal class MusicFolderOwner(
         try {
             if (heldLists.keeps(current.folder)) {
                 held = heldLists.read(current.folder)
-                heldNow = current.folder to held
+                heldNow = current.folder to digestOf(held)
             }
             if (held.isNotEmpty()) {
                 current.facade.remember(held)
                 nameAgain(current)
+                known.listHeld()?.let { rows -> (held as? PackedFileList)?.readFrom(rows) }
             }
         } catch (expectedFailure: Exception) {
             reportFailure(expectedFailure)
@@ -565,26 +644,33 @@ internal class MusicFolderOwner(
      * place stays unanswered while its track has no address, until a whole walk has been handed over.
      */
     private fun nameAgain(current: OpenFolder) {
-        /** The opening answer, when it is in. */
-        val opened: MusicFolderAnswer.Opened = current.opened ?: return
+        /** The runs of the opening answer that still name paths without an address, when it is in. */
+        val runs: List<MusicFolderAnswer.Opened> = current.opened
+        if (runs.isEmpty()) {
+            return
+        }
         /** Says which opening it is; null once another folder is open. */
         val ticket: Int = ticketOf(current) ?: return
         /** Read before naming, so that a walk that ends meanwhile does not count as looked into here. */
         val walked: Boolean = current.walked
-        /** Tracks nothing is known of yet, which no later answer named. `filterKeys` keeps the matching entries. */
-        val unnamed: Map<String, KnownTrack> =
-            tracksOf(current, opened.levels, opened.seconds).filterKeys { uri -> known.trackOf(uri) == null }
-        // A later answer's level is newer than the opening's and stays in the table of gains.
-        setLevels(current, opened.levels.filter { level -> current.facade.trackUriOf(level.path) in unnamed })
-        known.answered(
-            answered = current.folder,
-            tracks = unnamed,
-            gone = emptyList(),
-            looked = false,
-            failed = false,
-            worked = false,
-            ticket = ticket,
-        )
+        for (run in runs) {
+            /** Tracks nothing is known of yet, which no later answer named. `filterKeys` keeps the matching entries. */
+            val unnamed: Map<String, KnownTrack> =
+                tracksOf(current, run.levels, run.seconds).filterKeys { uri -> known.trackOf(uri) == null }
+            // A later answer's level is newer than the opening's and stays in the table of gains.
+            setLevels(current, run.levels.filter { level -> current.facade.trackUriOf(level.path) in unnamed })
+            known.answered(
+                answered = current.folder,
+                tracks = unnamed,
+                gone = emptyList(),
+                looked = false,
+                failed = false,
+                worked = false,
+                ticket = ticket,
+            )
+        }
+        /** The last run, which carries the last place. */
+        val opened: MusicFolderAnswer.Opened = runs.last()
         /** The last place with its track's address, when there is one by now. */
         val place: FolderPlace? =
             opened.lastPlace?.let { last -> last.copy(trackUri = current.facade.trackUriOf(last.path)) }
@@ -592,23 +678,31 @@ internal class MusicFolderOwner(
             current.place.complete(place)
         }
         if (walked) {
-            current.opened = null
+            current.opened = emptyList()
         }
     }
 
     /** Writes the list of a whole walk of [folder] when it differs from what is held. Runs on [heldWork]. */
-    private fun hold(folder: String, walked: List<Pair<String, String>>) {
-        /** The walk in path order, since a provider may list the same folder in another order. */
-        val sorted: List<Pair<String, String>> = walked.sortedBy { (_, path) -> path }
-        /** What is held for this folder, unknown after another folder's. */
-        val before: List<Pair<String, String>>? = heldNow?.takeIf { it.first == folder }?.second
-        if (sorted == before) {
+    private fun hold(folder: String, walked: List<Track>) {
+        /** The walk in path order, since a provider may list the same folder in another order; no pair is stored. */
+        val sorted: List<Pair<String, String>> = walked.packedRows()?.let { rows -> PackedFileList(rows) }
+            ?: pairsOf(walked).sortedBy { (_, path) -> path }
+        /** The digest of what is held for this folder, unknown after another folder's. */
+        val before: String? = heldNow?.takeIf { it.first == folder }?.second
+        /** The digest of the walk's list. */
+        val after: String = digestOf(sorted)
+        if (after == before) {
             return
         }
         if (heldLists.write(folder, sorted)) {
-            heldNow = folder to sorted
+            heldNow = folder to after
         }
     }
+
+    /** The address and path of each of [tracks]; packed rows make each pair only when it is read. */
+    private fun pairsOf(tracks: List<Track>): List<Pair<String, String>> =
+        tracks.packedRows()?.let { rows -> PackedFileList(rows) }
+            ?: tracks.map { track -> track.uri to track.displayPath }
 
     /** The facts of a report by track address, leaving out paths the provider cannot name. */
     private fun tracksOf(

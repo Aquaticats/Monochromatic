@@ -141,11 +141,12 @@ internal fun rowsOfFileList(
     // ```ts
     // if (pairs instanceof PackedFileList) return new LibraryRows(pairs.tracks);
     // ```
-    if (pairs is PackedFileList) {
+    if (pairs is PackedFileList && (pairs.factsInRows || facts.isEmpty())) {
         return LibraryRows(pairs.tracks)
     }
     /** Columns being filled. */
     val rows = PackedTracksBuilder()
+    rows.knowsUnit(unit)
     for ((uri, path) in pairs.sortedWith { left, right -> compareByCodePoint(left.second, right.second) }) {
         /** What the file holds of this path. */
         val held: FileFacts? = facts[path]

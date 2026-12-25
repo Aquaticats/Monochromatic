@@ -69,6 +69,9 @@ Wide windows show the folder list and the transport deck on one side,
 and the selected folder's tracks on the other.
 Each pane scrolls on its own,
 and the folder list carries a rail that jumps by letter.
+In a short window,
+where the deck would leave less than two track rows in view above it,
+a round button stands in its place and opens the deck over the list.
 
 #### The library window
 
@@ -555,9 +558,9 @@ Folder names and filenames are the visible library data.
 ### Browsing folders
 
 A top-level directory is one folder in the folder list.
-Tracks directly in the root are listed under virtual folders named `A` through `Z` and `#`,
+Tracks directly in the root are listed under letter pages named `A` through `Z` and `#`,
 chosen by the first letter of the filename.
-Folders sort before the letter folders,
+Folders sort before the letter pages,
 ignoring case,
 and `#` comes last.
 Directories below a folder appear as subfolder headers with their track counts in that folder's track list.

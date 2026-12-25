@@ -17,7 +17,6 @@ import { join, } from 'node:path';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -41,6 +40,7 @@ import {
   throwMessage,
   withEnv,
 } from './fixture.ovh-api-stand-in.ts';
+import { it, } from '../../fixture.test-limits.ts';
 
 /**
  Names whose final `mvm-<name>` is not a valid RFC 1123 hostname.

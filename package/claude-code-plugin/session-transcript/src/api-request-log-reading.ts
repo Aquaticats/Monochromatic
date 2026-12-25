@@ -65,21 +65,15 @@ type LineRecord = Readonly<{
 }>;
 
 /**
- One request after replaying every earlier request's kept and added hashes.
+ One logged request, known by where it was logged. Its messages are read with
+ `messagesOfRequest`, since each request holds nearly all of the one before it
+ and listing them all takes the square of the session.
  */
 type ReplayedRequest = Readonly<{
   /**
    Physical line number of the `api-request` record.
    */
   readonly line: number;
-  /**
-   Message hashes the request holds, in request order.
-   */
-  readonly hashes: readonly string[];
-  /**
-   Messages whose blob exists, in request order; complete only when every hash resolves.
-   */
-  readonly messages: readonly SessionMessage[];
   /**
    Whether every message hash of this request has a usable blob record.
    */
@@ -182,35 +176,55 @@ function blobMessagesByHash({ records, }: {
 }
 
 /**
- Replays every `api-request` record in file order against the file's blobs.
+ One request while the log is replayed. `hashes` is the replay's own list,
+ which the next request changes, so it is read before the walk goes on.
+ */
+type RequestInReplay = Readonly<{
+  /**
+   Physical line number of the `api-request` record.
+   */
+  readonly line: number;
+  /**
+   Message hashes the request holds, in request order.
+   */
+  readonly hashes: readonly string[];
+  /**
+   How many of them have no blob.
+   */
+  readonly missingCount: number;
+}>;
 
- A request keeps the first `keep` messages of the previous replayed list and
- appends its `tail` hashes. A request is complete only when every hash in its
- list resolves to a usable blob message.
- 
+/**
+ Walks the `api-request` records in file order, holding one list of hashes: a
+ request cuts it to the first `keep` entries and appends its `tail`, so the
+ whole walk is in proportion to what the log records.
+
  @param records - known records in file order
- 
- @returns one replayed request per `api-request` record
+
+ @param blobs - blob messages by hash
+
+ @returns each request as the walk reaches it
 
  @example
  ```ts
- const requests = replayApiRequests({ records: await readLineRecords({ transcriptPath: '/session.jsonl' }) });
+ for (const request of replayedHashLists({ records, blobs, },)) log.debug(String(request.hashes.length,),);
  ```
  */
-function replayApiRequests({ records, }: {
+function* replayedHashLists({
+  records,
+  blobs,
+}: {
   readonly records: readonly LineRecord[];
-},): readonly ReplayedRequest[] {
+  readonly blobs: ReadonlyMap<string, SessionMessage>;
+},): Generator<RequestInReplay> {
   /**
-   Blob messages keyed by hash.
+   Hashes of the request the walk stands on.
    */
-  const blobs = blobMessagesByHash({ records, },);
+  const hashes: string[] = [];
   /**
-   Replay state: head hashes of the previous request and collected requests.
+   How many of the first hashes have no blob, for each length of the list.
    */
-  const state = {
-    previous: [] as readonly string[],
-    requests: [] as ReplayedRequest[],
-  };
+  const missingThrough: number[] = [];
   for (const lineRecord of records) {
     if (lineRecord.record
       .type
@@ -229,48 +243,107 @@ function replayApiRequests({ records, }: {
         .keep
       : 0;
     /**
-     Hashes added by this request, keeping only string entries.
+     Entries that stay, which is all of them when more are asked for than there are.
      */
-    const tail = Array.isArray(lineRecord.record
-      .tail,)
-      ? lineRecord.record
-        .tail
-        .filter(function isHash(value: unknown,): value is string {
-          return (typeof value) === 'string';
-        },)
-      : [];
-    /**
-     Request hashes after keeping the head and appending the tail.
-     */
-    const hashes = [
-      ...state.previous
-        .slice(
-        0,
-        keep,
-        ),
-      ...tail,
-    ];
-    state.previous = hashes;
-    /**
-     Resolved messages of this request, in request order.
-     */
-    const messages: SessionMessage[] = [];
-    for (const hash of hashes) {
-      /**
-       Message blob for this hash, or undefined when absent.
-       */
-      const message = blobs.get(hash,);
-      if (message !== undefined) messages.push(message,);
+    const kept = Math.min(
+      keep,
+      hashes.length,
+    );
+    hashes.length = kept;
+    missingThrough.length = kept;
+    if (Array.isArray(lineRecord.record
+      .tail,)) {
+      for (const hash of lineRecord.record
+        .tail) {
+        // Only string entries name a blob.
+        if ((typeof hash) !== 'string') continue;
+        missingThrough.push((missingThrough.at(-1,) ?? 0) + (blobs.has(hash,) ? 0 : 1),);
+        hashes.push(hash,);
+      }
     }
-    state.requests
-      .push({
-        line: lineRecord.line,
-        hashes,
-        messages,
-        complete: messages.length === hashes.length,
+    yield {
+      line: lineRecord.line,
+      hashes,
+      missingCount: missingThrough.at(-1,) ?? 0,
+    };
+  }
+}
+
+/**
+ Replays every `api-request` record in file order against the file's blobs.
+
+ A request keeps the first `keep` messages of the previous replayed list and
+ appends its `tail` hashes. A request is complete only when every hash in its
+ list resolves to a usable blob message.
+
+ @param records - known records in file order
+
+ @returns one replayed request per `api-request` record
+
+ @example
+ ```ts
+ const requests = replayApiRequests({ records: await readLineRecords({ transcriptPath: '/session.jsonl' }) });
+ ```
+ */
+function replayApiRequests({ records, }: {
+  readonly records: readonly LineRecord[];
+},): readonly ReplayedRequest[] {
+  /**
+   Requests in file order.
+   */
+  const requests: ReplayedRequest[] = [];
+  for (const request of replayedHashLists({
+    records,
+    blobs: blobMessagesByHash({ records, },),
+  },)) {
+    requests.push({
+      line: request.line,
+      complete: request.missingCount === 0,
+    },);
+  }
+  return requests;
+}
+
+/**
+ Messages of the request logged at `line`, for the one request that is compared.
+
+ @param records - known records in file order
+
+ @param line - line of the request's `api-request` record
+
+ @returns messages whose blob exists, in request order; empty when no request stands at the line
+
+ @example
+ ```ts
+ const messages = messagesOfRequest({ records, line: chosen.line, },);
+ ```
+ */
+function messagesOfRequest({
+  records,
+  line,
+}: {
+  readonly records: readonly LineRecord[];
+  readonly line: number;
+},): readonly SessionMessage[] {
+  /**
+   Blob messages keyed by hash.
+   */
+  const blobs = blobMessagesByHash({ records, },);
+  for (const request of replayedHashLists({
+    records,
+    blobs,
+  },)) {
+    if (request.line !== line) continue;
+    return request.hashes
+      .flatMap(function messageOfHash(hash,) {
+        /**
+         Message blob for this hash, or undefined when absent.
+         */
+        const message = blobs.get(hash,);
+        return message === undefined ? [] : [message,];
       },);
   }
-  return state.requests;
+  return [];
 }
 
 /**
@@ -453,6 +526,7 @@ export {
   REQUEST_SELECTORS,
   conversationEndRecordBefore,
   latestCompactionBoundaryBefore,
+  messagesOfRequest,
   readLineRecords,
   replayApiRequests,
   selectComparableRequest,
