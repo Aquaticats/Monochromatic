@@ -103,6 +103,17 @@ use std::process::Command;
 /// import type { StdioOptions } from 'node:child_process';
 /// ```
 use std::process::Stdio;
+/// The methods GIO adds to a registered application.
+/// What:
+///     `AppInfoExt` is the trait with `id` and `launch_uris`.
+/// Why:
+///     The desktop entry tests start an entry and ask for its identifier.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { AppInfo } from 'gio';
+/// ```
+use gio::prelude::AppInfoExt;
 
 /// What:
 ///     A program with nothing of this machine but its path:
@@ -377,5 +388,291 @@ fn a_client_with_no_server_program_beside_it_says_why_and_fails() {
     let said = String::from_utf8_lossy(&answered.stderr);
     assert!(said.contains("the picker server ended before it answered"), "{said}");
     assert!(said.contains("monochromatic-browser-selector-server could not be run"), "{said}");
+    let _ = std::fs::remove_dir_all(&home);
+}
+
+/// The desktop file name the install task writes.
+const DESKTOP_ENTRY_DESKTOP_ID: &str = "monochromatic.browser-selector.desktop";
+/// An address with quotes,
+/// spaces,
+/// a number sign,
+/// a percent sign and a non-Latin character.
+const DESKTOP_ENTRY_TEST_ADDRESS: &str = "https://example.test/a \"b\" 'c' #d %e 雪";
+/// The environment variable naming the TypeScript module under test.
+const DESKTOP_ENTRY_MODULE_ENVIRONMENT: &str = "BROWSER_SELECTOR_DESKTOP_ENTRY_MODULE";
+/// The environment variable naming the client path passed to the module.
+const DESKTOP_ENTRY_CLIENT_ENVIRONMENT: &str = "BROWSER_SELECTOR_DESKTOP_ENTRY_CLIENT";
+/// The Node program that prints the Exec value for one client path.
+const DESKTOP_ENTRY_NODE_PROGRAM: &str = "const { pathToFileURL } = await import('node:url');\nconst { execValueForClientAt } = await import(pathToFileURL(process.env.BROWSER_SELECTOR_DESKTOP_ENTRY_MODULE).href);\nprocess.stdout.write(execValueForClientAt(process.env.BROWSER_SELECTOR_DESKTOP_ENTRY_CLIENT));";
+/// The filter naming the helper test this test binary spawns for GIO.
+const GIO_LAUNCH_HELPER_FILTER: &str = "serves_as_the_gio_launch_helper_for_the_desktop_entry_test";
+/// The environment variable telling the helper which desktop entry to launch.
+const GIO_LAUNCH_HELPER_DESKTOP_ID_ENVIRONMENT: &str = "BROWSER_SELECTOR_GIO_LAUNCH_DESKTOP_ID";
+/// The environment variable telling the helper which address to open.
+const GIO_LAUNCH_HELPER_ADDRESS_ENVIRONMENT: &str = "BROWSER_SELECTOR_GIO_LAUNCH_ADDRESS";
+/// The environment variable telling the helper which record to wait for.
+const GIO_LAUNCH_HELPER_RECORD_ENVIRONMENT: &str = "BROWSER_SELECTOR_GIO_LAUNCH_RECORD";
+/// The environment variable carrying GIO's start helper recording path to the replacement helper.
+const GIO_LAUNCH_RECORD_ENVIRONMENT: &str = "BROWSER_SELECTOR_GIO_LAUNCH_RECORD_PATH";
+/// A stand-in client that records its argument and its parent program,
+/// then moves its record into place.
+const DESKTOP_ENTRY_RECORDING_CLIENT: &str = "#!/bin/sh\n{\n  printf 'arg1=%s\\n' \"$1\"\n  printf 'argc=%s\\n' \"$#\"\n  printf 'ppid=%s\\n' \"$PPID\"\n  printf 'parent_exe=%s\\n' \"$(readlink /proc/$PPID/exe)\"\n  printf 'parent_comm=%s\\n' \"$(cat /proc/$PPID/comm)\"\n} > \"$HOME/client-record.writing\" && mv \"$HOME/client-record.writing\" \"$HOME/client-record\"\n";
+/// A stand-in for GIO's start helper that records the first program GIO asks to start,
+/// then replaces itself with that program.
+/// It is Python so it is not a shell that could blur the check.
+const GIO_LAUNCH_DESKTOP_RECORDER: &str = "#!/usr/bin/python3\nimport os\nimport sys\nwith open(os.environ['BROWSER_SELECTOR_GIO_LAUNCH_RECORD_PATH'], 'ab') as record:\n    record.write(os.fsencode(sys.argv[1]) + b'\\n')\nos.execv(sys.argv[1], sys.argv[1:])\n";
+
+/// What:
+///     The Exec value the install script's TypeScript function makes for `client_path`.
+/// Why:
+///     The test calls the same function the install task calls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function execValueForClientAt(clientPath: string): string;
+/// ```
+fn exec_value_for_client_path(client_path: &Path) -> String {
+    // `join` makes the module path from the package folder Cargo gives this test.
+    let module = Path::new(env!("CARGO_MANIFEST_DIR")).join("bin/desktop-entry-exec-line.ts");
+    // `Command::new("node")` starts Node with its TypeScript stripping mode and our module.
+    let answered = Command::new("node")
+        .args(["--input-type=module-typescript", "--eval", DESKTOP_ENTRY_NODE_PROGRAM])
+        .env(DESKTOP_ENTRY_MODULE_ENVIRONMENT, &module)
+        .env(DESKTOP_ENTRY_CLIENT_ENVIRONMENT, client_path)
+        .output()
+        .expect("run node on the desktop entry builder");
+    assert!(
+        answered.status.success(),
+        "node failed: {}",
+        String::from_utf8_lossy(&answered.stderr)
+    );
+    // `String::from_utf8` turns Node's captured bytes into Rust text.
+    return String::from_utf8(answered.stdout).expect("the Exec value is UTF-8");
+}
+
+/// What:
+///     A disposable home with a stand-in client at `client_path`,
+///     a desktop entry whose Exec value is `exec_value`,
+///     the user association that registers it,
+///     and GIO's recording start helper.
+/// Why:
+///     Each test opens its address through a real desktop entry and GIO.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function prepareDesktopEntry(home: string, dataHome: string, configHome: string, clientPath: string, execValue: string): void;
+/// ```
+fn prepare_desktop_entry(
+    home: &Path,
+    data_home: &Path,
+    config_home: &Path,
+    client_path: &Path,
+    exec_value: &str,
+) {
+    std::fs::create_dir_all(client_path.parent().expect("the client has a folder"))
+        .expect("make the client's folder");
+    fixtures::write_program(client_path, DESKTOP_ENTRY_RECORDING_CLIENT);
+    let applications = data_home.join("applications");
+    std::fs::create_dir_all(&applications).expect("make the applications folder");
+    let entry = format!(
+        "[Desktop Entry]\nType=Application\nName=Browser Selector\nExec={exec_value}\n\
+         Terminal=false\nMimeType=x-scheme-handler/http;x-scheme-handler/https;\n"
+    );
+    std::fs::write(applications.join(DESKTOP_ENTRY_DESKTOP_ID), entry)
+        .expect("write the desktop entry");
+    std::fs::create_dir_all(config_home).expect("make the configuration folder");
+    let associations = format!(
+        "[Added Associations]\nx-scheme-handler/http={DESKTOP_ENTRY_DESKTOP_ID};\n\
+         x-scheme-handler/https={DESKTOP_ENTRY_DESKTOP_ID};\n"
+    );
+    std::fs::write(config_home.join("mimeapps.list"), associations)
+        .expect("write the associations");
+    fixtures::write_program(
+        &home.join("gio-launch-desktop-recorder"),
+        GIO_LAUNCH_DESKTOP_RECORDER,
+    );
+    std::fs::create_dir_all(home.join("no-system-data")).expect("make the empty data folder");
+}
+
+/// What:
+///     Opens `address` through GIO from a fresh helper process,
+///     checks what GIO was asked to start and what the stand-in client received,
+///     and checks that the client's parent is not a shell.
+/// Why:
+///     This is the user boundary:
+///     the desktop entry decides which program GIO starts
+///     and the address must arrive unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openThroughGio(home: string, dataHome: string, configHome: string, expectedProgram: string, address: string): void;
+/// ```
+fn open_through_gio(
+    home: &Path,
+    data_home: &Path,
+    config_home: &Path,
+    expected_launched_program: &str,
+    address: &str,
+) {
+    let launch_record = home.join("launched-program");
+    let client_record = home.join("client-record");
+    // `current_exe` is this test binary; the helper is a fresh copy of it.
+    let helper_program = std::env::current_exe().expect("the test binary path");
+    let mut helper = Command::new(&helper_program);
+    helper
+        .args(["--ignored", "--nocapture", GIO_LAUNCH_HELPER_FILTER])
+        .env_clear()
+        .env("PATH", std::env::var_os("PATH").expect("PATH is set"))
+        .env("LANG", "C.UTF-8")
+        .env("HOME", home)
+        .env("XDG_DATA_HOME", data_home)
+        .env("XDG_CONFIG_HOME", config_home)
+        .env("XDG_DATA_DIRS", home.join("no-system-data"))
+        .env("GIO_LAUNCH_DESKTOP", home.join("gio-launch-desktop-recorder"))
+        .env(GIO_LAUNCH_RECORD_ENVIRONMENT, &launch_record)
+        .env(GIO_LAUNCH_HELPER_DESKTOP_ID_ENVIRONMENT, DESKTOP_ENTRY_DESKTOP_ID)
+        .env(GIO_LAUNCH_HELPER_ADDRESS_ENVIRONMENT, address)
+        .env(GIO_LAUNCH_HELPER_RECORD_ENVIRONMENT, &client_record)
+        .stdout(Stdio::null())
+        .stderr(Stdio::inherit());
+    let child = helper.spawn().expect("start the GIO launch helper");
+    let status = ended_in_time(child);
+    assert!(status.success(), "the GIO launch helper ended with {status}");
+    let launched = std::fs::read_to_string(&launch_record).expect("read the launch record");
+    assert_eq!(
+        launched.trim_end(),
+        expected_launched_program,
+        "GIO starts the program the entry names"
+    );
+    let record = std::fs::read_to_string(&client_record).expect("read the client record");
+    let lines: Vec<&str> = record.lines().collect();
+    assert_eq!(lines.len(), 5, "{record}");
+    assert_eq!(lines[0], format!("arg1={address}"), "the address arrived unchanged");
+    assert_eq!(lines[1], "argc=1", "the address is one argument");
+    assert!(lines[2].starts_with("ppid="), "a pid was recorded: {record}");
+    let parent_exe = lines[3]
+        .strip_prefix("parent_exe=")
+        .expect("the parent executable is recorded");
+    assert!(
+        parent_exe.starts_with('/'),
+        "the parent executable is a full path: {record}"
+    );
+    let parent_comm = lines[4]
+        .strip_prefix("parent_comm=")
+        .expect("the parent program name is recorded");
+    // GLib detaches a launched program, so its parent can be a reaper such as mvm's goproc
+    // rather than the helper process; a shell that did not exec would still be the parent.
+    assert!(
+        !["sh", "dash", "bash"].contains(&parent_comm),
+        "a shell stood between GIO and the client: {parent_comm}"
+    );
+}
+
+/// What:
+///     The helper process `open_through_gio` starts:
+///     it finds the test desktop entry through GIO,
+///     opens the address with it,
+///     and stays alive until the stand-in client has written its record.
+/// Why:
+///     A fresh process sees the test's XDG folders before GLib reads them once,
+///     and waits until the stand-in client has written its record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('GIO launch helper', () => { });
+/// ```
+#[test]
+#[ignore = "run as a helper process by the desktop entry tests"]
+fn serves_as_the_gio_launch_helper_for_the_desktop_entry_test() {
+    let desktop_id = std::env::var(GIO_LAUNCH_HELPER_DESKTOP_ID_ENVIRONMENT)
+        .expect("the helper is given its desktop id");
+    let address = std::env::var(GIO_LAUNCH_HELPER_ADDRESS_ENVIRONMENT)
+        .expect("the helper is given its address");
+    let record = std::env::var(GIO_LAUNCH_HELPER_RECORD_ENVIRONMENT)
+        .expect("the helper is given its record path");
+    let application = gio::AppInfo::all_for_type("x-scheme-handler/http")
+        .into_iter()
+        .find(|application| {
+            return application
+                .id()
+                .is_some_and(|identifier| return identifier.as_str() == desktop_id);
+        })
+        .expect("the test desktop entry is registered");
+    application
+        .launch_uris(&[address.as_str()], gio::AppLaunchContext::NONE)
+        .expect("GIO launches the desktop entry");
+    wait_without_a_session("the stand-in client's record", || return Path::new(&record).is_file());
+}
+
+/// What:
+///     An ordinary install path's desktop entry names the client itself,
+///     GIO starts it directly with the address unchanged,
+///     and the client's parent is not a shell.
+/// Why:
+///     Each link should not start a shell before the client.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the ordinary desktop entry starts the client without a shell', () => { });
+/// ```
+#[test]
+fn the_desktop_entry_runs_an_ordinary_client_without_a_shell() {
+    let home = empty_home("desktop-entry-ordinary");
+    let data_home = home.join("xdg-data");
+    let config_home = home.join("xdg-config");
+    let client = home.join("bin").join("monochromatic-browser-selector");
+    let exec_value = exec_value_for_client_path(&client);
+    assert_eq!(
+        exec_value,
+        format!("{} %u", client.display()),
+        "the ordinary path names the client directly"
+    );
+    prepare_desktop_entry(&home, &data_home, &config_home, &client, &exec_value);
+    open_through_gio(
+        &home,
+        &data_home,
+        &config_home,
+        client.to_str().expect("a UTF-8 client path"),
+        DESKTOP_ENTRY_TEST_ADDRESS,
+    );
+    let _ = std::fs::remove_dir_all(&home);
+}
+
+/// What:
+///     A client path with a space,
+///     a percent field-code start and a double quote keeps the shell form,
+///     and GIO still delivers the address unchanged.
+/// Why:
+///     Such a path cannot be written unquoted in the Exec key.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a path that needs quoting keeps the shell form', () => { });
+/// ```
+#[test]
+fn the_desktop_entry_keeps_the_shell_for_a_client_path_that_needs_quoting() {
+    let home = empty_home("desktop-entry-shell");
+    let data_home = home.join("xdg-data");
+    let config_home = home.join("xdg-config");
+    let client = home
+        .join("bin with space %f and \"quote\"")
+        .join("monochromatic-browser-selector");
+    let exec_value = exec_value_for_client_path(&client);
+    assert!(
+        exec_value.starts_with("/bin/sh -c "),
+        "the path needed the shell form: {exec_value}"
+    );
+    assert!(
+        exec_value.contains("%%f"),
+        "the percent sign is doubled for the desktop entry: {exec_value}"
+    );
+    prepare_desktop_entry(&home, &data_home, &config_home, &client, &exec_value);
+    open_through_gio(
+        &home,
+        &data_home,
+        &config_home,
+        "/bin/sh",
+        DESKTOP_ENTRY_TEST_ADDRESS,
+    );
     let _ = std::fs::remove_dir_all(&home);
 }
