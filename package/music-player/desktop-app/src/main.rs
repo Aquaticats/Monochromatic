@@ -160,6 +160,8 @@ mod ui_wire;
 
 /// Window focus callback that reports a lost front.
 mod ui_window_focus;
+/// Raising the standing winit window on Wayland through xdg_activation_v1.
+mod wayland_activation;
 /// Whether the system asks for less motion,
 /// and what the player does then (D172).
 mod system_motion;
@@ -1279,7 +1281,7 @@ fn main() -> Result<()> {
     // if (holder) deliverOpensTo(holder, engine.sender());
     // ```
     if let Some(running_holder) = holder.as_ref() {
-        songs_from_a_later_start::deliver_opens_to(running_holder, engine.sender());
+        songs_from_a_later_start::deliver_opens_to(running_holder, engine.sender(), app.as_weak());
     }
 
     // What:     `app.run()?; Ok(())`. Show the window and run the event loop until

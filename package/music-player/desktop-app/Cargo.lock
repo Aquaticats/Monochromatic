@@ -3282,6 +3282,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-nested-wayland-session-starting-a-program-in-a-test"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-opened-files"
 version = "0.1.0"
 dependencies = [
@@ -3378,6 +3382,7 @@ dependencies = [
  "monochromatic-fs-id",
  "monochromatic-media-controls",
  "monochromatic-mounted-volumes",
+ "monochromatic-nested-wayland-session-starting-a-program-in-a-test",
  "monochromatic-opened-files",
  "monochromatic-starting-and-watching-programs",
  "monochromatic-trash-and-put-back",
@@ -3399,6 +3404,9 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "truepeak-core",
+ "wayland-backend",
+ "wayland-client",
+ "wayland-protocols",
  "windows 0.101.0",
  "winresource",
  "zbus 6.8.0",
