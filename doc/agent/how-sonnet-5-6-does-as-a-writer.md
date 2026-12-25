@@ -7029,3 +7029,31 @@ which did the same for the container tests.
   and it had logged nothing.
 - **Rounds:**
   one.
+
+### `before-enter` off `notify-send`, 2026-12-25
+
+- **Asked:**
+  a rule's warning goes through the notification crate,
+  and the shell does not wait for the desktop.
+- **Time:**
+  62 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+  It timed the shell's wait on the old and the new program in turns,
+  with a desktop that answers,
+  one that is silent and none.
+- **Report against diff:**
+  the diff bore it out.
+- **Found by the writer:**
+  a check now takes about 0.08 ms more processor time,
+  and the speed test's bound was passed in some readings.
+  It said so and left the bound alone.
+- **What the session did after it:**
+  the bound had been measured on the workstation only,
+  and the old program stood just under it on the rented machine,
+  so the session set it again by the test's own rule.
+  It also named `dbus` among what CI installs for these tests.
+- **Rounds:**
+  one.
