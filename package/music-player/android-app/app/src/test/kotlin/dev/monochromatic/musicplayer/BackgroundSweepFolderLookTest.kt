@@ -280,7 +280,7 @@ class BackgroundSweepFolderLookTest {
         val run = BackgroundSweepRun(
             context = app,
             markOf = { _, _ -> dev.monochromatic.musicplayer.core.MediaStoreMark("v", 1L) },
-            listIndex = { _, _ -> emptyList() },
+            listIndex = { _, _, _ -> emptyList() },
             readLedger = { SweepLedgerRead.Loaded(ledger = dev.monochromatic.musicplayer.core.SweepLedger.EMPTY) },
             writeLedger = { _, _ -> },
             needCache = {},

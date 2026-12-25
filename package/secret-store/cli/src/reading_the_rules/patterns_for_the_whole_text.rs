@@ -1,0 +1,397 @@
+//! What:
+//! Patterns that have to fit a text from start to end.
+//! Why:
+//! `github[.]com` that is only looked for somewhere in a name also fits `github.com.thief.example`.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const wholeText = (pattern: string) => new RegExp(`^(?:${pattern})$`);
+//! ```
+
+/// What:
+/// Import the standard library's part for turning values into text.
+/// Why:
+/// A refused pattern is explained to the person who wrote it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a class has `toString()`.
+/// ```
+use std::fmt;
+
+/// What:
+/// Import the regex library.
+/// `regex` is the usual one for Rust.
+/// It needs time that grows only with the length of the text,
+/// whatever the pattern is.
+/// `RegexBuilder` makes a pattern with settings and `Regex` is the finished one.
+/// Why:
+/// Programs decide which names get checked,
+/// and none of them must be able to make a check take forever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: RegExp, or npm: re2 for the same promise about time.
+/// ```
+use regex::{
+    Regex,
+    RegexBuilder,
+};
+
+/// What:
+/// Import the parser behind the `regex` library.
+/// `Ast` is a pattern as it was written,
+/// `Parser` makes one from text,
+/// and `Visitor` is what `visit` calls for every part of it.
+/// Why:
+/// A bare dot has to be found where it stands for any character,
+/// and not where it is `[.]` or `\.`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RegExpParser, visitRegExpAST } from '@eslint-community/regexpp';
+/// ```
+use regex_syntax::ast::{
+    self,
+    Ast,
+    Visitor,
+    parse::Parser,
+};
+
+/// What:
+/// Whether a pattern for sites would also fit a stranger's site.
+/// Why:
+/// Such a pattern is refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { strangersCouldMatch } from './sites_that_anyone_could_own.ts';
+/// ```
+use crate::reading_the_rules::sites_that_anyone_could_own::strangers_could_match;
+
+/// What:
+/// A pattern that was checked and is ready to be used.
+/// Why:
+/// There is no way to make one that fits only a part of a text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Pattern { #regex: RegExp; written: string }
+/// ```
+#[derive(Clone, Debug)]
+pub struct Pattern {
+    /// The pattern with its start and end fixed.
+    regex: Regex,
+    /// What the person wrote,
+    /// for messages.
+    written: String,
+}
+
+/// What:
+/// What a pattern is matched against.
+/// Why:
+/// Capital letters mean nothing in the name of a site or a header,
+/// but they do in the name of a program or a field.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Kind = 'site' | 'header' | 'program' | 'field';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Kind {
+    /// The name of a site,
+    /// such as `api.github.com`.
+    Site,
+    /// The name of a header,
+    /// such as `authorization`.
+    Header,
+    /// The full path of a program.
+    Program,
+    /// The name of a field in an address or a text,
+    /// or the name of a secret.
+    Field,
+}
+
+/// What:
+/// Why a pattern was refused.
+/// Why:
+/// Each message shows what to write instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PatternProblem = { kind: 'not a regex'; details: string } | { kind: 'bare dot' | 'strangers' | 'no full path' };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum PatternProblem {
+    /// The regex library does not understand it.
+    NotARegex(
+        /// What the library says.
+        String,
+    ),
+    /// A dot in it stands for any character.
+    BareDot,
+    /// It would also fit a site that belongs to someone else.
+    StrangersCouldMatch,
+    /// It is for a program and does not start at the top folder or at the home folder.
+    NoFullPath,
+}
+
+/// What:
+/// The words for a refused pattern.
+/// Why:
+/// The person can repair the line without looking anything up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// toString(): string
+/// ```
+impl fmt::Display for PatternProblem {
+    /// Picks the sentence.
+    fn fmt(
+        &self,
+        out: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
+        return match self {
+            PatternProblem::NotARegex(details) => write!(out, "this is not a regex: {details}"),
+            PatternProblem::BareDot => out.write_str(
+                "a dot by itself matches any character: write [.] for a dot, or [^.]+ or [^/]+ for a part of a name",
+            ),
+            PatternProblem::StrangersCouldMatch => out.write_str(
+                "this also matches sites that someone else can register: put a whole registered name behind the wildcard, as in [^.]+[.]example[.]com, or list the sites",
+            ),
+            PatternProblem::NoFullPath => {
+                out.write_str("a program needs its full path, which starts with / or ~/")
+            }
+        };
+    }
+}
+
+/// What:
+/// Marks the type as an error.
+/// Why:
+/// Code that passes on any kind of error can then pass on this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class PatternProblem extends Error {}
+/// ```
+impl std::error::Error for PatternProblem {}
+
+/// What:
+/// Making a pattern and asking it.
+/// Why:
+/// These two are all that the rest of the program needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const Pattern = { read, fits, written };
+/// ```
+impl Pattern {
+    /// What:
+    /// Checks a pattern and makes it ready.
+    /// `home` is the person's home folder,
+    /// which `~/` stands for.
+    /// Why:
+    /// The checks run on the pattern by itself,
+    /// before anything is put around it.
+    /// Otherwise a stray bracket in it could undo what fixes its start and end.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function read(written: string, kind: Kind, home: string): Pattern // throws PatternProblem
+    /// ```
+    pub fn read(
+        written: &str,
+        kind: Kind,
+        home: &str,
+    ) -> Result<Pattern, PatternProblem> {
+        if kind == Kind::Program && !written.starts_with('/') && !written.starts_with("~/") {
+            return Err(PatternProblem::NoFullPath);
+        }
+        let as_written: Ast = match Parser::new().parse(written) {
+            Ok(tree) => tree,
+            Err(problem) => return Err(PatternProblem::NotARegex(problem.kind().to_string())),
+        };
+        if has_a_bare_dot(&as_written) {
+            return Err(PatternProblem::BareDot);
+        }
+        if kind == Kind::Site {
+            let meaning: regex_syntax::hir::Hir = match regex_syntax::parse(written) {
+                Ok(meaning) => meaning,
+                Err(problem) => return Err(PatternProblem::NotARegex(problem.to_string())),
+            };
+            if strangers_could_match(&meaning) {
+                return Err(PatternProblem::StrangersCouldMatch);
+            }
+        }
+        // What:
+        // `strip_prefix` gives the rest behind `~`,
+        // and `escape` makes every sign in the home folder stand for itself.
+        // Why:
+        // A home folder such as `/home/a.b` must not turn into a pattern.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const full = written.startsWith('~') ? RegExp.escape(home) + written.slice(1) : written;
+        // ```
+        let full: String = match written.strip_prefix('~') {
+            Some(rest) if kind == Kind::Program => format!("{}{rest}", regex::escape(home)),
+            _ => written.to_owned(),
+        };
+        let built: Result<Regex, regex::Error> = RegexBuilder::new(&format!("^(?:{full})$"))
+            .case_insensitive(matches!(kind, Kind::Site | Kind::Header))
+            .build();
+        return match built {
+            Ok(regex) => Ok(Pattern {
+                regex,
+                written: written.to_owned(),
+            }),
+            Err(problem) => Err(PatternProblem::NotARegex(problem.to_string())),
+        };
+    }
+
+    /// What:
+    /// Whether the whole text fits.
+    /// Why:
+    /// Every decision about a secret comes down to this.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// fits(text: string): boolean
+    /// ```
+    pub fn fits(
+        &self,
+        text: &str,
+    ) -> bool {
+        return self.regex.is_match(text);
+    }
+
+    /// What:
+    /// The pattern as the person wrote it.
+    /// Why:
+    /// Messages show this one,
+    /// so it can be found in the file again.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// get written(): string
+    /// ```
+    pub fn written(&self) -> &str {
+        return &self.written;
+    }
+}
+
+/// What:
+/// Whether any of several patterns fits.
+/// Why:
+/// Every list of patterns in the rules means "one of these".
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const anyFits = (patterns: Pattern[], text: string) => patterns.some(p => p.fits(text));
+/// ```
+pub fn any_fits(
+    patterns: &[Pattern],
+    text: &str,
+) -> bool {
+    for pattern in patterns {
+        if pattern.fits(text) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+/// Remembers whether a dot that stands for any character was seen.
+/// Why:
+/// The parser calls it for every part of a pattern,
+/// also deep inside of brackets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let found = false;
+/// ```
+struct DotFinder {
+    /// Whether there was one so far.
+    found: bool,
+}
+
+/// What:
+/// What to do with each part of a pattern.
+/// `Output` is the answer in the end,
+/// and `Err` is a failure that cannot happen here.
+/// Why:
+/// The library walks through the pattern without calling itself again and again,
+/// so a deeply nested one does no harm.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// visitRegExpAST(tree, { onAnyCharacterSetEnter: () => { found = true; } });
+/// ```
+impl Visitor for DotFinder {
+    /// The answer is yes or no.
+    type Output = bool;
+    /// Nothing can go wrong while looking.
+    type Err = std::convert::Infallible;
+
+    /// Hands out the answer at the end.
+    fn finish(self) -> Result<bool, std::convert::Infallible> {
+        return Ok(self.found);
+    }
+
+    /// Looks at one part before the parts inside of it.
+    fn visit_pre(
+        &mut self,
+        part: &Ast,
+    ) -> Result<(), std::convert::Infallible> {
+        if matches!(part, Ast::Dot(_)) {
+            self.found = true;
+        }
+        return Ok(());
+    }
+}
+
+/// What:
+/// Whether a dot in the pattern stands for any character.
+/// Why:
+/// `api.github.com` also fits `apixgithub.com`,
+/// which anyone can register.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hasABareDot(tree: Ast): boolean
+/// ```
+fn has_a_bare_dot(tree: &Ast) -> bool {
+    // What:
+    // The `let Ok(...)` has no `else`,
+    // because the failure type has no values.
+    // Why:
+    // The compiler knows that this always gives an answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return found;
+    // ```
+    let Ok(found) = ast::visit(
+        tree,
+        DotFinder {
+            found: false,
+        },
+    );
+    return found;
+}
+
+/// What:
+/// The tests of this file,
+/// which are built only for testing.
+/// Why:
+/// They are kept in a file of their own beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // patterns_for_the_whole_text.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "patterns_for_the_whole_text_tests.rs"]
+mod tests;

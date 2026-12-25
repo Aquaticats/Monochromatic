@@ -545,6 +545,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "gio",
+ "monochromatic-nested-wayland-session-starting-a-program-in-a-test",
  "rusqlite",
  "serde_json",
  "slint",
@@ -2616,6 +2617,10 @@ dependencies = [
  "adler2",
  "simd-adler32",
 ]
+
+[[package]]
+name = "monochromatic-nested-wayland-session-starting-a-program-in-a-test"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "moxcms"

@@ -4,6 +4,32 @@
 //! waited for
 //! and ended.
 
+/// What a failed test keeps,
+/// from the file beside this one.
+/// What:
+///     `keep_the_logs` copies a session's two logs out of the test's folder,
+///     which is removed when the test ends.
+/// Why:
+///     A failed test leaves them for a person,
+///     and the picture goes beside them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { keepTheLogs } from './evidence_of_a_failed_test.ts';
+/// ```
+use crate::evidence_of_a_failed_test::keep_the_logs;
+/// The picture a failed test keeps,
+/// from the same file.
+/// What:
+///     `take_a_picture` asks a compositor for a picture of its screen over its socket.
+/// Why:
+///     The session knows its compositor's socket.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { takeAPicture } from './evidence_of_a_failed_test.ts';
+/// ```
+use crate::evidence_of_a_failed_test::take_a_picture;
 /// The record of a test's folders,
 /// from the file beside this one.
 /// What:
@@ -685,6 +711,44 @@ impl Session {
 }
 
 /// What:
+///     A second `impl Session` block,
+///     which adds one more step to the record.
+///     `&mut self` is `this`,
+///     lent to change.
+/// Why:
+///     Only the session can ask its compositor for a picture,
+///     and only while the compositor runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// private keepEvidence(): void
+/// ```
+impl Session {
+    /// Keeps what a person needs to see why a test failed:
+    /// both logs,
+    /// and a picture of the window when the compositor still runs to make one.
+    fn keep_evidence(&mut self) {
+        // What:     `let Some(x) = ... else { return; };` takes the value out of "a value or nothing" and
+        //           leaves the function when there is nothing. `&self.folder` lends the test's folder.
+        // Why:      Without a folder there is nowhere to put a picture either.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const evidence = keepTheLogs(this.folder); if (evidence === undefined) return;
+        // ```
+        let Some(evidence) = keep_the_logs(&self.folder) else {
+            return;
+        };
+        // `.is_some()` asks whether the compositor has ended; one that has can make no picture.
+        if self.ended().is_some() {
+            return;
+        }
+        // `&` lends the socket's path and the folder.
+        take_a_picture(&self.socket, &evidence);
+    }
+}
+
+/// What:
 ///     A test that failed leaves a running compositor behind;
 ///     this ends it when the record goes out of scope.
 /// Why:
@@ -698,6 +762,17 @@ impl Drop for Session {
     /// Asks the compositor to close the program and leave,
     /// and kills it when it does not.
     fn drop(&mut self) {
+        // What:     `std::thread::panicking()` answers whether this value is dropped because a failed
+        //           assertion is unwinding the test.
+        // Why:      What a person needs to see why is taken first, while the compositor still runs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (testIsFailing) this.keepEvidence();
+        // ```
+        if std::thread::panicking() {
+            self.keep_evidence();
+        }
         // The usual case: it already ended.
         if self.ended().is_some() {
             return;

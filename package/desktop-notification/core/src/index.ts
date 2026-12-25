@@ -11,6 +11,7 @@ export {
 export { postNotification, } from './post-notification.ts';
 export type {
   DesktopNotification,
+  NotificationChannel,
   NotificationSound,
   NotificationUrgency,
   PostNotificationOptions,

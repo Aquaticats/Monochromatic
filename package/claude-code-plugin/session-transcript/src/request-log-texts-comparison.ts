@@ -5,6 +5,8 @@
  @module
  */
 
+import { includedInEach, } from '@monochromatic-dev/find-many-included-strings-core/ts';
+
 import type {
   RequestContextText,
 } from './api-request-blocks.ts';
@@ -19,6 +21,7 @@ import type {
 import {
   countExactTextMatches,
   isAssembledFromParserTexts,
+  MIN_ASSEMBLED_PART_CHARS,
   stripSystemReminderWrapper,
 } from './request-log-text-matching.ts';
 import { messageTextOf, } from './request-log-tool-results-comparison.ts';
@@ -214,6 +217,74 @@ function compareContextTexts({
    */
   const parserTextSet = new Set(parserTexts,);
   /**
+   Request texts as they are compared, each without one outer wrapper.
+   */
+  const wantedTexts = requestContextTexts.map(function stripped(contextText,): Readonly<{
+    role: RequestContextText['role'];
+    wanted: string;
+  }> {
+    return {
+      role: contextText.role,
+      wanted: stripSystemReminderWrapper({ text: contextText.text, },),
+    };
+  },);
+  /**
+   Texts that equal no returned text. Only these are looked for in and between
+   the returned texts, all of them at once: asking about each in turn read every
+   returned text once for each, the square of the session when the two sides
+   disagree.
+   */
+  const unequal = wantedTexts
+    .map(function textOf({ wanted, },): string {
+      return wanted;
+    },)
+    .filter(function equalsNone(wanted,): boolean {
+      return !parserTextSet.has(wanted,);
+    },);
+  /**
+   Unequal texts that stand inside one of the returned texts.
+   */
+  const insideParserText = new Set(
+    includedInEach({
+      needles: unequal,
+      texts: (unequal.length === 0) ? [] : parserTexts,
+    },)
+      .flatMap(function asList(held,): readonly string[] {
+        return [...held,];
+      },),
+  );
+  /**
+   Returned texts long enough to be a part of an assembled one, asked about only
+   when some request text equals none.
+   */
+  const longParserTexts = (unequal.length === 0)
+    ? []
+    : parserTexts.filter(function longEnough(parserText,): boolean {
+      return parserText.length >= MIN_ASSEMBLED_PART_CHARS;
+    },);
+  /**
+   Those of them each unequal text holds, in the order of the unequal texts.
+   */
+  const partsHeld = includedInEach({
+    needles: longParserTexts,
+    texts: unequal,
+  },);
+  /**
+   The same by the text that holds them.
+   */
+  const partsByText = new Map(unequal.map(function withParts(
+    wanted,
+    index,
+  ): readonly [
+    string,
+    ReadonlySet<string>,
+  ] {
+    return [
+      wanted,
+      partsHeld[index] ?? new Set<string>(),
+    ];
+  },),);
+  /**
    Mutable counts collected into the report.
    */
   const counts = {
@@ -224,30 +295,27 @@ function compareContextTexts({
     missingUser: 0,
     missingSystem: 0,
   };
-  for (const contextText of requestContextTexts) {
-    /**
-     Request text without one outer system-reminder wrapper.
-     */
-    const wanted = stripSystemReminderWrapper({ text: contextText.text, },);
+  for (const {
+    role,
+    wanted,
+  } of wantedTexts) {
     if (parserTextSet.has(wanted,)) {
       counts.equal += 1;
       continue;
     }
     if (isAssembledFromParserTexts({
       text: wanted,
-      parserTexts,
+      parserTexts: [...partsByText.get(wanted,) ?? [],],
     },)) {
       counts.assembled += 1;
       continue;
     }
-    if (parserTexts.some(function containsWanted(parserText,) {
-      return parserText.includes(wanted,);
-    },)) {
+    if (insideParserText.has(wanted,)) {
       counts.inside += 1;
       continue;
     }
     counts.missing += 1;
-    if (contextText.role === 'user') counts.missingUser += 1;
+    if (role === 'user') counts.missingUser += 1;
     else counts.missingSystem += 1;
   }
   /**
@@ -318,9 +386,9 @@ function compareExtraTexts({
   readonly messages: readonly ConversationMessage[];
 }): ComparedExtraTexts {
   /**
-   Request texts and their stripped forms joined for substring lookup.
+   Request texts and their stripped forms.
    */
-  const requestCorpus = requestTextCorpus
+  const requestTexts = requestTextCorpus
     .flatMap(function textsOf(text,) {
       /**
        Request text without one outer system-reminder wrapper.
@@ -330,8 +398,64 @@ function compareExtraTexts({
         text,
         stripped,
       ];
+    },);
+  /**
+   The same texts to look a whole text up in. Most returned texts stand in the
+   request exactly, and searching the joined text for each of those would take
+   the square of the session.
+   */
+  const wholeRequestTexts = new Set(requestTexts,);
+  /**
+   The texts joined, for a returned text that is only part of one.
+   */
+  const requestCorpus = requestTexts.join('\0',);
+  /**
+   Returned texts the request does not send whole, each with the forms it may
+   stand in the request in.
+   */
+  const unsent = messages.flatMap(function unsentOf(message,): readonly {
+    readonly message: ConversationMessage;
+    readonly forms: readonly string[];
+  }[] {
+    if (message.kind === 'model-thinking')
+      return [];
+    /**
+     Returned message text, when it carries one.
+     */
+    const text = messageTextOf({ message, },);
+    if (text.length === 0)
+      return [];
+    /**
+     Returned text without one outer system-reminder wrapper.
+     */
+    const stripped = stripSystemReminderWrapper({ text, },);
+    /**
+     The text and, when stripping leaves something else, its stripped form.
+     */
+    const forms = ((stripped.length > 0) && (stripped !== text)) ? [
+      text,
+      stripped,
+    ] : [text,];
+    return forms.some(function isSentWhole(form,): boolean {
+      return wholeRequestTexts.has(form,);
     },)
-    .join('\0',);
+      ? []
+      : [{
+        message,
+        forms,
+      },];
+  },);
+  /**
+   Forms that stand anywhere in the request, found in one reading of it: a
+   search for each in turn read the whole request once for each returned text
+   the two sides disagree on.
+   */
+  const [inRequest = new Set<string>(),] = includedInEach({
+    needles: unsent.flatMap(function formsOf({ forms, },): readonly string[] {
+      return forms;
+    },),
+    texts: [requestCorpus,],
+  },);
   /**
    Extra texts counted by message kind.
    */
@@ -340,18 +464,13 @@ function compareExtraTexts({
    Total extra texts found.
    */
   const state = { total: 0, };
-  for (const message of messages) {
-    if (message.kind === 'model-thinking') continue;
-    /**
-     Returned message text, when it carries one.
-     */
-    const text = messageTextOf({ message, },);
-    if (text.length === 0) continue;
-    /**
-     Returned text without one outer system-reminder wrapper.
-     */
-    const stripped = stripSystemReminderWrapper({ text, },);
-    if (requestCorpus.includes(text,) || ((stripped.length > 0) && requestCorpus.includes(stripped,))) {
+  for (const {
+    message,
+    forms,
+  } of unsent) {
+    if (forms.some(function standsInRequest(form,): boolean {
+      return inRequest.has(form,);
+    },)) {
       continue;
     }
     state.total += 1;

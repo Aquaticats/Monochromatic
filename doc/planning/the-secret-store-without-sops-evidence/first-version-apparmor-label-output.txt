@@ -1,0 +1,30 @@
+profile 0
+
+### set up
+PRINT_KEY was added.
+Saved. The new rules count from now on.
+PRINT_KEY  /usr/bin/python3[.][0-9]+ gets it with the app password nightly
+
+### the app with the label
+'print-REAL-99'
+
+### the same app as a job of the system
+'print-REAL-99'
+
+### another script in the same Python
+'' secret: /usr/bin/python3.12 runs with the label of nobody, and appPasswords.nightly.labels names another
+
+### the same script, started through Python, has no label
+'' secret: /usr/bin/python3.12 runs with the label of nobody, and appPasswords.nightly.labels names another
+
+### another script takes the label
+python3: can't open file '/opt/t/app.py': [Errno 13] Permission denied
+
+### AppArmor only watches the app
+'' secret: /usr/bin/python3.12 runs with the label of nobody, and appPasswords.nightly.labels names another
+
+### what AppArmor refused
+apparmor="DENIED" operation="open" class="file" profile="nightly_backup" name="/opt/apps/" pid=8178 comm="nightly.py" requested_mask="r" denied_mask="r" fsuid=1000 ouid=0
+apparmor="DENIED" operation="open" class="file" profile="nightly_backup" name="/opt/apps/" pid=8191 comm="nightly.py" requested_mask="r" denied_mask="r" fsuid=1000 ouid=0
+apparmor="DENIED" operation="open" class="file" profile="nightly_backup" name="/opt/t/app.py" pid=8205 comm="python3" requested_mask="r" denied_mask="r" fsuid=1000 ouid=0
+secret is uninstalled for ubuntu.

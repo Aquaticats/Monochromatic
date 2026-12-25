@@ -7,10 +7,13 @@
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import {
+  lockImpactOfRange,
+  movesAToolThatRunsTests,
+} from './ci-push-checks-package-tests-lock-changes.ts';
+import {
   INPUTS_READ_BY_CONTENT,
   PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
   PNPM_LOCK_PATH,
-  testToolsOf,
   TOOL_LOCK_PATH,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
 import { anyPathMatches, } from './ci-push-checks-paths.ts';
@@ -18,10 +21,6 @@ import type {
   PackageTestTarget,
   TestablePackages,
 } from './ci-push-checks-package-tests-targets.ts';
-import {
-  lockImpactOf,
-  type LockImpact,
-} from './ci-push-checks-per-package-lock-impact.ts';
 import {
   decidePackageCheck,
   type PackageDecision,
@@ -38,6 +37,12 @@ import {
   type ChangedPaths,
   type RecordState,
 } from './ci-push-checks-types.ts';
+import {
+  pathsForSharedInputsOf,
+  rootBuildOfRange,
+  type RootBuildImpact,
+  type RootBuildImpactReader,
+} from './ci-push-checks-what-a-root-build-change-reaches.ts';
 
 //region Constants
 
@@ -114,50 +119,6 @@ export function graphWithTaskEdges({
     folderOfName: graph.folderOfName,
     declares,
   };
-}
-
-/**
- What the change of the workspace's lock between two commits reaches.
-
- @param start - the commit the range starts at
-
- @param headCommit - the commit under test
-
- @param textAt - reads one file at one commit
-
- @returns every package, or the folders whose resolved dependencies changed
-
- @example
- ```ts
- await lockImpactOfRange({ start, headCommit, textAt });
- ```
- */
-async function lockImpactOfRange({
-  start,
-  headCommit,
-  textAt,
-}: {
-  readonly start: string;
-  readonly headCommit: string;
-  readonly textAt: CommitTextReader;
-},): Promise<LockImpact> {
-  /**
-   The lock at each end of the range.
-   */
-  const [before, after,] = await Promise.all([
-    textAt({
-      commit: start,
-      path: PNPM_LOCK_PATH,
-    },),
-    textAt({
-      commit: headCommit,
-      path: PNPM_LOCK_PATH,
-    },),
-  ],);
-  return lockImpactOf({
-    before,
-    after,
-  },);
 }
 
 /**
@@ -270,6 +231,9 @@ function isNotReadByContent(input: string,): boolean {
 
  @param sharedInputPatterns - the paths that select every package, beside the files the root `BUILD` gives every test
 
+ @param rootBuild - what the range's change of the root `BUILD` reaches, or nothing when it was not read by content, which
+   leaves that file a shared input
+
  @returns all packages, or the selected package folders ordered
 
  @example
@@ -284,6 +248,7 @@ export async function selectTestedPackages({
   testable,
   headCommit,
   textAt,
+  rootBuild,
   sharedInputPatterns = PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
 }: {
   readonly changed: ChangedPaths;
@@ -292,6 +257,7 @@ export async function selectTestedPackages({
   readonly testable: TestablePackages;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
+  readonly rootBuild?: RootBuildImpact;
   readonly sharedInputPatterns?: readonly string[];
 },): Promise<PackageSelection> {
   /**
@@ -308,38 +274,38 @@ export async function selectTestedPackages({
     ...testable.jobFiles,
   ];
   if ((changed.start === WHOLE_TREE_START)
-    || paths.some(function isShared(path: string,): boolean {
-      return isAmongSharedPaths({
-        path,
-        patterns: shared,
-      },);
-    },)) {
+    || pathsForSharedInputsOf({
+      paths,
+      rootBuildWasRead: rootBuild !== undefined,
+    },)
+      .some(function isShared(path: string,): boolean {
+        return isAmongSharedPaths({
+          path,
+          patterns: shared,
+        },);
+      },)) {
     return {
       all: true,
       packages: [],
     };
   }
-  if (paths.includes(TOOL_LOCK_PATH,)) {
-    /**
-     The tools that run a test at each end of the range.
-     */
-    const [before, after,] = await Promise.all([
-      textAt({
-        commit: changed.start,
-        path: TOOL_LOCK_PATH,
-      },),
-      textAt({
-        commit: headCommit,
-        path: TOOL_LOCK_PATH,
-      },),
-    ],);
-    if ((testToolsOf(before,) === '') || ((testToolsOf(before,)) !== (testToolsOf(after,)))) {
-      return {
-        all: true,
-        packages: [],
-        reason: 'the tool lock changed a tool that runs the tests, so it tests every package',
-      };
-    }
+  if (rootBuild?.all === true) {
+    return {
+      all: true,
+      packages: [],
+      reason: `${rootBuild.reason}, so it tests every package`,
+    };
+  }
+  if (paths.includes(TOOL_LOCK_PATH,) && (await movesAToolThatRunsTests({
+    start: changed.start,
+    headCommit,
+    textAt,
+  },))) {
+    return {
+      all: true,
+      packages: [],
+      reason: 'the tool lock changed a tool that runs the tests, so it tests every package',
+    };
   }
   /**
    What the range's change of the workspace's lock reaches, when it changed the lock.
@@ -368,6 +334,7 @@ export async function selectTestedPackages({
     folders: [
       ...changedFoldersOf(paths,),
       ...impact.folders,
+      ...(rootBuild?.reached ?? []),
     ],
     graph: graphWithTaskEdges({
       graph,
@@ -383,6 +350,7 @@ export async function selectTestedPackages({
           paths,
           tested: testable.tested,
         },),
+        ...(rootBuild?.listed ?? []),
       ].filter(function isTested(folder: string,): boolean {
         return testable.tested
           .has(folder,);
@@ -421,6 +389,9 @@ export async function selectTestedPackages({
 
  @param textAt - reads one file at one commit
 
+ @param rootImpactFrom - reads what the root `BUILD`'s change reaches from one commit, or nothing to keep that file a
+   shared input
+
  @returns the check's decision, with its package list when it runs
 
  @example
@@ -437,6 +408,7 @@ export async function decidePackageTestsCheck({
   testable,
   headCommit,
   textAt,
+  rootImpactFrom,
 }: {
   readonly record: RecordState;
   readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
@@ -446,6 +418,7 @@ export async function decidePackageTestsCheck({
   readonly testable: TestablePackages;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
+  readonly rootImpactFrom?: RootBuildImpactReader;
 },): Promise<PackageDecision> {
   return await decidePackageCheck({
     check: {
@@ -481,6 +454,10 @@ export async function decidePackageTestsCheck({
           testable,
           headCommit,
           textAt,
+          ...(await rootBuildOfRange({
+            changed,
+            ...(rootImpactFrom === undefined ? {} : { impactFrom: rootImpactFrom, }),
+          },)),
         },);
       },
     },

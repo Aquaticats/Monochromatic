@@ -13,6 +13,8 @@
  - `hook-answer.ts`
  - `answer-time-against-a-hook-that-does-nothing.ts`
 
+ `private-bus-that-records-notifications.ts` is exported on its own and not from here.
+
  @module
  */
 
@@ -28,6 +30,7 @@ export {
 } from './command-the-manifest-runs.ts';
 export {
   type HookRun,
+  pluginHookEnvironment,
   runAsTheManifestDoes,
   runHookCommand,
   runHookCommandOnTerminal,

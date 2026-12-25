@@ -1,0 +1,575 @@
+/**
+ Exercises `music-player-flatpak-job.ts` through subprocesses of its subcommands, with stand-ins for `flatpak`, `weston`,
+ `dbus-run-session` and `weston-screenshooter` and the machine's own `tar`, `sha256sum`, `cmp`, `du` and `df`.
+
+ The stand-ins say what a test gives them and record what they were asked, so no test here claims what Flatpak or the
+ player print: the job's run on GitHub does that. The manifest the program reads is the repository's own.
+
+ @module
+ */
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
+  access,
+  copyFile,
+  mkdir,
+  readdir,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  dirname,
+  join,
+} from 'node:path';
+
+import { FAKE_RECORD_DIRECTORY_VARIABLE, } from './github-actions-step-fixture-fake-tools.ts';
+import {
+  createStepFixture,
+  type StepFixture,
+  type StepRun,
+} from './github-actions-step-fixture.ts';
+
+//region The program, the repository's own files and the stand-ins
+
+/**
+ The step program under test.
+ */
+const PROGRAM = join(import.meta.dirname, 'music-player-flatpak-job.ts',);
+
+/**
+ The repository's root.
+ */
+const REPOSITORY = join(import.meta.dirname, '..', '..', '..', '..',);
+
+/**
+ Folder of the desktop app, from a checkout's root.
+ */
+const APP = 'package/music-player/desktop-app';
+
+/**
+ The application ID.
+ */
+const ID = 'dev.monochromatic.musicplayer';
+
+/**
+ The product version of the run.
+ */
+const VERSION = '0.1.21';
+
+/**
+ The one file a test of the app reads outside its crates.
+ */
+const THEME_FIXTURE = 'package/music-player/android-app/app/src/test/resources/theme-roles-vector.txt';
+
+/**
+ Notices naming the crates the check looks for.
+ */
+const NOTICES = 'slint 1.0.0\nsymphonia 1.0.0\ntwox-hash 1.0.0\naes-gcm 1.0.0\nicu_collator 1.0.0\n';
+
+/**
+ How long the program may wait for a stand-in, in milliseconds: they answer at once, so a case that waits this long is
+ one where nothing will come.
+ */
+const DEADLINE = '5000';
+
+/**
+ What the stand-in player logs when it comes up over a folder of two tracks.
+ */
+const PLAYER_LOG = 'INFO queue applied; the library rows are projected next names=2\nINFO queue projected\n';
+
+/**
+ The first lines of every stand-in: record the call, one JSON line each.
+ */
+const RECORD = `
+const fs = require('node:fs');
+const path = require('node:path');
+const args = process.argv.slice(2);
+fs.appendFileSync(
+  path.join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, path.basename(process.argv[1]) + '.jsonl'),
+  JSON.stringify({ args, userDir: process.env.FLATPAK_USER_DIR ?? '', home: process.env.HOME ?? '' }) + '\\n',
+);
+`;
+
+/**
+ The stand-in `flatpak`.
+ */
+const FLATPAK = `${RECORD}
+if (args[0] === 'build-init') fs.mkdirSync(args[1], { recursive: true });
+if (args[0] === 'build' && args.includes('run')) process.exit(Number(process.env.FAKE_TEST_STATUS ?? '0'));
+if (args[0] === 'run') {
+  const last = args.at(-1);
+  if (last === '--version') console.log('music-player ' + (process.env.FAKE_VERSION ?? '0.1.21'));
+  else if (last === '--licenses') process.stdout.write(process.env.FAKE_LICENSES ?? '');
+  else {
+    process.stderr.write(process.env.FAKE_PLAYER_LOG ?? '');
+    if (process.env.FAKE_PLAYER_ENDS !== 'true') setInterval(() => {}, 1000);
+  }
+}
+`;
+
+/**
+ The stand-in `weston`: makes the socket it was asked for and stays up.
+ */
+const WESTON = `${RECORD}
+const socket = args.find((arg) => arg.startsWith('--socket=')).slice('--socket='.length);
+fs.writeFileSync(path.join(process.env.XDG_RUNTIME_DIR, socket), '');
+setInterval(() => {}, 1000);
+`;
+
+/**
+ The stand-in `dbus-run-session`: runs what follows `--` in its own process group.
+ */
+const DBUS_RUN_SESSION = `${RECORD}
+const { spawnSync } = require('node:child_process');
+process.exit(spawnSync(args[1], args.slice(2), { stdio: 'inherit' }).status ?? 1);
+`;
+
+/**
+ The stand-in `weston-screenshooter`.
+ */
+const SCREENSHOOTER = `${RECORD}
+fs.writeFileSync('wayland-screenshot-test.png', 'picture');
+`;
+
+/**
+ One recorded call of a stand-in.
+ */
+type Call = {
+  readonly args: readonly string[];
+  readonly userDir: string;
+  readonly home: string;
+};
+
+/**
+ Reads the calls a stand-in recorded.
+
+ @param fixture - The disposable runner
+ @param program - Name of the stand-in
+
+ @returns the calls in order, none when it was never run
+
+ @example
+ ```ts
+ const calls = await callsOf({ fixture, program: 'flatpak', },);
+ ```
+ */
+async function callsOf(
+  {
+    fixture,
+    program,
+  }: {
+    readonly fixture: StepFixture;
+    readonly program: string;
+  },
+): Promise<readonly Call[]> {
+  if (!(await readdir(fixture.records,)).includes(`${program}.jsonl`,))
+    return [];
+  const text = await readFile(join(fixture.records, `${program}.jsonl`,), 'utf8',);
+  return text.split('\n',)
+    .filter(function isLine(line: string,): boolean {
+      return line !== '';
+    },)
+    .map(function parsed(line: string,): Call {
+      return JSON.parse(line,) as Call;
+    },);
+}
+
+/**
+ Writes a file of the fixture's checkout, making its folder.
+
+ @param fixture - The disposable runner
+ @param path - Path under the checkout
+ @param text - Contents
+
+ @example
+ ```ts
+ await put({ fixture, path: 'a/b', text: 'c', },);
+ ```
+ */
+async function put(
+  {
+    fixture,
+    path,
+    text,
+  }: {
+    readonly fixture: StepFixture;
+    readonly path: string;
+    readonly text: string;
+  },
+): Promise<void> {
+  const full = join(fixture.checkout, path,);
+  await mkdir(dirname(full,), { recursive: true, },);
+  await writeFile(full, text,);
+}
+
+/**
+ A disposable runner with the stand-ins and the repository's own manifest.
+
+ @returns the runner
+
+ @example
+ ```ts
+ await using fixture = await flatpakFixture();
+ ```
+ */
+async function flatpakFixture(): Promise<StepFixture> {
+  const fixture = await createStepFixture();
+  await Promise.all([
+    ['flatpak', FLATPAK,],
+    ['weston', WESTON,],
+    ['dbus-run-session', DBUS_RUN_SESSION,],
+    ['weston-screenshooter', SCREENSHOOTER,],
+  ].map(async function write([name, source,]: readonly string[]) {
+    await fixture.writeProgram({ name: name ?? '', source: source ?? '', },);
+  },),);
+  const manifest = `${APP}/flatpak/${ID}.yml`;
+  await mkdir(dirname(join(fixture.checkout, manifest,),), { recursive: true, },);
+  await copyFile(join(REPOSITORY, manifest,), join(fixture.checkout, manifest,),);
+  return fixture;
+}
+
+/**
+ Runs one subcommand.
+
+ @param fixture - The disposable runner
+ @param step - Subcommand name
+ @param env - Variables of the step
+
+ @returns what it left
+
+ @example
+ ```ts
+ const run = await runStepOf({ fixture, step: 'package', },);
+ ```
+ */
+async function runStepOf(
+  {
+    fixture,
+    step,
+    env = {},
+  }: {
+    readonly fixture: StepFixture;
+    readonly step: string;
+    readonly env?: Readonly<Record<string, string>>;
+  },
+): Promise<StepRun> {
+  return await fixture.run({
+    command: [process.execPath, PROGRAM, step,],
+    env: { VERSION, ...env, },
+  },);
+}
+
+/**
+ Runs the start step in a checkout with the bundle, two tracks and the notices, with the stand-ins answering as a
+ working bundle would except for what a case changes.
+
+ @param env - What the case changes
+
+ @returns what the step left and the runner, which the caller disposes
+
+ @example
+ ```ts
+ const { run, fixture, } = await startCase({ FAKE_VERSION: '0.0.0', },);
+ ```
+ */
+async function startCase(env: Readonly<Record<string, string>> = {},): Promise<{
+  readonly run: StepRun;
+  readonly fixture: StepFixture;
+}> {
+  const fixture = await flatpakFixture();
+  await Promise.all([
+    put({ fixture, path: `${APP}/dist/flatpak/${ID}.flatpak`, text: 'bundle', },),
+    put({ fixture, path: `${APP}/fixture/one.flac`, text: 'one', },),
+    put({ fixture, path: `${APP}/fixture/two.mp3`, text: 'two', },),
+    put({ fixture, path: `notices/music-player-${VERSION}-desktop-third-party-licenses.txt`, text: NOTICES, },),
+  ],);
+  const run = await runStepOf({
+    fixture,
+    step: 'start-bundle',
+    env: {
+      FAKE_LICENSES: NOTICES,
+      FAKE_PLAYER_LOG: PLAYER_LOG,
+      FLATPAK_START_DEADLINE_MILLISECONDS: DEADLINE,
+      ...env,
+    },
+  },);
+  return { run, fixture, };
+}
+
+/**
+ Runs the test step over a kept build folder, with a nextest archive the stand-in `curl` serves.
+
+ @param recordedDigest - SHA-256 the workflow would record; the archive's own when left out
+ @param env - What the case changes
+
+ @returns what the step left and the runner, which the caller disposes
+
+ @example
+ ```ts
+ const { run, fixture, } = await testCase({},);
+ ```
+ */
+async function testCase(
+  {
+    recordedDigest,
+    env = {},
+  }: {
+    readonly recordedDigest?: string;
+    readonly env?: Readonly<Record<string, string>>;
+  },
+): Promise<{
+  readonly run: StepRun;
+  readonly fixture: StepFixture;
+}> {
+  const fixture = await flatpakFixture();
+  const kept = `${APP}/target/flatpak/state/build/music-player`;
+  await Promise.all([
+    put({ fixture, path: `${kept}/${APP}/target/release/music-player`, text: 'release build', },),
+    put({ fixture, path: THEME_FIXTURE, text: 'theme', },),
+  ],);
+  const archive = await fixture.makeArchive({
+    name: 'cargo-nextest.tar.gz',
+    top: '',
+    members: { 'cargo-nextest': 'console.log("nextest");', },
+  },);
+  await fixture.answerCurl([{ urlIncludes: 'cargo-nextest-9.9.9', status: 200, bodyFile: archive.path, },],);
+  const run = await runStepOf({
+    fixture,
+    step: 'test',
+    env: {
+      NEXTEST_VERSION: '9.9.9',
+      NEXTEST_SHA256: recordedDigest ?? archive.sha256,
+      ...env,
+    },
+  },);
+  return { run, fixture, };
+}
+
+/**
+ Whether a path of the checkout exists.
+
+ @param fixture - The disposable runner
+ @param path - Path under the checkout
+
+ @returns true when it does
+
+ @example
+ ```ts
+ const there = await exists({ fixture, path: 'dist', },);
+ ```
+ */
+async function exists(
+  {
+    fixture,
+    path,
+  }: {
+    readonly fixture: StepFixture;
+    readonly path: string;
+  },
+): Promise<boolean> {
+  try {
+    await access(join(fixture.checkout, path,),);
+    return true;
+  }
+  catch (error) {
+    if (!(Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT')))
+      throw error;
+    return false;
+  }
+}
+
+//endregion The program, the repository's own files and the stand-ins
+
+await describe({
+  name: 'music-player Flatpak job',
+  children: [
+    //region Building and packaging
+
+    it({
+      name: 'build runs the build script with the shared notices and keeps the build folder for the tests',
+      fn: async function builds() {
+        await using fixture = await flatpakFixture();
+        await put({
+          fixture,
+          path: `${APP}/bin/build-flatpak-from-the-commit.ts`,
+          text: "import { writeFileSync, mkdirSync, } from 'node:fs';\n"
+            + "writeFileSync('built-with.json', JSON.stringify(process.argv.slice(2),),);\n"
+            + `mkdirSync('${APP}/target/flatpak/installation', { recursive: true, },);\n`
+            + `mkdirSync('${APP}/target/flatpak/state/downloads', { recursive: true, },);\n`,
+        },);
+        const run = await runStepOf({ fixture, step: 'build', },);
+        expect(run.status,).toBe(0,);
+        const given = await readFile(
+          join(fixture.checkout, 'built-with.json',),
+          'utf8',
+        );
+        expect(JSON.parse(given,),).toEqual([
+          '--notices',
+          `notices/music-player-${VERSION}-desktop-third-party-licenses.txt`,
+          '--keep-build-dirs',
+        ],);
+      },
+    },),
+    it({
+      name: 'package puts the single file under dist and names it as the step output',
+      fn: async function packages() {
+        await using fixture = await flatpakFixture();
+        await put({ fixture, path: `${APP}/dist/flatpak/${ID}.flatpak`, text: 'bundle', },);
+        const run = await runStepOf({ fixture, step: 'package', },);
+        expect(run.status,).toBe(0,);
+        expect(run.githubOutput,).toBe(`asset=dist/${ID}.flatpak\n`,);
+        expect(await readFile(join(fixture.checkout, 'dist', `${ID}.flatpak`,), 'utf8',),).toBe('bundle',);
+      },
+    },),
+
+    //endregion Building and packaging
+
+    //region Tests inside the runtime
+
+    describe({
+      name: 'test',
+      children: [
+        it({
+          name: 'compiles on the SDK and runs on the runtime, from the kept build folder',
+          fn: async function compilesThenRuns() {
+            const { run, fixture, } = await testCase({},);
+            await using disposable = fixture;
+            expect(run.status,).toBe(0,);
+            const calls = await callsOf({ fixture: disposable, program: 'flatpak', },);
+            expect(calls[0]?.args.slice(2,),).toEqual([
+              `${ID}.Tests`,
+              'org.freedesktop.Sdk',
+              'org.freedesktop.Platform',
+              '26.08',
+            ],);
+            const builds = calls.slice(1,);
+            const compile = builds.find(function isArchive(call: Call,): boolean {
+              return call.args.includes('archive',);
+            },);
+            const tests = builds.find(function isRun(call: Call,): boolean {
+              return call.args.includes('run',);
+            },);
+            expect(compile?.args.includes('--runtime',),).toBe(false,);
+            expect(tests?.args.includes('--runtime',),).toBe(true,);
+            expect(tests?.args.includes('--no-fail-fast',),).toBe(true,);
+            // The bus daemon the notification tests start is tried on the runtime before the compile.
+            const tried = builds.at(0,);
+            expect(tried?.args.slice(-2,),).toEqual(['dbus-daemon', '--version',],);
+            expect(tried?.args.includes('--runtime',),).toBe(true,);
+            // The kept folder is in the sandbox under one name, and nothing else of the runner's files but its programs.
+            expect(tests?.args.filter(function grants(arg: string,): boolean {
+              return arg.startsWith('--filesystem=',);
+            },),).toEqual(['--filesystem=host-os:ro',],);
+            const keptHere = join(
+              disposable.checkout,
+              APP,
+              'target/flatpak/state/build/music-player',
+            );
+            expect(tests?.args.includes(`--bind-mount=/run/build/music-player=${keptHere}`,),).toBe(true,);
+            expect(tests?.args.includes('--env=LIBCLANG_PATH=/usr/lib/sdk/llvm22/lib',),).toBe(true,);
+            expect(tests?.userDir,).toBe(join(disposable.checkout, APP, 'target/flatpak/installation',),);
+            const kept = `${APP}/target/flatpak/state/build/music-player`;
+            // nextest refuses to unpack into a folder that is not there.
+            expect(tests?.args.includes('--extract-to=/run/build/music-player/tests-extracted',),).toBe(true,);
+            expect(await exists({ fixture: disposable, path: `${kept}/tests-extracted`, },),).toBe(true,);
+            expect(await exists({ fixture: disposable, path: `${kept}/test-tools/cargo-nextest`, },),).toBe(true,);
+            expect(await exists({ fixture: disposable, path: `${kept}/test-tools/node`, },),).toBe(true,);
+            const starter = await readFile(
+              join(disposable.checkout, kept, 'test-tools/dbus-daemon',),
+              'utf8',
+            );
+            expect(starter,).toContain('/run/host/usr/bin/dbus-daemon "$@"',);
+            expect(await exists({ fixture: disposable, path: `${kept}/${THEME_FIXTURE}`, },),).toBe(true,);
+            expect(await exists({ fixture: disposable, path: `${kept}/${APP}/target/release`, },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'ends with nextest\'s status when a test fails',
+          fn: async function failingTest() {
+            const { run, fixture, } = await testCase({ env: { FAKE_TEST_STATUS: '100', }, },);
+            await using disposable = fixture;
+            expect(run.status,).toBe(100,);
+          },
+        },),
+        it({
+          name: 'starts no sandbox when the nextest archive is not the recorded one',
+          fn: async function wrongArchive() {
+            const { run, fixture, } = await testCase({ recordedDigest: '0'.repeat(64,), },);
+            await using disposable = fixture;
+            expect(run.status,).toBe(1,);
+            expect(await callsOf({ fixture: disposable, program: 'flatpak', },),).toEqual([],);
+          },
+        },),
+      ],
+    },),
+
+    //endregion Tests inside the runtime
+
+    //region Starting the built bundle
+
+    describe({
+      name: 'start-bundle',
+      children: [
+        it({
+          name: 'installs the single file into an installation and a home of its own, and keeps a picture',
+          fn: async function starts() {
+            const { run, fixture, } = await startCase();
+            await using disposable = fixture;
+            expect(run.stderr,).toBe('',);
+            expect(run.status,).toBe(0,);
+            const [install,] = await callsOf({ fixture: disposable, program: 'flatpak', },);
+            expect(install?.args,).toEqual([
+              'install',
+              '--user',
+              '--noninteractive',
+              join(disposable.checkout, APP, 'dist/flatpak', `${ID}.flatpak`,),
+            ],);
+            const throwaway = join(disposable.runnerTemp, 'flatpak-start',);
+            expect(install?.userDir,).toBe(join(throwaway, 'installation',),);
+            expect(install?.home,).toBe(join(throwaway, 'home',),);
+            const musicFolder = join(throwaway, 'home', 'Music',);
+            const keptFolder = join(disposable.runnerTemp, 'flatpak-start-out',);
+            const music = await readdir(musicFolder,);
+            const kept = await readdir(keptFolder,);
+            expect(music,).toEqual(['one.flac', 'two.mp3',],);
+            expect(kept,).toContain('wayland-screenshot-test.png',);
+          },
+        },),
+        ...([
+          ['the program prints another version', { FAKE_VERSION: '0.1.20', }, 'from --version inside the Flatpak',],
+          ['the notices it prints differ', { FAKE_LICENSES: `${NOTICES}extra\n`, }, 'does not print the notices',],
+          ['the window never shows its list', { FAKE_PLAYER_LOG: 'INFO started\n', FAKE_PLAYER_ENDS: 'true', }, 'never showed its list',],
+          ['the program panics after its list', { FAKE_PLAYER_LOG: `${PLAYER_LOG}thread main panicked at x\n`, }, 'it panicked or ended',],
+          ['the program ends after its list', { FAKE_PLAYER_ENDS: 'true', }, 'it panicked or ended',],
+          ['the list is not the folder\'s', { FAKE_PLAYER_LOG: PLAYER_LOG.replace('names=2', 'names=0',), }, 'did not list the 2 tracks',],
+        ] as const).map(function refused([name, env, message,]) {
+          return it({
+            name: `fails when ${name}`,
+            fn: async function fails() {
+              const { run, fixture, } = await startCase(env,);
+              await using disposable = fixture;
+              expect(run.status,).toBe(1,);
+              expect(run.stderr,).toContain(message,);
+            },
+          },);
+        },),
+      ],
+    },),
+
+    //endregion Starting the built bundle
+
+    it({
+      name: 'refuses a step it does not know, naming the ones it does',
+      fn: async function unknownStep() {
+        await using fixture = await createStepFixture();
+        const run = await runStepOf({ fixture, step: 'publish', },);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toContain('Unknown step "publish". This program runs one of: build, test, start-bundle, package.',);
+      },
+    },),
+  ],
+},);

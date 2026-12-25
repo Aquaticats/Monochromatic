@@ -37,11 +37,7 @@ fn fatal_qt_message_is_written_synchronously_before_exit() {
         let message = b"fatal assertion from test\0";
         unsafe {
             // SAFETY: both byte strings are nul-terminated and live through the call.
-            fmqt_forward_log(
-                3,
-                category.as_ptr().cast(),
-                message.as_ptr().cast(),
-            );
+            fmqt_forward_log(3, category.as_ptr().cast(), message.as_ptr().cast());
         }
         // What:     leave without running destructors, like abort after a fatal handler.
         // Why:      proves the fatal line was written before the process ended.
@@ -60,10 +56,7 @@ fn fatal_qt_message_is_written_synchronously_before_exit() {
         .expect("run child test");
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("qt fatal"), "stderr was: {stderr}");
-    assert!(
-        stderr.contains("qt.test.category"),
-        "stderr was: {stderr}"
-    );
+    assert!(stderr.contains("qt.test.category"), "stderr was: {stderr}");
     assert!(
         stderr.contains("fatal assertion from test"),
         "stderr was: {stderr}"

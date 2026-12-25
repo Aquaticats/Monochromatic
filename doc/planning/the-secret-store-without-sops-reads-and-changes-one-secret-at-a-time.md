@@ -2,15 +2,14 @@
 
 ## Status
 
-Under discussion since 2026-12-24,
-and not settled:
-"We're not confident enough to settle on the design now."
-The answers on this page are what the owner has said so far,
-not a decision to build.
-No code,
-dependency or store has changed.
-The accepted design is still
-[`doc/decision/env-local-json-store-loading.md`](../decision/env-local-json-store-loading.md).
+Discussed on 2026-12-24.
+The owner then said:
+"Build it.
+Make your own choices."
+What is being built is in [the decision about the first version](../decision/secret-store-first-version.md).
+This page keeps what was said and tried before that.
+The present store and sops are unchanged;
+their design is [`doc/decision/env-local-json-store-loading.md`](../decision/env-local-json-store-loading.md).
 The research and the leanings on this page are **Written by Claude**.
 
 ## The foundation the owner drew
@@ -38,12 +37,10 @@ and the base for everything explored next.
   Programs reading each other's memory or env vars."
 - It has to work on Alpine,
   Windows and macOS as well.
-- The key is held by "a small service following the Bazel model"
-  (answered 2026-12-24).
+- The key is held by "a small service following the Bazel model" (answered 2026-12-24).
 - The rules file is "protected,
   you confirm,
-  and only the user-level rule file is protected"
-  (answered 2026-12-24).
+  and only the user-level rule file is protected" (answered 2026-12-24).
   Claude reads this as:
   a project may have a rules file too,
   which stays an ordinary file.
@@ -126,8 +123,7 @@ keystore or session bus:
   and an app password used for a secret outside its privileges were refused.
 - Another program that started the listed app was not given the password or the secret.
 - Reading the key file and editing the protected rules file were refused.
-- A settings folder swapped in by another program was refused
-  only because `secret` checked who wrote the rules.
+- A settings folder swapped in by another program was refused only because `secret` checked who wrote the rules.
 - A listed app that sits in a folder the owner's programs can write to was rewritten,
   and the rewritten app got the secret.
 - A program of the same short name placed first on the search path was refused,
@@ -218,8 +214,7 @@ A wider search is running.
   carry a prefix and a checksum,
   so a leaked one can be found by a search.
   App passwords could do the same.
-- [systemd's credentials](https://systemd.io/CREDENTIALS/) call environment variables "problematic"
-  for secrets,
+- [systemd's credentials](https://systemd.io/CREDENTIALS/) call environment variables "problematic" for secrets,
   because child programs inherit them.
 
 ### One shape for Alpine, macOS and Windows
@@ -286,8 +281,7 @@ since a backslash means something else in a pattern.
 
 ### What the wider search changes
 
-DeepSeek's search is in
-[a research page](../research/prior-art-for-a-local-secret-store-2026-12-24.md).
+DeepSeek's search is in [a research page](../research/prior-art-for-a-local-secret-store-2026-12-24.md).
 The conclusions here are Claude's,
 and not decided.
 
@@ -319,8 +313,7 @@ and not decided.
   An entry that begins with `~/` is such a path.
 - **Never fall back to something weaker.**
   Chrome's protection was bypassed because it
-  ["silently falls back"](https://github.com/advisories/GHSA-763x-q553-5w8v)
-  when its service could not be reached.
+  ["silently falls back"](https://github.com/advisories/GHSA-763x-q553-5w8v) when its service could not be reached.
 - **Hashes alone are fine for app passwords that `secret` makes itself.**
   OWASP calls SHA-256
   ["enough for a high-entropy random key"](https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html),
@@ -416,8 +409,7 @@ and had every key:
 - `tofu` shows a variable that a folder of the thief's own declares as an output.
 
 Clearing the environment stopped only `hcloud`.
-So Claude's earlier statement that only listed apps got secrets
-holds for the small stand-in programs of those trials,
+So Claude's earlier statement that only listed apps got secrets holds for the small stand-in programs of those trials,
 not for real tools.
 
 **What using real values was like**,
@@ -544,8 +536,7 @@ What was enough:
 
 #### Recorded in use
 
-[A page with recordings](the-secret-store-without-sops-recorded-in-use.html)
-shows a prototype with commands to type,
+[A page with recordings](the-secret-store-without-sops-recorded-in-use.html) shows a prototype with commands to type,
 made by Claude on 2026-12-24 because the owner asked for asciinema recordings
 when offered a small real version to try.
 Trying that version has not been answered yet.
@@ -592,9 +583,6 @@ Stand-ins fit secrets that are sent to a website:
 
 They do not work for:
 
-- programs that only speak HTTP/2,
-  since the prototype does not;
-- programs that ignore the service or bring their own certificates;
 - a program that still runs after its shell has closed;
 - scheduled jobs and services that have no shell,
   which is not solved.
@@ -617,10 +605,73 @@ Other secrets need the real value in the program:
   The same is possible for other kinds,
   but has to be built for each.
 
-Not tried:
-certificates with a private key,
-keys kept in a file,
-and this version in a container or on another computer.
+Tried after that:
+
+- A certificate with a private key worked when the service showed it.
+- A key in a file worked in the shell that wrote the file,
+  not in the next one.
+- A container worked when it shared the computer's network
+  and was given the stand-in and the certificate.
+- One real website,
+  `postman-echo.com`,
+  received a made-up key only when its rule allowed it.
+
+#### HTTP/2, HTTP/3, websocket and programs that do not cooperate
+
+The owner asked on 2026-12-24:
+"Can we support http 2,
+3,
+and ws properly?"
+and:
+"On 'properly' - 'properly' sometimes means loosening
+(within limits,
+declarations,
+defaults,
+by us or user).
+Can we also support programs that ignore the service,
+or bring their own list of certificates properly?"
+
+Claude wrote a service in Rust and tried it with `curl`,
+`grpcurl`,
+Node.js and a small Rust program.
+How exceptions are written is a proposal,
+not decided.
+
+- HTTP/2,
+  gRPC in all its forms and websocket work the usual way.
+  Answers and uploads in parts are passed on as they come.
+- HTTP/3 does not pass through a go-between that programs are pointed at.
+  Programs that also speak HTTP/2 use that.
+  For the others there is `secret run`.
+- `secret run` starts a program in a network of its own
+  where every name leads to the service.
+  A program that ignored the service got its key swapped that way,
+  and HTTP/3 worked.
+  It can then only reach websites,
+  so it is not for a whole shell.
+- A program with its own list of certificates can be declared with `realValueFor`,
+  for one secret.
+  It gets the real value,
+  and its connections go unopened to the sites of that secret and nowhere else.
+  Another site and an address by number were blocked,
+  and a program that asked the service for the value itself was refused.
+  If the program can be made to print its key,
+  a thief can still get it.
+
+From strict to loose:
+a stand-in;
+a stand-in with all connections led to the service;
+the real value with only its sites;
+the real value without limits.
+The first is the default,
+and the last two have to be written in the rules.
+
+`secret run` uses network and user namespaces of Linux.
+It worked on Alpine too,
+with a real website.
+macOS and Windows have nothing as simple:
+there such programs stay without a key,
+or get the real one without limits.
 
 #### What Gemini Neon found
 
@@ -775,8 +826,7 @@ the system file that `secret approve` could overwrite is no longer at risk from 
 
 Shown with recorded trials and a rules editor in
 [a page of choices](the-secret-store-without-sops-choices-the-drawn-layout-leaves-open.html);
-the trials are in
-[the evidence folder](the-secret-store-without-sops-evidence/README.md).
+the trials are in [the evidence folder](the-secret-store-without-sops-evidence/README.md).
 None is decided.
 
 - Whether only a program with an extra right can read the key,
@@ -832,8 +882,7 @@ None is decided.
 - fnox's weak spots
   (a swapped entry goes unnoticed,
   its size,
-  settings merged from parent folders)
-  "kinda bother" the owner.
+  settings merged from parent folders) "kinda bother" the owner.
 - The tool can say which secrets are always or never put into the shell,
   and in which folders,
   and fills and clears them on `cd`,
@@ -916,8 +965,7 @@ not from a full search.
 sops,
 age and fnox were run on 2026-12-24;
 the others were read in source that day.
-The search's own page will be
-`doc/audit/existing-tools-that-store-secrets-one-at-a-time-search-2026-12-24.md`.
+The search's own page will be `doc/audit/existing-tools-that-store-secrets-one-at-a-time-search-2026-12-24.md`.
 
 ### fnox 1.54.0
 
@@ -1088,8 +1136,7 @@ with the `age` crate.
 Node.js is out by the owner's limit:
 an empty program already takes longer than that.
 Times are the middle and slowest of 38 starts,
-taken in turns with the other programs on 2026-12-24
-on this machine under load (load average about 73 on 30 threads),
+taken in turns with the other programs on 2026-12-24 on this machine under load (load average about 73 on 30 threads),
 as two runs:
 
 - `true`,
@@ -1254,14 +1301,12 @@ Read on 2026-12-24.
 
 - [GNOME Keyring](https://wiki.gnome.org/Projects/GnomeKeyring/SecurityPhilosophy)
   answers every program of the same person,
-  and calls hiding secrets between them "security theater"
-  as long as the desktop cannot tell programs apart.
+  and calls hiding secrets between them "security theater" as long as the desktop cannot tell programs apart.
 - [KDE Wallet](https://docs.kde.org/stable_kf6/en/kwalletmanager/kwalletmanager/introduction.html)
   says an open wallet "can be read by any user process",
   and has an [option to prompt](https://docs.kde.org/stable_kf6/en/kwalletmanager/kwalletmanager/wallet-access-control.html)
   when a program asks.
-- [`ssh-add -c`](https://man.openbsd.org/ssh-add.1)
-  marks single keys that need confirmation at each use;
+- [`ssh-add -c`](https://man.openbsd.org/ssh-add.1) marks single keys that need confirmation at each use;
   the others always answer.
 - [1Password's command line](https://developer.1password.com/docs/cli/app-integration-security/)
   asks once for each terminal,
@@ -1318,8 +1363,7 @@ where fnox would bring its commands ready made.
 ## Open
 
 - The choices under "What the layout leaves open".
-  They replace the question of
-  [four designs](the-secret-store-without-sops-four-ways-secret-could-work.html),
+  They replace the question of [four designs](the-secret-store-without-sops-four-ways-secret-could-work.html),
   which the owner did not answer,
   drawing the layout instead.
 - A review of this page by another vendor's model,

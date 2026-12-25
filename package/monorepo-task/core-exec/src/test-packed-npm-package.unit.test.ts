@@ -489,6 +489,20 @@ await describe({
       },
     },),
     it({
+      name: 'compares a built file that lies directly in dist, beside the built folders',
+      fn: async () => {
+        const run = await testPacked({
+          packedFiles: {
+            'dist/final/index.mjs': PACKED_BYTES,
+            'dist/face.otf': PACKED_BYTES,
+          },
+          effects: { '//package/a/b:test.unit': { write: { 'package/a/b/dist/face.otf': CHECKOUT_BYTES, }, }, },
+        },);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toContain('package/a/b/dist/face.otf differs from the tarball',);
+      },
+    },),
+    it({
       name: 'fails when a task adds a built file the tarball does not hold',
       fn: async () => {
         const run = await testPacked({

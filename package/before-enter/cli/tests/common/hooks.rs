@@ -506,6 +506,12 @@ impl Session {
                 data_dir.display().to_string(),
             ),
             (String::from("ZDOTDIR"), home.display().to_string()),
+            // A rule with `notify` posts to this bus, where nothing listens,
+            // so no test reaches the desktop of whoever runs it.
+            (
+                String::from("DBUS_SESSION_BUS_ADDRESS"),
+                format!("unix:path={}", home.join("no-session-bus").display()),
+            ),
             (String::from("USER"), String::from("test")),
             (String::from("LOGNAME"), String::from("test")),
         ];

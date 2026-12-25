@@ -2,8 +2,8 @@
  The alert entry: the file systemd starts as `rclone-bisync-garage-alert@<unit>.service`.
 
  What it does for each event is in `alert-run.ts`; this file only supplies the real
- effects: the state folder and the journal under the user's home, notify-send, and the
- program's own output.
+ effects: the state folder and the journal under the user's home, the desktop
+ notification, and the program's own output.
 
  Its stdout is the notification text, which journald records for the alert unit, and
  its stderr carries diagnostics that must not reach the notification. Both are exact

@@ -1,0 +1,10 @@
+{
+  "secrets": {
+    // Sent by programs.
+    "GH_TOKEN": { "goesTo": ["api[.]github[.]com"], "sentIn": ["authorization"], "alsoCalled": ["GITHUB_TOKEN"] },
+    // For a program that only knows its own certificates.
+    "WGET_KEY": { "goesTo": ["api[.]github[.]com"], "realValueFor": ["/usr/bin/wget"] },
+    // For a program that needs it for something else.
+    "PRINT_KEY": { "realValueWithoutLimitsFor": ["/usr/bin/printenv"] }
+  }
+}

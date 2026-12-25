@@ -1,0 +1,297 @@
+// The deck as a round button, and the motion into the full deck and back (D162). The deck itself is the host's: it goes
+// inside this component (`@children`) and keeps one size through the whole motion, so its texts and controls are laid
+// out once and only travel.
+//
+// The motion is Material's radial transformation, measured frame by frame from the owner's video (60 frames a second;
+// its second half replays the first at a third of the speed with the shapes outlined, which gives each curve):
+//
+// - The centre goes from the button to the card's place on a quarter of an ellipse: x = from + dx * sin(a),
+//   y = to + dy * cos(a), with a running 0 to 90 degrees. Sideways first, then upwards; closing retraces it.
+// - a follows cubic-bezier(0.4, 0, 0.2, 1), Material's standard easing of Material 2: 383 ms to open, 333 ms to close.
+// - The circle's radius grows from the button's to the card's half diagonal: to open after 50 ms in 283 ms with the same
+//   easing; to close at once in 183 ms with cubic-bezier(0, 0, 0.2, 1).
+// - The button's face fades into the deck: to open after 83 ms in 117 ms, to close after 67 ms in 167 ms, both linear.
+// - What shows of the card is what the circle uncovers of it: the card travels with the circle, at its full size.
+//
+// Fitted curves miss the measured frames by under 0.3 percent of the way (the radius on closing by 0.9).
+// The video also darkens the page behind, which this player does not (D162, the owner: "No darkening list. Close and
+// act."): the list stays as it was and as usable, the deck and the button stand out by their own shadow and edge, and
+// nothing lies over the list that takes its input. A press or a scroll beside the open deck goes to what it hits; the
+// host reads the same event from the window and tells `learn-of-pointer`, which asks to close.
+//
+// The player's own `Theme.motion-enter` (120 ms) is a fade's time and matches none of these.
+//
+// Both renderers draw the rounded clips: femtovg through a layer, the software renderer by its own rounded clips
+// (i-slint-renderer-software 1.19.1, `visit_clip`).
+//
+// With `reduced-motion` nothing travels and nothing fades: the deck appears and goes (D172). The player sets it from
+// the system's setting and keeps Slint from dropping the other animations (src/system_motion.rs).
+import { Theme } from "theme.slint";
+import { StateLayer } from "state_layer.slint";
+import { Focus, FocusRing, KeyBadge, Keys, PlayerStop } from "focus.slint";
+import { DeckStatus, RoundButtonFace } from "round_button_face.slint";
+
+export component DeckAsAButton inherits Rectangle {
+    // True to show the full deck. The host sets it, from the two requests below.
+    in property <bool> open;
+    in property <bool> reduced-motion;
+    // The button's diameter (D162, the owner: "56px is enough").
+    out property <length> button-size: 56px;
+    // How far the button floats from the edges of the area the deck takes.
+    out property <length> edge: 16px;
+    // What the button takes at the foot of its list: its own height and its distance from the edge.
+    out property <length> button-room: root.button-size + root.edge;
+    // How wide the deck's own place is, from the window's left edge: the whole window, or the left column of the wide
+    // form. The button stands in that place's lower right corner and the deck opens into it, as wide and as high as the
+    // deck of a tall window there (D162, the owner: the FAB and the deck "should always be at their usual positions").
+    in property <length> deck-width: root.width;
+    // What stays uncovered at the window's top, as above the deck of a tall window: the top row or the headers. A deck
+    // taller than the rest scrolls inside the card, and a press up there is beside it.
+    in property <length> kept-above;
+
+    // The album and the track as the deck names them.
+    in property <string> album;
+    in property <string> track;
+    in property <DeckStatus> status;
+    in property <int> mode;
+
+    // The button was pressed, by pointer, key or screen reader.
+    callback open-requested();
+    // Something beside the open deck was pressed or scrolled.
+    callback close-requested();
+
+    // True once an opening has arrived, which is when the host moves the keyboard into the deck.
+    out property <bool> arrived: root.open && root.travel >= 1;
+    // True while any of the card travels or is open.
+    out property <bool> away: root.travel > 0;
+
+    // Keeps the segment that ends `bottom` down the deck in view, where the card is too low for the whole group of
+    // `group` height: Slint scrolls a focused group to its top, and the arrows move the selection inside it.
+    public function show-segment(bottom: length, group: length) {
+        if (bottom > 0px && group > root.card-h) {
+            flick.content-y = max(root.card-h - holder.preferred-height, min(0px, root.card-h - bottom));
+        }
+    }
+
+    // Gives the keyboard to the button.
+    public function focus-button() {
+        button-stop.focus();
+    }
+
+    // The host calls this for every press and every turn of the wheel, with the pointer's place in this component, and
+    // lets the event go on to whatever it hits. Beside the open card it asks to close.
+    public function learn-of-pointer(x: length, y: length) {
+        if root.open && (x < root.card-x || x >= root.card-x + root.card-w || y < root.card-y || y >= root.card-y + root.card-h) {
+            root.close-requested();
+        }
+    }
+
+    private property <length> card-w: max(0px, root.deck-width);
+    private property <length> card-room: max(0px, root.height - root.kept-above);
+    private property <length> card-h: min(holder.preferred-height, root.card-room);
+    private property <length> from-x: root.deck-width - root.edge - root.button-size / 2;
+    private property <length> from-y: root.height - root.edge - root.button-size / 2;
+    private property <length> to-x: root.card-w / 2;
+    // The middle of the deck in its place at the window's foot.
+    private property <length> to-y: root.height - root.card-h / 2;
+    private property <length> full-radius: sqrt(pow(root.card-w / 2px, 2) + pow(root.card-h / 2px, 2)) * 1px;
+
+    // The four things that move, each 0 closed and 1 open. Slint reads the duration, delay and easing at the moment
+    // `open` changes, so each direction has its own, and a change mid-way starts from where things are.
+    private property <float> travel: root.open ? 1 : 0;
+    animate travel {
+        duration: root.reduced-motion ? 0ms : root.open ? 383ms : 333ms;
+        easing: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    private property <float> grow: root.open ? 1 : 0;
+    animate grow {
+        delay: root.reduced-motion || !root.open ? 0ms : 50ms;
+        duration: root.reduced-motion ? 0ms : root.open ? 283ms : 183ms;
+        easing: root.open ? cubic-bezier(0.4, 0, 0.2, 1) : cubic-bezier(0, 0, 0.2, 1);
+    }
+    private property <float> uncovered: root.open ? 1 : 0;
+    animate uncovered {
+        delay: root.reduced-motion ? 0ms : root.open ? 83ms : 67ms;
+        duration: root.reduced-motion ? 0ms : root.open ? 117ms : 167ms;
+    }
+
+    // Where the circle and the card are, for the host and the tests.
+    out property <length> circle-x: root.from-x + (root.to-x - root.from-x) * sin(root.travel * 90deg);
+    out property <length> circle-y: root.to-y + (root.from-y - root.to-y) * cos(root.travel * 90deg);
+    out property <length> circle-radius: root.button-size / 2 + (root.full-radius - root.button-size / 2) * root.grow;
+    // The card travels with the circle and stays inside the window, so nothing is ever drawn outside it.
+    out property <length> card-x: max(0px, min(root.width - root.card-w, root.circle-x - root.card-w / 2));
+    out property <length> card-y: max(0px, min(root.height - root.card-h, root.circle-y - root.card-h / 2));
+    out property <length> card-width: root.card-w;
+    out property <length> card-height: root.card-h;
+    // False when the window has too little room for the whole deck, which then scrolls inside the card.
+    out property <bool> card-fits: holder.preferred-height <= root.card-room;
+    out property <float> face-opacity: 1 - root.uncovered;
+
+    // The part of the circle's box that lies on the card, which the shadow follows.
+    private property <length> shade-left: max(root.card-x, root.circle-x - root.circle-radius);
+    private property <length> shade-top: max(root.card-y, root.circle-y - root.circle-radius);
+    private property <length> shade-right: min(root.card-x + root.card-w, root.circle-x + root.circle-radius);
+    private property <length> shade-bottom: min(root.card-y + root.card-h, root.circle-y + root.circle-radius);
+
+    Rectangle {
+        x: root.shade-left;
+        y: root.shade-top;
+        width: max(0px, root.shade-right - root.shade-left);
+        height: max(0px, root.shade-bottom - root.shade-top);
+        // As round as the corners have to be to stay inside the circle, so the shadow's own fill never shows past the
+        // shape above it: the arc through the box's corner that the circle still holds.
+        private property <float> half-width: self.width / 2px;
+        private property <float> half-height: self.height / 2px;
+        private property <float> reach: root.circle-radius / 1px;
+        border-radius: self.reach <= max(self.half-width, self.half-height) ? min(self.width, self.height) / 2
+            : max(0px, (self.half-width + self.half-height - self.reach - sqrt(max(0, 2 * (self.reach - self.half-width) * (self.reach - self.half-height)))) * 1px);
+        background: root.face-opacity >= 1 ? Theme.secondary-container : Theme.deck;
+        // Deeper as the button grows into the deck: a floating button's shadow, then a dialog's.
+        drop-shadow-blur: 8px + 16px * root.grow;
+        drop-shadow-offset-y: 3px + 3px * root.grow;
+        drop-shadow-color: #00000066;
+    }
+
+    Rectangle {
+        x: root.circle-x - root.circle-radius;
+        y: root.circle-y - root.circle-radius;
+        width: root.circle-radius * 2;
+        height: self.width;
+        border-radius: root.circle-radius;
+        clip: true;
+
+        Rectangle {
+            x: root.card-x - parent.x;
+            y: root.card-y - parent.y;
+            width: root.card-w;
+            height: root.card-h;
+            clip: true;
+            background: Theme.deck;
+
+            // Takes the presses and the wheel that miss every control, so they do not reach the list under the card.
+            // While the deck closes it takes nothing: the list is the list again.
+            TouchArea {
+                enabled: root.open;
+                scroll-event(event) => {
+                    accept
+                }
+            }
+
+            // A card lower than the deck (large text) scrolls it, so every control is reached; a control the keyboard
+            // goes to scrolls into view by itself.
+            flick := Flickable {
+                x: 0px;
+                y: 0px;
+                width: root.card-w;
+                height: root.card-h;
+                interactive: !root.card-fits;
+                content-width: root.card-w;
+                content-height: max(root.card-h, holder.preferred-height);
+                holder := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: root.card-w;
+                    height: max(root.card-h, holder.preferred-height);
+                    // Gone while the deck is closed: nothing in it can be pressed, reached by Tab or heard, and
+                    // nothing in it draws a frame.
+                    visible: root.open || root.uncovered > 0;
+                    @children
+                }
+            }
+
+            // The thin edge, on the sides that border something else: the list above, and in the wide form the column at
+            // the right.
+            Rectangle {
+                x: 0px;
+                y: 0px;
+                width: root.card-w;
+                height: 1px;
+                background: Theme.outline-variant;
+            }
+            if root.card-w < root.width : Rectangle {
+                x: root.card-w - 1px;
+                y: 0px;
+                width: 1px;
+                height: root.card-h;
+                background: Theme.outline-variant;
+            }
+
+            if root.face-opacity > 0 : Rectangle {
+                opacity: root.face-opacity;
+                background: Theme.secondary-container;
+
+                RoundButtonFace {
+                    x: root.circle-x - root.card-x - self.width / 2;
+                    y: root.circle-y - root.card-y - self.height / 2;
+                    width: root.button-size;
+                    height: root.button-size;
+                    album: root.album;
+                    track: root.track;
+                    status: root.status;
+                    mode: root.mode;
+                }
+            }
+        }
+    }
+    changed open => {
+        if root.open {
+            flick.content-y = 0px;
+        }
+    }
+
+    // The one target of the closed button, the disc's whole box.
+    Rectangle {
+        visible: !root.open;
+        x: root.from-x - root.button-size / 2;
+        y: root.from-y - root.button-size / 2;
+        width: root.button-size;
+        height: root.button-size;
+        area := TouchArea {
+            // Not while the card still travels back: a press where the button will stand is the list's.
+            enabled: !root.open && root.travel == 0;
+            mouse-cursor: pointer;
+            accessible-role: button;
+            accessible-label: "Playback controls. " + root.spoken;
+            accessible-description: "Opens the playback controls";
+            accessible-action-default => {
+                root.open-requested();
+            }
+            clicked => {
+                Focus.ring-visible = false;
+                root.open-requested();
+            }
+            Tooltip {
+                text: @markdown("\{"Show the playback controls (" + Keys.texts.play + " plays or pauses)"}");
+            }
+        }
+        button-stop := PlayerStop {
+            label: "deck-button";
+            activated => {
+                root.open-requested();
+            }
+        }
+        StateLayer {
+            hovered: area.has-hover;
+            pressed: area.pressed;
+            tint: Theme.on-secondary-container;
+            radius: root.button-size / 2;
+        }
+        FocusRing {
+            round: true;
+            active: button-stop.ring;
+        }
+        KeyBadge {
+            x: parent.width - self.width;
+            y: parent.height - self.height;
+            text: Keys.badges.mode-cycle;
+        }
+    }
+
+    private property <string> spoken: (root.status == DeckStatus.playing ? "Playing" : root.status == DeckStatus.paused ? "Paused"
+            : root.status == DeckStatus.nothing-chosen ? "Nothing chosen" : root.status == DeckStatus.no-tracks ? "No tracks"
+            : root.status == DeckStatus.no-sound-output ? "No sound output" : "Cannot be played")
+        + (root.track == "" ? "" : ": " + (root.album == "" ? "" : root.album + ", ") + root.track)
+        + ". " + (root.mode == 0 ? "Repeat track" : root.mode == 1 ? "Play in order" : root.mode == 2 ? "Shuffle the folder" : "Shuffle all folders")
+        + ".";
+}

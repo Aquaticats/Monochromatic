@@ -13,6 +13,7 @@ import {
   resolveSessionLimits,
   MEMORY_TAKEN_METRIC,
   INITIAL_SESSION_WATCH,
+  HOST_MEMORY_CHANNEL,
   SESSION_LIMITS_CHANNEL,
   watchSessionsAndMemory,
   type NotifyDesktop,
@@ -291,7 +292,7 @@ type Fixture = Readonly<{
   /**
    Notifications the pass sent.
    */
-  sent: Readonly<{ title: string; body: string; channel?: string }>[];
+  sent: ReturnType<typeof notificationRecorder>['sent'];
   /**
    Channel to hand the pass.
    */
@@ -446,11 +447,11 @@ await describe({
         expect(fixture.l.messages.warn[0],).toContain('4.0 GiB of room in 64.0 GiB',);
         expect(fixture.sent,).toHaveLength(1,);
         expect(fixture.sent[0]?.title,).toBe('Host memory running short',);
-        expect(fixture.sent[0]?.channel,).toBe(undefined,);
+        expect(fixture.sent[0]?.channel,).toBe(HOST_MEMORY_CHANNEL,);
       },
     },),
     it({
-      name: 'a session over its limits beside short host memory names no channel, so it pops up as the memory alert does',
+      name: 'a session over its limits beside short host memory goes on the host memory channel, so it pops up as the memory alert does',
       fn: async function sessionAndShortMemoryAlert() {
         await using fixture = await makeFixture();
         await writePile({
@@ -471,7 +472,7 @@ await describe({
         },);
         expect(fixture.sent,).toHaveLength(1,);
         expect(fixture.sent[0]?.title,).toBe('Claude Code session over its limits and host memory short',);
-        expect(fixture.sent[0]?.channel,).toBe(undefined,);
+        expect(fixture.sent[0]?.channel,).toBe(HOST_MEMORY_CHANNEL,);
       },
     },),
     it({

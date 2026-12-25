@@ -152,6 +152,36 @@ internal class PackedRowBlock {
         this.modifiedMs[row] = modifiedMs
     }
 
+    /** Writes what is known about the song of [row], or forgets it when [known] is null. */
+    fun setKnown(row: Int, known: KnownTrack?) {
+        if (known == null) {
+            this.known[row] = 0
+            return
+        }
+        // What:     `?:` gives the right side when the left is null, TS's `??`. `Float.NaN` is not-a-number.
+        // Why:      the columns hold numbers only.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // block.gain[row] = known.gain ?? NaN;
+        // ```
+        gain[row] = known.gain ?: Float.NaN
+        peak[row] = known.peak ?: Float.NaN
+        seconds[row] = known.seconds ?: Double.NaN
+        kind[row] = known.kind
+        this.known[row] = 1
+    }
+
+    /**
+     * Gives a row no listing had said anything about its size, time and unit. A level held for it stays: nothing was
+     * known that the new facts could contradict.
+     */
+    fun setFirstFacts(row: Int, unit: Int, sizeBytes: Long, modifiedMs: Long) {
+        this.sizeBytes[row] = sizeBytes
+        this.modifiedMs[row] = modifiedMs
+        this.unit[row] = unit.toByte()
+    }
+
     /** A block with the same rows, which can be written without changing this one. */
     fun copy(): PackedRowBlock {
         /** The block to fill. */
@@ -337,6 +367,11 @@ internal class PackedRows(
      */
     fun setFacts(place: Int, sizeBytes: Long, modifiedMs: Long) {
         block(place).setFacts(place % ROWS_PER_BLOCK, sizeBytes, modifiedMs)
+    }
+
+    /** Gives the row at [place], which no listing had said anything about, its first size, time and unit. */
+    fun setFirstFacts(place: Int, unit: Int, sizeBytes: Long, modifiedMs: Long) {
+        block(place).setFirstFacts(place % ROWS_PER_BLOCK, unit, sizeBytes, modifiedMs)
     }
 
     /** The number of the folder of [place]. */

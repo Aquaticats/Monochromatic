@@ -1,0 +1,16 @@
+import {
+  nodeConfig,
+  type NodeFlavorConfig,
+} from '@monochromatic-dev/config-rolldown/.node.ts';
+
+/**
+ Node build configuration: a single `src/index.ts` entry. Consumers import
+ source through the `./ts` subpath, so no per-module bundle entries exist.
+ */
+const config: NodeFlavorConfig = nodeConfig({
+  input: [
+    './src/index.ts',
+  ],
+},);
+
+export default config;

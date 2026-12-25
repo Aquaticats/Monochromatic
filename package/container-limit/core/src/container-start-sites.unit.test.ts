@@ -368,6 +368,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/monorepo-task/core-exec/src/github-actions-step-fixture.ts',
     // This stand-in names `podman` only as a provider key and a refusal label; it starts no container.
     'package/mvm/cli/src/backend/local-beam-gcloud/fixture.run-commit-container-child.ts',
+    // The words a full provider answers with, by provider; `podman` is one of the names.
+    'package/mvm/cli/src/backend/local-beam-gcloud/run-commit-quota-refusals.ts',
     'package/mvm/cli/src/backend/run-commit/run-commit-work-needs.ts',
     'package/mvm/cli/src/backend/run-commit/toolchain-pins.ts',
     'package/mvm/cli/src/backend/ovh/images.ts',

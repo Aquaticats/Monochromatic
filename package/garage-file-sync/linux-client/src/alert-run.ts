@@ -101,7 +101,7 @@ async function alertFailure({
     backupListingsExist: listings.exist,
   },);
   /**
-   What notify-send reported.
+   Whether the desktop took the notice.
    */
   const notified = await deps.notify(notification,);
   if (!notified.sent) {
@@ -187,7 +187,7 @@ async function alertRecovery({
     home: deps.home,
   },);
   /**
-   What notify-send reported.
+   Whether the desktop took the notice.
    */
   const notified = await deps.notify(notification,);
   if (!notified.sent) {

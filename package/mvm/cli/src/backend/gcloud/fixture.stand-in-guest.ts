@@ -352,8 +352,14 @@ export async function serveStandInTunnel({
     refusals: Number(world.tunnelRefusals ?? 0,),
     state,
   },))) {
+    /**
+     Warning lines of the case's length, none when it names none.
+     */
+    const noise = (world.tunnelRefusalNoiseCharacters === undefined)
+      ? ''
+      : `${'w'.repeat(Number(world.tunnelRefusalNoiseCharacters,),)}\n`;
     process.stderr
-      .write("ERROR: Error while connecting [4047: 'Failed to lookup instance'].\n",);
+      .write(`${noise}ERROR: Error while connecting [4047: 'Failed to lookup instance'].\n${noise}`,);
     process.exitCode = 1;
     return;
   }

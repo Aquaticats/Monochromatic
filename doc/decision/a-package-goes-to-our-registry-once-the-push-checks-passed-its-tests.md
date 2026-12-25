@@ -4,7 +4,12 @@
 
 Decided by the owner on 2026-12-24 at 23:17 (-05:00),
 in the question tool of the session "CI setup coverage and rule enforcement".
-Not built yet.
+Built on 2026-12-25
+(Written by Claude,
+not reviewed by the owner):
+`.github/workflows/push-checks.yml` starts `.github/workflows/pnpr-publish.yml`,
+as [the registry package's README](../../package/config/pnpr/README.md) describes.
+The time from a push to the registry is not measured yet.
 
 ## The question
 

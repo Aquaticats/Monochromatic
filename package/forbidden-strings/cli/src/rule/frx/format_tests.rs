@@ -209,3 +209,220 @@ fn source_format_matches_the_autodetection_parse_rules_uses() {
     assert_eq!(strip_source_bom("\u{feff}abc"), "abc");
     assert_eq!(strip_source_bom("abc"), "abc");
 }
+
+// The engine is always verbose,
+// so each of these spaces would be skipped and the rule would not be the one written.
+#[test]
+fn a_plain_space_in_a_slashed_line_fails_closed() {
+    for source in [
+        "/foo bar/",
+        "/ foo/",
+        "/foo /",
+        "/foo  bar/",
+        "/foo ?bar/",
+        // An escaped backslash, then a plain space
+        "/foo\\\\ bar/",
+        // A space after a class has closed
+        "/[ab] cd/",
+        "/[] ] cd/",
+        // An escaped or bracketed `&` is a byte to match, not an operator
+        "/R \\& D/",
+        "/[&] x/",
+        "  /foo bar/  ",
+        "/foo bar/mx",
+    ] {
+        // `expect_err(source)` fails the test with the source that loaded
+        let err = parse_patterns(source).expect_err(source);
+        assert_eq!(
+            err,
+            LoadError::PlainSpace {
+                line: 1
+            },
+            "{source}"
+        );
+    }
+}
+
+// The line is the line of the source file, in both formats and behind a byte order mark.
+#[test]
+fn a_plain_space_is_reported_at_its_source_line() {
+    let legacy = parse_patterns("# comment\n\nliteral with spaces stays\n/foo bar/\n")
+        .expect_err("legacy line 4");
+    assert_eq!(
+        legacy,
+        LoadError::PlainSpace {
+            line: 4
+        }
+    );
+    let tail = parse_patterns(concat!(
+        "\u{FEFF}# comment\n",
+        "==> qqq-a <==\n",
+        "/ok[ ]here/\n",
+        "\n",
+        "==> qqq-b <==\n",
+        "# note\n",
+        "\n",
+        "/foo bar/\n",
+    ))
+    .expect_err("tail line 8");
+    assert_eq!(
+        tail,
+        LoadError::PlainSpace {
+            line: 8
+        }
+    );
+}
+
+#[test]
+fn an_unsupported_flag_is_reported_before_a_plain_space() {
+    let err = parse_patterns("/foo bar/i").expect_err("both faults");
+    assert_eq!(
+        err,
+        LoadError::UnsupportedFlag {
+            index: 0,
+            flag: 'i'
+        }
+    );
+}
+
+// The ways to write a space to match,
+// the spaces around the set operators that the README writes for reading,
+// and lines that are not slashed rules at all:
+// each row is a source, a line it matches and a line it does not.
+#[test]
+fn written_spaces_and_spaces_around_a_set_operator_load_and_match() {
+    let rows: [(&str, &[u8], &[u8]); 9] = [
+        ("/foo[ ]bar/", b"a foo bar b", b"foobar"),
+        ("/foo\\ bar/", b"foo bar", b"foobar"),
+        ("/foo[^ ]bar/", b"foo-bar", b"foo bar"),
+        ("/foo[] ]bar/", b"foo bar", b"foobar"),
+        ("/foo[\\] ]bar/", b"foo]bar", b"foobar"),
+        (
+            "/(?:key_[0-9]{5}) & ~(key_00000)/",
+            b"key_12345",
+            b"key_00000",
+        ),
+        ("/(?:ab) | (?:cd)/", b"xcdx", b"xadx"),
+        // A bare line is a literal, its spaces escaped by the loader
+        ("foo bar baz", b"a foo bar baz", b"foobarbaz"),
+        // More than letters after the last slash: a literal that holds slashes
+        ("/a b/9", b"/a b/9", b"/ab/9"),
+    ];
+    for (source, matching, other) in rows {
+        let patterns = parse_patterns(source).expect(source);
+        let set = RegexSet::new(&patterns).expect(source);
+        assert!(set.is_match(matching), "{source} must match");
+        assert!(!set.is_match(other), "{source} must not match");
+    }
+}
+
+// A verbatim pattern of several lines is laid out for reading,
+// so its spaces stay skipped and allowed.
+#[test]
+fn a_verbatim_pattern_of_several_lines_keeps_its_spaces() {
+    let patterns = parse_patterns("==> qqq-spaced <==\nalpha [0-9]\nbe ta\n")
+        .expect("spaces in a verbatim body");
+    let set = RegexSet::new(&patterns).expect("compile");
+    assert!(set.is_match(b"alpha7beta"), "{}", patterns[0]);
+}
+
+// A raw tab is skipped like a space.
+#[test]
+fn a_raw_tab_in_a_slashed_line_fails_closed() {
+    for source in [
+        "/foo\tbar/",
+        "/\tfoo/",
+        "/foo\t?bar/",
+        // An escaped backslash, then a raw tab
+        "/foo\\\\\tbar/",
+        "/[ab]\tcd/",
+        "/foo\tbar/mx",
+    ] {
+        let err = parse_patterns(source).expect_err(source);
+        assert_eq!(
+            err,
+            LoadError::PlainTab {
+                line: 1
+            },
+            "{source:?}"
+        );
+    }
+    let tail = parse_patterns("==> qqq-a <==\n# note\n/foo\tbar/\n").expect_err("tail line 3");
+    assert_eq!(
+        tail,
+        LoadError::PlainTab {
+            line: 3
+        }
+    );
+}
+
+// The ways to write a tab to match, and the tabs that lay out a set operator.
+#[test]
+fn written_tabs_and_tabs_around_a_set_operator_load_and_match() {
+    let rows: [(&str, &[u8], &[u8]); 4] = [
+        ("/foo\\tbar/", b"foo\tbar", b"foobar"),
+        ("/foo\\\tbar/", b"foo\tbar", b"foobar"),
+        ("/foo[\t]bar/", b"foo\tbar", b"foobar"),
+        ("/(?:ab)\t|\t(?:cd)/", b"xcdx", b"xadx"),
+    ];
+    for (source, matching, other) in rows {
+        let patterns = parse_patterns(source).expect(source);
+        let set = RegexSet::new(&patterns).expect(source);
+        assert!(set.is_match(matching), "{source:?} must match");
+        assert!(!set.is_match(other), "{source:?} must not match");
+    }
+}
+
+// With text after its last slash a line is a literal,
+// so a comment there switches the pattern off.
+#[test]
+fn a_comment_after_the_closing_slash_fails_closed() {
+    for source in [
+        "/x/ # note",
+        "/x/m # note",
+        "/x/\t# note",
+        "/x/  #note",
+        "/x/ #",
+        // A comment that holds a slash leaves its last word where the flags go
+        "/x/ # see a/b",
+        "/x/ # and/or",
+        "/x/ # see https://example.invalid/page",
+        // Or it ends in a slash, and the whole line has the shape of a pattern
+        "/x/ # see https://example.invalid/",
+        "/x/ # a/x",
+    ] {
+        let err = parse_patterns(source).expect_err(source);
+        assert_eq!(
+            err,
+            LoadError::CommentAfterPattern {
+                line: 1
+            },
+            "{source:?}"
+        );
+    }
+    let tail = parse_patterns("==> qqq-a <==\n/ok/\n==> qqq-b <==\n# own line\n/x/ # note\n")
+        .expect_err("tail line 5");
+    assert_eq!(
+        tail,
+        LoadError::CommentAfterPattern {
+            line: 5
+        }
+    );
+}
+
+// A `#` that touches the slash, a comment marker that opens a line,
+// a slash and `#` inside a class and a line that opens no pattern are all left as they were.
+#[test]
+fn lines_that_are_not_a_commented_pattern_keep_loading() {
+    let rows: [(&str, &[u8]); 4] = [
+        ("/docs/#install", b"see /docs/#install"),
+        ("// #region", b"// #region"),
+        ("path/ # note", b"path/ # note"),
+        ("/a[/ #]b/", b"xa#bx"),
+    ];
+    for (source, matching) in rows {
+        let patterns = parse_patterns(source).expect(source);
+        let set = RegexSet::new(&patterns).expect(source);
+        assert!(set.is_match(matching), "{source:?} must match");
+    }
+}

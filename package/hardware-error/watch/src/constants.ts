@@ -1,5 +1,7 @@
 // Every number, name and duration the watcher uses, in one place, so a limit is read where it is chosen.
 
+import type { NotificationChannel, } from '@monochromatic-dev/desktop-notification-core/ts';
+
 /**
  How often the interrupt rows and the machine-check sysfs are polled.
  A counter does not depend on what a log kept, so the poll is the pass that still sees an error the
@@ -29,6 +31,16 @@ export const POOL_COMMAND_DEADLINE_MS = 10_000;
 export const KERNEL_BUFFER_COMMAND_DEADLINE_MS = 10_000;
 
 /**
+ How long after a command's deadline its end and its output are waited for, once it has been told to die. A
+ command that had already ended hands its answer over in this time, and one that cannot die, or that left
+ something holding its output open, is given up when it runs out.
+ Measured on this workstation on 2026-12-24 at a load average of 127 to 130, from `SIGKILL` to the child's
+ `close` over 100 runs each: `sh` 3.8 ms median and 204.8 ms worst, `node` 7.4 ms median and 190.8 ms worst.
+ 1 second is about five times the worst of them.
+ */
+export const COMMAND_DRAIN_AFTER_DEADLINE_MS = 1_000;
+
+/**
  How often the heartbeat file is rewritten.
  The next start reads it to say whether the machine went down without a clean shutdown, so the file
  must be newer than the last thing the watcher did: half a minute bounds the window it cannot explain,
@@ -51,8 +63,8 @@ export const START_LOOKBACK_HOURS = 48;
 export const MAX_LINES_PER_READ = 5_000;
 
 /**
- Characters of a finding kept on the notification body.
- notify-send cuts a long body on the screen, and the log keeps the whole line.
+ Characters of a finding kept on the notification body. A notification holds no more of a long finding than
+ this; the log keeps the whole line.
  */
 export const MAX_NOTIFY_BODY_CHARS = 400;
 
@@ -97,11 +109,6 @@ export const MINUTES_PER_HOUR = 60;
  */
 export const MILLISECONDS_PER_HOUR: number = MINUTES_PER_HOUR * MINUTES_PER_HOUR
   * MILLISECONDS_PER_SECOND;
-
-/**
- Recent findings a start reads from the matches log, so a restart does not record one of them twice.
- */
-export const REMEMBERED_FINDINGS = 1_000;
 
 /**
  Characters of a finding's line the since-boot answer shows before cutting it.
@@ -171,9 +178,41 @@ export const COUNTERS_LOG_FILE = 'counters.jsonl';
 export const STATE_FILE = 'state.json';
 
 /**
- Title of every desktop notification.
+ Name every desktop notification of the watcher shows in its header.
  */
 export const NOTIFY_TITLE = 'Hardware error watch';
+
+/**
+ Channel of hard evidence that the CPU or memory fails, or that the computer reset by itself. The person meets it
+ by this title in System Settings, and its notifications pop up.
+ */
+export const HARDWARE_ERRORS_CHANNEL: NotificationChannel = {
+  name: 'monochromatic-hardware-errors',
+  title: 'Hardware errors',
+  description: 'Evidence that the CPU or memory fails, or that the computer reset by itself',
+  icon: 'dialog-error',
+  startsWithoutPopUp: false,
+};
+
+/**
+ Channel of a symptom any bug can cause too. Its notifications go to the history without a pop-up until the
+ person switches the pop-up on, which is the owner's answer
+ (`doc/decision/plain-notify-send-is-deprecated-everywhere.md`).
+ */
+export const PROGRAM_CRASHES_CHANNEL: NotificationChannel = {
+  name: 'monochromatic-program-crashes',
+  title: 'Program crashes',
+  description: 'A crash, stall or failed read that an ordinary bug can cause as well as failing hardware',
+  icon: 'dialog-warning',
+  startsWithoutPopUp: true,
+};
+
+/**
+ Notifications of one urgency that may wait for the one being posted; a further one is not posted and is said on
+ the watcher's log. The most shown findings within any minute of the owner's finding log on 2026-12-25 was 180
+ (5,785 findings), so no burst on record loses one while the desktop answers.
+ */
+export const MAX_WAITING_NOTIFICATIONS = 200;
 
 /**
  Urgency for hard evidence: the desktop keeps a critical notification on screen until it is dismissed.
@@ -181,7 +220,7 @@ export const NOTIFY_TITLE = 'Hardware error watch';
 export const URGENCY_CRITICAL = 'critical';
 
 /**
- Urgency for a symptom: a normal notification takes the corner of the screen and leaves.
+ Urgency for a symptom: a normal notification goes by itself, and the desktop keeps it in its history.
  */
 export const URGENCY_NORMAL = 'normal';
 
@@ -250,11 +289,6 @@ export const FAULT_SIGNALS: readonly Readonly<{
  100999 inside exactly that range, and the owner's own browser aborting as user 1000 below it.
  */
 export const FIRST_SUBORDINATE_UID = 100_000;
-
-/**
- Program that puts a notification on the owner's screen.
- */
-export const NOTIFY_SEND = 'notify-send';
 
 /**
  Binary that reads the journal.

@@ -502,11 +502,12 @@ impl WorkerScratch {
         // const newPath = withOnlyTheFixturesAsyncPrompt(bin, oldPath, path);
         // environment.set('PATH', newPath);
         // ```
-        let new_path: OsString = a_search_path_without_an_installed_async_prompt::with_only_the_fixtures_async_prompt(
-            &bin,
-            old_path.as_os_str(),
-            &path,
-        );
+        let new_path: OsString =
+            a_search_path_without_an_installed_async_prompt::with_only_the_fixtures_async_prompt(
+                &bin,
+                old_path.as_os_str(),
+                &path,
+            );
         environment.insert(OsString::from("PATH"), new_path);
         // What:
         // `fs::write` writes the hook script under this fixture root and `fs::set_permissions` gives it `0755`.

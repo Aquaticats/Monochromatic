@@ -6,6 +6,7 @@
  @module
  */
 
+import { QUOTA_WAIT_WAY_OUT, } from '../quota-wait-way-out.ts';
 import {
   accountQuotaRefusalText,
   discardFailedCreate,
@@ -37,11 +38,15 @@ export const MILLISECONDS_PER_SECOND = 1_000;
 /**
  Delay between two tries at a full account, in milliseconds.
 
- One second, the interval the backend already waits between listing reads while
- a destroy settles (`DESTROY_POLL_MS`), so a retry does not start a new Beam
- process each instant.
+ Each try starts the provider's command line program anew. On 2026-12-25 at
+ 03:05-05:00 there were 44 mvm programs on one computer with 8 processor
+ threads, the waiting ones trying again a second after each refusal; one such
+ question took 0.9 seconds of processor time and 16 seconds in all, because
+ programs were read from a busy disk again and again. Twenty seconds keep that
+ small, and cost a run that waits for minutes at most those twenty seconds:
+ with several runs waiting, one of them asks sooner.
  */
-export const QUOTA_RETRY_INTERVAL_MS = 1_000;
+export const QUOTA_RETRY_INTERVAL_MS = 20_000;
 
 /**
  Environment variable overriding {@link QUOTA_RETRY_INTERVAL_MS}, in
@@ -58,7 +63,7 @@ export const QUOTA_RETRY_INTERVAL_ENV = 'MVM_BEAM_QUOTA_RETRY_MS';
 
  @example
  ```ts
- beamQuotaRetryIntervalMs(); // 1_000 without the variable
+ beamQuotaRetryIntervalMs(); // QUOTA_RETRY_INTERVAL_MS without the variable
  ```
  */
 export function beamQuotaRetryIntervalMs(): number {
@@ -105,7 +110,7 @@ export type AccountQuotaWaitState = {
 
  @param tier - tier the create keeps retrying
 
- @returns the line naming the account's processors, the request's and how the wait ends
+ @returns the line naming the account's processors, the request's, how the wait ends and the backend that need not wait
 
  @example
  ```ts
@@ -131,7 +136,7 @@ export function accountQuotaWaitStartLine({
     : `${String(deadlineSeconds,)} seconds pass`;
   return `waiting for room on Beam for ${fullName} on the ${tier} tier: the account holds ${
     String(BEAM_ACCOUNT_VCPU_QUOTA,)
-  } vCPUs and this request needs ${String(requestVcpus,)} vCPUs; retrying until Beam accepts it or ${until}`;
+  } vCPUs and this request needs ${String(requestVcpus,)} vCPUs; retrying until Beam accepts it or ${until}; ${QUOTA_WAIT_WAY_OUT}`;
 }
 
 /**
