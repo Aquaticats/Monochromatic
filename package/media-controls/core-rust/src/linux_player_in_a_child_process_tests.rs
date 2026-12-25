@@ -127,7 +127,11 @@ impl Player {
                 }
             }
         });
-        return Player { child, commands, answers };
+        return Player {
+            child,
+            commands,
+            answers,
+        };
     }
 
     pub(crate) fn id(&self) -> u32 {
@@ -149,7 +153,10 @@ impl Player {
         playing: bool,
     ) {
         let state = if playing { "playing" } else { "paused" };
-        self.command(&format!("publish\t{number}\t{title}\t{}\t{state}", position.as_millis()));
+        self.command(&format!(
+            "publish\t{number}\t{title}\t{}\t{state}",
+            position.as_millis()
+        ));
     }
 
     pub(crate) fn publish_nothing(&mut self) {
@@ -158,7 +165,10 @@ impl Player {
 
     /// The child's next answer.
     pub(crate) fn answer(&self) -> String {
-        return self.answers.recv_timeout(PATIENCE).expect("the player answers");
+        return self
+            .answers
+            .recv_timeout(PATIENCE)
+            .expect("the player answers");
     }
 
     /// Whether the player still answers.
@@ -178,7 +188,10 @@ impl Player {
             .read_to_string(&mut complaints)
             .expect("the child's stderr is text");
         let status = self.child.wait().expect("the child ends");
-        assert!(status.success(), "the player ended with {status}: {complaints}");
+        assert!(
+            status.success(),
+            "the player ended with {status}: {complaints}"
+        );
         return complaints;
     }
 }

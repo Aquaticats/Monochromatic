@@ -29,17 +29,6 @@ use std::time::Duration;
 /// ```
 use playwire::Event;
 
-/// Imports what the app can be asked for.
-/// What:
-///     The crate's own `Request`.
-/// Why:
-///     It is what this file answers with.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Request } from './what_the_app_says_and_hears.ts';
-/// ```
-use crate::what_the_app_says_and_hears::Request;
 /// Imports the record of one publication.
 /// What:
 ///     What the app published last.
@@ -52,6 +41,17 @@ use crate::what_the_app_says_and_hears::Request;
 /// import type { NowPlaying } from './what_the_app_says_and_hears.ts';
 /// ```
 use crate::what_the_app_says_and_hears::NowPlaying;
+/// Imports what the app can be asked for.
+/// What:
+///     The crate's own `Request`.
+/// Why:
+///     It is what this file answers with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Request } from './what_the_app_says_and_hears.ts';
+/// ```
+use crate::what_the_app_says_and_hears::Request;
 
 /// What:
 ///     `Option<Request>` is "a request,

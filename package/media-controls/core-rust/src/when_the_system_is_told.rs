@@ -128,7 +128,10 @@ fn expected_position(
         return told.now_playing.position;
     }
     // `saturating_duration_since` answers zero rather than failing when `at` is the earlier moment.
-    let moved = told.now_playing.position.saturating_add(at.saturating_duration_since(told.at));
+    let moved = told
+        .now_playing
+        .position
+        .saturating_add(at.saturating_duration_since(told.at));
     // `match` takes the `Option` apart: a known length holds the position inside the track.
     return match told.now_playing.duration {
         // `.min` is the smaller of the two.
@@ -167,7 +170,10 @@ pub(crate) struct Telling {
 impl Telling {
     /// A system that was told nothing yet.
     pub(crate) fn new(refresh: Option<Duration>) -> Telling {
-        return Telling { refresh, told: None };
+        return Telling {
+            refresh,
+            told: None,
+        };
     }
 
     /// What:

@@ -46,12 +46,17 @@ impl Controls for StandIn {
         state: &PlaybackState,
     ) -> playwire::Result<()> {
         if let Some(gate) = &self.gate {
-            gate.recv_timeout(PATIENCE).expect("the test opens the gate");
+            gate.recv_timeout(PATIENCE)
+                .expect("the test opens the gate");
         }
-        self.saw.send(Saw::Told(state.clone())).expect("the test listens");
+        self.saw
+            .send(Saw::Told(state.clone()))
+            .expect("the test listens");
         if self.refusals > 0 {
             self.refusals -= 1;
-            return Err(playwire::Error::Publish("refused by the stand-in".to_string()));
+            return Err(playwire::Error::Publish(
+                "refused by the stand-in".to_string(),
+            ));
         }
         return Ok(());
     }
@@ -96,16 +101,28 @@ fn stand(
             attempt_sender.send(()).expect("the test listens");
             if failed_starts > 0 {
                 failed_starts -= 1;
-                return Err(playwire::Error::Unavailable("none in the stand-in".to_string()));
+                return Err(playwire::Error::Unavailable(
+                    "none in the stand-in".to_string(),
+                ));
             }
-            saw_sender.send(Saw::Opened(config, on_press)).expect("the test listens");
-            let controls: Box<dyn Controls> =
-                Box::new(StandIn { saw: saw_sender.clone(), refusals, gate: gate.take() });
+            saw_sender
+                .send(Saw::Opened(config, on_press))
+                .expect("the test listens");
+            let controls: Box<dyn Controls> = Box::new(StandIn {
+                saw: saw_sender.clone(),
+                refusals,
+                gate: gate.take(),
+            });
             return Ok(controls);
         },
         None,
     );
-    return Stand { thread, saw, requests, attempts };
+    return Stand {
+        thread,
+        saw,
+        requests,
+        attempts,
+    };
 }
 
 fn track(title: &str) -> NowPlaying {
@@ -121,7 +138,10 @@ fn track(title: &str) -> NowPlaying {
 
 impl Stand {
     fn next(&self) -> Saw {
-        return self.saw.recv_timeout(PATIENCE).expect("the thread does something");
+        return self
+            .saw
+            .recv_timeout(PATIENCE)
+            .expect("the thread does something");
     }
 
     fn opened(&self) -> (PlayerConfig, OnPress) {
@@ -139,7 +159,10 @@ impl Stand {
     }
 
     fn dropped(&self) {
-        assert!(matches!(self.next(), Saw::Dropped), "the controls were not dropped here");
+        assert!(
+            matches!(self.next(), Saw::Dropped),
+            "the controls were not dropped here"
+        );
     }
 }
 
@@ -156,7 +179,8 @@ fn publishing_returns_at_once_while_the_system_blocks() {
         return stand;
     });
     // The gate is shut: a publish that waited for the system would not get here before the gate gives up.
-    done.recv_timeout(PATIENCE / 2).expect("publish returned while the system blocked");
+    done.recv_timeout(PATIENCE / 2)
+        .expect("publish returned while the system blocked");
     open_gate.send(()).expect("the stand-in waits");
     open_gate.send(()).expect("the stand-in waits");
     let held = publisher.join().expect("the publisher ended");
@@ -173,7 +197,11 @@ fn nothing_starts_before_the_first_publication_and_one_start_serves_the_rest() {
     stand.thread.publish(Some(track("one")));
     stand.thread.publish(Some(track("two")));
     let (config, _on_press) = stand.opened();
-    assert!(config.bus_name.starts_with(&format!("a.b.instance{}_", std::process::id())));
+    assert!(
+        config
+            .bus_name
+            .starts_with(&format!("a.b.instance{}_", std::process::id()))
+    );
     assert_eq!(stand.told_title(), "one");
     // The repeat of "one" was not told, and no second start stands in between.
     assert_eq!(stand.told_title(), "two");
@@ -230,7 +258,9 @@ fn a_press_reaches_the_app_and_none_does_after_a_take_down() {
     on_press(Event::SeekBy(1.0));
     assert_eq!(
         stand.requests.recv_timeout(PATIENCE),
-        Ok(Request::SeekTo(track("one").position + Duration::from_secs(1)))
+        Ok(Request::SeekTo(
+            track("one").position + Duration::from_secs(1)
+        ))
     );
     stand.thread.publish(None);
     stand.dropped();
@@ -245,7 +275,12 @@ fn a_press_reaches_the_app_and_none_does_after_a_take_down() {
 #[test]
 fn dropping_the_handle_drops_the_controls() {
     // The other receivers stay alive, or the stand-in would have nobody to tell.
-    let Stand { thread, saw, requests: _requests, attempts: _attempts } = stand(0, 0, None);
+    let Stand {
+        thread,
+        saw,
+        requests: _requests,
+        attempts: _attempts,
+    } = stand(0, 0, None);
     thread.publish(Some(track("one")));
     drop(thread);
     let mut dropped = false;

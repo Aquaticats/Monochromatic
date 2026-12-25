@@ -23,7 +23,10 @@ fn now_playing() -> NowPlaying {
 #[test]
 fn the_bus_name_holds_the_process_and_the_start() {
     let started = Duration::from_nanos(42);
-    assert_eq!(bus_name("a.b", 9, started), format!("a.b.instance9_{}", started.as_nanos()));
+    assert_eq!(
+        bus_name("a.b", 9, started),
+        format!("a.b.instance9_{}", started.as_nanos())
+    );
 }
 
 #[test]
@@ -41,7 +44,10 @@ fn the_library_is_told_who_the_app_is() {
     assert_eq!(config.desktop_entry, identity.desktop_entry);
     assert_eq!(config.track_id_prefix, TRACK_ID_PREFIX);
     assert_eq!(config.hwnd, identity.windows_window_handle);
-    assert_eq!(config.app_media_id, Some(identity.windows_app_user_model_id));
+    assert_eq!(
+        config.app_media_id,
+        Some(identity.windows_app_user_model_id)
+    );
     assert!(config.supported_uri_schemes.is_empty());
     assert!(config.supported_mime_types.is_empty());
 }

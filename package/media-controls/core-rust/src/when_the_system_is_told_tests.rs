@@ -39,7 +39,10 @@ fn told_one_minute_in(
         ..playing_at(Duration::from_secs(60))
     };
     let mut telling = Telling::new(refresh);
-    telling.remember(Publication { at: start, now_playing: now_playing.clone() });
+    telling.remember(Publication {
+        at: start,
+        now_playing: now_playing.clone(),
+    });
     return (telling, now_playing);
 }
 
@@ -48,7 +51,10 @@ fn at(
     at: Instant,
     now_playing: &NowPlaying,
 ) -> Vec<NowPlaying> {
-    return telling.what_to_tell(&Publication { at, now_playing: now_playing.clone() });
+    return telling.what_to_tell(&Publication {
+        at,
+        now_playing: now_playing.clone(),
+    });
 }
 
 #[test]
@@ -62,11 +68,26 @@ fn another_track_text_length_or_playing_is_told_at_once() {
     let start = Instant::now();
     let (telling, told) = told_one_minute_in(None, start);
     let changes = [
-        NowPlaying { track_number: 2, ..told.clone() },
-        NowPlaying { title: "Other".to_string(), ..told.clone() },
-        NowPlaying { artist_line: "Elsewhere".to_string(), ..told.clone() },
-        NowPlaying { duration: None, ..told.clone() },
-        NowPlaying { playing: false, ..told.clone() },
+        NowPlaying {
+            track_number: 2,
+            ..told.clone()
+        },
+        NowPlaying {
+            title: "Other".to_string(),
+            ..told.clone()
+        },
+        NowPlaying {
+            artist_line: "Elsewhere".to_string(),
+            ..told.clone()
+        },
+        NowPlaying {
+            duration: None,
+            ..told.clone()
+        },
+        NowPlaying {
+            playing: false,
+            ..told.clone()
+        },
     ];
     for changed in changes {
         assert_eq!(at(&telling, start, &changed), vec![changed]);
@@ -78,7 +99,10 @@ fn a_position_where_playing_brings_it_is_not_told_without_a_pace() {
     let start = Instant::now();
     let (telling, told) = told_one_minute_in(None, start);
     let hour = Duration::from_secs(300);
-    let later = NowPlaying { position: told.position + hour, ..told };
+    let later = NowPlaying {
+        position: told.position + hour,
+        ..told
+    };
     assert_eq!(at(&telling, start + hour, &later), Vec::new());
 }
 
@@ -89,12 +113,21 @@ fn a_jump_of_two_seconds_either_way_is_told_with_where_the_track_would_have_been
     let since = Duration::from_millis(900);
     let expected = told.position + since;
     for position in [expected + JUMP, expected - JUMP] {
-        let jumped = NowPlaying { position, ..told.clone() };
-        let before = NowPlaying { position: expected, ..jumped.clone() };
+        let jumped = NowPlaying {
+            position,
+            ..told.clone()
+        };
+        let before = NowPlaying {
+            position: expected,
+            ..jumped.clone()
+        };
         assert_eq!(at(&telling, start + since, &jumped), vec![before, jumped]);
     }
     for position in [expected + JUMP - BIT, expected - JUMP + BIT] {
-        let near = NowPlaying { position, ..told.clone() };
+        let near = NowPlaying {
+            position,
+            ..told.clone()
+        };
         assert_eq!(at(&telling, start + since, &near), Vec::new());
     }
 }
@@ -103,7 +136,10 @@ fn a_jump_of_two_seconds_either_way_is_told_with_where_the_track_would_have_been
 fn the_expected_position_stops_at_the_end_of_the_track() {
     let start = Instant::now();
     let (telling, told) = told_one_minute_in(None, start);
-    let at_the_end = NowPlaying { position: told.duration.expect("the track has a length"), ..told };
+    let at_the_end = NowPlaying {
+        position: told.duration.expect("the track has a length"),
+        ..told
+    };
     let long = Duration::from_secs(100_000);
     assert_eq!(at(&telling, start + long, &at_the_end), Vec::new());
 }
@@ -112,11 +148,20 @@ fn the_expected_position_stops_at_the_end_of_the_track() {
 fn a_paused_position_is_told_whenever_it_moved_and_never_otherwise() {
     let start = Instant::now();
     let mut telling = Telling::new(Some(LINUX_REFRESH));
-    let paused = NowPlaying { playing: false, ..playing_at(Duration::from_secs(60)) };
-    telling.remember(Publication { at: start, now_playing: paused.clone() });
+    let paused = NowPlaying {
+        playing: false,
+        ..playing_at(Duration::from_secs(60))
+    };
+    telling.remember(Publication {
+        at: start,
+        now_playing: paused.clone(),
+    });
     let long = Duration::from_secs(100);
     assert_eq!(at(&telling, start + long, &paused), Vec::new());
-    let nudged = NowPlaying { position: paused.position + BIT, ..paused };
+    let nudged = NowPlaying {
+        position: paused.position + BIT,
+        ..paused
+    };
     assert_eq!(at(&telling, start + BIT, &nudged), vec![nudged]);
 }
 
@@ -125,9 +170,15 @@ fn a_playing_position_is_told_at_the_pace_of_the_system() {
     for refresh in [LINUX_REFRESH, WINDOWS_REFRESH] {
         let start = Instant::now();
         let (telling, told) = told_one_minute_in(Some(refresh), start);
-        let early = NowPlaying { position: told.position + refresh - BIT, ..told.clone() };
+        let early = NowPlaying {
+            position: told.position + refresh - BIT,
+            ..told.clone()
+        };
         assert_eq!(at(&telling, start + refresh - BIT, &early), Vec::new());
-        let due = NowPlaying { position: told.position + refresh, ..told };
+        let due = NowPlaying {
+            position: told.position + refresh,
+            ..told
+        };
         assert_eq!(at(&telling, start + refresh, &due), vec![due]);
     }
 }

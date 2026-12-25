@@ -340,7 +340,12 @@ impl MediaControlsThread {
         identity: Identity,
         on_request: impl Fn(Request) + Send + 'static,
     ) -> MediaControlsThread {
-        return MediaControlsThread::spawn_with(identity, on_request, open_playwire, refresh_of_this_system());
+        return MediaControlsThread::spawn_with(
+            identity,
+            on_request,
+            open_playwire,
+            refresh_of_this_system(),
+        );
     }
 
     /// What:
@@ -396,7 +401,9 @@ impl MediaControlsThread {
         if let Err(error) = spawned {
             tracing::warn!(error = %error, "the media controls thread could not start");
         }
-        return MediaControlsThread { sender };
+        return MediaControlsThread {
+            sender,
+        };
     }
 
     /// Publishes what the app plays,
@@ -427,7 +434,10 @@ impl MediaControlsThread {
         now_playing: Option<NowPlaying>,
     ) {
         let message = match now_playing {
-            Some(published) => Message::Publish(Publication { at, now_playing: published }),
+            Some(published) => Message::Publish(Publication {
+                at,
+                now_playing: published,
+            }),
             None => Message::TakeDown,
         };
         // Sending fails only when the thread is gone, which was logged when it could not start.

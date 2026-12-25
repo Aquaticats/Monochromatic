@@ -39,8 +39,13 @@ struct Panel {
 impl Panel {
     fn start() -> Panel {
         let bus = PrivateBus::start();
-        let connection = bus.connect(PATIENCE).expect("the panel connects to the private bus");
-        return Panel { bus, connection };
+        let connection = bus
+            .connect(PATIENCE)
+            .expect("the panel connects to the private bus");
+        return Panel {
+            bus,
+            connection,
+        };
     }
 
     /// The names of the players on the bus.
@@ -54,7 +59,10 @@ impl Panel {
         ))
         .expect("the bus lists its names");
         let names: Vec<String> = reply.body().deserialize().expect("names are text");
-        return names.into_iter().filter(|name| return name.starts_with("org.mpris.MediaPlayer2.")).collect();
+        return names
+            .into_iter()
+            .filter(|name| return name.starts_with("org.mpris.MediaPlayer2."))
+            .collect();
     }
 
     /// The name of the player of the process `id`.
@@ -64,7 +72,10 @@ impl Panel {
     ) -> String {
         let start = format!("org.mpris.MediaPlayer2.{APP_ID}.instance{id}_");
         return wait_for("the player is on the bus", || {
-            return self.players().into_iter().find(|name| return name.starts_with(&start));
+            return self
+                .players()
+                .into_iter()
+                .find(|name| return name.starts_with(&start));
         });
     }
 
@@ -105,8 +116,14 @@ impl Panel {
     ) where
         Arguments: zbus::export::serde::Serialize + zbus::DynamicType,
     {
-        zbus::block_on(self.connection.call_method(Some(name), PLAYER_PATH, Some(interface), method, arguments))
-            .expect("the player takes the call");
+        zbus::block_on(self.connection.call_method(
+            Some(name),
+            PLAYER_PATH,
+            Some(interface),
+            method,
+            arguments,
+        ))
+        .expect("the player takes the call");
     }
 
     /// The names of the signals players send,
@@ -126,7 +143,9 @@ impl Panel {
         std::thread::spawn(move || {
             while let Some(Ok(message)) = zbus::block_on(stream.next()) {
                 let header = message.header();
-                let ours = header.path().is_some_and(|path| return path.as_str() == PLAYER_PATH);
+                let ours = header
+                    .path()
+                    .is_some_and(|path| return path.as_str() == PLAYER_PATH);
                 let Some(member) = header.member() else {
                     continue;
                 };
@@ -169,7 +188,10 @@ fn micros(span: Duration) -> i64 {
 
 fn text(value: impl Into<Variant<'static>>) -> String {
     let variant: Variant<'static> = value.into();
-    return format!("{:?}", OwnedVariant::try_from(variant).expect("no file descriptor inside"));
+    return format!(
+        "{:?}",
+        OwnedVariant::try_from(variant).expect("no file descriptor inside")
+    );
 }
 
 #[test]
@@ -205,10 +227,21 @@ fn a_panel_reads_every_property_and_every_method_reaches_the_app() {
     }
     let metadata = panel.property(&name, PLAYER, "Metadata");
     let track = "/dev/monochromatic/media_controls/track/1";
-    for part in ["xesam:title", "Title", "xesam:artist", "Folder", "mpris:length", "mpris:trackid", track] {
+    for part in [
+        "xesam:title",
+        "Title",
+        "xesam:artist",
+        "Folder",
+        "mpris:length",
+        "mpris:trackid",
+        track,
+    ] {
         assert!(metadata.contains(part), "{part} is missing from {metadata}");
     }
-    assert!(metadata.contains(&micros(DURATION).to_string()), "{metadata}");
+    assert!(
+        metadata.contains(&micros(DURATION).to_string()),
+        "{metadata}"
+    );
 
     for (interface, method, request) in [
         (ROOT, "Raise", Request::Raise),
@@ -239,20 +272,44 @@ fn a_panel_reads_every_property_and_every_method_reaches_the_app() {
     // None of these asks anything of the app; the Play after them is the next request it hears.
     let other = ObjectPath::try_from("/dev/monochromatic/media_controls/track/2").expect("a path");
     panel.call(&name, PLAYER, "SetPosition", &(&other, micros(step)));
-    panel.call(&name, PLAYER, "SetPosition", &(&current, micros(DURATION + step)));
+    panel.call(
+        &name,
+        PLAYER,
+        "SetPosition",
+        &(&current, micros(DURATION + step)),
+    );
     panel.call(&name, PLAYER, "OpenUri", &("file:///nothing",));
-    panel.call(&name, PROPERTIES, "Set", &(PLAYER, "Volume", Variant::from(0.5_f64)));
-    panel.call(&name, PROPERTIES, "Set", &(PLAYER, "Shuffle", Variant::from(true)));
-    panel.call(&name, PROPERTIES, "Set", &(PLAYER, "LoopStatus", Variant::from("Track")));
+    panel.call(
+        &name,
+        PROPERTIES,
+        "Set",
+        &(PLAYER, "Volume", Variant::from(0.5_f64)),
+    );
+    panel.call(
+        &name,
+        PROPERTIES,
+        "Set",
+        &(PLAYER, "Shuffle", Variant::from(true)),
+    );
+    panel.call(
+        &name,
+        PROPERTIES,
+        "Set",
+        &(PLAYER, "LoopStatus", Variant::from("Track")),
+    );
     panel.call(&name, PLAYER, "Play", &());
     assert_eq!(player.answer(), asked(Request::Play));
 
     // Nothing playing: the player leaves the bus, and the next track brings it back.
     player.publish_nothing();
-    wait_for("the player left the bus", || return panel.players().is_empty().then_some(()));
+    wait_for("the player left the bus", || {
+        return panel.players().is_empty().then_some(());
+    });
     player.publish(2, "Again", position, true);
     let back = panel.name_of(player.id());
-    wait_for("it plays", || return (panel.property(&back, PLAYER, "PlaybackStatus") == text("Playing")).then_some(()));
+    wait_for("it plays", || {
+        return (panel.property(&back, PLAYER, "PlaybackStatus") == text("Playing")).then_some(());
+    });
     let complaints = player.end();
     assert!(!complaints.contains("panicked"), "{complaints}");
 }
@@ -268,7 +325,12 @@ fn plain_refreshes_move_the_position_and_send_no_signal() {
     let name = panel.name_of(player.id());
     let at_the_start = settled(&signals);
     // Positive control: the listener hears this player.
-    assert!(at_the_start.iter().any(|member| return member == "PropertiesChanged"), "{at_the_start:?}");
+    assert!(
+        at_the_start
+            .iter()
+            .any(|member| return member == "PropertiesChanged"),
+        "{at_the_start:?}"
+    );
 
     // Updates more often than the music player makes them, for longer than two refreshes.
     while start.elapsed() < Duration::from_millis(3500) {
@@ -277,15 +339,26 @@ fn plain_refreshes_move_the_position_and_send_no_signal() {
     }
     assert_eq!(settled(&signals), Vec::<String>::new());
     let told = panel.property(&name, PLAYER, "Position");
-    let stored = panel.properties(&name, PLAYER).remove("Position").expect("a position");
+    let stored = panel
+        .properties(&name, PLAYER)
+        .remove("Position")
+        .expect("a position");
     let value = i64::try_from(stored).expect("a whole number");
-    assert!(value >= micros(from + Duration::from_secs(2)), "the position was not refreshed: {told}");
+    assert!(
+        value >= micros(from + Duration::from_secs(2)),
+        "the position was not refreshed: {told}"
+    );
 
     // A jump back that leaves the position near the one told last is still announced:
     // the position is where it was told about a second ago, and playing would have brought it further.
     let told_last = from + Duration::from_secs(100);
     player.publish(1, "Title", told_last, true);
-    assert!(settled(&signals).iter().any(|member| return member == "Seeked"), "the jump forward was not announced");
+    assert!(
+        settled(&signals)
+            .iter()
+            .any(|member| return member == "Seeked"),
+        "the jump forward was not announced"
+    );
     player.publish(1, "Title", told_last + Duration::from_secs(50), true);
     let _ = settled(&signals);
     let again = told_last + Duration::from_secs(20);
@@ -294,7 +367,13 @@ fn plain_refreshes_move_the_position_and_send_no_signal() {
     player.publish(1, "Title", again - Duration::from_millis(1200), true);
     let seen = settled(&signals);
     // One for the jump to `again`, one for the jump back.
-    assert_eq!(seen.iter().filter(|member| return *member == "Seeked").count(), 2, "{seen:?}");
+    assert_eq!(
+        seen.iter()
+            .filter(|member| return *member == "Seeked")
+            .count(),
+        2,
+        "{seen:?}"
+    );
     player.end();
 }
 
@@ -313,7 +392,9 @@ fn two_copies_are_listed_under_two_names_and_one_outlives_the_other() {
     both.sort();
     assert_eq!(listed, both);
     second.end();
-    wait_for("the second left", || return (panel.players() == vec![first_name.clone()]).then_some(()));
+    wait_for("the second left", || {
+        return (panel.players() == vec![first_name.clone()]).then_some(());
+    });
     panel.call(&first_name, PLAYER, "Play", &());
     assert_eq!(first.answer(), format!("request {:?}", Request::Play));
     first.end();
@@ -322,7 +403,10 @@ fn two_copies_are_listed_under_two_names_and_one_outlives_the_other() {
 #[test]
 fn without_a_bus_there_is_one_warning_and_no_panic() {
     let runtime = std::env::var("XDG_RUNTIME_DIR").expect("XDG_RUNTIME_DIR is set");
-    let mut player = Player::start(&format!("unix:path={runtime}/no-bus-{}", std::process::id()));
+    let mut player = Player::start(&format!(
+        "unix:path={runtime}/no-bus-{}",
+        std::process::id()
+    ));
     player.publish(1, "Title", Duration::ZERO, true);
     player.publish(2, "Other", Duration::ZERO, true);
     player.publish_nothing();
@@ -332,7 +416,10 @@ fn without_a_bus_there_is_one_warning_and_no_panic() {
     player.ping();
     let complaints = player.end();
     assert!(!complaints.contains("panicked"), "{complaints}");
-    let warnings: Vec<&str> = complaints.lines().filter(|line| return line.contains("WARN")).collect();
+    let warnings: Vec<&str> = complaints
+        .lines()
+        .filter(|line| return line.contains("WARN"))
+        .collect();
     assert_eq!(warnings.len(), 1, "{complaints}");
     assert!(warnings[0].contains("could not start"), "{complaints}");
 }
@@ -369,7 +456,12 @@ fn a_paused_players_threads_do_not_wake() {
     assert_ne!(voluntary_switches(player.id()), before_playing);
     std::thread::sleep(Duration::from_secs(1));
     let still = voluntary_switches(player.id());
-    assert!(still.keys().any(|key| return key.ends_with("media-controls")), "{still:?}");
+    assert!(
+        still
+            .keys()
+            .any(|key| return key.ends_with("media-controls")),
+        "{still:?}"
+    );
     std::thread::sleep(Duration::from_secs(3));
     assert_eq!(voluntary_switches(player.id()), still);
     player.end();
