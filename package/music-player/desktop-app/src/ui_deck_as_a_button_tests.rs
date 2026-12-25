@@ -103,7 +103,7 @@ const SETTLED_MS: u64 = 600;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Shape = { x: number; y: number; r: number; cardX: number; cardY: number; cardW: number; cardH: number; face: number; scrim: number };
+/// type Shape = { x: number; y: number; r: number; cardX: number; cardY: number; cardW: number; cardH: number; face: number };
 /// ```
 #[derive(Clone, Copy, Debug)]
 struct Shape {
@@ -115,7 +115,6 @@ struct Shape {
     card_w: f32,
     card_h: f32,
     face: f32,
-    scrim: f32,
 }
 
 /// Reads the shape the window shows now.
@@ -136,7 +135,6 @@ fn shape(window: &DeckAsAButtonWindow) -> Shape {
         card_w: window.get_card_width(),
         card_h: window.get_card_height(),
         face: window.get_face_opacity(),
-        scrim: window.get_scrim_opacity(),
     }
 }
 
@@ -222,15 +220,15 @@ fn starts_at_the_button_ends_at_the_card_and_comes_back() {
         let window = window_at(width, height);
         let closed = shape(&window);
         assert!(near(closed.x, width - EDGE - BUTTON / 2.0) && near(closed.y, height - EDGE - BUTTON / 2.0), "{closed:?}");
-        assert!(near(closed.r, BUTTON / 2.0) && closed.face == 1.0 && closed.scrim == 0.0, "{closed:?}");
+        assert!(near(closed.r, BUTTON / 2.0) && closed.face == 1.0, "{closed:?}");
         let open = *sample(&window, true, SETTLED_MS).last().expect("a last shape");
         assert!(near(open.x, width / 2.0) && near(open.y, height / 2.0), "{width}x{height} {open:?}");
         assert!(near(open.card_x, (width - open.card_w) / 2.0) && near(open.card_y, (height - open.card_h) / 2.0), "{open:?}");
         assert!(near(open.r, (open.card_w / 2.0).hypot(open.card_h / 2.0)), "{open:?}");
-        assert!(open.face == 0.0 && open.scrim > 0.0 && open.card_h > 0.0, "{open:?}");
+        assert!(open.face == 0.0 && open.card_h > 0.0, "{open:?}");
         let again = *sample(&window, false, SETTLED_MS).last().expect("a last shape");
         assert!(near(again.x, closed.x) && near(again.y, closed.y) && near(again.r, closed.r), "{again:?}");
-        assert!(again.face == 1.0 && again.scrim == 0.0, "{again:?}");
+        assert!(again.face == 1.0, "{again:?}");
     }
 }
 
@@ -331,29 +329,57 @@ fn press(window: &DeckAsAButtonWindow, x: f32, y: f32) {
     pass(1);
 }
 
-/// The button asks to open;
-/// open,
-/// a press or a scroll beside the card asks to close and a press on the card asks for
-/// nothing.
-#[test]
-fn asks_to_open_and_to_close() {
-    let (width, height) = SIZES[2];
-    let window = window_at(width, height);
-    press(&window, width - EDGE - BUTTON / 2.0, height - EDGE - BUTTON / 2.0);
-    assert_eq!((window.get_open_requests(), window.get_close_requests()), (1, 0));
-    // Beside the button, the closed component takes nothing.
-    press(&window, 4.0, 4.0);
-    assert_eq!((window.get_open_requests(), window.get_close_requests()), (1, 0));
-    let open = *sample(&window, true, SETTLED_MS).last().expect("a last shape");
-    press(&window, open.card_x + 2.0 * EDGE, open.card_y + EDGE / 2.0);
-    assert_eq!(window.get_close_requests(), 0, "a press on the card is the card's");
-    press(&window, 4.0, 4.0);
-    assert_eq!(window.get_close_requests(), 1);
+/// One turn of the wheel at a point.
+fn scroll(window: &DeckAsAButtonWindow, x: f32, y: f32) {
     window.window().dispatch_event(WindowEvent::PointerScrolled {
-        position: LogicalPosition::new(4.0, 4.0),
+        position: LogicalPosition::new(x, y),
         delta_x: 0.0,
         delta_y: -40.0,
     });
     pass(1);
-    assert_eq!(window.get_close_requests(), 2);
+}
+
+/// The button asks to open,
+/// and the list under the closed component gets everything beside it.
+#[test]
+fn asks_to_open_and_leaves_the_list_alone_when_closed() {
+    let (width, height) = SIZES[2];
+    let window = window_at(width, height);
+    press(&window, width - EDGE - BUTTON / 2.0, height - EDGE - BUTTON / 2.0);
+    assert_eq!((window.get_open_requests(), window.get_list_presses()), (1, 0));
+    press(&window, 4.0, 4.0);
+    assert_eq!((window.get_open_requests(), window.get_list_presses()), (1, 1));
+    // The wheel over the button moves the list.
+    scroll(&window, width - EDGE - BUTTON / 2.0, height - EDGE - BUTTON / 2.0);
+    assert_eq!(window.get_list_scrolls(), 1);
+    window.invoke_learn_of_pointer(4.0, 4.0);
+    assert_eq!(window.get_close_requests(), 0, "a closed deck has nothing to close");
+}
+
+/// Open,
+/// a press or a turn of the wheel beside the card reaches the list and asks to close;
+/// on the card it reaches
+/// neither.
+#[test]
+fn closes_and_lets_the_list_act_beside_the_open_card() {
+    let (width, height) = SIZES[2];
+    let window = window_at(width, height);
+    let open = *sample(&window, true, SETTLED_MS).last().expect("a last shape");
+    // Above the card, and in the margin at its left.
+    for (x, y) in [(width / 2.0, open.card_y / 2.0), (open.card_x / 2.0, height / 2.0)] {
+        let before = (window.get_list_presses(), window.get_list_scrolls(), window.get_close_requests());
+        press(&window, x, y);
+        window.invoke_learn_of_pointer(x, y);
+        scroll(&window, x, y);
+        let after = (window.get_list_presses(), window.get_list_scrolls(), window.get_close_requests());
+        assert_eq!(after, (before.0 + 1, before.1 + 1, before.2 + 1), "at {x} {y}");
+    }
+    // On the card, beside every control: its upper left corner, inside the edge.
+    let (x, y) = (open.card_x + EDGE / 2.0, open.card_y + EDGE / 2.0);
+    let before = (window.get_list_presses(), window.get_list_scrolls(), window.get_close_requests());
+    press(&window, x, y);
+    window.invoke_learn_of_pointer(x, y);
+    scroll(&window, x, y);
+    let after = (window.get_list_presses(), window.get_list_scrolls(), window.get_close_requests());
+    assert_eq!(after, before, "a press on the card is the card's");
 }

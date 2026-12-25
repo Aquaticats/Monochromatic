@@ -58,6 +58,8 @@ export component RoundButtonFace inherits Rectangle {
     in property <int> mode-marks: 1;
     // What "playing" looks like: 0 level bars, 1 the play triangle.
     in property <int> playing-mark: 0;
+    // An edge line around the disc, for a list the button would not stand out from by its shadow alone.
+    in property <bool> edged: true;
 
     // A quarter's content sits this far from the centre in both directions, inside the disc's curve.
     private property <length> reach: self.width * 0.2;
@@ -79,6 +81,8 @@ export component RoundButtonFace inherits Rectangle {
     border-radius: self.width / 2;
     clip: true;
     background: Theme.secondary-container;
+    border-width: root.edged ? 1px : 0px;
+    border-color: Theme.outline;
 
     // Two tones: the upper right and lower left quarters are a step darker.
     if root.separation == 1 : Rectangle {

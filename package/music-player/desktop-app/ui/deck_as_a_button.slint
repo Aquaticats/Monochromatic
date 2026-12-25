@@ -11,10 +11,14 @@
 // - The circle's radius grows from the button's to the card's half diagonal: to open after 50 ms in 283 ms with the same
 //   easing; to close at once in 183 ms with cubic-bezier(0, 0, 0.2, 1).
 // - The button's face fades into the deck: to open after 83 ms in 117 ms, to close after 67 ms in 167 ms, both linear.
-// - The scrim fades in and out in 250 ms, linear. The video darkens its page by 15 percent black.
 // - What shows of the card is what the circle uncovers of it: the card travels with the circle, at its full size.
 //
 // Fitted curves miss the measured frames by under 0.3 percent of the way (the radius on closing by 0.9).
+// The video also darkens the page behind, which this player does not (D162, the owner: "No darkening list. Close and
+// act."): the list stays as it was and as usable, the deck and the button stand out by their own shadow and edge, and
+// nothing lies over the list that takes its input. A press or a scroll beside the open deck goes to what it hits; the
+// host reads the same event from the window and tells `learn-of-pointer`, which asks to close.
+//
 // The player's own `Theme.motion-enter` (120 ms) is a fade's time and matches none of these.
 //
 // Both renderers draw the rounded clips: femtovg through a layer, the software renderer by its own rounded clips
@@ -36,8 +40,11 @@ export component DeckAsAButton inherits Rectangle {
     in property <length> edge: 16px;
     // How wide the card may grow.
     in property <length> widest-card: 480px;
-    // How dark the list behind the open deck gets, 0 to 1.
-    in property <float> scrim-strength: 0.15;
+    // What the deck and the button stand out by: 0 their shadow alone, 1 the shadow and an edge line, 2 the shadow and a
+    // lighter surface for the card.
+    in property <int> stand-out: 1;
+    // Where the open card stands: 0 in the middle of the window, as in the video; 1 at its foot, where the deck was.
+    in property <int> card-place: 0;
 
     in property <string> album;
     in property <string> track;
@@ -52,11 +59,20 @@ export component DeckAsAButton inherits Rectangle {
     // Something beside the open deck was pressed or scrolled.
     callback close-requested();
 
+    // The host calls this for every press and every turn of the wheel, with the pointer's place in this component, and
+    // lets the event go on to whatever it hits. Beside the open card it asks to close.
+    public function learn-of-pointer(x: length, y: length) {
+        if root.open && (x < root.card-x || x >= root.card-x + root.card-w || y < root.card-y || y >= root.card-y + root.card-h) {
+            root.close-requested();
+        }
+    }
+
     private property <length> disc: max(root.button-size, Theme.touch-target);
     private property <length> card-w: max(0px, min(root.widest-card, root.width - 2 * root.edge));
     private property <length> card-h: max(0px, min(holder.preferred-height, root.height - root.edge));
     private property <length> from-x: root.width - root.edge - root.disc / 2;
     private property <length> from-y: root.height - root.edge - root.disc / 2;
+    private property <length> to-y: root.card-place == 0 ? root.height / 2 : root.height - root.edge / 2 - root.card-h / 2;
     private property <length> full-radius: sqrt(pow(root.card-w / 2px, 2) + pow(root.card-h / 2px, 2)) * 1px;
 
     // The four things that move, each 0 closed and 1 open. Slint reads the duration, delay and easing at the moment
@@ -77,14 +93,10 @@ export component DeckAsAButton inherits Rectangle {
         delay: root.reduced-motion ? 0ms : root.open ? 83ms : 67ms;
         duration: root.reduced-motion ? 0ms : root.open ? 117ms : 167ms;
     }
-    private property <float> dim: root.open ? 1 : 0;
-    animate dim {
-        duration: root.reduced-motion ? 0ms : 250ms;
-    }
 
     // Where the circle and the card are, for the host and the tests.
     out property <length> circle-x: root.from-x + (root.width / 2 - root.from-x) * sin(root.travel * 90deg);
-    out property <length> circle-y: root.height / 2 + (root.from-y - root.height / 2) * cos(root.travel * 90deg);
+    out property <length> circle-y: root.to-y + (root.from-y - root.to-y) * cos(root.travel * 90deg);
     out property <length> circle-radius: root.disc / 2 + (root.full-radius - root.disc / 2) * root.grow;
     // The card travels with the circle and stays inside the window, so nothing is ever drawn outside it.
     out property <length> card-x: max(0px, min(root.width - root.card-w, root.circle-x - root.card-w / 2));
@@ -92,7 +104,6 @@ export component DeckAsAButton inherits Rectangle {
     out property <length> card-width: root.card-w;
     out property <length> card-height: root.card-h;
     out property <float> face-opacity: 1 - root.uncovered;
-    out property <float> scrim-opacity: root.dim * root.scrim-strength;
 
     // The part of the circle's box that lies on the card, which the shadow follows.
     private property <length> shade-left: max(root.card-x, root.circle-x - root.circle-radius);
@@ -101,21 +112,6 @@ export component DeckAsAButton inherits Rectangle {
     private property <length> shade-bottom: min(root.card-y + root.card-h, root.circle-y + root.circle-radius);
     // Material's medium corner, the card's.
     private property <length> card-corner: 12px;
-
-    Rectangle {
-        background: black.with-alpha(root.scrim-opacity);
-        TouchArea {
-            enabled: root.open;
-            clicked => {
-                root.close-requested();
-            }
-            // Refused, so that the same scroll also moves the list under the scrim.
-            scroll-event(event) => {
-                root.close-requested();
-                reject
-            }
-        }
-    }
 
     Rectangle {
         x: root.shade-left;
@@ -130,9 +126,10 @@ export component DeckAsAButton inherits Rectangle {
         border-radius: self.reach <= max(self.half-width, self.half-height) ? min(self.width, self.height) / 2
             : max(root.card-corner, (self.half-width + self.half-height - self.reach - sqrt(max(0, 2 * (self.reach - self.half-width) * (self.reach - self.half-height)))) * 1px);
         background: root.face-opacity >= 1 ? Theme.secondary-container : Theme.deck;
-        drop-shadow-blur: 8px;
-        drop-shadow-offset-y: 3px;
-        drop-shadow-color: #00000055;
+        // Deeper as the button grows into the deck: a floating button's shadow, then a dialog's.
+        drop-shadow-blur: 8px + 16px * root.grow;
+        drop-shadow-offset-y: 3px + 3px * root.grow;
+        drop-shadow-color: #00000066;
     }
 
     Rectangle {
@@ -150,10 +147,18 @@ export component DeckAsAButton inherits Rectangle {
             height: root.card-h;
             border-radius: root.card-corner;
             clip: true;
-            background: Theme.deck;
+            background: root.stand-out == 2 ? Theme.surface-high : Theme.deck;
+            border-width: root.stand-out == 1 ? 1px : 0px;
+            border-color: Theme.outline-variant;
 
-            // Takes the presses that miss every control, so they do not reach the scrim.
-            TouchArea { }
+            // Takes the presses and the wheel that miss every control, so they do not reach the list under the card.
+            // While the deck closes it takes nothing: the list is the list again.
+            TouchArea {
+                enabled: root.open;
+                scroll-event(event) => {
+                    accept
+                }
+            }
 
             holder := VerticalLayout {
                 x: 0px;
@@ -180,6 +185,7 @@ export component DeckAsAButton inherits Rectangle {
                     separation: root.separation;
                     mode-marks: root.mode-marks;
                     playing-mark: root.playing-mark;
+                    edged: root.stand-out == 1;
                 }
             }
         }

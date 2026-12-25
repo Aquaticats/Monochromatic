@@ -21,11 +21,29 @@ export component DeckAsAButtonWindow inherits Window {
     out property <length> card-width: stage.card-width;
     out property <length> card-height: stage.card-height;
     out property <float> face-opacity: stage.face-opacity;
-    out property <float> scrim-opacity: stage.scrim-opacity;
 
     // The presses the two requests stand for, counted.
     out property <int> open-requests;
     out property <int> close-requests;
+    // The presses and wheel turns the list under the component got.
+    out property <int> list-presses;
+    out property <int> list-scrolls;
+
+    // What the host does with a press or a turn of the wheel, before the event goes on.
+    public function learn-of-pointer(x: length, y: length) {
+        stage.learn-of-pointer(x, y);
+    }
+
+    // Stands in for the list the button floats over.
+    TouchArea {
+        clicked => {
+            root.list-presses += 1;
+        }
+        scroll-event(event) => {
+            root.list-scrolls += 1;
+            accept
+        }
+    }
 
     stage := DeckAsAButton {
         open: root.open;
