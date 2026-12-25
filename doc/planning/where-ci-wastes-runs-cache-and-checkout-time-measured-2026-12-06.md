@@ -443,6 +443,12 @@ Amended 2026-12-06T13:11Z by the second gate read under "The second gate read".
   The quick job never fails on a check's result:
   it hands every result to the last job,
   so a red quick check never skips a heavy job.
+  Note 2026-12-24T18:02:21-05:00:
+  the quick job now ends red when one of its checks fails,
+  through its last step,
+  and a heavy job still starts because its `if` holds `!cancelled()`
+  (`package/monorepo-task/core-exec/README.md`,
+  "What a red check shows").
 - Heavy jobs start only when the quick job says so,
   each under `if:` that does not depend on the quick checks' results:
   one Linux job that loops over the selected build and unit tasks of the fast subsets

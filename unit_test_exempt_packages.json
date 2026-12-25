@@ -2,11 +2,6 @@
   "package/claude-code-plugin/hook-type": {
     "own-tests": "the package is type declarations only, which lint.types checks"
   },
-  "package/css/cli": {
-    "large-or-hostile-input": {
-      "closingBranch": "test/multi-two-text-readers-are-tested-with-large-and-broken-input"
-    }
-  },
   "package/done/variant-postcss": {
     "runs-in-a-browser": "open gap found on 2026-12-24, no branch closes it: its unit tests render the components without a browser"
   },
@@ -27,11 +22,6 @@
   "package/ide/app": {
     "starts-the-command": {
       "ide-language-inspect": "open gap found on 2026-12-24, no branch closes it: only the manual inspect.* measurement tasks start it"
-    }
-  },
-  "package/linter/kotlin": {
-    "large-or-hostile-input": {
-      "closingBranch": "test/multi-two-text-readers-are-tested-with-large-and-broken-input"
     }
   },
   "package/monorepo-task/core-exec": {
