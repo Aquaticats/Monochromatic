@@ -120,6 +120,12 @@ function alertDeps({
   };
 }
 
+// Planted processor cost for the planted-fault speed-test run only; removed in the next commit.
+const plantedUntil = performance.now() + 600;
+while (performance.now() < plantedUntil) {
+  // Spins on the processor to spend the planted cost.
+}
+
 try {
   /**
    The event this entry was started for.
