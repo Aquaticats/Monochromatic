@@ -18,6 +18,20 @@
 //! const all = scanStreaming(root, 5000, (batch) => index.append(batch));
 //! ```
 
+/// Import what waiting for a folder can end with.
+/// What:
+///     `Waited` is this project's type from `folders_read_ahead.rs`:
+///     the folder's answer,
+/// word that the folder was closed,
+///     or word that held songs are now to be reported.
+/// Why:
+///     The walk acts on each of the three.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Waited } from './folders_read_ahead';
+/// ```
+use crate::folders_read_ahead::Waited;
 /// Imports the path types that the walk reports.
 use std::path::{
     Path,
@@ -44,6 +58,99 @@ pub(crate) const STREAM_BATCH: usize = 5_000;
 /// Why:
 ///       A library whose first folders are small should still become searchable quickly.
 pub(crate) const FIRST_BATCH_AFTER: Duration = Duration::from_millis(150);
+
+/// What:
+///      `pub(crate) const LATER_BATCH_AFTER: Duration` is a span of time (`Duration`,
+///      not a bare number of milliseconds).
+///  While a walk waits for a folder,
+///  songs it holds back are reported once this long has passed since the batch before,
+///  plus `LATER_BATCH_PER_SONG` for each song already reported.
+/// Why:
+///       Songs that were found must show while a folder does not answer,
+/// and every batch makes the window prepare its whole list,
+/// so batches sent for waiting alone need a least distance between them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const LATER_BATCH_AFTER_MS = 1000;
+/// ```
+pub(crate) const LATER_BATCH_AFTER: Duration = Duration::from_secs(1);
+
+/// What:
+///      `pub(crate) const LATER_BATCH_PER_SONG: Duration` is a span of time,
+///  added to `LATER_BATCH_AFTER` once for each song already reported.
+/// Why:
+///       The window prepares its whole list for each batch,
+/// about half a second at a million songs.
+/// Ten times that for each song keeps a walk that waits from holding the window
+/// preparing lists for more than a twelfth of the time:
+/// a million songs make the distance six seconds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const LATER_BATCH_PER_SONG_MS = 0.005;
+/// ```
+pub(crate) const LATER_BATCH_PER_SONG: Duration = Duration::from_micros(5);
+
+/// What:
+///      `fn held_songs_due_at(...) -> Option<Instant>` tells when the songs a walk holds back are to be reported
+///  if it is still waiting for a folder then.
+///  `Instant` is a point on a clock that only goes forward.
+///  `Option` is either `Some(point)` or `None`,
+///      TS's `Instant | undefined`.
+///  `started` is when the walk began,
+///  `listed` how many songs the window's list is sure to get from what the walk has sent,
+///  `listed_at` when the walk sent the last batch that counts so,
+///  and `found` how many songs it has found.
+///  A batch counts so when it is at least as large as all before it,
+///      or when it was sent for waiting:
+///  the window makes a list only when the songs have doubled or the walk says it waits.
+///  `usize` (not `u32`) is the type every Rust list counts its length in.
+/// Why:
+///       A walk decides on a batch as songs arrive,
+/// so while a folder does not answer nothing would decide,
+/// and the songs found before it would not show.
+/// The first batch is due `FIRST_BATCH_AFTER` the start.
+/// A later one is due a longer while after the batch before,
+/// which bounds the batches sent for waiting alone to one in each such while,
+/// however many folders the walk waits for.
+/// Both walks call this.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function heldSongsDueAt(started: number, listedAt: number, listed: number, found: number): number | undefined;
+/// ```
+pub(crate) fn held_songs_due_at(
+    started: Instant,
+    listed_at: Instant,
+    listed: usize,
+    found: usize,
+) -> Option<Instant> {
+    if found == listed {
+        return None;
+    }
+    if listed == 0 {
+        // What:     `Some(value)` is the "there is one" case of `Option`.
+        // Why:      Songs are held, so there is a time to report them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return started + FIRST_BATCH_AFTER_MS;
+        // ```
+        return Some(started + FIRST_BATCH_AFTER);
+    }
+    // What:     `u32::try_from(listed)` turns the count into the 32 bit number that multiplying a `Duration` takes;
+    //           `.unwrap_or(u32::MAX)` gives the largest such number where the count is larger still.
+    //           `saturating_mul` stops at the longest `Duration` instead of overflowing.
+    // Why:      The distance between batches grows with the list the window has to prepare.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const grown = LATER_BATCH_PER_SONG_MS * listed;
+    // ```
+    let grown: Duration = LATER_BATCH_PER_SONG.saturating_mul(u32::try_from(listed).unwrap_or(u32::MAX));
+    return Some(listed_at + LATER_BATCH_AFTER + grown);
+}
 
 /// What:
 ///      `pub(crate) const SCAN_PAUSE_ENV: &str = "MUSIC_PLAYER_SCAN_PAUSE_MS"`.
@@ -124,6 +231,25 @@ pub(crate) trait BatchListener {
         &mut self,
         batch: &[PathBuf],
     );
+
+    /// The walk waits for a folder and the songs it holds back are due:
+    /// `batch` is those not yet reported,
+    /// which can be none,
+    /// when all were reported but too few at a time for the window to list them.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// onWalkWaits(batch: string[]): void { if (batch.length > 0) this.onBatch(batch); }
+    /// ```
+    fn on_walk_waits(
+        &mut self,
+        batch: &[PathBuf],
+    ) {
+        // Whoever lists nothing needs only the songs.
+        if !batch.is_empty() {
+            self.on_batch(batch);
+        }
+    }
 
     ///     `on_folder_complete` receives one folder's own audio files and their listing metadata after the files are
     ///     sorted,
@@ -262,6 +388,9 @@ pub(crate) fn scan_streaming_below(
     }
     let mut out: Vec<PathBuf> = Vec::new();
     let mut reported: usize = 0;
+    // How many songs the window's list is sure to get, and since when; see `held_songs_due_at`.
+    let mut listed: usize = 0;
+    let mut listed_at: Instant = started;
     let mut stack: Vec<WalkFrame> = Vec::new();
     let mut pending: Option<PathBuf> = Some(root.to_path_buf());
     // `let mut` makes the source changeable: it keeps what it has read and not yet handed out.
@@ -275,8 +404,39 @@ pub(crate) fn scan_streaming_below(
     // ```
     while pending.is_some() || !stack.is_empty() {
         if let Some(dir) = pending.take() {
+            // What:     `loop { ... }` repeats until a `break`, and `break value` makes `value` what the loop stands for.
+            //           `match` picks the branch for the case `folders.get` answered with,
+            //           and `Waited::Answered(read)` also takes the reading out of that case.
+            //           `&dir` and `&out[reported..]` lend the folder's path and the songs not yet reported.
+            // Why:      While the drive does not answer for this folder,
+            //           the songs found before it are reported, and then the walk waits on.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // let waited;
+            // while ((waited = folders.get(dir, dueAt()))?.kind === 'songsDue') report();
+            // ```
+            let answered = loop {
+                let due_at: Option<Instant> = held_songs_due_at(started, listed_at, listed, out.len());
+                match folders.get(&dir, due_at) {
+                    Waited::Answered(read) => break Some(read),
+                    Waited::Closed => break None,
+                    Waited::SongsDue => {
+                        tracing::debug!(
+                            first = reported,
+                            found = out.len() - reported,
+                            elapsed_ms = started.elapsed().as_millis(),
+                            "folder walk reports what it holds while a folder does not answer"
+                        );
+                        on_batch.on_walk_waits(&out[reported..]);
+                        reported = out.len();
+                        listed = out.len();
+                        listed_at = Instant::now();
+                    }
+                }
+            };
             // A folder that was closed is asked nothing more, and the walk ends where it is.
-            let Some(read) = folders.get(&dir) else {
+            let Some(read) = answered else {
                 tracing::info!(tracks = out.len(), "the folder was closed; the walk ends");
                 break;
             };
@@ -326,6 +486,10 @@ pub(crate) fn scan_streaming_below(
                     "folder walk reports a batch"
                 );
                 on_batch.on_batch(&out[reported..]);
+                if waiting >= reported {
+                    listed = out.len();
+                    listed_at = Instant::now();
+                }
                 reported = out.len();
             }
             continue;

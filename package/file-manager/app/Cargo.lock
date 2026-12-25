@@ -418,6 +418,7 @@ dependencies = [
  "async-channel",
  "gtk4",
  "image",
+ "monochromatic-nested-wayland-session-starting-a-program-in-a-test",
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",
@@ -983,6 +984,10 @@ dependencies = [
  "adler2",
  "simd-adler32",
 ]
+
+[[package]]
+name = "monochromatic-nested-wayland-session-starting-a-program-in-a-test"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "moxcms"

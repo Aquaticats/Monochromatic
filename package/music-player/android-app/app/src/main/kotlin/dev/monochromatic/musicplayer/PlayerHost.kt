@@ -1260,7 +1260,8 @@ fun playerHost(
     var menuAnchor: MenuAnchorRect? by remember { mutableStateOf<MenuAnchorRect?>(null) }
 
     // What:     `fun openMenu(index: Int)` binds the menu to the track at a library index.
-    // Why:      The track is read once here, so a later rescan that moves the index cannot redirect the action.
+    // Why:      The track is read once here, and Play and Shuffle find its row again when chosen (`rowNow`), so a later
+    //           list that moves the index cannot redirect the action.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1636,9 +1637,20 @@ fun playerHost(
         /** Name of the bound track, used in any failure message. */
         val name: String = trackFileNameOf(target.track.displayPath)
         when (action) {
-            TrackMenuAction.PLAY -> controller.playIndex(target.indexInLibrary)
-            TrackMenuAction.SHUFFLE_FROM_HERE ->
-                shuffleFromHere(controller = controller, indexInLibrary = target.indexInLibrary)
+            // What:     `?.let { row -> ... }` runs the block only when there is a row, like `if (row !== null)`.
+            // Why:      a song that left the list while its menu was open is not played, and nothing takes its place.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const row = rowNow(controller, target); if (row !== null) controller.playIndex(row);
+            // ```
+            TrackMenuAction.PLAY -> rowNow(controller = controller, target = target)?.let { row ->
+                controller.playIndex(row)
+            }
+            // As for Play; without the song the playback mode stays as it was too.
+            TrackMenuAction.SHUFFLE_FROM_HERE -> rowNow(controller = controller, target = target)?.let { row ->
+                shuffleFromHere(controller = controller, indexInLibrary = row)
+            }
             TrackMenuAction.DETAILS -> detailsTrack = target.track
             TrackMenuAction.SHOW_IN_FILE_MANAGER ->
                 attempt(name) { showInFileManager(context = context, track = target.track) }

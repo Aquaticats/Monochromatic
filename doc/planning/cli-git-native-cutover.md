@@ -6,6 +6,13 @@ links below that keep `Aquaticat/Monochromatic` name the owner of their time,
 and `gh repo view` confirmed `Aquaticats/Monochromatic` on 2026-12-16.
 
 
+Note 2026-12-24:
+the `gpc-publish-crate`,
+`gpc-build-binary` and `gpc-create-release` jobs this record names are now the `monochromatic-git-policy-cli` entries of
+the shared `publish-crate`,
+`build-binary` and `create-release` jobs of `cargo-publish.yml`.
+This record keeps the names of its time.
+
 Note 2026-11-04T22:23:58-05:00:
 the program `cli-git-native` is renamed `monochromatic-git-policy-cli`,
 the command word `git cli-git` becomes `git monochromatic-git-policy-cli`,

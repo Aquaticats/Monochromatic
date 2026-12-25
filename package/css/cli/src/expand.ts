@@ -1,7 +1,6 @@
 import {
   asCssSource,
   parseCss,
-  stringifyNodes,
 } from '@monochromatic-dev/css-core-edit/ts';
 import {
   collectMixins,
@@ -76,11 +75,8 @@ export function expandCssMixins({
     ],),
   },);
 
-  return stringifyNodes({
-    nodes: expandApplyRules({
-      root: fromCss.root,
-      mixins,
-    },)
-      .children,
+  return expandApplyRules({
+    root: fromCss.root,
+    mixins,
   },);
 }

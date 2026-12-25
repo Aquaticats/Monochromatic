@@ -83,18 +83,76 @@ class KeystoreNoticeControllerTest {
     fun lastTrackLineShowsAtFirstAlbumAndGoesWhenTrackPicked() {
         withController { controller, _ ->
             controller.observe(KeystoreNoticeEvent.LaunchFolderReopened)
-            assertTrue(controller.observe(KeystoreNoticeEvent.FirstAlbumListed).lastTrackNotReopened)
+            assertTrue(controller.observe(KeystoreNoticeEvent.LastTrackStayedSealed).lastTrackNotReopened)
             assertFalse(controller.observe(KeystoreNoticeEvent.TrackPicked).lastTrackNotReopened)
         }
     }
 
-    /** The last-track line is absent when the secret already opened before the first album listed. */
+    /** A key lost for good: a secret opens, the last track's sealed name still does not, and the line says so. */
     @Test
-    fun lastTrackLineStaysHiddenWhenSecretOpenedFirst() {
+    fun lastTrackLineShowsThoughAnotherSecretOpened() {
         withController { controller, _ ->
             controller.observe(KeystoreNoticeEvent.LaunchFolderReopened)
             controller.observe(KeystoreNoticeEvent.SecretOpened)
-            assertFalse(controller.observe(KeystoreNoticeEvent.FirstAlbumListed).lastTrackNotReopened)
+            assertTrue(controller.observe(KeystoreNoticeEvent.LastTrackStayedSealed).lastTrackNotReopened)
+        }
+    }
+
+    /** Measuring again, timed or shown for one folder, is not said for the folder chosen next. */
+    @Test
+    fun measuringAgainDoesNotFollowToAnotherFolder() {
+        for (shownBeforeTheChange in listOf(false, true)) {
+            withController { controller, setNow ->
+                controller.folderListed("first")
+                controller.observe(KeystoreNoticeEvent.FolderOpened)
+                controller.observe(KeystoreNoticeEvent.NewGenerationStarted(olderExists = true))
+                controller.observe(KeystoreNoticeEvent.RowsChanged(rows = KeystoreScreenRows.MEASURING))
+                if (shownBeforeTheChange) {
+                    setNow(1_000L + controller.delayMs)
+                    assertTrue(controller.decide().measuringAgain)
+                }
+                controller.observe(KeystoreNoticeEvent.FolderOpened)
+                assertFalse(controller.folderListed("second").measuringAgain)
+                setNow(1_000L + controller.delayMs)
+                assertFalse(controller.decide().measuringAgain)
+            }
+        }
+    }
+
+    /** The same folder listed again keeps what is timed for it. */
+    @Test
+    fun measuringAgainStaysForTheSameFolderListedAgain() {
+        withController { controller, setNow ->
+            controller.folderListed("first")
+            controller.observe(KeystoreNoticeEvent.NewGenerationStarted(olderExists = true))
+            controller.observe(KeystoreNoticeEvent.RowsChanged(rows = KeystoreScreenRows.MEASURING))
+            controller.folderListed("first")
+            setNow(1_000L + controller.delayMs)
+            assertTrue(controller.decide().measuringAgain)
+        }
+    }
+
+    /** Rows told before another folder was listed still count for a generation reported after. */
+    @Test
+    fun rowsReportedStayAfterAnotherFolder() {
+        withController { controller, setNow ->
+            controller.folderListed(null)
+            controller.observe(KeystoreNoticeEvent.RowsChanged(rows = KeystoreScreenRows.MEASURING))
+            controller.folderListed("second")
+            controller.observe(KeystoreNoticeEvent.NewGenerationStarted(olderExists = true))
+            setNow(1_000L + controller.delayMs)
+            assertTrue(controller.decide().measuringAgain)
+        }
+    }
+
+    /** The line about the launch's last track goes when another folder is chosen. */
+    @Test
+    fun lastTrackLineGoesWithAnotherFolder() {
+        withController { controller, _ ->
+            controller.folderListed("first")
+            controller.observe(KeystoreNoticeEvent.LaunchFolderReopened)
+            controller.observe(KeystoreNoticeEvent.LastTrackStayedSealed)
+            assertFalse(controller.folderListed("second").lastTrackNotReopened)
         }
     }
 

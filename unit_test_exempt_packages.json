@@ -2,23 +2,11 @@
   "package/claude-code-plugin/hook-type": {
     "own-tests": "the package is type declarations only, which lint.types checks"
   },
-  "package/css/cli": {
-    "large-or-hostile-input": {
-      "closingBranch": "test/multi-two-text-readers-are-tested-with-large-and-broken-input"
-    }
-  },
   "package/done/variant-postcss": {
     "runs-in-a-browser": "open gap found on 2026-12-24, no branch closes it: its unit tests render the components without a browser"
   },
   "package/doodle-widget/app": {
     "runs-in-a-browser": "open gap found on 2026-12-24, no branch closes it: its unit tests read the built page without a browser"
-  },
-  "package/file-manager/app": {
-    "starts-the-command": {
-      "monochromatic-file-manager": {
-        "closingBranch": "test/multi-two-window-programs-are-started-by-a-test"
-      }
-    }
   },
   "package/file-manager/variant-qt": {
     "starts-the-command": {
@@ -34,11 +22,6 @@
   "package/ide/app": {
     "starts-the-command": {
       "ide-language-inspect": "open gap found on 2026-12-24, no branch closes it: only the manual inspect.* measurement tasks start it"
-    }
-  },
-  "package/linter/kotlin": {
-    "large-or-hostile-input": {
-      "closingBranch": "test/multi-two-text-readers-are-tested-with-large-and-broken-input"
     }
   },
   "package/monorepo-task/core-exec": {
@@ -75,13 +58,6 @@
   "package/rss/app": {
     "runs-in-a-browser": "open gap found on 2026-12-24, no branch closes it: no test loads a page it serves in a browser"
   },
-  "package/terminal/app": {
-    "starts-the-command": {
-      "monochromatic-terminal": {
-        "closingBranch": "test/multi-two-window-programs-are-started-by-a-test"
-      }
-    }
-  },
   "package/vm-builder/cli": {
     "starts-the-command": {
       "build-and-import": "open gap found on 2026-12-24, no branch closes it: no test starts it"
@@ -90,16 +66,6 @@
   "package/wg/cli-quicker-exempt": {
     "starts-the-command": {
       "wg-quicker-exempt": "open gap found on 2026-12-24, no branch closes it: no test starts the built program"
-    }
-  },
-  "package/windows-firewall/command-app": {
-    "starts-the-command": {
-      "wfwc": "open gap found on 2026-12-24, no branch closes it: no test starts the built program"
-    }
-  },
-  "package/windows-firewall/service-app": {
-    "starts-the-command": {
-      "wfwc-svc": "open gap found on 2026-12-24, no branch closes it: no test starts the built program"
     }
   }
 }

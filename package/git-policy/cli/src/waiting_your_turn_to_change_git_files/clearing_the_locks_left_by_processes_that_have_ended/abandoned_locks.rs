@@ -110,7 +110,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_names::DISPLACED_DIRECTORY;
 
 /// The folder of the common Git directory that holds each linked worktree's own administrative directory.
-const LINKED_WORKTREES_FOLDER: &str = "worktrees";
+pub(super) const LINKED_WORKTREES_FOLDER: &str = "worktrees";
 
 /// The name Git gives the index lock that a status asks for only when optional locks are enabled.
 const INDEX_LOCK_FILE: &str = "index.lock";
@@ -538,7 +538,7 @@ pub fn clear_abandoned_locks_telling(
 /// ```ts
 /// const pids = standingLockPids(locks);
 /// ```
-fn standing_lock_pids(locks: &[PathBuf]) -> Vec<i64> {
+pub(super) fn standing_lock_pids(locks: &[PathBuf]) -> Vec<i64> {
     let mut pids: Vec<i64> = Vec::new();
     for lock in locks {
         if let Some(pid) = pid_named_by(proving_pid_file(lock).as_path()) {

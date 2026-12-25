@@ -30,6 +30,8 @@ import {
   describe,
   expect,
   it,
+  type NeedProbe,
+  testWithItsNeeds,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
@@ -43,8 +45,7 @@ import {
 } from '../dist/final/node/index.mjs';
 import {
   USER_MANAGER_ABSENT_VARIABLE,
-  type NeedProbe,
-  testWithItsNeeds,
+  howToGoOnWithoutAnAbsentNeed,
 } from './fail-or-skip-a-test-whose-need-is-absent-fixture.ts';
 import { fixtureGit, } from './git-of-a-throwaway-repository-fixture.ts';
 
@@ -308,7 +309,7 @@ await describe({
       children: [
         it({
           name: 'starts a scope inside the unit the launcher builds, whose write lands in the run own worktree, while the checkout stays read-only',
-          ...testWithItsNeeds({ ...MANAGER, fn: async () => {
+          ...testWithItsNeeds({ ...MANAGER, howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
             await using folder = await makeFolder();
             /**
              The checkout the run must not change, with one commit and the folder a tool makes in it.
