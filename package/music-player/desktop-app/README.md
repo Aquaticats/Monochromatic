@@ -1395,9 +1395,15 @@ and `:test:windows-gnu` cross-compiles the tests and runs them under Wine.
 Both run in a container capped at 6 GiB of memory and 4 CPUs.
 This proves the GNU toolchain and most of the code;
 it is not a Windows run.
-The cross build has no icon (the icon is embedded by a build script that runs only on a Windows host),
-and six tests fail or hang under Wine that pass on the Windows runners;
-`doc/troubleshooting/music-player-windows-build-and-test.md` lists them with what was and was not found.
+The cross build has no icon (the icon is embedded by a build script that runs only on a Windows host).
+The image sets `LANG=C.UTF-8`,
+because Wine converts Windows' 16-bit file names to Unix bytes through the locale,
+and without a UTF-8 locale a folder or track name with Japanese or Cyrillic characters fails with file not found.
+Two tests return early only under Wine,
+asked by whether ntdll exports `wine_get_version`:
+Wine keeps a deleted file's name visible while the decoder holds it open,
+so the named-path removal and the self-pointing junction cannot hold there.
+`doc/troubleshooting/music-player-windows-build-and-test.md` records the Wine answers and the probes behind them.
 `nextest.windows-gnu.toml` ends a hung test after five minutes.
 To start the program under Wine,
 use a virtual desktop (`wine explorer /desktop=mp,1280x800 music-player.exe`):

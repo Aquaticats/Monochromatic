@@ -331,6 +331,91 @@ in 1855 s.
   The timeout now comes from `nextest.windows-gnu.toml` through nextest's `--config-file`,
   and the `TIMEOUT` result in section `Wine differs from Windows in ways the real runners do not show` shows that route ends a hung test.
 
+## Wine's answers that failed five tests on 2026-12-25
+
+Date:
+2026-12-25.
+Scope:
+`package/music-player/desktop-app` built for `x86_64-pc-windows-gnu`
+and run under Wine 11.23 in the CachyOS image (`Containerfile.windows-gnu`).
+
+The nightly `test.windows-gnu` job ran 2,324 tests under Wine and five failed;
+all five pass on the real Windows 11 runner.
+Each cause was reproduced with a small Rust or C program run by the same Wine 11.23 container,
+and the million-track failure was a locale,
+not a timing bar.
+
+### A file name that is not ASCII needs a UTF-8 locale
+
+- Symptom:
+  `refresh_scale_tests::no_change_in_a_million_tracks_holds_the_engines_thread`
+  and its release sibling `one_replaced_file_in_a_million_tracks_costs_milliseconds_not_a_walk`
+  panicked in `Scale::put` at `src/refresh_scale_tests.rs`
+  with `the folder is created: Os { code: 2, kind: NotFound, message: "File not found." }`.
+- Probe:
+  a C program compiled with `x86_64-w64-mingw32-gcc` and run by Wine 11.23 called `CreateDirectoryW`
+  with a Japanese folder name;
+  with `LANG` unset it answered `mkdir japanese: 0 err=2`,
+  and with `LANG=C.UTF-8` it answered `mkdir japanese: 1 err=0`.
+- Root cause:
+  Wine converts Windows' 16-bit path to the Unix path's bytes through the process locale's codeset;
+  the C locale cannot represent Japanese or Cyrillic characters,
+  so creating or looking up the folder fails as file not found.
+- Fix:
+  `Containerfile.windows-gnu` sets `ENV LANG=C.UTF-8` (the image already has `C.utf8`),
+  and with it both scale tests pass under Wine;
+  the engine-thread bar was never the cause of this failure.
+
+### Wine's final path keeps the spelling it was asked for
+
+- Symptom:
+  `controller::controller_restore::restore_walk::page_plan::tests::a_folder_saved_in_other_letters_is_the_listed_one`
+  returned `None`,
+  and `controller_rows_of_a_walk::tests::a_restart_with_a_folder_saved_in_other_letter_case_lists_each_song_once`
+  listed the saved folder twice and timed out.
+- Probe:
+  with Wine 11.23,
+  `GetFinalPathNameByHandleW` on `...\probe-a` and `...\PROBE-A` answered
+  `\\?\Z:\...\probe-a` and `\\?\Z:\...\PROBE-A`;
+  Windows returns the on-disk spelling for both.
+  `GetFileInformationByHandle` gave both the same volume serial and file index
+  (`vol=1509949440 idx=0/2389298`).
+- Root cause:
+  `is_the_same_folder` on Windows compared canonicalized path text,
+  so two spellings of one folder looked different under Wine.
+- Fix:
+  `package/music-player/desktop-app/src/looking_for_the_saved_drive.rs`
+  asks Windows for the folder's volume serial number and file index with `GetFileInformationByHandle`;
+  the same pair means the same folder whatever its spelling.
+
+### Wine keeps a deleted open file's name visible
+
+- Symptom:
+  `controller_measures::refresh_tests::flow::the_selected_track_follows_its_path_when_files_are_added_before_it_and_a_removed_one_says_so`
+  kept the selected track because the rescan still found the removed file,
+  and `drive_answer::controller_tests::a_track_that_turned_into_a_silent_link_stays`
+  failed creating the self-pointing junction at the removed track's name.
+- Probe:
+  with Wine 11.23,
+  after `DeleteFileW` on a file with an open handle,
+  `symlink_metadata` answered `Ok` and the directory listing still held `n.flac`;
+  after the handle closed,
+  both showed the file gone.
+  `cmd /d /c mklink /J` made a self-pointing junction at a name that was free (`GetFileAttributesW` gave `0x410`),
+  and answered `Failed to open` with exit 1 when the track's delete-pending name was still there,
+  so the junction failure was the lingering name,
+  not `mklink`.
+- Root cause:
+  Wine keeps the directory name of a delete-pending file until the last handle closes;
+  Windows removes the name from listings at once.
+- Decision:
+  the player cannot see a removal Windows hides until the decoder closes,
+  and these tests need the removal while the track plays.
+  Both tests return early only when ntdll exports `wine_get_version`
+  (`src/wine_for_tests.rs`),
+  printing one sentence with the reason;
+  real Windows keeps running them.
+
 ### Launching the release exe under Wine
 
 The cross-built `music-player.exe` (release,
