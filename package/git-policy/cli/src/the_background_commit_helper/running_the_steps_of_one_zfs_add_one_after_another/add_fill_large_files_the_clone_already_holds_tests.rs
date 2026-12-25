@@ -359,7 +359,11 @@ fn a_large_file_with_another_executable_bit_goes_to_git() {
     git_here(repo.as_path(), &["config", "core.filemode", "false"]);
     std::fs::set_permissions(repo.join(LONG), std::fs::Permissions::from_mode(0o755))
         .expect("an executable file");
-    git_here(repo.as_path(), &["update-index", LONG]);
+    // Taken out and added again, so the entry records the file's stat data as it now is, and, with `core.filemode`
+    // off, the mode of a file that cannot be run. A plain `git add` would leave the old entry: Git compares times
+    // to the second.
+    git_here(repo.as_path(), &["rm", "--cached", "--quiet", LONG]);
+    git_here(repo.as_path(), &["add", LONG]);
     std::fs::copy(
         repo.join(".git").join("index"),
         repo.join(".git").join(PENDING_INDEX_NAME),

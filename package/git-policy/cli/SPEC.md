@@ -6625,6 +6625,34 @@ and every step reads the state a kill at the step before it leaves:
   as the snapshot rung's fence does,
   and each path it leaves to Git is zeroed in `index.pending`,
   and written by one `git checkout-index --force -u -z --stdin` using that index,
+  except a large file (Git LFS) the clone already holds as that checkout would write it,
+  which is neither zeroed nor written.
+  Such a file is left only where all of these hold,
+  and every doubt sends it to Git:
+  - `GIT_LFS_SKIP_SMUDGE` is not set;
+  - the new worktree's configuration has `filter.lfs.clean`,
+    and each of `filter.lfs.process` and `filter.lfs.smudge` that it has,
+    as `git lfs install` writes them,
+    with at least one of the two,
+    and sets neither `lfs.fetchinclude` nor `lfs.fetchexclude`;
+  - neither the work tree's `.lfsconfig` nor the index's holds the word `include` or `fetchexclude`,
+    in any case of letters;
+  - its entry in `index.pending` names a blob that is exactly the three lines of a pointer git-lfs writes;
+  - the new worktree's attributes give the path `filter=lfs`,
+    no `ident`,
+    no `working-tree-encoding` and no line-ending rule that may add a carriage return;
+  - the file is as long as the pointer says,
+    has the entry's executable bit,
+    and its stat data is exactly the entry's;
+  - its content is proven:
+    a file at least 1,024 bytes long whose recorded times are a clock tick or more older than the source's index
+    is not read,
+    and any other file is read and its SHA-256 must be the pointer's.
+
+  A file taken on its stat data alone is not hashed,
+  so where the source's index recorded a pointer that did not name the file's content,
+  the content stays,
+  and Git's status calls it clean in the source and in the new worktree alike.
   so the path holds the destination's own conversion of its blob.
   The zeroing is what makes Git write a path whose entry still matches,
   the names travel NUL-terminated,
