@@ -116,7 +116,7 @@ function reportAndEnd(): void {
     .write(
     `${JSON.stringify({ quitMs: performance.now() - started, },)}\n`,
     endAtOnce,
-  );
+    );
 }
 
 // The empty write ends once what the extension logged is out, so that ending at once cuts no line off.
@@ -124,4 +124,4 @@ process.stderr
   .write(
   '',
   reportAndEnd,
-);
+  );
