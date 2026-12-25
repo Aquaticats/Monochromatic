@@ -180,41 +180,27 @@ export function remoteBuildScriptOf({
   readonly home?: string;
   readonly program: DevToolsCompiledProgramInput;
 },): string {
-  /**
-   Home folder of the build process.
-   */
+  const chosenArchivePath = archivePath ?? compiledProgramArchivePathOf(program.name,);
+  const chosenDevToolsRoot = devToolsRoot ?? DEV_TOOLS_ROOT;
   const chosenHome = home ?? '/root';
-  /**
-   Path of the recipe's own script file inside the build environment.
-   */
-  const recipePath = join(
-    chosenHome,
-    'mvm-compiled-recipe.sh',
-  );
-  /**
-   Path of the build output log inside the build environment.
-   */
-  const logPath = join(
-    chosenHome,
-    'mvm-compiled-build.log',
-  );
-  /**
-   The recipe script encoded so no line of it is read by the outer shell.
-   */
-  const encoded = Buffer.from(
-    compiledProgramRecipeScriptOf({
-      ...((archivePath === undefined) ? {} : { archivePath, }),
-      ...((devToolsRoot === undefined) ? {} : { devToolsRoot, }),
-      ...((home === undefined) ? {} : { home, }),
-      program,
-    },),
-    'utf8',
-  ).toString('base64',);
+  const logPath = join(chosenHome, 'mvm-compiled-build.log',);
   return [
     'set -eu',
-    `printf '%s' '${encoded}' | base64 --decode > ${recipePath}`,
+    `export HOME=${chosenHome}`,
+    `mkdir --parents ${chosenDevToolsRoot}`,
     `build_log=${logPath}`,
-    `sh ${recipePath} > "$build_log" 2>&1 || { tail --lines=200 "$build_log" >&2; exit 1; }`,
+    'if ! (',
+    '  {',
+    ...program.buildLines.map(function indented(line,) {
+      return `    ${line}`;
+    },),
+    `    mkdir --parents ${dirname(chosenArchivePath,)}`,
+    `    tar --create --gzip --file ${chosenArchivePath} --directory ${chosenDevToolsRoot} ${program.name}`,
+    '  } > "$build_log" 2>&1',
+    '); then',
+    '  tail --lines=200 "$build_log" >&2',
+    '  exit 1',
+    'fi',
     '',
   ].join('\n',);
 }
