@@ -188,8 +188,7 @@ impl TurnsSoFar {
     ///     `&self` lends the turns to read.
     /// Why:
     ///     One turn of each side warms caches first and is not counted;
-    ///     after those each round takes one turn
-    ///     of each side,
+    ///     after those each round takes one turn of each side,
     ///     and the side that goes first alternates,
     ///     so neither always runs after the other.
     ///
