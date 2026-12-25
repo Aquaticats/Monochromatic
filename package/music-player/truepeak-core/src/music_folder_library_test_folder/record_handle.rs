@@ -19,6 +19,7 @@ use super::steps::{
 use crate::appended_records::RecordFile;
 /// Import the I/O result and error types.
 use std::io;
+/// Import the atomic ordering the handle uses to count accesses.
 use std::sync::atomic::Ordering;
 /// Import the shared,
 /// locked state.
