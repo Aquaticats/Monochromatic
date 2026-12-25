@@ -121,6 +121,9 @@ class ChargingSweepWorkersTest {
 
     private var ledger: SweepLedger = SweepLedger.EMPTY
 
+    /** Ends the invented service's sweep; counted down after every case, also a failed one, so no turn is left held. */
+    private val serviceEnds = CountDownLatch(1)
+
     @Before
     fun setUp() {
         TrackSignatures.clear()
@@ -166,6 +169,7 @@ class ChargingSweepWorkersTest {
     @After
     fun tearDown() {
         finish.release(SONGS * 4)
+        serviceEnds.countDown()
         PeakSweepWorker.resetForTests()
         PrivateCacheCalls.resetForTests()
         ProcessStartCacheGate.resetForTests()
@@ -376,7 +380,6 @@ class ChargingSweepWorkersTest {
     fun theServiceAndTheChargingRunNeverMeasureSideBySide() {
         screen(awake = false, locked = false)
         val turn = SweepTurn.shared
-        val serviceEnds = CountDownLatch(1)
         val serviceRuns = AtomicBoolean(false)
         val serviceRunningAlone = AtomicBoolean(false)
         val job: Job = startRun()
