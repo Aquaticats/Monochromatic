@@ -129,7 +129,7 @@ fn two_running_answers_then_a_missing_machine_end_the_wait_at_the_second_look() 
     let sentence: &str = refusal.message();
     assert!(sentence.contains("mvm-rk-add-suite-147"), "{sentence}");
     assert!(sentence.contains("step10-wrapper-build.log"), "{sentence}");
-    assert!(sentence.contains("since 2023-11-14 22:13:20 UTC"), "{sentence}");
+    assert!(sentence.contains("since 2023-11-14 22:13:50 UTC"), "{sentence}");
     assert!(sentence.contains("provider probably took the machine back"), "{sentence}");
     assert!(sentence.contains("starting the run again is the way on"), "{sentence}");
 }
