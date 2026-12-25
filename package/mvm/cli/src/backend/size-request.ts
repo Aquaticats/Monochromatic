@@ -211,20 +211,23 @@ export const DEFAULT_FLOOR_MEMORY_GIB: number = 8;
  whole `cargo build --release --tests` of this repository's crate reached 7.29
  GiB of anonymous memory in a guest that finished it, and four jobs took an
  out-of-memory kill at 7.34 GiB (`doc/planning/mvm-create-takes-vcpus-and-memory-and-picks-a-size.md`,
- "The workload on record"). At Beam's published performance rates (0.05 USD per
- vCPU-hour and 0.01 USD per GiB-hour, read 2026-12-19) a sandbox at these two
- numbers costs 0.2800 USD per hour, where 1 vCPU and 1 GiB cost 0.0600 USD per
- hour.
+ "The workload on record"). At Beam's published rates (read 2026-12-19) a sandbox
+ at these two numbers costs 0.0360 USD per hour on the spot tier a create asks
+ first and 0.2800 USD per hour on the performance tier, where 1 vCPU and 1 GiB
+ cost 0.0077 USD per hour on spot and 0.0600 USD per hour on performance.
 
  @example
  ```ts
  DEFAULT_CONTAINER_ALLOCATION; // { memoryGiB: 8, vcpus: 4 }
  ```
  */
-export const DEFAULT_CONTAINER_ALLOCATION = {
+export const DEFAULT_CONTAINER_ALLOCATION: {
+  readonly memoryGiB: number;
+  readonly vcpus: number;
+} = {
   memoryGiB: DEFAULT_FLOOR_MEMORY_GIB,
   vcpus: DEFAULT_FLOOR_VCPUS,
-} as const;
+};
 
 /**
  The two numbers a container is made with: each one the caller wrote, and

@@ -21,7 +21,6 @@ import {
 
 import {
   beamContainerAllocation,
-  beamContainerSizes,
   containerAllocation,
   DEFAULT_CONTAINER_ALLOCATION,
   DEFAULT_FLOOR_MEMORY_GIB,
@@ -34,9 +33,6 @@ import {
   beamEnv,
   prepareBeamWorld,
 } from './beam/fixture.beam-world.ts';
-import {
-  writeFixturePriceLists,
-} from './price-lists/fixture.price-lists.ts';
 import {
   createSandbox,
   runCli,
@@ -60,10 +56,11 @@ const DEFAULT_PROCESSORS = DEFAULT_FLOOR_VCPUS;
 const DEFAULT_MEMORY_MIB = DEFAULT_FLOOR_MEMORY_GIB * MEBIBYTES_PER_GIBIBYTE;
 
 /**
- The hourly price a Beam sandbox at the default floors costs at the fixture's
- performance rates (0.05 USD per vCPU-hour and 0.01 USD per GiB-hour).
+ The hourly price a Beam sandbox at the default floors costs on the spot tier a
+ create asks first, at the fixture's rates (0.0063 USD per vCPU-hour and 0.00135
+ USD per GiB-hour).
  */
-const BEAM_DEFAULT_HOUR_USD = '0.2800';
+const BEAM_DEFAULT_HOUR_USD = '0.0360';
 
 /**
  The number from a `--flag value` pair of recorded words.
@@ -195,22 +192,25 @@ await describe({
       ],
     },),
     describe({
-      name: beamContainerSizes.name,
+      name: 'a Beam container sizes listing',
       children: [
         it({
           name: 'prints the default floors and what they cost an hour at Beam',
           fn: async () => {
             await using sandbox = await createSandbox({},);
-            await writeFixturePriceLists({
-              dir: join(
-                sandbox.home,
-                '.cache',
-                'mvm',
-                'price-lists',
-              ),
+            /**
+             * What the listing printed.
+             */
+            const result = await runCli({
+              args: ['sizes',],
+              backendWords: ['--backend', 'beam-container',],
+              sandbox,
             },);
-            const answer = await beamContainerSizes({},);
-            const text = answer.lines.join(' ',);
+            expect(result.exitCode,).toBe(0,);
+            /**
+             * Both streams, where a line lands.
+             */
+            const text = `${result.stdout}${result.stderr}`;
             expect(text,).toContain(`${String(DEFAULT_PROCESSORS,)} vCPUs and ${String(DEFAULT_MEMORY_MIB,)} MiB`,);
             expect(text,).toContain(`${BEAM_DEFAULT_HOUR_USD} USD per hour`,);
           },
@@ -267,14 +267,6 @@ await describe({
           name: 'a Beam container create without numbers asks for the default floors',
           fn: async () => {
             await using sandbox = await createSandbox({},);
-            await writeFixturePriceLists({
-              dir: join(
-                sandbox.home,
-                '.cache',
-                'mvm',
-                'price-lists',
-              ),
-            },);
             /**
              * State directory of the Beam stand-in.
              */
@@ -288,10 +280,7 @@ await describe({
             const result = await runCli({
               args: ['create', 'dev-01',],
               backendWords: ['--backend', 'beam-container',],
-              env: {
-                MVM_BEAM_COMMAND: beamEnv({ state, },).MVM_BEAM_COMMAND,
-                MVM_FAKE_BEAM_DIR: state,
-              },
+              env: beamEnv({ state, },),
               sandbox,
             },);
             expect(result.exitCode,).toBe(0,);

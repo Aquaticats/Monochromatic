@@ -288,9 +288,9 @@ Each host that offers containers has its route:
    `beam container list` and `beam container stop`;
    a plain container sandbox and never `use_vm=True`;
    a create that writes no number gets the default floors 4 vCPUs and 8 GiB,
-   which at Beam's performance rates (0.05 USD per vCPU-hour and 0.01 USD per GiB-hour)
-   cost 0.2800 USD per hour,
-   where 1 vCPU and 1 GiB cost 0.0600 USD per hour;
+   which at Beam's published rates cost 0.0360 USD per hour on the spot tier a create asks first
+   and 0.2800 USD per hour on the performance tier,
+   where 1 vCPU and 1 GiB cost 0.0077 USD per hour on spot and 0.0600 USD per hour on performance;
    the sandbox's identifier is the provider name stored in its route record;
    `--image cachyos-plain` makes the container from CachyOS:
    `mvm` has `beam image build` build it from
@@ -1936,8 +1936,15 @@ What each backend prints:
   with the one a create would take marked the same way;
   a type with no price row names the price-list read date or the named fallback.
 - **local-beam-gcloud**:
-  every priced Beam and Google Cloud offer in hourly price order,
-  each naming its price,
+  every priced Beam and Google Cloud offer of the kind a create asks for,
+  in the order a create asks them,
+  and a header line saying which place comes when,
+  read from the same order a create follows
+  (`src/backend/local-beam-gcloud/creation-order.ts`):
+  this workstation first while its room allows it,
+  last when only its load sent the job away,
+  or not asked when its route cannot run the job;
+  each offer naming its price,
   region and price-list read date,
   with any stale or unreadable price-list fallback named.
 - **libvirt**:
