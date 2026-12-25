@@ -1018,6 +1018,9 @@ run the real Git unchanged.
   a pointer text in place of the content,
   a changed file) sends the path to Git
   (the SPEC's ZFS add section lists the conditions).
+  A run whose environment sets `GIT_LFS_SKIP_SMUDGE` therefore leaves none:
+  every large file goes to Git,
+  which writes the pointer text that setting asks for.
   When the frozen proof refuses because the main checkout changed between its capture and its snapshot,
   the add settles only the clone and origin snapshot it made and recorded,
   resets the record at the same slot,

@@ -135,8 +135,15 @@ pub fn identity_of(file: &File) -> std::io::Result<ObjectId> {
 /// Why:
 /// a record naming a path must carry the birth time where the filesystem reports one.
 pub fn identity_of_path(path: &Path) -> std::io::Result<ObjectId> {
-    let c_path: CString = CString::new(path.as_os_str().as_bytes())
-        .map_err(|_| std::io::Error::new(std::io::ErrorKind::InvalidInput, "a path holds no NUL byte"))?;
+    let c_path: CString = match CString::new(path.as_os_str().as_bytes()) {
+        Ok(plain) => plain,
+        Err(_) => {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "a path holds no NUL byte",
+            ));
+        }
+    };
     // SAFETY: an all-zero `statx` is a valid value for the call to fill.
     let mut found: libc::statx = unsafe { std::mem::zeroed() };
     // SAFETY: `c_path` outlives the call and `found` is a live `statx`.

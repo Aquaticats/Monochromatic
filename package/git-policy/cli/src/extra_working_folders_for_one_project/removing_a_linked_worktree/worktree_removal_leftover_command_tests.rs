@@ -357,10 +357,8 @@ fn a_proof_written_without_a_birth_time_keeps_its_old_meaning() {
         a_repository_and_leftover("leftover-command-old-proof");
     std::fs::write(folder.join("own.txt"), b"mine\n").expect("the blocker file");
     let proof: LeftoverProof = proof_kept_by_own_file(common.as_path(), folder.as_path());
-    let found: std::fs::Metadata =
-        std::fs::symlink_metadata(folder.as_path()).expect("the folder");
-    let legacy: String =
-        leftover_identity_of(folder.as_path(), found.dev(), found.ino(), None);
+    let found: std::fs::Metadata = std::fs::symlink_metadata(folder.as_path()).expect("the folder");
+    let legacy: String = leftover_identity_of(folder.as_path(), found.dev(), found.ino(), None);
     write_proof(
         common.as_path(),
         &LeftoverProof {
