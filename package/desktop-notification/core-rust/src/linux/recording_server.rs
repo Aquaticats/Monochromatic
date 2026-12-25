@@ -15,6 +15,11 @@ use std::sync::{
     Arc,
     Mutex,
 };
+/// Imports the counter of the questions about what the service can do.
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
+};
 /// Imports the duration type of the service's reply delay.
 use std::time::Duration;
 
@@ -75,6 +80,11 @@ pub type Calls = Arc<Mutex<Vec<Call>>>;
 /// The ids a recorder was asked to close,
 /// shared with the test.
 pub type Closed = Arc<Mutex<Vec<u32>>>;
+
+/// How many times a recorder was asked what it can do (`GetCapabilities`),
+/// shared with the test.
+/// `AtomicUsize` is a whole number that the service's thread adds to while the test reads it.
+pub type Questions = Arc<AtomicUsize>;
 
 /// What the `Notify` call carries on the wire,
 /// in the order the specification gives.
@@ -140,7 +150,8 @@ fn answer_notify_calls(
     closed: &Closed,
     behavior: Behavior,
     refuse_replacements: bool,
-    capabilities: Vec<String>,
+    capabilities: Option<Vec<String>>,
+    questions: &Questions,
 ) {
     zbus::block_on(answer_notify_calls_async(
         connection,
@@ -150,6 +161,7 @@ fn answer_notify_calls(
         behavior,
         refuse_replacements,
         capabilities,
+        questions,
     ));
 }
 
@@ -164,7 +176,8 @@ async fn answer_notify_calls_async(
     closed: &Closed,
     behavior: Behavior,
     refuse_replacements: bool,
-    capabilities: Vec<String>,
+    capabilities: Option<Vec<String>>,
+    questions: &Questions,
 ) {
     let mut refused = 0;
     while let Some(received) = incoming.next().await {
@@ -176,8 +189,13 @@ async fn answer_notify_calls_async(
         // `GetCapabilities` is the freedesktop method through which a caller asks whether the server offers
         // action buttons ("actions") and other features. The recording service answers with the configured list.
         if member.as_deref() == Some("GetCapabilities") {
+            questions.fetch_add(1, Ordering::SeqCst);
+            // `None` is a service that never answers this question.
+            let Some(listed) = capabilities.as_ref() else {
+                continue;
+            };
             if connection
-                .reply(&header, &(capabilities.clone(),))
+                .reply(&header, &(listed.clone(),))
                 .await
                 .is_err()
             {
@@ -286,24 +304,41 @@ impl PrivateBus {
         behavior: Behavior,
         capabilities: &[&str],
     ) -> (Connection, Calls, Closed) {
-        return self.serve(behavior, capabilities, false);
+        let (connection, calls, closed, _questions) = self.serve(behavior, Some(capabilities), false);
+        return (connection, calls, closed);
+    }
+
+    /// The same service,
+    /// which also counts how often it is asked what it can do.
+    /// `None` is a service that never answers that question and takes every other call.
+    pub fn serve_counting_questions(
+        &self,
+        behavior: Behavior,
+        capabilities: Option<&[&str]>,
+    ) -> (Connection, Calls, Questions) {
+        let (connection, calls, _closed, questions) = self.serve(behavior, capabilities, false);
+        return (connection, calls, questions);
     }
 
     /// A service that takes a new notification and every close,
     /// and refuses with an error reply each call that would replace a notification already up.
     pub fn serve_refusing_replacements(&self) -> (Connection, Calls, Closed) {
-        return self.serve(Behavior::default(), &["actions"], true);
+        let (connection, calls, closed, _questions) = self.serve(Behavior::default(), Some(&["actions"]), true);
+        return (connection, calls, closed);
     }
 
-    /// Starts the recording service as the two methods above describe it.
+    /// Starts the recording service as the methods `serve_recording_closes`,
+    /// `serve_counting_questions` and `serve_refusing_replacements` describe it.
     fn serve(
         &self,
         behavior: Behavior,
-        capabilities: &[&str],
+        capabilities: Option<&[&str]>,
         refuse_replacements: bool,
-    ) -> (Connection, Calls, Closed) {
+    ) -> (Connection, Calls, Closed, Questions) {
         let closed: Closed = Arc::new(Mutex::new(Vec::new()));
         let recorded_closed = Arc::clone(&closed);
+        let questions: Questions = Arc::new(AtomicUsize::new(0));
+        let counted = Arc::clone(&questions);
         let calls: Calls = Arc::new(Mutex::new(Vec::new()));
         let connection = crate::linux::dbus_step_bound::connect(
             zbus::connection::Builder::address(self.address.as_str())
@@ -316,10 +351,12 @@ impl PrivateBus {
         // delivered to it, and a loaded host delayed the thread past the first call, which then timed out.
         let incoming = MessageStream::from(&connection);
         let recorded = Arc::clone(&calls);
-        let answered: Vec<String> = capabilities
-            .iter()
-            .map(|capability| return (*capability).to_string())
-            .collect();
+        let answered: Option<Vec<String>> = capabilities.map(|listed| {
+            return listed
+                .iter()
+                .map(|capability| return (*capability).to_string())
+                .collect();
+        });
         std::thread::spawn(move || {
             answer_notify_calls(
                 &serving,
@@ -329,8 +366,9 @@ impl PrivateBus {
                 behavior,
                 refuse_replacements,
                 answered,
+                &counted,
             )
         });
-        return (connection, calls, closed);
+        return (connection, calls, closed, questions);
     }
 }

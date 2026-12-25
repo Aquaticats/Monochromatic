@@ -40,6 +40,9 @@ mod progress;
 /// Tests of a click on a notification itself and of a failed job.
 #[cfg(test)]
 mod body_click_tests;
+/// Tests of what a notification's body looks like on the bus.
+#[cfg(test)]
+mod body_markup_tests;
 /// A `dbus-daemon` of its own on a private socket,
 /// for tests.
 #[cfg(any(test, feature = "recording-server"))]
