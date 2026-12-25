@@ -43,7 +43,10 @@ use git_policy_cli_bench::measure_git_git::{
 /// The shape,
 /// eviction and copy functions under replay.
 use git_policy_cli_bench::measure_git_shape::{
+    ShapeCopy,
+    copy_repository,
     eviction_requests,
+    make_fixture,
     shaped_repository,
 };
 /// Standard map for copied hook contents.
@@ -53,6 +56,20 @@ use std::path::Path;
 
 /// The committed shape document.
 const SHAPE_FIXTURE: &str = include_str!("../../fixtures/service-measurement/shape.json");
+
+/// What:
+///  A folder that every Linux system keeps in memory,
+///  as a `tmpfs` file system.
+/// Why:
+///  `tmpfs` has no reflinks,
+///  also where the build folder is on a file system that has them,
+///  so the refusal is met on every machine that runs the tests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FILE_SYSTEM_WITHOUT_REFLINKS = '/dev/shm';
+/// ```
+const FILE_SYSTEM_WITHOUT_REFLINKS: &str = "/dev/shm";
 
 /// Prepare the small root directory layout used by fixture repositories.
 fn make_root_dirs(root: &Path) {
@@ -188,9 +205,15 @@ async fn shaped_repository_refuses_remotes_like_captured_case() {
         )
         .await
         .expect("remote is added");
-        let error = shaped_repository(root.as_path(), "copy-remote", shape_repo.as_path(), None)
-            .await
-            .expect_err("shape with remote is refused");
+        let error = shaped_repository(
+            root.as_path(),
+            "copy-remote",
+            shape_repo.as_path(),
+            None,
+            ShapeCopy::Plain,
+        )
+        .await
+        .expect_err("shape with remote is refused");
         let root_text: String = root.to_string_lossy().into_owned();
         let message: String = normalize_text(
             error.to_string().as_str(),
@@ -200,6 +223,105 @@ async fn shaped_repository_refuses_remotes_like_captured_case() {
         assert_eq!(error.name(), expected_name, "{}", case_id(case));
         assert_eq!(message, expected_message, "{}", case_id(case));
     }
+}
+
+/// What:
+///  Make a disposable folder on the file system without reflinks,
+///  removed when the returned `TempDir` goes out of scope.
+/// Why:
+///  both refusal tests need one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const temp = await mkdtemp(join(FILE_SYSTEM_WITHOUT_REFLINKS, prefix));
+/// ```
+fn folder_without_reflinks(prefix: &str) -> tempfile::TempDir {
+    // `expect` ends the test with this sentence on a machine that has no such folder.
+    return tempfile::Builder::new()
+        .prefix(prefix)
+        .tempdir_in(FILE_SYSTEM_WITHOUT_REFLINKS)
+        .expect("folder on a file system without reflinks is created");
+}
+
+/// What:
+///  Assert that `message` is the refusal of a reflink copy of `shape`.
+/// Why:
+///  `cp`'s own `failed to clone` shows that it was asked to clone and could not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(message).toContain(...);
+/// ```
+fn assert_reflink_refusal(
+    message: &str,
+    shape: &Path,
+) {
+    let refusal: String = format!(
+        "did not take a reflink copy of the shape repository {};",
+        shape.to_string_lossy()
+    );
+    assert!(message.contains(refusal.as_str()), "{message}");
+    assert!(message.contains("failed to clone"), "{message}");
+}
+
+/// A reflink copy on a file system without reflinks is refused by a sentence naming the shape.
+#[tokio::test]
+async fn reflink_copy_is_refused_on_a_file_system_without_reflinks() {
+    let temp = folder_without_reflinks("measure-git-shape-no-reflink-");
+    // What: A folder with one file that is not empty.
+    // Why:  `cp` clones a file's blocks, so an empty one would show nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await mkdir(shape); await writeFile(join(shape, 'file'), 'shape\n');
+    // ```
+    let shape = temp.path().join("shape");
+    std::fs::create_dir(shape.as_path()).expect("shape folder exists");
+    std::fs::write(shape.join("file"), "shape\n").expect("file exists");
+    // What: Ask for a reflink copy; `expect_err` takes the error and ends the test on success.
+    // Why:  this is the copy a measurement asks for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await expect(copyRepository(shape, directory, 'reflink')).rejects.toThrow();
+    // ```
+    let error = copy_repository(
+        shape.as_path(),
+        temp.path().join("copy").as_path(),
+        ShapeCopy::Reflink,
+    )
+    .await
+    .expect_err("a reflink copy is refused where no reflink can be made");
+    assert_reflink_refusal(error.to_string().as_str(), shape.as_path());
+}
+
+/// The fixture a measurement asks for is refused where its shape cannot be reflink copied,
+/// never copied byte by byte.
+/// The shape stands in the build folder,
+/// where Git may write on every machine,
+/// and the fixture's root on another file system.
+#[tokio::test]
+async fn measurement_fixture_is_never_copied_byte_by_byte() {
+    let shape_temp = fixture_directory("measure-git-shape-source-");
+    let shape_root = shape_temp.path().join("root");
+    make_root_dirs(shape_root.as_path());
+    let shape = repository(shape_root.as_path(), "shape")
+        .await
+        .expect("shape repository is made");
+    let temp = folder_without_reflinks("measure-git-shape-other-file-system-");
+    let root = temp.path().join("root");
+    make_root_dirs(root.as_path());
+    // What: Ask through `make_fixture`, the entry every measurement uses.
+    // Why:  the way of copying a real run hands in is what is under test.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await expect(makeFixture({ root, name: 'copy', shape })).rejects.toThrow();
+    // ```
+    let error = make_fixture(root.as_path(), "copy", Some(shape.as_path()), None)
+        .await
+        .expect_err("a measurement fixture is refused where no reflink can be made");
+    assert_reflink_refusal(error.to_string().as_str(), shape.as_path());
 }
 
 /// The shaped copy has the captured hooks,
@@ -263,11 +385,19 @@ async fn shaped_repository_matches_captured_copy_case() {
         std::fs::write(hooks_from.join("post-commit"), "post-commit\n").expect("hook exists");
         std::fs::write(hooks_from.join("pre-push"), "pre-push\n").expect("hook exists");
         std::fs::write(hooks_from.join("pre-commit"), "pre-commit\n").expect("hook exists");
+        // What: Ask for a copy of every byte.
+        // Why:  what is checked here follows the copy, so it has to hold on a file system without reflinks.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // await shapedRepository({ root, name, shape, hooksFrom, copy: 'plain' });
+        // ```
         let shaped = shaped_repository(
             root.as_path(),
             "shaped-copy",
             shape_clean.as_path(),
             Some(hooks_from.as_path()),
+            ShapeCopy::Plain,
         )
         .await
         .expect("shaped copy is made");
