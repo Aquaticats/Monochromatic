@@ -33,6 +33,42 @@ log = open(OUT + "/player.log", "w")
 player = subprocess.Popen(["/player", "/tmp/lib/Album/Further.flac", "--start-playing"], stdout=log, stderr=log)
 
 
+PLANT = os.environ.get("PLANT", "")
+
+
+def stacks(label):
+    with open(f"{OUT}/stacks-{label}.txt", "w") as out:
+        subprocess.run(["timeout", "90", "gdb", "-p", str(player.pid), "-batch", "-nx",
+                        "-ex", "set pagination off", "-ex", "thread apply all bt 30"],
+                       stdout=out, stderr=subprocess.STDOUT)
+
+
+def planted():
+    """Stops one of the player's surroundings, sees whether the player stands still, and then whether it quits."""
+    open(f"/run/mp/freeze-{PLANT}", "w").close()
+    last, since = None, time.monotonic()
+    began = since
+    stood = False
+    while time.monotonic() - began < 20 and not stood:
+        status, now = prop("PlaybackStatus"), position()
+        if "Playing" not in status or now != last:
+            last, since = now, time.monotonic()
+        stood = time.monotonic() - since >= 5
+        time.sleep(0.25)
+    print(f"PLANTED run={RUN} plant={PLANT} stood_still={stood} status={status} position={now}", flush=True)
+    stacks("stalled")
+    asked = time.monotonic()
+    answer = bus("org.mpris.MediaPlayer2.Quit")
+    while player.poll() is None and time.monotonic() - asked < 10:
+        time.sleep(0.05)
+    print(f"PLANTED run={RUN} plant={PLANT} quit_ended={player.poll() is not None} after={time.monotonic() - asked:.2f}s answer={answer[:80]}", flush=True)
+    if player.poll() is None:
+        stacks("after-quit")
+        player.kill()
+        player.wait()
+    sys.exit(0)
+
+
 def evidence(stage, why):
     print(f"STALL run={RUN} stage={stage} why={why} status={prop('PlaybackStatus') if player.poll() is None else '-'}", flush=True)
     with open(OUT + "/stacks.txt", "w") as out:
@@ -84,6 +120,8 @@ if NAME is None:
     evidence("start", "no-name-on-the-bus")
 P = "org.mpris.MediaPlayer2.Player."
 watch("playing", 4)
+if PLANT:
+    planted()
 bus(P + "Pause"); watch("paused", 3)
 bus(P + "Play"); bus(P + "Play"); watch("play_twice", 2)
 bus(P + "PlayPause"); watch("playpause", 1)

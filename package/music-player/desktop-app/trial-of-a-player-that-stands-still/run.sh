@@ -3,6 +3,7 @@
 # Usage, on a rented machine as root or with sudo: run.sh <minutes>
 set -uo pipefail
 minutes="${1:-20}"
+plants="${2:-}"
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 app="$(dirname -- "$here")"
 as_root() { if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@"; fi; }
@@ -37,7 +38,7 @@ as_root podman --runtime "$runtime" commit -q stall-base stall-trial >/dev/null 
 as_root podman --runtime "$runtime" run --rm stall-trial sh -c 'pipewire --version; wireplumber --version; sway --version' 2>&1 | head -8
 # One lane per line: processors of the player, processors of the server and bus.
 lane() {
-  local lane="$1" player_cpus="$2" server_cpus="$3" round=0
+  local lane="$1" player_cpus="$2" server_cpus="$3" round=0 plant="${4:-}"
   while [ "$SECONDS" -lt "$deadline" ]; do
     round=$((round + 1))
     local run="l$lane-r$round-p$player_cpus-s$server_cpus"
@@ -49,7 +50,7 @@ lane() {
     sleep 2
     local root=""
     [ "$(id -u)" = 0 ] || root=sudo
-    timeout 400 $root podman --runtime "$runtime" run --rm --name "ply-$run" --cpus "$player_cpus" --memory 3g --pids-limit 1024 --cap-add SYS_PTRACE \
+    timeout 400 $root podman --runtime "$runtime" run --rm --name "ply-$run" --cpus "$player_cpus" --memory 3g --pids-limit 1024 --cap-add SYS_PTRACE -e "PLANT=$plant" \
       -v "$work/mp-$run:/run/mp" -v "$work/out:/out" -v "$work/player:/player:ro" -v "$work/trial.py:/trial.py:ro" \
       stall-trial python3 /trial.py "$run" >"$out/trial.log" 2>&1
     local code=$?
@@ -70,6 +71,25 @@ lane() {
   done
   echo "LANE $lane ran $round rounds"
 }
+# Planted standstills: each stops one program around the player, twice over, and nothing else is run.
+if [ -n "$plants" ]; then
+  number=10
+  for plant in $plants; do
+    for turn in 1 2; do
+      number=$((number + 1))
+      deadline=$((SECONDS + 1))
+      lane "$number" 2 2 "$plant"
+      out="$(ls -d "$work"/out/l"$number"-r1-*)"
+      grep '^PLANTED' "$out/trial.log"
+      if [ "$turn" = 1 ]; then
+        for file in "$out"/stacks-*.txt; do echo "=== $plant $(basename "$file")"; grep -v '^\[New\|^Downloading' "$file" | grep '^Thread \|^#' | cut -c1-220 | head -420; done
+        echo "=== $plant player.log"; grep -v ' DEBUG ' "$out/player.log" | tail -25 | cut -c1-240
+      fi
+    done
+  done
+  echo ALL_DONE
+  exit 0
+fi
 # One run first: a trial that cannot run at all ends here rather than after the whole time.
 deadline=$((SECONDS + 1))
 lane 0 2 2
