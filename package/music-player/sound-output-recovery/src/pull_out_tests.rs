@@ -52,7 +52,11 @@ fn settled(
     watch: &mut OutputWatch,
     since: Instant,
 ) -> Option<Verdict> {
-    assert_eq!(watch.verdict(since + SETTLE_BEFORE_VERDICT / 2), None, "too early for a verdict");
+    assert_eq!(
+        watch.verdict(since + SETTLE_BEFORE_VERDICT / 2),
+        None,
+        "too early for a verdict"
+    );
     return watch.verdict(since + SETTLE_BEFORE_VERDICT);
 }
 
@@ -66,7 +70,11 @@ fn a_sink_that_goes_while_it_plays_was_pulled_out() {
     watch.linked(LINK + 1, PLAYER, SPEAKER_SINK);
     assert!(watch.in_doubt(), "silent from the moment the sink went");
     assert_eq!(settled(&mut watch, now), Some(Verdict::PulledOut));
-    assert_eq!(watch.verdict(now + SETTLE_BEFORE_VERDICT * 2), None, "a verdict is given once");
+    assert_eq!(
+        watch.verdict(now + SETTLE_BEFORE_VERDICT * 2),
+        None,
+        "a verdict is given once"
+    );
 }
 
 #[test]

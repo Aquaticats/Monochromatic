@@ -71,6 +71,9 @@ const clientExternal = await clientExternalFor({ alwaysBundle: CLIENT_ALWAYS_BUN
  @param external - Replacement external list from {@link clientExternalFor}
    for consumers with custom bundle-inclusion patterns.
  
+ @param outputDir - Output directory; a build that collects a whole site before it
+   moves it into place passes the folder it collects in.
+ 
  @returns Client flavor rolldown config producing self-contained scripts.
  
  @example
@@ -86,11 +89,13 @@ export function clientConfig(
     platform = 'neutral',
     extraPlugins = [],
     external,
+    outputDir = 'dist/client',
   }: {
     readonly input?: readonly string[];
     readonly platform?: 'neutral' | 'browser';
     readonly extraPlugins?: RolldownOptions['plugins'];
     readonly external?: readonly RegExp[];
+    readonly outputDir?: string;
   } = {},
 ): RolldownOptions {
   /**
@@ -99,7 +104,7 @@ export function clientConfig(
    */
   const placed = outputRenamedIntoPlace({
     output: {
-      dir: 'dist/client',
+      dir: outputDir,
       format: 'es',
       entryFileNames: '[name].js',
       chunkFileNames: '[name]-[hash].js',

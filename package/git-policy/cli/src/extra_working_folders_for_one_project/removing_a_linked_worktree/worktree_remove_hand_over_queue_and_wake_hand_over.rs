@@ -19,6 +19,7 @@
 /// Import the record's path and item builder,
 /// which this module writes and queues.
 use super::worktree_remove_hand_over_queue_and_wake::{
+    existing_removal_of_this_worktree,
     pending_record_path,
     worktree_removal_item,
 };
@@ -29,9 +30,22 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     debug,
     warn,
 };
-/// Import the one queue write that adds one work item to a directory.
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::enqueue;
-/// Import the work item and the work directory its queue stands in.
+/// Import the one queue write that adds one work item to a directory,
+/// and the one a worktree removal asks again after a refusal.
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::{
+    Enqueued,
+    enqueue,
+    enqueue_worktree_removal_again,
+};
+/// Import the clone digest of a managed clone's binding.
+#[cfg(target_os = "linux")]
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::clone_creation_proof::clone_digest;
+/// Import the recorded deletion fingerprint writers and forgetter.
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions_for_service_work::{
+    forget_recorded_deletions_for_work_item,
+    remember_recorded_deletions_for_a_new_work_item,
+};
+/// Import the work item and work directory its queue stands in.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::{
     WorkItem,
     work_directory,
@@ -48,10 +62,20 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::Creation;
 /// Import the Git context whose session service is woken.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-/// Import borrowed filesystem paths.
-use std::path::Path;
+/// Import borrowed and owned filesystem paths.
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Import the tag every log line of this subject carries.
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_begun_record::TAG;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_begun_record::{
+    TAG,
+    forget_begun,
+};
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
+    FAILED,
+    state_directory,
+};
 
 /// What:
 ///  How a handed-over removal tells the service that a record waits.
@@ -322,18 +346,54 @@ fn hand_over_created_worktree_recording(
         Creation::Ordinary => {}
         #[cfg(target_os = "linux")]
         Creation::Clone(binding) => {
-            item.oid = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::clone_creation_proof::clone_digest(binding);
+            item.oid = clone_digest(binding);
         }
     }
+    let work: PathBuf = work_directory(git_dir);
+    if let Some(existing) = existing_removal_of_this_worktree(work.as_path(), &item) {
+        debug(
+            TAG,
+            format!(
+                "the removal of {} already has the record {}",
+                target.display(),
+                existing.id()
+            )
+            .as_str(),
+        );
+        if let Err(why) = told.tell(context, git_dir) {
+            warn(TAG, not_woken_warning(target, why.as_str()).as_str());
+        }
+        return Ok(existing);
+    }
+    let folder_exists: bool = target.exists();
+    if folder_exists
+        && state_directory(work.as_path(), FAILED)
+            .join(item.id())
+            .is_file()
+    {
+        forget_begun(git_dir, item.id().as_str());
+        forget_recorded_deletions_for_work_item(git_dir, item.id().as_str());
+    }
     let published: bool = match recorded_deletions {
-        Some(fingerprint) => crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions_for_service_work::remember_recorded_deletions_for_a_new_work_item(git_dir, &item, fingerprint),
+        Some(fingerprint) => {
+            remember_recorded_deletions_for_a_new_work_item(git_dir, &item, fingerprint)
+        }
         None => false,
     };
-    if let Err(reason) = enqueue(work_directory(git_dir).as_path(), &item) {
-        if published {
-            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions_for_service_work::forget_recorded_deletions_for_work_item(git_dir, item.id().as_str());
+    let added: Enqueued = match enqueue_worktree_removal_again(work.as_path(), &item, folder_exists)
+    {
+        Ok(answer) => answer,
+        Err(reason) => {
+            if published {
+                forget_recorded_deletions_for_work_item(git_dir, item.id().as_str());
+            }
+            return Err(reason);
         }
-        return Err(reason);
+    };
+    if added == Enqueued::Known
+        && let Some(existing) = existing_removal_of_this_worktree(work.as_path(), &item)
+    {
+        return Ok(existing);
     }
     debug(
         TAG,

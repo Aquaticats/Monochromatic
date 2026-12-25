@@ -978,7 +978,7 @@ fn process_limit_bites() -> bool {
 ///  `TasksMax=512` and `IOWeight=1`,
 ///  with the fixture's start counting a listener instead of a greeting:
 ///  three runs of three failed,
-///  the service saying `cannot start the acceptor of connections: this process has no worker thread to run it on`
+///  the service saying `cannot start the tasks of this service: this process has no worker thread to run it on`
 ///  and a further commit finding no service at its socket,
 ///  which is the failure the gate of the repository-lint branch met once on 2026-11-07.
 ///  With the greeting required the same arm passes:

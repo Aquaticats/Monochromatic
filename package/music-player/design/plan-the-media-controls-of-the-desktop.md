@@ -502,3 +502,6 @@ It also lists the player in the Start menu,
 and would have to follow the program when that moves.
 D160 says nothing is stored,
 so the shortcut needs the owner's yes.
+A later trial found that a shortcut without that property names the entry too,
+and compares who could write it
+([ways for Windows to know the player](plan-songs-opened-from-a-file-manager.md#ways-for-windows-to-know-the-player)).

@@ -7,7 +7,6 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import type { Logger, } from '@monochromatic-dev/logger-core/ts';
 import { setTimeout as delay, } from 'node:timers/promises';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
@@ -24,7 +23,12 @@ import {
   OWNER_BROWSER_ABORT_RECORD,
   SEGFAULT_LINE,
 } from './fixtures/journal-lines.ts';
-import { SCREEN_COUNTED, } from './constants.ts';
+import { loggerInto, } from './fixtures/logger-that-keeps-its-lines.ts';
+import {
+  HARDWARE_ERRORS_CHANNEL,
+  PROGRAM_CRASHES_CHANNEL,
+  SCREEN_COUNTED,
+} from './constants.ts';
 import {
   found,
   isMissingFile,
@@ -32,7 +36,7 @@ import {
   type Found,
 } from './found.ts';
 import type { JournalReader, } from './journal-reader.ts';
-import type { Notification, } from './notify.ts';
+import type { DesktopNotification, } from '@monochromatic-dev/desktop-notification-core/ts';
 import { recordedHost, } from './test-host.ts';
 import type { TreeReader, } from './read-tree.ts';
 import { watch, } from './watch.ts';
@@ -131,47 +135,6 @@ function risingMachineChecks(base: TreeReader,): TreeReader {
 }
 
 /**
- A logger that keeps every line a run logged, so a test reads what the watcher said.
- 
- @param lines - the list the lines are appended to
- 
- @returns the logger
-
- @example
- ```ts
- const said: string[] = [];
- await runWatch({ records: [], notifications, stateDir, log: said, },);
- ```
- */
-function loggerInto(lines: string[],): Logger {
-  /**
-   Keeps one line, at whichever level the watcher logged it.
-   
-   @param message - the line
-   
-   @example
-   ```ts
-   keep('WATCHER-STARTED boot ...',);
-   ```
-   */
-  function keep(message: string,): void {
-    lines.push(message,);
-  }
-
-  return {
-    debug: keep,
-    error: keep,
-    fatal: keep,
-    info: keep,
-    trace: keep,
-    warn: keep,
-    flush: function flush(): Promise<void> {
-      return Promise.resolve();
-    },
-  };
-}
-
-/**
  The state one run wrote, as the since-boot answer and the next start read it.
  
  @param stateDir - the state folder the run wrote to
@@ -238,7 +201,7 @@ async function runWatch({
   log,
 }: Readonly<{
   records: readonly JournalRecord[];
-  notifications: Notification[];
+  notifications: DesktopNotification[];
   stateDir: string;
   journal?: JournalReader;
   kernelBufferCommand?: string;
@@ -276,7 +239,7 @@ async function runWatch({
     tree: recordedHost(HOST,).tree,
     signal: controller.signal,
     journal: journal ?? oneShotJournal(records,),
-    notify: async function keep(notification: Notification,) {
+    post: async function keep(notification: DesktopNotification,) {
       notifications.push(notification,);
     },
     counterIntervalMs: 60_000,
@@ -301,7 +264,7 @@ await describe({
             /**
              The notifications the run sent.
              */
-            const notifications: Notification[] = [];
+            const notifications: DesktopNotification[] = [];
             await runWatch({
               records: [MACHINE_CHECK, PLANTED_CLAIM,],
               notifications,
@@ -316,6 +279,8 @@ await describe({
             expect(log,).toContain('"verdict":"attested"',);
             expect(notifications,).toHaveLength(1,);
             expect(notifications[0]?.urgency,).toBe('critical',);
+            expect(notifications[0]?.channel,).toEqual(HARDWARE_ERRORS_CHANNEL,);
+            expect(notifications[0]?.stays,).toBe(true,);
             expect(notifications[0]?.body,).toContain('mce: [Hardware Error]',);
           },
         },),
@@ -330,7 +295,7 @@ await describe({
              The notifications the run sent, which this control expects to stay empty: the notifier is the
              stand-in, so nothing reaches this machine's screen either way.
              */
-            const notifications: Notification[] = [];
+            const notifications: DesktopNotification[] = [];
             /**
              What the run said on its own log, which a counted finding has to appear in.
              */
@@ -375,7 +340,7 @@ await describe({
             /**
              The notifications the run sent, which this test does not read.
              */
-            const notifications: Notification[] = [];
+            const notifications: DesktopNotification[] = [];
             await runWatch({
               records: [MACHINE_CHECK,],
               notifications,
@@ -398,7 +363,7 @@ await describe({
             /**
              The notifications the runs sent.
              */
-            const notifications: Notification[] = [];
+            const notifications: DesktopNotification[] = [];
             await runWatch({
               records: [MACHINE_CHECK,],
               notifications,
@@ -470,7 +435,7 @@ await describe({
               tree: recordedHost(HOST,).tree,
               signal: controller.signal,
               journal: oneShotJournal([],),
-              notify: async function keep() {},
+              post: async function keep() {},
               counterIntervalMs: 60_000,
               heartbeatIntervalMs: 20,
             },);
@@ -516,7 +481,7 @@ await describe({
             /**
              The notifications the run sent, which this test does not read.
              */
-            const notifications: Notification[] = [];
+            const notifications: DesktopNotification[] = [];
             /**
              The flag lists the run asked the journal for, in the order it asked.
              */
@@ -579,7 +544,7 @@ await describe({
             /**
              The notifications the run sent.
              */
-            const notifications: Notification[] = [];
+            const notifications: DesktopNotification[] = [];
             await runWatch({
               records: [PLANTED_CLAIM,],
               notifications,
@@ -615,7 +580,7 @@ await describe({
             /**
              The notifications the run sent.
              */
-            const notifications: Notification[] = [];
+            const notifications: DesktopNotification[] = [];
             await runWatch({
               records: [CLOCKSOURCE_TIMEOUT_LINE,],
               notifications,
@@ -649,7 +614,7 @@ await describe({
             /**
              The notifications the run sent, which this test does not read.
              */
-            const notifications: Notification[] = [];
+            const notifications: DesktopNotification[] = [];
             await runWatch({
               records: [],
               notifications,
@@ -684,7 +649,7 @@ await describe({
             /**
              The notifications the run sent, which this test does not read.
              */
-            const notifications: Notification[] = [];
+            const notifications: DesktopNotification[] = [];
             await runWatch({
               records: [CLOCKSOURCE_TIMEOUT_LINE,],
               notifications,
@@ -722,7 +687,7 @@ await describe({
             /**
              The notifications the run sent, which this test does not read.
              */
-            const notifications: Notification[] = [];
+            const notifications: DesktopNotification[] = [];
             await runWatch({
               records: [],
               notifications,
@@ -765,7 +730,7 @@ await describe({
             /**
              The notifications the run sent, which this test does not read.
              */
-            const notifications: Notification[] = [];
+            const notifications: DesktopNotification[] = [];
             await runWatch({
               records: [],
               notifications,
@@ -879,7 +844,7 @@ await describe({
             /**
              The notifications the run sent.
              */
-            const notifications: Notification[] = [];
+            const notifications: DesktopNotification[] = [];
             await runWatch({
               records: [],
               notifications,
@@ -977,7 +942,7 @@ await describe({
             /**
              The notifications the run sent.
              */
-            const notifications: Notification[] = [];
+            const notifications: DesktopNotification[] = [];
             await runWatch({
               records: [],
               notifications,
@@ -1004,6 +969,8 @@ await describe({
             expect(recorded[0]?.verdict,).toBe('observed',);
             expect(recorded[0]?.kind,).toBe('previous-boot-tail-without-shutdown-writer',);
             expect(notifications[0]?.urgency,).toBe('normal',);
+            // An ending that could not be judged is a symptom and not hard evidence of a reset.
+            expect(notifications[0]?.channel,).toEqual(PROGRAM_CRASHES_CHANNEL,);
           },
         },),
         it({
@@ -1033,7 +1000,7 @@ await describe({
             /**
              The notifications the run sent, which this test does not read.
              */
-            const notifications: Notification[] = [];
+            const notifications: DesktopNotification[] = [];
             /**
              Ends the run, so a watcher that went on watching does not hold the test.
              */
@@ -1094,7 +1061,7 @@ await describe({
               tree: risingMachineChecks(recordedHost(HOST,).tree,),
               signal: controller.signal,
               journal: twoReadJournal,
-              notify: async function keep(notification: Notification,) {
+              post: async function keep(notification: DesktopNotification,) {
                 notifications.push(notification,);
               },
               l: loggerInto(said,),

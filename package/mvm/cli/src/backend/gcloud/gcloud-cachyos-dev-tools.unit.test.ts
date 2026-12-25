@@ -38,6 +38,7 @@ import {
   GCLOUD_CACHYOS_BAKE_UNIT,
   MACHINE_CLEARING_SCRIPT,
   STORED_IMAGE_LIFETIME_MS,
+  withVirtualizationTools,
 } from '../../../dist/final/node/index.mjs';
 import {
   createSandbox,
@@ -83,8 +84,11 @@ const REPOSITORY_ROOT = resolvePath(
 /**
  Digest of the CachyOS recipe this checkout makes.
  */
-const { digest: CURRENT_DIGEST, } = await devToolsRecipeOf({
-  root: REPOSITORY_ROOT,
+const { digest: CURRENT_DIGEST, } = withVirtualizationTools({
+  recipe: await devToolsRecipeOf({
+    root: REPOSITORY_ROOT,
+    system: 'cachyos',
+  },),
   system: 'cachyos',
 },);
 

@@ -1,6 +1,7 @@
 /**
- The heavy Linux job's task loop of `.github/workflows/push-checks.yml`: the build and unit tasks of the two fast subsets
- the plan selected, run one after another, each one starting whatever the tasks before it did.
+ The task loop of the heavy Linux jobs of `.github/workflows/push-checks.yml`: the build and unit tasks of the two fast
+ subsets the plan selected, run in the job the catalogue gives each, one after another, each one starting whatever the
+ tasks before it did.
 
  The replaced `advisory-core.yml` wrote one task line per task into a step, and the runner runs a Linux step that
  names no shell as `bash -e`, so the first failing line ended the step and the tasks after it never started
@@ -9,10 +10,10 @@
  the loop: it runs every selected task, names each failure in the log and the step summary, and ends with status 1 once
  they have all run.
 
- The entry beside this module, `ci-push-checks-heavy-linux.ts`, reads the plan's own `CHECKS_RUN` list and writes one
- `<check id>-outcome` answer per task, which the job's `outputs:` block republishes and both the task's own record step and
- the last job read. Everything the loop decides, and every line it prints, is here, so a case can drive it without a
- runner.
+ The entry beside this module, `ci-push-checks-heavy-linux.ts`, reads the job's own id and the plan's `CHECKS_RUN` list
+ and writes one `<check id>-outcome` answer per task, which the job's `outputs:` block republishes and both the task's own
+ record step and the last job read. Everything the loop decides, and every line it prints, is here, so a case can drive
+ it without a runner.
 
  @module
  */
@@ -31,15 +32,10 @@ import {
  runs its own steps.
 
  The catalogue gives this marker to the fast-subset tasks (the eleven `advisory-core.yml` named and the wrapper
- package's TypeScript unit tests), and to no other check, so a check added later with its own job is never picked up
- here by accident.
+ package's tests), and to no other check, so a check added later with its own steps is never picked up here by
+ accident.
  */
 export const FAST_SUBSET_MARKER = 'ci-push-checks-task-v1';
-
-/**
- The job whose checks this loop runs, as `jobs.<id>` spells it.
- */
-const LOOP_JOB = 'heavy-linux';
 
 /**
  One task this loop runs: the check it belongs to and the Pants task the check names.
@@ -60,24 +56,28 @@ export type SubsetTask = {
 };
 
 /**
- Every task of the fast subsets the heavy Linux job runs, in the catalogue's own order.
+ Every task of the fast subsets the heavy Linux jobs run, in the catalogue's own order.
 
  @param checks - the checks to read the loop's tasks out of
+
+ @param job - the job whose tasks to keep, as `jobs.<id>` spells it; left out for the tasks of every job
 
  @returns each check that carries the fast-subset marker and meshes the running of its own task
 
  @example
  ```ts
- fastSubsetTasksOf({ checks: CHECK_CATALOGUE });
+ fastSubsetTasksOf({ job: 'heavy-linux-git-wrapper' });
  ```
  */
 export function fastSubsetTasksOf({
   checks = CHECK_CATALOGUE,
+  job,
 }: {
   readonly checks?: readonly PushCheck[];
+  readonly job?: string;
 } = {},): readonly SubsetTask[] {
   return checks.filter(function isLooped(check: PushCheck,): boolean {
-    return (check.tier === 'heavy') && (check.job === LOOP_JOB)
+    return (check.tier === 'heavy') && ((job === undefined) || (check.job === job))
       && (check.marker === FAST_SUBSET_MARKER)
       && (check.task !== undefined);
   },)
@@ -88,6 +88,30 @@ export function fastSubsetTasksOf({
         title: check.title,
       };
     },);
+}
+
+/**
+ The tasks the loop runs in one job.
+
+ @param job - the job's id, as `jobs.<id>` spells it
+
+ @returns the job's tasks, in the catalogue's order
+
+ @throws {@link Error} When the catalogue gives the job none, which means the step that runs the loop is in the wrong job
+ or the job was renamed; the loop would otherwise end green having run nothing
+
+ @example
+ ```ts
+ loopTasksOfJob({ job: 'heavy-linux' });
+ ```
+ */
+export function loopTasksOfJob({ job, }: { readonly job: string; },): readonly SubsetTask[] {
+  /**
+   The tasks the catalogue gives the job.
+   */
+  const tasks = fastSubsetTasksOf({ job, },);
+  if (tasks.length === 0) throw new Error(`the catalogue names no fast-subset task for the job ${job}`,);
+  return tasks;
 }
 
 /**

@@ -235,3 +235,60 @@ fn a_silence_the_branch_shows_as_made_is_not_a_failure() {
         "a commit the branch does not show still has to be reported"
     );
 }
+
+/// What:
+///  Where the service makes the commit itself the command has no commit to compare,
+///  so a branch that still ends where the commit was prepared shows that it was not made,
+///  and a branch that moved on shows nothing either way.
+/// Why:
+///  The command says by itself whether the commit landed (issue 7306).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(withNoCommit(tip).shows).toBe('notMade'); expect(withNoCommit(older).shows).toBe('unread');
+/// ```
+#[test]
+fn a_branch_that_still_ends_at_the_base_shows_the_commit_was_not_made() {
+    let root: std::path::PathBuf =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(
+            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().as_path(),
+            "service-branch-still-at-the-base",
+        );
+    let base: String =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(root.as_path(), &["rev-parse", "HEAD"])
+            .trim()
+            .to_string();
+    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
+    let main: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName =
+        crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main");
+    let unmoved: Option<ClientFailure> = the_silent_service_with_no_commit_to_look_for(
+        &context,
+        root.as_path(),
+        &main,
+        base.as_str(),
+    );
+    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+        root.as_path(),
+        &["commit", "--quiet", "--allow-empty", "--message=another"],
+    );
+    let moved: Option<ClientFailure> = the_silent_service_with_no_commit_to_look_for(
+        &context,
+        root.as_path(),
+        &main,
+        base.as_str(),
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+    assert_eq!(
+        unmoved,
+        Some(ClientFailure::ServiceSilentAfterPreparing {
+            shows: WhatTheBranchShows::NotMade
+        })
+    );
+    assert_eq!(
+        moved,
+        Some(ClientFailure::ServiceSilentAfterPreparing {
+            shows: WhatTheBranchShows::Unread
+        })
+    );
+}

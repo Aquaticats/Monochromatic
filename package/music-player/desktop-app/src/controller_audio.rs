@@ -192,7 +192,7 @@ impl Controller {
         // In TS you'd write (pseudocode):
         // ```ts
         // return { sourceRoot: this.sourceRoot, selected: this.queue.currentPath() ?? null,
-        //          positionSecs, volume: this.volume, shuffle: this.queue.shuffleMode(),
+        //          positionSecs, shuffle: this.queue.shuffleMode(),
         //          repeatTrack: this.queue.repeatTrack() };
         // ```
         // A restored track still being opened keeps its stored position.
@@ -275,9 +275,10 @@ impl Controller {
             source_root: self.source_root.clone(),
             selected: None,
             selected_sealed,
+            // A place is written here, so no visit is newer; `keeping_what_is_not_known` puts it back otherwise.
+            visited_since_the_place: false,
             position_secs: kept_position_secs,
             position_written_at_nanos: kept_written_at_nanos,
-            volume: self.volume,
             playback_mode: self.queue.playback_mode(),
             track_rows_template: stored.track_rows_template,
             playing_template: stored.playing_template,

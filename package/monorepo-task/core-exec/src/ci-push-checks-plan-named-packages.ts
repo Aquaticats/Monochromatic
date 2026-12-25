@@ -10,9 +10,18 @@
 import { BROWSER_TESTS_CHECK_ID, } from './ci-push-checks-browser-tests-check.ts';
 import { allClosurePackages, } from './ci-push-checks-closure-package-selection.ts';
 import { CLOSURE_RUST_CHECK_ID, } from './ci-push-checks-closure-record-state.ts';
+import {
+  CONTAINER_TESTS_CHECK_ID,
+  nameableContainerTestsOf,
+} from './ci-push-checks-container-tests-check.ts';
+import type { TestableContainerTasks, } from './ci-push-checks-container-tests-targets.ts';
 import { SelectionError, } from './ci-push-checks-error.ts';
 import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
 import { PACKAGE_TESTS_CHECK_ID, } from './ci-push-checks-package-tests-check.ts';
+import {
+  RUST_LINT_CHECK_ID,
+  rustLintCratesOf,
+} from './ci-push-checks-rust-lint-check.ts';
 import { RUST_TESTS_CHECK_ID, } from './ci-push-checks-rust-tests-check.ts';
 import type { PackageDecision, } from './ci-push-checks-per-package-decision.ts';
 import { orderedFoldersOf, } from './ci-push-checks-per-package-selection.ts';
@@ -33,6 +42,8 @@ import { WHOLE_TREE_START, } from './ci-push-checks-types.ts';
 
  @param testedCrateFolders - the folders the Rust tests check can test
 
+ @param containerTasks - what the container tests check can run
+
  @returns the folders a manual run may name for each of those checks
 
  @example
@@ -46,7 +57,9 @@ export function nameablePackagesOf({
   cargoFolders,
   lintedFolders,
   testedCrateFolders = [],
+  containerTasks = { tested: new Map(), },
 }: {
+  readonly containerTasks?: TestableContainerTasks;
   readonly testedCrateFolders?: Iterable<string>;
   readonly testedFolders: Iterable<string>;
   readonly browserFolders: Iterable<string>;
@@ -73,6 +86,14 @@ export function nameablePackagesOf({
     [
       RUST_TESTS_CHECK_ID,
       new Set(testedCrateFolders,),
+    ],
+    [
+      CONTAINER_TESTS_CHECK_ID,
+      nameableContainerTestsOf(containerTasks,),
+    ],
+    [
+      RUST_LINT_CHECK_ID,
+      new Set(rustLintCratesOf({ cargoFolders, },),),
     ],
   ],);
 }
@@ -132,7 +153,7 @@ export function requireNameablePackages({
     },);
   },);
   if (unknown.length > 0) {
-    throw new SelectionError(`the manual run names folders that none of the named checks can check: ${unknown.join(' ',)}. Name a package folder, as package/<category>/<name>, that declares a test or type check task for ${PACKAGE_TESTS_CHECK_ID}, holds a browser test file for ${BROWSER_TESTS_CHECK_ID}, a lint.oxlint task for ${OXLINT_PACKAGES_CHECK_ID}, a Cargo.toml for ${CLOSURE_RUST_CHECK_ID} or a test target for ${RUST_TESTS_CHECK_ID}`,);
+    throw new SelectionError(`the manual run names folders that none of the named checks can check: ${unknown.join(' ',)}. Name a package folder, as package/<category>/<name>, that declares a test or type check task for ${PACKAGE_TESTS_CHECK_ID}, holds a browser test file for ${BROWSER_TESTS_CHECK_ID}, a lint.oxlint task for ${OXLINT_PACKAGES_CHECK_ID}, a Cargo.toml for ${CLOSURE_RUST_CHECK_ID} or ${RUST_LINT_CHECK_ID}, a test target for ${RUST_TESTS_CHECK_ID} or a container test task for ${CONTAINER_TESTS_CHECK_ID}, which may be named by its address too`,);
   }
 }
 

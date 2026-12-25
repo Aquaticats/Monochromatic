@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/type-guard-core",
   "description": "Runtime type guards for untrusted values: the plain-record guard, the unknown-array guard, the errno-exception guard and the errno-code guards, built on @sindresorhus/is.",
   "type": "module",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {

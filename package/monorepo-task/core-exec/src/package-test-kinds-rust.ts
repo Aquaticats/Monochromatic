@@ -220,6 +220,7 @@ export function rustFactsOf({ sourceText, }: { readonly sourceText: string; },):
     const token = tokens[state.at] ?? {
       kind: 'punctuation',
       text: '',
+      at: sourceText.length,
     };
     /**
      The two tokens after it.

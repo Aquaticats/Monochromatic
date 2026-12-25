@@ -1,5 +1,10 @@
 # `mvm --backend gcloud run-commit --needs-vm kvm` gives a machine without `/dev/kvm`
 
+**Repaired on 2026-12-25**:
+`--needs-vm kvm` asks Google Cloud for nested virtualization on a machine series that has it
+([which ones](../../package/mvm/cli/doc/which-google-machines-can-run-virtual-machines-inside.md)).
+The rest of this page is what was found before.
+
 ## Symptom
 
 A run that declares the need `kvm` gets a machine on which no guest can be started:

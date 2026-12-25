@@ -32,16 +32,6 @@ use slint::ComponentHandle;
 /// import { AppWindow } from "./app_window";
 /// ```
 use crate::AppWindow;
-/// Imports the watch on the notification permission,
-/// what it needs of a system and what it tells.
-use music_player::notification_permission::{
-    Listener,
-    PermissionSystem,
-    PermissionWatch,
-    SystemSettings,
-};
-/// Imports what the system says about the permission.
-use monochromatic_desktop_notification::notice::Permission;
 /// Imports `project`,
 /// which writes the screen state into the window,
 /// and the two accessors that read and change that state.
@@ -62,6 +52,16 @@ use crate::ui_screen::{
 /// import { Route } from "./ui_screen_view";
 /// ```
 use crate::ui_screen_view::Route;
+/// Imports what the system says about the permission.
+use monochromatic_desktop_notification::notice::Permission;
+/// Imports the watch on the notification permission,
+/// what it needs of a system and what it tells.
+use music_player::notification_permission::{
+    Listener,
+    PermissionSystem,
+    PermissionWatch,
+    SystemSettings,
+};
 
 /// What:
 /// `status_words` is what the row says of the permission.
@@ -96,6 +96,7 @@ pub(crate) fn wire_notification_permission<Settings: SystemSettings>(
     let played = system?;
     app.set_notifications_row(true);
     let shown = app.as_weak();
+    let asking = app.as_weak();
     let watch = PermissionWatch::spawn(
         played,
         settings,
@@ -107,8 +108,15 @@ pub(crate) fn wire_notification_permission<Settings: SystemSettings>(
                 });
             },
             changed,
-        ),
+        )
+        // The window says what the permission is for while the system's question waits (D170).
+        .with_question(move |waiting| {
+            let _ = asking.upgrade_in_event_loop(move |window| {
+                crate::ui_notification_reason::asking(&window, waiting);
+            });
+        }),
     );
+    crate::ui_notification_reason::wire(watch.clone());
     // `.clone()` gives each callback its own handle to the same watch.
     let pressed = watch.clone();
     app.on_notifications_pressed(move || pressed.press());
@@ -150,13 +158,11 @@ pub(crate) fn open_permissions_page(window: &AppWindow) {
     // ```
     if !matches!(
         route,
-        Route::Settings
-            | Route::TemplateEditor
-            | Route::Licenses
-            | Route::TextSize
-            | Route::Memory
+        Route::Settings | Route::TemplateEditor | Route::Licenses | Route::TextSize | Route::Memory
     ) {
-        tracing::warn!("the Permissions row was activated while Settings was not open; nothing opens");
+        tracing::warn!(
+            "the Permissions row was activated while Settings was not open; nothing opens"
+        );
         return;
     }
     crate::ui_settings::leave_page_for_route_switch(window);

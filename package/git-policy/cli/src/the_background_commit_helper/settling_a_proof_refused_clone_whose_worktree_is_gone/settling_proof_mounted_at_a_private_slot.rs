@@ -57,9 +57,9 @@ use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_af
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_untouched_clone::a_gone_clone_needs_no_proof;
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_unmount::{
     AddedCloneUnmount,
-    cancel_a_pending_mount,
     unmount_a_recorded_clone,
 };
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_mount_request_back::cancel_a_pending_mount;
 /// Import the folder's identity,
 /// the pointer's text,
 /// the wait for the handler and the remover.
@@ -188,9 +188,9 @@ fn put_the_clone_and_private_slot_away(
     device: &OpenedDevice,
 ) -> Result<(), String> {
     let mut problems: Vec<String> = Vec::new();
-    match unmount_a_recorded_clone(common_dir, private_path, record, device) {
+    match unmount_a_recorded_clone(common_dir, private_path, record, device, None) {
         Ok((AddedCloneUnmount::Unmounted, _lines)) => {}
-        Ok((AddedCloneUnmount::HeldByAnotherNamespace, _lines)) => {
+        Ok((AddedCloneUnmount::Held, _lines)) => {
             problems.push(format!(
                 "another mount namespace holds the clone `{}` at `{}`",
                 record.clone_dataset,

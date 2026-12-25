@@ -30,6 +30,7 @@ import {
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { QUOTED_END_CHARACTERS, } from '../../../dist/final/node/index.mjs';
 import {
   checkedSandboxEnvironment,
   CLI_PATH,
@@ -49,6 +50,7 @@ import {
   LAST_RESORT_MS,
 } from '../../fixture.test-limits.ts';
 import { releaseStandIns, } from '../../fixture.stand-in-hold.ts';
+import { finishedInTime, } from '../../fixture.wait-with-an-end.ts';
 
 const BACKEND = [
   '--backend',
@@ -321,20 +323,22 @@ const USER_BUS = `unix:path=${accountRuntime}/bus`;
 // oxlint-disable-next-line no-restricted-syntax/no-optional-escape -- mirrors the harness's `skip` option, a reason or `false`
 async function noUserManager(): Promise<string | false> {
   try {
-    await spawn(
-      'systemd-run',
-      [
-        '--user',
-        '--scope',
-        '--collect',
-        '--quiet',
-        '--',
-        'true',
-      ],
-      // The package's test task passes no `XDG_RUNTIME_DIR` on, and
-      // `systemd-run --scope` needs the account's.
-      { env: { XDG_RUNTIME_DIR: accountRuntime, }, },
-    );
+    await finishedInTime({
+      running: spawn(
+        'systemd-run',
+        [
+          '--user',
+          '--scope',
+          '--collect',
+          '--quiet',
+          '--',
+          'true',
+        ],
+        // The package's test task passes no `XDG_RUNTIME_DIR` on, and
+        // `systemd-run --scope` needs the account's.
+        { env: { XDG_RUNTIME_DIR: accountRuntime, }, },
+      ),
+    },);
     return false;
   }
   catch (error: unknown) {
@@ -483,26 +487,28 @@ await describe({
       fn: async () => {
         await using box = await connectionCase();
         await box.exec('true',);
-        const run = await spawn(
-          process.execPath,
-          [
-            CLI_PATH,
-            ...BACKEND,
-            'exec',
-            '--stdin',
-            NAME,
-            '--',
-            'cat',
-          ],
-          {
-            env: checkedSandboxEnvironment({
-              env: box.env,
-              home: box.sandbox
-                .home,
-            },),
-            input: 'typed',
-          },
-        );
+        const run = await finishedInTime({
+          running: spawn(
+            process.execPath,
+            [
+              CLI_PATH,
+              ...BACKEND,
+              'exec',
+              '--stdin',
+              NAME,
+              '--',
+              'cat',
+            ],
+            {
+              env: checkedSandboxEnvironment({
+                env: box.env,
+                home: box.sandbox
+                  .home,
+              },),
+              input: 'typed',
+            },
+          ),
+        },);
         expect(run.stdout,).toBe('typed',);
       },
     },),
@@ -640,6 +646,17 @@ await describe({
       },
     },),
     it({
+      name: 'an IAP refusal in the middle of more output than a message quotes is waited out the same',
+      fn: async () => {
+        await using box = await connectionCase({ world: {
+          tunnelRefusalNoiseCharacters: QUOTED_END_CHARACTERS + QUOTED_END_CHARACTERS,
+          tunnelRefusals: 2,
+        }, },);
+        const run = await box.exec('echo ready',);
+        expect(run.stdout,).toBe('ready',);
+      },
+    },),
+    it({
       name: 'an interrupt while the connection is being opened ends the ssh opening it',
       fn: async () => {
         await using box = await connectionCase({ world: { tunnelDelayMs: LAST_RESORT_MS, }, },);
@@ -661,7 +678,7 @@ await describe({
             },),
           },
         );
-        const ended = thrown(call,);
+        const ended = thrown(finishedInTime({ running: call, },),);
         expect(await until(async () => (await box.lines('ssh-processes.jsonl',)).length === 1,),).toBe(true,);
         const [opener = 0,] = await box.lines('ssh-processes.jsonl',) as readonly number[];
         const child = await call.nodeChildProcess;
@@ -694,7 +711,7 @@ await describe({
             },),
           },
         );
-        const ended = thrown(call,);
+        const ended = thrown(finishedInTime({ running: call, },),);
         expect(await until(async () => (await box.lines('guest-ran.jsonl',)).includes("'sleep' '5'",),),).toBe(true,);
         const child = await call.nodeChildProcess;
         child.kill('SIGINT',);
@@ -880,7 +897,7 @@ await describe({
             },),
           },
         );
-        const ended = thrown(closing,);
+        const ended = thrown(finishedInTime({ running: closing, },),);
         expect(await until(async () => (await box.lines('ssh-calls.jsonl',)).some(function ends(words,) {
           return Array.isArray(words,) && words.includes('-O',);
         },),),).toBe(true,);

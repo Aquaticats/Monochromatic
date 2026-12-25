@@ -13,7 +13,9 @@ import {
 } from './lookup.ts';
 import { CrateReleaseError } from './error.ts';
 import { readPackageVersion } from './package-version.ts';
+import { askGithubWithinItsRateLimit } from './ask-github-within-its-rate-limit.ts';
 import { describeDuration } from './publish-results.ts';
+import { releaseBranchName } from './release-branch-names.ts';
 import { selectPublishRun } from './publish-run-selection.ts';
 import {
   describeRunFailures,
@@ -21,10 +23,8 @@ import {
   runPassed,
 } from './run-outcome.ts';
 import type { DispatchedRun } from './run-results.ts';
-import {
-  buildDispatchedRunListArguments,
-  buildManifestContentsArguments,
-} from './service-arguments.ts';
+import { buildDispatchedRunListArguments } from './run-request-arguments.ts';
+import { buildManifestContentsArguments } from './contents-arguments.ts';
 import {
   checkPublishedRun,
   failureReason,
@@ -158,12 +158,16 @@ async function findPublishRun({
     notBefore
   } = input;
   /**
-   Answer of `gh run list`.
+   The listing of the runs of the release branch.
    */
   const listing = await run({
     program: ghProgram,
     args: buildDispatchedRunListArguments({
       workflow: options.workflow,
+      branch: releaseBranchName({
+        crate: options.crateName,
+        version: options.version,
+      }),
       limit: options.runLimit,
       ...repositoryScope(options)
     }),
@@ -237,11 +241,20 @@ export async function awaitRelease({
   readonly print: (line: string) => void;
 }): Promise<number> {
   /**
+   Runs every call, spending as few of the account's GitHub requests as it can and outlasting a refusal for a rate
+   limit, which is no failure of the release.
+   */
+  const sparing = askGithubWithinItsRateLimit({
+    run,
+    sleep,
+    print,
+  });
+  /**
    First answer about the given run, read before anything is followed so a run of another workflow is refused at once.
    */
   const firstAnswer = await readRunOutcome({
     options,
-    run,
+    run: sparing,
     runId: options.releaseRunId
   });
   if (firstAnswer.found) {
@@ -265,7 +278,7 @@ export async function awaitRelease({
    */
   const release = await followRunOutcome({
     options,
-    run,
+    run: sparing,
     sleep,
     print,
     workflow: releaseWorkflow,
@@ -301,7 +314,7 @@ export async function awaitRelease({
   const publishRun = await findPublishRun({
     input: {
       options,
-      run,
+      run: sparing,
       sleep,
       notBefore: releaseCreatedAt
     },
@@ -318,7 +331,7 @@ export async function awaitRelease({
     .headSha}`);
   return await checkPublishedRun({
     options,
-    run,
+    run: sparing,
     sleep,
     runId: publishRun.value
       .runId,
