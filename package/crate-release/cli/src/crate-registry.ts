@@ -1,7 +1,6 @@
 import { join } from 'node:path';
 
 import { caughtValueText } from '@monochromatic-dev/caught-value-core/ts';
-import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
 import { registryFileName } from './constants.ts';
 import {
@@ -10,6 +9,7 @@ import {
   publishSettingKeys,
 } from './crate-publish-settings.ts';
 import { CrateReleaseError } from './error.ts';
+import { isRecord, } from './json-value.ts';
 import {
   parseCommitScope,
   parseCrateName,

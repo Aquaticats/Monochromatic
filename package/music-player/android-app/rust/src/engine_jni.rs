@@ -222,9 +222,10 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 // ```
 #[unsafe(no_mangle)]
 /// What:
-///      JNI entry declaration with FOUR extra params:
+///      JNI entry declaration with FIVE extra params:
 ///  `handle: jlong` (the opaque engine handle from create),
 ///  `fd: jint` (the file descriptor),
+///  `token: jlong` (the number the caller knows the track by),
 ///  `play: jboolean` (a Rust `bool`,
 ///      whether to start playing),
 ///  and `starting_gain: jfloat` (the 32-bit float gain the new track begins at).
@@ -248,6 +249,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     _class: JClass<'local>,
     handle: jlong,
     fd: jint,
+    token: jlong,
     play: jboolean,
     starting_gain: jfloat,
 ) -> jint {
@@ -308,7 +310,13 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     // ```ts
     // try { engineRef.load(fd, play, startingGain); return 0; } catch { return -2; }
     // ```
-    match engine_ref.load(fd as RawFd, play, starting_gain) {
+    // A token of zero or less names no track, so the load keeps the file it opens.
+    let token_number = if token > 0 {
+        token.cast_unsigned()
+    } else {
+        0
+    };
+    match engine_ref.load_with_token(token_number, fd as RawFd, play, starting_gain) {
         // What:     `Ok(()) => 0`. Success arm. `Ok(())` matches the success variant
         //           whose inner value is the empty tuple `()` (i.e. "succeeded, no
         //           payload"). The arm yields `0`, the success code.

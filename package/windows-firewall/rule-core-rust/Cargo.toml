@@ -31,6 +31,10 @@ serde_json = { workspace = true }
 # Fingerprints service program files with SHA-256.
 sha2 = { workspace = true }
 
+[dev-dependencies]
+# The growth measurement that holds answering for a list of stored rules to time growing with its size (`tests/time_grows_with_rules.rs`).
+monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }
+
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
 [workspace]

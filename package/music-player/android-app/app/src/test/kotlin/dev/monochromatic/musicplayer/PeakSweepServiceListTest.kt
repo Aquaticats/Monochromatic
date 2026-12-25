@@ -13,6 +13,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Looper
 import android.os.PowerManager
+import android.os.Process
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.provider.MediaStore
@@ -29,7 +30,9 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -118,6 +121,15 @@ class PeakSweepServiceListTest {
     // Decodes running now.
     private val running = AtomicInteger(0)
 
+    // Priority of this thread when it started each decode, in the order the decodes started.
+    private val startedPriorities: MutableList<Int> = Collections.synchronizedList(mutableListOf())
+
+    // Threads that asked the native library to read behind the playing song.
+    private val gaveWay: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    // Decodes that ran without their thread having asked to read behind the playing song.
+    private val decodedWithoutGivingWay = AtomicInteger(0)
+
     // Lets one decode end for each permit, the one that waits longest first. Without that order a worker that ended
     // its song takes the permit of one that still waits, whose decode then never ends.
     private val finish = Semaphore(0, true)
@@ -169,7 +181,12 @@ class PeakSweepServiceListTest {
         library.answer(MusicFolderAnswer.Written(emptyList(), emptyList(), recordsWritten = 0, failure = null, looked = true))
         runBlocking { known.await(folder) }
         MusicFolderMeasuring.stampOf = { _, uri -> FileStamp(uri.toString(), 10L, 1_000L) }
+        PrivateCacheCalls.giveWayOnThisThread = { gaveWay.add(Thread.currentThread().toString()) }
         MusicFolderMeasuring.measureFile = { _, uri, stamp, _ ->
+            if (Thread.currentThread().toString() !in gaveWay) {
+                decodedWithoutGivingWay.incrementAndGet()
+            }
+            startedPriorities.add(Process.getThreadPriority(Process.myTid()))
             running.incrementAndGet()
             try {
                 check(finish.tryAcquire(PATIENCE_SECONDS, TimeUnit.SECONDS)) { "the case never let a decode end" }
@@ -180,6 +197,7 @@ class PeakSweepServiceListTest {
             doubleArrayOf(0.5, 2.0, 0.25, 180.0)
         }
         screen(awake = true, locked = false)
+        thermal(PowerManager.THERMAL_STATUS_NONE)
         PlayerInFront.resetForTests()
         PeakSweepService.resetStartStateForTests()
         ProcessStartCacheGate.resetForTests()
@@ -201,6 +219,7 @@ class PeakSweepServiceListTest {
         library.close()
         MusicFolderProcessOwner.replaceForTests(null)
         MusicFolderMeasuring.resetForTests()
+        PrivateCacheCalls.resetForTests()
         PlayerInFront.resetForTests()
         PeakSweepService.resetStartStateForTests()
         ProcessStartCacheGate.resetForTests()
@@ -222,6 +241,11 @@ class PeakSweepServiceListTest {
         shadowOf(context.getSystemService(PowerManager::class.java)).turnScreenOn(awake)
         shadowOf(context.getSystemService(PowerManager::class.java)).setIsInteractive(awake)
         shadowOf(context.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(locked)
+    }
+
+    // Sets what Android says about the phone's heat.
+    private fun thermal(status: Int) {
+        shadowOf(context.getSystemService(PowerManager::class.java)).setCurrentThermalStatus(status)
     }
 
     // Opens the player's screen and leaves its playback service unbound.
@@ -444,22 +468,114 @@ class PeakSweepServiceListTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun theServiceWorkerCountFollowsWhoIsVisible() {
         assertTrue("the case needs a computer with several cores", FOREGROUND_SWEEP_WORKERS > 1)
+        /** Priority of a thread while several may measure: one step above the background priority. */
+        val severalPriority: Int = Process.THREAD_PRIORITY_BACKGROUND - 1
         known.adopt(heldSongs(SONGS))
         startService()
         await("a decode starts") { running.get() >= 1 }
         Thread.sleep(300)
         staysAt(1)
+        assertEquals(
+            "the one thread at first measures at the lowest priority",
+            listOf(Process.THREAD_PRIORITY_LOWEST),
+            startedPriorities.toList(),
+        )
         val open: ActivityController<MainActivity> = openPlayer()
         await("every foreground worker") { running.get() == FOREGROUND_SWEEP_WORKERS }
+        assertEquals(
+            "the workers that joined measure at the several-thread priority",
+            FOREGROUND_SWEEP_WORKERS - 1,
+            startedPriorities.count { it == severalPriority },
+        )
+        assertEquals(
+            "the first thread keeps the lowest priority it started with",
+            1,
+            startedPriorities.count { it == Process.THREAD_PRIORITY_LOWEST },
+        )
         open.pause()
         playerPaused = true
         finish.release(FOREGROUND_SWEEP_WORKERS)
         await("back to one") { measured.size == FOREGROUND_SWEEP_WORKERS && running.get() == 1 }
         staysAt(1)
+        assertEquals("the one thread is at the lowest priority again", Process.THREAD_PRIORITY_LOWEST, startedPriorities.last())
+        /** Where the priorities of the songs measured with one thread again begin. */
+        val oneAgainFrom: Int = startedPriorities.size - 1
         finish.release(SONGS)
         await("every song measured") { measured.size == SONGS }
         awaitFinished()
         assertEquals("every song measured", SONGS, measured.toSet().size)
         assertEquals("no song measured twice", SONGS, measured.size)
+        assertTrue(
+            "every song measured with one thread ran at the lowest priority",
+            startedPriorities.drop(oneAgainFrom).all { it == Process.THREAD_PRIORITY_LOWEST },
+        )
+    }
+
+    /**
+     * Every thread the service decodes on asks that its reads take turns behind the playing song, so a playing song
+     * waits behind one measuring read at most (`rust/src/measuring_reads_take_turns_tests.rs` shows the turns).
+     */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theServiceReadsBehindThePlayingSong() {
+        assertTrue("the case needs a computer with several cores", FOREGROUND_SWEEP_WORKERS > 1)
+        known.adopt(heldSongs(SONGS))
+        val open: ActivityController<MainActivity> = openPlayer()
+        try {
+            startService()
+            await("a decode starts") { running.get() >= 1 }
+            finish.release(SONGS)
+            await("every song measured") { measured.size == SONGS }
+            awaitFinished()
+        } finally {
+            if (!playerPaused) {
+                open.pause()
+                playerPaused = true
+            }
+        }
+        assertEquals("every service decode read behind the playing song", 0, decodedWithoutGivingWay.get())
+    }
+
+    /** Both measuring jobs measure on the one kind of thread the one maker makes. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theMeasuringThreadsAreMadeByOneMaker() {
+        /** Class name of the thread the service measures on. */
+        val foregroundName: String = runBlocking {
+            withContext(foregroundSweepDispatcher) { Thread.currentThread()::class.java.name }
+        }
+        /** Class name of the thread the charging job measures on. */
+        val chargingName: String = runBlocking {
+            withContext(chargingSweepDispatcher) { Thread.currentThread()::class.java.name }
+        }
+        assertEquals("both jobs measure on the one kind of measuring thread", foregroundName, chargingName)
+    }
+
+    /** The service measures with every worker in mild warmth and with one thread at moderate heat or above. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theServiceWorkerCountFallsWhenThePhoneIsHot() {
+        assertTrue("the case needs a computer with several cores", FOREGROUND_SWEEP_WORKERS > 1)
+        /** Priority of a thread while several may measure: one step above the background priority. */
+        val severalPriority: Int = Process.THREAD_PRIORITY_BACKGROUND - 1
+        screen(awake = false, locked = false)
+        thermal(PowerManager.THERMAL_STATUS_LIGHT)
+        known.adopt(heldSongs(SONGS))
+        startService()
+        await("every foreground worker") { running.get() == FOREGROUND_SWEEP_WORKERS }
+        assertTrue("every core measures at the several-thread priority", startedPriorities.all { it == severalPriority })
+        thermal(PowerManager.THERMAL_STATUS_MODERATE)
+        finish.release(FOREGROUND_SWEEP_WORKERS)
+        await("back to one") { measured.size == FOREGROUND_SWEEP_WORKERS && running.get() == 1 }
+        staysAt(1)
+        assertEquals("the one thread is at the lowest priority again", Process.THREAD_PRIORITY_LOWEST, startedPriorities.last())
+        /** Where the priorities of the songs measured with one thread again begin. */
+        val oneAgainFrom: Int = startedPriorities.size - 1
+        finish.release(SONGS)
+        await("every song measured") { measured.size == SONGS }
+        awaitFinished()
+        assertEquals("every song measured", SONGS, measured.toSet().size)
+        assertEquals("no song measured twice", SONGS, measured.size)
+        assertTrue(
+            "every song measured with one thread ran at the lowest priority",
+            startedPriorities.drop(oneAgainFrom).all { it == Process.THREAD_PRIORITY_LOWEST },
+        )
     }
 }

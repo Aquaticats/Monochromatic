@@ -8,7 +8,7 @@ use super::*;
 use std::time::Duration;
 
 /// Starts work on a path and asks until the answer comes.
-fn answer_for(path: &CStr) -> String {
+pub(super) fn answer_for(path: &CStr) -> String {
     // SAFETY: `path` ends with a zero byte, which its type guarantees.
     let ticket: *mut Ticket = unsafe { fs_id_start(path.as_ptr(), 0) };
     loop {

@@ -401,11 +401,11 @@ class MusicFolderHeldListPiecesTest {
         /** The million rows to write. */
         val rows = SyntheticRows(MILLION_ROWS, FOLDER_A)
         writeCosts.reset()
-        assertTrue(listFiles.write(FOLDER_A, rows))
+        assertTrue(listFiles.write(FOLDER_A, rows, sealed = true))
         writeCosts.mark()
         readCosts.reset()
         /** The million rows read back. */
-        val read: List<Pair<String, String>> = listFiles.read(FOLDER_A)
+        val read: List<Pair<String, String>> = listFiles.read(FOLDER_A).tracks
         println(
             "million rows: largest write piece ${writeCosts.largest()} bytes, " +
                 "largest read piece ${readCosts.largest()} bytes",
@@ -427,7 +427,7 @@ class MusicFolderHeldListPiecesTest {
         val listFiles = files(directory = directory, pieceBytes = SMALL_PIECE_BYTES)
         /** The rows of the first list. */
         val rows: List<Pair<String, String>> = rowsUnder(FOLDER_A, SMALL_ROWS)
-        assertTrue(listFiles.write(FOLDER_A, rows))
+        assertTrue(listFiles.write(FOLDER_A, rows, sealed = true))
         /** The only file in the folder. */
         val file: File = directory.listFiles()!!.single()
         /** The undamaged piece framing. */
@@ -436,7 +436,7 @@ class MusicFolderHeldListPiecesTest {
         /** Writes [pieces] as the held file and asserts the read notices the damage. */
         fun damagedIsEmpty(pieces: List<ByteArray>) {
             file.writeBytes(joinPieces(pieces))
-            assertEquals(emptyList<Pair<String, String>>(), listFiles.read(FOLDER_A))
+            assertEquals(emptyList<Pair<String, String>>(), listFiles.read(FOLDER_A).tracks)
         }
         /** Pieces of one moved and one left out of place. */
         val moved: MutableList<ByteArray> = original.toMutableList()
@@ -457,12 +457,12 @@ class MusicFolderHeldListPiecesTest {
         val undamaged: ByteArray = joinPieces(original)
         file.writeBytes(undamaged)
         file.writeBytes(undamaged.copyOfRange(0, undamaged.size / 2))
-        assertEquals(emptyList<Pair<String, String>>(), listFiles.read(FOLDER_A))
+        assertEquals(emptyList<Pair<String, String>>(), listFiles.read(FOLDER_A).tracks)
         /** A second folder's pieces, to take one piece from. */
         val otherDirectory: File = scratch.newFolder()
         /** The file class of the second folder. */
         val otherFiles = files(directory = otherDirectory, pieceBytes = SMALL_PIECE_BYTES)
-        assertTrue(otherFiles.write(FOLDER_B, rowsUnder(FOLDER_B, SMALL_ROWS)))
+        assertTrue(otherFiles.write(FOLDER_B, rowsUnder(FOLDER_B, SMALL_ROWS), sealed = true))
         /** The second folder's pieces. */
         val otherPieces: List<ByteArray> = piecesOf(otherDirectory.listFiles()!!.single())
         /** Pieces with one taken from the second folder's file. */
@@ -473,7 +473,7 @@ class MusicFolderHeldListPiecesTest {
         val olderDirectory: File = scratch.newFolder()
         /** The file class of the older write. */
         val olderFiles = files(directory = olderDirectory, pieceBytes = SMALL_PIECE_BYTES)
-        assertTrue(olderFiles.write(FOLDER_A, rowsUnder(FOLDER_A, SMALL_ROWS)))
+        assertTrue(olderFiles.write(FOLDER_A, rowsUnder(FOLDER_A, SMALL_ROWS), sealed = true))
         /** The older write's pieces. */
         val olderPieces: List<ByteArray> = piecesOf(olderDirectory.listFiles()!!.single())
         /** Pieces with one taken from the older file of the same folder. */
@@ -491,7 +491,7 @@ class MusicFolderHeldListPiecesTest {
         val good = files(directory = directory, pieceBytes = SMALL_PIECE_BYTES)
         /** The list from before. */
         val before: List<Pair<String, String>> = rowsUnder(FOLDER_A, SMALL_ROWS)
-        assertTrue(good.write(FOLDER_A, before))
+        assertTrue(good.write(FOLDER_A, before, sealed = true))
         /** Seals seen by the cut-off write. */
         var seals: Int = 0
         /** The file class whose second seal returns nothing, as a key store that stops answering. */
@@ -506,8 +506,8 @@ class MusicFolderHeldListPiecesTest {
         )
         /** The list that would replace the list from before. */
         val after: List<Pair<String, String>> = rowsUnder(FOLDER_B, SMALL_ROWS)
-        assertFalse(cutOff.write(FOLDER_A, after))
-        assertEquals(before, good.read(FOLDER_A))
+        assertFalse(cutOff.write(FOLDER_A, after, sealed = true))
+        assertEquals(before, good.read(FOLDER_A).tracks)
     }
 
     /** Cutting a write at any byte leaves the list from before readable. */
@@ -519,14 +519,14 @@ class MusicFolderHeldListPiecesTest {
         val good = files(directory = directory, pieceBytes = SMALL_PIECE_BYTES)
         /** The list from before. */
         val before: List<Pair<String, String>> = rowsUnder(FOLDER_A, SMALL_ROWS)
-        assertTrue(good.write(FOLDER_A, before))
+        assertTrue(good.write(FOLDER_A, before, sealed = true))
         /** Rows of the new list. */
         val after: List<Pair<String, String>> = rowsUnder(FOLDER_B, SMALL_ROWS)
         /** A separate dir where the new list is written whole to learn its bytes. */
         val wholeDirectory: File = scratch.newFolder()
         /** The file class of the whole new write. */
         val whole = files(directory = wholeDirectory, pieceBytes = SMALL_PIECE_BYTES)
-        assertTrue(whole.write(FOLDER_A, after))
+        assertTrue(whole.write(FOLDER_A, after, sealed = true))
         /** The complete new file's bytes. */
         val newBytes: ByteArray = wholeDirectory.listFiles()!!.single().readBytes()
         assertTrue("the new list is more than one byte", newBytes.size > 1)
@@ -537,8 +537,8 @@ class MusicFolderHeldListPiecesTest {
                 pieceBytes = SMALL_PIECE_BYTES,
                 openOutput = { file -> CutAfter(file.outputStream(), cut) },
             )
-            assertFalse("write cut at $cut", cutOff.write(FOLDER_A, after))
-            assertEquals("old list after a write cut at $cut", before, good.read(FOLDER_A))
+            assertFalse("write cut at $cut", cutOff.write(FOLDER_A, after, sealed = true))
+            assertEquals("old list after a write cut at $cut", before, good.read(FOLDER_A).tracks)
         }
     }
 
@@ -551,7 +551,7 @@ class MusicFolderHeldListPiecesTest {
         val listFiles = files(directory = directory)
         /** Rows of the old file. */
         val rows: List<Pair<String, String>> = rowsUnder(FOLDER_A, 3)
-        assertTrue(listFiles.write(FOLDER_A, rows))
+        assertTrue(listFiles.write(FOLDER_A, rows, sealed = true))
         /** The one file in the folder. */
         val file: File = directory.listFiles()!!.single()
         /** The old format's clear bytes: count, then each id and path. */
@@ -564,9 +564,9 @@ class MusicFolderHeldListPiecesTest {
             }
         }
         file.writeBytes(scramble(oldClear.toByteArray()))
-        assertEquals(emptyList<Pair<String, String>>(), listFiles.read(FOLDER_A))
-        assertTrue(listFiles.write(FOLDER_A, rows))
-        assertEquals(rows, listFiles.read(FOLDER_A))
+        assertEquals(emptyList<Pair<String, String>>(), listFiles.read(FOLDER_A).tracks)
+        assertTrue(listFiles.write(FOLDER_A, rows, sealed = true))
+        assertEquals(rows, listFiles.read(FOLDER_A).tracks)
     }
 
     /** One file is opened each way, and the writer makes one write per piece rather than one for the whole list. */
@@ -589,8 +589,8 @@ class MusicFolderHeldListPiecesTest {
         )
         /** Rows written. */
         val rows: List<Pair<String, String>> = rowsUnder(FOLDER_A, SMALL_ROWS)
-        assertTrue(listFiles.write(FOLDER_A, rows))
-        assertEquals(rows, listFiles.read(FOLDER_A))
+        assertTrue(listFiles.write(FOLDER_A, rows, sealed = true))
+        assertEquals(rows, listFiles.read(FOLDER_A).tracks)
         assertTrue("writes ${writeIo.writes}", writeIo.writes > 1)
         assertTrue("reads ${readIo.reads}", readIo.reads > 1)
         assertEquals(1, writeIo.opens)
@@ -608,9 +608,9 @@ class MusicFolderHeldListPiecesTest {
         val rows = SyntheticRows(MILLION_ROWS, FOLDER_A)
         /** Time the write and read began, in nanoseconds. */
         val started: Long = System.nanoTime()
-        assertTrue(listFiles.write(FOLDER_A, rows))
+        assertTrue(listFiles.write(FOLDER_A, rows, sealed = true))
         /** The million rows read back. */
-        val read: List<Pair<String, String>> = listFiles.read(FOLDER_A)
+        val read: List<Pair<String, String>> = listFiles.read(FOLDER_A).tracks
         /** Time both took, in milliseconds. */
         val elapsedMs: Long = (System.nanoTime() - started) / 1_000_000L
         assertEquals(MILLION_ROWS, read.size)

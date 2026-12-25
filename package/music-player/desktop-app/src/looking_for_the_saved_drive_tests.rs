@@ -387,6 +387,26 @@ fn a_wait_asks_the_volumes_only_when_what_is_mounted_changed() {
 }
 
 #[test]
+fn a_refused_drive_is_asked_nothing_at_the_second_look() {
+    for (system, identity, other) in SYSTEMS {
+        let root = scratch("refused-second");
+        let point = root.join("a");
+        let music = music_on(&point, Some("ffffffffffffffffffffffffffffffff"));
+        let drives = Played::default();
+        drives.plug(&point, other, true);
+        let mut search = Search::new(remembered(&music, identity, true, Some(MARK)), drives.clone());
+        assert_eq!(search.look(), Looked::Away, "{system}: another drive under the path");
+        let asked = drives.counts();
+        assert_eq!(search.look(), Looked::Away, "{system}");
+        assert_eq!(
+            drives.counts(),
+            asked,
+            "{system}: the refused drive is asked nothing at the second look"
+        );
+    }
+}
+
+#[test]
 fn the_mark_alone_finds_a_folder_whose_drive_has_no_lasting_identity() {
     let root = scratch("mark-alone");
     let saved = root.join("gone").join("Music");
