@@ -77,7 +77,7 @@ pub const DECISION_DATE: &str = "2026-11-03";
 /// The words of the line that says fsmonitor is off,
 /// as decided:
 /// the line a short report only counts.
-pub const OFF_AS_DECIDED: &str = "Git's fsmonitor is off by the owner's decision of";
+pub(crate) const OFF_AS_DECIDED: &str = "Git's fsmonitor is off by the owner's decision of";
 
 /// The one-sentence reason,
 /// from measurements of 2026-11-03 on the owner's main checkout (261 daemons held 4,591,335 watches;

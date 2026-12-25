@@ -166,7 +166,7 @@ pub fn with_earlier_batches_note(
 
 /// The line that introduces the counted part of a short report,
 /// with the word that prints each line.
-pub const COUNTED_INTRODUCTION: &str = "git monochromatic-git-policy-cli doctor: the rest needs nobody and is counted; `git monochromatic-git-policy-cli doctor --every-line` prints each line:";
+pub(crate) const COUNTED_INTRODUCTION: &str = "git monochromatic-git-policy-cli doctor: the rest needs nobody and is counted; `git monochromatic-git-policy-cli doctor --every-line` prints each line:";
 
 /// What:
 ///  The doctor's action with the counted lines at the end of standard error.
@@ -179,7 +179,7 @@ pub const COUNTED_INTRODUCTION: &str = "git monochromatic-git-policy-cli doctor:
 /// ```ts
 /// withCountedLines(action, counted)
 /// ```
-pub fn with_counted_lines(
+pub(crate) fn with_counted_lines(
     action: Action,
     counted: &[String],
 ) -> Action {

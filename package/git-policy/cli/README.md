@@ -3076,8 +3076,10 @@ The wrapper adds one namespace to Git.
 git monochromatic-git-policy-cli check --all
 git monochromatic-git-policy-cli fix -- docs/ README.md
 git monochromatic-git-policy-cli check --all --policy final-newline
-# List the hook files and configured hooks the repository holds; none of them runs.
+# What needs a person about this repository and machine, first; the rest counted.
 git monochromatic-git-policy-cli doctor
+# Every line, passes included.
+git monochromatic-git-policy-cli doctor --every-line
 # Whether the commit service answers, and finish the batches an earlier release's service left open (see below).
 git monochromatic-git-policy-cli service status
 git monochromatic-git-policy-cli service settle-earlier-batches
@@ -3320,7 +3322,40 @@ and the next sweep finishes when it is gone.
 The wait for that answer is two seconds (`SERVICE_GONE_AFTER_A_STOP` in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`);
 a service that outlasts it costs the removal no more than the kept journal.
 
-`git monochromatic-git-policy-cli doctor` takes no options.
+`git monochromatic-git-policy-cli doctor` takes one option,
+`--every-line`,
+or none.
+Without it the report prints what needs a person first,
+with what to do,
+and counts the rest at the end under one line that names `--every-line`:
+
+- A check that passed is counted by its name.
+- Two answers are unknown for every healthy clone and are counted with their reason:
+  `slot-identity` for a slot its own mounted clone hides,
+  and `holders` for a clone nobody asked to unmount
+  (only an unmount request makes the root handler scan for holders).
+  Every other unknown and every finding is printed.
+- A recorded slot folder that is gone is told apart by the slot's records.
+  A finished removal (`<slot>.retired`) and an add that was cut off (`<slot>.capture` with no clone bound) are counted.
+  A folder neither accounts for is printed:
+  it can mean lost work.
+  A slot that Git still registers,
+  that has a binding or that a process claims is never counted this way.
+- Ordinary Git worktrees,
+  live claims,
+  the clone record folder's tally,
+  Git LFS shims,
+  a file system monitor that is off as decided,
+  the size of the saved discarded copies and a filesystem section that asks for nothing are counted.
+
+The exit status does not tell whether something needs a person.
+It tells only what the hooks listing below says,
+because setup findings never changed it
+(`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
+"What doctor checks and prints":
+"Setup findings go to standard error and do not change `doctor`'s exit status"),
+and a script may rely on that.
+
 It scans `<git-common-dir>/hooks` and the directory a configured `core.hooksPath` names,
 and prints the path of every traditional hook it finds,
 one per line,
@@ -4581,7 +4616,7 @@ the worktree's own refs and its lock went with it,
 the clone dataset and its files stay,
 and deciding between a re-registration at a commit a person names and removing the clone is theirs to make.
 
-`git monochromatic-git-policy-cli doctor` prints the same reports for each slot a record names.
+`git monochromatic-git-policy-cli doctor --every-line` prints the same reports for each slot a record names.
 The route's checks are built in `src/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/`,
 and `doctor` reaches them in this release:
 it gathers the machine's own route facts once in `src/extra_working_folders_for_one_project/printing_the_zfs_route_section_from_one_gather_of_facts/, src/the_doctor_report_of_your_setup/the_facts_of_this_machine_the_zfs_route_report_reads/`
@@ -4785,7 +4820,7 @@ the summary gives the number it listed and says `total unknown`.
 A refusal counts as a visited child.
 Check the individual answers and the reason the listing stopped before relying on coverage.
 
-Run `git monochromatic-git-policy-cli doctor` and look under readiness.
+Run `git monochromatic-git-policy-cli doctor --every-line` and look under readiness.
 The newest `run.<generation>` file survives release.
 Only root can read its owner.
 A claim honored by age belongs to another PID namespace.
@@ -6362,7 +6397,7 @@ a fraction,
 text that is not a size) is a configuration failure that names the key;
 to keep copies longer,
 set a large number.
-`git monochromatic-git-policy-cli doctor` reports the folder's size,
+`git monochromatic-git-policy-cli doctor --every-line` reports the folder's size,
 the number of copies and saves,
 and the oldest save,
 once it holds any.

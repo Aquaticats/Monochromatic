@@ -538,8 +538,9 @@ fn count_the_saved_copies(
         }
     }
     if stated != 0 {
-        list.borrow_mut()
-            .push(format!("doctor: discarded copies: folders holding saves: {stated}"));
+        list.borrow_mut().push(format!(
+            "doctor: discarded copies: folders holding saves: {stated}"
+        ));
     }
     return kept;
 }

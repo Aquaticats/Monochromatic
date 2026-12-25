@@ -1607,7 +1607,8 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
         owed_index_records: &no_owed_index_records_section,
         worktree_place: &no_worktree_place_section,
     };
-    let finished: Finished = doctor_action_with_sections(&context, repo.as_path(), None, sections, None);
+    let finished: Finished =
+        doctor_action_with_sections(&context, repo.as_path(), None, sections, None);
     let (code, stdout, stderr) = exit_parts(finished);
     assert_eq!((code, stdout.as_str()), (0, ""));
     assert!(stderr.contains(filesystem_text.as_str()), "{stderr}");
@@ -1750,4 +1751,26 @@ fn a_stale_owed_index_record_is_named_by_the_report_and_kept() {
         "the report changes nothing of the record"
     );
     remove(root.as_path());
+}
+
+/// A short report counts how much is saved and keeps a problem with a saved copy.
+#[test]
+fn a_short_report_counts_the_saved_copies_and_keeps_their_problems() {
+    let stated: String = format!(
+        "git monochromatic-git-policy-cli doctor: discarded copies: /a holds 1 bytes in 1 copies from 1{}x.\n",
+        super::SAVED_COPIES_STATED
+    );
+    let problem: &str =
+        "git monochromatic-git-policy-cli doctor: discarded copies: /a/b could not be read\n";
+    let report: String = format!("{stated}{problem}");
+    assert_eq!(super::count_the_saved_copies(report.clone(), None), report);
+    let counted: std::cell::RefCell<Vec<String>> = std::cell::RefCell::new(Vec::new());
+    assert_eq!(
+        super::count_the_saved_copies(report, Some(&counted)),
+        problem
+    );
+    assert_eq!(
+        counted.into_inner(),
+        ["doctor: discarded copies: folders holding saves: 1"]
+    );
 }

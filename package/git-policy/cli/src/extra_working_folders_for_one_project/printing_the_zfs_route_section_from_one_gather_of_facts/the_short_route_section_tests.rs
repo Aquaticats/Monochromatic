@@ -148,8 +148,12 @@ fn made_up_facts() -> MachineRouteFacts {
         (listing[2].clone(), "ordinary Git worktrees with no clone"),
     ]);
     let mut records_left: RecordsLeft = RecordsLeft::default();
-    records_left.finished_removals.insert(String::from("removed-a"));
-    records_left.finished_removals.insert(String::from("removed-b"));
+    records_left
+        .finished_removals
+        .insert(String::from("removed-a"));
+    records_left
+        .finished_removals
+        .insert(String::from("removed-b"));
     records_left.cut_off_adds.insert(String::from("cut-off"));
     return MachineRouteFacts {
         route,

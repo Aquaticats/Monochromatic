@@ -111,8 +111,12 @@ pub fn parse_management_arguments(
         // if (rest.length === 1 && rest[0] === '--every-line') return { everyLine: true };
         // ```
         return match rest {
-            [] => Ok(ManagementAction::Doctor { every_line: false }),
-            [word] if word == "--every-line" => Ok(ManagementAction::Doctor { every_line: true }),
+            [] => Ok(ManagementAction::Doctor {
+                every_line: false,
+            }),
+            [word] if word == "--every-line" => Ok(ManagementAction::Doctor {
+                every_line: true,
+            }),
             _ => Err(ManagementRefusal::Usage),
         };
     }

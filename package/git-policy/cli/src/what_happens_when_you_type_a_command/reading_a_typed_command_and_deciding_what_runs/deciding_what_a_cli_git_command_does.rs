@@ -303,7 +303,9 @@ pub(crate) fn plan_management_with_sections(
                 stderr: retired_explanation(command),
             };
         }
-        ManagementAction::Doctor { every_line } => {
+        ManagementAction::Doctor {
+            every_line,
+        } => {
             return plan_doctor(
                 git_global_arguments,
                 environment,

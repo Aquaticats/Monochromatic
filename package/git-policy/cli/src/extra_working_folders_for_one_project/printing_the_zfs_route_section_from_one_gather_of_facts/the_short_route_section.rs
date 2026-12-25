@@ -177,11 +177,16 @@ pub(crate) fn the_short_route_section(
         // ```
         let mut advice: &'static str = "";
         match &report.outcome {
-            CheckOutcome::Pass { .. } => {
+            CheckOutcome::Pass {
+                ..
+            } => {
                 count(&mut passed, report.check.name());
                 continue;
             }
-            CheckOutcome::Finding { detail, .. } => {
+            CheckOutcome::Finding {
+                detail,
+                ..
+            } => {
                 if report.check == Check::SlotIdentity {
                     if detail.starts_with(GONE_AFTER_A_FINISHED_REMOVAL) {
                         removed += 1;
@@ -196,7 +201,9 @@ pub(crate) fn the_short_route_section(
                     advice = WHAT_TO_DO_ABOUT_HOLDERS;
                 }
             }
-            CheckOutcome::Unknown { reason } => {
+            CheckOutcome::Unknown {
+                reason,
+            } => {
                 if report.check == Check::SlotIdentity
                     && reason.contains(HIDDEN_BY_ITS_OWN_MOUNTED_CLONE)
                 {

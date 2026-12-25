@@ -313,11 +313,15 @@ fn native_bytes_are_kept_for_pathspecs_and_refused_for_policy_ids() {
 fn doctor_takes_one_word_or_none_and_is_documented() {
     assert_eq!(
         parse(&["doctor"]),
-        Ok(ManagementAction::Doctor { every_line: false })
+        Ok(ManagementAction::Doctor {
+            every_line: false
+        })
     );
     assert_eq!(
         parse(&["doctor", "--every-line"]),
-        Ok(ManagementAction::Doctor { every_line: true })
+        Ok(ManagementAction::Doctor {
+            every_line: true
+        })
     );
     for arguments in [
         vec!["doctor", "--all"],

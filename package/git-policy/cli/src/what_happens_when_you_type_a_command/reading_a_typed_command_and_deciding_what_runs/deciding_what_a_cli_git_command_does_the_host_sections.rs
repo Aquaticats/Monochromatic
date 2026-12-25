@@ -84,8 +84,9 @@ pub fn host_section_with(
     if let Some(list) = viewpoint.counted
         && said.contains("nothing needs doing, because every managed ZFS add")
     {
-        list.borrow_mut()
-            .push(String::from("doctor: the group drop every managed add skips on this host"));
+        list.borrow_mut().push(String::from(
+            "doctor: the group drop every managed add skips on this host",
+        ));
         said.clear();
     }
     return format!("{}{}", filesystem_section_with_link_line(viewpoint), said);

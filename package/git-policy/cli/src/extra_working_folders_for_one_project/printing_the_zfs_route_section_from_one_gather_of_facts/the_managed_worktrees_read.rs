@@ -348,3 +348,17 @@ pub(super) fn the_worktrees_read(
         incomplete: slots.incomplete,
     };
 }
+
+/// What:
+///  The controls of which slots the records account for,
+///  in their own file.
+/// Why:
+///  Controls stay out of the release executable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a test file beside the module.
+/// ```
+#[cfg(test)]
+#[path = "the_managed_worktrees_read_records_left_tests.rs"]
+mod records_left_tests;

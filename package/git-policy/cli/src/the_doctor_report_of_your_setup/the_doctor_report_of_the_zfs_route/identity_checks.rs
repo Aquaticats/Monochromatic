@@ -44,8 +44,6 @@ use super::zfs_checks_reading::Reading;
 // ```ts
 // // Built in: new Set<string>(), sorted when listed.
 // ```
-use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
 use super::mount_checks::MountCheckFacts;
 use super::store_listing::{
     RecordFacts,
@@ -54,6 +52,11 @@ use super::store_listing::{
 use super::zfs_checks_dataset_roles::{
     DatasetFacts,
     DatasetRole,
+};
+use std::collections::BTreeSet;
+use std::path::{
+    Path,
+    PathBuf,
 };
 
 /// What:
@@ -272,15 +275,15 @@ pub fn check_slot_identity(facts: &SlotIdentityFacts) -> CheckOutcome {
 ///  The first words of the line for a recorded folder that is missing after its removal finished.
 /// Why:
 ///  The line that says it and the short report that only counts it compare these same words.
-pub const GONE_AFTER_A_FINISHED_REMOVAL: &str =
+pub(crate) const GONE_AFTER_A_FINISHED_REMOVAL: &str =
     "The recorded folder is missing after a removal that finished";
 
 /// The first words of the line for a recorded folder that is missing after an add that was cut off.
-pub const GONE_AFTER_A_CUT_OFF_ADD: &str =
+pub(crate) const GONE_AFTER_A_CUT_OFF_ADD: &str =
     "The recorded folder is missing after an add that was cut off";
 
 /// The words of the line for a slot whose own mounted clone covers its recorded folder.
-pub const HIDDEN_BY_ITS_OWN_MOUNTED_CLONE: &str =
+pub(crate) const HIDDEN_BY_ITS_OWN_MOUNTED_CLONE: &str =
     "It hides the underlying folder, so its recorded identity cannot be checked while mounted.";
 
 /// What:
@@ -294,13 +297,13 @@ pub const HIDDEN_BY_ITS_OWN_MOUNTED_CLONE: &str =
 /// type RecordsLeft = { finishedRemovals: Set<string>; cutOffAdds: Set<string> };
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct RecordsLeft {
+pub(crate) struct RecordsLeft {
     /// Slots whose removal finished and left its receipt,
     /// `<slot>.retired`.
-    pub finished_removals: BTreeSet<String>,
+    pub(crate) finished_removals: BTreeSet<String>,
     /// Slots whose add was cut off and left its `<slot>.capture`,
     /// with no clone bound.
-    pub cut_off_adds: BTreeSet<String>,
+    pub(crate) cut_off_adds: BTreeSet<String>,
 }
 
 /// What:

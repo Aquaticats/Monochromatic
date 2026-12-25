@@ -164,3 +164,56 @@ fn a_retired_mount_has_no_live_slot_and_preserves_the_listing() {
     std::fs::write(home.join("..retired"), []).expect("invalid name");
     assert!(names_in(&fixture.checkout, &common).incomplete);
 }
+
+/// Every name the wrapper writes in this folder is its own,
+/// and a name it does not write is still said.
+#[test]
+fn every_entry_the_wrapper_writes_is_known_and_any_other_is_still_named() {
+    use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
+        CLONE_WRITTEN_SUFFIX,
+        LEFT_OUT_CHANGES_SUFFIX,
+        MARKER_SUFFIX,
+        RESTORE_CHANGES_SUFFIX,
+        UNANSWERED_PROOF_SUFFIX,
+        capture_name,
+    };
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::forced_act_traces::FORCED_ACTS_FOLDER;
+    use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_compare_clone_record::compare_clone_name;
+    use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_left_over_comparison_clone::LEFT_OVER_FOLDER;
+    let fixture = TheFixturesReaders::made("doctor-written-entries");
+    let common = common_directory_in(&fixture.checkout);
+    let home = home_folder(&common);
+    std::fs::create_dir_all(home.join(FORCED_ACTS_FOLDER)).expect("the forced acts folder");
+    std::fs::create_dir_all(home.join(LEFT_OVER_FOLDER)).expect("the left over folder");
+    for name in [
+        format!("one{LEFT_OUT_CHANGES_SUFFIX}"),
+        format!("one{RESTORE_CHANGES_SUFFIX}"),
+        format!("one{CLONE_WRITTEN_SUFFIX}"),
+        format!("one{UNANSWERED_PROOF_SUFFIX}"),
+        format!("one{MARKER_SUFFIX}.pending"),
+        compare_clone_name("one"),
+        capture_name("two"),
+        String::from("three.retired"),
+        String::from("stranger.txt"),
+    ] {
+        std::fs::write(home.join(name), []).expect("plant an entry");
+    }
+    let listed = names_in(&fixture.checkout, &common);
+    let mut unrecognized: Vec<&String> = Vec::new();
+    for note in &listed.notes {
+        if note.contains("unrecognized entry") {
+            unrecognized.push(note);
+        }
+    }
+    assert_eq!(unrecognized.len(), 1, "{:?}", listed.notes);
+    assert!(unrecognized[0].contains("stranger.txt"), "{unrecognized:?}");
+    assert!(
+        listed
+            .other_records
+            .iter()
+            .map(String::as_str)
+            .eq(["one", "two"])
+    );
+    assert!(listed.captured.iter().map(String::as_str).eq(["two"]));
+    assert!(listed.retired.iter().map(String::as_str).eq(["three"]));
+}

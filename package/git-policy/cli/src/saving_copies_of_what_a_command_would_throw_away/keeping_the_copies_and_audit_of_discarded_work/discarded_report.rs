@@ -181,7 +181,7 @@ fn the_folders_that_exist(common_dir: &Path) -> SavedCopies {
 /// The words every line that only states how much is saved holds,
 /// and no line about a problem does:
 /// such a line a short report only counts.
-pub const SAVED_COPIES_STATED: &str = " saves; the oldest save is ";
+pub(crate) const SAVED_COPIES_STATED: &str = " saves; the oldest save is ";
 
 /// What:
 ///  The doctor's text for the saved copies of `common_dir`:
