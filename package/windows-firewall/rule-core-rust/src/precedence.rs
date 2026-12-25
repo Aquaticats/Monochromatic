@@ -142,13 +142,12 @@ pub fn answers_for_program<'a>(
     let mut answers: Vec<&'a Rule> = Vec::new();
     let mut folder_rules: Vec<&'a Rule> = Vec::new();
     let mut has_unlimited_program_rule: bool = false;
+    // The active rules with an end are found once, so each lasting rule does not scan the whole list again.
+    let active_endings: Vec<&Rule> = active_ending_rules(rules, now_unix_seconds, current_boot_id);
     for rule in rules {
         if !rule.is_active(now_unix_seconds, current_boot_id) {
             continue;
         }
-        // PLANTED COST for one run: find the active rules with an end again for every rule.
-        let active_endings: Vec<&Rule> =
-            active_ending_rules(rules, now_unix_seconds, current_boot_id);
         // An active answer with an end hides the lasting answer for the same thing.
         if is_hidden_by_active_ending(active_endings.as_slice(), rule) {
             continue;
