@@ -13,6 +13,7 @@
 import { NO_LOCK_ROOT, } from '../run-commit/run-commit-work-needs.ts';
 import { devToolsLockRoot, } from '../../dev-tools-image.ts';
 import { devToolsRecipeOf, } from '../../dev-tools-recipe.ts';
+import { withVirtualizationTools, } from '../../dev-tools-virtualization.ts';
 import { storedImageAgeWords, } from '../stored-cloud-images/index.ts';
 import { gcloudCachyosImageForCreate, } from './cachyos-image-for-create.ts';
 import type { GcloudLog, } from './machine-presence.ts';
@@ -80,10 +81,14 @@ export async function gcloudCachyosDevToolsImageForCreate({
    */
   const digest = (root === NO_LOCK_ROOT)
     ? undefined
-    : (await devToolsRecipeOf({
-      root,
+    : withVirtualizationTools({
+      recipe: await devToolsRecipeOf({
+        root,
+        system: 'cachyos',
+      },),
       system: 'cachyos',
-    },)).digest;
+    },)
+      .digest;
   /**
    Time the stored images are aged at.
    */

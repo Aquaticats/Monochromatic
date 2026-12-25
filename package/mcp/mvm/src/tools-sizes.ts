@@ -15,10 +15,16 @@ import {
 } from '@monochromatic-dev/mcp-stdio/ts';
 
 import {
+  isVirtualMachineNeed,
+  VIRTUAL_MACHINE_NEEDS,
+} from '@monochromatic-dev/mvm-cli/ts';
+
+import {
   BACKEND_ARGUMENT,
   backendFromArgs,
 } from './backend.ts';
 import {
+  optionalChoice,
   optionalPositiveInteger,
   optionalString,
 } from './tool-arguments.ts';
@@ -38,7 +44,7 @@ export const sizesTool: ToolEntry = defineTool({
   name: 'list_sizes',
   entry: {
     description:
-      'Prints what a create with the same arguments would take, and what it costs, without creating anything: on libvirt the exact numbers a guest is allocated, on Hetzner the server types that fit ordered by their own hourly price with the smallest marked, on OVHcloud the sizes that fit ordered cheapest first by the whole hour OVHcloud bills with the one a create would take marked, on gcloud the offered machine types that fit ordered cheapest first by the spot rate read from the Google Cloud price list at the choice, and on local-beam-gcloud the priced Beam and Google Cloud offers ordered cheapest first with each price, region and read date named. Reads through the same resolution a create runs, so the marked size is the size a create takes.',
+      'Prints what a create with the same arguments would take, and what it costs, without creating anything: on aws the offered instance types ordered cheapest first by the hour, spot and on-demand alike, on libvirt the exact numbers a guest is allocated, on Hetzner the server types that fit ordered by their own hourly price with the smallest marked, on OVHcloud the sizes that fit ordered cheapest first by the whole hour OVHcloud bills with the one a create would take marked, on gcloud the offered machine types that fit ordered cheapest first by the spot rate read from the Google Cloud price list at the choice, and on local-beam-gcloud the priced Beam and Google Cloud offers ordered cheapest first with each price, region and read date named. Reads through the same resolution a create runs, so the marked size is the size a create takes.',
     schema: strictArguments({
       image: optionalString(
         'Image the create would boot (backend-specific): the disk on libvirt, and which sizes can boot it on OVHcloud; ignored by Hetzner',
@@ -55,9 +61,19 @@ export const sizesTool: ToolEntry = defineTool({
       memory: optionalPositiveInteger(
         'Least memory a create may take, in gibibytes; omit both this and vcpus to see the size the default floors of 4 vCPUs and 8 GiB select',
       ),
+      needs_vm: optionalChoice({
+        description: 'The need the create would declare: own-kernel, kernel-modules, kvm, nested-podman or container-kernel-missing-system-call; it leaves out containers, and kvm also leaves out the machines whose guest has no /dev/kvm; omit it to see what a job that a container can run would take',
+        words: VIRTUAL_MACHINE_NEEDS,
+      }),
       backend: BACKEND_ARGUMENT,
     },),
     handler: async function handleListSizes(args,) {
+      /**
+       The virtual-machine need the call declared, when it declared one.
+       */
+      const needs = ((typeof args.needs_vm) === 'string') && isVirtualMachineNeed(args.needs_vm,)
+        ? [args.needs_vm,]
+        : [];
       /**
        Optional floor on virtual CPUs, or `undefined` when none was asked.
        */
@@ -91,6 +107,7 @@ export const sizesTool: ToolEntry = defineTool({
           ...((image === undefined) ? {} : { image, }),
           ...((location === undefined) ? {} : { location, }),
           ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+          ...((needs.length === 0) ? {} : { needs, }),
           ...((serverType === undefined) ? {} : { serverType, }),
           ...((vcpus === undefined) ? {} : { vcpus, }),
           overrideFlag: '`server_type`',

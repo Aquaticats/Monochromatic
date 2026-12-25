@@ -10,10 +10,7 @@
  @module
  */
 
-import {
-  glob,
-  readFile,
-} from 'node:fs/promises';
+import { readFile, } from 'node:fs/promises';
 import { relative, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
@@ -22,6 +19,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { listFilesWithGit, } from '@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts';
 
 /**
  Repository root, four folders above this test file.
@@ -66,15 +64,20 @@ function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
  */
 async function nonstandardWildcardTargets(): Promise<readonly string[]> {
   /**
-   Differing manifest entries gathered so far.
+   Manifests of the packages, asked of Git: a walk below `package/` lists every
+   source folder and every build output there. A manifest counts once Git tracks it.
    */
-  const violations: string[] = [];
-  for await (const manifestPath of glob('package/**/package.json', {
-    cwd: repositoryRoot,
-    exclude: function isNodeModulesName(name,) {
-      return name.includes('node_modules',);
-    },
-  },)) {
+  const manifestPaths = await listFilesWithGit({
+    repositoryRoot,
+    filesAskedFor: 'tracked',
+    pathspecs: [':(glob)package/**/package.json',],
+  },);
+  /**
+   Differing entry of each manifest, none for a manifest that has no other target.
+   */
+  const violations = await Promise.all(manifestPaths.map(async function violationOf(
+    manifestPath: string,
+  ): Promise<readonly string[]> {
     /**
      Text of the manifest being checked.
      */
@@ -84,24 +87,24 @@ async function nonstandardWildcardTargets(): Promise<readonly string[]> {
      */
     const manifest: unknown = JSON.parse(manifestText,);
     if (!isRecord(manifest,))
-      continue;
+      return [];
     /**
      Export map field of the manifest.
      */
     const exportField = manifest.exports;
     if (!isRecord(exportField,))
-      continue;
+      return [];
     /**
      Target the manifest names for `./ts/*`.
      */
     const target = exportField[sourceWildcardKey];
-    if ((typeof target) !== 'string')
-      continue;
-    if (target === standardSourceWildcardTarget)
-      continue;
-    violations.push(`${relative(repositoryRoot, `${repositoryRoot}/${manifestPath}`,)}: ${target}`,);
-  }
-  return violations.toSorted();
+    if (((typeof target) !== 'string') || (target === standardSourceWildcardTarget))
+      return [];
+    return [`${relative(repositoryRoot, `${repositoryRoot}/${manifestPath}`,)}: ${target}`,];
+  },),);
+  return violations
+    .flat()
+    .toSorted();
 }
 
 await describe({

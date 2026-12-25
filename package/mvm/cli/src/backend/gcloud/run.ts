@@ -6,10 +6,11 @@
  @module
  */
 
-import type { NetworkMode, } from '../../network-mode.ts';
-import type { ScreenMode, } from '../../screen-mode.ts';
 import { ephemeralRun, } from '../ephemeral-run.ts';
-import type { RunOutcome, } from '../types.ts';
+import type {
+  Backend,
+  RunOutcome,
+} from '../types.ts';
 import { gcloudClone, } from './clone.ts';
 import { gcloudCreate, } from './create.ts';
 import { gcloudDestroy, } from './destroy-and-list.ts';
@@ -19,25 +20,8 @@ import { gcloudExec, } from './ssh.ts';
  Creates an ephemeral Google Cloud machine, runs a command in it, then destroys
  it, so a billed machine never outlives the call.
 
- @param from - source machine to clone from
-
- @param image - image the fresh machine is made from
-
- @param memoryGiB - least memory the fresh machine may have, in gibibytes
-
- @param network - whether the guest gets a network device; a Google Cloud
- machine is an instance the provider starts with a network interface, so `none`
- is refused here
-
- @param quotaWaitSeconds - longest the create waits for Google Cloud's quota
-
- @param screen - whether the guest gets a video card; a rented machine's screen
- is not reachable from here, so `on` is refused
-
- @param vcpus - fewest virtual CPUs the fresh machine may have
-
- @param words - words the caller gave, which become the line the guest's shell
- reads
+ @param args - what the run is given; a rented machine always has a network
+ interface and shows no screen here, so asking otherwise is refused
 
  @returns captured stdout, stderr, and exit code, and whether the machine is
  confirmed gone
@@ -50,34 +34,10 @@ import { gcloudExec, } from './ssh.ts';
  const result = await gcloudRun({ words: ['uname -a'] });
  ```
  */
-export function gcloudRun({
-  from,
-  image,
-  memoryGiB,
-  network,
-  quotaWaitSeconds,
-  screen,
-  vcpus,
-  words,
-}: {
-  readonly from?: string;
-  readonly image?: string;
-  readonly memoryGiB?: number;
-  readonly network?: NetworkMode;
-  readonly quotaWaitSeconds?: number;
-  readonly screen?: ScreenMode;
-  readonly vcpus?: number;
-  readonly words: readonly string[];
-},): Promise<RunOutcome> {
+export function gcloudRun(args: Parameters<Backend['run']>[0],): Promise<RunOutcome> {
   return ephemeralRun({
-    ...(from !== undefined ? { from, } : {}),
-    ...((image === undefined) ? {} : { image, }),
-    ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
-    ...(network === undefined ? {} : { network, }),
-    ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
-    ...(screen === undefined ? {} : { screen, }),
-    ...((vcpus === undefined) ? {} : { vcpus, }),
-    words,
+    // Whole, so that an argument a run learns later reaches the create too.
+    ...args,
     ops: {
       clone: gcloudClone,
       create: gcloudCreate,

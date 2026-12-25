@@ -238,6 +238,37 @@ export const DEV_TOOLS_CACHYOS_PACKAGES: readonly string[] = [
   'zstd',
 ];
 
+/**
+ Ubuntu packages that let an image start virtual machines of its own: QEMU, UEFI
+ firmware for its guests, and what mvm's own libvirt backend asks a computer for
+ (`virsh`, `qemu-img`, a session daemon, `virtiofsd` for the shared folder and
+ `bsdtar` for the ReactOS image). Only images whose machines can have `/dev/kvm`
+ hold them (`dev-tools-virtualization.ts`).
+ */
+export const DEV_TOOLS_VIRTUALIZATION_PACKAGES: readonly string[] = [
+  'libarchive-tools',
+  'libvirt-clients',
+  'libvirt-daemon',
+  'libvirt-daemon-driver-qemu',
+  'ovmf',
+  'qemu-system-x86',
+  'qemu-utils',
+  'virtiofsd',
+];
+
+/**
+ The same tools as {@link DEV_TOOLS_VIRTUALIZATION_PACKAGES}, named as pacman
+ names them: `virsh` and the daemons are all part of `libvirt`, `bsdtar` is
+ part of `libarchive`, and `qemu-base` brings `qemu-img`.
+ */
+export const DEV_TOOLS_CACHYOS_VIRTUALIZATION_PACKAGES: readonly string[] = [
+  'edk2-ovmf',
+  'libarchive',
+  'libvirt',
+  'qemu-base',
+  'virtiofsd',
+];
+
 //endregion Releases
 
 //region Shapes

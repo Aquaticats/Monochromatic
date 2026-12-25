@@ -10,6 +10,7 @@ import {
   defaultCurlMaxTimeSeconds,
   defaultFollowAttempts,
   defaultPollIntervalSeconds,
+  secondsPerMinute,
   defaultRunListLimit,
   defaultTagTemplate,
   defaultUserAgent,
@@ -73,6 +74,12 @@ function expectRefusal({
   expect((caught as Error).message).toContain(mention);
 }
 
+/**
+ How long the wait looks for a run and follows one, as it did with shorter looks.
+ */
+const minutesToFindARun = 15;
+const minutesToFollowARun = 40;
+
 await describe({
   name: '',
   children: [
@@ -98,6 +105,15 @@ await describe({
               maxTimeSeconds: defaultCurlMaxTimeSeconds,
               shipsReleaseArchives: true,
             });
+          },
+        }),
+        it({
+          name: 'looks once a minute unless told otherwise, and follows a run no longer than before',
+          fn: async () => {
+            const options = parse([...requiredOptions, sha, '0.4.10']);
+            expect(options.pollIntervalSeconds).toBe(secondsPerMinute);
+            expect(options.attempts * options.pollIntervalSeconds).toBe(minutesToFindARun * secondsPerMinute);
+            expect(options.followAttempts * options.pollIntervalSeconds).toBe(minutesToFollowARun * secondsPerMinute);
           },
         }),
         it({

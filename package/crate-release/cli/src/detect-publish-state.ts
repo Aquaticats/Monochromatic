@@ -1,12 +1,10 @@
 import { caughtValueText } from '@monochromatic-dev/caught-value-core/ts';
 
 import type {
-  CrateEntry,
   CrateRegistry,
+  RegistryEntry,
 } from './crate-registry.ts';
 import {
-  alreadyOnCratesIoNotice,
-  cratesThatStayIdleForAnIndexedVersion,
   dispatchEventName,
   pushEventName,
 } from './constants.ts';
@@ -18,6 +16,11 @@ import {
   missingValue,
 } from './lookup.ts';
 import { readPackageVersion } from './package-version.ts';
+import {
+  type PublishDecision,
+  type PushLookups,
+  publishesOnPush,
+} from './detect-publish-push.ts';
 import {
   hasPrePushHead,
   manifestOf,
@@ -128,17 +131,7 @@ export type DetectionEffects = {
     readonly commit: string;
     readonly manifest: string;
   }) => Promise<Lookup<string>>;
-  /**
-   Ask the crates.io index whether it lists this version of this crate.
-
-   A query that could not be made answers `false`, which publishes: a version the index does not list is the one
-   crates.io accepts, so a failure to ask must never become a failure to publish.
-   */
-  readonly indexListsVersion: (input: {
-    readonly crate: string;
-    readonly version: string;
-  }) => Promise<boolean>;
-};
+} & PushLookups;
 
 //endregion What the decision reads
 
@@ -148,8 +141,8 @@ export type DetectionEffects = {
  Decide the state of every crate of the registry, keeping one crate's failure from ending another crate's chain.
 
  A manual dispatch publishes the crate it names whatever changed. A push publishes a crate whose manifest version the
- push changed, and asks the crates.io index before publishing a version that goes there, because crates.io accepts a
- version once: a version the index already lists publishes nothing, so the build, publish and release jobs stay idle.
+ push changed, unless the version is released already or a release branch holds it: a release publishes from its own
+ branch and merges its version bump afterwards, so the push that carries the merge has nothing to publish.
 
  @param registry - the registry the publish workflow's dispatch choices and push paths already match
 
@@ -196,7 +189,7 @@ export async function detectPublishState({
     registry,
     async function readCrate([crate, entry]: readonly [
       string,
-      CrateEntry,
+      RegistryEntry,
     ]) {
       /**
        A missing manifest records a failure for this crate alone.
@@ -204,6 +197,9 @@ export async function detectPublishState({
       const state = await detectCrateState({
         crate,
         manifest: manifestOf(entry),
+        hasGithubRelease: entry.publishSettings
+          .githubRelease
+          !== undefined,
         inputs,
         effects,
       });
@@ -228,25 +224,29 @@ export async function detectPublishState({
 
  @param manifest - repository-relative path of the crate manifest
 
+ @param hasGithubRelease - whether a release of the crate makes a GitHub release, whose tag says a version is out
+
  @param inputs - the event, its pre-push head and the crate a dispatch names
 
- @param effects - the readers and the index query
+ @param effects - the readers, the index query and the lookups
 
  @returns the crate's state, or the reason it could not be computed
 
  @example
  ```ts
- await detectCrateState({ crate: 'forbidden-strings', manifest, inputs, effects });
+ await detectCrateState({ crate: 'forbidden-strings', manifest, hasGithubRelease: true, inputs, effects });
  ```
  */
 export async function detectCrateState({
   crate,
   manifest,
+  hasGithubRelease,
   inputs,
   effects,
 }: {
   readonly crate: string;
   readonly manifest: string;
+  readonly hasGithubRelease: boolean;
   readonly inputs: DetectionInputs;
   readonly effects: DetectionEffects;
 }): Promise<CratePublishState> {
@@ -277,23 +277,31 @@ export async function detectCrateState({
     inputs,
     effects,
   });
-  /**
-   What this run should do about the crate, which the index can already have settled.
-   */
-  const decision = await decidePublish({
-    crate,
-    beforeVersion,
-    after: after.value,
-    inputs,
-    effects,
-  });
-  return {
-    shouldPublish: decision.publish,
-    version: after.value,
-    goesToCratesIo: goesToCratesIo(after.value),
-    beforeVersion,
-    ...(decision.note === undefined ? {} : { note: decision.note }),
-  };
+  try {
+    /**
+     What this run should do about the crate, which a release can already have settled.
+     */
+    const decision = await decidePublish({
+      crate,
+      beforeVersion,
+      after: after.value,
+      hasGithubRelease,
+      inputs,
+      effects,
+    });
+    return {
+      shouldPublish: decision.publish,
+      version: after.value,
+      goesToCratesIo: goesToCratesIo(after.value),
+      beforeVersion,
+      ...(decision.note === undefined ? {} : { note: decision.note }),
+    };
+  }
+  catch (error) {
+    if (!(error instanceof CrateReleaseError))
+      throw error;
+    return failedState(error.message);
+  }
 }
 
 /**
@@ -372,25 +380,10 @@ async function versionBeforePush({
 }
 
 /**
- What this run should do about one crate.
- */
-type PublishDecision = {
-  /**
-   `true` when the crate's publish, build and release jobs run.
-   */
-  readonly publish: boolean;
-  /**
-   A notice to log, absent unless the decision has a reason a reader would otherwise have to reconstruct.
-   */
-  readonly note?: string;
-};
-
-/**
  Decide whether this run publishes a crate.
 
  A manual dispatch publishes the crate it names, whatever version its manifest holds. A push publishes a crate whose
- manifest version it changed, and asks the crates.io index first when the version goes there, because crates.io
- accepts a version once.
+ manifest version it changed, when nothing says the version is published by other means (`publishesOnPush`).
 
  @param crate - crate name, which is also its name on crates.io
 
@@ -398,27 +391,33 @@ type PublishDecision = {
 
  @param after - version the working tree holds
 
+ @param hasGithubRelease - whether a release of the crate makes a GitHub release
+
  @param inputs - the event and the crate a dispatch names
 
- @param effects - the index query
+ @param effects - the index query and the lookups
 
  @returns whether to publish, with the notice to log
 
+ @throws CrateReleaseError when a release branch holds the version unreleased, or a lookup cannot be made
+
  @example
  ```ts
- await decidePublish({ crate, beforeVersion: '', after: '0.2.7', inputs, effects });
+ await decidePublish({ crate, beforeVersion: '', after: '0.2.7', hasGithubRelease: true, inputs, effects });
  ```
  */
 async function decidePublish({
   crate,
   beforeVersion,
   after,
+  hasGithubRelease,
   inputs,
   effects,
 }: {
   readonly crate: string;
   readonly beforeVersion: string;
   readonly after: string;
+  readonly hasGithubRelease: boolean;
   readonly inputs: DetectionInputs;
   readonly effects: DetectionEffects;
 }): Promise<PublishDecision> {
@@ -429,56 +428,9 @@ async function decidePublish({
   return await publishesOnPush({
     crate,
     after,
+    hasGithubRelease,
     effects,
   });
-}
-
-/**
- Whether a push publishes a version, asking the crates.io index when the version goes there and the crate is one whose
- whole chain stays idle for a version crates.io already lists.
-
- Every other crate publishes, so its build and release jobs run even for a version the index lists: that is how a first
- version is finished after the hand publish the runbook records.
-
- @param crate - crate name, which is also its name on crates.io
-
- @param after - version the working tree holds
-
- @param effects - the readers and the index query
-
- @returns whether the push publishes the version, and the notice to log when the index already lists it
-
- @example
- ```ts
- await publishesOnPush({ crate: 'forbidden-strings', after: '0.4.2', effects });
- ```
- */
-async function publishesOnPush({
-  crate,
-  after,
-  effects,
-}: {
-  readonly crate: string;
-  readonly after: string;
-  readonly effects: DetectionEffects;
-}): Promise<PublishDecision> {
-  if (!cratesThatStayIdleForAnIndexedVersion.has(crate))
-    return { publish: true };
-  if (!goesToCratesIo(after))
-    return { publish: true };
-  /**
-   Whether the index already lists this version, which nothing could publish a second time.
-   */
-  const listed = await effects.indexListsVersion({
-    crate,
-    version: after,
-  });
-  return listed
-    ? {
-      publish: false,
-      note: `${crate} ${after} ${alreadyOnCratesIoNotice}`,
-    }
-    : { publish: true };
 }
 
 /**

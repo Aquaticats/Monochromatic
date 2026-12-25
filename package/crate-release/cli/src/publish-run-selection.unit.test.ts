@@ -23,13 +23,27 @@ const manifestPath = 'package/git-policy/cli/Cargo.toml';
 const releaseCreatedAt = '2026-11-01T14:00:00Z';
 
 /**
- One listed run, as `gh run list` prints it.
+ One listed run, with the fields the selection reports.
  */
 type ListedRun = {
   readonly databaseId: number;
   readonly headSha: string;
   readonly createdAt: string;
 };
+
+/**
+ The listing GitHub answers with.
+
+ @param entries - the listed runs
+ @returns the listing as JSON text
+ */
+function listingOf(entries: readonly ListedRun[]): string {
+  return JSON.stringify({
+    workflow_runs: entries.map(function restEntry({ databaseId, headSha, createdAt }) {
+      return { id: databaseId, head_sha: headSha, created_at: createdAt };
+    }),
+  });
+}
 
 /**
  Runs of the scene of the failure this selection was written for, newest first as `gh` lists them: a run of an
@@ -40,7 +54,7 @@ const olderRun: ListedRun = { databaseId: 10, headSha: 'a'.repeat(40), createdAt
 const unrelatedRun: ListedRun = { databaseId: 11, headSha: 'b'.repeat(40), createdAt: '2026-11-01T14:14:48Z' };
 const ownRun: ListedRun = { databaseId: 12, headSha: 'c'.repeat(40), createdAt: '2026-11-01T14:15:05Z' };
 const laterRun: ListedRun = { databaseId: 13, headSha: 'd'.repeat(40), createdAt: '2026-11-01T14:30:00Z' };
-const sceneListing = JSON.stringify([laterRun, ownRun, unrelatedRun, olderRun]);
+const sceneListing = listingOf([laterRun, ownRun, unrelatedRun, olderRun]);
 
 /**
  Versions the commits of the scene hold: only the bump and what follows it hold the released one.
@@ -133,7 +147,7 @@ await describe({
         it({
           name: 'takes a run built from a later commit than the bump, which still holds the released version',
           fn: async () => {
-            const listing = JSON.stringify([laterRun, unrelatedRun]);
+            const listing = listingOf([laterRun, unrelatedRun]);
             const { result } = await select({ listing });
             expect(result.found ? result.value.runId : '').toBe(String(laterRun.databaseId));
           },
@@ -141,7 +155,7 @@ await describe({
         it({
           name: 'takes the earliest of several runs that hold the released version',
           fn: async () => {
-            const listing = JSON.stringify([laterRun, ownRun]);
+            const listing = listingOf([laterRun, ownRun]);
             const { result } = await select({ listing });
             expect(result.found ? result.value.runId : '').toBe(String(ownRun.databaseId));
           },
@@ -149,7 +163,7 @@ await describe({
         it({
           name: 'takes a run created at exactly the release run time, comparing instants not text',
           fn: async () => {
-            const listing = JSON.stringify([{ ...ownRun, createdAt: '2026-11-01T16:00:00+02:00' }]);
+            const listing = listingOf([{ ...ownRun, createdAt: '2026-11-01T16:00:00+02:00' }]);
             const { result } = await select({ listing, notBefore: releaseCreatedAt });
             expect(result.found).toBe(true);
           },
@@ -157,7 +171,7 @@ await describe({
         it({
           name: 'never takes a run older than the release run, even when its commit holds the released version',
           fn: async () => {
-            const listing = JSON.stringify([olderRun]);
+            const listing = listingOf([olderRun]);
             const versions = new Map([[olderRun.headSha, version]]);
             const { result, asked } = await select({ listing, versions });
             expect(result.found).toBe(false);
@@ -203,7 +217,7 @@ await describe({
         it({
           name: 'says the listing holds no run when it is empty',
           fn: async () => {
-            const { result, asked } = await select({ listing: '[]' });
+            const { result, asked } = await select({ listing: listingOf([]) });
             expect(result.found).toBe(false);
             expect(reasonOf(result)).toContain(`No listed run was created at or after ${releaseCreatedAt}`);
             expect(reasonOf(result)).toContain('The listing holds no run.');
@@ -213,12 +227,12 @@ await describe({
         it({
           name: 'counts the entries of the listing that are not runs',
           fn: async () => {
-            const entries: readonly unknown[] = [null, { databaseId: 1 }];
-            const { result } = await select({ listing: JSON.stringify(entries) });
+            const entries: readonly unknown[] = [null, { id: 1 }];
+            const { result } = await select({ listing: JSON.stringify({ workflow_runs: entries }) });
             expect(reasonOf(result)).toContain(`${String(entries.length)} entries of the listing lack`);
           },
         }),
-        ...['', 'not json', '{}', 'null'].map(function malformedCase(listing) {
+        ...['', 'not json', '{}', '[]', 'null'].map(function malformedCase(listing) {
           return it({
             name: `reports a miss for the malformed listing ${JSON.stringify(listing)} without asking about any commit`,
             fn: async () => {

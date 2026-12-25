@@ -71,6 +71,7 @@ const {
   CACHYOS_DEV_TOOLS_IMAGES,
   CACHYOS_PLAIN_IMAGES,
   devToolsImageChoiceOf,
+  devToolsRecipeOf,
   ensureLinuxTemplate,
   IMAGES,
   NO_LOCK_PLAIN_TEMPLATE_NOTE,
@@ -346,7 +347,12 @@ await describe({
         const seedText = await readFile(lockedSeed, 'latin1',);
         expect(seedText,).toContain('/root/mvm-dev-tools-recipe.sh',);
         expect(seedText,).toContain('/root/mvm-machine-traces-removal.sh',);
-        expect(seedText,).toContain(`dev_tools_digest='${choice.digest}'`,);
+        /**
+         Shared recipe, whose digest the marker in the guest names.
+         */
+        const shared = await devToolsRecipeOf({ root: lockRoot, },);
+        expect(seedText,).toContain(`dev_tools_digest='${shared.digest}'`,);
+        expect(seedText,).toContain('qemu-system-x86',);
         expect(seedText.indexOf('/bin/sh /root/mvm-dev-tools-recipe.sh',),).toBeLessThan(
           seedText.indexOf('/bin/sh /root/mvm-machine-traces-removal.sh',),
         );
