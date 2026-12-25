@@ -160,10 +160,13 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
     }
     else {
       ({
-        recipe: baseRecipe,
         root: lockRoot,
         spec: effectiveSpec,
       } = choice);
+      /**
+       Recipe the lock names, with the virtualization tools already in front.
+       */
+      const baseRecipe = choice.recipe;
       /**
        System the recipe prepares.
        */
