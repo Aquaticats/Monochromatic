@@ -75,7 +75,11 @@ use fontconfig_sys::{
 /// ```ts
 /// class Configuration { #handle: NativeHandle }
 /// ```
-pub(crate) struct Configuration(NonNull<FcConfig>);
+pub(crate) struct Configuration(
+    /// The address of the configuration,
+    /// never zero.
+    NonNull<FcConfig>,
+);
 
 /// What:
 ///     A list of wanted or found properties of a font:
@@ -88,7 +92,11 @@ pub(crate) struct Configuration(NonNull<FcConfig>);
 /// ```ts
 /// type Pattern = Map<'family' | 'file', string[]>;
 /// ```
-pub(crate) struct Pattern(NonNull<FcPattern>);
+pub(crate) struct Pattern(
+    /// The address of the pattern,
+    /// never zero.
+    NonNull<FcPattern>,
+);
 
 /// What:
 ///     The fonts fontconfig found for a pattern,
@@ -100,7 +108,11 @@ pub(crate) struct Pattern(NonNull<FcPattern>);
 /// ```ts
 /// type Sorted = Pattern[];
 /// ```
-pub(crate) struct Sorted(NonNull<FcFontSet>);
+pub(crate) struct Sorted(
+    /// The address of the set of fonts,
+    /// never zero.
+    NonNull<FcFontSet>,
+);
 
 /// What:
 ///     `impl Drop` names what happens when a value goes out of use:
@@ -117,6 +129,7 @@ pub(crate) struct Sorted(NonNull<FcFontSet>);
 /// configuration[Symbol.dispose] = () => FcConfigDestroy(handle);
 /// ```
 impl Drop for Configuration {
+    /// Frees the configuration and the font lists it read.
     fn drop(&mut self) {
         // What:     `unsafe { }` marks calls whose soundness the compiler cannot check. `.as_ptr()` is the raw
         //           address inside `NonNull`.
@@ -132,6 +145,7 @@ impl Drop for Configuration {
 
 /// Frees a pattern.
 impl Drop for Pattern {
+    /// Frees the pattern.
     fn drop(&mut self) {
         // SAFETY: the pattern was made or handed over to this value, and is destroyed only here.
         unsafe { FcPatternDestroy(self.0.as_ptr()) };
@@ -140,6 +154,7 @@ impl Drop for Pattern {
 
 /// Frees a list of found fonts.
 impl Drop for Sorted {
+    /// Frees the set of fonts.
     fn drop(&mut self) {
         // SAFETY: `FcFontSort` hands the set to the caller, and it is destroyed only here.
         unsafe { FcFontSetDestroy(self.0.as_ptr()) };
@@ -196,8 +211,7 @@ impl Configuration {
     ///     best first,
     ///     the way `fontique` asks:
     ///     a pattern with only that family,
-    ///     completed by the configuration's rules and not by
-    ///     `FcDefaultSubstitute`,
+    ///     completed by the configuration's rules and not by `FcDefaultSubstitute`,
     ///     then sorted.
     ///     `&CStr` is borrowed C text;
     ///     `trim` leaves out fonts that add no new characters.

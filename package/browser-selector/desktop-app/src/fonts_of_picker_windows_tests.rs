@@ -82,8 +82,7 @@ const FIRST_EMOJI: char = '\u{1F000}';
 ///     or nothing when no font has it.
 /// Why:
 ///     This is the choice Slint's text library makes for one character:
-///     the families of the interface font's
-///     role and of sans-serif,
+///     the families of the interface font's role and of sans-serif,
 ///     the emoji family for an emoji,
 ///     then the fallback fonts of the script.
 ///
@@ -192,8 +191,7 @@ fn the_interface_font_alone_chooses_the_faces_every_system_font_would() {
 /// What:
 ///     For each sample:
 ///     a text the check says the interface font draws is drawn from the same font,
-///     with the
-///     same glyphs,
+///     with the same glyphs,
 ///     by a full load;
 ///     every other text makes the program load every system font.
 ///     A script no font of this machine has is named on standard error.
@@ -242,8 +240,7 @@ fn every_character_is_drawn_as_every_system_font_would_draw_it() {
 
 /// What:
 ///     A state as the program holds it after its start,
-///     with a loading thread that stays unfinished until
-///     the returned sender is used or dropped.
+///     with a loading thread that stays unfinished until the returned sender is used or dropped.
 ///     `Sender<()>` sends an empty value.
 /// Why:
 ///     The decision about waiting is watched without a clock:
@@ -280,8 +277,7 @@ fn start_with_a_held_loading_thread() -> mpsc::Sender<()> {
 
 /// What:
 ///     A text the interface font draws waits for nothing,
-///     in the first window and in a later one while the
-///     load goes on;
+///     in the first window and in a later one while the load goes on;
 ///     a text with another script takes every font,
 ///     and so does a later window once loaded.
 /// Why:
@@ -320,8 +316,7 @@ fn only_a_missing_character_takes_every_system_font_before_it_is_loaded() {
 }
 
 /// A later window takes every system font once they are loaded;
-/// the first window never does for a text
-/// the interface font draws.
+/// the first window never does for a text the interface font draws.
 #[test]
 fn a_later_window_takes_the_loaded_fonts_and_the_first_one_does_not() {
     let release = start_with_a_held_loading_thread();

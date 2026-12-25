@@ -407,22 +407,19 @@ Nothing to file.
    the documented call was measured instead.
 
 `.out-of-scope/` has no Slint entry.
-Searches of `slint-ui/slint` issues and pull requests on 2026-12-24 for
-`font loading slow`,
+Searches of `slint-ui/slint` issues and pull requests on 2026-12-24 for `font loading slow`,
 `fontique startup`,
 `fontconfig startup` and `time to first frame` returned nothing.
 
 ### A shared `fontique` collection's clones do not see `load_system_fonts`
 
 Nothing to file.
-The option promises that
-"any changes to the collection will be visible to all clones"
+The option promises that "any changes to the collection will be visible to all clones"
 ([`collection/mod.rs:38`](https://github.com/linebender/parley/blob/6e1143dda817360dd3a2a64f9133c6e5dfabd881/fontique/src/collection/mod.rs#L38-L40)),
 and loading the system's fonts is a change the clones do not see,
 as the workaround above shows.
 
-Searched on 2026-12-25 with `gh search issues` and `gh search prs` on `linebender/parley` for
-`load_system_fonts`,
+Searched on 2026-12-25 with `gh search issues` and `gh search prs` on `linebender/parley` for `load_system_fonts`,
 `load_system_fonts clone`,
 `shared collection system fonts` and `CollectionOptions shared`:
 no report of it.

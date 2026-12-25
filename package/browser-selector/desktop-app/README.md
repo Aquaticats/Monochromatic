@@ -22,8 +22,7 @@ and loads every system font on a thread that nothing waits for.
   (Chinese,
   Arabic,
   Devanagari,
-  an emoji and so on)
-  waits for every system font before it is shown,
+  an emoji and so on) waits for every system font before it is shown,
   as before.
 - A window made once the loading has ended has every system font.
 - Where fontconfig names no interface font,

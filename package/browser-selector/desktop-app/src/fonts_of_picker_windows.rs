@@ -15,8 +15,7 @@
 /// from this crate.
 /// What:
 ///     `crate::` starts a path at this crate's own top.
-/// The module `interface_font` asks the operating
-///     system which files that font is.
+/// The module `interface_font` asks the operating system which files that font is.
 /// Why:
 ///     Slint is handed those files.
 ///
@@ -42,8 +41,7 @@ use crate::lines_written_to_standard_error::write_line;
 /// The font library under Slint.
 /// What:
 ///     `fontique` is the font library of the Linebender group:
-/// it keeps a collection of fonts and picks
-///     one for a text.
+/// it keeps a collection of fonts and picks one for a text.
 /// Slint re-exports the version it uses behind its `unstable-fontique-012` feature,
 ///     and the name says the library's version,
 /// 0.12.
@@ -100,8 +98,7 @@ use std::thread::JoinHandle;
 ///     and 600 for the selected row.
 ///     `[f32; 2]` is a list of exactly two numbers;
 ///     `f32` is a 32-bit fraction (not `f64`),
-///     which is the
-///     font library's type for a weight.
+///     which is the font library's type for a weight.
 /// Why:
 ///     A family can keep each weight in its own file,
 ///     with its own characters.
@@ -252,6 +249,8 @@ pub struct LoadingOfEveryFont;
 /// loading[Symbol.dispose] = () => finishLoading();
 /// ```
 impl Drop for LoadingOfEveryFont {
+    /// Waits for the loading thread,
+    /// when one still runs.
     fn drop(&mut self) {
         finish_loading();
     }
@@ -532,7 +531,10 @@ enum Due {
     Nothing,
     /// Every system font has to be put in place now;
     /// the state comes out with the case.
-    EveryFont(InterfaceFontOnly),
+    EveryFont(
+        /// What Slint holds until then.
+        InterfaceFontOnly,
+    ),
 }
 
 /// What:
