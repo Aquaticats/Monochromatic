@@ -1025,7 +1025,8 @@ run the real Git unchanged.
   or anything else the pool calls busy),
   the add says that it waits and asks again for as long as a removal does,
   so a holder that leaves costs the add only that time.
-  A holder that stays is not ended and nothing is unmounted or destroyed under it:
+  A holder that stays is not ended,
+  its mount is left alone and nothing is destroyed:
   the clone stays,
   or is mounted at its slot again,
   and the add finishes the worktree from it with Git's own checkout,

@@ -6424,14 +6424,22 @@ and every step reads the state a kill at the step before it leaves:
   on the handler's rollback of a busy unmount (a working folder,
   an open file or a like use in the add's own mount namespace),
   and on a destroy the pool answers `EBUSY` after the clone's own snapshots are gone.
-  Before the first destroy the add reads the clone's written space,
-  and it asks again only while the clone still counts that value after a pause,
-  so a clone somebody wrote into while the add waited is not destroyed.
+  A snapshot of the clone that would not go,
+  one somebody holds with `zfs hold` for one,
+  is no holder to wait for,
+  and the add stops as it did before.
+  The add reads the clone's written space before the last proof that lets the clone go,
+  and it asks for the destroy again only while the clone still counts that value after a pause,
+  so a clone somebody wrote into after that proof or while the add waited is not destroyed.
   A removal that the commit service carries out and the rollback of a killed add do not wait.
   When a holder is still there after the wait,
   or the written space moved,
   the add does not put the clone away:
-  it names each process the search for holders finds in one line
+  it names in one line the processes that use the copy,
+  or,
+  where it finds none,
+  those of the mount namespaces that keep a mount of it of their own,
+  as a removal names them
   (a process that unmounted the clone lazily from its own namespace shows its folder from that mount's own root and is not named),
   checks the tree against the origin snapshot proof before the fill,
   mounting the clone at its slot again first where it was unmounted,
