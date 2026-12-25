@@ -811,7 +811,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.quick.outputs.check-rust-tests-matrix) }}
+        include: ${{ fromJSON('[{"shard":1,"shards":2},{"shard":2,"shards":2}]') }}
     outputs:
       rust-tests-outcome: ${{ steps.rust-tests.outcome }}
     steps:
@@ -825,7 +825,7 @@ jobs:
       - name: Say what this leg's crates need of the runner
         id: needs
         env:
-          PACKAGES: ${{ needs.quick.outputs.check-rust-tests-packages }}
+          PACKAGES: package/async-prompt/cli package/before-enter/cli package/chromapm/cli package/drive-answer/core-rust package/file-enforcer/cli package/file-enforcer/core-rust package/file-manager/variant-qt package/music-player/paired-text package/nested-wayland-session/cli package/pnpm-shadow/cli package/zfs/request-to-openzfs-kernel-device
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-prepare-runner.ts
       - name: Install the system libraries this leg's crates need
@@ -846,7 +846,7 @@ jobs:
         if: ${{ !cancelled() && needs.quick.outputs.check-rust-tests-runs == 'true' }}
         continue-on-error: true
         env:
-          PACKAGES: ${{ needs.quick.outputs.check-rust-tests-packages }}
+          PACKAGES: package/async-prompt/cli package/before-enter/cli package/chromapm/cli package/drive-answer/core-rust package/file-enforcer/cli package/file-enforcer/core-rust package/file-manager/variant-qt package/music-player/paired-text package/nested-wayland-session/cli package/pnpm-shadow/cli package/zfs/request-to-openzfs-kernel-device
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
           START_LIMIT_MINUTES: '50'
         run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-changed.ts
