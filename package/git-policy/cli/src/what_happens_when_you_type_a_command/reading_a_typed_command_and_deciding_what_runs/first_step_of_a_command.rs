@@ -489,8 +489,8 @@ fn recover_for_command_with_home_and_word(
     word: Option<&[u8]>,
     region: Option<&[OsString]>,
 ) -> Gate {
-    if let (Some(word), Some(region)) = (word, region)
-        && asks_for_help(word, region)
+    if let (Some(command_word), Some(command_region)) = (word, region)
+        && asks_for_help(command_word, command_region)
     {
         return Gate::Clear;
     }

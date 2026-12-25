@@ -179,6 +179,9 @@ pub(crate) fn attempt_round(
     // ```ts
     // recoverDeadMergesAfterMakingSavedOnesAgain(input, gitDir, root, commonDir);
     // ```
+    if crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::first_step_of_a_command::asks_for_help(b"merge", input.command.region()) {
+        return Err(Bail::Forward(None));
+    }
     recover_dead_merges_after_making_saved_ones_again(input, git_dir, root, common_dir)?;
     wait_for_an_install_before_the_round(git_dir)?;
     let session: Session = Session {

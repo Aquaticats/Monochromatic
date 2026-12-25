@@ -825,6 +825,25 @@ fn a_side_ref_that_could_not_be_deleted_keeps_the_record_for_the_next_command() 
         world.repo.as_path(),
         &["update-ref", "refs/heads/main", world.new_oid.as_str()],
     );
+    let tree: String = git_text(
+        world.repo.as_path(),
+        &["rev-parse", format!("{}^{{tree}}", world.new_oid).as_str()],
+    );
+    let later: String = git_text(
+        world.repo.as_path(),
+        &[
+            "commit-tree",
+            tree.as_str(),
+            "-p",
+            world.new_oid.as_str(),
+            "-m",
+            "after the hand merge",
+        ],
+    );
+    git(
+        world.repo.as_path(),
+        &["update-ref", "refs/heads/main", later.as_str()],
+    );
     let shim: PathBuf = git_that_refuses_the_side_deletion(world.parent.as_path());
     let at = place(&world);
     let mut git = at.git.clone();

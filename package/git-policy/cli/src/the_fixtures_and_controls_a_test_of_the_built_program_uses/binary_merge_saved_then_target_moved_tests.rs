@@ -319,14 +319,14 @@ fn run_printed_git(
     fixture: &Fixture,
     repo: &Path,
     command: &str,
-) {
+) -> std::process::Output {
     let parts: Vec<&str> = command.split_whitespace().collect();
     assert_eq!(
         parts.first(),
         Some(&"git"),
         "the printed command starts with git: {command}"
     );
-    git(fixture, repo, &parts[1..]);
+    return crate::support_native_git_command::native_git(fixture, repo, &parts[1..]);
 }
 
 /// What:
@@ -1102,7 +1102,7 @@ fn a_waiting_saved_merge_is_given_up_with_the_printed_command() {
         waiting.as_str(),
         "To give the saved merge up instead, run `",
     );
-    run_printed_git(&fixture, repo.as_path(), command.as_str());
+    let _ = run_printed_git(&fixture, repo.as_path(), command.as_str());
     std::fs::write(repo.join("after.txt"), b"after\n").expect("the next file");
     git(&fixture, repo.as_path(), &["add", "--", "after.txt"]);
     let after: String = said(
@@ -1153,7 +1153,7 @@ fn a_waiting_saved_merge_lands_by_hand_with_the_printed_command() {
             "refs/cli-git/kept",
         ],
     );
-    run_printed_git(&fixture, repo.as_path(), command.as_str());
+    let _ = run_printed_git(&fixture, repo.as_path(), command.as_str());
     let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert!(
         !text.contains("still waits") && !text.contains("saved merge"),
@@ -1197,7 +1197,7 @@ fn a_hand_merge_that_conflicts_does_not_show_the_saved_waiting_line() {
     let waiting: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     let command: String =
         printed_command(waiting.as_str(), "To land the saved commit by hand, run `");
-    run_printed_git(&fixture, repo.as_path(), command.as_str());
+    let _ = run_printed_git(&fixture, repo.as_path(), command.as_str());
     assert!(
         repo.join(".git/MERGE_HEAD").exists(),
         "the hand merge stopped on its conflict"
