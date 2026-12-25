@@ -70,6 +70,7 @@ import dev.monochromatic.musicplayer.core.DeckPoint
 import dev.monochromatic.musicplayer.core.arcCentre
 import dev.monochromatic.musicplayer.core.deckButtonDescription
 import dev.monochromatic.musicplayer.core.isShortWindow
+import dev.monochromatic.musicplayer.core.keptInside
 import dev.monochromatic.musicplayer.core.revealRadius
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
@@ -91,7 +92,7 @@ private enum class StageSlot { DECK, PAGE, FACE }
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * type DeckGeometry = { card: Rect; docked: Rect; button: Point; radius: number };
+ * type DeckGeometry = { card: Rect; docked: Rect; button: Point; radius: number; room: Rect; stage: Rect };
  * ```
  */
 data class DeckGeometry(
@@ -99,6 +100,10 @@ data class DeckGeometry(
     val docked: Rect = Rect.Zero,
     val button: Offset = Offset.Zero,
     val buttonRadius: Float = 0f,
+    /** The window less its status and navigation bars and the card's margin, which a travelling card stays in. */
+    val room: Rect = Rect.Zero,
+    /** The whole stage, which the docked deck fills to its bottom edge. */
+    val stage: Rect = Rect.Zero,
 )
 
 /** One frame of the motion: the rectangle that travels, the circle that shows it, and the card's corner. */
@@ -119,8 +124,15 @@ private fun DeckButtonState.pose(density: Density): DeckPose {
         travelled = travelNow,
     )
     val moved = Offset(centre.x, centre.y)
+    // Toward the docked place the room widens to the whole stage, at whose bottom edge the deck stands.
+    val room: Rect = lerp(at.room, at.stage, dockNow)
+    val carried: Rect = open.translate(moved - open.center)
+    val kept = Offset(
+        x = keptInside(start = carried.left, size = carried.width, from = room.left, to = room.right),
+        y = keptInside(start = carried.top, size = carried.height, from = room.top, to = room.bottom),
+    )
     return DeckPose(
-        rect = open.translate(moved - open.center),
+        rect = Rect(offset = kept, size = carried.size),
         centre = moved,
         radius = revealRadius(at.buttonRadius, open.width, open.height, growNow),
         corner = with(density) { DeckButtonValues.CARD_CORNER_DP.dp.toPx() } * (1f - dockNow),
@@ -341,7 +353,20 @@ internal fun deckStage(
         )
         val fromEnd: Float = endBar + margin + diameter / 2f
         val button = Offset(if (rtl) fromEnd else width - fromEnd, height - bottomBar - margin - diameter / 2f)
-        state.geometry = DeckGeometry(card = card, docked = docked, button = button, buttonRadius = diameter / 2f)
+        val room = Rect(
+            left = margin.toFloat(),
+            top = (statusBar.getTop(this) + margin).toFloat(),
+            right = (width - margin).toFloat(),
+            bottom = (height - bottomBar - margin).toFloat(),
+        )
+        state.geometry = DeckGeometry(
+            card = card,
+            docked = docked,
+            button = button,
+            buttonRadius = diameter / 2f,
+            room = room,
+            stage = Rect(0f, 0f, width.toFloat(), height.toFloat()),
+        )
         state.cardInWindow = card.translate(state.stageInWindow)
         // Messages keep above the open card, above the button when they share its pane, and above the system bar.
         state.occupiedPx = when {

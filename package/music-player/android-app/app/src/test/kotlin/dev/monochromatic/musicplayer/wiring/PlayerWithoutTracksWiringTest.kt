@@ -482,7 +482,7 @@ class PlayerWithoutTracksWiringTest {
 
     /** In an area too short for pinned buttons the whole message scrolls, so both buttons can still be brought up. */
     @Test(timeout = CASE_LIMIT_MS)
-    @Config(qualifiers = "w360dp-h400dp-xhdpi")
+    @Config(qualifiers = "w360dp-h300dp-xhdpi")
     fun aShortAreaScrollsBothButtonsIntoView() {
         RuntimeEnvironment.setFontScale(2f)
         show()
@@ -493,6 +493,10 @@ class PlayerWithoutTracksWiringTest {
         for (label in listOf(ALLOW_ACCESS_LABEL, OPEN_FOLDER_LABEL)) {
             composeTestRule.onNodeWithText(label).performScrollTo()
             composeTestRule.onNodeWithText(label).assertIsDisplayed()
+            // The short window's round button (D162) floats at the bottom and covers no button brought up.
+            val brought: DpRect = composeTestRule.onNodeWithText(label).getUnclippedBoundsInRoot()
+            val round: DpRect = tagBounds(DECK_BUTTON_TAG)
+            assert(brought.bottom <= round.top) { "$label at $brought is under the round button at $round" }
         }
     }
 

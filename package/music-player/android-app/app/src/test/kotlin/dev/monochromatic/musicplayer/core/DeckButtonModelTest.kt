@@ -94,4 +94,12 @@ class DeckButtonModelTest {
             deckButtonDescription("", DeckStatus.NO_TRACKS, "Repeat"),
         )
     }
+
+    @Test
+    fun aTravellingCardIsKeptBetweenTheWindowsEdges() {
+        assertEquals(40f, keptInside(start = 40f, size = 100f, from = 16f, to = 400f), 0f)
+        assertEquals(16f, keptInside(start = -80f, size = 100f, from = 16f, to = 400f), 0f)
+        assertEquals(300f, keptInside(start = 350f, size = 100f, from = 16f, to = 400f), 0f)
+        assertEquals("a card longer than the room", 16f, keptInside(-9f, 500f, 16f, 400f), 0f)
+    }
 }

@@ -118,6 +118,25 @@ fun arcCentre(from: DeckPoint, to: DeckPoint, travelled: Float): DeckPoint {
 }
 
 /**
+ * Returns where a side of the travelling card starts so that the card stays between two edges.
+ *
+ * The card's middle follows the arc from the button, which stands near a corner, so for most of the way half of the
+ * card would otherwise lie past the window's edge; the desktop app keeps its card inside its window too.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const keptInside = (start, size, from, to) => Math.min(Math.max(start, from), Math.max(from, to - size));
+ * ```
+ *
+ * @param start where the arc would put the near side
+ * @param size length of the card along the same axis
+ * @param from near edge the card stays behind
+ * @param to far edge the card stays before; a card longer than the room starts at [from]
+ * @return where the near side stands
+ */
+fun keptInside(start: Float, size: Float, from: Float, to: Float): Float = start.coerceIn(from, maxOf(from, to - size))
+
+/**
  * Radius of the circle that shows the card: the button's own at [grown] 0, the card's half diagonal at 1.
  *
  * In TS you'd write (pseudocode):

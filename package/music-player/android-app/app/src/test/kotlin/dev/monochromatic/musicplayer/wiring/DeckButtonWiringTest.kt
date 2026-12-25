@@ -10,6 +10,7 @@ package dev.monochromatic.musicplayer.wiring
 // ```ts
 // import { render, screen, fireEvent } from '@testing-library/react';
 // ```
+import androidx.compose.ui.unit.toSize
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
@@ -280,6 +281,33 @@ class DeckButtonWiringTest {
         assertClosed()
         val first = rule.onAllNodes(hasText(titleOf(0))).fetchSemanticsNodes()
         assertTrue("the list moved", first.none { node -> node.layoutInfo.isPlaced })
+    }
+
+    @Test
+    fun aTravellingCardStaysInsideTheWindow() {
+        show()
+        rule.mainClock.advanceTimeBy(SETTLED_MS)
+        val window: Rect = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        /** The margin the open card keeps from the window's edges, in mdpi pixels. */
+        val margin: Float = DeckButtonValues.MARGIN_DP.toFloat()
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithTag(DECK_BUTTON_TAG).performClick()
+        val seen: MutableSet<Offset> = mutableSetOf()
+        repeat(SETTLED_MS.toInt() / 16) {
+            rule.mainClock.advanceTimeByFrame()
+            if (deckIsPlaced()) {
+                val node = rule.onNodeWithTag(TRANSPORT_DECK_TAG).fetchSemanticsNode()
+                // Where the layer put the card, unclipped by the circle that uncovers it.
+                val card = Rect(node.positionInRoot, node.size.toSize())
+                seen.add(card.topLeft)
+                assertTrue(
+                    "the card at $card leaves $window",
+                    card.left >= window.left + margin - 1f && card.top >= window.top + margin - 1f &&
+                        card.right <= window.right - margin + 1f && card.bottom <= window.bottom - margin + 1f,
+                )
+            }
+        }
+        assertTrue("the card travelled, seen at $seen", seen.size > 2)
     }
 
     @Test
