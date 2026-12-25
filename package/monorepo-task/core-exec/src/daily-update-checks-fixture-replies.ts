@@ -1,6 +1,6 @@
 /**
  The answer of the stand-in `gh` for a repository with no open issues, kept apart from the fixture's world so the
- checks fixture stays inside its line budget.
+ daily update fixture stays inside its line budget.
 
  @module
  */

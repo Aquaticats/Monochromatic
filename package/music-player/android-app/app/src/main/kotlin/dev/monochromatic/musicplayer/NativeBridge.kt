@@ -90,6 +90,16 @@ object NativeBridge {
     /** Asks the owner to write what waits. */
     external fun nativeMusicFolderFlush(handle: Long)
 
+    // What:     `external fun` names a function written in Rust.
+    // Why:      every file the calling thread opens to measure is then read in turns, behind the playing song.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeGiveWayOnThisThread(): void;
+    // ```
+    /** Has every file the calling thread opens to measure read in turns, behind the playing song. */
+    external fun nativeGiveWayOnThisThread()
+
     /** Measures an open file without touching any cache. */
     // What:     `external fun` names a function written in Rust; `DoubleArray?` may be null.
     // Why:      measures an open file without touching any cache: gain, kind, peak, seconds, then the content

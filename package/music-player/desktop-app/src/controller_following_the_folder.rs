@@ -115,7 +115,7 @@ impl Controller {
         }
         let selected: Option<PathBuf> = self.follow_the_folder(&before, &now, saved);
         let mode: PlaybackMode = self.queue.playback_mode();
-        self.start_restore(now, selected, position, self.volume, mode);
+        self.start_restore(now, selected, position, mode);
     }
 
     /// Take the saved folder along to the path its drive is mounted at now:

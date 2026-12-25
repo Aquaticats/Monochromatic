@@ -1990,7 +1990,7 @@ await describe({
                 ),
               },);
             },);
-            expect(failure,).toContain('no package/**/asset/readme/*.scenario.ts files were found',);
+            expect(failure,).toContain('no package/*/*/asset/readme/*.scenario.ts files were found',);
           },
         },),
       ],

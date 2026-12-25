@@ -179,6 +179,7 @@ moved there on 2026-12-15.
 - [`tech-unified-linter-markdown-parser-vet-2026-09-23.md`](tech-unified-linter-markdown-parser-vet-2026-09-23.md)
 - [`tech-wg-allowedips-cidr-library-vet-2026-07-28.md`](tech-wg-allowedips-cidr-library-vet-2026-07-28.md)
 - [`television-vs-fd-rg.md`](television-vs-fd-rg.md)
+- [`tests-red-now-and-then-on-github-2026-12-25.md`](tests-red-now-and-then-on-github-2026-12-25.md)
 - [`the-critics-are-shown-the-wrong-paragraph.md`](the-critics-are-shown-the-wrong-paragraph.md)
 - [`the-damage-no-instrument-was-catching.md`](the-damage-no-instrument-was-catching.md)
 - [`the-hand-check-of-the-dead-issue-verdicts-and-the-closes-of-2026-12-15.md`](the-hand-check-of-the-dead-issue-verdicts-and-the-closes-of-2026-12-15.md)
