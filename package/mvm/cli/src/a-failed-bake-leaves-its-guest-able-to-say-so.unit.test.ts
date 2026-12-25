@@ -37,6 +37,7 @@ import {
   templateUserData,
 } from '../dist/final/node/index.mjs';
 import { it, } from './fixture.test-limits.ts';
+import { endAtTheLastResort, } from './fixture.wait-with-an-end.ts';
 
 /**
  One disposable guest: stand-in programs, the files they record into, and where
@@ -158,12 +159,17 @@ async function guest({
         { env: { PATH: path, }, },
       );
       /**
+       Ends the child should it never close.
+       */
+      const bound = endAtTheLastResort({ child: shell, },);
+      /**
        What the close event carries; the exit status first.
        */
       const closed: readonly unknown[] = await once(
         shell,
         'close',
       );
+      bound.throwIfEnded();
       return closed[0];
     },
   };

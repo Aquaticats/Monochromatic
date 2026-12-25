@@ -79,6 +79,7 @@ function releaseLeg(changes: Readonly<Record<string, unknown>> = {},): Readonly<
     speedCheck: '',
     notTestedBecause: '',
     alpha: false,
+    toCratesIo: false,
     ...changes,
   };
 }
@@ -166,6 +167,7 @@ async function runReleaseStep(
 const fs = require('node:fs');
 const path = require('node:path');
 fs.appendFileSync(path.join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, 'gh.jsonl'), JSON.stringify(process.argv.slice(2)) + '\\n');
+if (process.argv[2] === 'api') process.stdout.write((process.env.FAKE_BRANCH_HEAD ?? '') + '\\n');
 `,
   },);
   // The crate's tests passed on the commit of these runs; `crate-publish-test-step.unit.test.ts` covers the refusals
@@ -458,6 +460,52 @@ await describe({
               'abc',
             ],);
           },
+        },),
+        ...[
+          {
+            when: 'still points at the commit of the run',
+            head: 'abc',
+            status: 0,
+          },
+          {
+            when: 'points at another commit, so the version was dispatched again',
+            head: 'def',
+            status: 1,
+          },
+        ].map(function releaseBranchCase({
+          when,
+          head,
+          status,
+        },) {
+          return it({
+            name: `${status === 0 ? 'creates the release' : 'creates no release'} from a release branch that ${when}`,
+            fn: async () => {
+              await using fixture = await createStepFixture();
+              await writeAssets({
+                fixture,
+                names: ARCHIVES,
+              },);
+              await runReleaseStep({
+                fixture,
+                step: 'checksums',
+                leg: releaseLeg(),
+              },);
+              const run = await runReleaseStep({
+                fixture,
+                step: 'create',
+                leg: releaseLeg(),
+                env: {
+                  GITHUB_REF: 'refs/heads/release/a-1.0.0',
+                  GITHUB_REPOSITORY: 'o/r',
+                  FAKE_BRANCH_HEAD: head,
+                },
+              },);
+              expect(run.status,).toBe(status,);
+              const asked = await ghCalls(fixture,);
+              expect(asked,).toContain('repos/o/r/git/ref/heads/release/a-1.0.0',);
+              expect(asked.includes('"release","create"',),).toBe(status === 0,);
+            },
+          },);
         },),
         it({
           name: 'creates nothing while the checksums file is not written, because an immutable release cannot take it later',

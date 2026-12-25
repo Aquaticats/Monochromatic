@@ -42,6 +42,7 @@ import {
 import {
   LAST_RESORT_MS,
 } from '../../fixture.test-limits.ts';
+import { endAtTheLastResort, } from '../../fixture.wait-with-an-end.ts';
 
 /**
  Directory of the host's plain `git`.
@@ -375,6 +376,10 @@ export function startEndedRun({
     },
   );
   /**
+   Ends the child should it never close.
+   */
+  const bound = endAtTheLastResort({ child, },);
+  /**
    What the child wrote on standard error so far.
    */
   const said = { stderr: '', };
@@ -400,6 +405,7 @@ export function startEndedRun({
       child,
       'close',
     );
+    bound.throwIfEnded();
     return {
       code: closed[0],
       signal: closed[1],
