@@ -139,6 +139,13 @@ the build step and the list.
 A new kind of build step is taken to write its package's whole `dist`
 until `src/what-a-step-writes-fixture.ts` says otherwise.
 
+`src/a-test-task-builds-what-its-tests-read.unit.test.ts` guards that every package whose unit tests import a file of its own build
+runs a step in its `test.unit` task that writes that file first.
+A finding names the package,
+the test file and the line to add.
+A package that cannot run its whole `build` target before its tests
+is listed with its reason in `src/tests-that-read-their-own-build-fixture.ts`.
+
 The root `//:check.files` target runs `file-enforcer check --outputs committed`,
 so its gate judges only tracked generated outputs and ignores gitignored local outputs.
 The gitignored files (`.cache/package-bin-dirs.json`,

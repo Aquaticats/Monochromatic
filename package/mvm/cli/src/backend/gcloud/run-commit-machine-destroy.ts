@@ -10,11 +10,13 @@
 import { VM_PREFIX, } from '../../config.ts';
 import { deleteGcloudInstance, } from './destroy-and-list.ts';
 import {
-  destroyNotConfirmedMessage,
   gcloudMachinesHolding,
-  waitUntilGcloudGone,
   type GcloudLog,
 } from './machine-presence.ts';
+import {
+  destroyNotConfirmedMessage,
+  waitUntilGcloudGone,
+} from './wait-until-a-gcloud-machine-is-gone.ts';
 import { maskGcloudText, } from './masking.ts';
 import type { GcloudRunCommitMachineState, } from './run-commit-machine-state.ts';
 import { removeThisRunsCandidateDisks, } from './run-commit-leftover-disks.ts';

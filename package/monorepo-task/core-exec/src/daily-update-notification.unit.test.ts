@@ -13,7 +13,7 @@ import {
   type RecordedCall,
   startRecordingService,
 } from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
-import { buildRustPrograms, } from '@monochromatic-dev/desktop-notification-core/ts/rust-programs-fixture.ts';
+import { buildRecordingService, } from '@monochromatic-dev/desktop-notification-core/ts/rust-programs-fixture.ts';
 import {
   describe,
   expect,
@@ -86,11 +86,11 @@ const PROGRAM = join(
 );
 
 /**
- The recording service, built once. The other programs the build gives are the notification package's.
+ The recording service, built once.
  */
-const { recordingService, } = process.platform === 'linux'
-  ? await buildRustPrograms()
-  : { recordingService: '', };
+const recordingService = process.platform === 'linux'
+  ? await buildRecordingService()
+  : '';
 
 /**
  What a process that told one notice left behind.

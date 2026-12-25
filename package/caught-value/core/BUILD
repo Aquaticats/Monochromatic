@@ -1521,8 +1521,8 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
-        "//:workspace_sources_package_caught-value_core",
+        ":build",
+        "//:workspace_sources_package_caught-value_core_without_built_caught-value_core",
     ],
     workdir=".",
     environment="workspace",

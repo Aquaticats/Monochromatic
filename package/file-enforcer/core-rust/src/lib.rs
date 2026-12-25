@@ -486,6 +486,33 @@ pub mod kind_directory_path_list;
 pub mod kind_shell_path;
 
 /// What:
+///  `kind_shell_path_entries` reads the `shell-path` rule's fixed declaration entries
+/// and collects the committed package bin folders.
+/// Why:
+///  The launcher declaration owns the fixed folders,
+/// and a package bin folder must be listed whether or not pnpm created it on this checkout,
+/// so two checkouts of one commit generate the same shell files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readDeclarationEntries(view: View, declaration: string): DeclarationPathEntries
+/// ```
+mod kind_shell_path_entries;
+
+/// What:
+///  `kind_shell_path_shell_files` renders the bash and fish files the `shell-path` rule plans,
+/// quoting each path for its shell.
+/// Why:
+///  An interactive shell sources the two generated files,
+/// so every path is quoted at the point it is written and the files hold no checkout root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function renderBash(prepended: string[], appended: string[], outputPath: string): string
+/// ```
+mod kind_shell_path_shell_files;
+
+/// What:
 ///  `kind_split_lines` implements the `split-lines` kind:
 /// split one UTF-8 text file on line boundaries into byte-bounded files under a directory,
 /// optionally skipping a leading byte prefix already covered elsewhere,
