@@ -156,7 +156,6 @@ async function copyOnGcloudMachine({
     deadlineMs: GCLOUD_EXEC_TIMEOUT_MS,
     formatJson: false,
     name,
-    project: target.project,
   },);
   assertTransferSucceeded({
     answer,

@@ -214,11 +214,27 @@ type StandInWorld = {
   readonly listFails?: string;
   readonly disksFails?: string;
   readonly machineTypesFails?: string;
+  /**
+   How the list of each next `compute machine-types list` arrives, one word used up by each call, then whole.
+   */
+  readonly machineTypesArrivals?: readonly ('cut' | 'hangs' | 'killed' | 'pieces')[];
+  /**
+   Characters of a `description` each listed machine type carries, so a list can have the size of a real one.
+   */
+  readonly machineTypeDescriptionCharacters?: number;
   readonly deleteFails?: string;
   readonly deleteLeaves?: boolean;
   readonly deleteLeavesDisk?: boolean;
   readonly disksDeleteFails?: string;
   readonly diskCreateFails?: string;
+  /**
+   Zones that have no room for a new disk.
+   */
+  readonly diskCapacityZones?: readonly string[];
+  /**
+   Regions whose disk quota is full.
+   */
+  readonly diskQuotaRegions?: readonly string[];
   readonly diskUpdateFails?: string;
   /**
    Text of a command line, as `compute disks create`, whose answer is held back after its
@@ -256,6 +272,10 @@ type StandInWorld = {
   readonly sshFails?: string;
   readonly sshHeld?: boolean;
   readonly sshTransientFailures?: number;
+  /**
+   Characters a transient failure writes on standard error before its sentence, and as many after it.
+   */
+  readonly sshTransientNoiseCharacters?: number;
   readonly scpFails?: string;
   readonly pullContents?: string;
 };
@@ -696,6 +716,129 @@ function listDisks({
 }
 
 /**
+ Pieces a listing that arrives over a while is written in.
+ */
+const LIST_PIECES = 64;
+
+/**
+ Pause between two of those pieces, in milliseconds. No case waits on it.
+ */
+const PIECE_PAUSE_MS = 5;
+
+/**
+ Writes on standard output and waits until the stream has handed the text on.
+
+ @param text - text to write
+ */
+async function written(text: string,): Promise<void> {
+  /**
+   Settles once the text left this process's buffer.
+   */
+  const handed = Promise.withResolvers<undefined>();
+  /**
+   This process's standard output.
+   */
+  const { stdout, } = process;
+  stdout.write(
+    text,
+    function handedOn(): void {
+      handed.resolve(undefined,);
+    },
+  );
+  await handed.promise;
+}
+
+/**
+ Writes one listing the way the case says the next one arrives.
+
+ @param records - records of the whole list
+
+ @param world - the scenario's world
+ */
+async function answerList({
+  records,
+  world,
+}: {
+  readonly records: readonly unknown[];
+  readonly world: StandInWorld;
+},): Promise<void> {
+  /**
+   How this call's list arrives, and how the later ones do.
+   */
+  const [
+    arrival,
+    ...later
+  ] = world.machineTypesArrivals ?? [];
+  if (arrival === undefined) {
+    answerJson(records,);
+    return;
+  }
+  await writeWorld({
+    ...world,
+    machineTypesArrivals: later,
+  },);
+  /**
+   The whole list as printed.
+   */
+  const text = JSON.stringify(records,);
+  if (arrival === 'pieces') {
+    /**
+     Characters of one piece.
+     */
+    const size = Math.ceil(text.length / LIST_PIECES,);
+    for (let start = 0; start < text.length; start += size) {
+      // oxlint-disable-next-line no-await-in-loop -- one piece after another is the point
+      await written(text.slice(
+        start,
+        start + size,
+      ),);
+      // oxlint-disable-next-line no-await-in-loop -- a pause between two pieces
+      await delay(PIECE_PAUSE_MS,);
+    }
+    return;
+  }
+  await written(text.slice(
+    0,
+    Math.floor(text.length / 2,),
+  ),);
+  if (arrival === 'killed') {
+    process.kill(
+      process.pid,
+      'SIGKILL',
+    );
+  }
+  if (arrival === 'hangs')
+    await heldUntilReleased(stateDirectory,);
+}
+
+/**
+ The fields a `--format=json(a,b)` word names, of which `gcloud` prints no others.
+
+ @param argv - this invocation's words
+
+ @returns the fields, or none when every field is printed
+ */
+function requestedFields(argv: readonly string[],): readonly string[] {
+  /**
+   Start of the word naming fields.
+   */
+  const start = '--format=json(';
+  /**
+   The word, when the command carries one.
+   */
+  const word = argv.find(function isFormat(candidate,) {
+    return candidate.startsWith(start,);
+  },);
+  return (word === undefined)
+    ? []
+    : word.slice(
+      start.length,
+      -1,
+    )
+      .split(',',);
+}
+
+/**
  Answers `gcloud compute machine-types list`.
 
  @param project - project the command runs in
@@ -704,22 +847,27 @@ function listDisks({
 
  @param zones - zones requested, empty for every zone
  */
-function listMachineTypes({
+async function listMachineTypes({
+  fields,
   names,
   project,
   world,
   zones,
 }: {
+  readonly fields: readonly string[];
   readonly names: readonly string[];
   readonly project: string;
   readonly world: StandInWorld;
   readonly zones: readonly string[];
-},): void {
+},): Promise<void> {
   if (world.machineTypesFails !== undefined) {
     fail(world.machineTypesFails,);
     return;
   }
-  answerJson((world.machineTypes ?? [])
+  /**
+   Records of the whole list, with every field.
+   */
+  const records = (world.machineTypes ?? [])
     .filter(function inZones(type,) {
       return answersZone({
         world,
@@ -736,8 +884,28 @@ function listMachineTypes({
         name: type.name,
         selfLink: `${API_BASE}/${project}/zones/${type.zone}/machineTypes/${type.name}`,
         zone: type.zone,
+        ...((world.machineTypeDescriptionCharacters === undefined)
+          ? {}
+          : { description: 'd'.repeat(world.machineTypeDescriptionCharacters,), }),
       };
-    },),);
+    },);
+  await answerList({
+    records: (fields.length === 0)
+      ? records
+      : records.map(function onlyFields(whole: Readonly<Record<string, unknown>>,) {
+        return Object.fromEntries(Object.keys(whole,)
+          .filter(function asked(key,) {
+            return fields.includes(key,);
+          },)
+          .map(function valued(key,) {
+            return [
+              key,
+              whole[key],
+            ] as const;
+          },),);
+      },),
+    world,
+  },);
   warnZoneFailures({
     world,
     zones,
@@ -1862,6 +2030,31 @@ async function createDisk({
     fail(`(gcloud.compute.disks.create) Could not fetch resource: - ${world.diskCreateFails}`,);
     return;
   }
+  if ((world.diskQuotaRegions ?? []).some(function holds(region,) {
+    return zone.startsWith(`${region}-`,);
+  },)) {
+    // The words Google Cloud printed for asia-south2 on 2026-12-25.
+    fail(`(gcloud.compute.disks.create) Could not fetch resource:
+ - Quota 'HDB_TOTAL_GB' exceeded.  Limit: 500.0 in region ${zone.replace(/-[a-z]$/u, '',)}.`,);
+    return;
+  }
+  if ((world.diskCapacityZones ?? []).includes(zone,)) {
+    // The words Google Cloud printed for us-south1-b on 2026-12-25.
+    fail(`(gcloud.compute.disks.create) Could not fetch resource:
+code: ZONE_RESOURCE_POOL_EXHAUSTED
+errorDetails:
+- errorInfo:
+    domain: compute.googleapis.com
+    metadatas:
+      diskSize: 20GB
+      diskType: hyperdisk-balanced
+      zone: ${zone}
+    reason: persistent_disk_availability
+message: The zone 'projects/stand-in/zones/${zone}' does not have
+  enough resources available to fulfill the request.  Try a different zone, or try
+  again later.`,);
+    return;
+  }
   if ((world.disks ?? []).some(function same(disk,) {
     return (disk.name === name) && (disk.zone === zone);
   },)) {
@@ -2374,8 +2567,14 @@ async function computeSsh({
       ...world,
       sshTransientFailures: (world.sshTransientFailures ?? 0) - 1,
     },);
+    /**
+     Warning lines of the case's length, none when it names none.
+     */
+    const noise = (world.sshTransientNoiseCharacters === undefined)
+      ? ''
+      : `${'w'.repeat(world.sshTransientNoiseCharacters,)}\n`;
     process.stderr
-      .write("ERROR: [0] Error during local connection to [stdin]: Error while connecting [4047: 'Failed to lookup instance'].\nERROR: (gcloud.compute.ssh) [/usr/bin/ssh] exited with return code [255].\n",);
+      .write(`${noise}ERROR: [0] Error during local connection to [stdin]: Error while connecting [4047: 'Failed to lookup instance'].\n${noise}ERROR: (gcloud.compute.ssh) [/usr/bin/ssh] exited with return code [255].\n`,);
     process.exitCode = 255;
     return;
   }
@@ -2541,7 +2740,8 @@ else if ((argv[0] === 'compute')
   if ((world.machineTypesAwaits !== undefined) && (!(await seesCommand(world.machineTypesAwaits,))))
     fail(`no one asked ${world.machineTypesAwaits} while this question stood open`,);
   else {
-    listMachineTypes({
+    await listMachineTypes({
+      fields: requestedFields(argv,),
       names: requestedNames(argv,),
       project,
       world,

@@ -51,7 +51,7 @@ const ACTIONS_FOLDER = '.github/actions/';
  A change here reaches every job, which is why the plan names this package a shared input rather than following each
  task's dependency on it.
  */
-const MONOREPO_TASK_FOLDER = 'package/monorepo-task/';
+export const MONOREPO_TASK_FOLDER = 'package/monorepo-task/';
 
 /**
  The repository's root configuration and lock files: what a build, a lint, an install or the toolchain reads before it
@@ -536,7 +536,7 @@ const PACKAGE_TEST_CHECKS: readonly PushCheck[] = [
 //region The browser tests check
 
 /**
- The browser tests of every package that holds some, found from the tracked test files.
+ The browser and end-to-end tests of every package that holds some, found from the tracked test files.
 
  Its packages are selected one by one, so its `reads` names every package folder and the harness server's, and the plan's
  own selection decides the rest; it runs in its own job, because it pulls an image of several gigabytes that no unit test
@@ -661,6 +661,17 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
       'package/search-shadow/cli/src/shadow_identity.rs',
       'package/search-shadow/cli/src/shadow_identity_tests.rs',
       'package/search-shadow/cli/tests/shadow_identity_copies.rs',
+      // The counter the suite's disk work test runs from its source. Its log lines come from logger-core, which is not
+      // listed: a change there must not start this suite.
+      'package/test-harness/core-expect/src/disk-work.ts',
+      'package/test-harness/core/src/allowances-beside-the-once-rule.ts',
+      'package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts',
+      'package/test-harness/core/src/count-disk-work-in-a-trace.ts',
+      'package/test-harness/core/src/count-disk-work-of-a-run.ts',
+      'package/test-harness/core/src/disk-work-of-system-calls.data.ts',
+      'package/test-harness/core/src/expect-disk-work-of-a-run.ts',
+      'package/test-harness/core/src/read-one-line-of-strace.ts',
+      'package/test-harness/core/src/scratch-root.ts',
       'package/git-policy/cli.container-tests/src/bin/run_test_container.rs',
       'package/git-policy/cli.container-tests/src/bin/build_test_image.rs',
       'package/git-policy/cli.mutation/src/bin/run_git_container_campaign.rs',

@@ -208,8 +208,9 @@ export async function waitForGcloudRunCommitSsh({
         .id,
       text: `${answer.stderr}${answer.stdout}`.trim(),
     },);
-    if ((!answer.timedOut) && (said !== '')
-      && isTransientSshFailure(said.toLowerCase(),)) {
+    // A probe its own deadline ended is tried again for the same words as one that exited. The words are matched in
+    // the streams themselves: `said` leaves the middle of a long one out.
+    if (isTransientSshFailure(`${answer.stderr}${answer.stdout}`.toLowerCase(),)) {
       state.last = said;
       if (Date.now() >= deadline) {
         throw new Error(

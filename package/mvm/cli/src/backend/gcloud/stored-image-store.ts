@@ -22,7 +22,7 @@ import {
   CACHYOS_IMAGE_LABEL_VALUE,
 } from './cachyos-image-labels.ts';
 import { maskGcloudText, } from './masking.ts';
-import { parseGcloudJson, } from './records.ts';
+import { parseGcloudJson, } from './gcloud-answer-json.ts';
 import {
   runGcloud,
   type GcloudProject,

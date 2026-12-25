@@ -6,6 +6,29 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+RLW:
+Deletions as issued (`rm`,
+`rmdir`,
+`unlink`,
+`shred`,
+`find -delete`) never contain variables (`$HOME`,
+`${DIR}`):
+write every path literally.
+
+VKI:
+Synthetic key input:
+nested compositor or caller-independent broker only;
+never `ydotool` from an agent command.
+
+### Essential commands
+
+CM3:
+Run package tasks with `pants --no-pantsd export-codegen //package/<path>:<target>`,
+root tasks with `//:<target>`.
+Never `pnpm exec` or raw tools (`tsc`).
+Add one if none fits;
+tests may use `node`.
+
 RSC:
 A `BUILD` target of kind `run_shell_command` or `system_binary` runs with `pants --no-pantsd run <target>`.
 `export-codegen` runs nothing for it,
@@ -985,20 +1008,3 @@ task-scoped paths,
 never in bulk,
 and never commit without paths.
 Use `--no-enforce-*` only when no scoped pathspec fits.
-
-CPN:
-Commit pathspecs name every new file;
-check `git status --short` after.
-
-XSG:
-Tracked files:
-commit with `git commit --message <text> -- <paths>` alone,
-options before `--`.
-
-XCM:
-External messages report results and never offer work ("happy to",
-"want me to").
-Ask the user first about decisions only they can make;
-ask recipients only what clears a blocker.
-
-### When to release

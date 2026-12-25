@@ -137,12 +137,61 @@ it shows a run of spaces as one and drops blank lines.
 This was seen by running that function on Qt 6.12.1 and reading the text back from a `QTextDocument`,
 not on a running desktop.
 
-Not encoded:
-the count and the error message of a Plasma job view,
-which are sent as given.
-Plasma 6.8.4 reads markup there too
-(`libnotificationmanager/jobsmodel.cpp:102`),
-so a `<` before a letter can lose words in a job's message.
+#### A Plasma job view
+
+A job view has three texts of the caller's,
+and Plasma 6.8.4 draws them in two ways:
+
+- The title (`ProgressLook::title`) is shown as plain text
+  (`libnotificationmanager/jobsmodel.cpp:101`,
+  `applets/notifications/components/Summary.qml:24`),
+  so it is sent as given.
+- The count (`ProgressView::text`) and why a job failed (`ProgressEnd::Failed`) are read as markup.
+  Plasma hands on whichever of the two it has as it arrived
+  (`libnotificationmanager/jobsmodel.cpp:103`,
+  `job_p.cpp`,
+  `JobPrivate::text`),
+  and `applets/notifications/components/Body.qml:32` puts a `<style>` element before it,
+  so it is taken for rich text whatever it holds.
+  For Plasma,
+  both are encoded like a body.
+
+A job server cannot be asked whether it reads markup:
+its interfaces list no abilities.
+So at each job's opening the crate asks the program that holds `org.kde.kuiserver` who it is,
+with `GetServerInformation` sent to that program itself
+at the notification server's object path.
+The count and the reason are encoded only when the answer is `Plasma` by `KDE`.
+
+- Plasma answers there from the process that serves its job views,
+  also while another program holds the name of the notification server,
+  because it puts the object up before it asks for the name
+  (`libnotificationmanager/server_p.cpp:84` and `:103`).
+  What the notification server says of itself decides nothing here.
+- This is safe for a job server that is not Plasma's.
+  It has no reason to serve that object,
+  so it answers with an error.
+  An error,
+  another name and no answer all leave the count and the reason as given,
+  and only a server that says it is Plasma gets entities.
+- One that never answers holds the opening of each job up for one bus step,
+  three seconds.
+- A job server other than Plasma's that does read markup gets the texts as given.
+
+What Plasma does with the two encoded texts all the same:
+
+- A line break is shown as a space
+  (expected from how rich text treats white space,
+  not seen):
+  Plasma writes `<br/>` for the line breaks of a notification's body
+  (`libnotificationmanager/notification.cpp:67`),
+  and not for these.
+- A screen reader is given them as they were sent,
+  entities included
+  (`libnotificationmanager/jobsmodel.cpp:105`).
+
+The job view was read in the source of Plasma 6.8.4 and not seen on a running desktop;
+the tests play the job server on a private bus.
 
 ### Channels and critical urgency
 
@@ -515,7 +564,7 @@ nothing was posted on a real screen yet.
 
 ## Who else posts notifications here
 
-Neither was moved.
+One program still posts by itself.
 
 - `package/wg/cli-quicker-exempt/src/desktop_notification.rs` runs `busctl` from a worker thread and replaces by id.
   Its root watcher posts as the desktop user by dropping ids through `setpriv`
@@ -524,12 +573,31 @@ Neither was moved.
   so it needs a way to post as another user before it can move.
   It also sets a time in milliseconds (ten minutes),
   which `Lifetime` does not offer.
-- `package/before-enter/cli/src/answering_the_shell_and_the_person/desktop_notification.rs`
-  starts `notify-send` and goes on.
-  It needs `post` alone,
-  but from a process that ends right after,
-  so it must wait for the post (`NotifierThread::shutdown` waits half a second)
-  rather than the three seconds a bus step may take.
+
+## Releases
+
+Only alphas are released,
+never to crates.io:
+the manifest says `publish = false`.
+
+The crate is in the release registry (`package/crate-release/cli/releasable-crates.json`),
+so the release command moves its version,
+with the exact pin and the lockfile of every crate that names it:
+
+```sh
+# from the repository root; starts the release workflow, which commits the new version and pins to main
+pants --no-pantsd run //package/desktop-notification/core-rust:release -- 0.1.0 0.1.0-alpha.1 "first alpha"
+```
+
+The release pipeline makes a GitHub release only for a crate that ships a program.
+An alpha of this one is therefore its version commit on `main` and nothing else:
+no tag,
+no release page and no file to download.
+A program of this repository takes the crate by its path,
+also in its own alpha releases.
+
+A crate that starts to name this one is added to `pinFiles` and `lockDirs` of the registry entry;
+a unit test of `package/crate-release/cli` names what is missing.
 
 ## Checks
 

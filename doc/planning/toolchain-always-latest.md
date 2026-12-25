@@ -425,12 +425,13 @@ a failed group never stops the next one.
   the Git wrapper serialises it and auto-push does the rest.
   A commit that fails is reported and the files stay in the working tree.
 - Reporting:
-  a desktop notification (`notify-send`,
-  as `/etc/systemd/system/mount-860.service` does) and the same text in
+  a desktop notification,
+  posted through `@monochromatic-dev/desktop-notification-core` on the channel `monochromatic-daily-update`,
+  and the same text in
   the journal (`journalctl --user --unit toolchain-daily-update`).
   A run sends at most one notification,
   which holds the groups' problems and the package checks' findings together;
-  the notifier is bounded to 30 seconds and is never given a session bus address the process did not have.
+  the posting library bounds each step on the session bus.
   A failed group makes the service exit nonzero;
   nothing in the package checks or in `gh` changes the exit status.
 - One run at a time:
@@ -1256,8 +1257,8 @@ in a transient unit with `CPUQuota=400%`,
   The installed unit still says 2 hours until `mise run toolchain:timer:install` runs from the main checkout.
 - `gh`:
   60 seconds per call;
-  `notify-send`:
-  30 seconds;
+  each step of the notification on the session bus:
+  the notification package's own bound;
   `mise tasks ls --all`:
   120 seconds (5.2 seconds cold).
 - Moved versions listed in an issue: 100.
@@ -1388,8 +1389,12 @@ and any `gh` failure,
 joined in one text.
 The journal keeps the whole text.
 The desktop shows the first thousand characters.
-`notify-send` is bounded to 30 seconds (GLib waits at most 25 seconds for a bus reply),
-and the notifier is never given a session bus address the caller did not have.
+It is posted on the channel `monochromatic-daily-update`,
+listed in System Settings as "Daily update needs a look",
+through the notification package,
+which ends its own wait for a server that does not answer.
+Without `DBUS_SESSION_BUS_ADDRESS` that package finds the person's session bus by itself,
+so a test gives every process that could post the address of a private bus.
 
 On 2026-11-07 about eleven real desktop notifications named `toolchain-daily-update` appeared on the owner's desktop.
 The cause was this change's own whole-path test:
@@ -1440,23 +1445,19 @@ moved verbatim on 2026-11-23:
   a suite that does not end opening no issue and named in the notification,
   a failure to read declarations keeping the update and being told to the owner,
   and the comparison's four verdicts.
-- `src/daily-update-whole-path.expensive.unit.test.ts` (run with `--all`,
-  because it needs the recorder's build):
+- `src/daily-update-notification.unit.test.ts`:
+  the notification's call as it arrives on a private bus,
+  its channel,
+  and a run that goes on when it cannot be shown.
+- `src/daily-update-whole-path.expensive.unit.test.ts` (run with `--all`):
   the real entry point over a disposable repository with a recording stand-in for `gh`,
-  real `mise` and `git`,
+  real `git`,
   two crates and one TypeScript package,
   one that the update breaks and one that was already red.
-  The entry point runs inside `monochromatic-nested-wayland-session-notification-recorder`
-  (`package/nested-wayland-session/cli`,
-  a private `dbus-daemon` with no service directories and its recording `org.freedesktop.Notifications` service,
-  no compositor),
-  so the real `notify-send` sends into a bus the owner's desktop never sees,
-  and the test asserts the notification the recorder logged.
-  The probe `assertHostedOnPrivateBus` passes inside the recorder and fails for the same command run outside it.
+  Its session bus is a private one,
+  and the test asserts the calls that the notification package's recording service received on it.
   The repository has no remote and the stand-in `gh` is first on `PATH`,
   so no real issue can be opened.
-  The recorder is built by `mise run //package/nested-wayland-session/cli:test` (or `:build`),
-  or named by `NESTED_WAYLAND_NOTIFICATION_RECORDER`.
 - Proof,
   2026-11-07:
   with the stand-in,

@@ -1,14 +1,14 @@
 /**
  Package entry: the agent-settled desktop notification extension and its parts.
 
- This module only re-exports, so the extension Pi loads, the payload it sends, the
- bounded process boundary it runs and the retry policy it follows are all one
- import away, and no symbol is both imported and re-exported here.
+ This module only re-exports, so the extension Pi loads, the notification it posts, the way it posts it and
+ repeats a refused one are all one import away, and no symbol is both imported and re-exported here.
  @module
  */
 
 export {
   default,
+  QUIT_WAIT_LIMIT_MS,
   registerAgentSettledNotification,
 } from './settled-notification-registration.ts';
 
@@ -21,41 +21,29 @@ export type {
 export {
   NOTIFICATION_APP_NAME,
   NOTIFICATION_BODY_WITHOUT_FOLDER,
-  NOTIFICATION_COMMAND,
+  NOTIFICATION_CHANNEL,
   NOTIFICATION_TITLE,
-  notificationArguments,
   notificationBody,
-  notificationInvocation,
+  settledNotification,
 } from './notification-payload.ts';
 
 export {
-  NOTIFICATION_CAPTURE_LIMIT_BYTES,
-  NotificationSpawnError,
-  runNotificationProcess,
-} from './notification-process.ts';
-
-export type {
-  NotificationAttemptEnding,
-  NotificationAttemptOutcome,
-  NotificationInvocation,
-  NotificationProcessInput,
-  NotificationProcessRunner,
-} from './notification-process.ts';
-
-export {
-  NOTIFICATION_ATTEMPT_TIMEOUT_MS,
   NOTIFICATION_DELAYS_BEFORE_RETRY_MS,
-  NOTIFICATION_TOTAL_BOUND_MS,
-  NotificationUnavailableError,
   deliverSettledNotification,
-  isAcceptedAttempt,
-  notificationFailureReason,
 } from './settled-notification-delivery.ts';
 
 export type {
-  NotificationClock,
   NotificationDelay,
+  NotificationPoster,
   SettledNotificationDelivery,
 } from './settled-notification-delivery.ts';
+
+// The error the bundle throws is its own copy of the class, so a stand-in has to throw this one.
+export { DesktopNotificationError, } from '@monochromatic-dev/desktop-notification-core/ts';
+
+export type {
+  DesktopNotification,
+  DesktopNotificationFailure,
+} from '@monochromatic-dev/desktop-notification-core/ts';
 
 export { lodgedImportsIn, } from './bundle-imports.ts';

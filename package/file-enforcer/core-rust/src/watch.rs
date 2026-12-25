@@ -217,6 +217,8 @@ pub fn watch_connection(
         .unwrap_or_default();
     let mut last_mono = Instant::now();
     loop {
+        // A notification that could not be shown is named as soon as its thread has ended.
+        notifier.report_finished(&mut sink);
         let wall_now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default();

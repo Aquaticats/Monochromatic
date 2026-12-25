@@ -12,10 +12,10 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import type { Logger, } from '@monochromatic-dev/logger-core/ts';
 import { classifyRecord, } from './classify.ts';
 import {
   KIND_FATAL_SIGNAL,
+  PROGRAM_CRASHES_CHANNEL,
   SCREEN_COUNTED,
   URGENCY_NORMAL,
 } from './constants.ts';
@@ -26,8 +26,9 @@ import {
   CONTAINER_STRACE_ABORT_RECORD,
   OWNER_SEGFAULT_RECORD,
 } from './fixtures/journal-lines.ts';
+import { loggerInto, } from './fixtures/logger-that-keeps-its-lines.ts';
 import { readBufferLine, } from './buffer-lines.ts';
-import type { Notification, } from './notify.ts';
+import type { DesktopNotification, } from '@monochromatic-dev/desktop-notification-core/ts';
 import { findingKeys, } from './pass.ts';
 import { resolvePaths, } from './paths.ts';
 import { recorderFor, } from './recorder.ts';
@@ -54,47 +55,6 @@ const STALL: Finding = {
   source: 'journal',
   ...(BUFFER_LINE.found ? { kernelStampUsec: BUFFER_LINE.value.sinceBootUsec, } : {}),
 };
-
-/**
- A logger that keeps every line a recorder logged.
- 
- @param lines - the list the lines are appended to
- 
- @returns the logger
-
- @example
- ```ts
- const said: string[] = [];
- const recorder = recorderFor({ paths, seen, l: loggerInto(said), },);
- ```
- */
-function loggerInto(lines: string[],): Logger {
-  /**
-   Keeps one line, at whichever level the recorder logged it.
-   
-   @param message - the line
-   
-   @example
-   ```ts
-   keep('RECORD-FAILED ...',);
-   ```
-   */
-  function keep(message: string,): void {
-    lines.push(message,);
-  }
-
-  return {
-    debug: keep,
-    error: keep,
-    fatal: keep,
-    info: keep,
-    trace: keep,
-    warn: keep,
-    flush: function flush(): Promise<void> {
-      return Promise.resolve();
-    },
-  };
-}
 
 /**
  One object per line of a JSON-lines log.
@@ -180,11 +140,11 @@ await describe({
         /**
          The notifications the recorder sent.
          */
-        const shown: Notification[] = [];
+        const shown: DesktopNotification[] = [];
         const recorder = recorderFor({
           paths,
           seen: new Set(),
-          notify: async function keep(notification: Notification,) {
+          notify: function keep(notification: DesktopNotification,) {
             shown.push(notification,);
           },
           l: loggerInto(said,),
@@ -242,7 +202,7 @@ await describe({
         const recorder = recorderFor({
           paths,
           seen: new Set(findingKeys(older,),),
-          notify: async function keep(): Promise<void> {},
+          notify: function keep(): void {},
           l: loggerInto(said,),
         },);
         expect(await recorder.record(STALL,),).toBe(false,);
@@ -276,11 +236,11 @@ await describe({
         /**
          The notifications the recorder sent, which this control expects to stay empty.
          */
-        const shown: Notification[] = [];
+        const shown: DesktopNotification[] = [];
         const recorder = recorderFor({
           paths,
           seen: new Set(),
-          notify: async function keep(notification: Notification,) {
+          notify: function keep(notification: DesktopNotification,) {
             shown.push(notification,);
           },
           l: loggerInto(said,),
@@ -331,11 +291,11 @@ await describe({
         /**
          The notifications the recorder sent.
          */
-        const shown: Notification[] = [];
+        const shown: DesktopNotification[] = [];
         const recorder = recorderFor({
           paths,
           seen: new Set(),
-          notify: async function keep(notification: Notification,) {
+          notify: function keep(notification: DesktopNotification,) {
             shown.push(notification,);
           },
           l: loggerInto(said,),
@@ -348,6 +308,9 @@ await describe({
         recorder.say(finding,);
         expect(shown,).toHaveLength(1,);
         expect(shown[0]?.urgency,).toBe(URGENCY_NORMAL,);
+        expect(shown[0]?.channel,).toEqual(PROGRAM_CRASHES_CHANNEL,);
+        expect(shown[0]?.stays,).toBe(false,);
+        expect(shown[0]?.title,).toBe(`Symptom: ${KIND_FATAL_SIGNAL}`,);
         /**
          The one line the recorder appended.
          */

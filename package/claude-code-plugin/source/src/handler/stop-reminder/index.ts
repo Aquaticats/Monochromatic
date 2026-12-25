@@ -1,5 +1,6 @@
 import { readStopEvidence, } from './stop-evidence.ts';
 import type { StopEvent, } from './stop-host.ts';
+import { postNotification, } from '@monochromatic-dev/desktop-notification-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import type { ReadonlyDeep, } from 'type-fest';
 
@@ -73,6 +74,17 @@ type StopRemindersDependencies = {
    Credential reader; the default reads the environment, then the encrypted env store once.
    */
   readonly readKey: typeof readGatewayKey;
+
+  /**
+   Posts the desktop notice of a missing key.
+   */
+  readonly postNotification: typeof postNotification;
+
+  /**
+   File of the notification library. When left out, the notification package finds it by its own name, which works
+   only for a caller that depends on that package. The committed bundle names it.
+   */
+  readonly notificationLibrary: string;
 };
 
 /**
@@ -99,6 +111,8 @@ function createStopRemindersHandler(
     readonly env?: StopRemindersDependencies['env'];
     readonly fetchImpl?: StopRemindersDependencies['fetchImpl'];
     readonly readKey?: StopRemindersDependencies['readKey'];
+    readonly postNotification?: StopRemindersDependencies['postNotification'];
+    readonly notificationLibrary?: StopRemindersDependencies['notificationLibrary'];
   } = {},
 ): (event: ReadonlyDeep<StopEvent>,) => Promise<StopRemindersOutput> {
   /**
@@ -108,6 +122,8 @@ function createStopRemindersHandler(
     env = process.env,
     fetchImpl = fetch,
     readKey = readGatewayKey,
+    postNotification: post = postNotification,
+    notificationLibrary,
   } = dependencies;
   /**
    Factory logger so every handler line names this hook.
@@ -382,7 +398,8 @@ function createStopRemindersHandler(
           host: base.host,
           sessionId: event.session_id,
           logPath: path,
-          env,
+          post,
+          ...(notificationLibrary === undefined ? {} : { libraryFile: notificationLibrary, }),
         },);
       await appendVerdict({
         path,
@@ -403,12 +420,6 @@ function createStopRemindersHandler(
     }
   };
 }
-
-/**
- Stop-reminders handler wired to the real environment, `fetch`, and credential lookup.
- */
-const stopRemindersHandler: (event: ReadonlyDeep<StopEvent>,) => Promise<StopRemindersOutput> =
-  createStopRemindersHandler();
 
 export { stopRemindersParser, } from './stop-host.ts';
 
@@ -432,6 +443,5 @@ export type { StopRemindersDependencies, };
 
 export {
   createStopRemindersHandler,
-  stopRemindersHandler,
   stopRemindersWriter,
 };

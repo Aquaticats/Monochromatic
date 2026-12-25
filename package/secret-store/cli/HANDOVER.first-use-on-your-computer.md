@@ -9,7 +9,10 @@ with made-up keys.
 
 What was tried instead of asking you:
 the whole installation,
-use and removal ran in a clean virtual machine with CachyOS.
+use and removal ran in clean virtual machines with CachyOS,
+Fedora 45 with SELinux,
+and Ubuntu 24.04 with AppArmor,
+also with fish as the shell.
 On your computer it adds a command with a group of its own,
 a service and a setting for `sudo`,
 so you start it yourself.
@@ -19,16 +22,17 @@ Nothing in these steps reads or changes it.
 
 ## The short version
 
-1.  `./package/secret-store/cli/target/release/secret install`
-    shows `secret is installed for` and your name.
-2.  `secret set TRIAL_KEY`
-    shows `TRIAL_KEY was added.`
-3.  `secret rules`
-    opens your editor.
+All of it is typed in `~/Monochromatic`.
+
+1.  `pants --no-pantsd export-codegen //package/secret-store/cli:build` ends without an error.
+2.  `./package/secret-store/cli/target/release/secret install` shows `secret is installed for` and your name.
+3.  `secret set TRIAL_KEY` asks for a value.
+    Type `made-up-value`,
+    and it shows `TRIAL_KEY was added.`
+4.  `secret rules` opens an editor.
     Paste the rules from "Steps".
-4.  `secret shell`
-    shows `This shell has stand-ins for TRIAL_KEY.`
-5.  `curl --silent --header "authorization: Bearer $TRIAL_KEY" https://postman-echo.com/headers`
+5.  `secret shell` shows `This shell has stand-ins for TRIAL_KEY.`
+6.  `curl --silent --header "authorization: Bearer $TRIAL_KEY" https://postman-echo.com/headers`
     shows `Bearer made-up-value`.
 
 ## Setup
@@ -91,7 +95,9 @@ TODO
     secret rules
     ```
 
-    Your editor opens a file that starts with `{`.
+    An editor opens a file that starts with `{`.
+    It is the one in `VISUAL` or `EDITOR`,
+    and `nano` or `vim` if neither is set.
 5.  Replace everything in it with this.
 
     ```jsonc
@@ -141,7 +147,8 @@ TODO
 Status:
 TODO
 
-- `secret check` in the secret shell shows `Everything is in order.`
+- `secret check` in the secret shell shows `Everything is in order.`,
+  or only the line about `sudo`.
 - If it shows `is no stand-in in this shell`,
   a file that your shell reads when it starts sets the same variable.
   Programs then get the value from there.
@@ -149,6 +156,8 @@ TODO
   any program you start can read every secret.
   Stand-ins then only help against accidents.
   That changes only when `sudo` asks again.
+  On 2026-12-25 `sudo` did not ask on the owner's computer,
+  so this line is expected there.
 - To use a real key next,
   do steps 2 to 7 with its name and its sites.
   `README.md` beside this file says what rules can hold.

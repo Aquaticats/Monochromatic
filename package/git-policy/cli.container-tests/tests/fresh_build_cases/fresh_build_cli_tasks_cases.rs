@@ -130,8 +130,13 @@ use serde_json::Value;
 fn target_words_of(target_name: &str) -> Vec<String> {
     // `build_path` is the wrapper package's committed Pants BUILD file.
     let build_path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/BUILD");
-    // `written` is the BUILD file's whole text.
-    let written: String = fs::read_to_string(build_path.as_path()).expect("BUILD file is readable");
+    // `written` is the BUILD file's whole text, with each list the formatter split put back on one line.
+    let written: String = fs::read_to_string(build_path.as_path())
+        .expect("BUILD file is readable")
+        .replace(",\n    ]", "]")
+        .replace("\n    ]", "]")
+        .replace("\n        \"", " \"")
+        .replace("\n        '", " '");
     // `lines` borrows each line of the BUILD file.
     let lines: Vec<&str> = written.split('\n').collect();
     // `marker` is the target name line searched for.

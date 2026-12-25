@@ -45,6 +45,7 @@ export {
 export {
   expectOkControlCommand,
   sendControlCommand,
+  waitForListedWindow,
   waitForPath,
 } from './wayland-control.js';
 export { waitForSuccessfulExit, } from './wayland-process.js';

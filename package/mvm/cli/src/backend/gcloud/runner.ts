@@ -99,6 +99,10 @@ export type GcloudAnswer = {
    */
   readonly stderr: string;
   /**
+   Signal that ended the command, absent when it ended by itself.
+   */
+  readonly signalName?: string;
+  /**
    Whether this call's deadline or abort signal ended the command.
    */
   readonly timedOut: boolean;
@@ -140,6 +144,7 @@ function failureAnswer({
       stderr: error.stderr,
       stdout: error.stdout,
       ...(error.exitCode === undefined ? {} : { status: error.exitCode, }),
+      ...(error.signalName === undefined ? {} : { signalName: error.signalName, }),
       timedOut: error.isCanceled,
     };
   }
@@ -226,10 +231,15 @@ async function runGcloudOnce({
    Command mvm runs for Google Cloud, read at call time.
    */
   const [executable, ...leading] = gcloudCommand();
+  // The deadline is an abort signal of this call's own, not nano-spawn's `timeout`: nano-spawn's `isCanceled` tells of
+  // an abort signal alone, so a command that `timeout` ended read as one nothing had stopped.
   /**
-   When this call started, used to tell a deadline stop from a signal stop.
+   What may end the command before it ends by itself: the caller's signal and the deadline.
    */
-  const startedAt = Date.now();
+  const ends = [
+    ...((signal === undefined) ? [] : [signal,]),
+    ...((deadlineMs === undefined) ? [] : [AbortSignal.timeout(deadlineMs,),]),
+  ];
   try {
     /**
      What the successful command printed.
@@ -244,11 +254,8 @@ async function runGcloudOnce({
       {
         stdin: forwardStdin ? 'inherit' : 'ignore',
         detached: signalReach.getStore() === true,
-        ...(deadlineMs === undefined ? {} : {
-          killSignal: 'SIGKILL' as const,
-          timeout: deadlineMs,
-        }),
-        ...(signal === undefined ? {} : { signal, }),
+        ...(deadlineMs === undefined ? {} : { killSignal: 'SIGKILL' as const, }),
+        ...((ends.length === 0) ? {} : { signal: AbortSignal.any(ends,), }),
       },
     );
     return {
@@ -259,30 +266,10 @@ async function runGcloudOnce({
     };
   }
   catch (error: unknown) {
-    /**
-     What the failed command answered.
-     */
-    const answer = failureAnswer({
+    return failureAnswer({
       error,
       executable,
     },);
-    if (answer.timedOut) {
-      /**
-       Whether the caller's own signal was what stopped this command.
-       */
-      const aborted = signal?.aborted === true;
-      if (!aborted) {
-        /**
-         Milliseconds since this call started, compared with its deadline.
-         */
-        const elapsed = Date.now() - startedAt;
-        return {
-          ...answer,
-          timedOut: (deadlineMs !== undefined) && (elapsed >= deadlineMs),
-        };
-      }
-    }
-    return answer;
   }
 }
 

@@ -19,6 +19,7 @@
 import {
   existsSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   statSync,
@@ -43,7 +44,7 @@ import {
   type RolldownOptions,
 } from 'rolldown';
 
-import { perEntryNodeConfig, stagingDirectoryFor, } from '../dist/final/node/index.node.mjs';
+import { perEntryNodeConfig, } from '../dist/final/node/index.node.mjs';
 
 //region Fixtures
 
@@ -73,10 +74,9 @@ const ENTRY_SOURCE_NAME = 'entry.ts';
 const SIBLING_SOURCE_NAME = 'sibling.ts';
 
 /**
- Name of the staging directory every build of one output directory stages inside, relative to
- that directory's parent.
+ Start of the name of every staging directory of the output directory, which sits beside it.
  */
-const SHARED_STAGING_DIRECTORY_NAME = '.node.building';
+const STAGING_DIRECTORY_NAME_START = '.node.building';
 
 /**
  One source entry of the fixture.
@@ -486,21 +486,23 @@ await describe({
 
     //endregion The path a reader imports
 
-    //region The staging folders the configs share
+    //region The staging directories of the configs
 
     it({
-      name: 'stages every config in a folder of its own inside the shared staging directory',
+      name: 'stages every config in a directory of its own beside the output directory',
       fn: async function stagesEachConfigApart(): Promise<void> {
         /**
          Output directory the fixture's configs would write into.
          */
         const outputDirectory = '/fixture/dist/final/node';
         /**
-         Entry paths one package builds through this config, as its own config names them.
+         Entry paths one package builds through this config, as its own config names them, one of
+         them two directories deep.
          */
         const entries: readonly string[] = [
           '/fixture/src/index.ts',
           '/fixture/src/answer-helper.ts',
+          '/fixture/src/tools/report.ts',
         ];
         /**
          One config per entry.
@@ -515,31 +517,22 @@ await describe({
         const stagingDirectories = configs.map(function stagingOf(config: RolldownOptions,): string {
           return outputOptionsOf({ config, },).dir ?? '';
         },);
-        /**
-         Directory every one of those staging directories sits inside.
-         */
-        const sharedStagingDirectory = stagingDirectoryFor({ finalDirectory: outputDirectory, },);
 
-        // Every config stages beside the output directory's own folder, not in it: a rename
-        // only replaces a name without a moment of absence inside one filesystem, and a
-        // sibling always shares one.
+        // Every config stages beside the output directory, not in it: a rename only replaces a
+        // name without a moment of absence inside one filesystem, and a sibling always shares
+        // one. As deep as the output directory, so a relative path written into an emitted file
+        // still points where it did.
         for (const stagingDirectory of stagingDirectories) {
-          expect(stagingDirectory.startsWith(sharedStagingDirectory,),).toBe(true,);
+          expect(dirname(stagingDirectory,),).toBe(dirname(outputDirectory,),);
+          expect(relative(
+            outputDirectory,
+            stagingDirectory,
+          ).startsWith(`../${STAGING_DIRECTORY_NAME_START}-`,),).toBe(true,);
         }
-        // A folder per config, because a config clears its folder in `buildStart` and renames
-        // its staged files in `writeBundle`: a shared folder would let one config delete files
-        // another staged.
+        // A directory per config, because a config clears its own in `buildStart` and renames what
+        // it staged in `writeBundle`: a shared one would let one config delete files another
+        // staged.
         expect(new Set(stagingDirectories,).size,).toBe(configs.length,);
-        expect(stagingDirectories,).toEqual([
-          stagingDirectoryFor({
-            finalDirectory: outputDirectory,
-            stagingFolder: 'index',
-          },),
-          stagingDirectoryFor({
-            finalDirectory: outputDirectory,
-            stagingFolder: 'answer-helper',
-          },),
-        ],);
       },
     },),
 
@@ -548,13 +541,6 @@ await describe({
       fn: async function removesTheStagingFolders(): Promise<void> {
         using fixture = createPerEntryBuildFixture();
         await buildPerEntryConfigs({ fixture, },);
-        /**
-         Directory every config of this build staged inside.
-         */
-        const sharedStagingDirectory = join(
-          dirname(fixture.outputDirectory,),
-          SHARED_STAGING_DIRECTORY_NAME,
-        );
 
         /**
          Path the entry's bundle is reachable at.
@@ -571,57 +557,16 @@ await describe({
           SIBLING_FILE_NAME,
         );
 
-        // What a build staged is gone when it settles: a staging folder left behind would hold
-        // a copy of every bundle under a name nothing reads.
-        expect(existsSync(sharedStagingDirectory,),).toBe(false,);
+        // What a build staged is gone when it settles: a staging directory left behind would hold
+        // a copy of a bundle under a name nothing reads.
+        expect(readdirSync(dirname(fixture.outputDirectory,),).filter(function isStaging(name: string,): boolean {
+          return name.startsWith(STAGING_DIRECTORY_NAME_START,);
+        },),).toStrictEqual([],);
         expect(existsSync(entryPath,),).toBe(true,);
         expect(existsSync(siblingPath,),).toBe(true,);
       },
     },),
 
-    //endregion The staging folders the configs share
-
-    //region An entry named by a path below the package root
-
-    it({
-      name: 'names a nested entry staging folder after its chunk, not after its folder',
-      fn: async function stagesNestedEntryByChunkName(): Promise<void> {
-        /**
-         Directory the config writes into.
-         */
-        const outputDirectory = '/fixture/dist/final/node';
-        /**
-         The one config an entry two directories deep gets.
-         */
-        const configs = perEntryNodeConfig({
-          entries: ['/fixture/src/tools/report.ts',],
-          outputDir: outputDirectory,
-        },);
-        /**
-         Output options that config carries.
-         */
-        const [nestedConfig,] = configs;
-        if (nestedConfig === undefined) {
-          throw new Error('one entry produces one config, and this call produced none',);
-        }
-        /**
-         Directory the staged file sits in.
-         */
-        const stagingDirectory = outputOptionsOf({ config: nestedConfig, },).dir ?? '';
-
-        // A staged file is renamed into the output directory's root, where the chunk name alone
-        // names it, so the folder is the chunk's name and not the entry's path.
-        expect(stagingDirectory,).toBe(stagingDirectoryFor({
-          finalDirectory: outputDirectory,
-          stagingFolder: 'report',
-        },),);
-        expect(relative(
-          outputDirectory,
-          stagingDirectory,
-        ),).toBe('../.node.building/report',);
-      },
-    },),
-
-    //endregion An entry named by a path below the package root
+    //endregion The staging directories of the configs
   ],
 },);
