@@ -15,6 +15,20 @@
 //! const { leftOut, work } = await walkForLeftOut(stage, tracked, prune);
 //! ```
 
+/// Import the counts the walk fills.
+/// What:
+///     `WalkWork` holds how many folders,
+/// names and inode numbers a walk read;
+///     `super::` names the file this one is a part of.
+/// Why:
+///     `Pruned` carries them to its caller,
+/// so the type stands beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { WalkWork } from './worktreeTrash';
+/// ```
+use super::WalkWork;
 /// Import the marker the leave-out rules need from one folder's listing and its rules.
 /// What:
 ///     `Prune` is this crate's own type naming which leave-out rules apply.
@@ -166,19 +180,6 @@ use std::path::Path;
 /// const WALK_MAX_WORKERS = 8;
 /// ```
 const WALK_MAX_WORKERS: usize = 8;
-
-/// What the walk did,
-/// so a test and the add's timing record can count it instead of timing it.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct WalkWork {
-    /// How many folders were listed.
-    pub folders_listed: usize,
-    /// How many names those listings held,
-    /// files and folders.
-    pub entries_listed: usize,
-    /// How many folders were asked for their inode number.
-    pub entry_lookups: usize,
-}
 
 /// One folder the walk found that a new worktree does not get.
 /// `Vec<u8>` is an owned list of bytes (not `String`,

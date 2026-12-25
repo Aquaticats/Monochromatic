@@ -75,17 +75,6 @@ mod copied_worktrees;
 #[path = "worktree_trash_leave_out_walk.rs"]
 mod leave_out_walk;
 
-/// What:
-///     `pub use` passes a name of the module on to the users of this one.
-/// Why:
-///     `Pruned` carries the walk's counts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { WalkWork } from './worktreeTrashLeaveOutWalk';
-/// ```
-pub use leave_out_walk::WalkWork;
-
 use set_aside_entries::{
     Aside,
     inherited_trash_entries,
@@ -108,6 +97,19 @@ const DIRECTORY_MODES: &[u32] = &[0o040_000, 0o160_000];
 
 /// The mode bits that carry the type of an index entry.
 const TYPE_MASK: u32 = 0o170_000;
+
+/// What the walk did,
+/// so a test and the add's timing record can count it instead of timing it.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct WalkWork {
+    /// How many folders were listed.
+    pub folders_listed: usize,
+    /// How many names those listings held,
+    /// files and folders.
+    pub entries_listed: usize,
+    /// How many folders were asked for their inode number.
+    pub entry_lookups: usize,
+}
 
 /// What the leave-out made and moved,
 /// how many directories it set aside,
