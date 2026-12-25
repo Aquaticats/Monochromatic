@@ -8,7 +8,7 @@
  */
 
 const { spawn, spawnSync } = await import('node:child_process')
-const { existsSync, mkdirSync, rmSync, writeFileSync } = await import('node:fs')
+const { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, rmSync, writeFileSync } = await import('node:fs')
 const { userInfo } = await import('node:os')
 const { basename, join, resolve } = await import('node:path')
 
@@ -105,16 +105,16 @@ const prepareOwnRuntime = () => {
 }
 
 // Ends the Podman pause process that a test left for the run's own runtime folder, before that folder is deleted: once it is
-// gone, no `pause.pid` names the process and it would stay until a `lean run` judged it. The judgement is the one of `lean run`
-// (`src/lean_pause_processes.rs`), which keeps a process that anything else still stands beside. A folder without a `pause.pid`
+// gone, no `pause.pid` names the process and it would stay until a `podman-lean` pass judged it. The judgement is the one of `podman-lean`
+// (`package/podman/lean/src/pause_processes.rs`), which keeps a process that anything else still stands beside. A folder without a `pause.pid`
 // has none, and then nothing is started. The program runs with this account's own environment, not the folder's.
 const endOwnPauseProcess = () => {
   if (!existsSync(join(disposableRuntime, 'libpod', 'tmp', 'pause.pid'))) {
     return
   }
-  const ended = spawnSync('cargo', ['run', '--release', '--quiet', '--', 'lean', 'end-pause-process', '--runtime-folder', disposableRuntime], { stdio: 'inherit' })
+  const ended = spawnSync('cargo', ['run', '--release', '--quiet', '--manifest-path', '../../podman/lean/Cargo.toml', '--', 'end-pause-process', '--runtime-folder', disposableRuntime], { stdio: 'inherit' })
   if (ended.error !== undefined || ended.status !== 0) {
-    console.error(`cargo-shadow tests: the Podman pause process of ${disposableRuntime} was not ended (${ended.error ?? `status ${ended.status}`}); \`cargo-shadow lean run\` judges it once it is an hour old.`)
+    console.error(`cargo-shadow tests: the Podman pause process of ${disposableRuntime} was not ended (${ended.error ?? `status ${ended.status}`}); \`podman-lean\` judges it once it is an hour old.`)
   }
 }
 
@@ -521,9 +521,35 @@ const main = async () => {
   return TESTS_LEFT_OUT_STATUS
 }
 
+// Removes a folder the tests filled. A test closes a folder on purpose and may end without opening it again, and a closed folder
+// keeps its entries, so every folder is opened first. What stays all the same is named on standard error and changes no status:
+// a run whose tests all passed once ended red because this removal met such a folder (GitHub run 51676775232, 2026-12-24).
+const removeWhatTheTestsLeft = (folder) => {
+  const closed = lstatSync(folder, { throwIfNoEntry: false })?.isDirectory() === true ? [folder] : []
+  while (closed.length > 0) {
+    const opened = closed.pop()
+    try {
+      chmodSync(opened, 0o700)
+      for (const entry of readdirSync(opened, { withFileTypes: true })) {
+        // An entry that is a link to a folder answers false here, so nothing outside the folder is opened.
+        if (entry.isDirectory()) {
+          closed.push(join(opened, entry.name))
+        }
+      }
+    } catch (error) {
+      console.error(`cargo-shadow tests: ${opened} could not be opened for its removal (${error})`)
+    }
+  }
+  try {
+    rmSync(folder, { recursive: true, force: true })
+  } catch (error) {
+    console.error(`cargo-shadow tests: ${folder} stays behind (${error}); it says nothing about the tests`)
+  }
+}
+
 const removeScratchFallback = () => {
   for (const parent of ['/var/tmp', '/dev/shm']) {
-    rmSync(join(parent, `cargo-shadow-test-scratch-${userInfo().uid}`), { recursive: true, force: true })
+    removeWhatTheTestsLeft(join(parent, `cargo-shadow-test-scratch-${userInfo().uid}`))
   }
 }
 
@@ -533,7 +559,7 @@ try {
 } finally {
   if (disposableRuntime !== undefined) {
     endOwnPauseProcess()
-    rmSync(disposableRuntime, { recursive: true, force: true })
+    removeWhatTheTestsLeft(disposableRuntime)
   }
   if (ranSuite && invokedAsScriptFile) {
     removeScratchFallback()

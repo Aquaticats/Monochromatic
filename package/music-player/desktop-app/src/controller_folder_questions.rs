@@ -264,6 +264,7 @@ impl Controller {
         let (answers_in, answers) = mpsc::channel::<Answer>();
         let abandoned: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
         let reply: Reply = Reply {
+            known: self.known_folders.clone(),
             answers: answers_in,
             wake: std::thread::current(),
             abandoned: Arc::clone(&abandoned),
@@ -272,6 +273,22 @@ impl Controller {
         // the dropped handle leaves the thread to end by itself.
         let _detached = std::thread::spawn(move || work(reply));
         self.folder_questions.in_flight = Some(InFlight { answers, abandoned, open });
+    }
+
+    /// Take one batch of a walk that goes on:
+    /// its rows go to Search,
+    /// and to the list when they have doubled or the walk says it waits.
+    /// A batch sent for waiting can be empty,
+    /// when the rows are all here and only not listed.
+    pub(crate) fn take_walked_batch(&mut self, first_index: usize, names: Vec<String>, paths: Vec<PathBuf>, walk_waits: bool) {
+        if !paths.is_empty() {
+            self.note_walked_rows(first_index, paths);
+            self.emit(Update::ScanBatch { first_index, names });
+        }
+        if walk_waits {
+            self.owe_the_list_the_walked_rows();
+        }
+        self.list_the_walked_rows();
     }
 
     /// Note the files of one batch of rows sent to the window.
@@ -353,10 +370,8 @@ impl Controller {
     /// Apply one answer to the queue as it stands now.
     fn apply_folder_answer(&mut self, answer: Answer) {
         match answer {
-            Answer::Batch { first_index, names, paths } => {
-                self.note_walked_rows(first_index, paths);
-                self.emit(Update::ScanBatch { first_index, names });
-                self.list_the_walked_rows();
+            Answer::Batch { first_index, names, paths, walk_waits } => {
+                self.take_walked_batch(first_index, names, paths, walk_waits);
             }
             Answer::Walked { relisted, observed, chunks, drive } => {
                 self.folder_questions.in_flight = None;

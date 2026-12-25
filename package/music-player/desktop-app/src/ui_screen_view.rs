@@ -158,9 +158,16 @@ pub struct ScreenState {
     /// What the Search page shows and the newest query sequence,
     /// kept between answers.
     pub search_ui: crate::ui_search_apply::SearchUi,
-    /// Queue index of the row whose track menu is open,
+    /// Row,
+    /// display name and path of the song whose track menu is open,
     /// or None.
-    pub menu_index: Option<usize>,
+    /// Taken when the menu is asked for,
+    /// so a list that arrives while it is open cannot move another song under it.
+    pub menu_song: Option<(usize, String, std::path::PathBuf)>,
+    /// Paths of a list whose names have not arrived yet.
+    /// `set_names` installs them with the names,
+    /// so a row never shows one song's name beside another's path.
+    pub paths_to_come: Option<Arc<Vec<std::path::PathBuf>>>,
     /// Whether the engine has reported the library at least once.
     pub loaded: bool,
     /// Whether the engine is reading a folder right now:
@@ -297,16 +304,28 @@ impl ScreenState {
     }
 
     /// What:
-    /// `menu_target` gives the open track menu's queue index,
-    /// display name and absolute path.
+    /// `aim_menu` notes the song row `index` shows as the track menu's.
     /// Why:
-    /// a menu action runs on the row the menu was opened for,
-    /// and that row can leave the queue meanwhile.
+    /// a menu action runs on the song the menu was opened for,
+    /// which the row number stops naming once another list arrives.
+    pub fn aim_menu(&mut self, index: Option<usize>) {
+        self.menu_song = match index {
+            Some(row) => match (self.names.get(row), self.paths.get(row)) {
+                (Some(name), Some(path)) => Some((row, name.clone(), path.clone())),
+                _ => None,
+            },
+            None => None,
+        };
+    }
+
+    /// What:
+    /// `menu_target` gives the open track menu's row,
+    /// display name and absolute path,
+    /// as they were when it opened.
+    /// Why:
+    /// the menu's actions read it.
     pub fn menu_target(&self) -> Option<(usize, String, std::path::PathBuf)> {
-        let index = self.menu_index?;
-        let name = self.names.get(index)?.clone();
-        let path = self.paths.get(index)?.clone();
-        return Some((index, name, path));
+        return self.menu_song.clone();
     }
 }
 
@@ -348,7 +367,6 @@ pub struct ScreenView {
 /// Page selection helpers live in `ui_screen_pages.rs` and keep their old paths here.
 pub use crate::ui_screen_pages::{
     select_folder_label,
-    selected_page_scope,
 };
 
 /// Unit tests of `ui_screen_view`,

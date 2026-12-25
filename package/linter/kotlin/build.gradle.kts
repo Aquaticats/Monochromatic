@@ -206,11 +206,22 @@ tasks.register<Zip>("centralBundle") {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
-    // DetektVersionSingleOwnerTest reads these files rather than the classpath, so a version
-    // bump must re-run it instead of leaving the test task up to date.
-    inputs.files("gradle.properties", "BUILD", "build.gradle.kts")
-        .withPropertyName("detektVersionSources")
-        .withPathSensitivity(PathSensitivity.RELATIVE)
+    // A release now waits for these tests, so its log names each one: a run that found none, or only a few, shows.
+    testLogging {
+        events("passed", "skipped", "failed")
+    }
+    // What:     `outputs.upToDateWhen { false }` tells Gradle that this task's last result never counts
+    //           as current. `{ false }` is a lambda (a function written as a value) that answers "no"
+    //           every time Gradle asks.
+    // Why:      These tests read files all over the repository (every package's `BUILD` file and
+    //           Kotlin sources, `.idea/kotlinc.xml`), none of which Gradle tracks as an input, so after a
+    //           change there Gradle would report the tests up to date, run none and succeed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // testTask.isUpToDate = () => false;
+    // ```
+    outputs.upToDateWhen { false }
 }
 
 // Run detekt with the custom require-kdoc rule set and detekt's default config
@@ -240,6 +251,41 @@ tasks.register<JavaExec>("detektCheck") {
                 "--plugins", ruleJar.get().asFile.absolutePath,
                 "--excludes",
                 "**/build/**,**/.gradle/**,**/node_modules/**,**/*.kts,**/src/test/**,**/src/androidTest/**",
+            )
+        },
+    )
+}
+
+// What the tests of very large and very deeply nested sources need on top of the settings for every
+// test task. A block of its own, at the end, so it can change without touching those.
+// What:     `configureEach` runs the braces for each task of the type `Test`. Inside:
+//           `events("standardOut")` adds what a test prints to the log, beside the names;
+//           `jvmArgumentProviders` adds `-Dname=value` arguments when the tests start, here what
+//           RequireKDocThroughDetektCommandLineTest starts (detekt's command line program,
+//           `detektCli`, this build's jar of the rule, and detekt.yml); `inputs` makes a change
+//           to any of the three run the tests again.
+// Why:      The timing tests print how long the walk took and how far two equal runs differ, and
+//           the command line test loads the rule the way a user's detekt does, from the jar.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// test.env = { DETEKT_CLI: cliClasspath, DETEKT_RULE_JAR: ruleJar, DETEKT_CONFIG: configPath };
+// ```
+tasks.withType<Test>().configureEach {
+    testLogging {
+        events("standardOut")
+    }
+    val ruleJar = tasks.jar.flatMap { it.archiveFile }
+    val configFile = layout.projectDirectory.file("detekt.yml")
+    inputs.files(detektCli)
+    inputs.file(ruleJar)
+    inputs.file(configFile)
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            listOf(
+                "-Ddetekt.cli.classpath=${detektCli.asPath}",
+                "-Ddetekt.rule.jar=${ruleJar.get().asFile.absolutePath}",
+                "-Ddetekt.config=${configFile.asFile.absolutePath}",
             )
         },
     )

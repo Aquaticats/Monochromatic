@@ -118,6 +118,10 @@ fn run(
     opener: Opener,
     raise_sign: &RaiseSign,
 ) {
+    // The sign goes up before the open: an open is a round trip to the drive or more,
+    // and another reader's next piece would be asked for in it, to share the line with the first piece.
+    // `Some(...)` hands the raised sign on to `fill`; returning early drops it.
+    let raised = Some(raise_sign());
     // `match` on success or failure.
     let opened = match opener() {
         Ok(mut drive) => match drive.stamp() {
@@ -139,7 +143,7 @@ fn run(
         held.stamp = Some(stamp);
         shared.moved.notify_all();
     }
-    fill(shared, drive, stamp, raise_sign);
+    fill(shared, drive, stamp, raise_sign, raised);
 }
 
 /// Reads one whole piece.
@@ -187,10 +191,11 @@ fn fill(
     drive: Box<dyn Drive>,
     stamp: Stamp,
     raise_sign: &RaiseSign,
+    raised: Option<Box<dyn Send>>,
 ) {
     let mut open_drive: Option<Box<dyn Drive>> = Some(drive);
     // The raised sign, held only while there is something to read.
-    let mut filling: Option<Box<dyn Send>> = None;
+    let mut filling: Option<Box<dyn Send>> = raised;
     loop {
         let index;
         {

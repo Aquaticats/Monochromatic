@@ -18,7 +18,6 @@ import {
   MALFORMED_TOKEN_MIN_LENGTH,
   RULE_CODE_LENGTH,
   RULE_GRAPHEMES_LIMIT,
-  RULE_WORDS_LIMIT,
   type AppendixDocument,
   type KnownViolation,
   type RuleCheckResult,
@@ -43,7 +42,6 @@ export {
 export {
   KNOWN_VIOLATIONS,
   RULE_GRAPHEMES_LIMIT,
-  RULE_WORDS_LIMIT,
 } from './agents-rules-types.ts';
 export type {
   AppendixDocument,
@@ -277,16 +275,6 @@ export function checkAgentsRules({
         file: rule.file,
         line: rule.line,
         message: `${rule.file}:${String(rule.line,)}: rule code ${rule.code} is in a reserved family (${family})`,
-      },);
-    }
-    if (rule.words > RULE_WORDS_LIMIT) {
-      rawViolations.push({
-        kind: 'over-word-limit',
-        code: rule.code,
-        file: rule.file,
-        line: rule.line,
-        message: `${rule.file}:${String(rule.line,)}: ${rule.code} has ${String(rule.words,)} words, `
-          + `over the ${String(RULE_WORDS_LIMIT,)}-word limit (RLM)`,
       },);
     }
     if (rule.graphemes > RULE_GRAPHEMES_LIMIT) {

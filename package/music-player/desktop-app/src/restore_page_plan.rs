@@ -6,11 +6,14 @@ use std::path::{
     PathBuf,
 };
 
+/// Imports the question whether two paths show one folder.
+use crate::looking_for_the_saved_drive::is_the_same_folder;
 /// Imports the cache handle whose actor receives finished-folder reports.
 use crate::peakcache::CacheHandle;
+/// Imports the record of one folder's content.
+use super::folder_read::FolderListing;
 /// Imports the folder listing tools.
 use super::folder_walk::{
-    FolderListing,
     RestWalk,
     collect_tree,
     report_folder_subtree,
@@ -96,6 +99,41 @@ pub(super) fn plan_page(
     return PagePlan::Letter { tracks };
 }
 
+/// Which listed folder is `top`.
+///
+/// Windows,
+/// macOS and drives that ignore letter case open a folder under any upper and lower case,
+/// so the saved song's folder may be listed under another one than it was asked for,
+/// and must not be listed a second time.
+/// A name alone does not decide:
+/// the drive is asked whether both are one folder,
+/// and only about folders whose names differ in nothing but their letter case.
+///
+/// `'listing` ties the answer to the list it was found in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function listedAs(top: string, subdirs: readonly string[]): string | undefined
+/// ```
+fn listed_as<'listing>(top: &Path, subdirs: &'listing [PathBuf]) -> Option<&'listing Path> {
+    for dir in subdirs {
+        if dir.as_path() == top {
+            return Some(dir);
+        }
+    }
+    let asked_name: String = top.file_name()?.to_string_lossy().to_lowercase();
+    for dir in subdirs {
+        // `let .. else` leaves this turn of the loop when the path has no last name.
+        let Some(name) = dir.file_name() else {
+            continue;
+        };
+        if name.to_string_lossy().to_lowercase() == asked_name && is_the_same_folder(dir, top) {
+            return Some(dir);
+        }
+    }
+    return None;
+}
+
 /// Walks the root in final order.
 /// The selected folder's page is spliced at its place in walk order.
 pub(super) fn walk_root_batched(
@@ -107,15 +145,19 @@ pub(super) fn walk_root_batched(
         return false;
     }
     let mut spliced: bool = false;
+    let page_folder: Option<&Path> = match plan {
+        PagePlan::Folder { top, .. } => listed_as(top, &root_listing.subdirs),
+        _ => None,
+    };
     for dir in &root_listing.subdirs {
         // A test can hold the walk here, to see what is on the screen before it ends.
         #[cfg(test)]
         crate::folder_question::hung_drive::wait_for(dir);
         match plan {
             PagePlan::Folder {
-                top,
                 tracks,
-            } if top == dir => {
+                ..
+            } if page_folder == Some(dir.as_path()) => {
                 if !sink.push_folder(tracks) {
                     return false;
                 }
@@ -148,3 +190,16 @@ pub(super) fn walk_root_batched(
     report_folder_subtree(&sink.cache, &root, &root);
     return true;
 }
+
+/// What:
+///     `#[path]` names the file of the test module.
+/// Why:
+///     the tests stand beside the plan they are about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './restore_page_plan_tests';
+/// ```
+#[cfg(test)]
+#[path = "restore_page_plan_tests.rs"]
+mod tests;

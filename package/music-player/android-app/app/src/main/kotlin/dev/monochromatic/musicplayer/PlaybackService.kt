@@ -132,6 +132,15 @@ import dev.monochromatic.musicplayer.core.soundOutputLostNotice
 import dev.monochromatic.musicplayer.core.trackFileNameOf
 import android.os.Handler
 import android.os.Looper
+
+// What:     `SystemClock` reads the clocks of the device.
+// Why:      the log says how long the first list of a folder took.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// performance.now();
+// ```
+import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 
@@ -1572,6 +1581,7 @@ class PlaybackService : MediaSessionService() {
             if (heldTree == null && closedUnreadableFolder()) return@launchLoad
             // Named before the list arrives, so that opening this same folder meanwhile stops nothing.
             controller.listsFolder(heldTree?.toString())
+            KeystoreNotices.folderListed(heldTree?.toString())
             /** Tracks the media index lists for the held folder before any remembered difference, or null. */
             val rawIndexed: List<Track>? = if (heldTree == null) {
                 null
@@ -1599,6 +1609,15 @@ class PlaybackService : MediaSessionService() {
              */
             // The list in the folder's file, when it stood in for an index that had nothing.
             var fromFile: List<Track>? = null
+            // What:     `var listTookPlace: Boolean` is a changeable yes or no.
+            // Why:      a list that replaced the walk's rows is installed without moving the screen.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // let listTookPlace = false;
+            // ```
+            /** Whether the file's list replaced rows of the walk. */
+            var listTookPlace = false
             /** Watches for a change of the library while the scan runs. */
             val installs = ScanInstalls(controller)
             /** What the scan of the first list found. */
@@ -1608,26 +1627,38 @@ class PlaybackService : MediaSessionService() {
                         onBatch(indexed)
                         FolderWalkResult(tracks = indexed, files = emptyList(), complete = true)
                     } else if (heldTree != null) {
+                        /** When the first list was asked for, on the clock that runs while the device sleeps. */
+                        val askedAt: Long = SystemClock.elapsedRealtime()
                         /** First list of a folder the media index has nothing for. */
                         val first: FirstListOfFolder = firstListOfFolder(
                             walkScope = scope,
                             fileList = MusicFolderProcessOwner.fileListOf(this@PlaybackService, heldTree),
                             walk = { shown -> LibrarySource.load(this@PlaybackService, shown) },
+                            factsOfFile = { MusicFolderProcessOwner.fileFactsOf(this@PlaybackService, heldTree) },
+                            unit = heldTree.toString(),
                             onBatch = onBatch,
+                        )
+                        Log.i(
+                            LOG_TAG,
+                            "first list of the folder: fromFile=${first.fromFile} " +
+                                "tracks=${first.listing.tracks.size} ms=${SystemClock.elapsedRealtime() - askedAt}",
                         )
                         if (first.fromFile) {
                             fromFile = first.listing.tracks
                         }
+                        listTookPlace = first.takesPlace
                         first.listing
                     } else {
                         LibrarySource.load(this@PlaybackService, onBatch)
                     }
                 },
                 publish = { built ->
-                    if (indexed == null) {
+                    // A list that takes the walk's place is installed once, whole.
+                    if (indexed == null && !listTookPlace) {
                         installs.part { controller.reconcileBuilt(built, feedSearch = false) }
                     }
                 },
+                replacesBatches = { listTookPlace },
             )
             /** The complete library built by the ingest, or null when the source and the ingest disagreed. */
             val final = outcome.final
@@ -1706,12 +1737,23 @@ class PlaybackService : MediaSessionService() {
                     /** Which way the load ended. */
                     var ended: FinishLoadResult = FinishLoadResult.KeptUserSelectionDuringLoad
                     installs.whole(tracks) {
-                        ended = if (complete && final != null) {
-                            controller.finishBuilt(final.built, loadSession, feedSearch = false)
-                                .also { outcome.complete() }
-                        } else {
-                            controller.finishLoad(tracks, loadSession)
+                        // What:     `fun install()` is a function inside this block, which assigns `ended`.
+                        // Why:      it runs with or without the looked-at row being kept.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // const install = (): void => { ended = ...; };
+                        // ```
+                        /** Installs the whole list. */
+                        fun install() {
+                            ended = if (complete && final != null) {
+                                controller.finishBuilt(final.built, loadSession, feedSearch = false)
+                                    .also { outcome.complete() }
+                            } else {
+                                controller.finishLoad(tracks, loadSession)
+                            }
                         }
+                        if (listTookPlace) controller.keepingTheLookedAtRow(::install) else install()
                     }
                     ended
                 }
@@ -1732,9 +1774,6 @@ class PlaybackService : MediaSessionService() {
             // Set before the first save can run, so that no save removes the selection that is still awaited.
             lastPlaces.awaiting = heldTree != null
             sessionRestored = true
-            if (launchReopened && controller.uiState.queueSize > 0) {
-                KeystoreNotices.firstAlbumListed()
-            }
             // What:     `if (result == FinishLoadResult.KeptUserSelectionDuringLoad) { saveSession() }`
             //           saves immediately ONLY on the kept-tap path. `==` is value equality on the
             //           enum tag; `FinishLoadResult.KeptUserSelectionDuringLoad` reads the named
@@ -1749,6 +1788,10 @@ class PlaybackService : MediaSessionService() {
             // ```
             if (result == FinishLoadResult.KeptUserSelectionDuringLoad) {
                 saveSession()
+            }
+            // With no chosen folder the app's sealed name is the only record, so what kept it shut is final here.
+            if (launchReopened && controller.lastTrackStayedSealed(resolved.selectionUnusable, requestAtStart)) {
+                KeystoreNotices.lastTrackStayedSealed()
             }
             // What:     `if (resolved.selectionLocked) { deferredSelectionJob = scope.launch { ... } }` waits for the
             //           locked saved selection off the load path.
@@ -1766,7 +1809,7 @@ class PlaybackService : MediaSessionService() {
             // }
             // ```
             if (heldTree != null) {
-                restoreLastPlace(heldTree, read, requestAtStart)
+                restoreLastPlace(heldTree, read, requestAtStart, launchReopened = launchReopened)
             } else if (resolved.selectionLocked) {
                 deferredSelectionJob = scope.launch {
                     /** Result of waiting for the locked saved selection and restoring it when it opens. */
@@ -1824,6 +1867,11 @@ class PlaybackService : MediaSessionService() {
                         SelectionOpen.Unusable -> {
                             Log.i(LOG_TAG, "library load found no unlocked cache opening the stored selection")
                         }
+                    }
+                    /** Whether the wait ended with the stored name still shut. */
+                    val stayedSealed: Boolean = restored.open !is SelectionOpen.Opened
+                    if (launchReopened && controller.lastTrackStayedSealed(stayedSealed, requestAtStart)) {
+                        KeystoreNotices.lastTrackStayedSealed()
                     }
                 }
             }
@@ -1909,6 +1957,7 @@ class PlaybackService : MediaSessionService() {
         // Another folder stops the old one's track and drops its list now; the same folder again keeps what plays.
         /** Whether the picked folder is another than the shown one. */
         val anotherFolder: Boolean = controller.openFolder(treeUri.toString())
+        KeystoreNotices.folderListed(treeUri.toString())
         // With no list on screen there is nothing to hold back for: the new one grows batch by batch.
         /** Whether batches of the walk are shown as they come. */
         val showsBatches: Boolean = anotherFolder || controller.uiState.queueSize == 0
@@ -2130,6 +2179,8 @@ class PlaybackService : MediaSessionService() {
         // Why:      No empty session is saved over the stored one, and the folder's return loads afresh.
         sessionRestored = false
         libraryLoaded = false
+        // No chosen folder is open from here, so nothing said for the closed one stays.
+        KeystoreNotices.folderListed(null)
         deferredSelectionJob?.cancel()
         deferredSelectionJob = null
         backgroundWalkJob?.cancel()
@@ -2460,13 +2511,20 @@ class PlaybackService : MediaSessionService() {
     // #restoreLastPlace(folder: URL, read: StoredSessionRead, requestNumber: number): void
     // ```
     /** Restores the last track and position of [folder], paused, without delaying the list. */
-    private fun restoreLastPlace(folder: Uri, read: StoredSessionRead, requestNumber: Int) {
+    private fun restoreLastPlace(
+        folder: Uri,
+        read: StoredSessionRead,
+        requestNumber: Int,
+        launchReopened: Boolean = false,
+    ) {
         deferredSelectionJob = scope.launch {
             /** Chosen place; this waits for the folder's answer and, for a newer sealed track, the key store. */
             val outcome: RestoreOutcome = FolderPlaceRestore(
                 controller = controller,
                 keeper = lastPlaces,
                 walkEnded = { walkFinishedForSelection },
+                // Only a launch that reopens a sealed last track has a line to show.
+                tellStayedSealed = { if (launchReopened) KeystoreNotices.lastTrackStayedSealed() },
             ).apply(
                 FolderPlaceQuestion(
                     folder = folder.toString(),

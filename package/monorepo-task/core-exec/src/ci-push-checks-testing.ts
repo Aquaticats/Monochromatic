@@ -181,10 +181,22 @@ export {
   type ForwardedUsageSpec,
 } from './run-task-with-forwarded-arguments.ts';
 export {
+  commandLineOfTask,
   runTasks as runCheckTasks,
   taskLinesOf,
   wordsOf,
 } from './ci-push-checks-task-list-logic.ts';
+export {
+  annotationLineOf,
+  failedChecksOf,
+  stepResultsOf,
+  type FailedCheck,
+  type StepResult,
+} from './ci-push-checks-job-gate-logic.ts';
+export {
+  repeatCommandsOf,
+  WRITTEN_REPEAT_COMMANDS,
+} from './ci-push-checks-repeat-commands.ts';
 export {
   checkNamed,
   DRIFT_CHECKS,
@@ -223,7 +235,6 @@ export {
   changedPathsReader,
   decideRun,
   eventOf,
-  momentOf,
   recordStepLines,
   runProgram,
   runsLimitOf,

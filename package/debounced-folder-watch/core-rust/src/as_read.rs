@@ -1,0 +1,346 @@
+//! Watching a folder that its program reads itself
+//!
+//! What:
+//!     `KnownFolders` is what a program's own walk tells each folder it is about to list,
+//!     and `Watched` is what the registration thread keeps of them.
+//! Why:
+//!     a recursive inotify registration reads every folder of the tree,
+//!     and the change made meanwhile can only be caught by reading everything once more.
+//!     A program that reads the tree anyway has each folder watched before it lists it:
+//!     nothing is read twice,
+//!     and a change made after a listing is told.
+//!     FSEvents and `ReadDirectoryChangesW` register a whole tree at once,
+//!     so there the walk only waits for that one registration.
+
+/// The watcher this file adds `watch_as_read` to.
+use crate::watch::FolderWatcher;
+/// The raw watcher's mode and the trait with `watch` and `unwatch`.
+use notify_debouncer_mini::notify::{
+    Event,
+    EventKind,
+    RecommendedWatcher,
+    RecursiveMode,
+    Watcher,
+    event::{
+        CreateKind,
+        ModifyKind,
+        RemoveKind,
+        RenameMode,
+    },
+};
+/// The sorted set of watched folders,
+/// so that everything below one folder stands together.
+use std::collections::BTreeSet;
+/// Path types for the folders.
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// The shared pointer,
+/// the flag and the channels.
+use std::sync::{
+    Arc,
+    atomic::{
+        AtomicBool,
+        Ordering,
+    },
+    mpsc,
+};
+
+/// Whether this system watches one folder at a time:
+/// inotify does,
+/// the others take a whole tree in one request.
+pub(crate) const ONE_FOLDER_AT_A_TIME: bool = cfg!(any(target_os = "linux", target_os = "android"));
+
+/// What:
+///      `enum WatchRequest { .. }`.
+///  The things the registration thread is asked to do.
+/// Why:
+///       The caller only sends a request,
+/// so it never waits for a registration.
+pub(crate) enum WatchRequest {
+    /// Watch this folder as its program reads it,
+    /// after unwatching the previous one.
+    WatchAsRead {
+        /// Which request of the kind this is.
+        opening: u64,
+        /// The new folder.
+        root: PathBuf,
+    },
+    /// A folder is about to be listed.
+    AboutToList {
+        /// The `WatchAsRead` whose walk asks.
+        opening: u64,
+        /// The folder.
+        folder: PathBuf,
+        /// Told once the folder is watched.
+        done: mpsc::Sender<()>,
+    },
+    /// An event named a path that may be a new folder.
+    Appeared(
+        /// The path.
+        PathBuf,
+    ),
+    /// An event said a folder left its place.
+    Left(
+        /// The path it had.
+        PathBuf,
+    ),
+    /// Take the watch away,
+    /// for a drive that is leaving.
+    Unwatch,
+    /// Watch this root recursively,
+    /// after unwatching the previous one.
+    Watch(
+        /// The new folder to watch.
+        PathBuf,
+    ),
+    /// Stop the thread.
+    Stop,
+}
+
+/// The watcher's side of a folder that its program reads.
+impl FolderWatcher {
+    /// Watch `root` and what lies below it as the program itself reads it:
+    /// the program calls `KnownFolders::about_to_list` before it lists each folder,
+    /// and no catch-up report of everything is made.
+    /// A folder the program never tells is not watched where folders are watched one by one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// watchAsRead(root: string): KnownFolders
+    /// ```
+    pub fn watch_as_read(
+        &mut self,
+        root: &Path,
+    ) -> KnownFolders {
+        self.openings += 1;
+        let _sent = self.requests.send(WatchRequest::WatchAsRead {
+            opening: self.openings,
+            root: root.to_path_buf(),
+        });
+        // `Arc::default()` is a shared flag that is not set.
+        return KnownFolders {
+            requests: self.requests.clone(),
+            opening: self.openings,
+            registered: Arc::default(),
+        };
+    }
+}
+
+/// What a program's walk tells the watcher of one `watch_as_read`.
+/// It may be copied to several threads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class KnownFolders { aboutToList(folder: string): void }
+/// ```
+#[derive(Clone)]
+pub struct KnownFolders {
+    /// Requests to the registration thread.
+    pub(crate) requests: mpsc::Sender<WatchRequest>,
+    /// Which `watch_as_read` this belongs to;
+    /// a later watch makes it say nothing.
+    pub(crate) opening: u64,
+    /// Set once the registration of a whole tree has been waited for.
+    pub(crate) registered: Arc<AtomicBool>,
+}
+
+/// The walk's side.
+impl KnownFolders {
+    /// Watch `folder` before it is listed;
+    /// returns once the watch stands.
+    /// Call it after the folder answered,
+    /// so that a silent folder never holds up the registration thread.
+    pub fn about_to_list(
+        &self,
+        folder: &Path,
+    ) {
+        // `.load(Ordering::Acquire)` reads the flag.
+        if !ONE_FOLDER_AT_A_TIME && self.registered.load(Ordering::Acquire) {
+            return;
+        }
+        // `mpsc::channel` makes a sender and a receiver; the thread answers on it.
+        let (done_in, done) = mpsc::channel::<()>();
+        let _sent = self.requests.send(WatchRequest::AboutToList {
+            opening: self.opening,
+            folder: folder.to_path_buf(),
+            done: done_in,
+        });
+        // `recv` fails only when the watcher is gone, and then there is nothing to wait for.
+        if done.recv().is_ok() {
+            self.registered.store(true, Ordering::Release);
+        }
+    }
+}
+
+/// The folders watched for one `watch_as_read`.
+pub(crate) struct Watched {
+    /// Which `watch_as_read`.
+    pub(crate) opening: u64,
+    /// The folder that was opened.
+    pub(crate) root: PathBuf,
+    /// Folders watched one by one.
+    folders: BTreeSet<PathBuf>,
+    /// Folders that appeared later,
+    /// each watched with all below it.
+    trees: BTreeSet<PathBuf>,
+    /// Whether a refused watch was logged,
+    /// so a full table of watches is told once.
+    refused: bool,
+}
+
+/// The registration thread's side.
+impl Watched {
+    /// Nothing watched below `root` yet.
+    pub(crate) fn new(
+        opening: u64,
+        root: PathBuf,
+    ) -> Watched {
+        return Watched {
+            opening,
+            root,
+            folders: BTreeSet::new(),
+            trees: BTreeSet::new(),
+            refused: false,
+        };
+    }
+
+    /// Whether `folder` is watched already,
+    /// itself or as part of a tree.
+    fn covers(
+        &self,
+        folder: &Path,
+    ) -> bool {
+        // `.ancestors()` gives the path and every folder above it.
+        for above in folder.ancestors() {
+            if self.trees.contains(above) {
+                return true;
+            }
+        }
+        return folder == self.root || self.folders.contains(folder);
+    }
+
+    /// Watch one folder that is about to be listed.
+    pub(crate) fn folder_is_read(
+        &mut self,
+        watcher: &mut RecommendedWatcher,
+        folder: PathBuf,
+    ) {
+        if self.covers(&folder) {
+            return;
+        }
+        match watcher.watch(&folder, RecursiveMode::NonRecursive) {
+            Ok(()) => {
+                self.folders.insert(folder);
+            }
+            Err(error) => {
+                if !self.refused {
+                    tracing::warn!(folder = %folder.display(), error = %error, "watch failed; changes in this folder and others may not be told");
+                    self.refused = true;
+                }
+            }
+        }
+    }
+
+    /// A folder appeared after the walk:
+    /// watch it with all below it.
+    /// Answers whether a watch was made.
+    pub(crate) fn folder_appeared(
+        &mut self,
+        watcher: &mut RecommendedWatcher,
+        path: PathBuf,
+    ) -> bool {
+        // `symlink_metadata` does not follow a link, as the walk does not.
+        if self.covers(&path) {
+            return false;
+        }
+        // `let .. else` leaves when the path cannot be asked about.
+        let Ok(found) = std::fs::symlink_metadata(&path) else {
+            return false;
+        };
+        if !found.is_dir() {
+            return false;
+        }
+        if let Err(error) = watcher.watch(&path, RecursiveMode::Recursive) {
+            tracing::warn!(folder = %path.display(), error = %error, "watch failed");
+            return false;
+        }
+        self.trees.insert(path);
+        return true;
+    }
+
+    /// A folder left its place:
+    /// take its watches away,
+    /// so that nothing is told under the old path.
+    pub(crate) fn folder_left(
+        &mut self,
+        watcher: &mut RecommendedWatcher,
+        path: &Path,
+    ) {
+        for set in [&mut self.folders, &mut self.trees] {
+            let mut left: Vec<PathBuf> = Vec::new();
+            // `.range(..)` starts at `path`; all below it follow without a gap.
+            for below in set.range(path.to_path_buf()..) {
+                if !below.starts_with(path) {
+                    break;
+                }
+                left.push(below.clone());
+            }
+            for folder in left {
+                // A deleted folder's watch is gone already, so the refusal says nothing.
+                let _unwatched = watcher.unwatch(&folder);
+                set.remove(&folder);
+            }
+        }
+    }
+
+    /// Take every watch away,
+    /// the root's too.
+    pub(crate) fn unwatch_all(
+        self,
+        watcher: &mut RecommendedWatcher,
+    ) {
+        for folder in self.folders.iter().chain(self.trees.iter()) {
+            let _unwatched = watcher.unwatch(folder);
+        }
+        let _unwatched = watcher.unwatch(&self.root);
+    }
+}
+
+/// What one event means for the watched folders:
+/// which paths may be new folders and which left their place.
+/// `told` holds the paths that are not ignored.
+pub(crate) fn follow_folders(
+    event: &Event,
+    told: &[PathBuf],
+    requests: &mpsc::Sender<WatchRequest>,
+) {
+    // `match` picks by the event's kind; `..` and `_` take no notice of the rest.
+    let left: bool = matches!(
+        event.kind,
+        EventKind::Remove(RemoveKind::Folder)
+            | EventKind::Modify(ModifyKind::Name(RenameMode::From))
+    );
+    let came: bool = matches!(
+        event.kind,
+        EventKind::Create(CreateKind::Folder)
+            | EventKind::Modify(ModifyKind::Name(RenameMode::To))
+            // A folder that may be read now was passed over by the walk.
+            | EventKind::Modify(ModifyKind::Metadata(_))
+    );
+    if !left && !came {
+        return;
+    }
+    for path in &event.paths {
+        if !told.contains(path) {
+            continue;
+        }
+        let request: WatchRequest = if left {
+            WatchRequest::Left(path.clone())
+        } else {
+            WatchRequest::Appeared(path.clone())
+        };
+        let _sent = requests.send(request);
+    }
+}

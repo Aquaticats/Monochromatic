@@ -26,7 +26,6 @@ import {
   KNOWN_VIOLATIONS,
   reservedCodesOf,
   RULE_GRAPHEMES_LIMIT,
-  RULE_WORDS_LIMIT,
 } from '../dist/final/node/agents-rules-check.mjs';
 import { runLintAgentsRules, } from '../dist/final/node/lint-agents-rules.mjs';
 
@@ -52,19 +51,6 @@ async function writeFixtureFile({
   await writeFile(join(root, path,), text,);
 }
 
-/**
- One body holding exactly the given number of single-letter words.
-
- @param count - number of words
-
- @returns words separated by one space
- */
-function wordsBody(count: number,): string {
-  const words: string[] = [];
-  for (let index = 0; index < count; index += 1) words.push('a',);
-  return words.join(' ',);
-}
-
 await describe({
   name: '',
   children: [
@@ -72,18 +58,8 @@ await describe({
       name: countRuleBody.name,
       children: [
         it({
-          name: 'counts 50 words and 200 grapheme clusters inclusively, and fails 51 words or 201 clusters',
+          name: 'counts grapheme clusters, not code units, up to the limit and fails one over it',
           fn: async () => {
-            const body = wordsBody(RULE_WORDS_LIMIT,);
-            const atWordLimit = countRuleBody({ lines: ['TST:', body,], },);
-            expect(atWordLimit.words,).toBe(RULE_WORDS_LIMIT,);
-            const overWords = wordsBody(RULE_WORDS_LIMIT + 1,);
-            const overWordResult = checkAgentsRules({
-              files: [{ path: 'AGENTS.md', text: `TST:\n${overWords}\n`, },],
-            },);
-            expect(overWordResult.newViolations.some(function isWord(violation,) {
-              return violation.kind === 'over-word-limit';
-            },),).toBe(true,);
             const grapheme = 'e\u0301';
             expect(grapheme.length,).toBe(2,);
             const atGraphemeLimit = countRuleBody({
@@ -101,6 +77,26 @@ await describe({
           },
         },),
         it({
+          name: 'passes a rule of one-letter words that fills the grapheme limit, and fails one cluster more',
+          fn: async () => {
+            // One-letter words with a space after each but the last, which has two letters to end on the limit.
+            const body = `${'a '.repeat((RULE_GRAPHEMES_LIMIT / 2) - 1,)}aa`;
+            const atLimit = checkAgentsRules({
+              files: [{ path: 'AGENTS.md', text: `TST:\n${body}\n`, },],
+            },);
+            expect(atLimit.rules.map(function graphemesOf(rule,) {
+              return rule.graphemes;
+            },),).toEqual([RULE_GRAPHEMES_LIMIT,],);
+            expect(atLimit.violations,).toEqual([],);
+            const overLimit = checkAgentsRules({
+              files: [{ path: 'AGENTS.md', text: `TST:\n${body}a\n`, },],
+            },);
+            expect(overLimit.violations.map(function kindOf(violation,) {
+              return violation.kind;
+            },),).toEqual(['over-grapheme-limit',],);
+          },
+        },),
+        it({
           name: 'skips Markdown link destinations, keeps titles, and leaves code spans literal',
           fn: async () => {
             const short = countRuleBody({ lines: ['TST:', '[Link](x "Title")',], },);
@@ -110,7 +106,6 @@ await describe({
               const counted = countRuleBody({
                 lines: ['TST:', `[Link](${destination} "Title")`,],
               },);
-              expect(counted.words,).toBe(short.words,);
               expect(counted.graphemes,).toBe(short.graphemes,);
             }
             const longLiteral = countRuleBody({
@@ -293,7 +288,7 @@ await describe({
             await writeFixtureFile({
               root: directory.path,
               path: 'AGENTS.md',
-              text: `TST:\n${'a '.repeat(RULE_WORDS_LIMIT,)}a\n`,
+              text: `TST:\n${'a'.repeat(RULE_GRAPHEMES_LIMIT + 1,)}\n`,
             },);
             expect(await runLintAgentsRules({ root: directory.path, },),).toBe(1,);
           },

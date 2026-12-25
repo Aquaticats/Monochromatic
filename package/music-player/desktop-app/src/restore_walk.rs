@@ -70,6 +70,9 @@ pub(crate) enum RestoreEvent {
         /// The files of those names,
         /// so that one can be played before the walk ends.
         paths: Vec<PathBuf>,
+        /// Whether the walk sends it because it waits for a folder,
+        /// so the window lists what it has although the rows have not doubled.
+        walk_waits: bool,
     },
     /// The whole opened folder has been walked.
     WalkDone {
@@ -89,6 +92,10 @@ pub(crate) enum RestoreEvent {
     },
 }
 
+/// Declares what one folder holds,
+/// as the restore walk keeps it.
+#[path = "restore_folder_read.rs"]
+mod folder_read;
 /// Declares the folder listing and batch state module.
 #[path = "restore_folder_walk.rs"]
 mod folder_walk;
@@ -96,11 +103,14 @@ mod folder_walk;
 #[path = "restore_page_plan.rs"]
 mod page_plan;
 
+/// Imports the record of one folder and the reading of one.
+use self::folder_read::{
+    FolderListing,
+    read_folder,
+};
 /// Imports the folder listing and batch walk state.
 use self::folder_walk::{
-    FolderListing,
     RestWalk,
-    read_folder,
     report_folder_listing,
 };
 /// Imports the page plan and its root walk.
@@ -121,6 +131,7 @@ fn run_restore_walk(
     cache: CacheHandle,
     events: Sender<RestoreEvent>,
     wake: Thread,
+    known: Option<monochromatic_debounced_folder_watch::KnownFolders>,
 ) -> bool {
     // What:     `is_folder(&root)` returns `Ok` with whether the saved path is a folder, or `Err` with why that
     //           cannot be told.
@@ -131,8 +142,12 @@ fn run_restore_walk(
     // let rootIsDir: boolean | Error; try { rootIsDir = isFolder(root); } catch (error) { rootIsDir = error; }
     // ```
     let root_kind: std::io::Result<bool> = monochromatic_drive_answer::is_folder(&root);
+    let mut folders = crate::folders_read_ahead::FoldersReadAhead::new(
+        crate::folders_read_ahead::HowFoldersAreAsked::telling(known),
+        &root,
+    );
     let root_listing: Option<FolderListing> = if matches!(root_kind, Ok(true)) {
-        Some(read_folder(&root, &root))
+        Some(read_folder(&mut folders, &root))
     } else {
         None
     };
@@ -170,7 +185,7 @@ fn run_restore_walk(
     // reportFolderListing(cache, root, root, listing.entries);
     // ```
     report_folder_listing(&cache, &root, &root, &listing.entries);
-    let mut sink = RestWalk::new(id, root.clone(), cache.clone(), events, wake);
+    let mut sink = RestWalk::new(id, root.clone(), cache.clone(), events, wake, folders);
     sink.record_listing(&root, &listing);
     let plan: PagePlan = match selected.as_deref() {
         Some(path) => plan_page(&root, path, &listing, &cache, &mut sink),
@@ -234,10 +249,11 @@ pub(crate) fn spawn_restore_walk(
     events: Sender<RestoreEvent>,
     wake: Thread,
     settled: Sender<()>,
+    known: Option<monochromatic_debounced_folder_watch::KnownFolders>,
 ) {
     let _detached = thread::spawn(move || {
         let done = wake.clone();
-        if !run_restore_walk(id, root, selected, cache.clone(), events, wake) {
+        if !run_restore_walk(id, root, selected, cache.clone(), events, wake, known) {
             return;
         }
         // The walk's end is answered first: the end of the listing may wait for the keyring.

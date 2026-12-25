@@ -63,8 +63,6 @@ fn a_run_starts_with_the_short_mechanisms_and_ends_with_the_units_pass() {
         run_order(&[]),
         vec![
             Mechanism::Trees,
-            Mechanism::Podman,
-            Mechanism::PauseProcesses,
             Mechanism::Records,
             Mechanism::Toolchains,
             Mechanism::Units
@@ -99,15 +97,15 @@ fn stand_in_pins() -> (Pins, Vec<String>) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class OutlastingUnitsSteps { started: Mechanism[] = []; podmanBeforeDeadline = false }
+/// class OutlastingUnitsSteps { started: Mechanism[] = []; recordsBeforeDeadline = false }
 /// ```
 #[derive(Default)]
 struct OutlastingUnitsSteps {
     /// The mechanisms the walk reached,
     /// in order.
     started: Vec<Mechanism>,
-    /// Whether Podman was reached before the deadline passed.
-    podman_before_deadline: bool,
+    /// Whether the records step was reached before the deadline passed.
+    records_before_deadline: bool,
 }
 
 /// The stand-in steps of the outlasting-units control.
@@ -134,11 +132,11 @@ impl super::MechanismSteps for OutlastingUnitsSteps {
     /// holds past the deadline on `units`,
     /// and answers one line.
     /// Why:
-    /// the walk's order and deadline must show that the long units stand-in does not keep Podman from running.
+    /// the walk's order and deadline must show that the long units stand-in does not keep the records step from running.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// runStep(mechanism, deadline): MechanismReport { this.started.push(mechanism); if (mechanism === 'Podman') this.podmanBeforeDeadline = !deadline.passed(); if (mechanism === 'Units') await sleep(250); return { lines: [`${mechanism}: stand-in`], resumeAfter: undefined } }
+    /// runStep(mechanism, deadline): MechanismReport { this.started.push(mechanism); if (mechanism === 'Records') this.recordsBeforeDeadline = !deadline.passed(); if (mechanism === 'Units') await sleep(250); return { lines: [`${mechanism}: stand-in`], resumeAfter: undefined } }
     /// ```
     fn run_step(
         &mut self,
@@ -148,8 +146,8 @@ impl super::MechanismSteps for OutlastingUnitsSteps {
         _pinned: &Pins,
     ) -> MechanismReport {
         self.started.push(mechanism);
-        if mechanism == Mechanism::Podman {
-            self.podman_before_deadline = !at.passed();
+        if mechanism == Mechanism::Records {
+            self.records_before_deadline = !at.passed();
         }
         if mechanism == Mechanism::Units {
             // What: the stand-in units step holds past the run's deadline.
@@ -377,10 +375,10 @@ impl super::MechanismSteps for ResumedUnitsSteps {
     }
 }
 
-/// A `units` step that outlasts the run's deadline does not keep `podman` from having run.
+/// A `units` step that outlasts the run's deadline does not keep `records` from having run.
 /// The stand-ins walk the production order and record every step the loop reaches.
 #[test]
-fn a_units_step_that_outlasts_the_deadline_does_not_keep_podman_from_having_run() {
+fn a_units_step_that_outlasts_the_deadline_does_not_keep_the_records_step_from_having_run() {
     let _own_state = crate::test_scratch::stated_state_directory::own();
     // What: `options` is a whole run whose deadline is short enough for the stand-in units step to outlast it.
     // Why: the control needs the deadline to pass inside `units`, the state the issue's pass was in.
@@ -396,7 +394,7 @@ fn a_units_step_that_outlasts_the_deadline_does_not_keep_podman_from_having_run(
         start: PathBuf::from("/"),
     };
     // What: `deadline` is the one deadline the walk and its stand-ins share.
-    // Why: the stand-in units step waits past it, and the control reads whether Podman ran before it passed.
+    // Why: the stand-in units step waits past it, and the control reads whether the records step ran before it passed.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -430,18 +428,18 @@ fn a_units_step_that_outlasts_the_deadline_does_not_keep_podman_from_having_run(
         &mut steps,
     );
     let reached: Vec<Mechanism> = steps.started;
-    let podman_before_deadline: bool = steps.podman_before_deadline;
+    let records_before_deadline: bool = steps.records_before_deadline;
     assert_eq!(
         reached.first(),
         Some(&Mechanism::Trees),
         "the whole-folder step is the first step the run reaches: {reached:?}"
     );
-    let podman_at: usize = reached
+    let records_at: usize = reached
         .iter()
         .position(|mechanism| {
-            return *mechanism == Mechanism::Podman;
+            return *mechanism == Mechanism::Records;
         })
-        .expect("Podman is in the reached list");
+        .expect("the records step is in the reached list");
     let units_at: usize = reached
         .iter()
         .position(|mechanism| {
@@ -449,12 +447,12 @@ fn a_units_step_that_outlasts_the_deadline_does_not_keep_podman_from_having_run(
         })
         .expect("Units is in the reached list");
     assert!(
-        podman_at < units_at,
-        "Podman runs before the long units step: {reached:?}"
+        records_at < units_at,
+        "the records step runs before the long units step: {reached:?}"
     );
     assert!(
-        podman_before_deadline,
-        "Podman is reached before the deadline passes: {reached:?}"
+        records_before_deadline,
+        "the records step is reached before the deadline passes: {reached:?}"
     );
     assert!(
         deadline.passed(),
@@ -463,9 +461,9 @@ fn a_units_step_that_outlasts_the_deadline_does_not_keep_podman_from_having_run(
 }
 
 /// A pin read that outlasts the deadline runs only where the first pin-consulting step is reached,
-/// after Podman and the run records have already run.
+/// after the run records have already run.
 #[test]
-fn a_pin_read_that_outlasts_the_deadline_does_not_keep_podman_from_having_run() {
+fn a_pin_read_that_outlasts_the_deadline_does_not_keep_the_records_step_from_having_run() {
     let _own_state = crate::test_scratch::stated_state_directory::own();
     let options: RunOptions = RunOptions {
         dry_run: true,
@@ -502,10 +500,6 @@ fn a_pin_read_that_outlasts_the_deadline_does_not_keep_podman_from_having_run() 
             })
             .unwrap_or_else(|| panic!("no event `{name}`: {reached:?}"));
     };
-    assert!(
-        at("Podman") < at("pins"),
-        "the pin read waits until after Podman: {reached:?}"
-    );
     assert!(
         at("Records") < at("pins"),
         "the pin read waits until after the run records: {reached:?}"
@@ -635,7 +629,7 @@ fn every_mechanism_the_command_line_names_is_in_the_order() {
 fn the_two_long_passes_keep_a_position_and_the_short_mechanisms_do_not() {
     assert!(long_pass(Mechanism::Trees).is_none());
     assert!(long_pass(Mechanism::Units).is_some());
-    for short in [Mechanism::Records, Mechanism::Toolchains, Mechanism::Podman] {
+    for short in [Mechanism::Records, Mechanism::Toolchains] {
         assert!(long_pass(short).is_none(), "{short:?}");
     }
 }
@@ -751,12 +745,7 @@ fn a_run_whose_mechanisms_do_not_use_pins_reads_none_of_them() {
     let settings: PathBuf = root.path().join("settings.toml");
     let fallback: PathBuf = root.path().join("fallback.toml");
     let deadline: Deadline = Deadline::after(Duration::from_secs(60));
-    for mechanism in [
-        Mechanism::Trees,
-        Mechanism::Records,
-        Mechanism::Podman,
-        Mechanism::Units,
-    ] {
+    for mechanism in [Mechanism::Trees, Mechanism::Records, Mechanism::Units] {
         let (pins, blocked): (Pins, Vec<String>) = super::pins_for_run(
             &[mechanism],
             std::slice::from_ref(&checkout),
