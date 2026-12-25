@@ -47,6 +47,21 @@ is the reason to expect.
 To accept the new content after finding out which,
 delete those entries from the file and run again.
 
+## Two repositories, one version
+
+A checksum names a file's content,
+whichever repository it came from.
+On 2026-12-25 every file of the two builds that Maven Central holds had the same content on Google's copy of it,
+so [the switch between the two](../switch-library-sites/README.md) never changes what a build gets.
+Should the copy ever differ for a file,
+a build that takes it from there stops with `Dependency verification failed`,
+which names the file and the repository:
+that is the check doing its work,
+and nothing here accepts a second content for a file.
+The plugin portal does differ from Maven Central in two plugin marker files
+([what differs](../../../doc/troubleshooting/gradle-plugin-portal-and-maven-central-serve-different-marker-poms.md));
+each build records the one its own repository order asks for.
+
 ## What is not checked
 
 - The first record of a library is what the repository served when the file was written.
