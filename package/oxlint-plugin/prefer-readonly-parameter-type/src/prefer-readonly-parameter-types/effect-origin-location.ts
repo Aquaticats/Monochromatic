@@ -94,9 +94,12 @@ export function effectOriginLocation({
    */
   const start = node.getStart(sourceFile,);
   /**
-   One-based line from the source file's cached line starts.
+   One-based line accumulated by linear newline scan.
    */
-  const line = sourceFile.getLineAndCharacterOfPosition(start,)
-    .line + 1;
-  return `${shortSourcePath(sourceFile.fileName,)}:${String(line,)}`;
+  const line = { value: 1, };
+  for (let index = 0; index < start; index += 1) {
+    if (sourceFile.text[index] === '\n')
+      line.value += 1;
+  }
+  return `${shortSourcePath(sourceFile.fileName,)}:${String(line.value,)}`;
 }
