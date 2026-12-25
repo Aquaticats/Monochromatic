@@ -1642,7 +1642,6 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":build",
-        ":build_outputs",
         "//:workspace_sources_package_dom_core",
     ],
     workdir=".",
