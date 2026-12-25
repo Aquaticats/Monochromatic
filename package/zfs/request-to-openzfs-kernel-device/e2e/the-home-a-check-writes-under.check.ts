@@ -182,11 +182,16 @@ async function checksTheTaskRuns({ taskFile, }: {
 },): Promise<readonly string[]> {
   /**
    The task file's text, read once.
+   The formatter puts each item of a long list on its own line, so each list is put back on one.
    */
-  const text = await readFile(
+  const text = (await readFile(
     taskFile,
     'utf8',
-  );
+  ))
+    .replaceAll(',\n    ]', ']',)
+    .replaceAll('\n    ]', ']',)
+    .replaceAll('\n        "', ' "',)
+    .replaceAll("\n        '", " '",);
   /**
    One Pants target's arguments and its internal execution dependencies.
    */
