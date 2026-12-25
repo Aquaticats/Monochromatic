@@ -517,17 +517,13 @@ await describe({
       name: typeCheckTargetOf.name,
       children: [
         it({
-          name: 'gives a type check to each package whose lint.types runs the compiler, leaving out only its Rust part',
+          name: 'gives a type check to each package whose lint.types names the compiler anywhere it reaches, however it runs it',
           fn: async () => {
             /**
-             Each package whose lint.types runs the compiler and that got no type check.
+             Each package that names the compiler under its lint.types and got no type check, read from the text of each
+             target reached so the reading does not share the check's own.
              */
-            const unchecked: string[] = [];
-            /**
-             How many got one.
-             */
-            let checked = 0;
-            for (const [folder, text,] of BUILD_FILES) {
+            const unchecked = [...BUILD_FILES,].filter(function namesCompilerUnchecked([folder, text,],): boolean {
               /**
                The package's targets.
                */
@@ -535,15 +531,45 @@ await describe({
               if (typeCheckTargetOf({
                 folder,
                 targets,
-              },).present) {
-                checked += 1;
-                continue;
+              },).present) return false;
+              /**
+               The target names still to read.
+               */
+              const pending = ['lint.types',];
+              /**
+               The names read.
+               */
+              const read = new Set<string>();
+              while (pending.length > 0) {
+                /**
+                 The next name.
+                 */
+                const name = pending.pop() ?? '';
+                if (read.has(name,) || (!targets.has(name,))) continue;
+                read.add(name,);
+                for (const address of [
+                  ...targets.get(name,)
+                    ?.dependencies
+                    ?? [],
+                  ...targets.get(name,)
+                    ?.invokes
+                    ?? [],
+                ]) {
+                  pending.push(address.startsWith(':',) ? address.slice(1,) : address.replace(`//${folder}:`, '',),);
+                }
               }
-              if (targets.get('lint.types',)
-                ?.compilesTypeScript === true) unchecked.push(folder,);
-            }
+              // Each target of a generated BUILD file ends with a bracket alone on its line.
+              return text.split('\n)\n',)
+                .some(function isReachedCompile(block: string,): boolean {
+                  return [...read,].some(function isItsName(name: string,): boolean {
+                    return block.includes(`name="${name}"`,);
+                  },) && (block.includes('tsrs',) || block.includes('//:tsc"',));
+                },);
+            },)
+              .map(function folderOfEntry([folder,],): string {
+                return folder;
+              },);
             expect(unchecked,).toStrictEqual([],);
-            expect(checked,).toBeGreaterThan(0,);
           },
         },),
         it({
@@ -564,13 +590,29 @@ await describe({
                 folder,
                 targets: targetsIn(textOf(`${folder}/BUILD`,),),
               },);
-              return target.present ? target.value : '';
+              return target.present ? target.value
+                .name : '';
             },);
             expect(targets,).toStrictEqual([
               'lint.types.tooling',
               'lint.types',
               '',
             ],);
+          },
+        },),
+        it({
+          name: 'expects no compiler line of a target that runs the compiler by itself, which prints none on a pass',
+          fn: async () => {
+            expect(typeCheckTargetOf({
+              folder: 'package/zfs/request-to-openzfs-kernel-device',
+              targets: targetsIn(textOf('package/zfs/request-to-openzfs-kernel-device/BUILD',),),
+            },),).toStrictEqual({
+              present: true,
+              value: {
+                name: 'lint.types.tooling',
+                printsWhatItWrote: false,
+              },
+            },);
           },
         },),
         it({

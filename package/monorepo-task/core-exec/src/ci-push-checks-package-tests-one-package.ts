@@ -261,6 +261,8 @@ function judgedRunOf({
 
  @param typeCheckTask - its type check task, or an empty string
 
+ @param typeCheckPrints - whether a passing type check prints a line of the compiler
+
  @param runsTests - whether its unit test task runs
 
  @param tools - what the shard checks with
@@ -269,17 +271,19 @@ function judgedRunOf({
 
  @example
  ```ts
- await judgedRunsOf({ folder: 'package/a/core', typeCheckTask: '', runsTests: true, tools });
+ await judgedRunsOf({ folder: 'package/a/core', typeCheckTask: '', typeCheckPrints: false, runsTests: true, tools });
  ```
  */
 async function judgedRunsOf({
   folder,
   typeCheckTask,
+  typeCheckPrints,
   runsTests,
   tools,
 }: {
   readonly folder: string;
   readonly typeCheckTask: string;
+  readonly typeCheckPrints: boolean;
   readonly runsTests: boolean;
   readonly tools: ShardTools;
 },): Promise<readonly JudgedRun[]> {
@@ -294,7 +298,10 @@ async function judgedRunsOf({
     const run = await tools.runTypeCheck(typeCheckTask,);
     runs.push(judgedRunOf({
       run,
-      reason: typeCheckRedReasonOf({ run, },),
+      reason: typeCheckRedReasonOf({
+        run,
+        prints: typeCheckPrints,
+      },),
     },),);
   }
   if (runsTests) {
@@ -339,6 +346,7 @@ export async function outcomeOf({
    */
   const {
     typeCheckTask,
+    typeCheckPrints,
     unitTestTask,
   } = await tools.checksOf(folder,);
   // A package with neither task is run as if it had tests, which fails, so a red package stays red when its targets go.
@@ -443,6 +451,7 @@ export async function outcomeOf({
   const runs = await judgedRunsOf({
     folder,
     typeCheckTask,
+    typeCheckPrints,
     runsTests,
     tools,
   },);

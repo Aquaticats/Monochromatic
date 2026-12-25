@@ -476,7 +476,16 @@ await describe({
                 output: '',
                 stoppedAfterMilliseconds: 2_000,
               },
+              prints: true,
             },),).toBe('its type check was stopped after running for 2 s',);
+            // The compiler run by itself prints nothing on a pass, so its status alone answers.
+            expect(typeCheckRedReasonOf({
+              run: {
+                status: 0,
+                output: '',
+              },
+              prints: false,
+            },),).toBe('',);
           },
         },),
         it({

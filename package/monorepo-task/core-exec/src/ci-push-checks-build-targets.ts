@@ -29,9 +29,10 @@ export type BuildTarget = {
    */
   readonly runnable: string;
   /**
-   Whether the target runs the TypeScript compiler, which every type check does through the `tsrs-filter` wrapper.
+   Whether the target's script runs the TypeScript compiler through the `tsrs-filter` wrapper, as almost every type
+   check does.
    */
-  readonly compilesTypeScript: boolean;
+  readonly runsCompilerWrapper: boolean;
   /**
    The targets the target starts through a Pants goal of its own.
    */
@@ -240,7 +241,7 @@ export function targetsIn(text: string,): ReadonlyMap<string, BuildTarget> {
           return !glob.startsWith('!',);
         },),
         runnable,
-        compilesTypeScript: block.includes(COMPILER_WRAPPER_WORD,),
+        runsCompilerWrapper: block.includes(COMPILER_WRAPPER_WORD,),
         invokes: invokedBy({
           block,
           runnable,

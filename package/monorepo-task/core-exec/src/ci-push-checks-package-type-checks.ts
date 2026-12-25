@@ -42,6 +42,11 @@ const TYPESCRIPT_PART_TARGET = 'lint.types.tooling';
 const CARGO_RUNNABLE = '//:cargo';
 
 /**
+ The runnable of a target that is the TypeScript compiler itself, with no wrapper.
+ */
+const COMPILER_RUNNABLE = '//:tsrs';
+
+/**
  The file that says which files the compiler reads for one package.
  */
 export const PACKAGE_TSCONFIG_NAME = 'tsconfig.json';
@@ -63,6 +68,10 @@ type Compilers = {
    Whether the TypeScript compiler runs.
    */
   readonly typescript: boolean;
+  /**
+   Whether it runs through the wrapper, which prints a line for what the compiler wrote.
+   */
+  readonly wrapper: boolean;
   /**
    Whether cargo runs.
    */
@@ -134,15 +143,37 @@ function compilersReachedBy({
       if (pointed.folder === folder) pending.push(pointed.name,);
     }
   }
+  /**
+   Whether any target reached runs the wrapper.
+   */
+  const wrapper = reached.some(function wraps(target: BuildTarget,): boolean {
+    return target.runsCompilerWrapper;
+  },);
   return {
-    typescript: reached.some(function compiles(target: BuildTarget,): boolean {
-      return target.compilesTypeScript;
+    typescript: wrapper || reached.some(function compiles(target: BuildTarget,): boolean {
+      return target.runnable === COMPILER_RUNNABLE;
     },),
+    wrapper,
     cargo: reached.some(function runsCargo(target: BuildTarget,): boolean {
       return target.runnable === CARGO_RUNNABLE;
     },),
   };
 }
+
+/**
+ The target that type checks one package.
+ */
+export type TypeCheckTarget = {
+  /**
+   The target's name.
+   */
+  readonly name: string;
+  /**
+   Whether a passing run of it prints a line of the compiler. The compiler run by itself prints nothing when it finds
+   nothing to say, and then its exit status alone is its answer.
+   */
+  readonly printsWhatItWrote: boolean;
+};
 
 /**
  The target that type checks one package's TypeScript and compiles no Rust, or nothing when it declares none.
@@ -151,7 +182,7 @@ function compilersReachedBy({
 
  @param targets - the targets of the package's `BUILD` file
 
- @returns the target's name, or nothing
+ @returns the target, or nothing
 
  @example
  ```ts
@@ -164,7 +195,7 @@ export function typeCheckTargetOf({
 }: {
   readonly folder: string;
   readonly targets: ReadonlyMap<string, BuildTarget>;
-},): Absence<string> {
+},): Absence<TypeCheckTarget> {
   for (const name of [
     TYPESCRIPT_PART_TARGET,
     TYPE_CHECK_TARGET,
@@ -177,7 +208,10 @@ export function typeCheckTargetOf({
       name,
       targets,
     },);
-    if (reached.typescript && (!reached.cargo)) return present(name,);
+    if (reached.typescript && (!reached.cargo)) return present({
+      name,
+      printsWhatItWrote: reached.wrapper,
+    },);
   }
   return NOTHING_FOUND;
 }

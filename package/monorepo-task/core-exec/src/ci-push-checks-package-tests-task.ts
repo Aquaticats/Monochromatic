@@ -447,26 +447,34 @@ export function redReasonOf({ run, }: { readonly run: PackageTestRun; },): strin
 
 /**
  Why one type check run is red, or an empty string when it passed: it ended with a status of its own, Pants ran no
- target, or the compiler printed nothing of having run.
+ target, or a compiler that prints what it wrote printed nothing of having run.
 
  @param run - the task's status and output
+
+ @param prints - whether a passing run of the target prints a line of the compiler
 
  @returns the reason, or an empty string
 
  @example
  ```ts
- typeCheckRedReasonOf({ run: { status: 2, output: '' } }); // 'its type check ended with exit status 2'
+ typeCheckRedReasonOf({ run: { status: 2, output: '' }, prints: true }); // 'its type check ended with exit status 2'
  ```
  */
-export function typeCheckRedReasonOf({ run, }: { readonly run: PackageTestRun; },): string {
+export function typeCheckRedReasonOf({
+  run,
+  prints,
+}: {
+  readonly run: PackageTestRun;
+  readonly prints: boolean;
+},): string {
   if (run.stoppedAfterMilliseconds !== undefined) {
     return `its type check was stopped after running for ${String(run.stoppedAfterMilliseconds / MILLISECONDS_PER_SECOND,)} s`;
   }
   if (run.status !== 0) return `its type check ended with exit status ${String(run.status,)}`;
   if (run.output
     .includes(PANTS_RAN_NOTHING,)) return 'its type check ran no target';
-  if (!run.output
-    .includes(COMPILER_WROTE_MARK,)) return 'its type check printed no line of the TypeScript compiler';
+  if (prints && (!run.output
+    .includes(COMPILER_WROTE_MARK,))) return 'its type check printed no line of the TypeScript compiler';
   return '';
 }
 

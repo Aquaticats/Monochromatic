@@ -171,6 +171,10 @@ export type PackageTasks = {
    Whether a task the package declares is left to another check or to an exemption.
    */
   readonly leftOut: boolean;
+  /**
+   Whether a passing type check prints a line of the compiler.
+   */
+  readonly typeCheckPrints: boolean;
 };
 
 /**
@@ -217,7 +221,8 @@ export function packageTasksOf({
    */
   const declaredNames = [
     ...((unitTest === undefined) || (unitTest.runnable === CARGO_RUNNABLE) ? [] : [UNIT_TEST_TARGET,]),
-    ...(typeCheck.present ? [typeCheck.value,] : []),
+    ...(typeCheck.present ? [typeCheck.value
+      .name,] : []),
   ];
   /**
    Those that are this check's to run.
@@ -242,6 +247,9 @@ export function packageTasksOf({
     },),
     targetNames,
     leftOut: targetNames.length < declaredNames.length,
+    typeCheckPrints: typeCheck.present
+      && typeCheck.value
+        .printsWhatItWrote,
   };
 }
 

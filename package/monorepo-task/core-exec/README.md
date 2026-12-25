@@ -2318,6 +2318,12 @@ A package passes when each of its two tasks that the check runs ends with status
 and its type check printed a `TSFILE:` line,
 which the compiler writes for the build information it emits
 (`listEmittedFiles` in `package/config/typescript/tsconfig.options.json`).
+A target that is the compiler itself,
+with no `tsrs-filter` wrapper,
+prints nothing when it finds nothing
+(`package/zfs/request-to-openzfs-kernel-device`,
+with `composite` off),
+so its status alone answers.
 The tests run whatever the type check answered,
 so one push names both.
 The check reads no `[PASS]` line:
