@@ -210,10 +210,19 @@ fn a_path_from_the_working_folder_is_made_whole() {
 fn a_path_that_climbs_is_resolved() {
     let tree = tree_of("climbs", &["m/a.flac", "m/x/b.flac"]);
     let real_tree = std::fs::canonicalize(tree.path("m")).expect("the folder");
+    // Windows writes the same folder as a verbatim path in canonicalize and as a plain drive path in the look,
+    // so compare what both paths resolve to rather than their spelling.
     let looked = look(&[tree.path("m/x/../a.flac")], &[]);
+    let Looked::Found { root, select } = looked else {
+        panic!("the climbing path opened no folder: {looked:?}");
+    };
     assert_eq!(
-        looked,
-        found(real_tree.clone(), Some(real_tree.join("a.flac")))
+        std::fs::canonicalize(&root).expect("the looked folder"),
+        real_tree
+    );
+    assert_eq!(
+        select.and_then(|path| return std::fs::canonicalize(path).ok()),
+        Some(real_tree.join("a.flac"))
     );
 }
 

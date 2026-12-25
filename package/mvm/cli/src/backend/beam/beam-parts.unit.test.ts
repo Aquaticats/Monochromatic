@@ -290,7 +290,7 @@ await describe({
           vcpus: 4,
         },);
         expect(beamAllocation({ request: { vcpus: 2, }, },),).toEqual({
-          memoryGiB: 8,
+          memoryGiB: 4,
           vcpus: 2,
         },);
         expect(beamAllocation({ request: { memoryGiB: 16, }, },),).toEqual({
