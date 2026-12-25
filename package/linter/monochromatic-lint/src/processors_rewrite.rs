@@ -10,6 +10,10 @@
 //! // Validate sorted byte intervals, then append original slices and replacements once.
 //! ```
 
+/// Count the bytes a test build copies,
+/// so a cost control reads work instead of seconds.
+#[cfg(test)]
+use crate::counted_work;
 /// Import exact byte edits and immutable processor failures.
 use crate::edits::Fix;
 /// Map failures to the original host before returning.
@@ -17,10 +21,6 @@ use crate::processors_model::{
     Mapping,
     ProcessorError,
 };
-/// Count the bytes a test build copies,
-/// so a cost control reads work instead of seconds.
-#[cfg(test)]
-use crate::counted_work;
 
 /// Return a borrowed edit's byte sort key without capturing a function-local variable.
 fn edit_key(edit: &&crate::edits::Edit) -> (usize, usize) {

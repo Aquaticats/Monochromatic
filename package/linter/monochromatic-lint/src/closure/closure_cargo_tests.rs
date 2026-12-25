@@ -130,7 +130,9 @@ fn a_cargo_that_fails_without_saying_no_such_command_is_broken() {
         );
         assert!(failure.reason().contains("its own words"), "{failure:?}");
         assert!(
-            failure.reason().contains("pants --no-pantsd run //:chromapm.install"),
+            failure
+                .reason()
+                .contains("pants --no-pantsd run //:chromapm.install"),
             "{failure:?}"
         );
     }
@@ -146,7 +148,9 @@ fn a_cargo_that_fails_without_saying_no_such_command_is_broken() {
         );
         assert!(failure.reason().contains("its own words"), "{failure:?}");
         assert!(
-            failure.reason().contains("pants --no-pantsd run //:chromapm.install"),
+            failure
+                .reason()
+                .contains("pants --no-pantsd run //:chromapm.install"),
             "{status}: {failure:?}"
         );
     }

@@ -8,12 +8,12 @@
 //! class RustSource { source: string; syntax: SyntaxNode; codeLines: number[] }
 //! ```
 
-/// Import the common diagnostic wire range.
-use crate::diagnostic::Span;
 /// Count the parses a test build makes,
 /// so a cost control reads work instead of seconds.
 #[cfg(test)]
 use crate::counted_work;
+/// Import the common diagnostic wire range.
+use crate::diagnostic::Span;
 /// Import the exact rust-analyzer syntax interface already used by the incumbent.
 use ra_ap_syntax::{
     Edition,

@@ -12,11 +12,6 @@
 
 /// Import exact edits and mapping records.
 use crate::edits::Edit;
-/// Import the immutable mapping and line-doc layout records.
-use crate::processors_model::{
-    Mapping,
-    MappedLine,
-};
 /// Import the shared replacement and lookup helpers.
 use crate::processors_fast_verify::{
     content_end,
@@ -24,6 +19,11 @@ use crate::processors_fast_verify::{
     line_ending,
     line_holding,
     replacement_lines,
+};
+/// Import the immutable mapping and line-doc layout records.
+use crate::processors_model::{
+    MappedLine,
+    Mapping,
 };
 
 /// What:
@@ -48,10 +48,7 @@ pub(crate) fn proven(
     }
     let last_index: usize = lines.len() - 1;
     let last_line: &MappedLine = &lines[last_index];
-    let last_content_end: usize = content_end(
-        last_line,
-        line_ending(&mapping.text, last_line),
-    );
+    let last_content_end: usize = content_end(last_line, line_ending(&mapping.text, last_line));
     for pair in normalized.iter().zip(host.iter()) {
         let (edit, host_edit): (&Edit, &Edit) = pair;
         let Some(line_index): Option<usize> = line_holding(lines, edit.start) else {

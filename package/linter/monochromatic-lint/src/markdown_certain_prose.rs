@@ -105,11 +105,7 @@ fn prose_first_character(character: char) -> bool {
     if !character.is_ascii() {
         return !character.is_whitespace() && !character.is_control();
     }
-    return character.is_alphanumeric()
-        || matches!(
-            character,
-            '(' | ')' | '[' | ']' | '"' | '\''
-        );
+    return character.is_alphanumeric() || matches!(character, '(' | ')' | '[' | ']' | '"' | '\'');
 }
 
 /// What:
@@ -166,11 +162,10 @@ pub(crate) fn certain_paragraph(
     let mut line_start: usize = start;
     while line_start < end {
         // A CRLF pair or a bare CR is one line ending, and a paragraph tail has none.
-        let (line_end, ending_length): (usize, usize) =
-            match line_ending(source, line_start, end) {
-                Some((ending, length)) => (ending, length),
-                None => (end, 0),
-            };
+        let (line_end, ending_length): (usize, usize) = match line_ending(source, line_start, end) {
+            Some((ending, length)) => (ending, length),
+            None => (end, 0),
+        };
         let line: &str = &source[line_start..line_end];
         // Horizontal spacing is layout; strip it before looking for the line's first content byte.
         let after_spaces: &str = line.trim_start_matches([' ', '\t']);
@@ -230,8 +225,7 @@ impl CertainParagraph {
         let mut offset: usize = at + separator;
         // Containers and projected comments consume only their original separator,
         //  so any remaining horizontal spacing is skipped before reading the line's first byte.
-        while offset < paragraph_end
-            && matches!(source.as_bytes().get(offset), Some(b' ' | b'\t'))
+        while offset < paragraph_end && matches!(source.as_bytes().get(offset), Some(b' ' | b'\t'))
         {
             offset += 1;
         }

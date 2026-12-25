@@ -484,7 +484,10 @@ fn a_stale_installed_cargo_fails_the_run_naming_the_install_command() {
             message.contains("chromapm: this worktree locks"),
             "{message}"
         );
-        assert!(message.contains("pants --no-pantsd run //:chromapm.install"), "{message}");
+        assert!(
+            message.contains("pants --no-pantsd run //:chromapm.install"),
+            "{message}"
+        );
         assert!(message.contains("instead of skipping"), "{message}");
         assert_eq!(kinds(&stub), vec!["dylint-version"], "no package ran");
     }
@@ -680,7 +683,10 @@ fn a_machine_without_rustup_is_a_driver_gap() {
     let outcome = run_at(&fixture, &stub, &absent);
     assert_eq!(outcome.skips.len(), 1, "{:?}", outcome.skips);
     let message: &String = &outcome.skips[0].message;
-    assert!(message.contains("pants --no-pantsd run //:chromapm.install"), "{message}");
+    assert!(
+        message.contains("pants --no-pantsd run //:chromapm.install"),
+        "{message}"
+    );
     assert!(outcome.skips[0].closure_driver_gap);
 }
 

@@ -374,8 +374,7 @@ fn container_and_admonition_markers_keep_their_lines() {
 fn a_short_rest_is_not_joined_after_a_break() {
     let source: &str = "Status: done. Yes\nOwner: bob\n";
     let expected: &str = "Status:\ndone.\nYes\nOwner:\nbob\n";
-    let (fixed, remaining): (String, Vec<String>) =
-        fix_file("a.md", source, EVERY_FIXABLE_RULE);
+    let (fixed, remaining): (String, Vec<String>) = fix_file("a.md", source, EVERY_FIXABLE_RULE);
     assert_eq!(fixed, expected);
     assert!(remaining.is_empty(), "{remaining:?}");
     for shape in [
@@ -401,7 +400,11 @@ fn a_short_rest_is_not_joined_after_a_break() {
 fn a_join_does_not_insert_a_blank_between_chinese_or_japanese_lines() {
     let cases: [(&str, &str, &str); 4] = [
         ("a.md", "First. 中文\n日文\n", "First.\n中文\n日文\n"),
-        ("a.md", "First. 日本語\n次の行\n", "First.\n日本語\n次の行\n"),
+        (
+            "a.md",
+            "First. 日本語\n次の行\n",
+            "First.\n日本語\n次の行\n",
+        ),
         (
             "a.rs",
             "//! First. 中文\n//! 日文\n",
@@ -414,8 +417,7 @@ fn a_join_does_not_insert_a_blank_between_chinese_or_japanese_lines() {
         ),
     ];
     for (name, source, expected) in cases {
-        let (fixed, remaining): (String, Vec<String>) =
-            fix_file(name, source, EVERY_FIXABLE_RULE);
+        let (fixed, remaining): (String, Vec<String>) = fix_file(name, source, EVERY_FIXABLE_RULE);
         assert_eq!(fixed, expected, "{source:?}");
         assert!(remaining.is_empty(), "{source:?}: {remaining:?}");
     }
@@ -458,8 +460,7 @@ fn continued_lines_keep_their_leading_blanks_and_tabs() {
         ),
     ];
     for (name, source, expected) in cases {
-        let (fixed, remaining): (String, Vec<String>) =
-            fix_file(name, source, EVERY_FIXABLE_RULE);
+        let (fixed, remaining): (String, Vec<String>) = fix_file(name, source, EVERY_FIXABLE_RULE);
         assert_eq!(fixed, expected, "{source:?}");
         assert!(remaining.is_empty(), "{source:?}: {remaining:?}");
     }
@@ -509,16 +510,25 @@ fn named_line_break_shapes_settle_on_a_second_run() {
         ("a.md", "We solve it. So\n$$\nx = 1\n$$\n"),
         ("a.md", "Status: done. Yes\nOwner: bob\n"),
         ("a.md", "First. 中文\n日文\n"),
-        ("a.rs", "/** First line\n  second line\n    third line.\n*/\n"),
+        (
+            "a.rs",
+            "/** First line\n  second line\n    third line.\n*/\n",
+        ),
     ];
     for (name, source) in cases {
         let (first, first_remaining): (String, Vec<String>) =
             fix_file(name, source, EVERY_FIXABLE_RULE);
-        assert!(first_remaining.is_empty(), "{source:?}: {first_remaining:?}");
+        assert!(
+            first_remaining.is_empty(),
+            "{source:?}: {first_remaining:?}"
+        );
         let (second, second_remaining): (String, Vec<String>) =
             fix_file(name, first.as_str(), EVERY_FIXABLE_RULE);
         assert_eq!(second, first, "{source:?}");
-        assert!(second_remaining.is_empty(), "{source:?}: {second_remaining:?}");
+        assert!(
+            second_remaining.is_empty(),
+            "{source:?}: {second_remaining:?}"
+        );
     }
 }
 

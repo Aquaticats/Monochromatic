@@ -13,18 +13,18 @@
 
 /// Import exact edits and mapping records.
 use crate::edits::Edit;
-/// Import the line-doc layout facts.
-use crate::processors_model::{
-    LineDocLayout,
-    Mapping,
-    MappedLine,
-};
 /// Import the shared replacement and lookup helpers.
 use crate::processors_fast_verify::{
     content_end,
     line_ending,
     line_holding,
     replacement_lines,
+};
+/// Import the line-doc layout facts.
+use crate::processors_model::{
+    LineDocLayout,
+    MappedLine,
+    Mapping,
 };
 
 /// What:
@@ -166,8 +166,8 @@ pub(crate) fn proven(
             }
         };
         let end_exclusive: usize = (last_touched + 1).min(lines.len());
-        let mut zeros: usize = layout.zero_prefix[end_exclusive]
-            .saturating_sub(layout.zero_prefix[line_index]);
+        let mut zeros: usize =
+            layout.zero_prefix[end_exclusive].saturating_sub(layout.zero_prefix[line_index]);
         if zero_line && edit.start > line.start {
             // The surviving first line keeps the line's first non-space bytes.
             zeros = zeros.saturating_sub(1);

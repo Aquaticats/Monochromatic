@@ -16,6 +16,8 @@
 //! }
 //! ```
 
+use crate::counted_work;
+use crate::run_output::RunOutput;
 /// Import the production invocation,
 /// fixture writer and finding code list.
 use crate::run_test_support::{
@@ -25,8 +27,6 @@ use crate::run_test_support::{
     write,
 };
 use crate::test_fs::Fixture;
-use crate::counted_work;
-use crate::run_output::RunOutput;
 use std::path::Path;
 
 /// The configuration selecting only the line-break rule over Rust doc comments.
@@ -119,11 +119,7 @@ fn run_rust_work(
     source: &str,
 ) -> Work {
     write(root, CONFIG, configuration);
-    let mut arguments: Vec<&str> = vec![
-        "--stdin",
-        "--stdin-filename",
-        "src/doc.rs",
-    ];
+    let mut arguments: Vec<&str> = vec!["--stdin", "--stdin-filename", "src/doc.rs"];
     arguments.extend(flags);
     counted_work::reset();
     let output: RunOutput = run(root, arguments.as_slice(), source);
@@ -147,11 +143,7 @@ fn run_markdown_work(
     source: &str,
 ) -> Work {
     write(root, CONFIG, configuration);
-    let mut arguments: Vec<&str> = vec![
-        "--stdin",
-        "--stdin-filename",
-        "doc/host.md",
-    ];
+    let mut arguments: Vec<&str> = vec!["--stdin", "--stdin-filename", "doc/host.md"];
     arguments.extend(flags);
     counted_work::reset();
     let output: RunOutput = run(root, arguments.as_slice(), source);
@@ -198,10 +190,8 @@ fn rust_doc_long_run(needs_breaks: bool) -> String {
     for index in 0..300 {
         if needs_breaks {
             source.push_str(
-                format!(
-                    "/// Line {index} first sentence here. Second sentence follows.\n"
-                )
-                .as_str(),
+                format!("/// Line {index} first sentence here. Second sentence follows.\n")
+                    .as_str(),
             );
         } else {
             source.push_str(format!("/// Line {index} first sentence here.\n").as_str());
@@ -254,16 +244,11 @@ fn markdown_fenced_host(needs_findings: bool) -> String {
     for index in 0..80 {
         source.push_str("```rust\n");
         if needs_findings {
-            source.push_str(
-                format!("/// Fence {index} first line of prose\n").as_str(),
-            );
+            source.push_str(format!("/// Fence {index} first line of prose\n").as_str());
             source.push_str("/// second line of prose\n");
         } else {
             source.push_str(
-                format!(
-                    "/// Fence {index} first line of prose second line of prose\n"
-                )
-                .as_str(),
+                format!("/// Fence {index} first line of prose second line of prose\n").as_str(),
             );
         }
         source.push_str("fn item() {}\n");
@@ -280,20 +265,29 @@ fn rust_doc_line_breaks_cost_the_same_with_many_findings_as_with_none() {
     let fixture: Fixture = Fixture::new();
     let many: String = rust_doc_host(true);
     let none: String = rust_doc_host(false);
-    for flags in [
-        Vec::<&str>::new(),
-        vec!["--fix"],
-        vec!["--fix-content"],
-    ] {
-        let before: Work = run_rust_work(&fixture.path, SEMANTIC_BREAKS, flags.as_slice(), none.as_str());
-        let after: Work = run_rust_work(&fixture.path, SEMANTIC_BREAKS, flags.as_slice(), many.as_str());
+    for flags in [Vec::<&str>::new(), vec!["--fix"], vec!["--fix-content"]] {
+        let before: Work = run_rust_work(
+            &fixture.path,
+            SEMANTIC_BREAKS,
+            flags.as_slice(),
+            none.as_str(),
+        );
+        let after: Work = run_rust_work(
+            &fixture.path,
+            SEMANTIC_BREAKS,
+            flags.as_slice(),
+            many.as_str(),
+        );
         if flags.is_empty() {
             assert!(
                 after.findings >= 100,
                 "{flags:?}: many-findings host reported only {} findings",
                 after.findings
             );
-            assert_eq!(before.findings, 0, "{flags:?}: already broken host reported findings");
+            assert_eq!(
+                before.findings, 0,
+                "{flags:?}: already broken host reported findings"
+            );
         } else {
             assert!(after.changed, "{flags:?}: many-findings host was not fixed");
             assert!(!before.changed, "{flags:?}: already broken host changed");
@@ -373,10 +367,8 @@ fn another_markdown_rule_over_rust_comments_spends_no_whole_host_work_per_findin
     let fixture: Fixture = Fixture::new();
     let many: String = rust_doc_no_boundary(true);
     let none: String = rust_doc_no_boundary(false);
-    let before: Work =
-        run_rust_work(&fixture.path, AT_NO_BOUNDARY, &[], none.as_str());
-    let after: Work =
-        run_rust_work(&fixture.path, AT_NO_BOUNDARY, &[], many.as_str());
+    let before: Work = run_rust_work(&fixture.path, AT_NO_BOUNDARY, &[], none.as_str());
+    let after: Work = run_rust_work(&fixture.path, AT_NO_BOUNDARY, &[], many.as_str());
     assert!(after.findings >= 50, "only {} findings", after.findings);
     assert_eq!(before.findings, 0);
     assert_eq!(
@@ -419,15 +411,25 @@ fn markdown_file_does_not_rewrite_or_reparse_the_host_per_finding() {
     let fixture: Fixture = Fixture::new();
     let many: String = markdown_paragraph_host(true);
     let none: String = markdown_paragraph_host(false);
-    for flags in [
-        Vec::<&str>::new(),
-        vec!["--fix"],
-        vec!["--fix-content"],
-    ] {
-        let before: Work = run_markdown_work(&fixture.path, MARKDOWN_HOST, flags.as_slice(), none.as_str());
-        let after: Work = run_markdown_work(&fixture.path, MARKDOWN_HOST, flags.as_slice(), many.as_str());
+    for flags in [Vec::<&str>::new(), vec!["--fix"], vec!["--fix-content"]] {
+        let before: Work = run_markdown_work(
+            &fixture.path,
+            MARKDOWN_HOST,
+            flags.as_slice(),
+            none.as_str(),
+        );
+        let after: Work = run_markdown_work(
+            &fixture.path,
+            MARKDOWN_HOST,
+            flags.as_slice(),
+            many.as_str(),
+        );
         if flags.is_empty() {
-            assert!(after.findings >= 100, "{flags:?}: only {} findings", after.findings);
+            assert!(
+                after.findings >= 100,
+                "{flags:?}: only {} findings",
+                after.findings
+            );
             assert_eq!(before.findings, 0, "{flags:?}");
         } else {
             assert!(after.changed, "{flags:?}: many-findings host was not fixed");
@@ -463,15 +465,25 @@ fn markdown_host_with_rust_fences_does_not_reparse_the_host_per_finding() {
     let fixture: Fixture = Fixture::new();
     let many: String = markdown_fenced_host(true);
     let none: String = markdown_fenced_host(false);
-    for flags in [
-        Vec::<&str>::new(),
-        vec!["--fix"],
-        vec!["--fix-content"],
-    ] {
-        let before: Work = run_markdown_work(&fixture.path, MARKDOWN_FENCE_HOST, flags.as_slice(), none.as_str());
-        let after: Work = run_markdown_work(&fixture.path, MARKDOWN_FENCE_HOST, flags.as_slice(), many.as_str());
+    for flags in [Vec::<&str>::new(), vec!["--fix"], vec!["--fix-content"]] {
+        let before: Work = run_markdown_work(
+            &fixture.path,
+            MARKDOWN_FENCE_HOST,
+            flags.as_slice(),
+            none.as_str(),
+        );
+        let after: Work = run_markdown_work(
+            &fixture.path,
+            MARKDOWN_FENCE_HOST,
+            flags.as_slice(),
+            many.as_str(),
+        );
         if flags.is_empty() {
-            assert!(after.findings >= 50, "{flags:?}: only {} findings", after.findings);
+            assert!(
+                after.findings >= 50,
+                "{flags:?}: only {} findings",
+                after.findings
+            );
             assert_eq!(before.findings, 0, "{flags:?}");
         }
         assert!(
