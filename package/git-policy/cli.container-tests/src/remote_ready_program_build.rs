@@ -152,6 +152,12 @@ const PROGRAM_BUILD_CPUS: u32 = 8;
 /// the gate's image-build memory and its process floor at `PROGRAM_BUILD_CPUS`.
 /// A build one of them ends answers `ReadyProgram::NotBuilt`,
 /// and the rented machine compiles the program itself.
+///
+/// No `--memory-swap` is passed,
+/// as no container of the gate passes one,
+/// so Podman allows as much swap as memory.
+/// The measured peak leaves close to half the memory free,
+/// and swap is what lets this computer set aside the build's idle pages when its own memory runs short.
 pub fn build_bounds() -> ContainerLimits {
     return gate_limits_for_cpus(PROGRAM_BUILD_CPUS).build_limits;
 }
@@ -194,6 +200,32 @@ pub struct ReadyProgramInputs<'inputs> {
     pub container_name: &'inputs str,
 }
 
+/// What a failed Podman command shows when the kernel killed it,
+/// or a process in it,
+/// for memory:
+/// absent for every other failure.
+///
+/// The three signs were each produced on 2026-12-24 with a small memory bound.
+/// The container's first process killed leaves status 137
+/// (a `--timeout` that ran out leaves 255).
+/// A compiler killed under cargo leaves status 101 and cargo's `signal: 9, SIGKILL`.
+/// The command of an image build's step killed leaves status 1 and Podman's `container exited on killed`.
+fn memory_kill_sign(
+    status: i32,
+    said: &str,
+) -> Option<&'static str> {
+    if status == 137 {
+        return Some("its container was killed");
+    }
+    if said.contains("signal: 9, SIGKILL") {
+        return Some("a compiler in it was killed");
+    }
+    if said.contains("container exited on killed") {
+        return Some("a step of it was killed");
+    }
+    return None;
+}
+
 /// Run one command and answer its standard output,
 /// or one line saying how it failed.
 fn run_of(
@@ -221,6 +253,16 @@ fn run_of(
     }
     if ran.status != 0 {
         let said: String = format!("{}\n{}", ran.stdout, ran.stderr);
+        // Only the Podman commands run under a memory bound.
+        if program == "podman"
+            && let Some(sign) = memory_kill_sign(ran.status, said.as_str())
+        {
+            return Err(format!(
+                "{what} was ended at its memory bound of {}: {sign} (status {})",
+                build_bounds().memory,
+                ran.status
+            ));
+        }
         return Err(format!(
             "{what} failed with status {}: {}",
             ran.status,
