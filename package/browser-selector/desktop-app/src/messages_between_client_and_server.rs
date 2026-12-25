@@ -82,7 +82,7 @@ fn number_bytes(length: usize) -> io::Result<[u8; NUMBER_SIZE]> {
 /// ```ts
 /// function writeMessage(writer: Writable, fields: readonly Uint8Array[]): void;
 /// ```
-pub(crate) fn write_message(
+pub fn write_message(
     writer: &mut impl Write,
     fields: &[&[u8]],
 ) -> io::Result<()> {
@@ -169,7 +169,7 @@ fn cut_off() -> io::Error {
 /// ```ts
 /// function readMessage(reader: Readable): Uint8Array[] | undefined;
 /// ```
-pub(crate) fn read_message(reader: &mut impl Read) -> io::Result<Option<Vec<Vec<u8>>>> {
+pub fn read_message(reader: &mut impl Read) -> io::Result<Option<Vec<Vec<u8>>>> {
     // What: `let Some(count) = ... else` takes the value out, or leaves the function when there is none.
     // Why:  A closed connection is an answer here and not a failure.
     //

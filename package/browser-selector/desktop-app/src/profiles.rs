@@ -5,7 +5,6 @@
 /// and native argument types used by browser profile stores.
 use std::{
     collections::BTreeMap,
-    env,
     ffi::OsString,
     fs,
     path::{
@@ -17,7 +16,6 @@ use std::{
 
 /// Imports GLib's INI reader for Firefox's profile and compatibility files.
 use gio::glib::{
-    self,
     KeyFile,
     KeyFileFlags,
 };
@@ -243,24 +241,25 @@ pub(crate) fn firefox_profiles_at(root: &Path) -> Vec<FirefoxProfile> {
 }
 
 /// What:
-/// Reads the native Firefox catalogs from the existing application-data locations.
+/// Reads the Firefox catalogs of every given folder into one list.
 /// Why:
-/// Older Firefox catalogs can stay under the home directory after newer versions start using XDG.
+/// Firefox keeps catalogs in more than one place;
+/// a profile listed in two of them appears once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function firefoxProfiles(): FirefoxProfile[];
+/// function firefoxProfilesIn(folders: Path[]): FirefoxProfile[];
 /// ```
-pub(crate) fn firefox_profiles() -> Vec<FirefoxProfile> {
-    let legacy = glib::home_dir().join(".mozilla/firefox");
-    let current = glib::user_config_dir().join("mozilla/firefox");
-    let mut profiles = firefox_profiles_at(&legacy);
-    for profile in firefox_profiles_at(&current) {
-        if !profiles
-            .iter()
-            .any(|stored| return stored.path == profile.path)
-        {
-            profiles.push(profile);
+pub(crate) fn firefox_profiles_in(folders: &[PathBuf]) -> Vec<FirefoxProfile> {
+    let mut profiles: Vec<FirefoxProfile> = Vec::new();
+    for folder in folders {
+        for profile in firefox_profiles_at(folder) {
+            if !profiles
+                .iter()
+                .any(|stored| return stored.path == profile.path)
+            {
+                profiles.push(profile);
+            }
         }
     }
     return profiles;
@@ -306,29 +305,6 @@ pub(crate) fn profiles_for_firefox(
         });
     }
     return selected;
-}
-
-/// What:
-/// Finds Helium's native data root using Chromium's environment overrides.
-/// Why:
-/// The launch command must identify the same user-data root as the profile inventory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function heliumRoot(): Path;
-/// ```
-pub(crate) fn helium_root() -> PathBuf {
-    if let Some(directory) = env::var_os("CHROME_USER_DATA_DIR")
-        && !directory.is_empty()
-    {
-        return PathBuf::from(directory);
-    }
-    if let Some(directory) = env::var_os("CHROME_CONFIG_HOME")
-        && !directory.is_empty()
-    {
-        return PathBuf::from(directory).join("net.imput.helium");
-    }
-    return glib::user_config_dir().join("net.imput.helium");
 }
 
 /// What:

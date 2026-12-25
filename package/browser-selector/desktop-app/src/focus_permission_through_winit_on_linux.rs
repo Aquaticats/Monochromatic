@@ -1,0 +1,279 @@
+//! Hands a new window the permission to take the keyboard focus that the desktop gave for the request it answers.
+//!
+//! On Linux the permission is an activation token,
+//! and winit,
+//! the windowing library under Slint,
+//! sends it to the desktop when it makes a window.
+//! Slint itself reads a token from the program's environment,
+//! which in a long-running server is the token of whoever started it,
+//! so the server removes that one and gives each window its own.
+
+/// A value several owners read and change in one thread.
+/// What:
+///     `RefCell` holds a value that can be changed through a shared reference;
+///     it checks while the program runs that no two borrows collide.
+///     Its sibling `Cell` swaps whole values only.
+/// Why:
+///     Slint keeps the hook that reads the permission,
+///     and this program changes it before each window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `const box = { value: undefined }`.
+/// ```
+use std::cell::RefCell;
+/// A borrowed piece of the operating system's text.
+/// What:
+///     `OsStr` is text which need not be valid Unicode.
+///     Its siblings are `str` and the owned `OsString`.
+/// Why:
+///     The permission arrives as such text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a `string`.
+/// ```
+use std::ffi::OsStr;
+/// Share a value within one thread.
+/// What:
+///     `Rc` is a counted reference:
+///     each clone points at the same value.
+///     Its sibling `Arc` can also be shared between threads.
+/// Why:
+///     The hook and this file hold the same box.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: every object is a shared reference.
+/// ```
+use std::rc::Rc;
+
+/// Put a token into a window's settings.
+/// What:
+///     `WindowAttributesExtStartupNotify` is winit's trait that gives window settings `with_activation_token`.
+///     `slint::winit_030` is the copy of winit that Slint itself uses.
+/// Why:
+///     The settings are where winit looks when it makes the window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { BrowserWindow } from 'electron';
+/// ```
+use slint::winit_030::winit::platform::startup_notify::WindowAttributesExtStartupNotify;
+/// Forget the token the program was started with.
+/// What:
+///     `reset_activation_token_env` removes winit's two token variables from this program's environment.
+/// Why:
+///     Slint would otherwise give the first window the token of whoever started the server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `delete process.env.XDG_ACTIVATION_TOKEN`.
+/// ```
+use slint::winit_030::winit::platform::startup_notify::reset_activation_token_env;
+/// An activation token.
+/// What:
+///     `ActivationToken` is winit's type around the token's text.
+/// Why:
+///     The window settings take this type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ActivationToken = string & { readonly brand: 'ActivationToken' };
+/// ```
+use slint::winit_030::winit::window::ActivationToken;
+/// The settings of a window that is about to be made.
+/// What:
+///     `WindowAttributes` holds title,
+///     size,
+///     token and the rest until winit creates the window.
+/// Why:
+///     Slint hands them to a hook that may add to them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { BrowserWindowConstructorOptions } from 'electron';
+/// ```
+use slint::winit_030::winit::window::WindowAttributes;
+
+/// What:
+///     The permission the next window gets,
+///     in a box this file and Slint's hook both hold.
+///     `Rc<RefCell<Option<ActivationToken>>>` is a shared box holding "a token or nothing".
+/// Why:
+///     Slint asks the hook for the settings while a window is being made,
+///     with no way to pass a value along.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FocusPermissions = { next: { value: ActivationToken | undefined } };
+/// ```
+pub struct FocusPermissions {
+    /// The token of the window being made,
+    /// or nothing outside that.
+    next: Rc<RefCell<Option<ActivationToken>>>,
+}
+
+/// What:
+///     Removes the permission this process was given when it was started.
+/// Why:
+///     A server's windows take the permissions of their requests.
+/// Gotcha:
+///     It changes the environment,
+///     so it runs before the program starts any thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function ignorePermissionGivenToThisProcess(): void;
+/// ```
+pub fn ignore_permission_given_to_this_process() {
+    reset_activation_token_env();
+}
+
+/// What:
+///     Sets up the windowing system for this program with a hook that gives each window the permission in the box.
+///     `Result<FocusPermissions, slint::PlatformError>` is "the handle,
+///     or why the windowing system could not be set up".
+/// Why:
+///     This must happen before the first window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function selectWindowSystem(): FocusPermissions;
+/// ```
+pub fn select_window_system() -> Result<FocusPermissions, slint::PlatformError> {
+    // What:     `Rc::new(RefCell::new(None))` makes the shared box, holding nothing; `None` is the "nothing"
+    //           case of `Option`.
+    // Why:      See the record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const next = { value: undefined };
+    // ```
+    let next: Rc<RefCell<Option<ActivationToken>>> = Rc::new(RefCell::new(None));
+    // `Rc::clone(&next)` is a second reference to the same box, for the hook to keep.
+    let next_for_hook = Rc::clone(&next);
+    // What:     `slint::BackendSelector::new()` begins the choice of windowing system; `.backend_name("winit".into())`
+    //           names winit, with `.into()` turning the fixed text into owned text. The hook is a closure:
+    //           `move |attributes| ...` is an arrow function that takes over `next_for_hook`. `.borrow().clone()`
+    //           reads the box and copies what it holds. `.select()?` applies the choice and returns at once on a
+    //           failure.
+    // Why:      The hook runs for every window Slint makes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // selectBackend('winit', (attributes) => withPermission(attributes, nextForHook.value));
+    // ```
+    slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .with_winit_window_attributes_hook(move |attributes| {
+            return with_permission(attributes, next_for_hook.borrow().clone());
+        })
+        .select()?;
+    // What:     `Ok(...)` is the success case of `Result`.
+    // Why:      The caller makes its windows through this handle.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { next };
+    // ```
+    return Ok(FocusPermissions { next });
+}
+
+/// What:
+///     Adds `token` to a window's settings,
+///     or leaves them as they are.
+/// Why:
+///     The hook's work,
+///     on its own so a test can see it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function withPermission(attributes: WindowAttributes, token?: ActivationToken): WindowAttributes;
+/// ```
+fn with_permission(
+    attributes: WindowAttributes,
+    token: Option<ActivationToken>,
+) -> WindowAttributes {
+    // What:     `match` on the `Option`: `Some(given)` is "there is one", `None` is "nothing".
+    // Why:      Without a token the settings pass unchanged.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return token === undefined ? attributes : { ...attributes, activationToken: token };
+    // ```
+    match token {
+        Some(given) => return attributes.with_activation_token(given),
+        None => return attributes,
+    }
+}
+
+/// What:
+///     The token a request's permission text holds,
+///     or nothing for empty text and text that is not UTF-8.
+/// Why:
+///     A token is text of the Wayland protocol,
+///     which is always UTF-8.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function tokenFrom(permission: string): ActivationToken | undefined;
+/// ```
+fn token_from(permission: &OsStr) -> Option<ActivationToken> {
+    // What:     `.to_str()?` views the text as UTF-8 or leaves with "nothing"; `.is_empty()` asks whether it is
+    //           empty; `.to_owned()` copies it into owned text the token keeps.
+    // Why:      See above.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return permission === '' ? undefined : permission;
+    // ```
+    let text = permission.to_str()?;
+    if text.is_empty() {
+        return None;
+    }
+    // `Some(...)` is "there is a value"; `from_raw` wraps the text.
+    return Some(ActivationToken::from_raw(text.to_owned()));
+}
+
+/// Making windows with a permission.
+impl FocusPermissions {
+    /// What:
+    ///     Runs `make`,
+    ///     which makes and shows one window,
+    ///     with that window allowed to take the focus by `permission`.
+    ///     `<Made>` is a type parameter,
+    ///     as `<T>` in TS;
+    ///     `impl FnOnce() -> Made` is any function or closure that takes nothing and is called once.
+    /// Why:
+    ///     The permission stands in the box only while this one window is made.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// makeWindow<Made>(permission: string, make: () => Made): Made
+    /// ```
+    pub fn make_window<Made>(
+        &self,
+        permission: &OsStr,
+        make: impl FnOnce() -> Made,
+    ) -> Made {
+        // What:     `*self.next.borrow_mut() = ...` borrows the box to change it; `*` writes into what the borrow
+        //           points at. The borrow ends with the statement.
+        // Why:      `make` below reads the box through the hook, which needs it not to be borrowed for writing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.next.value = tokenFrom(permission);
+        // ```
+        *self.next.borrow_mut() = token_from(permission);
+        let made = make();
+        // A window made later gets no permission it was not given.
+        *self.next.borrow_mut() = None;
+        return made;
+    }
+}
+
+/// The tests of this file stand beside it.
+#[cfg(test)]
+#[path = "focus_permission_through_winit_on_linux_tests.rs"]
+mod focus_permission_through_winit_on_linux_tests;
