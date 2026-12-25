@@ -77,8 +77,8 @@ pub(crate) fn nothing_answered(
 /// It is what tells a commit that was made from one that was not.
 pub(crate) fn silent_after_preparing(shows: WhatTheBranchShows) -> String {
     let what_it_said: String = format!(
-        "The commit service of this worktree stopped answering: it said nothing for {} seconds, the longest a service that is \
-         working stays silent.",
+        "The commit service of this worktree stopped answering: it said nothing for {} seconds or more, and nothing showed that it was \
+         still working.",
         whole_seconds(HEARTBEAT_SILENCE)
     );
     return match shows {
@@ -109,8 +109,8 @@ pub(crate) fn silent_after_preparing(shows: WhatTheBranchShows) -> String {
 /// which the commit path turns into one of the three above once it has looked at the branch.
 pub(crate) fn silent() -> String {
     return format!(
-        "The commit service of this worktree stopped answering: it said nothing for {} seconds, the longest a service that is \
-         working stays silent. Whether this commit was made is not known until the branch is read: `{}` shows it, and `{}` shows \
+        "The commit service of this worktree stopped answering: it said nothing for {} seconds or more, and nothing showed that it was \
+         still working. Whether this commit was made is not known until the branch is read: `{}` shows it, and `{}` shows \
          what is still staged. {NOTHING_CHANGED_AND_THE_STAGED_WORK}\n{}",
         whole_seconds(HEARTBEAT_SILENCE),
         CHECK_COMMANDS[0],

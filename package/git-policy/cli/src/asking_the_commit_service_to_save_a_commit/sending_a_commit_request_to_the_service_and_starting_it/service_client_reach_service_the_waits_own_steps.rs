@@ -35,6 +35,10 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_th
     Reached,
     listen,
 };
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_a_silent_service_is_doing::{
+    ServiceIs,
+    WatchOfASilentService,
+};
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::{
     Activation,
     CONNECT_PAUSE,
@@ -106,6 +110,15 @@ pub(crate) fn reach(
     // Whether anything took a connection at the address, which is the one fact that tells an address nothing listens on from
     //  one whose connections nothing answers.
     let mut connected: bool = false;
+    // What: What the looks at a quiet service remember, and when the first greeting's wait last looked and what it found.
+    // Why:  A service that is alive and slow is waited for past the start's own waits.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const watch = new WatchOfASilentService(); let looked: [at: Instant, working: boolean] | undefined;
+    // ```
+    let mut quiet: WatchOfASilentService = WatchOfASilentService::default();
+    let mut looked: Option<(Instant, bool)> = None;
     // What: The scope this client's steps are recorded under: the path of the socket it reaches, and nothing for an address
     //       that has no path of its own.
     // Why:  A control of a fixture owns that socket and no other, so the steps of this client reach its answer alone.
@@ -147,7 +160,34 @@ pub(crate) fn reach(
                 };
                 let _timeout = stream.set_read_timeout(Some(patience));
                 let mut reader: BufReader<UnixStream> = BufReader::new(stream);
-                match listen(&mut reader) {
+                let mut heard: Heard = listen(&mut reader);
+                // What: While a service that greeted this command before says nothing, its process is looked at and the
+                //       greeting is listened for again on the same connection.
+                // Why:  A service that is alive and slow is waited for; one whose process ended has a successor starting,
+                //       which is given the start's whole wait; a stopped or stuck one ends the wait below.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // while (serviceSeen && heard === 'silent' && worthWaiting(watch.look(address))) heard = listen(reader);
+                // ```
+                while service_seen
+                    && matches!(heard, Heard::Silent)
+                    && started.elapsed() < config.answer_ceiling
+                {
+                    let found: ServiceIs = quiet.look(&config.address);
+                    if let Some(words) = found.words(started.elapsed()) {
+                        let _written = writeln!(notices, "{words}");
+                    }
+                    let a_successor_is_starting: bool = matches!(found, ServiceIs::Ended { .. })
+                        && started.elapsed() < config.start_ceiling;
+                    if !(found.is_working() || a_successor_is_starting)
+                        || crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_interrupted::stop().is_some()
+                    {
+                        break;
+                    }
+                    heard = listen(&mut reader);
+                }
+                match heard {
                     Heard::Message(ServiceMessage::Welcome {
                         version,
                         release,
@@ -331,6 +371,32 @@ pub(crate) fn reach(
                 starting_notice(address.as_str(), who.as_str())
             );
         }
+        // What: Whether the start's own wait is over while the service that took this command's connection is shown to
+        //       work. The process is looked at once in each silence bound, and `is_none_or` is true with no earlier look.
+        // Why:  Ending such a wait failed the commit of a service that was only slow, and a command that starts its own
+        //       server ends one it takes for silent.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stillWorking = connected && waitIsOver && watch.look(address).kind === 'working';
+        // ```
+        let patience_over: bool = match &config.start_watch {
+            Some(_) => started.elapsed() >= config.start_ceiling,
+            None => started.elapsed() >= config.start_wait,
+        };
+        if patience_over
+            && connected
+            && looked.is_none_or(|(at, _)| return at.elapsed() >= config.heartbeat_silence)
+        {
+            let found: ServiceIs = quiet.look(&config.address);
+            if let Some(words) = found.words(started.elapsed()) {
+                let _written = writeln!(notices, "{words}");
+            }
+            looked = Some((Instant::now(), found.is_working()));
+        }
+        let still_working: bool = patience_over
+            && started.elapsed() < config.answer_ceiling
+            && matches!(looked, Some((_, true)));
         match &config.start_watch {
             // One answer of "failed" can be the unit's last run, before the connection made the manager start it again. A start the
             //  manager reports as under way is waited for until the start ceiling and no longer (owner, 2026-11-03: "nothing
@@ -340,8 +406,8 @@ pub(crate) fn reach(
             //  log empty, and that is what left the merges of 2026-11-14T20:51-05:00 unexplained.
             Some(watch)
                 if failed_answers >= 2
-                    || (cannot_ask && started.elapsed() >= config.start_wait)
-                    || started.elapsed() >= config.start_ceiling =>
+                    || (cannot_ask && started.elapsed() >= config.start_wait && !still_working)
+                    || (started.elapsed() >= config.start_ceiling && !still_working) =>
             {
                 return Err(ClientFailure::DidNotStart {
                     unit: Some(watch.unit.clone()),
@@ -351,7 +417,7 @@ pub(crate) fn reach(
             }
             Some(_) => {}
             // Without a manager to ask, nothing can start the service: what the wait comes to is the truth about the address.
-            None if started.elapsed() >= config.start_wait => {
+            None if started.elapsed() >= config.start_wait && !still_working => {
                 return Err(nothing_answered(config, connected, started.elapsed()));
             }
             None => {}

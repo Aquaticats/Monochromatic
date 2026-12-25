@@ -1,24 +1,43 @@
 //! What:
 //!  The service's acceptor of connections:
-//! one task that accepts and starts a task per connection.
+//! one task that accepts and starts a task per connection,
+//! on a thread that runs nothing but connections.
 //! Why:
 //!  A client that waits on the service costs a task,
 //! not a thread (`doc/planning/git-policy-cli-full-tokio.md`,
 //! step T10),
 //! so the process's limited threads are never spent on waiting clients and no connection is refused because the system would
 //! not start a thread for it.
-//! The runtime that runs the tasks is the process's lazy runtime;
-//! a system that gives it no worker thread within `RUNTIME_BUILD_PATIENCE` of its build deadline ends the service with a plain line and status 4,
+//! The greeting and the beats are the sign that the service lives,
+//! so the thread that writes them does none of the service's disk work:
+//! on the runtime the after-commit work shares,
+//! steps that wait on a busy disk held every worker,
+//! no beat went out,
+//! and a command ended a commit of a service that was only slow (issue 7306).
+//! What a connection needs from disk it asks of the blocking pool,
+//! whose threads this runtime has of its own.
+//! A system that gives this thread no runtime ends the service with a plain line and status 4,
 //! because a service that goes on without its acceptor answers no one,
 //! while an ended service is started again by the manager.
-//! A build that merely missed `BUILD_DEADLINE` is waited for,
-//! since that build is kept for the work it was built for and used to cost a commit the service it needed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! server.on('connection', (socket) => handleConnection(socket, shared));
 //! ```
 
+/// What:
+///  The exit status of a service that could not start something it cannot serve without,
+///  the words for a runtime with no worker,
+///  the line about how the shared runtime was built,
+///  and the start that waits for that runtime.
+/// Why:
+///  The connections have a thread of their own,
+///  and the rest of the service still cannot go on without a worker of the shared runtime.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EXIT_NO_WORKER, noWorkerWords, sayHowTheRuntimeWasBuilt, startWhatTheServiceCannotServeWithout } from './service_runtime_build_report';
+/// ```
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_runtime_build_report::{
     EXIT_NO_WORKER,
     no_worker_words,
@@ -29,6 +48,18 @@ use crate::what_happens_when_you_type_a_command::running_the_background_commit_s
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_connection_handling_what_every_connection_shares::ConnectionShared;
 use std::os::unix::net::UnixListener;
 use std::time::Duration;
+/// What:
+///  Starts a thread under a name,
+///  and answers the system's refusal as a value instead of ending the program.
+/// Why:
+///  The standard library's `std::thread::spawn` panics on a refusal,
+///  and this service has its own words and exit status for one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Worker } from 'node:worker_threads';
+/// ```
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::spawn_named;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error as service_error_line;
 
 /// How long the acceptor waits after an accept that failed (no descriptor left,
@@ -37,33 +68,130 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 /// and waiting keeps the acceptor from spinning on it.
 const ACCEPT_BACKOFF: Duration = Duration::from_millis(100);
 
+/// The threads of the blocking pool the runtime of the connections may start at most.
+/// It is the bound the service's other runtime already has (`SERVICE_WORKER_CAP`,
+/// `service_main.rs`),
+/// so a disk that stalls cannot make the connections start threads without end.
+const CONNECTION_BLOCKING_THREADS: usize = 4;
+
 /// What:
-///  Starts the acceptor as a task of the process's runtime,
-/// waiting `RUNTIME_BUILD_PATIENCE` for a build that missed its deadline,
-/// or ends the service with a plain line and status 4 when no worker arrived.
+///  Starts the thread of the connections,
+///  builds it a runtime of its own and accepts on it,
+/// or ends the service with a plain line and status 4 when the system gives neither.
 /// Why:
-///  The acceptor and the landing loop are the two things a service cannot do without,
-/// and a build that outlasted `BUILD_DEADLINE` is kept for the work it was built for:
-/// ending the service at that deadline itself failed the commits of a person whose machine was slow to give the process its threads.
+///  A sign of life has to come from a thread that does no disk work.
+///  `new_current_thread` runs every task of the connections on this one thread,
+///  unlike `new_multi_thread`,
+///  which would be more threads for tasks that only move bytes on sockets.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// startOrExit('the acceptor of connections', () => acceptConnections(listener, shared));
+/// new Worker(() => acceptConnections(listener, shared)).on('error', () => process.exit(EXIT_NO_WORKER));
 /// ```
 pub(crate) fn start_acceptor_or_exit(
     listener: UnixListener,
     shared: ConnectionShared,
 ) {
-    if start_what_the_service_cannot_serve_without(
-        "the acceptor of connections",
-        accept_connections(listener, shared),
-    )
-    .is_some()
-    {
-        say_how_the_runtime_was_built();
-        return;
+    // What: `spawn_named` starts a thread under this name and answers `Err` when the system refuses one;
+    //       `move ||` is a closure that takes the listener and the queues with it.
+    // Why:  The name is what a person reads in a listing of the service's threads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const worker = new Worker(() => serveConnections(listener, shared));
+    // ```
+    let started = spawn_named("connections", move || {
+        serve_connections(listener, shared);
+    });
+    // What: `if let Err(error)` runs its block only when no thread was started.
+    // Why:  A service nothing accepts for answers no one, so it ends and the manager starts it again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (started instanceof Error) endWithoutAnAcceptor(started);
+    // ```
+    if let Err(error) = started {
+        end_without_an_acceptor(&error);
     }
-    service_error_line(format!("{}", no_worker_words("the acceptor of connections")).as_str());
+    // What: A task that does nothing (`std::future::ready(())`) is started on the shared runtime, waiting for that runtime
+    //       where its build is late; `is_none()` says no worker took it.
+    // Why:  The journal restore and the after-commit work that follow need that runtime, and a service with none ends here
+    //       with the words that name what it lacks.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (startWhatTheServiceCannotServeWithout('the tasks of this service', Promise.resolve()) === undefined) process.exit(EXIT_NO_WORKER);
+    // ```
+    if start_what_the_service_cannot_serve_without("the tasks of this service", std::future::ready(())).is_none() {
+        service_error_line(format!("{}", no_worker_words("the tasks of this service")).as_str());
+        std::process::exit(EXIT_NO_WORKER);
+    }
+    say_how_the_runtime_was_built();
+}
+
+/// What:
+///  Builds the runtime of the connections on the calling thread and accepts on it until the process ends.
+/// Why:
+///  The runtime has to be built and driven by the one thread that runs its tasks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await acceptConnections(listener, shared);
+/// ```
+fn serve_connections(
+    listener: UnixListener,
+    shared: ConnectionShared,
+) {
+    // What: `Builder::new_current_thread().enable_all()` describes a runtime on this thread with sockets and timers,
+    //       and `build()` answers it or the system's refusal.
+    // Why:  The beats need the timer and the connections need the sockets.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // Built in: every worker thread has an event loop of its own.
+    // ```
+    let built: std::io::Result<tokio::runtime::Runtime> = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .max_blocking_threads(CONNECTION_BLOCKING_THREADS)
+        .build();
+    // What: `match` takes the runtime out of a successful build and drives the acceptor on it;
+    //       `&error` lends the refusal to the function that says it.
+    // Why:  `block_on` returns only when the acceptor does, which is never while the service lives.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (runtime instanceof Error) endWithoutAnAcceptor(runtime); else await acceptConnections(listener, shared);
+    // ```
+    match built {
+        Ok(runtime) => runtime.block_on(accept_connections(listener, shared)),
+        Err(error) => end_without_an_acceptor(&error),
+    }
+}
+
+/// What:
+///  Says why no connection can be accepted and ends the process.
+///  `-> !` marks a function that never returns.
+/// Why:
+///  Both the refused thread and the refused runtime end the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function endWithoutAnAcceptor(error: Error): never
+/// ```
+fn end_without_an_acceptor(error: &std::io::Error) -> ! {
+    // What: `format!` builds the line, and `.as_str()` lends it to the log as text.
+    // Why:  The line names what was refused and what to check.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // serviceErrorLine(`cannot start the acceptor of connections: ...`);
+    // ```
+    service_error_line(
+        format!(
+            "cannot start the acceptor of connections: the system refused it a thread or a runtime ({error}), so this service ends here and the manager starts it again. Check `ulimit -u`, the control group's `pids.max` and its `memory.max`"
+        )
+        .as_str(),
+    );
     std::process::exit(EXIT_NO_WORKER);
 }
 

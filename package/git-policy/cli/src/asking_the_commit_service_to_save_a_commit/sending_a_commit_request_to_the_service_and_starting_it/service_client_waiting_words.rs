@@ -30,6 +30,7 @@
 /// ```
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_of_a_wait_for_the_service::{
     position_notice,
+    still_waiting_notice,
     unplaced_notice,
 };
 /// What:
@@ -147,4 +148,60 @@ pub(crate) fn say_the_write_it_is_inside(
     *told = Some(text.to_string());
     // Terminal output error: a notice is advisory; a failed write must not stop the commit.
     let _written = write!(notices, "{text}");
+}
+
+/// What:
+///  Writes,
+///  once the wait has lasted twice the notice wait and then once in each notice wait,
+///  that the commit is still
+///  waited for.
+///  `&mut dyn Write` lends any writer,
+///  and `&mut Option<Instant>` lends the time of the last such line so it can be moved on.
+/// Why:
+///  The place and the write are each said once,
+///  so a long wait went quiet after them,
+///  and a quiet command cannot be told from a hung one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (parked && since(parked) >= 2 * after && (saidAt === undefined || since(saidAt) >= after)) { saidAt = now(); say(...) }
+/// ```
+pub(crate) fn say_still_waiting(
+    notices: &mut dyn Write,
+    config: &ClientConfig,
+    parked: Option<Instant>,
+    said_at: &mut Option<Instant>,
+) {
+    // What: `let Some(since) = parked else` takes the time out of the `Option` or ends the call.
+    // Why:  A request that was not written yet is not waited for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (parked === undefined) return;
+    // ```
+    let Some(since) = parked else {
+        return;
+    };
+    // What: `saturating_mul(2)` doubles the length and stops at the longest instead of overflowing.
+    // Why:  The first notice wait ends with the line that names the place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (since(parked) < 2 * after) return;
+    // ```
+    if since.elapsed() < config.waiting_notice_after.saturating_mul(2) {
+        return;
+    }
+    // What: `is_some_and` is true when there is a value and the closure `|at| ...` answers true of it.
+    // Why:  One line in each notice wait, not one for each message.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (saidAt !== undefined && since(saidAt) < after) return;
+    // ```
+    if said_at.is_some_and(|at| return at.elapsed() < config.waiting_notice_after) {
+        return;
+    }
+    *said_at = Some(Instant::now());
+    let _written = writeln!(notices, "{}", still_waiting_notice(since.elapsed()));
 }
