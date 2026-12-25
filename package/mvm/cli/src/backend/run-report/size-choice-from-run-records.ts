@@ -11,7 +11,7 @@
 
 import type { ProviderSize, RunSizeChoice } from './run-size-choice-types.ts';
 import { DEFAULT_FLOOR_MEMORY_GIB, DEFAULT_FLOOR_VCPUS } from '../size-request.ts';
-import { memoryGiBForProcessors } from '../memory-for-rented-machine.ts';
+import { memoryGiBForProcessors } from '../memory-for-a-rented-machine.ts';
 import {
   LARGER_SIZE_AVERAGE_SHARE,
   SMALLER_SIZE_HIGHEST_SHARE,
