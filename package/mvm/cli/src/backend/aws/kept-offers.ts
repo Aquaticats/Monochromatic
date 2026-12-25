@@ -323,7 +323,6 @@ export async function rememberAwsOnDemandPrices({
         onDemandPrices: {
           ...(offers.onDemandPrices ?? {}),
           [region]: {
-            asked,
             prices,
             readAt: now.toISOString(),
           },
