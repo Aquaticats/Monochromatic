@@ -1356,7 +1356,11 @@ class RustEngine(context: Context) : AudioEngine {
                     failOpening(
                         load = load,
                         reason =
-                            if (start.outcome == DescriptorOutcome.TimedOut) LoadFailure.TIMED_OUT else LoadFailure.UNREADABLE,
+                            if (start.outcome == DescriptorOutcome.TimedOut) {
+                                LoadFailure.TIMED_OUT
+                            } else {
+                                LoadFailure.UNREADABLE
+                            },
                     )
                     return
                 }
