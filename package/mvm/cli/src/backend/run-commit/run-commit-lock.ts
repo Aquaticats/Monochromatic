@@ -447,17 +447,24 @@ export async function acquireRunCommitLock({
        Namespace the owner recorded, for the two questions about it.
        */
       const ownerNamespace = (owner.namespaceId === undefined) ? {} : { namespaceId: owner.namespaceId, };
+      /**
+       Whether the owner still lives, as far as this process can tell.
+       */
       // oxlint-disable-next-line no-await-in-loop -- one liveness read per bounded attempt
-      if ((await ownerIsAlive({
+      const alive = await ownerIsAlive({
         ...ownerNamespace,
         pid: owner.pid,
         startId: owner.startId,
-      },))
-        // oxlint-disable-next-line no-await-in-loop -- one read of the link's time per bounded attempt
-        && !(await foreignOwnerLockIsOver({
-          ...ownerNamespace,
-          path,
-        },)))
+      },);
+      /**
+       Whether the lock outlived whatever its owner in another namespace could still hold.
+       */
+      // oxlint-disable-next-line no-await-in-loop -- one read of the link's time per bounded attempt
+      const over = await foreignOwnerLockIsOver({
+        ...ownerNamespace,
+        path,
+      },);
+      if (alive && (!over))
         throw new RunCommitMachineBusyError(name,);
       try {
         /**

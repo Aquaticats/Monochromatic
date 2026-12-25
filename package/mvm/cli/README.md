@@ -4413,10 +4413,10 @@ a machine a person made with `create` and a machine of another computer are neve
 The provider listings remain the authority for whether the machine still stands.
 On Google Cloud,
 a `run-commit` machine carries `mvm-run-commit=<run name>` and `mvm-run-host=<random mark of the data folder>`.
-A gcloud `list`,
-`leftovers` or `create` command starts a sweep of this data folder's machines
-in the background beside its own work or setup;
+A gcloud `list` or `leftovers` command starts a sweep of this data folder's machines
+in the background beside its own work;
 a `run-commit` starts it beside its own setup.
+`create`,
 `exec`,
 `push`,
 `pull` and `shell` start none.

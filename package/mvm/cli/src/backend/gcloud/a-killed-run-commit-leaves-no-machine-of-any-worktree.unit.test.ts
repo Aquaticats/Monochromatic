@@ -12,6 +12,7 @@
 
 import {
   access,
+  lstat,
   lutimes,
   mkdir,
   readdir,
@@ -433,19 +434,29 @@ async function sweepMessages(sandbox: Sandbox,): Promise<readonly string[]> {
 }
 
 /**
- Whether the sweep worker lock stands.
+ Whether the sweep worker lock stands. The lock is a symbolic link whose target
+ is the owner's words and no path, so the link itself is asked for.
 
  @param sandbox - sandbox whose provider records folder holds the lock
 
- @returns whether the worker lock file exists
+ @returns whether the worker lock link exists
  */
 async function sweepLockStands(sandbox: Sandbox,): Promise<boolean> {
-  return await exists(join(
-    sandbox.home,
-    'provider-records',
-    SWEEP_LOCK_FOLDER,
-    `${SWEEP_LOCK_NAME}.lock`,
-  ),);
+  try {
+    await lstat(join(
+      sandbox.home,
+      'provider-records',
+      SWEEP_LOCK_FOLDER,
+      `${SWEEP_LOCK_NAME}.lock`,
+    ),);
+    return true;
+  }
+  catch (error: unknown) {
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return false;
+    throw error;
+  }
 }
 
 /**

@@ -28,11 +28,10 @@ export const INTERNAL_GCLOUD_GONE_RUN_SWEEP_FLAG = '--internal-gcloud-gone-run-s
 
 /**
  Commands that start the Google Cloud gone-run machine sweep: listing machines
- or kept leftovers, and creating; a run-commit starts it beside its own setup.
- Exec, push, pull and shell are left out so they start no sweep worker.
+ or kept leftovers; a run-commit starts it beside its own setup. Every other
+ command asks Google Cloud only what it needs itself.
  */
 const GCLOUD_SWEEP_COMMANDS: ReadonlySet<string> = new Set([
-  'create',
   'leftovers',
   'list',
 ],);
@@ -85,7 +84,7 @@ export async function runInternalSweepCommand({
 /**
  Starts the background sweeps a command runs for its backend: the provider
  record sweep unless the command itself is a destroy, and the Google Cloud
- gone-run machine sweep for a gcloud list, leftovers or create command, which
+ gone-run machine sweep for a gcloud list or leftovers command, which
  a run-commit starts beside its own setup after holding its run lock instead.
 
  @param kind - backend kind the command named
