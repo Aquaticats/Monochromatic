@@ -170,21 +170,30 @@ pants --no-pantsd export-codegen //:slopo.analyze
     `/usr/bin/fc-cache-64: Permission denied`,
     and suspects AppArmor;
     nobody has read the audit log for it.
-    No program has moved yet.
     Ten briefs are written,
     in `~/temp/agent/briefs-ten-programs-off-notify-send-2026-12-25/keep/`
     (that folder expires a day after its last change).
-    The eight TypeScript programs depend on the package since `ef37c54e5d7`.
+    The eight TypeScript programs depend on the package since `ef37c54e5d7`,
+    on `main` since 02:07 on 2026-12-25.
     Ten worktree copies at once were a large part of the disk load that made the owner's typing lag
-    in the night of 2026-12-25,
-    so the programs now move one after another in one worktree,
+    in the night of 2026-12-25:
+    one took 23 minutes and more,
+    and one alone takes under a minute.
+    So the programs move in three worktrees that are used again,
+    `one-program-at-a-time-moves-off-notify-send`,
+    `second-folder-for-programs-that-move-off-notify-send` and `third-folder-...`,
+    made one after the other,
     and builds and tests run on rented machines with `mvm run-commit`.
-    The stopped copies left empty worktrees behind,
-    named `*-posts-through-the-notification-package`,
-    `*-posts-through-the-notification-crate` and `hardware-error-watch-shows-its-findings`:
-    remove all but the one in use,
-    with `git worktree remove --force`,
-    when the disk is calm.
+    Under way:
+    the hardware watcher (`feat/hardware-error-watch-posts-its-findings`),
+    the CPU watcher (`feat/claude-cpu-cap-daemon-moves-off-notify-send`)
+    and the file sync (`feat/garage-file-sync-linux-client-moves-off-notify-send`).
+    Not started:
+    the two Pi packages,
+    the stop check,
+    `mvm`,
+    the daily update,
+    `before-enter` and `file-enforcer`.
     Left over:
     Plasma's job view reads markup too,
     so a `<` in a job's message can lose words
