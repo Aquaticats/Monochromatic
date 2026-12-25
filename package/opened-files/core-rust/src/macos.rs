@@ -16,16 +16,12 @@
 //! [`install_macos_open_handler`] logs one line and returns `None` instead of panicking,
 //! so the player still starts.
 
-/// Imports the raw C string and the byte view of an operating-system string.
+/// Imports the raw C string type.
 /// What:
-///     `CStr` reads a NUL-terminated C string of bytes;
-///     `OsStrExt` gives those bytes to `OsStr::from_bytes`.
+///     `CStr` reads a NUL-terminated C string of bytes.
 /// Why:
 ///     `NSURL::fileSystemRepresentation` gives a C string of path bytes,
-///     which may hold bytes that are not UTF-8;
-///     reading them as bytes keeps spaces,
-/// non-ASCII letters and non-UTF-8 names;
-///     class names,
+///     and class names,
 /// selectors and type encodings are C strings too.
 ///
 /// In TS you'd write (pseudocode):
@@ -33,6 +29,18 @@
 /// // Built in: Buffer.from(ptr).toString('latin1') preserves the raw bytes.
 /// ```
 use std::ffi::CStr;
+/// Imports the byte view of an operating-system string.
+/// What:
+///     `OsStrExt` gives an `OsStr`'s bytes to `OsStr::from_bytes`.
+/// Why:
+///     the C string may hold bytes that are not UTF-8;
+///     reading them as bytes keeps spaces,
+/// non-ASCII letters and non-UTF-8 names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Buffer.from(bytes) holds arbitrary byte sequences.
+/// ```
 use std::os::unix::ffi::OsStrExt as PathBytesExt;
 /// Imports the borrowed path type.
 /// What:
