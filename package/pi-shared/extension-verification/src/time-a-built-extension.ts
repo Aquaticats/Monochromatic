@@ -126,6 +126,38 @@ const EXTENSION_THAT_REGISTERS_NOTHING = 'data:text/javascript,export default fu
 //region Host modules a plugin imports
 
 /**
+ Characters that can stand in a JavaScript identifier.
+ */
+const IDENTIFIER_CHARACTERS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
+
+/**
+ Characters that separate JavaScript tokens as whitespace.
+ */
+const WHITESPACE_CHARACTERS = ' \t\n\r';
+
+/**
+ Whether a character can continue a JavaScript identifier.
+
+ @param character - character to read, or nothing at the start of the text
+
+ @returns whether the character is an identifier character
+ */
+function isIdentifierCharacter(character: string | undefined,): boolean {
+  return (character !== undefined) && IDENTIFIER_CHARACTERS.includes(character,);
+}
+
+/**
+ Whether a character is whitespace between JavaScript tokens.
+
+ @param character - character to read, or nothing at the end of the text
+
+ @returns whether the character is whitespace
+ */
+function isWhitespace(character: string | undefined,): boolean {
+  return (character !== undefined) && WHITESPACE_CHARACTERS.includes(character,);
+}
+
+/**
  Reads the module names Pi's installed virtual-modules file gives extensions from its own loaded copies.
 
  This is the set `dist/core/extensions/virtual-modules.js` of installed `@earendil-works/pi-coding-agent` exports,
@@ -147,34 +179,154 @@ async function hostModuleSpecifiers(): Promise<ReadonlySet<string>> {
   /**
    URL of installed Pi's virtual-modules file.
    */
-  const virtualModulesUrl = new URL('./core/extensions/virtual-modules.js', piEntryUrl,);
+  const virtualModulesUrl = new URL(
+    'core/extensions/virtual-modules.js',
+    piEntryUrl,
+  );
   /**
    Source of the virtual-modules file.
    */
-  const source = await readFile(virtualModulesUrl, 'utf8',);
+  const source = await readFile(
+    virtualModulesUrl,
+    'utf8',
+  );
   /**
-   Text of the exported module map.
+   Declaration the module map opens with.
    */
-  const objectText = /export const VIRTUAL_MODULES = \{([\s\S]*?)\n\};/.exec(source,)?.[1];
-  if (objectText === undefined)
+  const assignment = 'export const VIRTUAL_MODULES = {';
+  /**
+   Where the declaration starts.
+   */
+  const assignmentStart = source.indexOf(assignment,);
+  if (assignmentStart === -1)
     throw new Error(`no VIRTUAL_MODULES object in ${virtualModulesUrl.href}`,);
+  /**
+   Where the map's body starts.
+   */
+  const bodyStart = assignmentStart + assignment.length;
+  /**
+   Where the map's body ends.
+   */
+  const bodyEnd = source.indexOf('\n};', bodyStart,);
+  if (bodyEnd === -1)
+    throw new Error(`unterminated VIRTUAL_MODULES object in ${virtualModulesUrl.href}`,);
+  /**
+   Lines of the map's body.
+   */
+  const body = source.slice(bodyStart, bodyEnd,);
   /**
    Module names the map holds, quoted or bare keys.
    */
   const specifiers = new Set<string>();
-  /**
-   Keys at the start of lines of the map.
-   */
-  const entryKey = /^\s*(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_@/.-]+)):/gm;
-  for (const match of objectText.matchAll(entryKey,)) {
+  for (const line of body.split('\n',)) {
     /**
-     Name of the key.
+     The line without indentation.
      */
-    const specifier = match[1] ?? match[2] ?? match[3];
-    if (specifier !== undefined)
-      specifiers.add(specifier,);
+    const trimmed = line.trim();
+    if ((trimmed === '') || trimmed.startsWith('//',))
+      continue;
+    /**
+     Where the key ends.
+     */
+    const colon = trimmed.indexOf(':',);
+    if (colon === -1)
+      continue;
+    /**
+     Key before the colon, with quotes removed.
+     */
+    let key = trimmed.slice(0, colon,).trim();
+    if (
+      (key.startsWith('"',) && key.endsWith('"',))
+      || (key.startsWith("'",) && key.endsWith("'",))
+    )
+      key = key.slice(1, -1,);
+    if (key !== '')
+      specifiers.add(key,);
   }
   return specifiers;
+}
+
+/**
+ Reads the text of an extension entry from a file URL or a data URL.
+
+ @param builtExtensionUrl - URL of the built file or the source module Pi loads
+
+ @returns source text of the entry
+ */
+async function extensionSourceOf(builtExtensionUrl: string,): Promise<string> {
+  if (builtExtensionUrl.startsWith('data:',)) {
+    /**
+     Where the data URL's payload starts.
+     */
+    const comma = builtExtensionUrl.indexOf(',',);
+    if (comma === -1)
+      throw new Error(`the extension data URL has no payload: ${builtExtensionUrl}`,);
+    return decodeURIComponent(builtExtensionUrl.slice(comma + 1,),);
+  }
+  return await readFile(
+    fileURLToPath(builtExtensionUrl,),
+    'utf8',
+  );
+}
+
+/**
+ Reads the quoted specifiers of a module's import and re-export clauses.
+
+ It scans the text once, so a module that imports no host module costs the same work.
+
+ @param source - text of the module
+
+ @returns quoted specifiers the module imports or re-exports
+ */
+function importSpecifiersIn(source: string,): string[] {
+  /**
+   Specifiers found so far.
+   */
+  const specifiers = new Set<string>();
+  for (let index = 0; index < source.length; index += 1) {
+    /**
+     Clause keyword that starts at this index, if one does.
+     */
+    let keyword: 'from' | 'import' | undefined;
+    if (source.startsWith('from', index,))
+      keyword = 'from';
+    else if (source.startsWith('import', index,))
+      keyword = 'import';
+    if (keyword === undefined)
+      continue;
+    if (isIdentifierCharacter(source[index - 1],) || (source[index - 1] === '.'))
+      continue;
+    /**
+     Index to read the specifier from.
+     */
+    let cursor = index + keyword.length;
+    while (isWhitespace(source[cursor],))
+      cursor += 1;
+    if (keyword === 'import') {
+      if (source[cursor] === '(') {
+        cursor += 1;
+        while (isWhitespace(source[cursor],))
+          cursor += 1;
+      }
+      else if ((source[cursor] !== '"') && (source[cursor] !== "'"))
+        continue;
+    }
+    /**
+     Quote that opens the specifier.
+     */
+    const quote = source[cursor];
+    if ((quote !== '"') && (quote !== "'"))
+      continue;
+    /**
+     Where the specifier ends.
+     */
+    const end = source.indexOf(quote, cursor + 1,);
+    if (end === -1)
+      continue;
+    specifiers.add(source.slice(cursor + 1, end,),);
+    index = end;
+  }
+  return [...specifiers,];
 }
 
 /**
@@ -197,7 +349,7 @@ async function hostModulesImportedBy(builtExtensionUrl: string,): Promise<string
   /**
    Text of the built file.
    */
-  const source = await readFile(fileURLToPath(builtExtensionUrl,), 'utf8',);
+  const source = await extensionSourceOf(builtExtensionUrl,);
   /**
    Names Pi provides to extensions from its loaded copies.
    */
@@ -206,19 +358,11 @@ async function hostModulesImportedBy(builtExtensionUrl: string,): Promise<string
    Host modules the file imports, each once.
    */
   const modules = new Set<string>();
-  /**
-   Import and re-export clauses with their quoted specifier.
-   */
-  const importClause = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)["']([^"']+)["']/g;
-  for (const match of source.matchAll(importClause,)) {
-    /**
-     Specifier the clause names.
-     */
-    const specifier = match[1];
-    if ((specifier !== undefined) && hostModuleNames.has(specifier,))
+  for (const specifier of importSpecifiersIn(source,)) {
+    if (hostModuleNames.has(specifier,))
       modules.add(specifier,);
   }
-  return [...modules,].sort();
+  return [...modules,].toSorted();
 }
 
 //endregion Host modules a plugin imports
@@ -234,7 +378,10 @@ export class NoProcessorTimeError extends Error {
 
    @param outputText - what the timed run wrote on standard output
    */
-  constructor(url: string, outputText: string,) {
+  constructor(
+    url: string,
+    outputText: string,
+  ) {
     super(`no processor time can be read for a run that loads ${url}; it wrote ${JSON.stringify(outputText,)}`,);
     this.name = 'NoProcessorTimeError';
   }
@@ -353,19 +500,44 @@ export async function expectExtensionWithinTimesOfAnEmptyOne(
       answerLines: 1,
     },);
     /**
-     The last line's report of the processor time loading the host modules took and the whole run took, in microseconds.
+     Everything the timed child wrote, without surrounding whitespace.
      */
-    const cpuReport = /^done (\d+) (\d+)$/.exec(run.outputText.trim(),);
-    if ((cpuReport?.[1] === undefined) || (cpuReport[2] === undefined))
-      throw new NoProcessorTimeError(url, run.outputText,);
+    const outputText = run.outputText.trim();
+    /**
+     Last line the timed child wrote.
+     */
+    const reportLine = outputText.slice(outputText.lastIndexOf('\n',) + 1,);
+    /**
+     Prefix of the last line before the two processor times.
+     */
+    const reportPrefix = 'done ';
+    if (!reportLine.startsWith(reportPrefix,))
+      throw new NoProcessorTimeError(
+        url,
+        run.outputText,
+      );
+    /**
+     Numbers after the prefix: host module microseconds and whole-run microseconds.
+     */
+    const [hostText, totalText, ...extra] = reportLine.slice(reportPrefix.length,).split(' ',);
+    if ((hostText === undefined) || (totalText === undefined) || (extra.length > 0))
+      throw new NoProcessorTimeError(
+        url,
+        run.outputText,
+      );
     /**
      Microseconds loading the host modules took.
      */
-    const hostCpuMicroseconds = Number(cpuReport[1],);
+    const hostCpuMicroseconds = Number(hostText,);
     /**
      Microseconds the whole run took.
      */
-    const totalCpuMicroseconds = Number(cpuReport[2],);
+    const totalCpuMicroseconds = Number(totalText,);
+    if ((!Number.isFinite(hostCpuMicroseconds,)) || (!Number.isFinite(totalCpuMicroseconds,)))
+      throw new NoProcessorTimeError(
+        url,
+        run.outputText,
+      );
     return (totalCpuMicroseconds - hostCpuMicroseconds) / MICROSECONDS_PER_MILLISECOND;
   }
   /**
