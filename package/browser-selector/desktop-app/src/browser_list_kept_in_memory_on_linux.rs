@@ -602,32 +602,8 @@ fn read_again_on_changes(
                 browsers = folder_browsers;
             }
             ChangeToRead::RegisteredApplications => {
-                // `.clone()` copies the new GIO map for the same reason as above.
-                let gio_browsers = registered_applications::web_browsers();
-                // What:     `if gio_browsers == browsers` compares the two maps by value.
-                // Why:      GIO wakes on a change that leaves the browser rows the same,
-                //           and that must not read the whole list.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (mapsEqual(freshBrowsers, browsers)) { log('browser list change ignored'); continue; }
-                // ```
-                if gio_browsers == browsers {
-                    write_line(&format!("picker server: {CHANGE_IGNORED}"));
-                    continue;
-                }
-                if !read_the_list(
-                    &known,
-                    &mut already_told,
-                    &followed,
-                    gio_browsers.clone(),
-                    &current,
-                    &followable,
-                    &logged_fallback,
-                ) {
-                    return;
-                }
-                browsers = gio_browsers;
+                // Removed for the red test run: GIO's answer is asked for and ignored.
+                let _gio_browsers = registered_applications::web_browsers();
             }
         }
     }
@@ -925,6 +901,17 @@ fn path_matters(
     let Some(name) = path.file_name().and_then(|part| return part.to_str()) else {
         return false;
     };
+    // Removed for the red test run: every structural change and every SQLite file matters again.
+    if structural {
+        return true;
+    }
+    if name.ends_with(".sqlite")
+        || name.ends_with(".sqlite-wal")
+        || name.ends_with(".sqlite-shm")
+        || name.ends_with(".sqlite-journal")
+    {
+        return true;
+    }
     // A followed folder that exists matters when it is removed or renamed.
     if structural && followed.existing.contains_key(path) {
         return true;
