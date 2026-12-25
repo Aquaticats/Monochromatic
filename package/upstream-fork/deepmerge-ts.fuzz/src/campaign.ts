@@ -1,11 +1,13 @@
 /**
- Unbounded fuzz campaign driver, run by the `fuzz` mise task inside a capped
+ Fuzz campaign driver, run by the `fuzz` and `smoke` tasks inside a capped
  podman container.
 
- Rounds forever: each round draws one fresh seed and runs every
- `*.property.unit.test.ts` file as its own node process with that seed and
- the configured run count (see `./fuzz-budget.ts`). The first failing file
- stops the campaign after writing a replay record (file, seed, run count,
+ Each round draws one fresh seed and runs every `*.property.unit.test.ts`
+ file as its own node process with that seed and the configured run count
+ (see `./fuzz-budget.ts`). Without `DEEPMERGE_FUZZ_ROUNDS` the campaign runs
+ until someone stops it; with it the campaign stops after that many rounds
+ and exits 0. The first failing file stops the campaign at once, logs the
+ file, seed and output, and writes a replay record (file, seed, run count,
  round, and the process output, which includes fast-check's shrunk
  counterexample and path) as JSON into the failure directory.
 
@@ -29,6 +31,17 @@ import { join, } from 'node:path';
  Default runs per property per round when the task passes none.
  */
 const DEFAULT_ROUND_RUNS = 10_000;
+
+/**
+ Environment variable giving the number of rounds before the campaign exits.
+ Unset or empty runs until someone stops it.
+ */
+const ROUNDS_ENV_NAME = 'DEEPMERGE_FUZZ_ROUNDS';
+
+/**
+ Sentinel for an endless campaign, when no round limit is set.
+ */
+const NO_ROUND_LIMIT: unique symbol = Symbol('no-round-limit',);
 
 /**
  Exclusive upper bound of drawn seeds (2^31), the positive 32-bit range
@@ -169,7 +182,36 @@ async function runFile(
 }
 
 /**
- Run rounds until a property file fails.
+ Read the campaign's round limit from its environment.
+
+ @param raw - `DEEPMERGE_FUZZ_ROUNDS` value, absent when unset.
+
+ @returns Positive whole number of rounds, or {@link NO_ROUND_LIMIT} for an
+   endless campaign.
+
+ @throws Error When a value is set but is not a positive whole number.
+
+ @example
+ ```ts
+ const rounds = roundLimitOf(process.env.DEEPMERGE_FUZZ_ROUNDS);
+ ```
+ */
+function roundLimitOf(raw?: string,): number | typeof NO_ROUND_LIMIT {
+  if ((raw === undefined) || (raw === ''))
+    return NO_ROUND_LIMIT;
+  /**
+   Numeric reading of the raw value.
+   */
+  const rounds = Number(raw,);
+  if ((!Number.isInteger(rounds,)) || (rounds <= 0))
+    throw new Error(`${ROUNDS_ENV_NAME} must be a positive whole number, got ${JSON.stringify(raw,)}`,);
+  return rounds;
+}
+
+/**
+ Run rounds until a property file fails, or for a configured number of rounds.
+
+ @returns Nothing after the last requested round passed.
 
  @throws {@link CampaignFailureError} At the first counterexample, after writing its
    replay record.
@@ -179,11 +221,15 @@ async function runFile(
  await runCampaign();
  ```
  */
-export async function runCampaign(): Promise<never> {
+export async function runCampaign(): Promise<void> {
   /**
    Directory receiving replay records; the only writable mount.
    */
   const failureDir = requiredEnv('DEEPMERGE_FUZZ_FAILURE_DIR',);
+  /**
+   Round count that ends the campaign, or {@link NO_ROUND_LIMIT} to run until stopped.
+   */
+  const roundLimit = roundLimitOf(process.env[ROUNDS_ENV_NAME],);
   /**
    Runs per property per round.
    */
@@ -196,7 +242,13 @@ export async function runCampaign(): Promise<never> {
    Property files, sorted so rounds are comparable.
    */
   const files = (await Array.fromAsync(glob('src/**/*.property.unit.test.ts',),)).toSorted();
-  console.log(`Campaign over ${String(files.length,)} property files, ${String(numRuns,)} runs each per round; Ctrl-C to stop`,);
+  /**
+   What ends the campaign after the banner's round count.
+   */
+  const ending = (roundLimit === NO_ROUND_LIMIT)
+    ? 'Ctrl-C to stop'
+    : `${String(roundLimit,)} round${roundLimit === 1 ? '' : 's'} then exit`;
+  console.log(`Campaign over ${String(files.length,)} property files, ${String(numRuns,)} runs each per round; ${ending}`,);
   await mkdir(
     failureDir,
     { recursive: true, },
@@ -249,11 +301,17 @@ export async function runCampaign(): Promise<never> {
             2,
           )}\n`,
         );
-        console.error(outcome.output,);
+        console.error(`Campaign failed in round ${String(round,)} with seed ${String(seed,)} in ${file}:`,);
+        console.error(`Smallest failing input and output:\n${outcome.output}`,);
+        console.error(`Replay record written to ${recordPath}`,);
         throw new CampaignFailureError(recordPath,);
       }
     }
     console.log(`round ${String(round,)} passed (seed ${String(seed,)})`,);
+    if ((roundLimit !== NO_ROUND_LIMIT) && (round >= roundLimit)) {
+      console.log(`Campaign ended after ${String(round,)} ${round === 1 ? 'round' : 'rounds'} passed`,);
+      return;
+    }
   }
   throw new Error('Campaign exhausted Number.MAX_SAFE_INTEGER rounds',);
 }
