@@ -29,6 +29,7 @@ import {
   DEV_TOOLS_RUSTUP_INIT_PATH,
 } from './dev-tools-recipe-paths.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
+import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
 
 //region Helpers
 
@@ -341,6 +342,61 @@ export function linksLinesOf(pins: DevToolsRecipePins,): readonly string[] {
     `if test ! -f /etc/containers/registries.conf; then cp --force ${DEV_TOOLS_PODMAN_ARCHIVE}/etc/containers/registries.conf /etc/containers/registries.conf; fi`,
     `if test ! -f /etc/containers/storage.conf; then cp --force ${DEV_TOOLS_PODMAN_ARCHIVE}/etc/containers/storage.conf /etc/containers/storage.conf; fi`,
     `if test ! -f /etc/containers/containers.conf; then cp --force ${DEV_TOOLS_PODMAN_ARCHIVE}/etc/containers/containers.conf /etc/containers/containers.conf; fi`,
+  ];
+}
+
+/**
+ Lines that make `/usr/bin/git` the Git the recipe installed.
+
+ Ubuntu's own `git` package owns `/usr/bin/git`. A local diversion moves that
+ file aside so `dpkg` installs its copies at the diverted name and the recipe's
+ Git stands at `/usr/bin/git`. CachyOS's pacman `git` package is as new as the
+ recipe's pinned release, so `/usr/bin/git` already is that Git and the recipe
+ leaves it alone.
+
+ @param system - system whose `/usr/bin/git` is set
+
+ @returns shell lines
+
+ @example
+ ```ts
+ systemGitPathLinesOf('ubuntu');
+ ```
+ */
+export function systemGitPathLinesOf(system: DevToolsSystem,): readonly string[] {
+  if (system === 'cachyos')
+    return [];
+  return [
+    'if test "$(dpkg-divert --local --listpackage /usr/bin/git)" != LOCAL; then',
+    '  dpkg-divert --local --rename --add /usr/bin/git',
+    'fi',
+    `link_tool ${DEV_TOOLS_GIT_PREFIX}/bin/git /usr/bin/git`,
+  ];
+}
+
+/**
+ Lines that take the recipe's `/usr/bin/git` link and local diversion back
+ before the recipe replaces its tools, restoring Ubuntu's own Git.
+
+ @param system - system whose `/usr/bin/git` is restored
+
+ @returns shell lines
+
+ @example
+ ```ts
+ systemGitCleanupLinesOf('ubuntu');
+ ```
+ */
+export function systemGitCleanupLinesOf(system: DevToolsSystem,): readonly string[] {
+  if (system === 'cachyos')
+    return [];
+  return [
+    'if test -L /usr/bin/git && test "$(readlink /usr/bin/git)" = /usr/local/bin/git; then',
+    '  rm --force /usr/bin/git',
+    'fi',
+    'if test "$(dpkg-divert --local --listpackage /usr/bin/git)" = LOCAL; then',
+    '  dpkg-divert --local --rename --remove /usr/bin/git',
+    'fi',
   ];
 }
 
