@@ -27,7 +27,11 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
-import { RUN_COMMIT_SETUP_MARKER, } from '../dist/final/node/index.mjs';
+import {
+  GCLOUD_STREAM_GIVE_UP_ENV,
+  RUN_COMMIT_NO_RECORD_EXIT_STATUS,
+  RUN_COMMIT_SETUP_MARKER,
+} from '../dist/final/node/index.mjs';
 import {
   createSandbox,
   runCli,
@@ -47,6 +51,11 @@ import {
 import { it, } from './fixture.test-limits.ts';
 
 const GIT_DIRECTORY = '/usr/bin';
+
+/**
+ How long a stream without any record is tried again in these cases, so a lost connection is given up at once.
+ */
+const STREAM_GIVE_UP_MS = '900';
 
 /**
  Makes one checkout whose commit is pushed to a bare remote.
@@ -342,11 +351,14 @@ await describe({
         const result = await runCli({
           args: ['run-commit', '--', 'echo lost',],
           backendWords: ['--backend', 'gcloud',],
-          env: cliEnvironment(gcloudEnv({ state, },),),
+          env: cliEnvironment({
+            ...gcloudEnv({ state, },),
+            [GCLOUD_STREAM_GIVE_UP_ENV]: STREAM_GIVE_UP_MS,
+          },),
           sandbox: { ...sandbox, },
           cwd: fixture.work,
         },);
-        expect(result.exitCode,).toBe(1,);
+        expect(result.exitCode,).toBe(RUN_COMMIT_NO_RECORD_EXIT_STATUS,);
         expect(result.stderr,).toContain('connection to the machine was lost',);
         const world = await readGcloudWorld({ state, },);
         expect(world.instances ?? [],).toEqual([],);
@@ -383,11 +395,14 @@ await describe({
         const ran = await runCli({
           args: ['run-commit', '--name', templateName, '--', 'echo lost',],
           backendWords: ['--backend', 'gcloud',],
-          env: cliEnvironment(gcloudEnv({ state, },),),
+          env: cliEnvironment({
+            ...gcloudEnv({ state, },),
+            [GCLOUD_STREAM_GIVE_UP_ENV]: STREAM_GIVE_UP_MS,
+          },),
           sandbox: { ...sandbox, },
           cwd: fixture.work,
         },);
-        expect(ran.exitCode,).toBe(1,);
+        expect(ran.exitCode,).toBe(RUN_COMMIT_NO_RECORD_EXIT_STATUS,);
         const world = await readGcloudWorld({ state, },);
         expect(world.instances ?? [],).toEqual([],);
         expect(world.snapshots ?? [],).toEqual([],);
