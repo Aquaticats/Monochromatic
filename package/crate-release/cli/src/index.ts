@@ -1,6 +1,7 @@
 /**
  Public surface of the crate release helpers: the pure builders and parsers that products and tests reuse.
  */
+export * from './ask-github-within-its-rate-limit.ts';
 export * from './await-options.ts';
 export * from './await-run.ts';
 export * from './branch-api.ts';
