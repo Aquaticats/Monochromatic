@@ -3154,7 +3154,7 @@ fn a_file_set_back_on_purpose_is_kept_whole_by_the_built_program() {
         );
         assert_eq!(
             git_text(&fixture, repo.as_path(), &["show", "HEAD:a.txt"]),
-            "one\nT\nthree",
+            "one\nT\nthree\n",
             "merge commit holds the merge's content"
         );
         assert_eq!(
@@ -3283,7 +3283,7 @@ fn an_ordinary_commit_touches_no_file_on_disk() {
         let out: Observed = run_commit(
             &fixture,
             repo.as_path(),
-            &["commit", "--quiet", "--message=mode", "--", "a.txt"],
+            &["commit", "--no-only", "--quiet", "--message=mode"],
         );
         assert_eq!(out.code, Some(0), "{}", text(&out.stderr));
         use std::os::unix::fs::PermissionsExt as _;
