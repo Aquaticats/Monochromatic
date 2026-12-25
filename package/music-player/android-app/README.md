@@ -2285,6 +2285,15 @@ and it is reported once,
 in plain words,
 with no retry button.
 
+The charging sweep measures with one thread on every core,
+at the lowest priority,
+while nobody uses the phone or the player is in front and the only app visible,
+and with one thread otherwise (D173,
+`PlayerInFront.kt`);
+its reads wait behind the playing song's.
+It and `PeakSweepService` never measure side by side (`SweepTurn.kt`).
+[The decision page](DECISION.peak-sweep-parallelism.md) says what Android cannot tell it.
+
 The periodic charging sweep of `PeakSweepWorker` compares the media index's version and generation
 (`FolderIndexSource.mediaStoreMarkOf`,
 Android 11 and later) with the mark stored on disk in the plain

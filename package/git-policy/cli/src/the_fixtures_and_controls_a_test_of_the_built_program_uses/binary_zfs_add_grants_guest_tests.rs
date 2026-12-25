@@ -1083,7 +1083,7 @@ fn doctor_as_the_account(fixture: &Fixture) -> Output {
             crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG
         ))
         .arg(format!("{ACCOUNT_BIN}/git"))
-        .args(["monochromatic-git-policy-cli", "doctor"])
+        .args(["monochromatic-git-policy-cli", "doctor", "--every-line"])
         .current_dir(fixture.root.as_path())
         .env_clear()
         .env("PATH", "/usr/bin:/bin")

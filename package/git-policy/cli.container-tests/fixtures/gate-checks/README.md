@@ -148,3 +148,14 @@ No other field of this file changed.
 - The Containerfile package helper reproduces the TypeScript test helper's quoted-word split,
   so its installed package list also holds continuation tokens;
   tests should assert the named tools are present rather than comparing that whole list.
+
+## The checks as one Pants command each
+
+On 2026-12-25 the start records of `checks-start.json` were edited over the parsed JSON,
+not recaptured:
+the gate no longer starts `test.unit`,
+whose one Pants command canceled the other suites when one failed,
+and starts `format.rust.check`,
+the `test` task of `cli.container-tests`,
+of `cli.e2e` and of `cli.mutation`,
+each as a check of its own beside `lint.types`.

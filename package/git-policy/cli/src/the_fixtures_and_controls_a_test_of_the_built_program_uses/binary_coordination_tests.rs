@@ -211,7 +211,9 @@ fn a_foreign_index_lock_is_refused_as_native_git_refuses_it() {
     let repo: PathBuf = repository(&fixture, std::ffi::OsStr::new("repo"));
     commit_file(&fixture, repo.as_path(), "a.txt", "one\n");
     std::fs::write(repo.join("b.txt"), "two\n").expect("file to add");
-    std::fs::write(repo.join(".git/index.lock"), b"").expect("a lock nobody can be proven to hold");
+    // Content in the lock keeps it: an empty one that nothing holds is removed (`binary_dead_index_lock_tests.rs`).
+    std::fs::write(repo.join(".git/index.lock"), b"an index")
+        .expect("a lock nobody can be proven to hold");
     let wrapped_run: Observed = observe(
         wrapped(&fixture)
             .current_dir(&repo)

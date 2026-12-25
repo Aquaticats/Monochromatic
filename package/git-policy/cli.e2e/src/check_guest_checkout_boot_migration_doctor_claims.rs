@@ -368,7 +368,7 @@ pub fn reading_commands(fault: Option<&PlantedFault>) -> Vec<String> {
     }
     lines.extend([
         format!("cd {MIGRATION_CHECKOUT}"),
-        format!("if PATH={THE_WRAPPER_FOLDER}:$PATH git monochromatic-git-policy-cli doctor > /root/step19-doctor-standard-output.txt 2> /root/step19-doctor-standard-error.txt; then doctor_status=0; else doctor_status=$?; fi"),
+        format!("if PATH={THE_WRAPPER_FOLDER}:$PATH git monochromatic-git-policy-cli doctor --every-line > /root/step19-doctor-standard-output.txt 2> /root/step19-doctor-standard-error.txt; then doctor_status=0; else doctor_status=$?; fi"),
         String::from("cat /root/step19-doctor-standard-output.txt"),
         String::from("cat /root/step19-doctor-standard-error.txt"),
         String::from("the_fault_put_back() {"),

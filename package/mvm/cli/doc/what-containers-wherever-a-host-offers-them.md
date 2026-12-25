@@ -84,8 +84,9 @@ and an emulator caller added later declares `kvm` on its create.
 
 A container job's offers are:
 
-- this workstation's Podman while the `LXO` probe admits it,
-  at zero USD per hour;
+- this workstation's Podman while the `LXO` lines admit the job,
+  at zero USD per hour,
+  and last when only its load passed it over;
 - Beam's container sandbox at the floors' vCPUs and memory,
   priced by Beam's published CPU tier rates
   (`https://www.beam.cloud/pricing.md`,

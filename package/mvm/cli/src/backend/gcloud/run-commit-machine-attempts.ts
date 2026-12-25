@@ -126,10 +126,15 @@ export async function runGcloudRunCommitAttempts({
           .zone
           === setup.keptDisk
             .zone);
+      /**
+       Zone and region this option asks in.
+       */
+      const {
+        region,
+        zone,
+      } = option.attempt;
       if ((!usesKept)
-        && (placesWithoutDiskRoom.has(option.attempt
-          .zone,) || placesWithoutDiskRoom.has(option.attempt
-          .region,))) {
+        && (placesWithoutDiskRoom.has(zone,) || placesWithoutDiskRoom.has(region,))) {
         nonQuotaOutcomes += 1;
         continue;
       }

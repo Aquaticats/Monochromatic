@@ -1,0 +1,1732 @@
+# Evidence for mvm on the Windows computer and the Mac
+
+**Written by Claude**,
+2026-12-25,
+unapproved and non-final.
+This page distils the trial reports of 2026-12-25 on `x13-win` and `m1`;
+no command here was run again for this page.
+The design that uses it is [the design](mvm-on-the-windows-computer-and-the-mac.md).
+Where two reports disagree,
+the measurement checked last holds,
+and this page records that one.
+
+## Reading the commands
+
+`<name>`,
+`<guest>`,
+`<allowed-folder>`,
+`<instance-folder>`,
+`<uuid>`,
+`<guid>`,
+`<loopback>`,
+`<relay-port>` and `<host-file>` stand for values the backend supplies.
+The trials used temporary folders under `C:\ProgramData` and `/Volumes/MacData`,
+and all trial machines and folders were removed.
+Names of the owner's machines and disks,
+windows,
+programs,
+processes,
+services,
+firewall rules,
+files,
+accounts,
+addresses,
+ports,
+drive sizes and machine identifiers are left out.
+
+Each machine kind has one heading per operation,
+with the command that worked,
+what it printed,
+its measured time,
+what failed,
+and what nobody tried.
+Times are the trial's own and include boot where the trial included it.
+
+## What the firewall on `x13-win` forces
+
+On `x13-win` programs have to be allowed before they may connect out.
+What follows from that:
+
+- `winapp` must lie in a folder the owner has allowed;
+  from any other folder its outbound connections are refused,
+  and it retries for about 60 seconds before failing.
+- A `winget` install does not put `winapp` in the allowed Links folder;
+  its manifest adds its own folder to PATH or installs an MSIX.
+  The trial copied the same binary by hand into a folder the owner allowed.
+- OpenSSH outbound connections from `x13-win` to a guest are refused,
+  so `ssh -J x13-win` cannot reach a guest.
+- A loopback forwarding channel from `x13-win` itself still works,
+  and a PowerShell TCP relay in a live SSH session works.
+- PowerShell Direct works with no network at all.
+
+## Windows host facts
+
+- Hyper-V is enabled and one internal switch named `Default Switch` exists.
+- `WindowsSandbox.exe` is version 10.0.26100.1;
+  `wsb` is 0.8.114.0;
+  `winapp` is 0.9.0.
+- An interactive signed-in session existed during the probes.
+  A host with nobody signed in or a locked desktop was not tried.
+- The owner's own Hyper-V machine was present and off;
+  it must never be listed,
+  used,
+  or ended by mvm.
+
+## Windows Sandbox with `winapp`
+
+### Create and answer with `winapp`
+
+`winapp` 0.9.0 runs in the signed-in interactive session (session 1),
+non-elevated,
+through a temporary scheduled task with `-LogonType Interactive -RunLevel Limited`.
+An elevated task made `wsb list` fail with `Status(StatusCode="Cancelled")`.
+`winapp` must lie in a folder the owner has allowed.
+A `winget` install does not place it in the allowed Links folder;
+its manifest adds its own folder to PATH or installs an MSIX.
+The trial copied the same 0.9.0 binary by hand into an allowed folder.
+It starts or adopts a Sandbox itself;
+no `wsb start`,
+`wsb connect` or `--on` option was needed.
+
+```powershell
+# file: winapp-in-session-1.ps1
+$winapp = '<allowed-folder>\winapp.exe'
+& $winapp target snapshot sandbox --json
+& $winapp target exec sandbox -- cmd.exe /c exit 7
+```
+
+- `target snapshot sandbox --json`:
+  exit 0 in 0.348 s;
+  printed host ready,
+  Sandbox feature enabled,
+  client Ok,
+  `wsb.exe answered with version 0.8.114.0.`,
+  `running:false`.
+- Cold `target exec` with no prior Sandbox:
+  exit 7 in 18.761 s,
+  including Sandbox start and guest-agent bootstrap.
+- Warm `target exec`:
+  exit 7 in 0.661 s.
+- Progress lines printed during a cold start:
+  `Starting Windows Sandbox...`,
+  `Preparing the Windows Sandbox guest agent...`,
+  `Copying the Windows Sandbox guest-agent files...`,
+  `Configuring the Windows Sandbox guest-agent firewall rule...`,
+  `Starting the Windows Sandbox guest agent and waiting for readiness...`.
+- The first `target exec` opened a visible,
+  non-minimized window titled `Windows Sandbox`.
+  The window was minimized at once;
+  no option to start it minimized was found.
+- From SSH without session 1,
+  `target snapshot` reported ready,
+  but every `target exec`,
+  `push`,
+  `pull` and `screenshot` failed;
+  see `Failures on Windows Sandbox with winapp`.
+
+### Run a command with both streams and its status with `winapp`
+
+```powershell
+# file: winapp-streams.ps1
+& $winapp target push sandbox <host-batch-file> <guest-batch-file>
+& $winapp target exec sandbox --cwd C:\WinApp\work -- cmd.exe /c <guest-batch-file>
+```
+
+- `target push`:
+  exit 0 in 0.760 s;
+  printed `Copied 1 file(s), skipped 0 unchanged, to C:\WinApp\work\<guest-batch-file> on sandbox.`
+- `target exec`:
+  exit 7 in 0.686 s;
+  stdout `mvm-probe-stdout-line`;
+  stderr `mvm-probe-stderr-line`.
+- The command exit status is returned as the `winapp` exit status.
+- `target push` puts files in the guest's managed work area `C:\WinApp\work`.
+  Without `--cwd C:\WinApp\work` or a full path,
+  the shell reported `'<guest-batch-file>' is not recognized as an internal or external command`.
+- A second warm `exec` right after a screenshot returned exit 7 in 0.661 s.
+
+### Stream output with `winapp`
+
+```powershell
+# file: winapp-stream.ps1
+& $winapp target exec sandbox --cwd C:\WinApp\work -- cmd.exe /c <guest-stream-file>
+```
+
+- Exit 0 in 2.774 s.
+- First stdout bytes appeared at 0.68 s,
+  while the guest script slept 2 s between its lines.
+- Printed `stream-line-1` then `stream-line-2`.
+- This is genuine live streaming of both streams.
+
+### Copy files both ways with `winapp`
+
+```powershell
+# file: winapp-files.ps1
+& $winapp target push sandbox <host-binary> <guest-binary>
+& $winapp target pull sandbox <guest-binary> <host-pulled>
+```
+
+- `target push`:
+  exit 0 in 0.667 s.
+- `target pull`:
+  exit 0 in 0.708 s.
+- Original and pulled files were 65536 bytes and their SHA-256 values were equal.
+- Binary push and pull are binary-safe.
+
+### Copy a machine with `winapp`
+
+Not tried.
+Windows Sandbox guest state is disposable,
+and no clone command exists in the tested `winapp` path.
+
+### List with `winapp`
+
+No `winapp` list command was measured.
+Use `wsb list --raw` in session 1,
+as recorded under `List with wsb alone`.
+
+### End with `winapp`
+
+No `winapp` stop command was measured.
+The trial ended the sandbox through `wsb stop --id <guid> --raw` in session 1,
+as recorded under `End with wsb alone`.
+
+### Picture of the screen with `winapp`
+
+```powershell
+# file: winapp-screenshot.ps1
+& $winapp target screenshot sandbox -o <host-png> --json
+```
+
+- Exit 0 in 2.015 s with the Sandbox window minimized.
+- JSON reported `width: 1514`,
+  `height: 900`.
+- File was 1,978,390 bytes with a valid PNG signature.
+- The window was minimized before the screenshot;
+  a visible,
+  non-minimized window was never tried.
+
+### Network off with `winapp`
+
+Not tried.
+No `winapp` option for the Sandbox network setting was measured.
+The tested network-off path uses `wsb start` with a configuration,
+recorded under `Network off with wsb alone`.
+
+### End after a time without the calling computer with `winapp`
+
+Not tried.
+No native expiry exists;
+a host-side scheduled task to stop a sandbox was not measured.
+
+### Failures on Windows Sandbox with `winapp`
+
+- **Folder not allowed by the firewall.**
+  Every `target exec`,
+  `push`,
+  `pull` and `screenshot` failed after 64.4 to 65.7 s,
+  exit 1 (screenshot exit 70),
+  empty stdout,
+  and this stderr:
+
+  ```text
+  The Windows Sandbox command line failed: Status(StatusCode="Cancelled", Detail="", DebugException="System.OperationCanceledException: The operation was canceled.")
+  Retry the command. If it keeps failing, restart the host.
+  ```
+
+  A first clean `exec` including Sandbox start took 76.149 s and failed the same way.
+  Each failed attempt left one host `wsb.exe` process and one guest `winapp.exe` process;
+  repeated attempts left 12 of each.
+- **Cause of the 60-second failure.**
+  The host firewall refused every outbound connection from `winapp`.
+  `winapp` treats every `SocketException` from `socket.ConnectAsync` as "the guest agent is still starting",
+  retries every 250 ms,
+  and gives up at `ConnectTimeout = 60 s`
+  (`GuestTcpTransport.cs:141,144,326-369` in `microsoft/winappCli` v0.9.0,
+  tag `7c85b33`).
+  On timeout,
+  the delay at line 368 throws an unclassified `OperationCanceledException`
+  that `TargetExecCommand` does not catch (`TargetCommand.cs:196-232`),
+  and `Program.cs:741-758` reports exit 1.
+- **Control.**
+  The same `winapp` 0.9.0 binary under a folder already allowed by the owner succeeded on every measured test here.
+  The 65-second waits in the SSH trial had the same cause.
+  This is the measurement that holds.
+- **From SSH without session 1.**
+  `winapp target exec sandbox -- cmd.exe /c echo hello-from-winapp` exited 1 after one second,
+  with no stdout,
+  and this stderr:
+
+  ```text
+  The Windows Sandbox command line failed: An error occurred trying to start process 'WindowsSandboxServer.exe' with working directory ... The system cannot find the file specified.
+  ```
+
+  The SSH PATH lacked `%LOCALAPPDATA%\Microsoft\WindowsApps`.
+  With that directory added,
+  `wsb list` failed with `Status(StatusCode="Cancelled")` and `wsb list --raw` failed with:
+
+  ```text
+  Status(StatusCode="Internal", Detail="Error starting gRPC call. HttpRequestException: The operation has timed out. ... TimeoutException: The operation has timed out.")
+  ```
+
+  Starting `WindowsSandboxServer.exe` directly produced `System.UnauthorizedAccessException: Access is denied`
+  in `Microsoft.Windows.AppLifecycle.AppInstance.GetActivatedEventArgs` called from `SandboxServer.Program.Main`.
+  No `winapp` target operation succeeded from SSH.
+- **Elevated task.**
+  An elevated session-1 task made `winapp` fail with `Status(StatusCode="Cancelled")`.
+  Non-elevated is the working privilege.
+
+### Not tried on Windows Sandbox with `winapp`
+
+- Keeping the Sandbox window visible and not minimized.
+- An explicit `wsb connect` before `winapp`.
+- Building or running a preview `winapp` from `main` (0.10.0 development);
+  the relevant source paths did not differ from 0.9.0.
+- An own guest agent or an SSH server inside the Sandbox as a fallback,
+  because the allowed-folder route worked.
+- Changing a firewall rule,
+  or answering the firewall prompt.
+
+## Windows Sandbox with `wsb` alone
+
+### Create and answer with `wsb` alone
+
+`wsb` 0.8.114.0 must run in the signed-in session 1,
+non-elevated,
+through a temporary scheduled task with `-LogonType Interactive -RunLevel Limited`.
+`wsb start` requires `--id` to be a GUID;
+a plain name was refused with `Cannot parse argument '<name>' for option '--id' as expected type 'System.Guid'`.
+`wsb start` did not run the `.wsb` `LogonCommand`;
+a heartbeat was started with `wsb exec -r System`.
+
+```powershell
+# file: register-session-1-task.ps1
+$action = New-ScheduledTaskAction -Execute 'powershell.exe' `
+  -Argument '-NoProfile -WindowStyle Hidden -File <task-script>'
+$principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
+Register-ScheduledTask -TaskName <task-name> -Action $action -Principal $principal
+Start-ScheduledTask -TaskName <task-name>
+```
+
+```powershell
+# file: task-script.ps1
+$wsb = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\wsb.exe'
+& $wsb --version
+& $wsb start --id <guid> -c '<config-xml>' --raw
+& $wsb list --raw
+```
+
+Configuration passed as the `-c` string:
+
+```xml
+<!-- file: wsb-config.xml -->
+<Configuration>
+  <Networking>Disable</Networking>
+  <VGpu>Disable</VGpu>
+  <ClipboardRedirection>Disable</ClipboardRedirection>
+  <MemoryInMB>2048</MemoryInMB>
+  <MappedFolders>
+    <MappedFolder>
+      <HostFolder>C:\ProgramData\mvm-probe-s1\mvm-probe-share</HostFolder>
+      <SandboxFolder>C:\mvm-probe</SandboxFolder>
+      <ReadOnly>false</ReadOnly>
+    </MappedFolder>
+  </MappedFolders>
+</Configuration>
+```
+
+- Scheduled-task overhead was 1.3 to 2.3 s for fast scripts;
+  the first harmless test took 1.675 s.
+- `wsb --version`:
+  0.554 s inside the task,
+  1.474 s from order to done;
+  printed `0.8.114.0`.
+- `wsb start` with `Networking Disable`:
+  2.011 s,
+  exit 0,
+  printed `{"Id":"<guid>"}`;
+  the mapped folder worked.
+- `wsb start` with `Networking Enable`:
+  3.247 s.
+- `wsb list --raw`:
+  0.3 to 0.5 s,
+  exit 0;
+  printed `{"WindowsSandboxEnvironments": []}` before start and then showed the started GUID.
+- A second `wsb start` while one sandbox ran failed in 0.487 s,
+  exit `-2147221002`,
+  with `Application cannot be run more than once (0x800401F6 (CO_E_APPSINGLEUSE))`;
+  the first sandbox kept running.
+- No window with a title was opened by any `wsb` command.
+
+### Answer and run with both streams and status with `wsb` alone
+
+```powershell
+# file: task-script.ps1
+& $wsb exec --id <guid> -c 'cmd.exe /c exit 7' -r System --raw
+```
+
+- `wsb exec --run-as System --raw`:
+  0.32 to 0.44 s,
+  exit 0,
+  printed `{"ExitCode":7}` only.
+- `cmd.exe /c exit 7` returned `{"ExitCode":7}` while `wsb` itself exited 0.
+- No command stdout or stderr came back.
+  Guest redirection to a mapped-folder file did come back on the host.
+  The recorded shape for both streams is:
+
+```powershell
+# file: task-script.ps1
+& $wsb exec --id <guid> -c 'cmd.exe /c <command> > C:\mvm-probe\out.txt 2> C:\mvm-probe\err.txt' -r System --raw
+```
+
+- The report does not print a separate measured run of both streams and an exit code together.
+  Treat this as the recorded shape,
+  not a measured combined result.
+- `wsb exec --run-as ExistingLogin --raw` failed in 0.36 s with
+  `A specified logon session does not exist. It may already have been terminated. (0x80070520)`.
+  A headless `wsb start` sandbox has no interactive logon session for that option.
+
+### Stream output with `wsb` alone
+
+`wsb exec` has no output stream.
+A guest watcher writing incremental output to a mapped folder and the host polling it was not tried.
+`winapp` streamed output live,
+as recorded under `Stream output with winapp`.
+
+### Copy files both ways with `wsb` alone
+
+```powershell
+# file: task-script.ps1
+& $wsb share --id <guid> -f <host-folder> -s <sandbox-folder> -w --raw
+```
+
+- `wsb share`:
+  0.307 s,
+  exit 0.
+  A `System` exec then wrote a file the host immediately read.
+- Static mapped folders worked before launch:
+  the host writes into `HostFolder`,
+  the guest reads at `SandboxFolder`,
+  and the guest writes results the host reads after.
+- Mapped folders are shared as SYSTEM;
+  a writable mapping can change host files.
+- No `scp` file round trip is printed for the `wsb`-only path.
+  File transfer inside a sandbox was measured with `winapp`.
+
+### Copy a machine with `wsb` alone
+
+Not tried.
+A sandbox is disposable and no clone operation exists.
+
+### List with `wsb` alone
+
+```powershell
+# file: task-script.ps1
+& $wsb list --raw
+```
+
+- 0.3 to 0.5 s,
+  exit 0,
+  returns GUIDs and status/uptime for the current user's sandboxes.
+- After `wsb stop`,
+  the list was empty.
+- Keep a name-to-GUID map in backend state because the list returns GUIDs only.
+
+### End with `wsb` alone
+
+```powershell
+# file: task-script.ps1
+& $wsb stop --id <guid> --raw
+```
+
+- 0.742 s from the call until `wsb list` was empty and `vmmemWindowsSandbox` was gone.
+
+### Picture of the screen with `wsb` alone
+
+Not tried.
+`wsb` has no screenshot command.
+`winapp target screenshot` worked from an allowed folder,
+as recorded under `Picture of the screen with winapp`.
+
+### Network off with `wsb` alone
+
+- `<Networking>Disable</Networking>` in the `wsb start` configuration booted;
+  the start took 2.011 s.
+- `wsb ip --raw` with networking disabled failed with `The network was not found. (0x803B0001)`.
+- With networking enabled,
+  `wsb ip --raw` returned IPv4 JSON in 0.299 to 0.369 s;
+  the value is not printed here.
+- No outbound network probe inside a `Networking Disable` guest was tried.
+
+### End after a time without the calling computer with `wsb` alone
+
+Not tried with `wsb`.
+A sandbox made with `wsb start` in session 1 outlived SSH while the host stayed up:
+after the task ended and SSH disconnected,
+a reconnect after 36 s saw the same GUID in `wsb list`,
+the same `vmmemWindowsSandbox` process ID,
+and a guest heartbeat still advancing.
+This is the measurement that holds.
+A host reboot kills a sandbox;
+no guest-initiated restart was tried.
+
+### Failures on Windows Sandbox with `wsb` alone
+
+- **From plain SSH.**
+  With the SSH PATH,
+  `wsb list` failed with:
+
+  ```text
+  An error occurred trying to start process 'WindowsSandboxServer.exe' with working directory ... The system cannot find the file specified.
+  ```
+
+  With `%LOCALAPPDATA%\Microsoft\WindowsApps` added,
+  `wsb list` failed with `Status(StatusCode="Cancelled")` and `wsb list --raw` failed with a timed-out gRPC call;
+  the application log held `System.UnauthorizedAccessException: Access is denied`
+  at `Microsoft.Windows.AppLifecycle.AppInstance.GetActivatedEventArgs` called from `SandboxServer.Program.Main`.
+  Starting the server directly produced the same exception.
+  Running `wsb list` through `runas /trustlevel:0x20000` did not return a list;
+  it left a server process that was killed.
+  `wsb start`,
+  `exec`,
+  `share`,
+  `connect`,
+  `ip` and `stop` were therefore never exercised from SSH.
+- **`LogonCommand` not run.**
+  The `.wsb` `LogonCommand` did not run under `wsb start`;
+  the heartbeat had to be started with `wsb exec -r System`.
+- **`ExistingLogin`.**
+  `wsb exec -r ExistingLogin` failed with `0x80070520`.
+- **Second sandbox.**
+  A second `wsb start` failed with `CO_E_APPSINGLEUSE`.
+- **Networking disabled.**
+  `wsb ip` failed with `0x803B0001` as expected.
+
+### Not tried on Windows Sandbox with `wsb` alone
+
+- `wsb connect` (it would open a window).
+- An outbound network probe inside a networking-disabled sandbox.
+- A second sandbox under a different logon session.
+- A guest watcher for streamed output or file polling.
+
+## Windows Sandbox from an SSH session with the classic launcher
+
+### Create and answer from SSH with `WindowsSandbox.exe`
+
+`WindowsSandbox.exe` version 10.0.26100.1 accepted a `.wsb` file from an SSH session
+with no visible desktop and ran it.
+The report does not quote the launcher line;
+the launcher is invoked as `WindowsSandbox.exe <path>\machine.wsb`.
+
+```xml
+<!-- file: machine.wsb -->
+<Configuration>
+  <Networking>Disable</Networking>
+  <VGpu>Disable</VGpu>
+  <ClipboardRedirection>Disable</ClipboardRedirection>
+  <MemoryInMB>2048</MemoryInMB>
+  <MappedFolders>
+    <MappedFolder>
+      <HostFolder>C:\ProgramData\mvm-probe-sandbox</HostFolder>
+      <SandboxFolder>C:\mvm-probe</SandboxFolder>
+      <ReadOnly>false</ReadOnly>
+    </MappedFolder>
+  </MappedFolders>
+  <LogonCommand>
+    <Command>cmd.exe /c C:\mvm-probe\heartbeat.cmd</Command>
+  </LogonCommand>
+</Configuration>
+```
+
+- First measured start:
+  the guest wrote `hello-from-sandbox`,
+  the Windows version string,
+  the sandbox's default user,
+  and `exit-ok` into the mapped file;
+  the file was present at the 10-second poll.
+- Launcher stdout and stderr were empty,
+  and it supplied no exit code;
+  all output and status had to be written by the guest.
+- Second measured start:
+  launcher started at `02:47:21.07`;
+  guest heartbeat began at `02:47:27.76`,
+  about 6.7 s after the launcher.
+- `vmmemSandbox` working set was about 1330 MB while running.
+- `.wsb` supports vGPU,
+  networking,
+  mapped folders,
+  one logon command,
+  audio/video input,
+  protected client,
+  printer redirection,
+  clipboard redirection and memory in MB.
+  Values for Yes/No settings are `Enable`,
+  `Disable` and `Default`.
+  `<MemoryInMB>` is raised to the minimum 2048 MB if the requested value cannot boot.
+  `<Networking>` defaults to enabled through the Hyper-V Default Switch.
+
+### Run a command with both streams and its status from SSH with `WindowsSandbox.exe`
+
+Only the guest `LogonCommand` ran.
+There is no exec API after startup.
+Guest stdout,
+stderr and status can be redirected into the mapped folder and read back;
+the trial wrote output and `exit-ok` there.
+
+### Stream output from SSH with `WindowsSandbox.exe`
+
+Not tried.
+Only the one-shot `LogonCommand` path was measured.
+
+### Copy files both ways from SSH with `WindowsSandbox.exe`
+
+Measured through `MappedFolders`:
+the host wrote files into its folder and the guest read them,
+and the guest wrote results the host read after.
+No `wsb share` path was used here.
+
+### Copy a machine from SSH with `WindowsSandbox.exe`
+
+Not tried.
+Guest state is disposable.
+
+### List from SSH with `WindowsSandbox.exe`
+
+Not tried.
+`wsb list` failed from SSH in the same trial.
+
+### End from SSH with `WindowsSandbox.exe`
+
+Stopping the recorded `WindowsSandbox` and `WindowsSandboxClient` process IDs
+made `vmmemSandbox` disappear within about 3 s.
+
+### Picture of the screen from SSH with `WindowsSandbox.exe`
+
+Not tried.
+The classic launcher has no screenshot command.
+
+### Network off from SSH with `WindowsSandbox.exe`
+
+The `.wsb` value `<Networking>Disable</Networking>` is documented and booted.
+No network probe inside the guest was tried.
+The CLI example uses `<Networking>Disabled</Networking>`,
+while the configuration page lists `Disable`;
+the spelling difference is in Microsoft's own pages.
+
+### End after a time without the calling computer from SSH with `WindowsSandbox.exe`
+
+Not tried.
+When the SSH command ended,
+the guest heartbeat stopped at tick 8,
+and on reconnect no `WindowsSandbox`,
+`WindowsSandboxClient` or `vmmemSandbox` process remained.
+The direct launch did not outlive SSH;
+this is the reason the session-1 `wsb start` result is the one that holds.
+
+### Not tried with the classic launcher over SSH
+
+- Detaching the launcher through WMI `Win32_Process.Create`,
+  a temporary scheduled task,
+  or a held-open SSH session.
+- A concurrent second Sandbox;
+  Microsoft documents one Sandbox at a time.
+- A host with nobody signed in or a locked desktop.
+- Sideloading `wsb` on a Store-less system.
+
+## Linux under Hyper-V on `x13-win`
+
+Hyper-V is enabled on `x13-win`.
+A direct SSH path into a guest is refused;
+a PowerShell TCP relay on loopback held open by a long-lived SSH session worked,
+and SSH over that relay gave both streams and the exit status.
+
+### Create a Linux machine under Hyper-V
+
+```sh
+# file: convert-and-copy-linux-image.sh
+qemu-img convert -f qcow2 -O raw -S 4k <cloud-image>.img <guest>.raw
+qemu-img convert -f raw -O vhdx -o subformat=dynamic,block_size=2M <guest>.raw <guest>.vhdx
+genisoimage -output seed.iso -volid cidata -joliet -rock meta-data user-data
+scp -C seed.iso <guest>.vhdx x13-win:C:/ProgramData/<instance-folder>/
+```
+
+```powershell
+# file: create-linux-vm.ps1
+New-VM -Name <name> -MemoryStartupBytes 2GB -Generation 2 `
+  -Path 'C:\ProgramData\<instance-folder>' `
+  -VHDPath 'C:\ProgramData\<instance-folder>\<guest>.vhdx' `
+  -SwitchName 'Default Switch'
+Set-VMProcessor -VMName <name> -Count 2
+Set-VMFirmware -VMName <name> -EnableSecureBoot Off
+Add-VMDvdDrive -VMName <name> -Path 'C:\ProgramData\<instance-folder>\seed.iso'
+Set-VMFirmware -VMName <name> -BootOrder (Get-VMHardDiskDrive -VMName <name>)
+Set-VM -VMName <name> -AutomaticCheckpointsEnabled $false
+Start-VM -Name <name>
+```
+
+- The test image was Ubuntu 24.04 cloud image (`noble-server-cloudimg-amd64.img`),
+  checked against Canonical's checksum.
+- `noble.vhdx`:
+  virtual 3.5 GiB,
+  disk size 658 MiB,
+  file length 1.82 GiB;
+  seed ISO was 366 KiB.
+- Cloud-init ran from `/dev/sr0`,
+  finished at guest uptime 8.26 s,
+  and configured DHCP.
+  The guest received an address in the Default Switch subnet.
+- A read-only inspection of the baked libvirt Windows image is under `Create a Windows machine under Hyper-V`.
+
+### Answer a Linux machine under Hyper-V
+
+```sh
+# file: ssh-through-relay.sh
+ssh -i <key> \
+  -o "ProxyCommand=ssh -o BatchMode=yes x13-win -W <loopback>:<relay-port>" \
+  <cloud-init-user>@<guest> 'echo READY'
+```
+
+- Returned `READY`.
+- Using `ssh -J x13-win` fails:
+  `channel 0: open failed: connect failed: open failed`
+  and `stdio forwarding failed`.
+- On `x13-win`,
+  `ssh -W <loopback>:<relay-port> x13-win` returned the SSH server banner;
+  forwarding to the guest's address failed.
+- The Windows OpenSSH client on `x13-win` failed with
+  `ssh: connect to host <guest> port <ssh-port>: Permission denied`.
+  OpenSSH outbound connections from `x13-win` are refused.
+- A PowerShell `TcpClient` on `x13-win` reached the guest directly.
+- The relay must remain in a live SSH session or be relaunched;
+  a `Start-Process` relay died when its SSH command returned.
+
+### Run a command with both streams and its status on Linux under Hyper-V
+
+```sh
+# file: run-with-streams.sh
+ssh -i <key> \
+  -o "ProxyCommand=ssh -o BatchMode=yes x13-win -W <loopback>:<relay-port>" \
+  <cloud-init-user>@<guest> "sh -c 'echo stdout-line; echo stderr-line >&2; exit 7'"
+```
+
+Printed:
+
+```text
+rc=7
+stdout=[stdout-line]
+stderr=[stderr-line]
+```
+
+- Exit status,
+  stdout and stderr came back separately.
+- The report does not give a separate duration for this command;
+  readiness from `Start-VM` to the first SSH answer on the clone was 8.35 s,
+  with guest uptime at that answer 6.00 s.
+
+### Stream output on Linux under Hyper-V
+
+Line streaming over SSH is the recorded path;
+the report does not give a measured first-byte time.
+
+### Copy files both ways on Linux under Hyper-V
+
+```sh
+# file: copy-with-relay.sh
+# the report records scp with this ProxyCommand; its full scp flags are not printed
+scp -i <key> \
+  -o "ProxyCommand=ssh -o BatchMode=yes x13-win -W <loopback>:<relay-port>" \
+  <file> <cloud-init-user>@<guest>:<guest-path>
+scp -i <key> \
+  -o "ProxyCommand=ssh -o BatchMode=yes x13-win -W <loopback>:<relay-port>" \
+  <cloud-init-user>@<guest>:<guest-path> <file>
+```
+
+- The report records `scp` with the same `ProxyCommand` moving files in and out;
+  it prints the exit statuses and hashes,
+  not the full `scp` command line.
+- 131072 random bytes were pushed in and pulled out:
+  `scp_in_exit=0`,
+  `scp_out_exit=0`,
+  and local and remote SHA-256 values matched;
+  `remote_equal=yes`,
+  `out_equal=yes`.
+
+### Copy a machine on Linux under Hyper-V
+
+The parent machine was stopped,
+its guest network configuration was changed to match a wildcard interface,
+and the clone was created with a differencing disk:
+
+```powershell
+# file: clone-linux-vm.ps1
+New-VHD -Path 'C:\ProgramData\<instance-folder>\<clone>.vhdx' -Differencing `
+  -ParentPath 'C:\ProgramData\<base-folder>\<guest>.vhdx'
+New-VM -Name <clone> -MemoryStartupBytes 2GB -Generation 2 `
+  -Path 'C:\ProgramData\<instance-folder>' `
+  -VHDPath 'C:\ProgramData\<instance-folder>\<clone>.vhdx' `
+  -SwitchName 'Default Switch'
+Set-VMProcessor -VMName <clone> -Count 2
+Set-VMFirmware -VMName <clone> -EnableSecureBoot Off
+Set-VMFirmware -VMName <clone> -BootOrder (Get-VMHardDiskDrive -VMName <clone>)
+Set-VM -VMName <clone> -AutomaticCheckpointsEnabled $false
+Set-VMMemory -VMName <clone> -DynamicMemoryEnabled $false -StartupBytes 2GB
+```
+
+- `clone_seconds=4.33`;
+  `VhdType : Differencing`;
+  `FileSize : 4194304`.
+- `vm2_ssh_ready_seconds=8.35`;
+  printed `READY`.
+- Before removing the clone,
+  host-free memory fell by about 2 GB while it ran:
+  `host_free_before_remove_MB=15520`,
+  `vm_mem_assigned_MB=2048 demand_MB=0`,
+  `host_free_after_remove_MB=17488`.
+- `remove_seconds=1.48`;
+  `vm2_exists=False`,
+  `vm2_folder_exists=False`.
+- The clone's guest network configuration had to stop binding the parent's MAC
+  so it could receive its own DHCP address.
+- **Parent lock and multiple children.**
+  Hyper-V locks the parent disk while a child runs;
+  starting the parent machine while a child ran failed with `…being used by another process`.
+  Microsoft documents that more than one differencing disk can be associated with one parent,
+  which lets virtual machines share one parent disk,
+  and recommends write-protecting the parent
+  ([Using differencing disks][differencing-disks]).
+  Hyper-V also locks the parent while a child runs;
+  many children can share one parent as long as the parent's own machine is off.
+  The trial measured one child only;
+  this is the documented rule plus the measured lock,
+  not a separate trial measurement.
+  The reading that two live machines need a merged disk is not what the lock shows:
+  the parent's own machine must stay off.
+
+### List on Linux under Hyper-V
+
+Only plain `Get-VM` was used,
+and the cleanup filter used exact own names and the own folder,
+not a broad wildcard:
+
+```powershell
+# file: list-vms.ps1
+Get-VM
+```
+
+- `Get-VM` showed the owner's own machine (off) and another run's machine as well as the trial's.
+- No VM Notes marker or JSON state folder was tested for Linux.
+  The proposed filter was:
+  store `mvm:{...}` in VM Notes and join state files by VMId.
+- Never list or touch the owner's own machine.
+
+### End a Linux machine under Hyper-V
+
+```powershell
+# file: destroy-vm.ps1
+Stop-VM -Name <name> -Force
+Remove-VM -Name <name> -Force
+Remove-Item -LiteralPath 'C:\ProgramData\<instance-folder>' -Recurse -Force
+```
+
+- Running clone plus folder removal:
+  1.48 s.
+- Verified afterwards with `Get-VM -Name <name>` and `Test-Path` on the folder.
+
+### Picture of the screen on Linux under Hyper-V
+
+Not tried.
+The headless Ubuntu probe guest had no desktop to capture.
+The Hyper-V PowerShell module on `x13-win` had no screenshot cmdlet.
+The WMI thumbnail path worked for a Windows guest,
+as recorded under `Picture of the screen on Windows under Hyper-V`.
+
+### Network off on Linux under Hyper-V
+
+Not tried.
+The proposed command was `Disconnect-VMNetworkAdapter -VMName <name>`,
+with `Connect-VMNetworkAdapter -VMName <name> -SwitchName 'Default Switch'` to reconnect.
+Creating the machine without a network adapter was the alternative.
+
+### End after a time without the calling computer on Linux under Hyper-V
+
+Not tried.
+Hyper-V has no native expiry.
+The proposed shape is a deadline in state or VM Notes
+plus a Windows Scheduled Task on `x13-win` that runs `Stop-VM`,
+`Remove-VM` and `Remove-Item` for expired machines.
+The Windows-guest trial measured a one-shot scheduled task;
+see `End after a time without the calling computer on Windows under Hyper-V`.
+
+### Failures and not tried on Linux under Hyper-V
+
+- **Direct SSH through `x13-win` failed.**
+  `ssh -J x13-win` and `ssh.exe -W <guest>:<ssh-port>` failed because
+  OpenSSH outbound connections from `x13-win` are refused.
+- **PowerShell relay limits.**
+  A `Start-Process` relay died when its SSH command returned.
+  The relay works only while a live SSH session holds it.
+- **Not tried.**
+  A baked libvirt Windows image under Hyper-V;
+  PowerShell Direct against a Linux guest;
+  a guest-side screenshot for Linux;
+  `Disconnect-VMNetworkAdapter`;
+  a scheduled-task expiry;
+  two Hyper-V guests running at once;
+  any firewall,
+  switch,
+  SSH server or service change.
+
+## Windows under Hyper-V on `x13-win`
+
+A Windows Server 2025 Standard Evaluation guest was installed from the evaluation ISO
+with WIM index 1 (Server Core) or index 2 (Desktop Experience).
+The evaluated licence printed `Windows(R), ServerStandardEval edition`,
+`TIMEBASED_EVAL`,
+`Initial grace period`,
+`Time remaining: 14399 minute(s) (10 day(s))`.
+The chosen route was to install anew,
+not to convert a baked libvirt image.
+The read-only analysis of that baked image found:
+qcow2 versus VHD/VHDX,
+legacy BIOS/MBR versus Generation 2 UEFI/GPT,
+VirtIO and QEMU guest-agent devices that do not exist under Hyper-V,
+and no SSH server or WinRM in the template.
+The natural command path under Hyper-V is PowerShell Direct.
+
+### Create a Windows machine under Hyper-V
+
+```powershell
+# file: create-windows-vm.ps1
+New-VM -Name <name> -Generation 2 -MemoryStartupBytes 4GB `
+  -Path 'C:\ProgramData\<instance-folder>' `
+  -NewVHDPath 'C:\ProgramData\<instance-folder>\<name>.vhdx' `
+  -NewVHDSizeBytes 40GB -SwitchName 'Default Switch'
+Set-VMProcessor -VMName <name> -Count 4
+Set-VMMemory -VMName <name> -DynamicMemoryEnabled $false -StartupBytes 4GB
+Set-VM -VMName <name> -AutomaticCheckpointsEnabled $false
+Set-VMFirmware -VMName <name> -EnableSecureBoot Off
+Add-VMDvdDrive -VMName <name> -Path <answer-iso>
+Start-VM -Name <name>
+```
+
+- Observed settings:
+  `Generation 2`,
+  `ProcessorCount 4`,
+  `MemoryStartup 4294967296`,
+  `DynamicMemoryEnabled False`,
+  `VhdFormat VHDX`,
+  `VhdType Dynamic`,
+  `Size 42949672960`,
+  `FileSize 4194304`.
+- The answer ISO was an xorriso ISO holding GPT `Autounattend.xml`,
+  attached on SCSI DVD 0,2;
+  the report does not print the exact `Add-VMDvdDrive` line for this guest.
+- The evaluation ISO prompts `Press any key to boot from CD or DVD.....`.
+  A WMI keyboard press for about 15 s booted Setup:
+
+```powershell
+# file: press-boot-key.ps1
+Get-WmiObject -Namespace root\virtualization\v2 -Class Msvm_ComputerSystem -Filter "ElementName='<name>'"
+# on the returned computer system:
+# GetRelated('Msvm_Keyboard') then PressKey(0x0D) and ReleaseKey(0x0D)
+```
+
+- With Secure Boot on,
+  the first attempt ended at the UEFI boot summary:
+  `1. SCSI DVD (0,2) The boot loader failed.` `Set-VMFirmware -EnableSecureBoot Off` fixed it;
+  a clone also failed to boot with Secure Boot on,
+  so Secure Boot stayed off.
+- Guest start to first PowerShell Direct answer:
+  `03:36:27` to `03:46:06`,
+  9 min 39 s.
+- First logon installed an OpenSSH server;
+  it was not the route used for commands.
+- The base disk was 40 GB dynamic VHDX;
+  the kept base VHDX was 16,479,420,416 bytes.
+- Creating a new VM from that kept base needs `-Generation 2`,
+  `-EnableSecureBoot Off`,
+  and a boot entry or ESP fallback loader;
+  `bcdboot C:\Windows /s S: /f UEFI` made cloning bootable.
+
+### Answer a Windows machine under Hyper-V
+
+```powershell
+# file: psdirect-answer.ps1
+$s = New-PSSession -VMName <name> -Credential $cred
+Invoke-Command -Session $s -ScriptBlock { hostname }
+Remove-PSSession $s
+```
+
+- PowerShell Direct answered after 9 min 39 s from cold VM start during installation.
+- Later cold boot of the base took 34 s.
+- A clone answered PowerShell Direct after 33.1 s.
+- PowerShell Direct works with the network off:
+  after `Disconnect-VMNetworkAdapter`,
+  it printed `with network off: psdirect-still-works`.
+
+### Run a command with both streams and its status on Windows under Hyper-V
+
+```powershell
+# file: psdirect-streams.ps1
+$out = Invoke-Command -VMName <name> -Credential $cred -ErrorVariable errs -ErrorAction SilentlyContinue -ScriptBlock {
+  & cmd.exe /c 'echo out-line & echo err-line 1>&2 & exit 7'
+  "LASTEXITCODE=$LASTEXITCODE"
+}
+```
+
+Printed:
+
+```text
+stdout-objects:
+  [out-line ]
+  [LASTEXITCODE=7]
+stderr-records: 1
+  [err-line  ]
+```
+
+- Plain `Invoke-Command` returns the exit code only as `$LASTEXITCODE` inside the block,
+  or through `Start-Process -PassThru`.
+- Stderr arrives as ErrorRecords.
+- A guest process with redirected streams gave `ExitCode=7`,
+  `out=ok`,
+  `err=Write-Output ok; Write-Error bad; exit 7 : bad ...`.
+
+### Stream output on Windows under Hyper-V
+
+```powershell
+# file: psdirect-stream-job.ps1
+Invoke-Command -VMName <name> -Credential $cred -AsJob -ScriptBlock { <streaming command> }
+Receive-Job -Keep <job>
+```
+
+- The report records `Invoke-Command -AsJob` plus `Receive-Job -Keep` arriving progressively.
+- Printed progress:
+  `+2s received: tick 1`,
+  `+4s ... tick 2`,
+  `+5s ... tick 3`,
+  `+7s ... tick 4`,
+  `job state=Completed`.
+- The report does not print the full job script.
+
+### Copy files both ways on Windows under Hyper-V
+
+```powershell
+# file: psdirect-copy.ps1
+$s = New-PSSession -VMName <name> -Credential $cred
+Copy-Item -LiteralPath <host-file> -DestinationPath <guest-file> -ToSession $s
+Copy-Item -LiteralPath <guest-file> -DestinationPath <host-file> -FromSession $s
+Remove-PSSession $s
+```
+
+- The report names `New-PSSession -VMName` with `Copy-Item -ToSession` and `-FromSession`;
+  the exact `Copy-Item` arguments are not printed,
+  so this is the recorded shape.
+- 1,048,576 random bytes were copied in and out;
+  host-in,
+  guest-in,
+  host-out SHA-256 values matched,
+  `equal: True`.
+- `Copy-VMFile` needs the Guest Service Interface enabled and was not tried.
+
+### Copy a machine on Windows under Hyper-V
+
+```powershell
+# file: clone-windows-vm.ps1
+New-VHD -Path 'C:\ProgramData\<instance-folder>\<clone>.vhdx' `
+  -ParentPath 'C:\ProgramData\<base-folder>\<name>.vhdx' -Differencing
+New-VM -Name <clone> -Generation 2 -MemoryStartupBytes 4GB `
+  -Path 'C:\ProgramData\<instance-folder>' `
+  -VHDPath 'C:\ProgramData\<instance-folder>\<clone>.vhdx' `
+  -SwitchName 'Default Switch'
+```
+
+- The first clone failed because automatic checkpoints had created a differencing file;
+  the parent used lacked the installed OS,
+  and the clone showed `1. SCSI Disk (0,0) The boot loader did not load an operating system.` Fix:
+  `Set-VM -AutomaticCheckpointsEnabled $false`,
+  then `Remove-VMSnapshot`,
+  which merged into a 16.5 GB standalone parent,
+  and then clone.
+- Working clone:
+  `New-VHD differencing took 1242 ms; child size 4194304 bytes`;
+  `VhdType Differencing`,
+  40 GB.
+- Clone start `04:10:23.834`;
+  clone answered PowerShell Direct after 33.1 s with `same-name=True`.
+- Remove clone:
+  0.4 s.
+- Base cold boot:
+  34 s;
+  clean shutdown:
+  7.2 s.
+- **Parent lock and multiple children.**
+  Starting the parent while the child ran failed with `…being used by another process`.
+  Microsoft documents that more than one differencing disk can be associated with one parent,
+  which lets virtual machines share one parent disk,
+  and recommends write-protecting the parent
+  ([Using differencing disks][differencing-disks]).
+  Hyper-V also locks the parent while a child runs;
+  many children can share one parent as long as the parent's own machine is off.
+  The trial measured one child only;
+  this is the documented rule plus the measured lock,
+  not a separate trial measurement.
+  The reading that two live machines need a merged disk is not what the lock shows:
+  the parent's own machine must stay off.
+- **Identity inherited by the clone.**
+  The clone had the same computer name,
+  domain SID,
+  machine identifier and SSH host keys as the parent.
+  `Rename-Computer` plus `Restart-Computer -Force` answered as a new name after 11 s.
+  SID,
+  machine identifier and SSH host keys still need `sysprep /generalize`
+  or replacement for both to live on one network;
+  that was not tried.
+
+### List on Windows under Hyper-V
+
+```powershell
+# file: list-windows-vms.ps1
+Get-VM | Where-Object { $_.Name -like 'mvm-*' } | Select-Object Name,State
+```
+
+- The trial's verified cleanup filter used exact own names and own folder,
+  not a broad wildcard.
+- `Get-VM` also showed the owner's own machine and another run's machine;
+  neither was touched.
+- No VM Notes marker or state folder was measured for Windows.
+  A proposal was to store `mvm:{...}` in Notes and join state files by VMId;
+  never list the owner's own machine.
+- `Get-VM` after cleanup showed the owner's own machine only.
+
+### End a Windows machine under Hyper-V
+
+```powershell
+# file: destroy-windows-vm.ps1
+Stop-VM -Name <name> -Force
+Remove-VM -Name <name> -Force
+Remove-Item -LiteralPath 'C:\ProgramData\<instance-folder>' -Recurse -Force
+```
+
+- A clone was removed in 0.4 s after its PowerShell Direct answer.
+- Clean guest shutdown took 7.2 s.
+- Verify with `Get-VM -Name <name>` and `Test-Path` on the folder,
+  and remove the state file.
+- The report also names `Stop-VM -TurnOff` or a guest `shutdown /s` as alternatives.
+
+### Picture of the screen on Windows under Hyper-V
+
+```powershell
+# file: hyperv-thumbnail.ps1
+# Get-Msvm_VirtualSystemManagementService GetVirtualSystemThumbnailImage
+# with TargetSystem, WidthPixels and HeightPixels
+```
+
+- The WMI `Msvm_VirtualSystemManagementService.GetVirtualSystemThumbnailImage` call worked during Setup and after boot.
+- It returned RGB565 at 1024x768,
+  1,572,868 bytes including a 4-byte prefix,
+  saved as PNG through `System.Drawing.Bitmap(1024,768,Format16bppRgb565)`.
+- Captures were made at Setup 14%,
+  Setup 42%,
+  desktop,
+  and the UEFI boot summary.
+- The Hyper-V PowerShell module on `x13-win` had no screenshot cmdlet.
+- The report does not print the full script text.
+
+### Network off on Windows under Hyper-V
+
+```powershell
+# file: hyperv-network.ps1
+Disconnect-VMNetworkAdapter -VMName <name>
+Connect-VMNetworkAdapter -VMName <name> -SwitchName 'Default Switch'
+```
+
+- After disconnect:
+  `SwitchName` was empty,
+  host ping returned `False`,
+  and PowerShell Direct still answered with `with network off: psdirect-still-works`.
+- Reconnect restored `psdirect-ok`.
+
+### End after a time without the calling computer on Windows under Hyper-V
+
+A one-shot scheduled task on `x13-win` ran as SYSTEM at a deadline
+and ran a destroy script.
+The report does not print the script text;
+it names `New-ScheduledTaskTrigger -Once -At <deadline>` and prints this result:
+
+```text
+04:13:41.536 ttl fired for <name>
+04:13:43.217 removed vm object <name>
+04:13:43.224 removed folder ...\<name>
+04:13:45.661 unregistered task
+04:13:45.676 done; vm present: False folder present: False
+```
+
+- It fired after the SSH command had ended.
+- The scheduled task was removed with the VM.
+
+### Failures and not tried on Windows under Hyper-V
+
+- **SSH through `x13-win` failed.**
+  `ssh -J x13-win` printed `channel 0: open failed: connect failed: open failed`,
+  `stdio forwarding failed`,
+  `Connection closed by UNKNOWN port <port>`.
+  On `x13-win`,
+  `ssh.exe -W <guest>:<ssh-port>` failed the same way while loopback forwarding worked.
+  A PowerShell `TcpClient` connected to the guest.
+- **PowerShell relay stalled.**
+  A PowerShell ProxyCommand relay reached the guest banner and KEXINIT,
+  then stalled at `expecting SSH2_MSG_KEX_ECDH_REPLY`.
+  SSH as the way in never succeeded.
+- **Not tried.**
+  Copying or booting a baked libvirt Windows image under Hyper-V;
+  `Copy-VMFile`;
+  a guest-side screenshot capture;
+  `Disconnect-VMNetworkAdapter` on a Linux guest;
+  sysprep `/generalize`;
+  a Windows Sandbox beside a Hyper-V guest;
+  a `run-commit` checkout script for Windows.
+- `run-commit` needs a dev-tools Windows template
+  and a Windows port of the POSIX checkout script;
+  SSH-based `run-commit` would need the host outbound firewall rule.
+
+## Linux on the Mac
+
+On `m1`,
+SSH starts a `Background` launchd session.
+The Mac is arm64 macOS 27.2.1 build `26B131` with `kern.hv_support` 1.
+A console session existed;
+there was no automatic login and the login keychain was not reachable from SSH.
+`/Volumes/MacData` was mounted APFS.
+`pmset -g` showed `SleepDisabled 1` and AC sleep 0,
+while the battery setting still allowed sleep.
+Swift was present for the helper;
+UTM 5.0.9 and vfkit 0.6.1 were installed.
+
+Two paths were tried:
+a direct `vfkit` boot from a background SSH session,
+and UTM 5.0.9 using Apple's Virtualization framework.
+UTM's own scripting needs a GUI session and a permission click;
+a hand-built `.utm` bundle opened with `open -g -a` avoided both.
+`utmctl` worked from a launch agent in the GUI session.
+
+### Create a Linux machine on the Mac
+
+UTM path:
+the guest was an Ubuntu 24.04 arm64 cloud image,
+converted to raw with UTM's own `qemu-img.framework` through a small C dlopen helper (`qemu-img version 10.0.12`,
+exit 0),
+a cloud-init NoCloud ISO was made with `hdiutil makehybrid -iso -joliet -default-volume-name cidata`
+and its volume label patched to `cidata`,
+and an EFI variable store was made with an ad-hoc signed Swift helper
+calling `VZEFIVariableStore(creatingVariableStoreAt:)`
+(printed `created`,
+wrote 131,072 bytes).
+
+```xml
+<!-- file: config.plist -->
+<!-- fields written by hand: -->
+<!-- Backend = Apple, OperatingSystem = Linux, UEFIBoot = true -->
+<!-- CPUCount = 2, MemorySize = 2048 -->
+<!-- one raw Ubuntu drive, one read-only seed drive -->
+<!-- Mode = Shared network, Serial = Ptty, Display = [] -->
+```
+
+```sh
+# file: open-utm-bundle.sh
+open -g -a /Applications/UTM.app /Volumes/MacData/<probe-folder>/<name>.utm
+```
+
+```sh
+# file: start-utm-vm.sh
+/opt/homebrew/bin/utmctl version
+/opt/homebrew/bin/utmctl list
+/opt/homebrew/bin/utmctl start <uuid>
+/opt/homebrew/bin/utmctl status <uuid>
+```
+
+- `open -g -a` registered the bundle;
+  `utmctl list` showed the VM as `stopped`.
+- `utmctl version` printed `5.0.9`.
+- `utmctl start <uuid>` exited 0.
+- `utmctl status <uuid>` printed `started`.
+- No VM window appeared for this headless Linux VM.
+- `utmctl` from plain SSH fails with `Error from event: The operation couldn’t be completed. (OSStatus error -1743.)`
+  and `NOTE: utmctl does not work from SSH sessions or before logging in.`
+- `launchctl managername` in SSH printed `Background`.
+  A launch agent in `gui/<uid>` loaded with
+  `launchctl bootstrap gui/<uid> <plist>` ran in Aqua with no permission prompt.
+  Its plist had to be in `~/Library/LaunchAgents/`;
+  bootstrapping from MacData failed with `Bootstrap failed: 5: Input/output error`.
+  It could not write stdout to MacData:
+  launchd ended `78: EX_CONFIG`,
+  and a shell redirect ended exit 1;
+  a home-directory temp file worked.
+- `osascript` scripting raised TCC prompts for Automation and removable volumes;
+  no prompt was answered or edited.
+- UTM's Apple backend has no `utmctl create`;
+  the hand-built bundle path was the no-click route.
+- A direct `vfkit` trial started from the background SSH session booted the kernel and systemd without a window,
+  but `ready.service` failed and the guest fell to emergency mode;
+  SSH was refused or unreachable.
+  Adding virtio-fs shares and the ignition file did not fix `ready.service`.
+  Likely the copied disk expects its manager's own host-side contract;
+  that is an inference,
+  not root-caused.
+
+### Answer a Linux machine on the Mac
+
+```sh
+# file: ssh-to-utm-vm.sh
+ssh -i <key> <guest-user>@<guest-address> "echo READY; exit 7"
+```
+
+- Printed `READY`;
+  the SSH command exited 7.
+- A second connection printed `second-connection`;
+  `uname -m` printed `aarch64`.
+- The guest address came from `utmctl ip-address <uuid>`;
+  that command printed `started, <guest-address>`.
+- The direct `vfkit` trial never reached SSH.
+
+### Run a command with both streams and its status on Linux on the Mac
+
+The measured command is the SSH `echo READY; exit 7` command.
+- Exit status 7 came back.
+- Separate stderr was not exercised in the trial;
+  SSH gives separate streams by its own contract.
+- The report does not print a separate duration.
+
+### Stream output on Linux on the Mac
+
+SSH streams its channels;
+the trial did not time first bytes or print a streaming script.
+No UTM stream is available on the Apple backend,
+because `utmctl exec` is unsupported there.
+
+### Copy files both ways on Linux on the Mac
+
+```sh
+# file: ssh-file-round-trip.sh
+ssh -i <key> <guest-user>@<guest-address> "cat > <guest-file>"
+ssh -i <key> <guest-user>@<guest-address> "cat <guest-file>"
+ssh -i <key> <guest-user>@<guest-address> "sha256sum <guest-file>"
+shasum -a 256 <local-file>
+```
+
+- The report prints `ssh ...` for the transfer;
+  this is the recorded shape.
+- 1 MiB of random bytes was pushed through SSH stdin and pulled through SSH stdout.
+- Guest `sha256sum` and host `shasum -a 256` matched for the pushed and pulled files.
+- `utmctl file pull <uuid> /etc/hostname` failed with `Operation not supported by the backend.` (OSStatus -2700).
+- UTM shared directories exist for Apple by source,
+  but scripting cannot set a directory URL and no test was run.
+
+### Copy a machine on Linux on the Mac
+
+```sh
+# file: clone-utm-vm.sh
+/usr/bin/time -p utmctl clone <uuid> --name <clone>
+utmctl delete <clone-uuid>
+```
+
+- `utmctl clone` took `real 3.62` s.
+- The clone appeared in `utmctl list` as `stopped <clone>`.
+- It landed in UTM's container on the internal disk,
+  not on MacData;
+  `du -sh` reported 1.8G.
+  The source was on MacData,
+  so this was a cross-volume copy,
+  not an APFS clone.
+- The clone config had a new UUID and a new MAC.
+  One report says it also showed a new `GenericPlatform.machineIdentifier`;
+  the source reading and the macOS trial say UTM's clone does not regenerate the Apple platform machine identifier.
+  Treat the Apple machine identifier as not regenerated and set it yourself.
+- `cp -c` on a stopped copy of the owner's own machine disk took 0.021 s;
+  APFS copy-on-write cloning is available on `/Volumes/MacData`.
+  A clone must be of a stopped VM and on the same APFS volume.
+- `utmctl delete <clone-uuid>` exited 0 and removed the clone bundle.
+- UTM refuses deleting a running VM by source.
+
+### List on Linux on the Mac
+
+```sh
+# file: list-utm-vms.sh
+/usr/bin/time -p utmctl list
+```
+
+- Printed `UUID Status Name` rows with `stopped` and `started`.
+- It lists only registered VMs that loaded;
+  it is not a filesystem scan.
+- `utmctl list` needs the GUI launch agent;
+  from plain SSH it fails with `OSStatus error -1743`.
+- No leftovers scan exists in UTM.
+  An own state-root scan was proposed,
+  not implemented.
+
+### End a Linux machine on the Mac
+
+```sh
+# file: stop-and-delete-utm-vm.sh
+/opt/homebrew/bin/utmctl stop <uuid>
+/opt/homebrew/bin/utmctl delete <uuid>
+```
+
+- `utmctl stop <uuid>` exited 0;
+  `utmctl status <uuid>` then printed `stopped`.
+- `utmctl delete <uuid>` exited 0 and removed the MacData bundle and the registry entry.
+- The report gives no separate stop duration.
+- For the macOS guest through the own helper,
+  `vm.requestStop()` did not finish inside 30 s;
+  the helper printed `STOPPING` then `FORCED_STOP`;
+  `sudo shutdown -h now` in the guest stopped cleanly (`STOPPED`).
+
+### Picture of the screen on Linux on the Mac
+
+Not tried.
+UTM's `capture screen` needs an open window and the hung scripting;
+`utmctl` has no screenshot subcommand.
+For the headless Linux VM there was no window.
+Guest `screencapture` on macOS failed with `could not create image from display`.
+
+### Network off on Linux on the Mac
+
+Not run.
+By source,
+an Apple configuration with an empty `Network` array removes every network device;
+then `utmctl ip-address` returns `[]`,
+and SSH is gone;
+only the PTY serial port remains.
+No serial agent for network-off guests was tried.
+
+### End after a time without the calling computer on Linux on the Mac
+
+Not tried.
+No native expiry exists.
+A Mac-side launchd watchdog or helper timer that stops VMs whose lease expired was proposed;
+it needs owner authorization and was not built or measured.
+
+### Failures and not tried on Linux on the Mac
+
+- **UTM scripting needs the screen.**
+  `osascript -e 'tell application "UTM" to get name of every virtual machine'` raised a permission prompt;
+  the first attempt died with `execution error: UTM got an error: AppleEvent timed out. (-1712)`.
+  After the owner's click,
+  UTM still blocked in `TCCAccessRequestIndirect`,
+  and `utmctl list` hung for 75 s.
+  UTM's scripting creation,
+  `install`,
+  `--provision-*`,
+  window minimize and UTM screenshot were not executed.
+- **UTM exec and file on Apple backend.**
+  `utmctl exec <uuid> --cmd /bin/echo hi` and `utmctl file pull <uuid> /etc/hostname`
+  failed with `Operation not supported by the backend.` Deciding source:
+  `UTMScriptingVirtualMachineImpl.swift:445-450` guards for `UTMQemuVirtualMachine`.
+- **macOS host state.**
+  `m1` has no automatic login and the login keychain was not reachable from SSH;
+  macOS guests need a GUI or unlocked login keychain from macOS 15 onward.
+- **Not tried.**
+  Installing Tart,
+  Lume,
+  Apple `container`,
+  VirtualBuddy or Anka;
+  downloading a macOS restore image in the UTM trial;
+  booting a macOS guest through UTM;
+  guest display rendering;
+  `network: none`;
+  locking the screen;
+  restarting the Mac;
+  unmounting MacData;
+  running two macOS guests;
+  Xcode inside a guest;
+  any host setting,
+  TCC or permission change.
+
+## macOS on the Mac
+
+The macOS guest was made without a click by a small ad-hoc-signed Swift helper
+calling Virtualization.framework directly,
+because UTM's own scripting hung.
+The guest was macOS 27.3.1 build `26C91`,
+arm64.
+It was installed from Apple's restore image into a hand-built UTM-format bundle on `/Volumes/MacData`.
+
+### Create and answer a macOS machine on the Mac
+
+Download by SSH with `nohup` and resumable `curl`:
+
+```sh
+# file: download-restore-image.sh
+nohup /usr/bin/curl --fail --location --continue-at - --retry 20 --output <restore-image>.ipsw <restore-image-url>
+```
+
+- The restorable image was 25,731,481,818 bytes (24 GiB);
+  download took 1151 s and was resumable with `--continue-at -`.
+- Downloading through a launch agent failed with `curl: (23) Failure writing output to destination`
+  because of the removable-volume permission denial.
+- `VZMacOSRestoreImage.fetchLatestSupported` from an unsigned binary failed with
+  `VZErrorDomain Code=10001 "Installation service returned an unexpected error."`
+  and `The restore image catalog failed to load.`
+  After ad-hoc signing with `com.apple.security.virtualization` it printed `BUILD 26C91`,
+  `VERSION 27.3.1`,
+  `CPU_MIN 2`,
+  `MEM_MIN 4294967296`,
+  `HW_MODEL_BYTES 132`.
+- The helper command:
+
+```sh
+# file: macvm.sh
+<helper> create <bundle> <name> <restore-image>.ipsw 4 6144 60
+```
+
+- The helper used `VZMacOSRestoreImage.load(from:)` for the hardware model,
+  `VZMacMachineIdentifier()`,
+  `VZMacAuxiliaryStorage(creatingStorageAt:hardwareModel:options:)`
+  (33,579,164 bytes),
+  a sparse disk made with `ftruncate` to 64,424,509,440 bytes (60 GiB),
+  a random locally administered MAC,
+  and a UTM `config.plist` copied in shape
+  (`Backend Apple`,
+  `ConfigurationVersion 4`,
+  `CPUCount 4`,
+  `MemorySize 6144`,
+  `Display 1920x1200`,
+  `Mode Shared`,
+  `Icon mac`).
+- Install with `VZMacOSInstaller(virtualMachine:restoringFromImageAt:)` printed `INSTALL_START` and `INSTALL_DONE`;
+  it took about 8 minutes,
+  and the bundle grew to 25 to 27 GiB.
+- First boot used `VZMacGuestProvisioningOptions` with the guest account,
+  a generated password stored in a 0600 file,
+  `logsInAutomatically = true`,
+  `enablesRemoteLogin = true`,
+  passed through `VZMacOSVirtualMachineStartOptions.setGuestProvisioning`;
+  it printed `PROVISIONING_SET` and `STARTED`.
+- The guest console owner was the guest account (auto-login worked).
+- Password SSH worked through `SSH_ASKPASS`,
+  then an Ed25519 key was installed in the guest;
+  key-only auth printed `KEY_AUTH_OK`.
+- SSH check:
+
+```sh
+# file: ssh-to-macos-guest.sh
+ssh <guest-user>@<guest-address> "echo READY; exit 7"
+```
+
+  printed `READY`;
+  exit status was 7.
+- A new connection printed `SECOND_CONNECTION`;
+  `reconnect_exit=0`.
+- UTM's own scripting creation,
+  `install`,
+  `--provision-*` and registration of the bundle were not executed;
+  `open -g -a` logged `Could not open() the item: [1: Operation not permitted]`.
+
+### Run a command with both streams and its status on macOS on the Mac
+
+The measured command is the SSH `echo READY; exit 7` command.
+- Exit status 7 came back.
+- Separate stderr was not explicitly exercised;
+  SSH gives separate streams by contract.
+- No duration is printed for the command.
+
+### Stream output on macOS on the Mac
+
+SSH streams its channels;
+the trial did not time first bytes or print a streaming script.
+UTM's Apple backend has no streamed exec.
+
+### Copy files both ways on macOS on the Mac
+
+```sh
+# file: ssh-file-round-trip-macos.sh
+ssh <guest-user>@<guest-address> "cat > <guest-file>"
+ssh <guest-user>@<guest-address> "cat <guest-file>"
+```
+
+- The report prints `ssh ...` for the transfer;
+  this is the recorded shape.
+- 1 MiB from `/dev/urandom` was pushed over SSH stdin and pulled over SSH stdout.
+- Host,
+  guest and pulled SHA-256 digests matched (`HASHES_EQUAL`);
+  the digest values are not printed here.
+- Binary transfer over SSH avoided a PTY.
+
+### Copy a machine on macOS on the Mac
+
+```sh
+# file: clone-macos-guest.sh
+cp -c -R <base>.utm <clone>.utm
+```
+
+- `cp -c -R` took `real 0.02s`.
+- A new identity was written by the helper's `reid`:
+  new UTM UUID,
+  new MAC address,
+  new `VZMacMachineIdentifier`,
+  and a changed name;
+  hardware model,
+  auxiliary storage and disk were copied.
+- The base and clone machine-identifier data hashes differed.
+- The clone started (`STARTED`),
+  received a new DHCP lease,
+  printed `CLONE_SSH_OK`,
+  `arm64`,
+  `27.3.1`,
+  and a second connection printed `clone_guest_exit=7`.
+- The base was stopped before cloning:
+  `vm.requestStop()` did not finish inside 30 s,
+  the helper printed `STOPPING` then `FORCED_STOP`,
+  and `sudo shutdown -h now` in the guest stopped cleanly (`STOPPED`).
+- Do not use `utmctl clone` for macOS:
+  it writes to the app container on the internal disk
+  and keeps the macOS machine identifier.
+- What must change for a macOS clone:
+  the macOS platform machine identifier,
+  plus UTM UUID and MAC to avoid duplicate identity.
+  Disk,
+  auxiliary storage and hardware model can be cloned with `cp -c`.
+
+### List on macOS on the Mac
+
+Not measured through the helper.
+UTM's own `utmctl list` was unavailable while UTM's scripting hung.
+Proposal only:
+own state root on MacData plus recorded process and start time;
+do not parse UTM's registry alone,
+because a direct `defaults read com.utmapp.UTM` over SSH showed no entry
+after the failed `open`.
+
+### End a macOS machine on the Mac
+
+- Stop by guest `sudo shutdown -h now` or SSH,
+  then forced stop after a timeout in the helper.
+- `vm.requestStop()` alone did not complete inside 30 s.
+- Wait for process exit and folder removal,
+  verify both,
+  and report a failure line and nonzero status if not confirmed.
+- Never kill unrelated Virtualization processes.
+
+### Picture of the screen on macOS on the Mac
+
+- Guest `screencapture -x` over SSH printed `could not create image from display`,
+  exit 1.
+- The same command from a launch agent in guest `gui/501` also printed `could not create image from display`.
+  An auto-login console user existed.
+- Likely no rendered display without a host `VZVirtualMachineView`;
+  a third-party note says a macOS guest renders black without an attached view,
+  and this was not reproduced.
+- UTM's own screenshot was unreachable:
+  `utmctl` has no screenshot subcommand,
+  and `capture screen` needs an open window and the hung scripting.
+- A meaningful screenshot needs the VM shown in a UTM window or a host view/VNC,
+  or Screen Recording plus a rendered display;
+  otherwise refuse and explain.
+
+### Network off on macOS on the Mac
+
+Not tested.
+Apple configuration with an empty `Network` array removes every network device;
+on macOS that leaves no SSH or UTM control channel
+(PTY serial only,
+and the bundle had no serial configured).
+Refuse `network: none` for macOS unless a serial or vsock agent is added.
+
+### End after a time without the calling computer on macOS on the Mac
+
+Not tried.
+No native expiry exists.
+A Mac-side launchd watchdog or helper timer under owner authorization was proposed;
+it was not built or measured.
+
+### Failures and not tried on macOS on the Mac
+
+- **UTM permission queue.**
+  A second `osascript` request made UTM block in `TCCAccessRequestIndirect`;
+  `sample` showed two threads blocked in `CFUserNotificationReceiveResponse`
+  and two `UserNotificationCenter` windows on screen.
+  `utmctl list` hung.
+  No prompt was answered,
+  edited or dismissed by the trial.
+- **UTM registration.**
+  `open -g -a /Applications/UTM.app <bundle>` logged `Could not open() the item: [1: Operation not permitted]`
+  and UTM did not register the macOS bundle.
+- **Not tried.**
+  UTM scripting creation,
+  install,
+  `--provision-*`,
+  window minimize or hide,
+  UTM screenshot,
+  UTM registration of the macOS bundle,
+  `utmctl clone`/`delete` of the macOS guest,
+  network off,
+  guest display rendering,
+  the Apple licence file on the machine,
+  any host setting or TCC change.
+- Xcode inside a guest was not tried.
+- More than two macOS guests cannot run at once,
+  by both Apple's licence and the Virtualization framework limit;
+  two were never run together here.
+
+[differencing-disks]: <https://learn.microsoft.com/en-us/previous-versions/tn-archive/cc720381(v=ws.10)>
+
+## Windows for Arm on the Mac
+
+Windows 11 Pro for Arm ran under the QEMU that UTM 5.0.9 brings,
+with Apple's hardware acceleration (`-accel hvf`),
+started over SSH without UTM's window.
+The installer came from Microsoft's download server,
+and its SHA-256 was the one Microsoft lists for it.
+It was installed with Microsoft's public setup key and not activated.
+
+### Create and answer with Windows for Arm
+
+- UTM's `qemu-aarch64-softmmu` is a library,
+  not a program.
+  A small starter in C loads it and calls `qemu_init`,
+  `qemu_main_loop` and `qemu_cleanup`;
+  it is signed on the Mac itself with `com.apple.security.hypervisor`.
+  UTM's `qemu-img` needs the same.
+- Firmware and guest tools are UTM's own.
+- The finished base answers over SSH 13 seconds after its start.
+  Its disk takes 16 GB (64 GB for the guest).
+- The guest tools were installed by hand in the running guest,
+  because the setup script looked for them under another file name.
+  A build without a click from beginning to end was not shown.
+
+### Run commands and copy files with Windows for Arm
+
+- QEMU forwards a port of the Mac's loopback address to the guest's SSH.
+- With PowerShell as the shell of OpenSSH an exit code 7 arrived as 1.
+  With `cmd.exe` as `DefaultShell` it arrived as 7,
+  with both streams apart.
+- Lines printed a second apart arrived a second apart.
+- A file copied there and back with `scp` was equal.
+
+### Copy a machine with Windows for Arm
+
+- `cp -c -R` of the stopped machine took 0.033 seconds;
+  with a new UTM identity,
+  network address,
+  disk serial and port the copy answered after 19 seconds.
+- Windows inside keeps the identity and the name of the original.
+
+### Picture, network off and end with Windows for Arm
+
+- `screendump` on QEMU's monitor socket gives a picture without any window.
+- Without a network card the guest starts,
+  and picture,
+  keys and power-off go through the monitor.
+  Commands and files would need the guest agent,
+  which was not tried.
+- `shutdown.exe /s /t 0` inside ended QEMU after 5 seconds.
+
+### Failures and not tried with Windows for Arm
+
+- `utmctl` refuses to work from SSH (`OSStatus error -1743`),
+  and at the screen it waited behind an unanswered permission dialog.
+- Not tried:
+  starting the base through UTM's window,
+  two machines at once,
+  activation,
+  Windows Update,
+  TPM and Secure Boot.

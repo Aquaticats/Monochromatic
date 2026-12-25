@@ -8,8 +8,11 @@
 //!  and a folder of half a million records needs a thousand such passes.
 //!  The commit service has time no person waits for,
 //!  and sweeps the folder whole with these slices.
-//!  A slice removes exactly what a command's pass would remove:
-//!  a record whose holders are all gone and whose numbers stand beside no lock.
+//!  A slice removes a record whose holders are all gone and whose numbers stand beside no lock,
+//!  and it looks for that lock in every worktree of the repository.
+//!  Where it cannot see one of those Git directories whole,
+//!  it removes nothing:
+//!  unknown keeps.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -41,10 +44,9 @@ use super::next_holder_records_for_cleanup::{
     Group,
     next_group,
 };
-/// Import the finding of locks and of the numbers beside them.
+/// Import the reading of the numbers beside locks.
 /// What:
-///  `walked` finds the lock files of Git directories,
-///  `standing_lock_pids` reads the numbers their PID files name,
+///  `standing_lock_pids` reads the numbers the locks' PID files name,
 ///  and `LINKED_WORKTREES_FOLDER` is the folder of the linked worktrees' own Git directories.
 /// Why:
 ///  A sweep serves all worktrees,
@@ -52,13 +54,50 @@ use super::next_holder_records_for_cleanup::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { LINKED_WORKTREES_FOLDER, standingLockPids, walked } from './abandoned-locks';
+/// import { LINKED_WORKTREES_FOLDER, standingLockPids } from './abandoned-locks';
 /// ```
 use super::abandoned_locks::{
     LINKED_WORKTREES_FOLDER,
     standing_lock_pids,
-    walked,
 };
+/// Import the test of a lock file's name.
+/// What:
+///  `is_a_lock_name` is true of `index.lock` and false of the PID file beside it.
+/// Why:
+///  The search picks Git's lock files out of each directory by the same rule as every other search.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isALockName } from './stale-ref-lock-names';
+/// ```
+use crate::running_the_real_git_program::clearing_leftover_reference_locks::stale_ref_lock_names::is_a_lock_name;
+/// Import the names of this program's data folder and of its worktree copy record folder.
+/// What:
+///  Each is a pair of names,
+///  the `current` one and the `earlier` one.
+/// Why:
+///  Those folders hold this program's own records and no lock of Git's,
+///  so the search passes over them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DATA_FOLDER, WORKTREE_COPY_RECORD_FOLDER } from './wrapper-names-old-and-new';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
+    DATA_FOLDER,
+    WORKTREE_COPY_RECORD_FOLDER,
+};
+/// Import the name of the folder where the package repair keeps displaced Cargo locks.
+/// What:
+///  `DISPLACED_DIRECTORY` is a folder directly below the common Git directory.
+/// Why:
+///  Its `Cargo.lock` files are saved copies and no lock of Git's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DISPLACED_DIRECTORY } from 'fix-packages-after-copying-a-folder';
+/// ```
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_names::DISPLACED_DIRECTORY;
 /// Import the name of the file of stated boots.
 /// What:
 ///  `ENDED_BOOTS_FILE` is that file's name below the common Git directory.
@@ -107,6 +146,18 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// import { folderOf } from './lock-holder-records';
 /// ```
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::folder_of;
+/// Import the name of the record folder.
+/// What:
+///  `HOLDER_FOLDER` is that folder's name below the common Git directory.
+/// Why:
+///  It holds hundreds of thousands of records and no lock,
+///  so the search for locks does not list it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { HOLDER_FOLDER } from './lock-holder-records';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::HOLDER_FOLDER;
 /// Import the open directory listing.
 /// What:
 ///  `Dir` is a listing that remembers where it stands.
@@ -129,6 +180,19 @@ use rustix::fs::Dir;
 /// import type { FileHandle } from 'node:fs/promises';
 /// ```
 use std::fs::File;
+/// Import the reason an operating system call failed.
+/// What:
+///  `ErrorKind` sorts errors into kinds,
+///  such as "not found".
+/// Why:
+///  A folder that is gone holds no lock,
+///  and a folder that cannot be read may hold one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: error.code, such as 'ENOENT'.
+/// ```
+use std::io::ErrorKind;
 /// Import the borrowed and the owned path.
 /// What:
 ///  `Path` is lent,
@@ -171,6 +235,69 @@ const RUNNING: &str = "running";
 const DONE: &str = "done";
 
 /// What:
+///  How many directory entries the search for locks reads below one Git directory
+///  before it gives that directory up as not seen whole.
+///  The common Git directory and each linked worktree's own directory have this many each.
+///  `usize` is the unsigned count type of lengths,
+///  not `u32` or `u64`.
+/// Why:
+///  A service must not walk a folder a program filled without end.
+///  The reason for the size is a measurement:
+///  on 2026-12-24 the largest Git directory of this repository,
+///  its common one,
+///  held 10,480 entries with the wrapper's records of jobs,
+///  and about 2,200 in the folders this search reads;
+///  the largest linked worktree's held 241 with everything.
+///  The bound is over a hundred times the 2,200,
+///  because a directory above it stops every removal of records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MOST_ENTRIES_OF_ONE_GIT_DIRECTORY = 262_144;
+/// ```
+const MOST_ENTRIES_OF_ONE_GIT_DIRECTORY: usize = 262_144;
+
+/// What:
+///  The folders,
+///  at any depth outside `refs`,
+///  that hold no lock of Git's state:
+///  the object store,
+///  the reflogs,
+///  the recorded conflict resolutions and this program's lock-holder records.
+///  `&[&str]` is a fixed list of texts built into the program.
+/// Why:
+///  They are where a Git directory holds most of its files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FOLDERS_WITHOUT_LOCKS: readonly string[] = ['objects', 'logs', 'rr-cache', HOLDER_FOLDER];
+/// ```
+const FOLDERS_WITHOUT_LOCKS: &[&str] = &["objects", "logs", "rr-cache", HOLDER_FOLDER];
+
+/// What:
+///  The folders directly below a Git directory that the search of that directory passes over:
+///  this program's data folder and worktree copy records,
+///  under both of their names,
+///  the displaced Cargo locks,
+///  and the linked worktrees' folder.
+/// Why:
+///  The first three are this program's own state,
+///  and each linked worktree's directory is searched as a directory of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PASSED_OVER_AT_THE_TOP: readonly string[] = [...];
+/// ```
+const PASSED_OVER_AT_THE_TOP: &[&str] = &[
+    DATA_FOLDER.current,
+    DATA_FOLDER.earlier,
+    WORKTREE_COPY_RECORD_FOLDER.current,
+    WORKTREE_COPY_RECORD_FOLDER.earlier,
+    DISPLACED_DIRECTORY,
+    LINKED_WORKTREES_FOLDER,
+];
+
+/// What:
 ///  One sweep in progress:
 ///  the repository,
 ///  the open folder and the listing's place in it.
@@ -193,6 +320,9 @@ pub(crate) struct WholeFolderSweep {
     /// When the file of stated boots was written,
     /// as it was when this sweep began.
     stated: u128,
+    /// How many entries the search for locks reads below one Git directory.
+    /// A field so a control can meet the bound with a few files.
+    most_entries: usize,
 }
 
 /// What:
@@ -247,6 +377,7 @@ impl WholeFolderSweep {
             folder,
             listing,
             stated: stated_at(common_dir),
+            most_entries: MOST_ENTRIES_OF_ONE_GIT_DIRECTORY,
         });
     }
 
@@ -257,6 +388,8 @@ impl WholeFolderSweep {
     ///  The locks are looked for after the records are read:
     ///  a holder that is gone takes no lock later,
     ///  so a lock it left is there to be seen.
+    ///  A search that could not see every Git directory whole cannot say that no lock stands,
+    ///  so the slice then removes nothing.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -283,8 +416,27 @@ impl WholeFolderSweep {
         };
         let records: RecordedHolders =
             RecordedHolders::of_names(self.common_dir.as_path(), folder, group.names);
-        let pids: Vec<i64> = standing_lock_pids_of_the_repository(self.common_dir.as_path());
-        let removed: usize = records.sweep(pids.as_slice());
+        let search: LockSearch =
+            locks_of_the_repository(self.common_dir.as_path(), self.most_entries);
+        // What: `let mut` declares a count that may change; the `if` leaves it zero when the search was not whole.
+        // Why:  Unknown keeps.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const removed = search.whole ? records.sweep(standingLockPids(search.locks)) : 0;
+        // ```
+        let mut removed: usize = 0;
+        if search.whole {
+            // What: `.as_slice()` lends the list without copying it.
+            // Why:  Both calls only read it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // removed = records.sweep(standingLockPids(search.locks));
+            // ```
+            let pids: Vec<i64> = standing_lock_pids(search.locks.as_slice());
+            removed = records.sweep(pids.as_slice());
+        }
         return Slice {
             removed,
             unjudged: records.unjudged_boots(),
@@ -336,7 +488,170 @@ fn write_note(
 }
 
 /// What:
-///  The numbers that stand beside any lock of the repository whose common Git directory is `common_dir`,
+///  What one search for the lock files of a repository found.
+///  `PathBuf` is an owned path,
+///  not the borrowed `&Path`,
+///  because the list outlives the reading that made it.
+/// Why:
+///  "No lock stands" may be said only where every Git directory was seen whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LockSearch = { locks: string[]; whole: boolean; foldersRead: number };
+/// ```
+struct LockSearch {
+    /// The lock files found.
+    locks: Vec<PathBuf>,
+    /// Whether every Git directory was seen whole.
+    whole: bool,
+    /// How many directories were listed,
+    /// counted for the control of what a search costs.
+    #[cfg(test)]
+    folders_read: usize,
+}
+
+impl LockSearch {
+    /// What:
+    ///  List one directory,
+    ///  or nothing when it cannot be listed.
+    ///  `Option<ReadDir>` is a listing or `undefined`.
+    /// Why:
+    ///  A directory that is gone,
+    ///  or a name that is no directory,
+    ///  holds no lock.
+    ///  Any other failure may hide one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// list(directory: string): Dirent[] | undefined
+    /// ```
+    fn list(
+        &mut self,
+        directory: &Path,
+    ) -> Option<std::fs::ReadDir> {
+        // What: `#[cfg(test)]` keeps the next line in test builds only.
+        // Why:  The count is for a control.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (TEST) this.foldersRead += 1;
+        // ```
+        #[cfg(test)]
+        {
+            self.folders_read += 1;
+        }
+        // What: `match` takes the listing out of `Ok`, or looks at the error in `Err`.
+        // Why:  See the function's own comment.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { return readdirSync(directory); } catch (error) { ... }
+        // ```
+        match std::fs::read_dir(directory) {
+            Ok(entries) => return Some(entries),
+            Err(error) => {
+                // What: `matches!` is true when the value is one of the listed kinds; `!` turns it round.
+                // Why:  Only those two kinds prove that no lock is in there.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (error.code !== 'ENOENT' && error.code !== 'ENOTDIR') this.whole = false;
+                // ```
+                if !matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) {
+                    self.whole = false;
+                }
+                return None;
+            }
+        }
+    }
+
+    /// What:
+    ///  Add the lock files below the Git directory `root`,
+    ///  reading at most `most_entries` entries.
+    /// Why:
+    ///  Each Git directory has the bound to itself,
+    ///  so a large one cannot keep the others from being read.
+    ///  Links are not followed,
+    ///  so the walk ends.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// searchRoot(root: string, mostEntries: number): void
+    /// ```
+    fn search_root(
+        &mut self,
+        root: &Path,
+        most_entries: usize,
+    ) {
+        let mut entries_read: usize = 0;
+        // What: `vec![..]` is a list; each item is a tuple: a directory, whether it is below `refs`, whether it is the root.
+        // Why:  The directories still to read are kept in a list instead of by recursion.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pending: [string, boolean, boolean][] = [[root, false, true]];
+        // ```
+        let mut pending: Vec<(PathBuf, bool, bool)> = vec![(root.to_path_buf(), false, true)];
+        // What: `while let Some(..) = pending.pop()` takes the last item until the list is empty.
+        // Why:  That reads every directory once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // while (pending.length) { const [directory, inRefs, atRoot] = pending.pop()!; ... }
+        // ```
+        while let Some((directory, in_refs, at_root)) = pending.pop() {
+            let Some(entries) = self.list(directory.as_path()) else {
+                continue;
+            };
+            for read in entries {
+                entries_read += 1;
+                if entries_read > most_entries {
+                    self.whole = false;
+                    return;
+                }
+                // What: `let Ok(..) else` leaves this round on failure; `.file_type()` says file, folder or link.
+                // Why:  An entry that cannot be read may be a lock.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // let entry, kind; try { ... } catch { this.whole = false; continue; }
+                // ```
+                let Ok(entry) = read else {
+                    self.whole = false;
+                    continue;
+                };
+                let Ok(kind) = entry.file_type() else {
+                    self.whole = false;
+                    continue;
+                };
+                // What: `OsString` is a file name as the system gives it; `.to_string_lossy()` reads it as text.
+                // Why:  The names are compared with texts.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const name = entry.name;
+                // ```
+                let file_name: std::ffi::OsString = entry.file_name();
+                let name = file_name.to_string_lossy();
+                if kind.is_dir() {
+                    // A branch may be named like any of these folders.
+                    if !in_refs
+                        && (FOLDERS_WITHOUT_LOCKS.contains(&name.as_ref())
+                            || (at_root && PASSED_OVER_AT_THE_TOP.contains(&name.as_ref())))
+                    {
+                        continue;
+                    }
+                    pending.push((entry.path(), in_refs || name == "refs", false));
+                } else if kind.is_file() && is_a_lock_name(name.as_ref()) {
+                    self.locks.push(entry.path());
+                }
+            }
+        }
+    }
+}
+
+/// What:
+///  The lock files of the repository whose common Git directory is `common_dir`,
 ///  in every worktree.
 /// Why:
 ///  A sweep of the whole record folder serves all of them.
@@ -344,30 +659,47 @@ fn write_note(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const pids = standingLockPidsOfTheRepository(commonDir);
+/// function locksOfTheRepository(commonDir: string, mostEntries: number): LockSearch
 /// ```
-fn standing_lock_pids_of_the_repository(common_dir: &Path) -> Vec<i64> {
-    // What: `vec![x]` is a list holding one value; `mut` lets it grow.
-    // Why:  The walk of the common directory passes over the linked worktrees, so each is a root of its own.
+fn locks_of_the_repository(
+    common_dir: &Path,
+    most_entries: usize,
+) -> LockSearch {
+    // What: `LockSearch { .. }` builds the value; `Vec::new()` is an empty list.
+    // Why:  The search starts with nothing found and nothing missed.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const roots = [commonDir, ...readdirSync(join(commonDir, 'worktrees'))];
+    // const search = { locks: [], whole: true, foldersRead: 0 };
     // ```
+    let mut search: LockSearch = LockSearch {
+        locks: Vec::new(),
+        whole: true,
+        #[cfg(test)]
+        folders_read: 0,
+    };
+    // The search of the common directory passes over the linked worktrees, so each is a root of its own.
     let mut roots: Vec<PathBuf> = vec![common_dir.to_path_buf()];
-    // What: `if let Ok(..)` runs only when the folder can be listed; `.flatten()` drops the entries that fail.
+    // What: `if let Some(..)` runs only when the folder could be listed.
     // Why:  A repository without linked worktrees has no such folder.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const entry of readdirSync(folder)) roots.push(join(folder, entry));
+    // for (const entry of search.list(folder) ?? []) roots.push(join(folder, entry));
     // ```
-    if let Ok(linked) = std::fs::read_dir(common_dir.join(LINKED_WORKTREES_FOLDER)) {
-        for entry in linked.flatten() {
+    if let Some(linked) = search.list(common_dir.join(LINKED_WORKTREES_FOLDER).as_path()) {
+        for read in linked {
+            let Ok(entry) = read else {
+                search.whole = false;
+                continue;
+            };
             roots.push(entry.path());
         }
     }
-    return standing_lock_pids(walked(roots.as_slice()).locks.as_slice());
+    for root in &roots {
+        search.search_root(root.as_path(), most_entries);
+    }
+    return search;
 }
 
 /// How long after 1970 the moment `written` is,

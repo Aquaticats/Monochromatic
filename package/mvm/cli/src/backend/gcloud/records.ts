@@ -14,7 +14,7 @@
  */
 
 import { MEBIBYTES_PER_GIBIBYTE, } from '../../config.ts';
-import { maskGcloudText, } from './masking.ts';
+import { parseGcloudJson, } from './gcloud-answer-json.ts';
 import {
   attachedDiskNamesOf,
   basenameOf,
@@ -35,63 +35,6 @@ import type {
 } from './types.ts';
 
 //region JSON parsing
-
-/**
- Parses the JSON the command printed, or throws the command's own error with
- the project id masked.
-
- @param answer - what one run of the command answered
-
- @param project - project id to mask in the error words, or empty text
-
- @param what - operation named in the error, such as `instances list`
-
- @returns the parsed JSON value
-
- @throws Error when the answer's status is nonzero, it timed out or its standard
- output is not JSON, naming the operation and the command's masked words
-
- @example
- ```ts
- const records = parseGcloudJson({ answer, project, what: 'instances list' });
- ```
- */
-export function parseGcloudJson({
-  answer,
-  project,
-  what,
-}: {
-  readonly answer: GcloudAnswer;
-  readonly project?: string;
-  readonly what: string;
-},): unknown {
-  /**
-   The command's words from both streams, masked before they reach a message.
-   */
-  const said = maskGcloudText({
-    ...(project === undefined ? {} : { project, }),
-    text: `${answer.stderr}${answer.stdout}`.trim(),
-  },);
-  if (answer.timedOut) {
-    throw new Error(
-      `the gcloud command for ${what} did not finish before its deadline${(said === '') ? '' : `; it said: ${said}`}`,
-    );
-  }
-  if ((answer.status !== undefined) && (answer.status !== 0)) {
-    throw new Error(
-      `the gcloud command for ${what} exited ${String(answer.status,)}${(said === '') ? '' : `: ${said}`}`,
-    );
-  }
-  try {
-    return JSON.parse(answer.stdout,);
-  }
-  catch (error) {
-    throw new Error(
-      `the gcloud command for ${what} printed no JSON${(said === '') ? '' : `; it said: ${said}`}`,
-      { cause: error, },
-    );
-  }
-}
 
 /**
  The external address an instance record names, or empty text.

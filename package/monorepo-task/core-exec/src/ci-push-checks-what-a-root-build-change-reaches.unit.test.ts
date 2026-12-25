@@ -555,6 +555,30 @@ await describe({
           },
         },),
         it({
+          name: 'keeps the comma that makes a tuple of one apart from no comma',
+          fn: async () => {
+            /**
+             The declaration's text as read.
+
+             @param text - a file of one declaration
+
+             @returns the text, or an empty one
+
+             @example
+             ```ts
+             textOf('files(name="a")');
+             ```
+             */
+            function textOf(text: string,): string {
+              const read = buildDeclarationsOf(text,);
+              return read.present ? read.value[0]?.text ?? '' : '';
+            }
+            expect(textOf('files(name="a", x=("y",))',),).not.toBe(textOf('files(name="a", x=("y"))',),);
+            expect(textOf('files(name="a", x=["y",], z={"k": 1,},)',),)
+              .toBe(textOf('files(name="a", x=["y"], z={"k": 1})',),);
+          },
+        },),
+        it({
           name: 'gives the addresses with a folder that any text holds, and the environment as a target of the root',
           fn: async () => {
             expect(folderAddressesIn('run: pants run //:a.b and //package/c/d:e, not https://host/path or // f',),)
@@ -722,6 +746,15 @@ await describe({
               changedRoot({
                 from: 'name="node", ',
                 to: 'name="node",\n    ',
+              },),
+              // One item to a line, as a formatter writes a list and a call, with the commas that brings.
+              changedRoot({
+                from: 'files(name="sandbox_root_inputs", sources=["pants.toml"])',
+                to: 'files(\n    name="sandbox_root_inputs",\n    sources=[\n        "pants.toml",\n    ],\n)',
+              },),
+              changedRoot({
+                from: 'name="prepare", runnable',
+                to: 'name="prepare",runnable',
               },),
             ]) expect(impactOf({ after, },),).toStrictEqual(NOTHING,);
           },
