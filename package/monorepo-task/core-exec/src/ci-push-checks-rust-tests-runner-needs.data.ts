@@ -31,6 +31,18 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     ],
     reason: 'its tests start fish and zsh',
   },
+  // The Rust tests check leaves this crate to the cargo-shadow-suite check, whose job has these as steps of its own; the
+  // publish workflow's test job reads them here.
+  {
+    folder: 'package/cargo-shadow/cli',
+    needs: [
+      'apt:sqlite3',
+      'apt:strace',
+      'user-manager',
+      'user-namespaces',
+    ],
+    reason: 'its private-namespace tests drive strace and sqlite3 and re-execute under unshare, and its control-group tests ask a user manager for a scope',
+  },
   {
     folder: 'package/file-enforcer/cli',
     needs: [

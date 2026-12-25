@@ -510,11 +510,24 @@ await describe({
           },
         },),
         it({
-          name: 'name crates the check tests, and tasks that exist',
+          name: 'name crates the check tests, or another check tests for it, and tasks that exist',
           fn: async () => {
+            /**
+             The crates another check tests, which the publish workflow's test job tests through that check's task.
+             */
+            const coveredFolders = CRATE_TEST_EXEMPTIONS.filter(function isCovered(entry,) {
+              return entry.coveredBy !== undefined;
+            },)
+              .map(function folderOfEntry(entry,) {
+                return entry.task
+                  .slice(
+                    '//'.length,
+                    -':test'.length,
+                  );
+              },);
             for (const need of CRATE_TEST_RUNNER_NEEDS) {
               expect(TESTABLE.tested
-                .has(need.folder,),).toBe(true,);
+                .has(need.folder,) || coveredFolders.includes(need.folder,),).toBe(true,);
               for (const step of stepsNeededBy({
                 folder: need.folder,
                 needs: [need,],
