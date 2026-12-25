@@ -86,15 +86,29 @@ pub const DEFAULT_PIDS_LIMIT: u32 = 512;
 pub const MAX_INPUT_BYTES: u32 = 4_096;
 /// What:
 ///  `BUILD_MEMORY` is the memory bound for containers that compile the targets,
-///  8g.
+///  13g.
 /// Why:
-///  cargo-fuzz's single codegen unit exceeds the default 2g memory bound.
+///  An ordinary test build of `monochromatic-git-policy-cli` alone peaked at 12.28 GiB on 2026-12-25,
+///  so 13g holds one instrumented compiler and its Cargo driver,
+///  while leaving the rest of GitHub's 16 GiB machine alive.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const buildMemory = '8g';
+/// const buildMemory = '13g';
 /// ```
-pub const BUILD_MEMORY: &str = "8g";
+pub const BUILD_MEMORY: &str = "13g";
+/// What:
+///  `BUILD_JOBS` is the Cargo job count the instrumented build image uses,
+///  one.
+/// Why:
+///  With two jobs Cargo compiled two large crates side by side and the runner killed both compilers for memory;
+///  one job keeps one compiler resident at a time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const buildJobs = 1;
+/// ```
+pub const BUILD_JOBS: u64 = 1;
 /// What:
 ///  `IMAGE_REPOSITORY_PREFIX` is the local repository prefix both fuzz images share.
 /// Why:
@@ -165,7 +179,7 @@ pub fn default_container_limits() -> ContainerLimits {
 /// What:
 ///  `build_container_limits` returns the default CPUs and process cap with the build memory.
 /// Why:
-///  Containers that compile the instrumented targets need the measured 8g bound.
+///  Containers that compile the instrumented targets need the build memory bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -281,7 +295,7 @@ pub fn limits(disk_weight_arguments: &[String]) -> Vec<String> {
 /// ```
 pub fn build_limits(disk_weight_arguments: &[String]) -> Vec<String> {
     // What: `build_defaults` is the container bounds with the build memory.
-    // Why:  Compiling the instrumented targets needs the 8g bound.
+    // Why:  Compiling the instrumented targets needs the build memory bound.
     //
     // In TS you'd write (pseudocode):
     // ```ts

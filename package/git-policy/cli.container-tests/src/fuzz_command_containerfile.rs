@@ -23,11 +23,8 @@ use crate::fuzz_command_error::FuzzCommandError;
 use crate::fuzz_command_nextest::nextest_copy_lines;
 /// Import the registered target table.
 use crate::fuzz_options_targets::TARGETS;
-/// Import the shared default container limits and parallel job count.
-use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
-    default_container_limits,
-    parallel_jobs,
-};
+/// Import the build image's one-job count beside the campaign bounds.
+use crate::fuzz_options_images::BUILD_JOBS;
 /// Import path type for the vendored folder.
 use std::path::Path;
 
@@ -71,10 +68,10 @@ pub fn refuse_containerfile(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const text = [...baseImageInstructions(), ..., `ENV CARGO_BUILD_JOBS=${parallelJobs(defaultContainerLimits)} ...`, ''].join('\n');
+/// const text = [...baseImageInstructions(), ..., `ENV CARGO_BUILD_JOBS=${buildJobs} ...`, ''].join('\n');
 /// ```
 pub fn build_image_containerfile_text() -> String {
-    let jobs: u64 = parallel_jobs(&default_container_limits());
+    let jobs: u64 = BUILD_JOBS;
     let mut lines: Vec<String> = Vec::<String>::new();
     lines.push(String::from(
         "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.",

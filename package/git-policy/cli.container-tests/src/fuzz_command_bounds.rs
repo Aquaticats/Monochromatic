@@ -4,7 +4,7 @@
 //!  Every started container uses the default memory,
 //!  CPUs,
 //!  process cap and disk weight,
-//!  while compile and lint containers use the measured 8g build memory,
+//!  while compile and lint containers use the measured build memory bound,
 //!  and `podman build` uses the shared CFS quota bounds.
 //!
 //! In TS you'd write (pseudocode):
