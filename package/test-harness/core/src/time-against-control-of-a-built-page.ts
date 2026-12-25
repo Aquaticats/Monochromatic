@@ -334,34 +334,64 @@ async function waitForFirstDraw(page: Page,): Promise<void> {
     const { fonts, } = document;
     await fonts.ready;
   },);
-  await page.evaluate(function startCountingFrames({ attribute, frames, }: DrawFrameCounting,): void {
-    /**
-     Root element carrying the count as an attribute so the next evaluation can read it.
-     */
-    const { documentElement, } = document;
-    documentElement.setAttribute(
+  /**
+   What the page script needs to count its animation frames.
+   */
+  const drawFrameCounting: DrawFrameCounting = {
+    attribute: FRAME_COUNTER_ATTRIBUTE,
+    frames: FRAMES_TO_DRAW,
+  };
+  await page.evaluate(
+    function startCountingFrames({
       attribute,
-      '0',
-    );
-    /**
-     Counts one animation frame and asks for the next until enough have been seen.
-     */
-    function countFrame(): void {
+      frames,
+    }: DrawFrameCounting,): void {
+      /**
+       Root element carrying the count as an attribute so the next evaluation can read it.
+       */
+      const { documentElement, } = document;
+      documentElement.setAttribute(
+        attribute,
+        '0',
+      );
+      /**
+       Counts one animation frame and asks for the next until enough have been seen.
+       */
+      function countFrame(): void {
+        /**
+         Frames counted so far.
+         */
+        const seen = Number(documentElement.getAttribute(attribute,),) + 1;
+        documentElement.setAttribute(
+          attribute,
+          String(seen,),
+        );
+        if (seen < frames) requestAnimationFrame(countFrame,);
+      }
+      requestAnimationFrame(countFrame,);
+    },
+    drawFrameCounting,
+  );
+  await page.waitForFunction(
+    function twoFramesCounted({
+      attribute,
+      frames,
+    }: DrawFrameCounting,): boolean {
+      /**
+       Root element whose attribute carries the frames counted so far.
+       */
+      const { documentElement, } = document;
       /**
        Frames counted so far.
        */
-      const seen = Number(documentElement.getAttribute(attribute,),) + 1;
-      documentElement.setAttribute(
-        attribute,
-        String(seen,),
-      );
-      if (seen < frames) requestAnimationFrame(countFrame,);
-    }
-    requestAnimationFrame(countFrame,);
-  }, { attribute: FRAME_COUNTER_ATTRIBUTE, frames: FRAMES_TO_DRAW, },);
-  await page.waitForFunction(function twoFramesCounted({ attribute, frames, }: DrawFrameCounting,): boolean {
-    return document.documentElement.getAttribute(attribute,) === String(frames,);
-  }, { attribute: FRAME_COUNTER_ATTRIBUTE, frames: FRAMES_TO_DRAW, }, { polling: 'raf', },);
+      const counted = documentElement.getAttribute(attribute,);
+      return counted === String(frames,);
+    },
+    drawFrameCounting,
+    {
+      polling: 'raf',
+    },
+  );
 }
 
 /**
