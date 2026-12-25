@@ -27,6 +27,7 @@ use music_player::command::Command;
 /// // Built in: a module-level `let focused = false` and `setTimeout`.
 /// ```
 use std::cell::Cell;
+/// Imports the length of time the non-Windows focus wait uses.
 #[cfg(not(windows))]
 use std::time::Duration;
 /// Imports Slint's one-shot timer for the focus wait.
