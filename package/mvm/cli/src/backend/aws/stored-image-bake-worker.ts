@@ -41,7 +41,6 @@ import {
   awsDataDir,
   readAwsRecord,
 } from './kept-on-this-computer.ts';
-import { runCommitHostMark, } from './run-commit-disk-owner.ts';
 import { streamAwsCommand, } from './run-commit-stream.ts';
 import { startDetachedProcess, } from '../background-process.ts';
 import { repositoryRootFrom, } from '../../repository-root.ts';
