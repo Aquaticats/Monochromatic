@@ -954,6 +954,16 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   only when the repository lists `worktree-place` and does not set it to `off`.
   Nothing is moved and no registration is changed,
   and the section leaves the exit status unchanged.
+- Each unfinished ZFS add whose try by the commit service ended `state=stays` for its binding's nonce is named on
+  standard error,
+  one line each,
+  after the origin cleanup lines:
+  `zfs: unfinished add:`,
+  the whole reason,
+  and the `git worktree remove --force` command that removes it.
+  Only the record folder is read,
+  so the line is printed also where no pool can be read,
+  and the section leaves the exit status unchanged.
 - It says on stderr whether Git's own fsmonitor is off (see "Git's own fsmonitor" in `README.md`).
   It reads one listing,
   `git config --list --show-origin --show-scope -z`,

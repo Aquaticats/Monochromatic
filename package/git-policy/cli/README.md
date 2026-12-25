@@ -3390,6 +3390,14 @@ and the `git worktree move --` and `git worktree remove --` commands that would 
 Nothing is moved and nothing is refused,
 and the exit status never depends on it.
 
+The doctor also names each unfinished ZFS add that the commit service tried and could not settle,
+one line each on standard error,
+beginning `zfs: unfinished add:`,
+with the whole reason and the command that removes it.
+It reads the add's records alone,
+changes nothing,
+and the exit status never depends on it.
+
 After the filesystem section the doctor prints one line,
 `repository link: <message>`,
 when the file `~/.config/monochromatic-dev/repository-link.json` exists (the move of the repository to the 860 drive recorded it):
