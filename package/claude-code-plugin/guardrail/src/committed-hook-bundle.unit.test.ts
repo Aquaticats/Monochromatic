@@ -243,6 +243,18 @@ await describe({
         },),).toStrictEqual({},);
       },
     },),
+    it({
+      name: 'keeps refusing a refused call that also starts heavy work on a loaded computer, with no note',
+      fn: async function testRefusalStays(): Promise<void> {
+        const answer = await answerOnComputer({
+          memory: LOADED_MEMORY,
+          toolName: 'Bash',
+          toolInput: { command: 'cargo build && bun test', },
+        },);
+        expect(answer.hookSpecificOutput?.permissionDecision,).toBe('deny',);
+        expect(answer.hookSpecificOutput?.additionalContext,).toBeUndefined();
+      },
+    },),
     ...([
       ['Bash', { command: 'git commit --message x -- a.md', },],
       ['Agent', {
