@@ -323,7 +323,7 @@ pub(crate) fn start(
     // ```ts
     // const controls = new ControlsFromTheFirstWindowHandle(
     //   () => { const app = window.deref(); return app && windowHandle(app); },
-    //   (handle) => MediaControlsThread.spawn(whoWeAre(handle), presses(quit)));
+    //   (handle) => MediaControlsThread.spawn(whoWeAre(handle), (request) => hearAndWatchAQuit(quit, request)));
     // ```
     #[cfg(windows)]
     let controls = crate::media_controls_start::ControlsFromTheFirstWindowHandle::new(
@@ -331,20 +331,26 @@ pub(crate) fn start(
             return crate::ui_progress::window_handle(&window.upgrade()?);
         }),
         Box::new(move |handle: u64| {
-            // `clone()` gives this thread a handle of its own on the quit.
-            return Box::new(MediaControlsThread::spawn(who_we_are(Some(handle)), presses(quit.clone())));
+            // `clone()` gives this thread a handle of its own on the quit;
+            // `move |request|` is an arrow function that keeps it.
+            let quit = quit.clone();
+            return Box::new(MediaControlsThread::spawn(who_we_are(Some(handle)), move |request: Request| {
+                return hear_and_watch_a_quit(&quit, request);
+            }));
         }),
     );
-    // What:     `presses(quit)` returns the function the crate calls on its thread for each press.
+    // What:     `move |request| ..` is an arrow function that keeps `quit`; the crate calls it on its thread for each press.
     //           `None` is "no window handle".
     // Why:      Each press is handed to the window's thread; Linux and macOS need no handle.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const controls = MediaControlsThread.spawn(whoWeAre(undefined), presses(quit));
+    // const controls = MediaControlsThread.spawn(whoWeAre(undefined), (request) => hearAndWatchAQuit(quit, request));
     // ```
     #[cfg(not(windows))]
-    let controls = MediaControlsThread::spawn(who_we_are(None), presses(quit));
+    let controls = MediaControlsThread::spawn(who_we_are(None), move |request: Request| {
+        return hear_and_watch_a_quit(&quit, request);
+    });
     // `Box::new` here too, as `dyn Publisher` needs.
     install(app, host, Box::new(controls));
 }
@@ -381,33 +387,46 @@ fn who_we_are(window_handle: Option<u64>) -> Identity {
 }
 
 /// What:
-///     The function the media controls' thread calls for each press.
-///     `impl Fn(Request) + Send + 'static` is "some function of a request that may be moved to another thread".
+///     What the media controls' thread does with each press:
+///     watch a quit,
+///     and hand every press to the window.
+///     `&EngineQuit` lends the quit;
+///     its owner is the function the crate keeps.
 /// Why:
-///     A quit is also watched from that thread:
-///     a window that waits for a compositor which stopped answering handles no press,
+///     A window that waits for a compositor which stopped answering never gets to the end of a quit,
 ///     and the app still has to end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function presses(quit: EngineQuit): (request: Request) => void
+/// function hearAndWatchAQuit(quit: EngineQuit, request: Request): void
 /// ```
-fn presses(quit: EngineQuit) -> impl Fn(Request) + Send + 'static {
-    // What:     `move |request| { .. }` is an arrow function that takes `quit` with it and is returned.
-    //           `matches!` asks whether a value has a given shape.
-    // Why:      Only a quit ends the app without the window; every press still goes to the window.
+fn hear_and_watch_a_quit(quit: &EngineQuit, request: Request) {
+    // What:     `matches!` asks whether a value has a given shape.
+    // Why:      Only a quit ends the app without the window.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return (request) => { if (request === 'quit') watch(); hear(request); };
+    // if (request === 'quit') quit.endUnlessTheWindowLeaves(wait, windowLeft, endTheApp);
     // ```
-    return move |request: Request| {
-        if matches!(request, Request::Quit) {
-            // `&WINDOW_LEFT` lends the program-wide flag; `|| exit(0)` ends the process with success.
-            quit.end_unless_the_window_leaves(WINDOW_LEAVE_WAIT, &WINDOW_LEFT, || std::process::exit(0));
-        }
-        hear(request);
-    };
+    if matches!(request, Request::Quit) {
+        // `&WINDOW_LEFT` lends the program-wide flag; `end_the_app`, without parentheses, hands the function over.
+        quit.end_unless_the_window_leaves(WINDOW_LEAVE_WAIT, &WINDOW_LEFT, end_the_app);
+    }
+    hear(request);
+}
+
+/// What:
+///     `std::process::exit(0)` ends the process with success,
+///     whatever its threads do.
+/// Why:
+///     It is what a quit ends with when the window cannot close.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function endTheApp(): never { process.exit(0); }
+/// ```
+fn end_the_app() {
+    std::process::exit(0);
 }
 
 /// What:
