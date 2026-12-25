@@ -740,6 +740,10 @@ and carries `StartLimitIntervalSec=0` so no sequence of failures ends in a faile
 which holds one journal follower and one counter pass.
 At its first notification the watcher loads the notification library,
 and Node prints one `ExperimentalWarning` for it on the unit's journal.
+In three runs on rented machines on 2026-12-25,
+over a log of 5,785 findings,
+the process held between 103 and 107 MiB,
+of which loading the library added about 2 MiB.
 
 The watcher does the whole watch itself:
 its counter pass reads the interrupt rows,
@@ -840,6 +844,14 @@ the reason said when no bus answers,
 and the process's memory.
 It needs `dbus-daemon` and Cargo,
 which builds the notification package's recording service.
+
+The two controls of a log that refuses the write,
+in `src/recorder.unit.test.ts` and `src/watch.unit.test.ts`,
+need a user that file permissions bind:
+as root the write goes through and they fail.
+A rented machine runs commands as root,
+so the suite runs there under
+`setpriv --bounding-set=-dac_override,-dac_read_search --inh-caps=-dac_override,-dac_read_search`.
 `src/notification-queue.unit.test.ts` holds the queue's controls:
 one post at a time,
 hard evidence first,
@@ -1013,4 +1025,20 @@ changed no journal setting,
 ran no `sudo`,
 and put no notification on this machine's screen:
 the notifier its controls pass is a collector.
+Unapproved and non-final.
+
+The round that moved the watcher off `notify-send` connected its notifications,
+gave them the two channels,
+and made a start remember every finding the log holds.
+On rented machines it ran the package's unit tests,
+type check and linter,
+and the `BUILD` tests of `package/monorepo-task/pants-build`.
+The test of `src/bin/watch.ts` on a private bus failed before the change,
+passes after it,
+and failed again with a start that remembers only the last 1000 lines of the log.
+It installed nothing,
+started no unit,
+restarted no unit,
+and put no notification on this machine's screen,
+so how the two channels look on this machine's Plasma is not seen.
 Unapproved and non-final.
