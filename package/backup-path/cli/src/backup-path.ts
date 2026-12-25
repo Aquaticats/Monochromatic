@@ -7,7 +7,9 @@
 
 import {
   cp,
+  lstat,
   mkdir,
+  utimes,
 } from 'node:fs/promises';
 import {
   basename,
@@ -48,8 +50,26 @@ export function backupFolderName(
 
 //region Copying
 /**
+ Times one copied file or folder must carry, read from its source before the
+ copy read it.
+ */
+type CopiedEntryTimes = {
+  readonly destination: string;
+  readonly atime: Date;
+  readonly mtime: Date;
+};
+
+/**
  Copies `sourcePath` to `destination`, preserving its timestamps and refusing to
  replace anything already there.
+ 
+ Each file and folder gets the access and modification times its source had
+ before the copy. `fs.cp`'s own `preserveTimestamps` reads them afterwards, and
+ reading a file or listing a folder moves its access time on an ordinary Linux
+ file system (`relatime`), so that option alone gave a backup the moment of the
+ copy as its access time. A symbolic link is copied as a link and left with the
+ times of its creation, because setting times through it would change what it
+ points at.
  
  `force` defaults to `true` in `fs.cp`, which leaves `errorOnExist` inert: with
  only `errorOnExist: true` a destination collision replaces the copy silently.
@@ -79,6 +99,10 @@ export async function copyIntoBackup(
     readonly destination: string;
   },
 ): Promise<void> {
+  /**
+   What `fs.cp` is about to copy, remembered as it reaches each entry.
+   */
+  const copied: CopiedEntryTimes[] = [];
   await cp(
     sourcePath,
     destination,
@@ -86,9 +110,34 @@ export async function copyIntoBackup(
       recursive: true,
       force: false,
       errorOnExist: true,
-      preserveTimestamps: true,
+      // Called for every entry before `fs.cp` reads it, the root included.
+      filter: async function rememberTimes(
+        source,
+        target,
+      ): Promise<boolean> {
+        /**
+         The entry itself, a symbolic link not followed.
+         */
+        const entry = await lstat(source,);
+        if (!entry.isSymbolicLink()) {
+          copied.push({
+            destination: target,
+            atime: entry.atime,
+            mtime: entry.mtime,
+          },);
+        }
+        return true;
+      },
     },
   );
+  // Only now: writing a folder's contents moves its modification time.
+  await Promise.all(copied.map(async function restoreTimes(times,): Promise<void> {
+    await utimes(
+      times.destination,
+      times.atime,
+      times.mtime,
+    );
+  },),);
 }
 
 /**

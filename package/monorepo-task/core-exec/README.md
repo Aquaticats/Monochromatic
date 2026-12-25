@@ -2055,7 +2055,8 @@ and no further:
 
 - the record store reads the run list first,
   as the record contract says,
-  and hands the moment of the oldest run it may read to `deepenHistoryTo`;
+  and hands the moment of the oldest run its jobs reads can reach to `deepenHistoryTo`,
+  and the moment of the oldest run listed only when the reading goes further back;
 - that function runs one
   `git fetch --no-tags --prune --shallow-since=<the oldest run less a day> origin +refs/heads/main:refs/remotes/origin/main`,
   and only when `git rev-parse --is-shallow-repository` says the checkout holds less than the whole history.
@@ -2232,9 +2233,9 @@ Every check's successful record step either passed at that run's head
 or a token naming that head) or carries the last pass observed before it:
 `passed=<commit>` and `passedAt=<run epoch>` in the step name.
 The Oxlint check's state token rides along the carry step unchanged.
-The reader reads one run-list page of a hundred runs in one request,
-skips newer runs whose head this head does not descend from without reading their jobs,
-reads jobs for at most nineteen ancestor runs (twenty requests at most including the run list),
+The reader lists the finished runs (see "Which runs the store reads"),
+skips a run whose head this head does not descend from without reading its jobs,
+reads jobs for at most nineteen runs that can hold a record,
 and takes an actual pass at a run's head over any carried pass.
 After the run window it falls back to the carried passes,
 deepens the checkout to the oldest carried `passedAt` it needs,
@@ -2248,10 +2249,10 @@ What a broken run does to the chain:
 - A cancelled job writes no pass;
   its run's quick carry keeps the older pass.
   A waiting run a newer push replaced never starts,
-  so it writes neither a plan nor a carry;
-  the next plan finds the older run's carries in the same page.
+  so it writes neither a plan nor a carry,
+  and no list the store asks for holds it.
   If a quick job is cut off before writing carries,
-  the next plan finds the older run's carries in the same page,
+  the next plan finds the carries of an older run,
   and a token that cannot be read or names a non-ancestor commit is ignored,
   so the check reads its whole tree instead.
 - A commit this head does not descend from,
@@ -2265,8 +2266,11 @@ What a broken run does to the chain:
   and only a successful record step at a run's head is an actual pass.
   A check whose record could not be read writes no record at all.
 
+Before 2026-12-24 the reader listed every push run,
+replaced ones too,
+in one page of a hundred.
 Replayed with the job steps and timestamps GitHub kept for the 325 push runs on `main` on 2026-12-16,
-one plan asks at most 20 requests in both plans
+one plan of that design asked at most 20 requests in both plans
 (run list plus jobs reads:
 today maximum 20,
 carried plan maximum 20;
@@ -2276,6 +2280,67 @@ carried 20.00 including the run list).
 The older plan read 16 to 19 runs on the busy hours;
 the carried plan reads no more than 19 jobs,
 and finds an ancestor run behind newer non-ancestor pushes in the same page.
+
+### Which runs the store reads
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-24,
+no review by another vendor has read it.
+
+The workflow takes one run at a time,
+and a newer push replaces the waiting one before it starts,
+so most push runs on `main` conclude `cancelled` with no job.
+The store asks for the push runs of `main` that ended in `success` and,
+apart,
+for those that ended in `failure`,
+since the API's `status` parameter takes one value a request.
+It merges the two,
+newest first,
+and looks through at most a hundred.
+A replaced run is in neither list,
+so however many lie between two finished runs,
+none is read or counted against a limit.
+
+- A run counts against the limit of nineteen jobs reads only when it can hold a record:
+  it lists a record step,
+  or its jobs could not be read.
+- A plan asks for two lists,
+  the jobs of at most nineteen runs that hold records,
+  and one count of the runs left out.
+- The line the run's log carries says how many push runs since the oldest run reached were left out,
+  and how many listed runs it read or skipped without a record,
+  each with why.
+  GitHub was seen to stop counting a filtered list at 2,500 on 2026-12-24,
+  so a window of several days can be counted short.
+
+What the lists leave out:
+
+- A run cancelled as a whole after some of its jobs had passed,
+  by a person or by GitHub.
+  Its passes are not read,
+  so those checks start from an older pass and read more,
+  never less.
+  A job GitHub cancels by itself does not cancel its run:
+  run 51683396797 of `cargo-publish.yml` concluded `failure` with one job cancelled and none failed,
+  and the last job here fails for a cancelled job as well.
+- A run not yet finished.
+  Under the workflow's concurrency that is the run planning and the one waiting behind it.
+  A rerun of an older run is missing while it runs.
+- A rerun is listed under the conclusion of its latest attempt,
+  so an earlier attempt's passes are not read when the latest one was cancelled.
+
+On 2026-12-24 the newest 100 push runs of `main` held one finished run,
+and a plan of the older design found no record for any check (run 51690219096).
+Replayed at 2026-12-24T21:12:00-05:00 in a depth-one clone of `main`,
+with finished runs up to 51699631507,
+this store found a record for 36 of 43 checks with 22 requests.
+The seven without one were the four macOS and Windows checks,
+which no push records,
+the package tests and Rust lint checks,
+which no finished run had held yet,
+and the Oxlint check,
+whose marker changed after the newest finished run.
 
 ### How the lint step reaches the linter
 
@@ -3734,7 +3799,7 @@ and the wiring round must keep all six:
    never the step that runs the check.
    The program reads a run's jobs and steps and takes,
    for each check,
-   the newest run of this workflow on `main` whose head is an ancestor of this head and whose job holds a step of that exact name with conclusion `success`.
+   the newest finished run of this workflow on `main` whose head is an ancestor of this head and whose job holds a step of that exact name with conclusion `success`.
    A skipped twin of the same name never counts.
 1. Only a push to `main` writes a record.
    Pull requests and merge groups never establish one,
@@ -4270,12 +4335,13 @@ because the ledger it tests reads every tracked file.
 
 ### Limits
 
-- The store lists one page of a hundred runs of this workflow on `main`
-  and reads jobs for at most nineteen ancestor runs,
-  twenty requests including the run list,
+- The store lists one page of a hundred finished runs for each conclusion
+  and reads jobs for at most nineteen runs that can hold a record,
   which `CI_PUSH_CHECKS_RUNS` lowers for a test.
+  A check whose last pass is older than those nineteen and that no newer run carries is read as never passed.
   Each jobs read lists one page of a hundred jobs.
-- The checkout is deepened to the oldest run the page holds
+- The checkout is deepened to the oldest run the jobs reads reach when each listed run counts,
+  further only to the oldest run listed when the reading goes past it,
   and again to the oldest carried pass it falls back to,
   which a shallow checkout does not hold;
   the plan's own step still fetches `main` once.

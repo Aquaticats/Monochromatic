@@ -63,6 +63,7 @@ export type Scenario = {
   readonly kernelConfigExtra?: string;
   readonly dpkgInstalled?: boolean;
   readonly dpkgMissing?: readonly string[];
+  readonly dpkgHeadersInstalled?: boolean;
   readonly acceptAnyChecksum?: boolean;
 };
 

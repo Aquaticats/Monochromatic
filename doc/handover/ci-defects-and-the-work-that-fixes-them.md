@@ -120,6 +120,14 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   Run 51706823465 is the first with this evening's new checks,
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
+- **Two of tonight's landings turned `main` red** (run 51706823465):
+  the container ledger did not list the package tests' image pull
+  and formatting put two Rust files over their line limit.
+  All three are mended;
+  no finished run has shown it yet.
+  Since then every landing runs the repository lint over its files,
+  the container ledger,
+  and every test that reaches a changed file.
 - **Every push run on `main` checks the whole tree**,
   more than an hour each,
   because no check finds the record of its last pass
