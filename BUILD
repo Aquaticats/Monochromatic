@@ -3289,6 +3289,7 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/desktop-notification/core/**",
         "package/fs-path/core/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
