@@ -15,19 +15,17 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  diskstatsText,
   DISK_BUSY_SAMPLE_INTERVAL_MS,
   LXO_THRESHOLD_PERCENT,
+  mountLine,
   readDiskBusy,
+  standInSources,
   type LocalResourceSources,
   type ResourceReading,
-} from '../dist/final/node/index.mjs';
-import {
-  diskstatsText,
-  mountLine,
-  standInSources,
   type StandInComputer,
   type StandInDevice,
-} from './stand-in-computer.ts';
+} from '../dist/final/node/index.mjs';
 
 //region Fixtures
 

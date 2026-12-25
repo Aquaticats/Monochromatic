@@ -20,18 +20,16 @@ import {
 import {
   CPU_SAMPLE_INTERVAL_MS,
   describeResourceReading,
+  diskstatsText,
   jobPassingTheLine,
   LXO_JOB_THRESHOLD_PERCENT,
   LXO_THRESHOLD_PERCENT,
+  mountLine,
   probeLocalResources,
+  standInSources,
   type GpuProbeAnswer,
   type LocalResourceSources,
 } from '../dist/final/node/index.mjs';
-import {
-  diskstatsText,
-  mountLine,
-  standInSources,
-} from './stand-in-computer.ts';
 
 //region Fixtures
 

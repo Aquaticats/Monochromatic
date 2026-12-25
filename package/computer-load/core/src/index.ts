@@ -14,3 +14,23 @@ export * from './disks-below-a-path.ts';
 export * from './read-gpu.ts';
 export * from './job-asking-over-the-line.ts';
 export * from './read-computer-load.ts';
+
+//region Internal exports for built-artifact tests
+
+/**
+ A computer’s mount table, block devices and disk counters held in memory, so a
+ disk case reads nothing of the host.
+
+ @internal
+ */
+export {
+  diskstatsText,
+  mountLine,
+  standInSources,
+} from './stand-in-computer.ts';
+export type {
+  StandInComputer,
+  StandInDevice,
+} from './stand-in-computer.ts';
+
+//endregion Internal exports for built-artifact tests
