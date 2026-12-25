@@ -303,8 +303,17 @@ pub(crate) fn plan_management_with_sections(
                 stderr: retired_explanation(command),
             };
         }
-        ManagementAction::Doctor => {
-            return plan_doctor(git_global_arguments, environment, inputs, sections, start);
+        ManagementAction::Doctor {
+            every_line,
+        } => {
+            return plan_doctor(
+                git_global_arguments,
+                environment,
+                inputs,
+                sections,
+                start,
+                every_line,
+            );
         }
         ManagementAction::ServiceStatus => {
             return plan_service(git_global_arguments, environment, inputs);

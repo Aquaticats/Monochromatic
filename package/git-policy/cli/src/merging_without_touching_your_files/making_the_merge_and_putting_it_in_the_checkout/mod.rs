@@ -44,6 +44,16 @@
 //!   and the update that puts it in the checkout.
 //! - `merge_isolation_round_tree_checks_after_the_rises.rs`:
 //!   the checks that run on a merge tree after the version rises rewrite it.
+//! - `saved_merge_made_again_questions.rs`:
+//!   what the steps of making a saved merge again share.
+//! - `saved_merge_made_again_commit.rs`:
+//!   the merge commit of a saved merge worked out again on the moved target.
+//! - `saved_merge_made_again_record.rs`:
+//!   what becomes of the record after an attempt,
+//!   and who is told.
+//! - `saved_merges_made_again_on_a_moved_target.rs`:
+//!   a saved merge whose target moved,
+//!   made again before recovery reads its record.
 //! - `merge_isolation_round_waiting_for_a_forwarded_command.rs`:
 //!   the wait for an open merge before a command this wrapper forwards to native Git.
 //! - `merge_isolation_round.rs`:
@@ -74,6 +84,19 @@ pub mod merge_isolation_round_stop_beside_staged_files;
 /// What one round of an isolated merge writes of its merge,
 /// once the paths it changes are judged.
 pub mod merge_isolation_round_writes;
+
+/// A saved merge whose target moved,
+/// made again before recovery reads its record.
+pub mod saved_merges_made_again_on_a_moved_target;
+
+/// What the steps of making a saved merge again share.
+pub(crate) mod saved_merge_made_again_questions;
+
+/// The merge commit of a saved merge worked out again on the moved target.
+pub(crate) mod saved_merge_made_again_commit;
+
+/// What becomes of the record of a saved merge after an attempt.
+pub(crate) mod saved_merge_made_again_record;
 
 /// The checks that run on a merge tree after the version rises rewrite it.
 pub mod merge_isolation_round_tree_checks_after_the_rises;

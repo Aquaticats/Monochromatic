@@ -12,6 +12,10 @@
 //! // node fixture probe over package/git-policy/cli.fuzz/bin/planted-controls.ts
 //! ```
 
+/// The recorded crates a replay declares in its made-up repository.
+#[path = "recorded_wrapper_crates/mod.rs"]
+mod recorded_wrapper_crates;
+
 /// What:
 ///  Shared fixture readers and normalization helpers.
 /// Why:

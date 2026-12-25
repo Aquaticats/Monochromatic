@@ -12,6 +12,10 @@
 /// Import the SHA-256 helper for fixture digest verification.
 use git_policy_cli_container_tests::container_image_sha256::sha256_hex;
 
+/// The recorded crates a replay declares in its made-up repository.
+#[path = "recorded_wrapper_crates/mod.rs"]
+mod recorded_wrapper_crates;
+
 /// Import the workflow's protocol controls.
 #[path = "test_container_workflow_support/test_container_workflow_controls.rs"]
 mod test_container_workflow_controls;

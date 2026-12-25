@@ -1117,7 +1117,7 @@ await describe({
                 commit: fixture.commit,
                 remoteUrl: fixture.bare,
               },
-              words: [`false; echo "went on with ${ '$' }{a_name_nobody_set}"; exit ${String(lastStatus,)}`,],
+              words: [`false; echo "went on with $a_name_nobody_set"; exit ${String(lastStatus,)}`,],
             },);
             const ran = spawnSync(
               'sh',

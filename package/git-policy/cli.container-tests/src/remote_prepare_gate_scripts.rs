@@ -451,7 +451,7 @@ fn checks_script_with(
         String::from("for checks_pid in $checks_process; do wait \"$checks_pid\" || true; done"),
         String::from("checks_failed=0"),
     ]);
-    for task in crate::remote_prepare_gate_script_words::RENTED_GATE_CHECK_TASKS {
+    for &task in crate::remote_prepare_gate_script_words::RENTED_GATE_CHECK_TASKS {
         let source_name: String = check_source_name_of(task);
         lines.push(format!(
             "if ! grep --quiet ' {CHECK_END_MARK} {source_name} 0$' {RENTED_GATE_CHECKS_LOG}; then checks_failed=1; fi"

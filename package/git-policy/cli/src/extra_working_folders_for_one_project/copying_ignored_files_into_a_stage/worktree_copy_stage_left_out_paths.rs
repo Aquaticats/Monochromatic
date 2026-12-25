@@ -14,7 +14,12 @@
 //! if (namesPrivateStage(repositoryPath) || liesWithinAny(path, exclusions)) skip(path);
 //! ```
 
-use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::is_separator_byte;
+/// Import the leave-out rule a selection walks with.
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::Prune;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::{
+    filesystem_path,
+    is_separator_byte,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
 use std::path::{
     Path,
@@ -120,4 +125,42 @@ pub(super) fn names_private_stage(repository_path: &[u8]) -> bool {
     return repository_path
         .split(is_separator_byte)
         .any(starts_private_stage);
+}
+
+/// What:
+///  The roots Git listed that a copy walks:
+///  without another command's stage,
+///  without what the leave-out rule skips,
+///  and without a nested worktree.
+///  `Vec<Vec<u8>>` is a list of repository paths as raw bytes
+///  (the sibling `Vec<String>` would need paths that are UTF-8).
+/// Why:
+///   The copy and the count said before a plain add must walk the same roots.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const roots = gitSelected.filter((path) => !isStage(path) && !prune.skips(path) && !within(path, excluded));
+/// ```
+pub(super) fn the_roots_a_copy_walks(
+    source_root: &Path,
+    git_selected: Vec<Vec<u8>>,
+    excluded_source_roots: &[PathBuf],
+    prune: Prune,
+) -> Vec<Vec<u8>> {
+    let mut candidate_roots: Vec<Vec<u8>> = Vec::new();
+    for repository_path in git_selected {
+        if names_private_stage(repository_path.as_slice())
+            || prune.skips_path(repository_path.as_slice())
+        {
+            continue;
+        }
+        let Ok(source_path) = filesystem_path(source_root, repository_path.as_slice()) else {
+            continue;
+        };
+        if lies_within_any(source_path.as_path(), excluded_source_roots) {
+            continue;
+        }
+        candidate_roots.push(repository_path);
+    }
+    return candidate_roots;
 }

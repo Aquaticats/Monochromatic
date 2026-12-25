@@ -104,11 +104,7 @@ class PeakSweepWorker(
         /** Track cap for this run; production leaves it unset, while a device test keeps one run short. */
         val limit: Int = inputData.getInt(KEY_MAX_TRACKS, DEFAULT_MAX_TRACKS)
         /** Outcome branch this run took, used only for the log line. */
-        val result: BackgroundSweepResult = BackgroundSweepRun(
-            context = applicationContext,
-            maxTracks = limit,
-            stopped = { isStopped },
-        ).run()
+        val result: BackgroundSweepResult = runFor(applicationContext, limit) { isStopped }.run()
         Log.i(WORKER_TAG, "PeakSweepWorker finished branch=$result stopped=$isStopped")
         return Result.success()
     }
@@ -120,5 +116,24 @@ class PeakSweepWorker(
 
         /** Default cap, which leaves production runs unbounded. */
         internal const val DEFAULT_MAX_TRACKS: Int = Int.MAX_VALUE
+
+        // What:     a `var` holding a function: `(Context, Int, () -> Boolean) -> BackgroundSweepRun`.
+        // Why:      WorkManager builds the worker itself, so a test can only change what the worker runs from here.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // static runFor: (context, limit, stopped) => BackgroundSweepRun;
+        // ```
+        /** Makes the run of one worker execution. */
+        internal var runFor: (Context, Int, () -> Boolean) -> BackgroundSweepRun = ::productionRun
+
+        /** The run the app makes. */
+        private fun productionRun(context: Context, maxTracks: Int, stopped: () -> Boolean): BackgroundSweepRun =
+            BackgroundSweepRun(context = context, maxTracks = maxTracks, stopped = stopped)
+
+        /** Puts the app's own run back, after a test replaced it. */
+        internal fun resetForTests() {
+            runFor = ::productionRun
+        }
     }
 }

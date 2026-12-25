@@ -206,6 +206,7 @@ pub fn empty_directory_around(
                     BoundaryLook {
                         found,
                         unreadable: None,
+                        ..
                     } if !found.is_empty() => {
                         let pending: Vec<(OsString, bool)> = list(&done.directory, false)?;
                         stack.push(AroundFrame {
@@ -223,6 +224,7 @@ pub fn empty_directory_around(
                     BoundaryLook {
                         found,
                         unreadable: None,
+                        ..
                     } if found.is_empty() => {
                         return Err(what_is_there_now(
                             &done.directory,
