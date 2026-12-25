@@ -99,7 +99,7 @@ pub struct ChangedPaths {
     ///  The ZFS route's preflight asks which of the untracked folders hold a repository of their own,
     ///  and these are the names it judges,
     ///  from the same moment as the counts beside them.
-    pub untracked: Vec<Vec<u8>>,
+    pub(crate) untracked: Vec<Vec<u8>>,
 }
 
 /// What:
