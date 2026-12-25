@@ -12,6 +12,9 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { mkdtempDisposable, } from 'node:fs/promises';
+import { join, } from 'node:path';
 
 import {
   type CheckState,
@@ -42,6 +45,7 @@ import {
 } from './daily-update-checks-fixture.ts';
 import { recordStepOf, } from './daily-update-checks-fixture-github.ts';
 import { answerLikeAnEmptyTracker, } from './daily-update-checks-fixture-replies.ts';
+import { putExecutable, } from './daily-update-whole-path-repository-fixture.ts';
 
 //region The nights
 
@@ -282,9 +286,14 @@ await describe({
       name: 'throws when git exits otherwise or does not start, which says nothing about the commit',
       fn: async () => {
         /**
-         Node refuses the arguments of `git` with a status of its own; the other program is not there.
+         Where the stand-in that exits with a status of its own lies.
          */
-        const programs = [process.execPath, './no-such-git',];
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'ancestry-',),);
+        await putExecutable({ directory: folder.path, name: 'git', content: '#!/bin/sh\nexit 2\n', },);
+        /**
+         One program that exits otherwise than `git` answers with, and one that is not there.
+         */
+        const programs = [join(folder.path, 'git',), join(folder.path, 'no-such-git',),];
         /**
          What each question came to.
          */

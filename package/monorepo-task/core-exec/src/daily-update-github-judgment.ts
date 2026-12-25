@@ -101,9 +101,9 @@ async function baselineOf({
   readonly red: readonly string[];
 }[]> {
   /**
-   How many runs of the history before the update held no record.
+   The runs of the history before the update that held no record.
    */
-  let without = 0;
+  const without: PushCheckRun[] = [];
   for (const run of runs) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- the runs are asked newest first and the first one answers, so asking them at once would read jobs the answer never needs.
     if (!(await checkEffects.isAncestor({
@@ -122,8 +122,8 @@ async function baselineOf({
         red: record.red,
       },];
     }
-    without += 1;
-    if (without === RUNS_READ_LIMIT) break;
+    without.push(run,);
+    if (without.length === RUNS_READ_LIMIT) break;
   }
   return [];
 }
