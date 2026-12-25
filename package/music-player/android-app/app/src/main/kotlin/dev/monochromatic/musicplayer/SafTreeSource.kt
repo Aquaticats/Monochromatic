@@ -391,8 +391,10 @@ object SafTreeSource {
          * answers it with the differences in it, so no second list of its songs is built.
          */
         listed: List<Track>? = null,
-        // What:     `startDocumentId: String? = null` is an optional argument, the document id of a folder below the tree root.
-        // Why:      A song opened from a file manager gets its own folder listed, with paths relative to that folder and addresses under the granted tree. Left out, the whole tree is walked.
+        // What:     `startDocumentId: String? = null` is an optional argument, the document id of a folder
+        //           below the tree root.
+        // Why:      A song opened from a file manager gets its own folder listed, with paths relative to that
+        //           folder and addresses under the granted tree. Left out, the whole tree is walked.
         //
         // In TS you'd write (pseudocode):
         // ```ts

@@ -152,7 +152,9 @@ private const val MEDIA_AUTHORITY: String = "media"
 private const val MEDIA_DOCUMENTS_AUTHORITY: String = "com.android.providers.media.documents"
 
 /**
- * What:     One song that may be played. `data class` is a plain record with value equality; `Uri?` and `String?` may be null. `playAddress` is the address under a granted folder when the song lies in one, and the handed address otherwise.
+ * What:     One song that may be played. `data class` is a plain record with value equality; `Uri?` and
+ *           `String?` may be null. `playAddress` is the address under a granted folder when the song lies in
+ *           one, and the handed address otherwise.
  * Why:      The engine, the list and the folder rule each need a part of this.
  *
  * In TS you'd write (pseudocode):
@@ -168,8 +170,10 @@ internal data class OutsideSong(
 )
 
 /**
- * What:     The folder all songs lie in: the granted tree, the id of the folder, the address that names it in the app and the name shown for it.
- * Why:      A granted folder is named by its tree address, as a chosen folder is; a folder below it by its document address under that tree.
+ * What:     The folder all songs lie in: the granted tree, the id of the folder, the address that names it in
+ *           the app and the name shown for it.
+ * Why:      A granted folder is named by its tree address, as a chosen folder is; a folder below it by its
+ *           document address under that tree.
  *
  * In TS you'd write (pseudocode):
  * ```ts
@@ -194,7 +198,9 @@ internal data class OutsideFolder(
  */
 internal object OutsideSongs {
     /**
-     * What:     The authorities of every content provider this package declares. `PackageManager.GET_PROVIDERS` asks for them; `?.` reads only when the value is not null; `orEmpty()` turns null into an empty list; `flatMap` is `flatMap`; `toSet()` makes a `Set`.
+     * What:     The authorities of every content provider this package declares. `PackageManager.GET_PROVIDERS`
+     *           asks for them; `?.` reads only when the value is not null; `orEmpty()` turns null into an empty
+     *           list; `flatMap` is `flatMap`; `toSet()` makes a `Set`.
      * Why:      No other app may make the player open one of the player's own documents.
      *
      * In TS you'd write (pseudocode):
@@ -211,8 +217,10 @@ internal object OutsideSongs {
             .toSet()
 
     /**
-     * What:     Looks at one handed address and returns the song it names, or null. `vararg`-free, plain parameters. `try`/`catch` as in TS.
-     * Why:      Refuses what is not a trusted audio document. An audio document that cannot be read is kept, and the player reports it as it reports every unreadable track.
+     * What:     Looks at one handed address and returns the song it names, or null. `vararg`-free, plain
+     *           parameters. `try`/`catch` as in TS.
+     * Why:      Refuses what is not a trusted audio document. An audio document that cannot be read is kept,
+     *           and the player reports it as it reports every unreadable track.
      *
      * In TS you'd write (pseudocode):
      * ```ts
@@ -224,14 +232,18 @@ internal object OutsideSongs {
             Log.w(TAG, "refused an address of another kind or of this app: $address")
             return null
         }
+        /** The client of other apps' data. */
         val resolver: ContentResolver = context.contentResolver
-        // What:     `LimitedProviderCalls.call` runs the block on a thread of its own and gives up after a limit, throwing `FileNotReached`. The block's last expression is its value; `to` makes a pair.
+        // What:     `LimitedProviderCalls.call` runs the block on a thread of its own and gives up after a
+        //           limit, throwing `FileNotReached`. The block's last expression is its value; `to` makes a
+        //           pair.
         // Why:      A provider that never answers must not hold the opening up.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const [type, name] = await withLimit(address, () => [getType(address), nameOf(address)]);
         // ```
+        /** Type and name as the provider told them. */
         val told: Pair<String?, String?> = try {
             LimitedProviderCalls.call(address.toString()) { resolver.getType(address) to nameOf(resolver, address) }
         } catch (unreached: FileNotReached) {
@@ -252,7 +264,8 @@ internal object OutsideSongs {
     }
 
     /**
-     * What:     The name a provider shows for an address, or null. `query` returns a cursor, a table of rows; `use` closes it after the block, like `try`/`finally`. `arrayOf` is an array literal.
+     * What:     The name a provider shows for an address, or null. `query` returns a cursor, a table of rows;
+     *           `use` closes it after the block, like `try`/`finally`. `arrayOf` is an array literal.
      * Why:      The last part of an opaque or library address is a number.
      *
      * In TS you'd write (pseudocode):
@@ -266,7 +279,8 @@ internal object OutsideSongs {
         }
 
     /**
-     * What:     The folders the person gave the app and Android still grants, the chosen one first. `sortedBy` sorts by a key, and `false` sorts before `true`.
+     * What:     The folders the person gave the app and Android still grants, the chosen one first. `sortedBy`
+     *           sorts by a key, and `false` sorts before `true`.
      * Why:      A song in any of them is opened in its real folder.
      *
      * In TS you'd write (pseudocode):
@@ -275,6 +289,7 @@ internal object OutsideSongs {
      * ```
      */
     fun keptTrees(context: Context): List<Uri> {
+        /** The folder the person chose. */
         val chosen: Uri? = LibraryRoot.rememberedRoot(context)
         return context.contentResolver.persistedUriPermissions
             .filter { held -> held.isReadPermission && DocumentsContract.isTreeUri(held.uri) }
@@ -292,11 +307,15 @@ internal object OutsideSongs {
      * ```
      */
     fun place(context: Context, song: OutsideSong, trees: List<Uri>): OutsideSong {
+        /** The song as a document. */
         val document: Uri = documentOf(context, song.playAddress) ?: return song
+        /** Its id in the provider. */
         val documentId: String = DocumentsContract.getDocumentId(document)
+        /** The granted trees that hold it. */
         val holding: List<Uri> = trees.filter { tree ->
             tree.authority == document.authority && liesIn(context.contentResolver, tree, documentId)
         }
+        /** The tree its address is built under. */
         val first: Uri = holding.firstOrNull() ?: return song
         return song.copy(
             playAddress = DocumentsContract.buildDocumentUriUsingTree(first, documentId),
@@ -306,7 +325,8 @@ internal object OutsideSongs {
     }
 
     /**
-     * What:     The document address of a handed address, or null when it has none. `when` is a `switch` that yields a value.
+     * What:     The document address of a handed address, or null when it has none. `when` is a `switch` that
+     *           yields a value.
      * Why:      A media library address names the same file as a document, where the library says so.
      *
      * In TS you'd write (pseudocode):
@@ -314,14 +334,14 @@ internal object OutsideSongs {
      * function documentOf(context: Context, address: Uri): Uri | null
      * ```
      */
-    private fun documentOf(context: Context, address: Uri): Uri? = try {
+    private fun documentOf(context: Context, address: Uri): Uri? = runCatching {
         when (address.authority) {
             MEDIA_AUTHORITY -> MediaStore.getDocumentUri(context, address)
             MEDIA_DOCUMENTS_AUTHORITY -> documentOfMediaDocument(context, address)
             else -> address.takeIf { DocumentsContract.isDocumentUri(context, address) }
         }
-    } catch (refused: Exception) {
-        // What:     A catch of `Exception`, the base of thrown errors.
+    }.getOrElse { refused ->
+        // What:     `runCatching { ... }.getOrElse { e -> ... }` is `try`/`catch` written as a value.
         // Why:      The library throws several kinds when it knows no document; each means the same.
         //
         // In TS you'd write (pseudocode):
@@ -333,7 +353,8 @@ internal object OutsideSongs {
     }
 
     /**
-     * What:     The document of the file behind a media library document. `Build.VERSION.SDK_INT` is the running Android's number.
+     * What:     The document of the file behind a media library document. `Build.VERSION.SDK_INT` is the
+     *           running Android's number.
      * Why:      The call that finds it exists from Android 10.
      *
      * In TS you'd write (pseudocode):
@@ -345,6 +366,7 @@ internal object OutsideSongs {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             return null
         }
+        /** The library address of the same file. */
         val media: Uri = MediaStore.getMediaUri(context, address) ?: return null
         return MediaStore.getDocumentUri(context, media)
     }
@@ -359,6 +381,7 @@ internal object OutsideSongs {
      * ```
      */
     private fun liesIn(resolver: ContentResolver, tree: Uri, documentId: String): Boolean = try {
+        /** The address under the tree. */
         val under: Uri = DocumentsContract.buildDocumentUriUsingTree(tree, documentId)
         LimitedProviderCalls.call(under.toString()) {
             resolver.query(under, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null, null)
@@ -370,7 +393,8 @@ internal object OutsideSongs {
     }
 
     /**
-     * What:     The deepest folder below one granted tree that holds all the songs, or null when a song is in no granted folder, or no one tree holds them all. `all` is `every`.
+     * What:     The deepest folder below one granted tree that holds all the songs, or null when a song is in
+     *           no granted folder, or no one tree holds them all. `all` is `every`.
      * Why:      That folder is opened as a real one.
      *
      * In TS you'd write (pseudocode):
@@ -379,14 +403,22 @@ internal object OutsideSongs {
      * ```
      */
     fun folderOf(context: Context, songs: List<OutsideSong>): OutsideFolder? {
+        /** A tree that holds every song. */
         val tree: Uri = songs.firstOrNull()?.trees?.firstOrNull { held -> songs.all { song -> held in song.trees } }
             ?: return null
+        /** The client of other apps' data. */
         val resolver: ContentResolver = context.contentResolver
+        /** The id of the tree's own folder. */
         val rootId: String = DocumentsContract.getTreeDocumentId(tree)
+        /** The ids of the songs. */
         val wanted: List<String> = songs.mapNotNull { song -> song.documentId }
+        /** For each song, the ids from the root down to it. */
         val chains: List<List<String>> = chainsOf(resolver, tree, wanted) ?: return null
+        /** The deepest shared folder. */
         val folderId: String = deepestCommonFolder(chains) ?: return null
+        /** A folder address or id in hand. */
         val folder: Uri = DocumentsContract.buildDocumentUriUsingTree(tree, folderId)
+        /** The folder's name. */
         val name: String = try {
             LimitedProviderCalls.call(folder.toString()) { nameOf(resolver, folder) }
         } catch (unreached: FileNotReached) {
@@ -412,13 +444,15 @@ internal object OutsideSongs {
      */
     private fun chainsOf(resolver: ContentResolver, tree: Uri, wanted: List<String>): List<List<String>>? = try {
         wanted.map { documentId ->
+            /** The address under the tree. */
             val under: Uri = DocumentsContract.buildDocumentUriUsingTree(tree, documentId)
             LimitedProviderCalls.call(under.toString()) {
                 checkNotNull(DocumentsContract.findDocumentPath(resolver, under)).path
             }
         }
     } catch (unsupported: FileNotReached) {
-        // What:     A provider without `findDocumentPath` throws inside the call, which arrives here as `FileNotReached`.
+        // What:     A provider without `findDocumentPath` throws inside the call, which arrives here as
+        //           `FileNotReached`.
         // Why:      Its ids say nothing about folders, so its folders are listed until the songs are found.
         //
         // In TS you'd write (pseudocode):
@@ -430,7 +464,8 @@ internal object OutsideSongs {
     }
 
     /**
-     * What:     Lists folders of the tree, nearest first, until every wanted document is seen. `ArrayDeque` is a queue; `HashMap` is a `Map`; `generateSequence` follows each parent link until there is none.
+     * What:     Lists folders of the tree, nearest first, until every wanted document is seen. `ArrayDeque` is
+     *           a queue; `HashMap` is a `Map`; `generateSequence` follows each parent link until there is none.
      * Why:      A provider with opaque ids tells a document's folder only by listing that folder.
      *
      * In TS you'd write (pseudocode):
@@ -439,11 +474,16 @@ internal object OutsideSongs {
      * ```
      */
     private fun searchedChains(resolver: ContentResolver, tree: Uri, wanted: List<String>): List<List<String>>? {
+        /** The id of the tree's own folder. */
         val rootId: String = DocumentsContract.getTreeDocumentId(tree)
+        /** The folder of each id seen. */
         val parents: HashMap<String, String> = HashMap()
+        /** Songs not seen yet. */
         val missing: MutableSet<String> = wanted.toMutableSet()
+        /** Folders still to list. */
         val pending: ArrayDeque<String> = ArrayDeque(listOf(rootId))
         while (pending.isNotEmpty() && missing.isNotEmpty()) {
+            /** A folder address or id in hand. */
             val folder: String = pending.removeFirst()
             for ((child, isFolder) in childrenOf(resolver, tree, folder)) {
                 if (child == rootId || child in parents) {
@@ -465,7 +505,8 @@ internal object OutsideSongs {
     }
 
     /**
-     * What:     The ids in one folder, each with whether it is a folder itself. A folder that does not answer counts as empty. `buildList` collects into a new list.
+     * What:     The ids in one folder, each with whether it is a folder itself. A folder that does not answer
+     *           counts as empty. `buildList` collects into a new list.
      * Why:      One step of the search.
      *
      * In TS you'd write (pseudocode):
@@ -474,7 +515,9 @@ internal object OutsideSongs {
      * ```
      */
     private fun childrenOf(resolver: ContentResolver, tree: Uri, folder: String): List<Pair<String, Boolean>> {
+        /** The address that lists the folder. */
         val children: Uri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, folder)
+        /** What is asked of each child. */
         val columns: Array<String> = arrayOf(
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
             DocumentsContract.Document.COLUMN_MIME_TYPE,

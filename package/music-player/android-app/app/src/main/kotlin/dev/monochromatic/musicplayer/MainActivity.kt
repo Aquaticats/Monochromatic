@@ -1302,35 +1302,6 @@ class MainActivity : ComponentActivity() {
      * Defines on start behavior for this music-player component; the TypeScript-oriented notes above explain its
      * call shape and effects.
      */
-    // What:     `onNewIntent` runs when a running activity is asked again, as `singleTask` in the manifest
-    //           arranges.
-    // Why:      The running player takes the songs, and no second one starts.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // onNewIntent(intent) { takeSongsFrom(intent) }
-    // ```
-    /** Takes songs handed to the running activity. */
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        takeSongsFrom(intent)
-    }
-
-    // What:     Passes the songs of an intent to the playback service, when it has any.
-    // Why:      An ordinary start names none and does nothing here.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const songs = outsideAddresses(intent); if (songs.length) handToPlaybackService(songs);
-    // ```
-    /** Hands on what another app asked to open. */
-    private fun takeSongsFrom(intent: Intent) {
-        val addresses: List<Uri> = outsideAddresses(intent)
-        if (addresses.isNotEmpty()) {
-            handToPlaybackService(this, addresses)
-        }
-    }
-
     override fun onStart() {
         // What:     `super.onStart()` calls the base class first.
         // Why:      Let the framework run its own start logic.
@@ -1359,6 +1330,36 @@ class MainActivity : ComponentActivity() {
         // this.binder?.rescan();
         // ```
         binder?.rescanOnForeground()
+    }
+
+    // What:     `onNewIntent` runs when a running activity is asked again, as `singleTask` in the manifest
+    //           arranges.
+    // Why:      The running player takes the songs, and no second one starts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // onNewIntent(intent) { takeSongsFrom(intent) }
+    // ```
+    /** Takes songs handed to the running activity. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        takeSongsFrom(intent)
+    }
+
+    // What:     Passes the songs of an intent to the playback service, when it has any.
+    // Why:      An ordinary start names none and does nothing here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const songs = outsideAddresses(intent); if (songs.length) handToPlaybackService(songs);
+    // ```
+    /** Hands on what another app asked to open. */
+    private fun takeSongsFrom(intent: Intent) {
+        /** The songs the intent asks for. */
+        val addresses: List<Uri> = outsideAddresses(intent)
+        if (addresses.isNotEmpty()) {
+            handToPlaybackService(this, addresses)
+        }
     }
 
     // What:     `override fun onStop() { ... }` overrides the lifecycle hook called when the

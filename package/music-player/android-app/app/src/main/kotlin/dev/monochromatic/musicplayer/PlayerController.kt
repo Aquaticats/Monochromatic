@@ -2193,8 +2193,10 @@ class PlayerController(private val engine: AudioEngine) {
     }
 
     /**
-     * What:     The visit that is showing, or null when the list is the person's own. `by mutableStateOf` makes the screen redraw when it changes.
-     * Why:      While songs from outside are listed, the header names their folder and nothing about the place is saved.
+     * What:     The visit that is showing, or null when the list is the person's own. `by mutableStateOf` makes
+     *           the screen redraw when it changes.
+     * Why:      While songs from outside are listed, the header names their folder and nothing about the place
+     *           is saved.
      *
      * In TS you'd write (pseudocode):
      * ```ts
@@ -2215,8 +2217,10 @@ class PlayerController(private val engine: AudioEngine) {
     fun listedFolder(): String? = folderShown
 
     /**
-     * What:     Selects the first song opened from outside, and plays it where "Auto-play on select" is on. The song that is loaded already goes on: it is neither paused nor started over.
-     * Why:      A song handed over is treated as one clicked in the list, except that opening the current song again never pauses it.
+     * What:     Selects the first song opened from outside, and plays it where "Auto-play on select" is on. The
+     *           song that is loaded already goes on: it is neither paused nor started over.
+     * Why:      A song handed over is treated as one clicked in the list, except that opening the current song
+     *           again never pauses it.
      *
      * In TS you'd write (pseudocode):
      * ```ts
@@ -2224,6 +2228,7 @@ class PlayerController(private val engine: AudioEngine) {
      * ```
      */
     fun selectOpened(uri: String, autoPlayOnSelect: Boolean) {
+        /** The row of the song. */
         val index: Int = indexOfUri(uri)
         if (index < 0) {
             return

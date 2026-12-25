@@ -101,6 +101,7 @@ fun deepestCommonFolder(chains: List<List<String>>): String? {
     // ```ts
     // if (chains.length === 0) return null; let shared = chains[0].slice(0, -1);
     // ```
+    /** What every chain seen so far has in common. */
     var shared: List<String> = (chains.firstOrNull() ?: return null).dropLast(1)
     for (chain in chains) {
         // What:     `zip` pairs the two lists up to the shorter one; `takeWhile` keeps pairs while they agree.

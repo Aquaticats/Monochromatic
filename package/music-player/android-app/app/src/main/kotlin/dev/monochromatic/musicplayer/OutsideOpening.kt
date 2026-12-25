@@ -98,8 +98,10 @@ internal const val OPENED_SONGS_NAME: String = "Opened songs"
 data class OutsideVisit(val name: String, val lent: Boolean)
 
 /**
- * What:     While a visit is showing, stores the volume and playback mode and says it did; otherwise stores nothing and says so. `Boolean` is true or false.
- * Why:      A visit must leave the saved track, position and folder place as they were, so the usual save must not run (decision D171).
+ * What:     While a visit is showing, stores the volume and playback mode and says it did; otherwise stores
+ *           nothing and says so. `Boolean` is true or false.
+ * Why:      A visit must leave the saved track, position and folder place as they were, so the usual save must
+ *           not run (decision D171).
  *
  * In TS you'd write (pseudocode):
  * ```ts
@@ -115,8 +117,10 @@ internal fun savedSettingsOfVisit(context: Context, controller: PlayerController
 }
 
 /**
- * What:     One opening of handed songs. The two functions it takes are `() -> Unit`, a callback without arguments, and `(Int) -> Unit`. `private val` keeps a constructor argument as a private field.
- * Why:      The service owns the saved place and the running loads; this class owns the order of the steps, so that order is tested without a service.
+ * What:     One opening of handed songs. The two functions it takes are `() -> Unit`, a callback without
+ *           arguments, and `(Int) -> Unit`. `private val` keeps a constructor argument as a private field.
+ * Why:      The service owns the saved place and the running loads; this class owns the order of the steps, so
+ *           that order is tested without a service.
  *
  * In TS you'd write (pseudocode):
  * ```ts
@@ -130,7 +134,8 @@ internal class OutsideOpening(
     private val listed: (List<Track>) -> Unit,
 ) {
     /**
-     * What:     Opens the handed addresses; false when none of them is a song, and then nothing changed. `suspend` marks an async function.
+     * What:     Opens the handed addresses; false when none of them is a song, and then nothing changed.
+     *           `suspend` marks an async function.
      * Why:      The order matters: the song sounds before its folder is listed, so a large folder does not delay it.
      *
      * In TS you'd write (pseudocode):
@@ -139,37 +144,50 @@ internal class OutsideOpening(
      * ```
      */
     suspend fun open(addresses: List<Uri>): Boolean {
+        /** The songs, each with the granted folders that hold it. */
         val placed: List<OutsideSong> = withContext(Dispatchers.IO) {
+            /** Authorities of this app, which no other app may name. */
             val own: Set<String> = OutsideSongs.ownAuthorities(context)
-            val songs: List<OutsideSong> = addresses.mapNotNull { address -> OutsideSongs.accept(context, address, own) }
+            /** The addresses that are songs. */
+            val songs: List<OutsideSong> =
+                addresses.mapNotNull { address -> OutsideSongs.accept(context, address, own) }
+            /** The granted folders. */
             val trees: List<Uri> = if (songs.isEmpty()) emptyList() else OutsideSongs.keptTrees(context)
             songs.map { song -> OutsideSongs.place(context, song, trees) }
         }
         if (placed.isEmpty()) {
             return false
         }
+        /** The address the engine holds now. */
         val loaded: String? = controller.loadedUriSnapshot()
+        /** The rows of the handed songs. */
         val tracks: List<Track> = placed.map { song ->
             Track(uri = loadedAs(loaded, song) ?: song.playAddress.toString(), displayPath = song.name)
         }
+        /** The address of the song to select. */
         val first: String = tracks.first().uri
         // What:     `all` is `every`.
-        // Why:      Songs the list holds already are selected in it, and the list is not replaced before their folder is known.
+        // Why:      Songs the list holds already are selected in it, and the list is not replaced before their
+        //           folder is known.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const allListed = !loading && tracks.every(t => indexOf(t.uri) >= 0);
         // ```
+        /** Whether the list holds every handed song already. */
         val allListed: Boolean = !controller.uiState.loading &&
             tracks.all { track -> controller.indexOfUri(track.uri) >= 0 }
         leaveOwnFolder()
+        /** Whether a song lies in no granted folder. */
         val lent: Boolean = placed.any { song -> song.trees.isEmpty() }
         controller.visit = OutsideVisit(name = controller.visit?.name ?: OPENED_SONGS_NAME, lent = lent)
+        /** The person's "Auto-play on select". */
         val autoPlay: Boolean = SessionStore.loadAutoPlayOnSelect(context)
         if (!allListed) {
             showAlone(tracks)
         }
         controller.selectOpened(first, autoPlay)
+        /** The one real folder of the songs, when there is one. */
         val folder: OutsideFolder? = withContext(Dispatchers.IO) { OutsideSongs.folderOf(context, placed) }
         if (folder == null) {
             if (allListed) {
@@ -202,7 +220,8 @@ internal class OutsideOpening(
     }
 
     /**
-     * What:     What happens to songs that cannot be placed in one real folder: songs of two granted folders, or of none. Today they stay a plain list in the order they came.
+     * What:     What happens to songs that cannot be placed in one real folder: songs of two granted folders,
+     *           or of none. Today they stay a plain list in the order they came.
      * Why:      Step 10 of the plan makes them a virtual folder here.
      *
      * In TS you'd write (pseudocode):
@@ -216,7 +235,8 @@ internal class OutsideOpening(
     }
 
     /**
-     * What:     Lists the folder and puts it in the place of the songs alone. The playing song is in the listing, so it goes on.
+     * What:     Lists the folder and puts it in the place of the songs alone. The playing song is in the
+     *           listing, so it goes on.
      * Why:      The person gets the folder of the song, as with a chosen folder.
      *
      * In TS you'd write (pseudocode):
@@ -225,13 +245,17 @@ internal class OutsideOpening(
      * ```
      */
     private suspend fun showFolder(folder: OutsideFolder, opened: List<Track>) {
+        /** The tracks of the folder. */
         val listing: List<Track> = withContext(Dispatchers.IO) { listingOf(folder) }
         if (listing.isEmpty()) {
             Log.w(TAG, "the folder did not list; the opened songs stay alone: ${folder.key}")
             return
         }
+        /** Addresses the listing holds. */
         val present: Set<String> = listing.mapTo(HashSet()) { track -> track.uri }
+        /** Opened songs the listing lacks, such as a file without a song's extension. */
         val missing: List<Track> = opened.filter { track -> track.uri !in present }
+        /** The list to show. */
         val whole: List<Track> = if (missing.isEmpty()) listing else listing + missing
         controller.listsFolder(folder.key)
         controller.openLibrary(whole)
@@ -240,7 +264,8 @@ internal class OutsideOpening(
     }
 
     /**
-     * What:     The tracks of a folder. For the chosen folder itself the list it keeps is read, which is far quicker than listing it; any other folder is listed. `await()` waits for a value being read.
+     * What:     The tracks of a folder. For the chosen folder itself the list it keeps is read, which is far
+     *           quicker than listing it; any other folder is listed. `await()` waits for a value being read.
      * Why:      A chosen folder can hold very many songs.
      *
      * In TS you'd write (pseudocode):
@@ -249,8 +274,10 @@ internal class OutsideOpening(
      * ```
      */
     private suspend fun listingOf(folder: OutsideFolder): List<Track> {
+        /** Whether the folder is the granted tree itself. */
         val isRoot: Boolean = folder.documentId == DocumentsContract.getTreeDocumentId(folder.tree)
         if (isRoot && folder.tree == LibraryRoot.rememberedRoot(context)) {
+            /** The list the folder keeps of itself. */
             val kept: List<Pair<String, String>> = MusicFolderProcessOwner.fileListOf(context, folder.tree).await()
             if (kept.isNotEmpty()) {
                 return rowsOfFileList(kept, facts = emptyMap(), unit = "")
@@ -260,7 +287,8 @@ internal class OutsideOpening(
     }
 
     /**
-     * What:     The address the loaded track already has, when it names the same document as this song; else null. `takeIf` keeps a value only when the test holds.
+     * What:     The address the loaded track already has, when it names the same document as this song; else
+     *           null. `takeIf` keeps a value only when the test holds.
      * Why:      The current song opened again must go on, under whatever address the list knows it.
      *
      * In TS you'd write (pseudocode):
@@ -269,6 +297,7 @@ internal class OutsideOpening(
      * ```
      */
     private fun loadedAs(loaded: String?, song: OutsideSong): String? = loaded?.takeIf { held ->
+        /** The loaded address, parsed. */
         val address: Uri = Uri.parse(held)
         song.documentId != null &&
             address.authority == song.playAddress.authority &&

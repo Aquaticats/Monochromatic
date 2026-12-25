@@ -936,6 +936,7 @@ class PlaybackService : MediaSessionService() {
         // ```ts
         // openFromOutside(addresses: Uri[]): void
         // ```
+        /** Opens songs another app handed over. */
         fun openFromOutside(addresses: List<Uri>) = this@PlaybackService.openFromOutside(addresses)
 
         // What:     `fun reloadFromRoot(treeUri: Uri) = this@PlaybackService.reloadFromRoot(treeUri)`
@@ -1953,7 +1954,8 @@ class PlaybackService : MediaSessionService() {
     // reloadFromRoot(treeUri: Uri): void { ... }
     // ```
     /**
-     * What:     The opening of handed songs that is under way, and whether a library load was asked for meanwhile. `Job?` is a handle to a running coroutine, or null.
+     * What:     The opening of handed songs that is under way, and whether a library load was asked for
+     *           meanwhile. `Job?` is a handle to a running coroutine, or null.
      * Why:      A newer opening or a chosen folder ends the older one.
      *
      * In TS you'd write (pseudocode):
@@ -1967,7 +1969,8 @@ class PlaybackService : MediaSessionService() {
     private var loadAskedWhileOpening: Boolean = false
 
     /**
-     * What:     Opens songs another app handed over. When none of them is a song, nothing changes, and a library load that waited runs now.
+     * What:     Opens songs another app handed over. When none of them is a song, nothing changes, and a
+     *           library load that waited runs now.
      * Why:      The activity calls this through its binder or through a start of the service.
      *
      * In TS you'd write (pseudocode):
@@ -1982,12 +1985,14 @@ class PlaybackService : MediaSessionService() {
             if (!libraryLoaded) {
                 controller.applySettings(SessionStore.read(this@PlaybackService).session)
             }
+            /** This opening. */
             val opening: OutsideOpening = OutsideOpening(
                 context = this@PlaybackService,
                 controller = controller,
                 leaveOwnFolder = ::leaveOwnFolder,
                 listed = { analyzeNewTracks() },
             )
+            /** Whether any address was a song. */
             val opened: Boolean = opening.open(addresses)
             outsideOpening = null
             if (!opened && loadAskedWhileOpening) {
@@ -1999,7 +2004,8 @@ class PlaybackService : MediaSessionService() {
 
     /**
      * What:     Saves the place in the person's own folder once, and stops whatever is still loading it.
-     * Why:      Everything saved after this moment belongs to the visit, and a load that finished later would replace the songs.
+     * Why:      Everything saved after this moment belongs to the visit, and a load that finished later would
+     *           replace the songs.
      *
      * In TS you'd write (pseudocode):
      * ```ts

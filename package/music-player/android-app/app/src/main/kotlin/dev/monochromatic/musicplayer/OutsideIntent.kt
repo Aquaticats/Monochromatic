@@ -93,8 +93,10 @@ import androidx.core.content.IntentCompat
 private const val TAG: String = "OutsideIntent"
 
 /**
- * What:     The songs waiting for the playback service of this process. `object` is a single instance. `@Volatile` is not needed: both sides run on the main thread.
- * Why:      The service is exported, so the addresses must not be read from the intent it receives: any app could send one.
+ * What:     The songs waiting for the playback service of this process. `object` is a single instance.
+ *           `@Volatile` is not needed: both sides run on the main thread.
+ * Why:      The service is exported, so the addresses must not be read from the intent it receives: any app
+ *           could send one.
  *
  * In TS you'd write (pseudocode):
  * ```ts
@@ -115,8 +117,10 @@ internal object OutsideHandOff {
 }
 
 /**
- * What:     The `content:` addresses of the songs an intent asks to open, in the order given. `when` is a `switch` that yields a value; `catch` takes what reading a stranger's extras can throw.
- * Why:      A view names one address, a share one or several. Anything else, an ordinary start among it, names none. A `file:` address is dropped here: it is never opened, and passing one on would end the app.
+ * What:     The `content:` addresses of the songs an intent asks to open, in the order given. `when` is a
+ *           `switch` that yields a value; `catch` takes what reading a stranger's extras can throw.
+ * Why:      A view names one address, a share one or several. Anything else, an ordinary start among it, names
+ *           none. A `file:` address is dropped here: it is never opened, and passing one on would end the app.
  *
  * In TS you'd write (pseudocode):
  * ```ts
@@ -128,7 +132,8 @@ internal fun outsideAddresses(intent: Intent): List<Uri> {
     if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) {
         return emptyList()
     }
-    val named: List<Uri> = try {
+    /** Every address the intent holds, of any scheme. */
+    val named: List<Uri> = runCatching {
         when (intent.action) {
             Intent.ACTION_VIEW -> listOfNotNull(intent.data)
             Intent.ACTION_SEND -> listOfNotNull(
@@ -141,7 +146,7 @@ internal fun outsideAddresses(intent: Intent): List<Uri> {
                     .ifEmpty { clipAddresses(intent) }
             else -> emptyList()
         }
-    } catch (malformed: RuntimeException) {
+    }.getOrElse { malformed ->
         Log.w(TAG, "the intent's addresses could not be read", malformed)
         emptyList()
     }
@@ -158,13 +163,17 @@ internal fun outsideAddresses(intent: Intent): List<Uri> {
  * ```
  */
 private fun clipAddresses(intent: Intent): List<Uri> {
+    /** The addresses as clip data, which is what a grant covers. */
     val clip: ClipData = intent.clipData ?: return emptyList()
     return (0 until clip.itemCount).mapNotNull { at -> clip.getItemAt(at).uri }
 }
 
 /**
- * What:     Puts the addresses down and starts the playback service with their read grant. `partition` splits a list in two by a test.
- * Why:      The service goes on playing after the activity is gone only with a grant of its own. Android refuses a whole start that passes on an address without a grant, so only granted ones travel with it.
+ * What:     Puts the addresses down and starts the playback service with their read grant. `partition` splits a
+ *           list in two by a test.
+ * Why:      The service goes on playing after the activity is gone only with a grant of its own. Android
+ *           refuses a whole start that passes on an address without a grant, so only granted ones travel with
+ *           it.
  *
  * In TS you'd write (pseudocode):
  * ```ts
@@ -173,12 +182,15 @@ private fun clipAddresses(intent: Intent): List<Uri> {
  */
 internal fun handToPlaybackService(context: Context, addresses: List<Uri>) {
     OutsideHandOff.put(addresses)
+    /** The addresses this app holds a read grant for. */
     val granted: List<Uri> = addresses.filter { address ->
         context.checkUriPermission(address, Process.myPid(), Process.myUid(), Intent.FLAG_GRANT_READ_URI_PERMISSION) ==
             PackageManager.PERMISSION_GRANTED
     }
+    /** The start of the service that carries the grant. */
     val start: Intent = Intent(context, PlaybackService::class.java).setAction(PlaybackService.ACTION_OPEN_OUTSIDE)
     if (granted.isNotEmpty()) {
+        /** The addresses as clip data, which is what a grant covers. */
         val clip: ClipData = ClipData.newRawUri("songs", granted.first())
         for (address in granted.drop(1)) {
             clip.addItem(ClipData.Item(address))
