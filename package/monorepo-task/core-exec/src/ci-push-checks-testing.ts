@@ -264,34 +264,10 @@ export {
   HISTORY_MARGIN_MILLISECONDS,
   type HistoryDeepening,
 } from './ci-push-checks-history.ts';
-export {
-  checkCommittedPluginBundles,
-  type PluginBundleCheckOptions,
-  type PluginBundleCheckOptionsWithRange,
-  type PluginBundleProgramAnswer,
-  type PluginBundleProgramRequest,
-  type PluginBundleProgramRunner,
-} from './ci-push-checks-plugin-bundles.ts';
-export {
-  committedPluginBundlesOf,
-  pluginBuildCommandOf,
-  pluginBuildTaskOf,
-  pluginNameOf,
-  type CommittedPluginBundle,
-} from './ci-push-checks-plugin-bundles-discovery.ts';
-export {
-  pathsOfNullSeparatedListing,
-  statusEntriesOf,
-  type GitStatusEntry,
-} from './ci-push-checks-plugin-bundles-git.ts';
-export {
-  BUILD_ROOT_INPUTS,
-  buildsAffectedByChangedPaths,
-  trackedManifestsOf,
-} from './ci-push-checks-plugin-bundles-range.ts';
 export * from './ci-push-checks-workflow-rules-testing.ts';
 export * from './ci-push-checks-container-tests-testing.ts';
 export * from './ci-push-checks-fuzz-testing.ts';
+export * from './ci-push-checks-plugin-bundles-testing.ts';
 export {
   type Absence,
   type Ancestry,
