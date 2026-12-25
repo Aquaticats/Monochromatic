@@ -106,7 +106,11 @@ impl RemoteMachineProgramRunner for AfterListingRunner {
     ) -> CommandOutcome {
         self.programs.push(program.to_owned());
         return CommandOutcome {
-            status: if program == "node" { self.node_status } else { 0 },
+            status: if program == "node" {
+                self.node_status
+            } else {
+                0
+            },
             stdout: String::new(),
             stderr: String::new(),
             timed_out: false,
@@ -125,9 +129,7 @@ impl RemoteMachineProgramRunner for AfterListingRunner {
 /// ```ts
 /// const afterListing = (nodeStatus: number) => { ... };
 /// ```
-fn after_listing(
-    node_status: i32,
-) -> (Result<bool, String>, Vec<String>, String) {
+fn after_listing(node_status: i32) -> (Result<bool, String>, Vec<String>, String) {
     let backend = guest_backend_of(kind_of("libvirt").expect("known backend"));
     let chosen: GuestFacts = GuestFacts {
         name: String::from("zb-r1-checks"),
@@ -154,7 +156,10 @@ fn a_machine_made_after_the_gates_listing_asks_the_provider_for_no_second_listin
     let (result, programs, said) = after_listing(0);
     assert_eq!(result, Ok(true), "{said}");
     assert_eq!(programs, vec!["node"], "{said}");
-    assert!(said.contains("making 'zb-r1-checks' on the libvirt backend"), "{said}");
+    assert!(
+        said.contains("making 'zb-r1-checks' on the libvirt backend"),
+        "{said}"
+    );
 }
 
 #[test]
