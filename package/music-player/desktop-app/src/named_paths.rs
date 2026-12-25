@@ -28,20 +28,6 @@ use std::path::Path;
 use std::path::PathBuf;
 
 /// What:
-///     `mpsc` is the standard library's channel:
-///     many senders,
-///     one receiver,
-///     like a queue between threads.
-/// Why:
-///     The answers about several drives come back as each drive gives them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: a Worker's postMessage.
-/// ```
-use std::sync::mpsc;
-
-/// What:
 ///     `Arc` is a shared,
 ///     counted handle to one value,
 ///     usable from several threads (its sibling `Rc` is for one thread).
@@ -53,20 +39,29 @@ use std::sync::mpsc;
 /// // Built in: every object is shared by reference.
 /// ```
 use std::sync::Arc;
+/// Import the channel the tests use through this module's wildcard import.
+/// What:
+///     `mpsc` is the standard library's channel between threads.
+/// Why:
+///     the sidecar tests build a channel from the names this module exports.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a Worker's postMessage.
+/// ```
+#[cfg(test)]
+use std::sync::mpsc;
 
 /// What:
-///     `Duration` is a length of time and `Instant` a point on the clock that never goes back.
+///     `Duration` is a length of time.
 /// Why:
 ///     Silent drives are waited for only so long when others have answered.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: performance.now() and a number of milliseconds.
+/// type Duration = number; // milliseconds
 /// ```
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Duration;
 
 /// What:
 ///     `Looked` is what one look for a folder found;
@@ -125,6 +120,28 @@ pub(crate) enum Kind {
 /// ```
 pub(crate) type Ask = Arc<dyn Fn(&Path) -> Kind + Send + Sync>;
 
+/// What:
+///     `HowToLook` holds the mount points,
+///     the way of asking and the wait a test lends the look.
+/// Why:
+///     Tests play two drives with the same stand-in the named-paths and common-folder tests use,
+///     without mounting anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type HowToLook = { mountPoints: string[]; ask: (path: string) => Kind; waitMs: number };
+/// ```
+#[cfg(test)]
+#[derive(Clone)]
+pub(crate) struct HowToLook {
+    /// The mount points that make two folders different drives.
+    pub(crate) mount_points: Vec<PathBuf>,
+    /// The function that answers what a path is.
+    pub(crate) ask: Ask,
+    /// How long the others are waited for after an answer.
+    pub(crate) wait: Duration,
+}
+
 /// Ask the drive what `path` is.
 ///
 /// In TS you'd write (pseudocode):
@@ -154,6 +171,61 @@ pub(crate) fn kind_of(path: &Path) -> Kind {
         return Kind::Song;
     }
     return Kind::OtherFile;
+}
+
+/// Whether any named path is a song the document portal lent the player.
+/// What:
+///     `paths: &[PathBuf]` is a borrowed list of named paths and `runtime_dir: Option<&Path>` is
+///     `$XDG_RUNTIME_DIR` when the system names one.
+/// Why:
+///     A lent song lives below the runtime folder's `doc` folder and has no real folder of its own,
+///     so an opening that names one is a list of opened songs,
+/// never a folder (D171).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hasLentSong(paths: string[], runtimeDir: string | undefined): boolean {
+///   if (runtimeDir === undefined) return false;
+///   const docFolder = path.join(runtimeDir, 'doc');
+///   return paths.some((one) => one.startsWith(docFolder + path.sep) && one !== docFolder);
+/// }
+/// ```
+pub fn has_lent_song(
+    paths: &[PathBuf],
+    runtime_dir: Option<&Path>,
+) -> bool {
+    // What:     `let Some(..) = .. else` takes the runtime folder out, or returns "no lent song" when absent.
+    // Why:      Without `$XDG_RUNTIME_DIR` there is no document portal mount for a path to lie below.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (runtimeDir === undefined) return false;
+    // ```
+    let Some(runtime) = runtime_dir else {
+        return false;
+    };
+    // What:     `runtime.join("doc")` builds the document portal's folder under the runtime folder.
+    // Why:      The portal mounts each lent song below that folder under an id of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const docFolder = path.join(runtimeDir, 'doc');
+    // ```
+    let doc_folder: PathBuf = runtime.join("doc");
+    for path in paths {
+        // What:     `starts_with` compares whole path components;
+        //           `path.as_path() != doc_folder.as_path()` excludes the folder itself.
+        // Why:      `documents` and `doc-other` are different names, and only a path strictly below `doc` is lent.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (one.startsWith(docFolder) && one !== docFolder) return true;
+        // ```
+        if path.starts_with(&doc_folder) && path.as_path() != doc_folder.as_path() {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// The named paths made absolute,
@@ -209,170 +281,44 @@ fn place_named(answer: &(usize, PathBuf, Kind)) -> usize {
     return answer.0;
 }
 
+/// Group paths by the drive that holds each,
+/// keeping each drive's places in the order named.
 /// What:
-///     Asks about every path and gives back `(path, kind)` for those that answered,
-///     in the order they were named.
-///     One thread for each drive,
-///     so a drive that does not answer holds back only its own paths.
-///     `std::thread::spawn(move || …)` starts a thread that takes ownership of what it uses.
+///     `drive_groups` answers a map from a drive (or `None` when no mount point fits) to the places of its paths.
 /// Why:
-///     Songs on a working drive open although another drive is silent.
+///     named paths and opened songs both ask one thread per drive,
+///     and one grouping rule keeps them the same without a second written copy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function askEach(paths: string[], mountPoints: string[], ask: Ask): Promise<Array<[string, Kind]>>
+/// function driveGroups(paths: string[], mountPoints: string[]): Map<string | null, number[]>
 /// ```
-fn ask_each(
-    paths: Vec<PathBuf>,
-    mount_points: &[PathBuf],
-    ask: &Ask,
-    wait: Duration,
-) -> Vec<(PathBuf, Kind)> {
-    // `BTreeMap` is a `Map` kept in key order; the key is the drive, the value the paths on it with their places.
-    let mut by_drive: std::collections::BTreeMap<Option<PathBuf>, Vec<(usize, PathBuf)>> =
-        std::collections::BTreeMap::new();
-    let count: usize = paths.len();
-    for (place, path) in paths.into_iter().enumerate() {
-        let drive: Option<PathBuf> =
-            monochromatic_common_folder::drive_of(&path, mount_points).map(Path::to_path_buf);
-        // `entry(..).or_default()` is "the list under this key, made empty first if absent".
-        by_drive.entry(drive).or_default().push((place, path));
-    }
-    let (send, receive) = mpsc::channel::<(usize, PathBuf, Kind)>();
-    for (_drive, on_it) in by_drive {
-        let answers = send.clone();
-        let asked = Arc::clone(ask);
-        std::thread::spawn(move || {
-            for (place, path) in on_it {
-                let whole: PathBuf = without_climbing(path);
-                let kind: Kind = asked(&whole);
-                // A receiver that stopped listening is no failure: the opening went on without this drive.
-                if answers.send((place, whole, kind)).is_err() {
-                    return;
-                }
-            }
-        });
-    }
-    // Only the threads hold senders now, so the channel ends when the last of them is done.
-    drop(send);
-    let until: Instant = Instant::now() + wait;
-    let mut heard: Vec<(usize, PathBuf, Kind)> = Vec::with_capacity(count);
-    let mut something: bool = false;
-    while heard.len() < count {
-        // With nothing to open yet there is nothing to go on with, so the wait has no end of its own.
-        let next = if something {
-            receive
-                .recv_timeout(until.saturating_duration_since(Instant::now()))
-                .ok()
-        } else {
-            receive.recv().ok()
-        };
-        // `let ... else` takes the value out or leaves the loop.
-        let Some(answer) = next else {
-            break;
-        };
-        something = something || matches!(answer.2, Kind::Folder | Kind::Song);
-        heard.push(answer);
-    }
-    heard.sort_by_key(place_named);
-    let mut answered: Vec<(PathBuf, Kind)> = Vec::with_capacity(heard.len());
-    for (_place, path, kind) in heard {
-        answered.push((path, kind));
-    }
-    return answered;
-}
-
-/// The folder to open and the song to select for what answered.
-/// Only songs and folders count;
-/// a file that is no song counts when nothing else was named,
-/// and then opens its folder with nothing selected.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function chosenFrom(answers: Array<[string, Kind]>, mountPoints: string[]): Looked
-/// ```
-fn chosen_from(
-    answers: &[(PathBuf, Kind)],
-    mount_points: &[PathBuf],
-) -> Looked {
-    let mut named: Vec<monochromatic_common_folder::Named> = Vec::new();
-    for (path, kind) in answers {
-        if matches!(kind, Kind::Folder | Kind::Song) {
-            named.push(monochromatic_common_folder::Named {
-                path,
-                is_folder: *kind == Kind::Folder,
-            });
-        }
-    }
-    if named.is_empty() {
-        // The first file that is no song is taken, and `break` leaves the loop there.
-        for (path, kind) in answers {
-            if *kind == Kind::OtherFile {
-                named.push(monochromatic_common_folder::Named {
-                    path,
-                    is_folder: false,
-                });
-                break;
-            }
-        }
-    }
-    let Some(first) = named.first().copied() else {
-        for (_path, kind) in answers {
-            if *kind == Kind::Denied {
-                return Looked::Denied;
-            }
-        }
-        return Looked::Away;
-    };
-    // Songs on different drives have no folder in common.
-    // Until the virtual folder is built (step 3 of the plan), the first one's folder is opened and the
-    // songs of other drives are left out.
-    let root: PathBuf = match monochromatic_common_folder::common_folder(&named, mount_points) {
-        Some(folder) => folder,
-        None if first.is_folder => first.path.to_path_buf(),
-        None => first.path.parent().unwrap_or(first.path).to_path_buf(),
-    };
-    if monochromatic_drive_answer::system_denies_listing(&root) {
-        return Looked::Denied;
-    }
-    // The first song named that lies in the opened folder; a file that is no song is never in its list.
-    let mut select: Option<PathBuf> = None;
-    for entry in &named {
-        if !entry.is_folder && entry.path.starts_with(&root) {
-            select = Some(entry.path.to_path_buf());
-            break;
-        }
-    }
-    return Looked::Found {
-        root,
-        select,
-    };
-}
-
-/// Look at the named paths with the given mount points,
-/// way of asking and patience.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function lookWith(paths: string[], mountPoints: string[], ask: Ask, wait: number): Looked
-/// ```
-pub(crate) fn look_with(
+pub(crate) fn drive_groups(
     paths: &[PathBuf],
     mount_points: &[PathBuf],
-    ask: &Ask,
-    wait: Duration,
-) -> Looked {
-    let answers: Vec<(PathBuf, Kind)> = ask_each(each_once(paths), mount_points, ask, wait);
-    return chosen_from(&answers, mount_points);
+) -> std::collections::BTreeMap<Option<PathBuf>, Vec<usize>> {
+    // `BTreeMap` is a `Map` kept in key order; the key is the drive and the value the places on it.
+    let mut by_drive: std::collections::BTreeMap<Option<PathBuf>, Vec<usize>> =
+        std::collections::BTreeMap::new();
+    for (place, path) in paths.iter().enumerate() {
+        let drive: Option<PathBuf> =
+            monochromatic_common_folder::drive_of(path, mount_points).map(Path::to_path_buf);
+        // `entry(..).or_default()` is "the list under this key, made empty first if absent".
+        by_drive.entry(drive).or_default().push(place);
+    }
+    return by_drive;
 }
 
-/// Look at the named paths on this computer.
+/// The mount points of this computer,
+/// as the named-path look uses them.
+/// Why:
+///     one place names the machine's drives for every caller that groups paths by drive.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const lookAtNamedPaths = (paths: string[]): Looked => lookWith(paths, mountPoints(), kindOf, WAIT);
+/// function mountPointsHere(): string[]
 /// ```
-pub(crate) fn look_at_named_paths(paths: &[PathBuf]) -> Looked {
+pub(crate) fn mount_points_here() -> Vec<PathBuf> {
     /// What:
     ///     `use` inside a function brings the trait's method `mounts` into reach there.
     /// Why:
@@ -387,6 +333,88 @@ pub(crate) fn look_at_named_paths(paths: &[PathBuf]) -> Looked {
     for volume in crate::drive_of_the_folder::ThisComputer.mounts() {
         mount_points.push(volume.mount_point);
     }
+    return mount_points;
+}
+
+/// Declares the drive-asking and choosing module in the sibling file.
+#[path = "named_paths_asking_and_choosing.rs"]
+mod asking_and_choosing;
+/// Import the per-drive asking and the answer choosing.
+/// What:
+///     `ask_each` asks one thread per drive;
+///     `chosen_from` picks the folder and song from the answers.
+/// Why:
+///     the look assembles them beside the named-path kinds it also defines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { askEach, chosenFrom } from "./named_paths_asking_and_choosing";
+/// ```
+use self::asking_and_choosing::{
+    ask_each,
+    chosen_from,
+};
+
+/// Look at the named paths with the given mount points,
+/// way of asking and patience.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lookWith(paths: string[], mountPoints: string[], ask: Ask, wait: number): Looked
+/// ```
+pub(crate) fn look_with(
+    paths: &[PathBuf],
+    mount_points: &[PathBuf],
+    ask: &Ask,
+    wait: Duration,
+) -> Looked {
+    return look_with_runtime_dir(
+        paths,
+        mount_points,
+        ask,
+        wait,
+        runtime_dir_of_this_process().as_deref(),
+    );
+}
+
+/// Look at the named paths with an explicit runtime folder,
+/// so tests name the document portal's folder without changing the process environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lookWithRuntimeDir(paths: string[], mountPoints: string[], ask: Ask,
+///   wait: number, runtimeDir?: string): Looked
+/// ```
+fn look_with_runtime_dir(
+    paths: &[PathBuf],
+    mount_points: &[PathBuf],
+    ask: &Ask,
+    wait: Duration,
+    runtime_dir: Option<&Path>,
+) -> Looked {
+    let (answers, unanswered) = ask_each(each_once(paths), mount_points, ask, wait);
+    return chosen_from(&answers, &unanswered, mount_points, runtime_dir);
+}
+
+/// `$XDG_RUNTIME_DIR` as a path,
+/// or nothing when the environment names none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runtimeDirOfThisProcess = (): string | undefined => process.env.XDG_RUNTIME_DIR;
+/// ```
+fn runtime_dir_of_this_process() -> Option<PathBuf> {
+    return std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from);
+}
+
+/// Look at the named paths on this computer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lookAtNamedPaths = (paths: string[]): Looked => lookWith(paths, mountPoints(), kindOf, WAIT);
+/// ```
+pub(crate) fn look_at_named_paths(paths: &[PathBuf]) -> Looked {
+    let mount_points: Vec<PathBuf> = mount_points_here();
     // `as Ask` turns the plain function into the shared kind of function.
     return look_with(
         paths,

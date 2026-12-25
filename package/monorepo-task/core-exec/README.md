@@ -3265,12 +3265,10 @@ Two kinds are left out:
 - a task an entry of `ci-push-checks-rust-tests-exemptions.data.ts` names:
   `package/cargo-shadow/cli`,
   whose suite `cargo-shadow-suite` runs as `test.push-check`,
-  and `rule-core-rust`,
-  `service-messages-rust` and `windows-access-rust` of `package/windows-firewall`,
+  and `windows-access-rust` of `package/windows-firewall`,
   whose every test also runs on Windows in the Windows firewall tests check.
 
-The firewall's `command-app`,
-`pop-up-app` and `service-app` are tested on both systems:
+The firewall's other crates are tested on both systems:
 they hold tests or expectations compiled only for systems other than Windows,
 which a run on Windows cannot reach.
 Their other tests therefore run twice,
@@ -3692,7 +3690,9 @@ the Git wrapper's instrumented build was ended for memory,
 and a planted control of the repository's linter looked for a line that had moved.
 A fourth had no end:
 the campaign over `deepmerge-ts` runs until someone stops it,
-so the night leaves it out until it has a task that ends.
+so the night runs `smoke` of that package,
+which ends after ten rounds,
+and leaves `fuzz` to a person.
 
 ### The closure rule check
 

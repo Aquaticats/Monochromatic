@@ -9,12 +9,12 @@
 use crate::windows_change::{
     ARRIVAL,
     Change,
-    QUERY_REMOVE,
-    QUERY_REMOVE_FAILED,
-    REMOVE_COMPLETE,
     DEVICE_TYPE_DEVICEINTERFACE,
     DEVICE_TYPE_HANDLE,
     DEVICE_TYPE_VOLUME,
+    QUERY_REMOVE,
+    QUERY_REMOVE_FAILED,
+    REMOVE_COMPLETE,
     REMOVE_PENDING,
     change_of,
     change_of_message,
@@ -60,5 +60,8 @@ fn a_volume_broadcast_is_heard_as_a_look() {
         change_of_message(QUERY_REMOVE, DEVICE_TYPE_HANDLE, true),
         Some(Change::Asked)
     );
-    assert_eq!(change_of_message(QUERY_REMOVE, DEVICE_TYPE_HANDLE, false), None);
+    assert_eq!(
+        change_of_message(QUERY_REMOVE, DEVICE_TYPE_HANDLE, false),
+        None
+    );
 }

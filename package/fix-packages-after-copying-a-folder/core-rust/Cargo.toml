@@ -83,6 +83,8 @@ monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/
 # modules compile only when each library's switch is on.
 monochromatic-parallel-work-within-a-budget = { path = "../../parallel-work-within-a-budget/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
+# The growth measurement that holds reading a launcher listing to time growing with its size (`tests/time_grows_with_launcher_records.rs`).
+monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }
 
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).

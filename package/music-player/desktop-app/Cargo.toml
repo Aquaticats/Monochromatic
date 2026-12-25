@@ -114,6 +114,8 @@ monochromatic-fs-id = { path = "../../fs-id/core-rust", version = "=0.1.0" }
 monochromatic-mounted-volumes = { path = "../../mounted-volumes/core-rust", version = "=0.1.0" }
 # The rule for the folder that songs named from outside are opened as (D171).
 monochromatic-common-folder = { path = "../../common-folder/core-rust", version = "=0.1.0" }
+# The names the disk stores for each named path, so a Finder spelling matches the folder listing's bytes.
+monochromatic-disk-stored-names = { path = "../../disk-stored-names/core-rust", version = "=0.1.0" }
 # Hands songs named by a later start to the player that already runs (D171).
 monochromatic-opened-files = { path = "../../opened-files/core-rust", version = "=0.1.0" }
 monochromatic-file-read-ahead = { path = "../../file-read-ahead/core-rust", version = "=0.1.0" }
@@ -342,7 +344,7 @@ objc2-foundation = { version = ">=0.3.2", default-features = false }
 opus = ">=0.4"
 pipewire = ">=0.10.1"
 rfd = ">=0.18.0"
-ringbuf = ">=0.6.0"
+ringbuf = ">=0.6.1"
 serde = ">=1.0.230"
 serde_json = ">=1.0.157"
 slint = ">=1.19.1"

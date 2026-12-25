@@ -90,6 +90,9 @@ pub(crate) struct ReadingTurns {
     pub(crate) heard: Arc<HeardFirst>,
     /// When an unmoved reader stops counting.
     stalled_after: Duration,
+    /// The clock that times each reader's last move,
+    /// the monotone clock in production or one a test moves.
+    now: Arc<dyn Fn() -> Instant + Send + Sync>,
 }
 
 /// One reader's turn;
@@ -104,12 +107,17 @@ pub(crate) struct Turn {
 /// Taking a turn and looking at all of them.
 impl ReadingTurns {
     /// Turns for at most `most` readers at once.
-    pub(crate) fn new(most: usize, heard: Arc<HeardFirst>, stalled_after: Duration) -> ReadingTurns {
+    pub(crate) fn new(
+        most: usize,
+        heard: Arc<HeardFirst>,
+        stalled_after: Duration,
+        now: Arc<dyn Fn() -> Instant + Send + Sync>,
+    ) -> ReadingTurns {
         return ReadingTurns {
             turns: Mutex::new(Turns {
                 readers: Vec::new(),
                 count: ReaderCount::new(most),
-                window_start: Instant::now(),
+                window_start: (now)(),
                 bytes: 0,
                 pieces: 0,
                 raised_before: 0,
@@ -118,6 +126,7 @@ impl ReadingTurns {
             changed: Condvar::new(),
             heard,
             stalled_after,
+            now,
         };
     }
 
@@ -150,7 +159,7 @@ impl ReadingTurns {
 
     /// True when a reader that is not held back has not moved for too long.
     fn is_stalled(&self, reader: &Reader) -> bool {
-        return !reader.held && reader.moved.elapsed() > self.stalled_after;
+        return !reader.held && (self.now)().saturating_duration_since(reader.moved) > self.stalled_after;
     }
 
     /// Waits for a place and takes it.
@@ -183,7 +192,7 @@ impl ReadingTurns {
         turns.readers.push(Reader {
             id,
             sweep,
-            moved: Instant::now(),
+            moved: (self.now)(),
             held: false,
         });
         return Turn {
@@ -194,7 +203,7 @@ impl ReadingTurns {
 
     /// Forgets the running window.
     fn new_window(&self, turns: &mut Turns) {
-        turns.window_start = Instant::now();
+        turns.window_start = (self.now)();
         turns.bytes = 0;
         turns.pieces = 0;
         turns.raised_before = self.heard.times_raised();
@@ -203,17 +212,56 @@ impl ReadingTurns {
 
 /// What a reader does between two pieces.
 impl Turn {
-    /// Returns when this reader may ask the drive for its next piece.
-    pub(crate) fn wait_to_read(&self) {
+    /// Returns true when this reader may ask the drive for its next piece,
+    /// and false once a quit was asked for.
+    /// What:
+    ///     `bool` is the answer "may read" or "stop";
+    ///     its siblings are `Result<bool, Error>` (which this needs no error text for)
+    ///     and `()` (which cannot say the reader must stop).
+    /// Why:
+    ///     a measuring read that sees the quit must not start another piece of its file.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waitToRead(): boolean
+    /// ```
+    pub(crate) fn wait_to_read(&self) -> bool {
         loop {
+            // What: ask whether the player is quitting before marking this reader and waiting.
+            // Why: no new piece starts after the quit was asked for.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (SweepGate.shared().isQuitting()) return false;
+            // ```
+            if crate::sweep_gate::SweepGate::shared().is_quitting() {
+                return false;
+            }
             self.mark(true);
             self.turns.heard.wait_until_lowered();
+            // What: check the quit again after the wait, which a quit can end.
+            // Why: the wait may have been woken by the quit rather than by the sign lowering.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (SweepGate.shared().isQuitting()) return false;
+            // ```
+            if crate::sweep_gate::SweepGate::shared().is_quitting() {
+                return false;
+            }
             let mut turns = self.turns.turns.lock().unwrap_or_else(PoisonError::into_inner);
             // What:     count the counted readers that hold their turn longer than this one.
             // Why:      When fewer are allowed, the newest ones pause between two pieces, not after their file.
             // A reader that holds a file on a leaving drive waits for nothing: its read is refused.
+            // What:     `true` says the piece may be asked for; a leaving drive refuses it at the read itself.
+            // Why:      an eject keeps its retry meaning, while a quit returns false and starts nothing.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (SweepGate.shared().isDriveLeaving()) return true;
+            // ```
             if crate::sweep_gate::SweepGate::shared().is_drive_leaving() {
-                return;
+                return true;
             }
             let mut ahead: usize = 0;
             for reader in &turns.readers {
@@ -228,10 +276,17 @@ impl Turn {
                 for reader in &mut turns.readers {
                     if reader.id == self.id {
                         reader.held = false;
-                        reader.moved = Instant::now();
+                        reader.moved = (self.turns.now)();
                     }
                 }
-                return;
+                // What: `true` says the next piece may be asked for.
+                // Why: the turn is free and nothing that is heard holds it back.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return true;
+                // ```
+                return true;
             }
             drop(
                 self.turns
@@ -260,7 +315,7 @@ impl Turn {
         for reader in &mut turns.readers {
             if reader.id == self.id {
                 reader.held = held;
-                reader.moved = Instant::now();
+                reader.moved = (self.turns.now)();
             }
         }
     }
@@ -272,7 +327,7 @@ impl Turn {
         let mut turns = self.turns.turns.lock().unwrap_or_else(PoisonError::into_inner);
         turns.bytes += bytes as u64;
         turns.pieces += 1;
-        let elapsed: Duration = turns.window_start.elapsed();
+        let elapsed: Duration = (self.turns.now)().saturating_duration_since(turns.window_start);
         let allowed: usize = turns.count.allowed();
         // What:     `u32::try_from` converts the wider `usize` to `u32`, giving the largest on overflow.
         // Why:      The piece counter is a `u32`.

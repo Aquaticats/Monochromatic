@@ -1,5 +1,5 @@
-// When the charging job may measure with several threads (D173): while nobody uses the phone, and while the player
-// is in front and the only app visible. Everything else is one thread.
+// When either measuring job may measure with several threads (D173): while nobody uses the phone, while the player
+// is in front and the only app visible, and while the phone is not hot. Everything else is one thread.
 
 // What:     `package` places this beside the run that asks and the activity that reports.
 // Why:      both use the package's internal names.
@@ -46,8 +46,17 @@ import android.content.Context
 // ```
 import android.hardware.display.DisplayManager
 
-// What:     `PowerManager` is Android's service for sleep and wake.
-// Why:      it says whether the phone is awake for a person.
+// What:     `Build` says which Android release this phone runs.
+// Why:      `PowerManager.getCurrentThermalStatus` exists only on Android 10 and newer.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // The browser's nearest thing is `navigator.userAgentData.platform`.
+// ```
+import android.os.Build
+
+// What:     `PowerManager` is Android's service for sleep, wake and the phone's heat.
+// Why:      it says whether the phone is awake for a person and how hot it is.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -119,7 +128,11 @@ internal object PlayerInFront {
 }
 
 /**
- * Whether the charging job may measure with several threads now.
+ * Whether either measuring job may measure with several threads now. Asked before each song: for the number of
+ * threads, and by [takeMeasuringSeat] for the priority of the thread that measures.
+ *
+ * A phone at Android's thermal status `THERMAL_STATUS_MODERATE` or above measures with one thread, whatever else the
+ * phone is doing; Android before 10 reports no thermal status and is not held back by heat.
  *
  * "Nobody uses the phone" is what Android tells without a permission: the device is not interactive (its screen is
  * off or dozing), or the lock screen is up. An unlocked phone left lit counts as used.
@@ -135,14 +148,26 @@ internal fun severalMayMeasure(context: Context): Boolean {
     // ```ts
     // const power = context.getSystemService(PowerManager);
     // ```
+    /** Android's service for sleep, wake and the phone's heat. */
+    val power: PowerManager = context.getSystemService(PowerManager::class.java)
+    // What:     `if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && power.currentThermalStatus >=
+    //           PowerManager.THERMAL_STATUS_MODERATE) return false` stops several threads measuring on a hot phone.
+    // Why:      a hot phone throttles itself anyway, and several decoders add heat for little gain; one thread measures
+    //           then.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (android10OrNewer && power.thermalStatus >= PowerManager.THERMAL_STATUS_MODERATE) return false;
+    // ```
+    /** Whether the phone's heat alone lets one thread measure. */
+    val hot: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+        power.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE
     /** Whether the device is awake for a person. */
-    val awake: Boolean = context.getSystemService(PowerManager::class.java).isInteractive
+    val awake: Boolean = power.isInteractive
     /** Whether the lock screen is up. */
     val locked: Boolean = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
-    if (!awake || locked) {
-        return true
-    }
     /** Screens this app can see. */
     val screens: Int = context.getSystemService(DisplayManager::class.java).displays.size
-    return screens == 1 && PlayerInFront.alone()
+    // Not hot, and nobody uses the phone or only the player is in front.
+    return !hot && (!awake || locked || (screens == 1 && PlayerInFront.alone()))
 }

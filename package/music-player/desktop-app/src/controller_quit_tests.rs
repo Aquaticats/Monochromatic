@@ -236,6 +236,39 @@ fn a_quit_on_a_drive_that_answers_at_once_leaves_every_level_in_the_folder() {
     quit(again);
 }
 
+/// What:
+///     A quit keeps every level already measured and the place in the session.
+/// Why:
+///     the quit only stops new measuring reads;
+///     what was measured and where the person was stay as they were.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rig = measuredRig('quit-keeps', Fast);
+/// const levels = songs.map((song) => rig.controller.knownGain(song));
+/// rig.controller.selectIndex(1);
+/// quit(rig.controller);
+/// const again = startAgain(rig.tree, (seen) => seen.currentPath() === song1);
+/// expect(songs.map((song) => again.knownGain(song))).toEqual(levels);
+/// ```
+#[test]
+fn a_quit_keeps_the_levels_measured_until_then_and_the_place() {
+    let (mut rig, switch) = measured_rig("quit-keeps", Drive::Fast);
+    let root: PathBuf = rig.root();
+    let levels: Vec<Option<f32>> = SONGS.iter().map(|song| return rig.controller.known_gain(&root.join(song))).collect();
+    let selected: PathBuf = root.join(SONGS[1]);
+    switch.quitting.store(true, Ordering::Release);
+    rig.controller.handle_command(Command::SelectIndex(1));
+    let Rig { tree, controller, .. } = rig;
+    quit(controller);
+    let again = start_again(&tree, "the levels or the place did not come back", |seen| {
+        return seen.queue.current_path() == Some(&selected)
+            && SONGS.iter().enumerate().all(|(index, song)| return seen.known_gain(&root.join(song)) == levels[index]);
+    });
+    quit(again);
+    switch.gate.release();
+}
+
 #[test]
 fn a_level_a_slow_or_silent_drive_did_not_get_is_measured_again_by_the_next_start() {
     for pace in [Drive::Slow, Drive::Never] {

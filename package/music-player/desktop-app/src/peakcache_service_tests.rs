@@ -45,22 +45,18 @@ fn actor_stores_and_reads_decisions_by_path_without_decisions_db() {
     }));
     flush_rx.recv().expect("flush answered");
 
-    let (known_tx, known_rx) = std::sync::mpsc::sync_channel(1);
-    assert!(read_tx.send(Read::KnownPaths {
-        paths: tracks.clone(),
-        reply: known_tx,
-    }));
-    let known = known_rx.recv().expect("known paths answered");
-    assert_eq!(known.len(), tracks.len());
-
-    let (get_tx, get_rx) = std::sync::mpsc::sync_channel(1);
-    assert!(read_tx.send(Read::GetPath {
-        path: tracks[0].clone(),
-        reply: get_tx,
-        wake: None,
-    }));
-    let found = get_rx.recv().expect("get answered");
-    assert_eq!(found, Some(sample_decision(0.5)));
+    let mut found: Vec<Option<Decision>> = Vec::new();
+    for track in &tracks {
+        let (get_tx, get_rx) = std::sync::mpsc::sync_channel(1);
+        assert!(read_tx.send(Read::GetPath {
+            path: track.clone(),
+            reply: get_tx,
+            wake: None,
+        }));
+        found.push(get_rx.recv().expect("get answered"));
+    }
+    assert_eq!(found[0], Some(sample_decision(0.5)));
+    assert!(found.iter().all(Option::is_some), "each written track is found again");
     assert!(!dir.join("decisions.db").exists());
     assert!(cache_dir.join("gen-0000000000000001").exists());
     drop(read_tx);

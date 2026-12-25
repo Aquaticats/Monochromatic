@@ -43,9 +43,9 @@ import {
 } from './network-mode.ts';
 import { refuseScreenOnAClone, } from './screen-mode.ts';
 import {
-  INTERNAL_RUN_OWNED_SWEEP_FLAG,
-  sweepEndedRunMachines,
-} from './backend/run-owned-machines.ts';
+  runInternalSweepCommand,
+  sweepMachinesOfEndedRuns,
+} from './background-sweeps-for-a-command.ts';
 import { runCommitInAMachine, } from './run-commit-command.ts';
 import {
   forwardBackendResult,
@@ -79,14 +79,8 @@ if (rawArgs[0] === '--internal-gcloud-kept-disk-sweep') {
   process.exit(0);
 }
 
-if (rawArgs[0] === INTERNAL_RUN_OWNED_SWEEP_FLAG) {
-  /**
-   Module running the detached sweep worker.
-   */
-  const { runOwnedMachineSweepWorker, } = await import('./backend/run-owned-machine-sweep-worker.ts');
-  await runOwnedMachineSweepWorker({ kindWord: rawArgs[1] ?? '', },);
+if (await runInternalSweepCommand({ rawArgs, },))
   process.exit(0);
-}
 
 /**
  Index of the `--` separator, or end-of-args when absent.
@@ -192,14 +186,10 @@ async function dispatch(): Promise<void> {
    credentials are read.
    */
   const backend = await selectBackendWithStoredCredentials(kind,);
-  try {
-    await sweepEndedRunMachines({ kind, },);
-  }
-  catch (error: unknown) {
-    process.stderr
-      .write(`mvm: could not sweep the machines runs left: ${caughtValueText(error,)}
-`,);
-  }
+  await sweepMachinesOfEndedRuns({
+    cmd: args.cmd,
+    kind,
+  },);
 
   if (args.cmd
     === 'create') {

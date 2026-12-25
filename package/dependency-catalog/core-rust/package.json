@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/dependency-catalog-core-rust",
   "description": "Parsing and validation of rust-catalog.toml, the pnpm-style Rust dependency catalog.",
   "type": "module",
-  "version": "0.0.96",
+  "version": "0.0.98",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "exports": {
@@ -27,6 +27,7 @@
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@monochromatic-dev/test-harness-core-expect": "workspace:*",
     "@types/node": "catalog:"
   },
   "repository": {

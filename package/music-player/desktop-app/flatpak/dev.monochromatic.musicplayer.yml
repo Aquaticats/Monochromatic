@@ -35,6 +35,9 @@ finish-args:
   # The folder of that name in the home folder: on a system that names no Music folder (no user-dirs.dirs),
   # xdg-music grants nothing, and the player looks for ~/Music itself.
   - --filesystem=~/Music
+  # The hand-over to a running player owns the app's own bus name (dev.monochromatic.musicplayer),
+  # which Flatpak lets every app own on the session bus (flatpak-context.c adds --own=<app-id>.*), so it needs no
+  # permission line here and gains none.
   # The keyring, which holds the key of the private store of measured levels.
   - --talk-name=org.freedesktop.secrets
   # Notifications: the progress of measuring, a folder that cannot be written, a file that cannot be played.
@@ -67,6 +70,7 @@ modules:
         cargo build --offline --locked --release --manifest-path package/music-player/desktop-app/Cargo.toml
       - install -D --mode=755 package/music-player/desktop-app/target/release/music-player /app/bin/music-player
       - install -D --mode=644 package/music-player/desktop-app/flatpak/dev.monochromatic.musicplayer.desktop /app/share/applications/dev.monochromatic.musicplayer.desktop
+      - install -D --mode=644 package/music-player/desktop-app/flatpak/dev.monochromatic.musicplayer.service /app/share/dbus-1/services/dev.monochromatic.musicplayer.service
       - install -D --mode=644 package/music-player/desktop-app/flatpak/dev.monochromatic.musicplayer.metainfo.xml /app/share/metainfo/dev.monochromatic.musicplayer.metainfo.xml
       # The icon without its comments: appstreamcli, which flatpak-builder runs, takes a file whose <svg> follows a
       # comment for no image ("Unrecognized image file format", appstream 1.1.3).

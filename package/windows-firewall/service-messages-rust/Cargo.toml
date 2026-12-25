@@ -31,6 +31,10 @@ serde = { workspace = true, features = ["derive"] }
 # Writes and reads the JSON text the message bodies use.
 serde_json = { workspace = true }
 
+[dev-dependencies]
+# The growth measurement that holds reading a message to time growing with the number of entries it carries (`tests/time_grows_with_message_size.rs`).
+monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }
+
 [target.'cfg(windows)'.dependencies]
 # Microsoft's official Win32 bindings for the client pipe, owner check and timed overlapped I/O.
 windows = { workspace = true, features = [

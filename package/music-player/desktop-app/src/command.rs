@@ -531,6 +531,24 @@ pub enum Command {
         playback_mode: PlaybackMode,
     },
     /// What:
+    ///      `OpenNamedWithSavedSettings { ... }` the songs a later start handed to the running player.
+    /// Why:
+    ///       On macOS the open arrives on the window's thread,
+    ///  so the engine reads the running player's saved settings itself instead of the callback reading the session file.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "openNamedWithSavedSettings"; paths: string[]; startPlaying: boolean }
+    /// ```
+    OpenNamedWithSavedSettings {
+        /// What was named,
+        /// in the order it was named.
+        paths: Vec<std::path::PathBuf>,
+        /// Whether the later start passed `--start-playing`,
+        /// which plays in any case.
+        start_playing: bool,
+    },
+    /// What:
     ///      `Quit` a fieldless variant.
     /// Why:
     ///       Shut the engine thread down.
@@ -1206,6 +1224,35 @@ pub enum Update {
     /// { kind: "anotherFolderOpened" }
     /// ```
     AnotherFolderOpened,
+    /// Whether the source is now a list of opened songs in place of a folder (D171).
+    /// Why:
+    /// the window names the folder in the header and in the media controls,
+    /// and tells apart two songs of one name by their folders only in such a list;
+    /// a move to the trash there asks the engine to refresh the list.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "openedSongs"; opened: boolean }
+    /// ```
+    OpenedSongs(
+        /// `true` while the source is a list of opened songs.
+        bool,
+    ),
+    /// Whether one folder holding an opened song may be written,
+    /// as the drive's own thread answered.
+    /// Why:
+    /// the track menu offers the trash entry from this answer without asking the drive on the window thread.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "openedFolderWritable"; folder: string; writable: boolean }
+    /// ```
+    OpenedFolderWritable {
+        /// The folder whose songs the answer names.
+        folder: PathBuf,
+        /// Whether the system lets the player write into that folder.
+        writable: bool,
+    },
     /// The Settings line for a folder that cannot be written,
     /// or absent when it can.
     /// Why:

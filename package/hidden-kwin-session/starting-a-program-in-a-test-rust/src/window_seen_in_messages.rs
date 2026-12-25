@@ -237,9 +237,11 @@ pub fn new_window_in(messages: &[Message]) -> Option<NewWindow> {
             // ```ts
             // sizeOfBuffer.set(objectAt(message, 0), [numberAt(message, 2), numberAt(message, 3)]);
             // ```
-            if let (Some(buffer), Some(width), Some(height)) =
-                (object_at(message, 0), number_at(message, 2), number_at(message, 3))
-            {
+            if let (Some(buffer), Some(width), Some(height)) = (
+                object_at(message, 0),
+                number_at(message, 2),
+                number_at(message, 3),
+            ) {
                 size_of_buffer.insert(buffer, (width, height));
             }
         } else if on_the_window && message.name == "frame" {
@@ -257,7 +259,9 @@ pub fn new_window_in(messages: &[Message]) -> Option<NewWindow> {
             // const buffer = attached; attached = undefined;
             // ```
             if let Some(buffer) = attached.take() {
-                window.frame_sizes.extend(size_of_buffer.get(&buffer).copied());
+                window
+                    .frame_sizes
+                    .extend(size_of_buffer.get(&buffer).copied());
                 if window.first_frame_committed.is_none() {
                     window.first_frame_committed = Some(message.moment);
                     // `std::mem::take` hands out the list and leaves an empty one.
@@ -270,7 +274,9 @@ pub fn new_window_in(messages: &[Message]) -> Option<NewWindow> {
             && waiting.contains(&message.object)
         {
             window.first_frame_shown = Some(message.moment);
-        } else if message.name == "get_toplevel_decoration" && object_at(message, 1) == Some(toplevel) {
+        } else if message.name == "get_toplevel_decoration"
+            && object_at(message, 1) == Some(toplevel)
+        {
             decoration = object_at(message, 0);
         } else if message.kind == "zxdg_toplevel_decoration_v1"
             && message.name == "configure"
@@ -293,9 +299,14 @@ pub fn new_window_in(messages: &[Message]) -> Option<NewWindow> {
             // window.activatedWith.push(args[0].replace(/^"|"$/g, ''));
             // ```
             if let Some(token) = message.arguments.first() {
-                window.activated_with.push(token.trim_matches('"').to_owned());
+                window
+                    .activated_with
+                    .push(token.trim_matches('"').to_owned());
             }
-        } else if message.kind == "wl_keyboard" && message.name == "enter" && object_at(message, 1) == Some(surface) {
+        } else if message.kind == "wl_keyboard"
+            && message.name == "enter"
+            && object_at(message, 1) == Some(surface)
+        {
             window.has_had_the_keyboard = true;
         }
     }

@@ -33,7 +33,6 @@ use music_player::track_menu::{
     TrackMenuAction,
     access_label,
     label,
-    track_menu_actions_for,
     track_menu_divider_flags,
 };
 
@@ -132,11 +131,30 @@ pub fn shortcut_action_of(action: TrackMenuAction) -> Option<ShortcutAction> {
 /// ```ts
 /// const menuItems = (size: string | null, platform: KeyboardPlatform): MenuItemView[] => { ... };
 /// ```
+#[cfg(test)]
 pub fn menu_items(
     size_text: Option<&str>,
     platform: KeyboardPlatform,
 ) -> Vec<MenuItemView> {
-    let actions = track_menu_actions_for();
+    return menu_items_for_actions(size_text, platform, music_player::track_menu::track_menu_actions_for());
+}
+
+/// What:
+/// `menu_items_for_actions` builds the rows for the menu actions `actions`.
+/// Why:
+/// a lent song has its own shorter action list,
+/// and the window draws whichever list is offered for the track.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const menuItemsForActions = (size: string | null, platform: KeyboardPlatform,
+///   actions: TrackMenuAction[]) => { ... };
+/// ```
+pub fn menu_items_for_actions(
+    size_text: Option<&str>,
+    platform: KeyboardPlatform,
+    actions: &[TrackMenuAction],
+) -> Vec<MenuItemView> {
     let dividers = track_menu_divider_flags(actions);
     let mut items: Vec<MenuItemView> = Vec::with_capacity(actions.len());
     for (action, divider) in actions.iter().zip(dividers) {

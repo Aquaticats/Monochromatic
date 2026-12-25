@@ -295,6 +295,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/terminal-recording/readme-images/src/asg.ts',
     'package/test-harness/core-matrix/src/container.ts',
     'package/upstream-fork/deepmerge-ts.fuzz/BUILD',
+    'package/upstream-fork/deepmerge-ts.fuzz/src/campaign-container.ts',
     'package/vm-builder/cli/BUILD',
     'package/vm-builder/cli/src/container-arguments.ts',
     'package/zfs/request-to-openzfs-kernel-device/e2e/the-gate-image-serves-an-offline-check.check.ts',
@@ -329,8 +330,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/linter/monochromatic-lint.fuzz/bin/fuzz-run.ts',
     'package/vm-builder/cli/src/build-and-import.ts',
     'package/vm-builder/cli/src/dev-vm-image.ts',
-    // The ZFS recipe hands podman the run its sibling fixture builds.
-    'package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts',
+    // This part of the ZFS recipe hands podman the run its sibling fixture builds.
+    'package/zfs/request-to-openzfs-kernel-device/e2e/building-the-add-tests-outside-a-guest.ts',
   ].map((path,) => ({ path, role: 'passes-limits' as const, }),),
   // Files that name the tool without starting a container: allow-lists, version, inspect, tag, login, pull, copy, exec
   // and push calls, image names, stand-ins for tests, the generic runner whose callers build the arguments, and the gate's
@@ -651,6 +652,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mvm/cli/src/backend/podman/image-of-a-name.ts',
     'package/mvm/cli/src/dev-tools-exports.ts',
     'package/mvm/cli/src/dev-tools-podman-image.unit.test.ts',
+    'package/mvm/cli/src/dev-tools-recipe-guest-lines.ts',
     'package/mvm/cli/src/dev-tools-recipe-paths.ts',
     'package/mvm/cli/src/dev-tools-recipe-pins.ts',
     'package/mvm/cli/src/dev-tools-recipe-pins.unit.test.ts',
