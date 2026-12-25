@@ -2015,7 +2015,8 @@ class RustEngine(context: Context) : AudioEngine {
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK: { this.ducked = true; this.applyDuckGain(); break; }
+            // case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK:
+            //   this.ducked = true; this.applyDuckGain(); break;
             // ```
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
                 // What:     `ducked = true` and `applyDuckGain()` lower the gain and keep playing.
