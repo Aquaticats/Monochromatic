@@ -57,7 +57,7 @@ const SHORT_DEADLINE_MILLISECONDS = 700;
 /**
  How long one request may take.
  */
-const REQUEST_TIMEOUT_MILLISECONDS = 5000;
+const REQUEST_TIMEOUT_MILLISECONDS = 5_000;
 
 /**
  How early a Node timer may fire by the wall clock.
@@ -143,6 +143,23 @@ async function originAnswering(answers: readonly Answer[],) {
 }
 
 /**
+ What a call refused with.
+
+ @param call - Work that may refuse
+
+ @returns What it threw, or nothing when it did not
+ */
+async function refusalOf(call: () => Promise<void>,): Promise<unknown> {
+  try {
+    await call();
+  }
+  catch (error) {
+    return error;
+  }
+  return undefined;
+}
+
+/**
  Waits for {@link BUILD} from an origin with the given times.
 
  @param answers - What the origin answers, in order
@@ -180,8 +197,7 @@ async function wait(
   /**
    What the wait refused with, when it did.
    */
-  let refusal: unknown;
-  try {
+  const refusal = await refusalOf(async function waitForBuild(): Promise<void> {
     await waitForOriginBuild({
       url: origin.url,
       build: BUILD,
@@ -192,10 +208,7 @@ async function wait(
         lines.push(line,);
       },
     },);
-  }
-  catch (error) {
-    refusal = error;
-  }
+  },);
   return {
     refusal,
     lines,

@@ -31,9 +31,14 @@ import type { StepFixture, } from './github-actions-step-fixture-types.ts';
 import { runStepProgram, } from './recording-stand-in-programs-fixture.ts';
 
 /**
+ Digits of the hour, minute and second fields of a build id.
+ */
+const TIME_FIELD_DIGITS = 2;
+
+/**
  Milliseconds in one second, the finest field of a build id.
  */
-const MILLISECONDS_PER_SECOND = 1000;
+const MILLISECONDS_PER_SECOND = 1_000;
 
 /**
  Runs one `git` command in the fixture's checkout, as nobody in particular.
@@ -286,8 +291,18 @@ function instantOf(build: string,): number {
   /**
    Hour, minute and second, two digits each.
    */
-  const [hour = '', minute = '', second = '',] = time.match(/.{2}/gu,) ?? [];
-  return Date.parse(`${year}-${month}-${day}T${hour}:${minute}:${second}Z`,);
+  const clock = [
+    time.slice(
+      0,
+      TIME_FIELD_DIGITS,
+    ),
+    time.slice(
+      TIME_FIELD_DIGITS,
+      TIME_FIELD_DIGITS + TIME_FIELD_DIGITS,
+    ),
+    time.slice(TIME_FIELD_DIGITS + TIME_FIELD_DIGITS,),
+  ].join(':',);
+  return Date.parse(`${year}-${month}-${day}T${clock}Z`,);
 }
 
 /**

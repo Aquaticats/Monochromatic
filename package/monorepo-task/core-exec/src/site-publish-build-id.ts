@@ -27,11 +27,12 @@ export const BUILD_COMMIT_DIGITS = 12;
  */
 const TIME_FIELD_DIGITS = 2;
 
+/* oxlint-disable no-restricted-syntax/no-regex -- the webhook's hooks file and polkit rule spell this same anchored pattern, which a test compares; fixed repetitions over one value, no backtracking. */
 /**
  The shape of a build id.
  */
-// oxlint-disable-next-line no-restricted-syntax/no-regex -- the webhook's hooks file and polkit rule spell this same anchored pattern, which a test compares; fixed repetitions over one value, no backtracking.
-export const BUILD_PATTERN: RegExp = /^[0-9]{4}[.][0-9]{2}[.][0-9]{2}[.][0-9]{6}-[0-9a-f]{12}$/;
+export const BUILD_PATTERN: RegExp = /^[0-9]{4}[.][0-9]{2}[.][0-9]{2}[.][0-9]{6}-[0-9a-f]{12}$/u;
+/* oxlint-enable no-restricted-syntax/no-regex */
 
 /**
  Writes one field of the build id with its leading zero.
@@ -41,11 +42,14 @@ export const BUILD_PATTERN: RegExp = /^[0-9]{4}[.][0-9]{2}[.][0-9]{2}[.][0-9]{6}
  @returns The field as two digits
  */
 function timeField(value: number,): string {
-  return String(value,)
-    .padStart(
-      TIME_FIELD_DIGITS,
-      '0',
-    );
+  /**
+   The field as the clock writes it.
+   */
+  const digits = String(value,);
+  return digits.padStart(
+    TIME_FIELD_DIGITS,
+    '0',
+  );
 }
 
 /**

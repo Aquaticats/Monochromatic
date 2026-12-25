@@ -152,9 +152,9 @@ export async function waitForOriginBuild(
    */
   const deadline = Date.now() + deadlineMilliseconds;
   /**
-   What the origin said last, for the refusal.
+   What the origin said each time it did not serve the build, the last of which the refusal states.
    */
-  let lastAnswer = 'no answer was read';
+  const heard: string[] = [];
   while (Date.now() < deadline) {
     /**
      What this request told.
@@ -168,8 +168,12 @@ export async function waitForOriginBuild(
       report(`${url} answers build ${build}, so the origin serves this publish.`,);
       return;
     }
-    lastAnswer = 'build' in answer ? `${url} answers build ${answer.build}, not ${build}` : answer.problem;
-    report(lastAnswer,);
+    /**
+     Why this answer does not end the wait.
+     */
+    const notYet = 'build' in answer ? `${url} answers build ${answer.build}, not ${build}` : answer.problem;
+    heard.push(notYet,);
+    report(notYet,);
     /**
      What is left of the deadline.
      */
@@ -185,6 +189,6 @@ export async function waitForOriginBuild(
   throw new OriginBehindError({
     build,
     deadlineMilliseconds,
-    lastAnswer,
+    lastAnswer: heard.at(-1,) ?? 'no answer was read',
   },);
 }

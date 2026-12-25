@@ -40,6 +40,11 @@ import {
 } from './recording-stand-in-programs-fixture.ts';
 
 /**
+ Stands for a download that brought no site manifest.
+ */
+const NO_MANIFEST: unique symbol = Symbol('download without site-build.json',);
+
+/**
  The commit of the fixture's build.
  */
 const COMMIT = 'c'.repeat(FULL_COMMIT_DIGITS,);
@@ -140,7 +145,7 @@ process.exit(ran.status ?? 1);
 
  @param fixture - The disposable runner
 
- @param manifest - Text of `site-build.json`, or nothing to leave it out
+ @param manifest - Text of `site-build.json`, or {@link NO_MANIFEST} to leave it out
  */
 async function prepare(
   {
@@ -148,7 +153,7 @@ async function prepare(
     manifest,
   }: {
     readonly fixture: StepFixture;
-    readonly manifest: string | false;
+    readonly manifest: string | typeof NO_MANIFEST;
   },
 ): Promise<void> {
   /**
@@ -158,7 +163,7 @@ async function prepare(
     'index.html': '<!doctype html>',
     'client/index.js': 'the bundle',
     'about.html': 'about',
-    ...(manifest === false ? {} : { 'site-build.json': manifest, }),
+    ...(manifest === NO_MANIFEST ? {} : { 'site-build.json': manifest, }),
   };
   await Promise.all(Object.entries(files,)
     .map(async function put([path, text,]: readonly [
@@ -235,7 +240,7 @@ async function recorded(
 
  @param env - Variables that differ from the step's usual ones
 
- @param manifest - Text of `site-build.json`, or `false` to leave it out
+ @param manifest - Text of `site-build.json`, or {@link NO_MANIFEST} to leave it out
 
  @param beforeRun - Extra preparation of the runner, whose answer is added to the step's variables
 
@@ -248,7 +253,7 @@ async function release(
     beforeRun,
   }: {
     readonly env?: Readonly<Record<string, string>>;
-    readonly manifest?: string | false;
+    readonly manifest?: string | typeof NO_MANIFEST;
     readonly beforeRun?: (fixture: StepFixture,) => Promise<Readonly<Record<string, string>>>;
   } = {},
 ) {
@@ -274,9 +279,9 @@ async function release(
     },
   },);
   /**
-   The calls of each program.
+   Each program's name with its calls.
    */
-  const calls = Object.fromEntries(await Promise.all(PROGRAMS.map(async function callsOfProgram(name: Program,) {
+  const callsByProgram = await Promise.all(PROGRAMS.map(async function callsOfProgram(name: Program,) {
     return [
       name,
       await callsOf({
@@ -284,7 +289,11 @@ async function release(
         name,
       },),
     ] as const;
-  },),),) as Readonly<Record<Program, readonly (readonly string[])[]>>;
+  },),);
+  /**
+   The calls of each program.
+   */
+  const calls = Object.fromEntries(callsByProgram,) as Readonly<Record<Program, readonly (readonly string[])[]>>;
   /**
    What reached `gpg` on standard input and `gh` in its environment.
    */
@@ -364,7 +373,7 @@ async function release(
 const REFUSED: readonly {
   readonly label: string;
   readonly env?: Readonly<Record<string, string>>;
-  readonly manifest?: string | false;
+  readonly manifest?: string | typeof NO_MANIFEST;
   readonly says: string;
 }[] = [
   {
@@ -394,7 +403,7 @@ const REFUSED: readonly {
   },
   {
     label: 'a download without the site manifest',
-    manifest: false,
+    manifest: NO_MANIFEST,
     says: 'is not there, so the downloaded artifact is not the tree the build job uploaded',
   },
   {

@@ -35,11 +35,12 @@ import {
  */
 const PUBLISHED_REF = 'origin/main';
 
+/* oxlint-disable no-restricted-syntax/no-regex -- one anchored class of a fixed count over one environment value, linear. */
 /**
  The shape of the commit input: a full hash and nothing else, so it can never be read as an option of `git`.
  */
-// oxlint-disable-next-line no-restricted-syntax/no-regex -- one anchored class of a fixed count over one environment value, linear.
-const COMMIT_PATTERN = /^[0-9a-f]{40}$/;
+const COMMIT_PATTERN = /^[0-9a-f]{40}$/u;
+/* oxlint-enable no-restricted-syntax/no-regex */
 
 /**
  Runs `git` and refuses the publish with what `git` said when it does not answer 0.
@@ -69,8 +70,14 @@ async function gitOrRefuse(
     captureStderr: true,
     cwd: process.cwd(),
   },);
-  if (answer.status !== 0)
-    throw new Error(`${refusal(answer.status,)}: ${answer.stderr.trim()}`,);
+  if (answer.status !== 0) {
+    /**
+     What `git` printed about it.
+     */
+    const said = answer.stderr
+      .trim();
+    throw new Error(`${refusal(answer.status,)}: ${said}`,);
+  }
 }
 
 await runStep(async function stampSiteBuild(): Promise<void> {
