@@ -223,11 +223,12 @@ fn track_fields_for(display_path: &str) -> TrackFields {
 /// ```
 fn supporting_line_for(
     display_path: &str,
+    index_in_library: usize,
     measures: &HashMap<String, TrackMeasure>,
     supporting_line: &dyn crate::track_supporting_line::SupportingLine,
 ) -> Option<String> {
     let fields = fields_with_measure(track_fields_for(display_path), measures.get(display_path));
-    return match supporting_line.evaluate(&fields) {
+    return match supporting_line.evaluate_at(&fields, index_in_library) {
         Some(text) => {
             let trimmed: String = text.trim().to_string();
             if trimmed.is_empty() {
@@ -260,7 +261,7 @@ fn row_for(
     return TrackRowModel {
         index_in_library: row.index_in_library,
         title: track_title_for(display_path),
-        supporting_line: supporting_line_for(display_path, measures, supporting_line),
+        supporting_line: supporting_line_for(display_path, row.index_in_library, measures, supporting_line),
         is_current: current_index == Some(row.index_in_library),
     };
 }

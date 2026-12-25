@@ -15,6 +15,8 @@ import {
 } from './ci-push-checks-closure-record-state.ts';
 import { CONTAINER_TESTS_CHECK_ID, } from './ci-push-checks-container-tests-check.ts';
 import { isContainerTaskAddress, } from './ci-push-checks-container-tests-targets.ts';
+import { FUZZ_CHECK_ID, } from './ci-push-checks-fuzz-check.ts';
+import { isFuzzTaskAddress, } from './ci-push-checks-fuzz-targets.ts';
 import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
 import { PACKAGE_TESTS_CHECK_ID, } from './ci-push-checks-package-tests-check.ts';
 import { mergePackageRecordStates, } from './ci-push-checks-per-package-record-state.ts';
@@ -73,6 +75,15 @@ export const STATE_MERGE_OF_CHECK: ReadonlyMap<string, StateMerge> = new Map<str
       return mergePackageRecordStates({
         states,
         isFolder: isContainerTaskAddress,
+      },);
+    },
+  ],
+  [
+    FUZZ_CHECK_ID,
+    function mergeFuzzTaskRecordStates({ states, }: { readonly states: readonly string[]; },): string {
+      return mergePackageRecordStates({
+        states,
+        isFolder: isFuzzTaskAddress,
       },);
     },
   ],

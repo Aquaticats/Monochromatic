@@ -107,6 +107,7 @@ const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'rust-lint',
   'rust-tests',
   'container-tests',
+  'fuzz',
   'windows-firewall-tests',
 ]);
 /**
@@ -871,7 +872,7 @@ await describe({
       name: 'its concurrency',
       children: [
         it({
-          name: 'runs one whole run at a time per event and ref with one newer waiting, and keeps cancellation from stopping a running run so every job it selected finishes',
+          name: 'runs one whole run at a time per event and ref with one newer waiting, each run started by hand on its own, and keeps cancellation from stopping a running run so every job it selected finishes',
           fn: async () => {
             /**
              Where the workflow's own concurrency key stands.
@@ -887,12 +888,14 @@ await describe({
             },);
             expect(valueOfKey({ lines: concurrency, key: 'cancel-in-progress', },),).toBe('false',);
             /**
-             The group, one per event and ref.
+             The group, one per event and ref, and one per run started by hand.
              */
             const group = valueOfKey({ lines: concurrency, key: 'group', },);
             expect(group,).toContain('github.event_name',);
             expect(group,).toContain('github.ref',);
-            expect(group,).toBe(`\${{ github.workflow }}-\${{ github.event_name }}-\${{ github.ref }}`,);
+            expect(group,).toBe(
+              `\${{ github.workflow }}-\${{ github.event_name }}-\${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}`,
+            );
           },
         },),
         it({
@@ -1230,7 +1233,7 @@ await describe({
                 expect(guard,).toContain(`check-${check.id}-runs == 'true'`,);
                 if ((check.id === 'oxlint-packages') || (check.id === 'closure-rust') || (check.id === 'package-tests')
                   || (check.id === 'browser-tests') || (check.id === 'rust-lint') || (check.id === 'rust-tests')
-                  || (check.id === 'container-tests')
+                  || (check.id === 'container-tests') || (check.id === 'fuzz')
                   || (check.id === 'windows-firewall-tests')) {
                   // The record steps of the per-package checks record the packages that passed even when another
                   // package is red, so they run whenever the check's step wrote its state rather than only on a green

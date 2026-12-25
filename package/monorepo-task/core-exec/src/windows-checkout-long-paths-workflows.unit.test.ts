@@ -453,6 +453,10 @@ const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<s
     [{ shard: 1, shards: 1, },],
   ],
   [
+    'needs.plan.outputs.check-fuzz-matrix',
+    [{ shard: 1, shards: 1, },],
+  ],
+  [
     'needs.plan.outputs.check-browser-tests-matrix',
     [{ shard: 1, shards: 1, },],
   ],

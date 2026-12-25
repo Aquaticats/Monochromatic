@@ -17,6 +17,8 @@ import {
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import { CONTAINER_TEST_EXEMPTIONS, } from './ci-push-checks-container-tests.data.ts';
 import { testableContainerTasksOf, } from './ci-push-checks-container-tests-targets.ts';
+import { FUZZ_TASK_EXEMPTIONS, } from './ci-push-checks-fuzz.data.ts';
+import { testableFuzzTasksOf, } from './ci-push-checks-fuzz-targets.ts';
 import { DRIFT_CHECKS, } from './ci-push-checks-drift-check-logic.ts';
 import {
   PLAYWRIGHT_TEST_KINDS,
@@ -216,12 +218,22 @@ export function tasksJobsRun({
     exemptions: CONTAINER_TEST_EXEMPTIONS,
   },);
   /**
+   What the fuzz job runs, chosen from the same inputs the plan gives it.
+   */
+  const fuzzTasks = testableFuzzTasksOf({
+    buildFiles: packageBuildTexts,
+    rootBuildText: buildTexts.get('',) ?? '',
+    otherChecksTasks: OTHER_CHECKS_TASKS,
+    exemptions: FUZZ_TASK_EXEMPTIONS,
+  },);
+  /**
    What the package tests job leaves to others.
    */
   const leftOutAddresses = leftOutAddressesOf({
     otherChecksTasks: OTHER_CHECKS_TASKS,
     exemptions: PACKAGE_TEST_EXEMPTIONS,
     containerTasks,
+    fuzzTasks,
   },);
   /**
    What the package tests job runs of each package: its choice is the job's own.
@@ -292,6 +304,8 @@ export function tasksJobsRun({
     ...packageTasks,
     ...crates,
     ...containerTasks.tested
+      .keys(),
+    ...fuzzTasks.tested
       .keys(),
   ];
   while (pending.length > 0) {

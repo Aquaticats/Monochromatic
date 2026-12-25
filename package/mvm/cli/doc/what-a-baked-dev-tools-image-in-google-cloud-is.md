@@ -309,7 +309,9 @@ Compute Engine deletes both at the end.
   A refused stored image falls back to the plain family with one line and starts
   one bake;
   no image starts the detached `mvm-gcloud-stored-image-bake` unit.
-  A kept template disk still wins over any image.
+  In its own zone a kept template disk still wins over any image.
+  When that zone has no machine to rent,
+  the machine in another zone starts from the stored image and builds no tools again.
   The guest preparation skips each component whose manifest entry under
   `/opt/mvm-dev-tools/manifest` names the same release and the same digest of
   its own install lines;
