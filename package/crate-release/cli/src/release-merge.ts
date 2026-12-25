@@ -20,10 +20,6 @@ import {
 import { goesToCratesIo } from './crates-io-version-label.ts';
 import { CrateReleaseError } from './error.ts';
 import {
-  isRecord,
-  parseJson,
-} from './json-value.ts';
-import {
   type JobResults,
   unpassedJobs,
 } from './release-job-results.ts';
@@ -33,6 +29,7 @@ import {
   rehearsalBranchName,
   rehearsalTargetBranchName,
 } from './release-branch-names.ts';
+import { mergeBranchInto } from './release-merge-commit.ts';
 import {
   createBranch,
   deleteBranch,
@@ -74,6 +71,10 @@ export type ReleaseMerge = {
    */
   readonly hasGithubRelease: boolean;
   readonly defaultBranch: string;
+  /**
+   Directory the requests of the merge are written to.
+   */
+  readonly scratchDirectory: string;
   /**
    How the jobs before this one ended.
    */
@@ -130,7 +131,7 @@ async function assertPublished({
 }
 
 /**
- Merge the bump into a branch through GitHub, which signs the merge commit it makes with the token of the job.
+ Merge the bump into a branch, and say what stood against it when that fails.
 
  @param merge - the run's facts
 
@@ -140,7 +141,7 @@ async function assertPublished({
 
  @param print - prints one line
 
- @returns true when the branch holds the bump afterwards, false when GitHub refused the merge
+ @returns true when the branch holds the bump afterwards
  */
 async function mergeInto({
   merge,
@@ -153,53 +154,22 @@ async function mergeInto({
   readonly base: string;
   readonly print: (line: string) => void;
 }): Promise<boolean> {
-  /**
-   How the merge ended.
-   */
-  const result = await access.run({
-    program: ghProgram,
-    args: [
-      'api',
-      `repos/${access.repo}/merges`,
-      '--method=POST',
-      `--raw-field=base=${base}`,
-      `--raw-field=head=${merge.releaseCommit}`,
-      `--raw-field=commit_message=Merge branch '${merge.branch}': ${merge.crate} ${merge.version} is published`,
-    ],
-    cwd: access.root,
-  });
-  if (result.status !== 0) {
-    print(`GitHub refused to merge ${merge.releaseCommit} into ${base}: ${result.stderr
-      .trim()}`);
+  try {
+    return await mergeBranchInto({
+      access,
+      base,
+      head: merge.releaseCommit,
+      message: `Merge branch '${merge.branch}': ${merge.crate} ${merge.version} is published`,
+      scratchDirectory: merge.scratchDirectory,
+      print,
+    });
+  }
+  catch (error) {
+    if (!(error instanceof CrateReleaseError))
+      throw error;
+    print(error.message);
     return false;
   }
-  if (result.stdout
-    .trim()
-    === '') {
-    print(`${base} holds ${merge.releaseCommit} already, so there was nothing to merge`);
-    return true;
-  }
-  /**
-   The merge commit GitHub made.
-   */
-  const answer = parseJson(result.stdout);
-  /**
-   The commit's own record, which says whether GitHub signed it.
-   */
-  const commit: unknown = answer.found && isRecord(answer.value) ? answer.value
-    .commit : undefined;
-  /**
-   Whether the signature was verified.
-   */
-  const verified: unknown = isRecord(commit) && isRecord(commit.verification) ? commit.verification
-    .verified : undefined;
-  print(
-    `merged ${merge.releaseCommit} into ${base} as ${
-      answer.found && isRecord(answer.value) ? String(answer.value
-        .sha) : '(unreadable answer)'
-    }, signed by GitHub: ${String(verified)}`,
-  );
-  return true;
 }
 
 /**

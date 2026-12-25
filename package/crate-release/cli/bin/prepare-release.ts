@@ -20,7 +20,10 @@ import {
 } from '../src/constants.ts';
 import { loadCrateRegistry } from '../src/crate-registry.ts';
 import { parsePrepareArguments } from '../src/prepare-options.ts';
-import { prepareReleaseBranches } from '../src/release-branches-prepare.ts';
+import {
+  assertTagCanBeMade,
+  prepareReleaseBranches,
+} from '../src/release-branches-prepare.ts';
 import {
   assertReleasable,
   readGeneration,
@@ -117,6 +120,11 @@ async function execute(argv: readonly string[]): Promise<number> {
     commit: options.commit,
     branch: options.branch,
     generation: readGeneration(await readUtf8(generationFile)),
+    run,
+  });
+  await assertTagCanBeMade({
+    subject: options.subject,
+    commit: options.commit,
     run,
   });
   /**

@@ -154,6 +154,12 @@ export const rehearsalBranchMarker = 'dry-run-';
 export const rehearsalTargetMarker = 'dry-run-target-';
 
 /**
+ What follows the namespace in the name of the reference the release job makes at the named commit and removes again, to
+ learn before the publish whether GitHub would refuse it the release tag.
+ */
+export const tagCheckMarker = 'tag-check-';
+
+/**
  What the full name of a branch reference starts with, as `GITHUB_REF` writes it.
  */
 export const branchRefPrefix = 'refs/heads/';
@@ -166,6 +172,18 @@ export const branchRefPrefix = 'refs/heads/';
  and a release refuses a commit whose file holds less than the file of the branch the release was dispatched on.
  */
 export const releaseGenerationFile = 'package/crate-release/cli/release-machinery-generation.json';
+
+/**
+ Most times the merge of a release is made before the run gives up: the default branch moves every few minutes, and a
+ merge made on a head it has left is made again. The push command's sends of one release commit had the same bound
+ while it wrote to the default branch.
+ */
+export const releaseMergeAttempts = 6;
+
+/**
+ Words of GitHub's refusal to move a branch to a commit that does not descend from where the branch is.
+ */
+export const notFastForwardAnswer = 'Update is not a fast forward';
 
 /**
  Status `gh run list` reports for a run that has ended; every other status is a run that may still act.

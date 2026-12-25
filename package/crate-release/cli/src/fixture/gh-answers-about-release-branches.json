@@ -1,5 +1,5 @@
 {
-  "capturedFrom": "gh 2.108.0 against Aquaticats/Monochromatic on 2026-12-25T03:46Z, on throwaway branches release/dry-run-probe-a, -b and -c, deleted afterwards. Each answer is trimmed to the fields the release programs read. For every answer with a status field, gh exited 1 and wrote the line \"gh: <message> (HTTP <status>)\" to standard error.",
+  "capturedFrom": "gh 2.108.0 against Aquaticats/Monochromatic on 2026-12-25T03:46Z, on throwaway branches release/dry-run-probe-a, -b and -c, deleted afterwards. Each answer is trimmed to the fields the release programs read. For every answer with a status field, gh exited 1 and wrote the line \"gh: <message> (HTTP <status>)\" to standard error. treeCreated, commitUnsigned, refUpdated, refNotFastForward and its error text were captured the same way on 2026-12-25T07:11Z with git data API calls on a throwaway branch probe/capture-merge-answers-2026-12-25; commitByJobToken is the read of a commit a workflow job made with its own token in run 51744566991.",
   "refNotFound": {
     "message": "Not Found",
     "documentation_url": "https://docs.github.com/rest/git/refs#get-a-reference",
@@ -32,22 +32,6 @@
       }
     ]
   },
-  "mergeCreated": {
-    "sha": "8a7e7b1e8b868c8df1d4960b32f651614d09d16d",
-    "commit": {
-      "verification": {
-        "verified": true,
-        "reason": "valid"
-      }
-    }
-  },
-  "mergeConflict": {
-    "message": "Merge conflict",
-    "documentation_url": "https://docs.github.com/rest/branches/branches#merge-a-branch",
-    "status": "409"
-  },
-  "mergeConflictErrorText": "gh: Merge conflict (HTTP 409)",
-  "mergeNothingToDo": "",
   "compareAhead": {
     "files": [
       "probe-capture.txt"
@@ -61,5 +45,35 @@
   "compareDiverged": {
     "status": "diverged",
     "files": []
-  }
+  },
+  "treeCreated": {
+    "sha": "80c21da072eea1bcdcfdc8d200de2c9b369f3345"
+  },
+  "commitByJobToken": {
+    "sha": "a9a4fc7a3eceb14ae030f059fb4aebf11cdd11b9",
+    "verification": {
+      "reason": "valid",
+      "verified": true
+    }
+  },
+  "commitUnsigned": {
+    "sha": "691261e1071463f9faeb29d59f34aa9e018829c9",
+    "verification": {
+      "verified": false,
+      "reason": "unsigned"
+    }
+  },
+  "refUpdated": {
+    "ref": "refs/heads/probe/capture-merge-answers-2026-12-25",
+    "object": {
+      "sha": "691261e1071463f9faeb29d59f34aa9e018829c9",
+      "type": "commit"
+    }
+  },
+  "refNotFastForward": {
+    "message": "Update is not a fast forward",
+    "documentation_url": "https://docs.github.com/rest/git/refs#update-a-reference",
+    "status": "422"
+  },
+  "refNotFastForwardErrorText": "gh: Update is not a fast forward (HTTP 422)"
 }

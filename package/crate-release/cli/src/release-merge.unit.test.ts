@@ -1,10 +1,18 @@
+import { mkdir } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { usingTempDirectory } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
-import { failureExitCode } from './constants.ts';
+import {
+  failureExitCode,
+  scratchSegments,
+} from './constants.ts';
 import captured from './fixture/gh-answers-about-release-branches.json' with { type: 'json' };
 import { CrateReleaseError } from './error.ts';
 import {
@@ -14,6 +22,7 @@ import {
 import { mergeRelease } from './release-merge.ts';
 import {
   answered,
+  compared,
   refAt,
   refNotFound,
   standInRunner,
@@ -27,6 +36,20 @@ import {
 const bump = 'b'.repeat(40);
 const mainHead = 'c'.repeat(40);
 const later = 'd'.repeat(40);
+const mergedTree = 'e'.repeat(40);
+const mainTree = 'f'.repeat(40);
+
+/**
+ Folder the requests of the merge are written to in a test.
+ */
+const scratchParent = join(
+  homedir(),
+  ...scratchSegments,
+);
+await mkdir(
+  scratchParent,
+  { recursive: true },
+);
 
 /**
  The job results of a run in which everything planned passed, in the shape of the `needs` context
@@ -63,12 +86,50 @@ const tagged: StandInRule = {
 };
 
 /**
- GitHub merged and signed the merge, as it answered on a throwaway branch.
+ Git and GitHub answer a merge of the bump into main that goes through: main lacks the bump, Git merges the two, and
+ GitHub makes the tree and a commit it signs and moves the branch.
  */
-const merges: StandInRule = {
-  when: '/merges ',
-  answers: [answered(captured.mergeCreated)],
-};
+const merges: readonly StandInRule[] = [
+  {
+    when: 'git/ref/heads/main',
+    answers: [refAt(mainHead)],
+  },
+  {
+    when: '/compare/',
+    answers: [compared({
+      status: 'diverged',
+      files: [],
+    })],
+  },
+  {
+    when: 'git fetch',
+    answers: [succeeded()],
+  },
+  {
+    when: 'git merge-tree',
+    answers: [succeeded(`${mergedTree}\n`)],
+  },
+  {
+    when: 'git rev-parse',
+    answers: [succeeded(`${mainTree}\n`)],
+  },
+  {
+    when: 'git diff-tree',
+    answers: [succeeded()],
+  },
+  {
+    when: '/git/trees ',
+    answers: [answered({ sha: mergedTree })],
+  },
+  {
+    when: '/git/commits ',
+    answers: [answered(captured.commitByJobToken)],
+  },
+  {
+    when: '--method=PATCH',
+    answers: [succeeded(JSON.stringify(captured.refUpdated))],
+  },
+];
 
 /**
  The release branch is at the published bump.
@@ -113,11 +174,16 @@ async function merge(over: Run = {}): Promise<{
     ...(over.rules ?? []),
     onCratesIo,
     tagged,
-    merges,
+    ...merges,
     branchAtBump,
     deletes,
   ]);
   const lines: string[] = [];
+  await using scratch = await usingTempDirectory({
+    parent: scratchParent,
+    prefix: 'crate-release-merge-',
+    canonicalize: true,
+  });
   const status = await mergeRelease({
     merge: {
       root: '/work',
@@ -129,6 +195,7 @@ async function merge(over: Run = {}): Promise<{
       version: over.version ?? '0.1.1',
       hasGithubRelease: true,
       defaultBranch: 'main',
+      scratchDirectory: scratch.path,
       needs: over.needs ?? passed,
     },
     run: stand.run,
@@ -152,19 +219,19 @@ async function merge(over: Run = {}): Promise<{
  */
 function writes(calls: readonly string[]): readonly string[] {
   return calls.filter(function changes(call) {
-    return call.includes('--method=') || call.includes('/merges ');
+    return call.includes('--method=');
   });
 }
 
 /**
- The call that merges the bump into a branch.
+ The call that moves a branch to the merge commit, which is what merges the bump into it.
 
  @param base - branch merged into
 
- @returns the start of the call
+ @returns the call
  */
 function mergeInto(base: string): string {
-  return `gh api repos/o/r/merges --method=POST --raw-field=base=${base} --raw-field=head=${bump}`;
+  return `gh api repos/o/r/git/refs/heads/${base} --method=PATCH --raw-field=sha=${captured.commitByJobToken.sha} --field=force=false`;
 }
 
 await describe({
@@ -181,21 +248,25 @@ await describe({
             expect(writes(calls)).toHaveLength(2);
             expect(writes(calls)[0]).toContain(mergeInto('main'));
             expect(writes(calls)[1]).toBe('gh api repos/o/r/git/refs/heads/release/crate-a-0.1.1 --method=DELETE');
-            expect(lines).toContain(captured.mergeCreated.sha);
+            expect(lines).toContain(captured.commitByJobToken.sha);
             expect(lines).toContain('signed by GitHub: true');
           },
         }),
         it({
           name: 'takes a default branch that holds the bump already as merged',
           fn: async () => {
-            const { status, lines } = await merge({
+            const { status, calls, lines } = await merge({
               rules: [{
-                when: '/merges ',
-                answers: [succeeded(captured.mergeNothingToDo)],
+                when: '/compare/',
+                answers: [compared({
+                  status: 'ahead',
+                  files: [],
+                })],
               }],
             });
             expect(status).toBe(0);
             expect(lines).toContain('holds');
+            expect(writes(calls)).toEqual(['gh api repos/o/r/git/refs/heads/release/crate-a-0.1.1 --method=DELETE']);
           },
         }),
         it({
@@ -203,11 +274,11 @@ await describe({
           fn: async () => {
             const { status, calls, lines } = await merge({
               rules: [{
-                when: '/merges ',
+                when: 'git merge-tree',
                 answers: [{
                   status: 1,
-                  stdout: JSON.stringify(captured.mergeConflict),
-                  stderr: captured.mergeConflictErrorText,
+                  stdout: `${mergedTree}\npackage/a/Cargo.toml\n`,
+                  stderr: '',
                 }],
               }],
             });
@@ -224,7 +295,7 @@ await describe({
           fn: async () => {
             const { status, lines } = await merge({
               rules: [{
-                when: '/merges ',
+                when: '--method=PATCH',
                 answers: [{
                   status: 1,
                   stdout: '',

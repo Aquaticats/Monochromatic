@@ -138,6 +138,8 @@ so nobody holds back a commit or a merge while a release runs.
     the commit is on that branch,
     it carries the release steps of that branch's generation,
     the version is not released already,
+    GitHub lets the job make a reference at the commit where the crate gets a release tag
+    ([why](../../../doc/troubleshooting/github-refuses-a-job-token-a-branch-at-an-older-commit-with-other-workflow-files.md)),
     and the release branch starts at the commit.
     Then it checks out the commit,
     and runs the release command with `--host runner`,
@@ -272,14 +274,20 @@ because it is never published to crates.io
 
 ### The merge into the default branch
 
-The `merge-release` job of the publish run calls GitHub's merge of a branch,
-`POST /repos/{owner}/{repo}/merges`,
-with `main` as the base and the bump as the head.
-GitHub signs the merge commit it makes with the token of the job,
-which `main`'s required signatures ask for:
-in the [rehearsal of 2026-12-24](https://github.com/Aquaticats/Monochromatic/actions/runs/51725406124)
-the commit it made was reported as verified.
-A merge made with that token starts no workflow.
+The `merge-release` job of the publish run merges the bump into `main` in its checkout with `git merge-tree`,
+and makes the result on GitHub through the git data API:
+`POST git/trees` with the changed files,
+`POST git/commits` with the head of `main` and the bump as parents,
+and `PATCH git/refs/heads/main` without force.
+GitHub signs the commit it makes with the token of the job,
+which `main`'s required signatures ask for,
+and a change made with that token starts no workflow.
+When `main` moved between the read and the update,
+the job makes the merge again on the new head,
+a bounded number of times.
+GitHub's own merge of a branch (`POST /repos/{owner}/{repo}/merges`) is not used,
+because it refuses the job's token a branch that starts at a much older commit
+([record](../../../doc/troubleshooting/github-refuses-a-job-token-a-branch-at-an-older-commit-with-other-workflow-files.md)).
 
 The job merges nothing when a job of the run failed or was cancelled,
 or when the version is not out,
@@ -1311,7 +1319,7 @@ the hash is never placed in a `gh --jq` program.
   `release-refs.ts` holds the calls about branches,
   tags and commits,
   `release-run-guard.ts` with `release-run-guard-step.ts` refuses a publish run that is not the named commit plus the bump,
-  and `release-merge.ts` with `release-job-results.ts` merges the bump.
+  and `release-merge.ts` with `release-job-results.ts` and `release-merge-commit.ts` merges the bump.
 - `crates-io-version-label.ts` gives a version its label and says whether it goes to crates.io,
   `crates-io-dependency-check.ts` refuses a crates.io release whose dependencies do not,
   `detect-publish-state.ts` decides the state of every crate of the registry for the workflow's one `detect` job,

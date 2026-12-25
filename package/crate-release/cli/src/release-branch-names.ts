@@ -10,6 +10,7 @@ import {
   branchRefPrefix,
   rehearsalBranchMarker,
   rehearsalTargetMarker,
+  tagCheckMarker,
   releaseBranchNamespace,
 } from './constants.ts';
 import {
@@ -88,6 +89,27 @@ export function rehearsalTargetBranchName({
   version,
 }: ReleasedVersion): string {
   return `${releaseBranchNamespace}${rehearsalTargetMarker}${crate}-${version}`;
+}
+
+/**
+ Name of the reference the release job makes and removes to learn whether GitHub would let it make the release tag.
+
+ @param crate - crate being released
+
+ @param version - version being released
+
+ @returns `release/tag-check-<crate>-<version>`
+
+ @example
+ ```ts
+ tagCheckBranchName({ crate: 'a', version: '1.0.0' });
+ ```
+ */
+export function tagCheckBranchName({
+  crate,
+  version,
+}: ReleasedVersion): string {
+  return `${releaseBranchNamespace}${tagCheckMarker}${crate}-${version}`;
 }
 
 /**

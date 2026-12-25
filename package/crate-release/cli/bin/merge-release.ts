@@ -141,6 +141,8 @@ async function execute(): Promise<number> {
         .githubRelease
         !== undefined,
       defaultBranch: needed(defaultBranchVariable),
+      // The runner's own folder for a job's passing files.
+      scratchDirectory: needed('RUNNER_TEMP'),
       needs: parseJobResults(needed('NEEDS')),
     },
     run,

@@ -5,7 +5,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { CrateReleaseError } from './error.ts';
-import { prepareReleaseBranches } from './release-branches-prepare.ts';
+import {
+  assertTagCanBeMade,
+  prepareReleaseBranches,
+} from './release-branches-prepare.ts';
 import {
   assertReleasable,
   type ReleaseSubject,
@@ -550,6 +553,85 @@ await describe({
             expect(branch).toBe('release/crate-a-0.1.1');
             expect(lines.join('\n')).toContain('release/crate-a-0.1.0');
             expect(lines.join('\n')).not.toContain('release/crate-a-cli-9.0.0');
+          },
+        }),
+      ],
+    }),
+    describe({
+      name: assertTagCanBeMade.name,
+      children: [
+        it({
+          name: 'makes a reference at the named commit with the job token and removes it, so a refused tag is learned before the publish',
+          fn: async () => {
+            const stand = standInRunner([
+              {
+                when: '--method=DELETE',
+                answers: [refNotFound, succeeded()],
+              },
+              {
+                when: 'git/refs --method=POST',
+                answers: [succeeded()],
+              },
+            ]);
+            await assertTagCanBeMade({
+              subject,
+              commit: named,
+              run: stand.run,
+            });
+            expect(stand.calls).toEqual([
+              'gh api repos/o/r/git/refs/heads/release/tag-check-crate-a-0.1.1 --method=DELETE',
+              `gh api repos/o/r/git/refs --method=POST --raw-field=ref=refs/heads/release/tag-check-crate-a-0.1.1 --raw-field=sha=${named}`,
+              'gh api repos/o/r/git/refs/heads/release/tag-check-crate-a-0.1.1 --method=DELETE',
+            ]);
+          },
+        }),
+        it({
+          name: 'asks nothing for a crate without a GitHub release, which gets no tag',
+          fn: async () => {
+            const stand = standInRunner([]);
+            await assertTagCanBeMade({
+              subject: {
+                ...subject,
+                hasGithubRelease: false,
+              },
+              commit: named,
+              run: stand.run,
+            });
+            expect(stand.calls).toEqual([]);
+          },
+        }),
+        it({
+          name: 'refuses a commit where GitHub refuses the job a new reference, and says to release a newer one',
+          fn: async () => {
+            const stand = standInRunner([
+              {
+                when: '--method=DELETE',
+                answers: [refNotFound],
+              },
+              {
+                when: 'git/refs --method=POST',
+                answers: [{
+                  status: 1,
+                  stdout: '',
+                  stderr: 'gh: Resource not accessible by integration (HTTP 403)',
+                }],
+              },
+            ]);
+            let caught: unknown;
+            try {
+              await assertTagCanBeMade({
+                subject,
+                commit: named,
+                run: stand.run,
+              });
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught).toBeInstanceOf(CrateReleaseError);
+            expect(String(caught)).toContain('release tag');
+            expect(String(caught)).toContain('Release a newer commit');
+            expect(String(caught)).not.toContain('dispatch command');
           },
         }),
       ],

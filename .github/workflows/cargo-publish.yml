@@ -591,10 +591,11 @@ jobs:
     permissions:
       contents: write
     steps:
+    # Depth two, because the merge is computed here with the bump's parent as its base.
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
-        fetch-depth: 1
+        fetch-depth: 2
         persist-credentials: false
 
     - name: Set up the pinned Node and the workspace packages the program imports

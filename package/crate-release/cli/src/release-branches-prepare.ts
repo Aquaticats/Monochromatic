@@ -20,6 +20,7 @@ import {
   rehearsalBranchName,
   rehearsalTargetBranchName,
   releaseBranchName,
+  tagCheckBranchName,
   versionOfReleaseBranch,
 } from './release-branch-names.ts';
 import type { ReleaseSubject } from './release-guard.ts';
@@ -273,4 +274,75 @@ export async function prepareReleaseBranches({
       print,
     });
   return branch;
+}
+
+/**
+ Refuse, before anything is published, a commit at which GitHub refuses this job a new reference: the job that makes the
+ release tag holds the same token, and a tag refused after crates.io took the version leaves a release half made.
+
+ GitHub refused the token of a job a new reference at commits whose workflow files differ much from the default branch's,
+ also where a branch already held the commit
+ (`doc/troubleshooting/github-refuses-a-job-token-a-branch-at-an-older-commit-with-other-workflow-files.md`).
+ A tag cannot be tried without making one, so a branch is made in its place and removed again.
+
+ @param subject - crate, version and repository; a crate without a GitHub release gets no tag and is not asked about
+
+ @param commit - the named commit, whose workflow files the bump on top of it keeps
+
+ @param run - runs a program call with the job's token
+
+ @throws CrateReleaseError when GitHub refuses the reference
+
+ @example
+ ```ts
+ await assertTagCanBeMade({ subject, commit, run });
+ ```
+ */
+export async function assertTagCanBeMade({
+  subject,
+  commit,
+  run,
+}: {
+  readonly subject: ReleaseSubject;
+  readonly commit: string;
+  readonly run: RefRunner;
+}): Promise<void> {
+  if (!subject.hasGithubRelease)
+    return;
+  /**
+   The repository the reference is made in.
+   */
+  const access: RepositoryAccess = {
+    root: subject.root,
+    repo: subject.repo,
+    run,
+  };
+  /**
+   The reference tried.
+   */
+  const branch = tagCheckBranchName(subject);
+  // One a run that stopped half way left would make the creation fail for another reason.
+  await deleteBranch({
+    access,
+    branch,
+  });
+  try {
+    await createBranch({
+      access,
+      branch,
+      commit,
+    });
+  }
+  catch (error) {
+    if (!(error instanceof CrateReleaseError))
+      throw error;
+    throw new CrateReleaseError(
+      `GitHub refuses this job's token a new reference at ${commit}, so it would refuse the release tag after ${subject.crate} ${subject.version} is published. Release a newer commit of the default branch.`,
+      { cause: error },
+    );
+  }
+  await deleteBranch({
+    access,
+    branch,
+  });
 }

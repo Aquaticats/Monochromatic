@@ -172,11 +172,21 @@ with what each gives up:
   A release cannot go back further than the last raise.
 - The dispatch command makes the release branch,
   with the person's token.
-  The token of a job is refused a branch at some older commits
+  The token of a job is refused a branch at much older commits
   ([record](../troubleshooting/github-refuses-a-job-token-a-branch-at-an-older-commit-with-other-workflow-files.md)).
   A release of such a commit cannot be started from the workflow's page on GitHub.
 - The bump reaches `main` by a merge and not by a second commit of the same edit,
   so the commit the tag and the attestations name is in the history of `main`.
+- The merge is computed in the checkout and made through the git data API,
+  not by GitHub's merge call,
+  which refused the job's token a branch that starts at a much older commit
+  ([record](../troubleshooting/github-refuses-a-job-token-a-branch-at-an-older-commit-with-other-workflow-files.md)).
+  The job makes the merge again when `main` moved before the update.
+- The release job tries a reference at the named commit before anything is published,
+  for a crate whose release creates a tag,
+  because the job that creates the tag holds the same token.
+  A commit much older in its workflow files is refused there,
+  although GitHub might have accepted the tag itself.
 - The merge comes after the publish.
   Merged before,
   the push that carries it would publish `main`'s tree under the released version.
@@ -218,8 +228,8 @@ with `expectedHeadOid` set to that parent,
 so GitHub refuses it when anything else wrote to the branch.
 The commit is authored by the credential that sends it,
 which is `github-actions[bot]`.
-`main` receives it through `POST /repos/{owner}/{repo}/merges`,
-whose merge commit GitHub signs too.
+`main` receives it in a merge commit that the publish run makes through the git data API,
+which GitHub signs too.
 
 ## Why the publish is dispatched
 
