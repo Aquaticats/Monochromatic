@@ -43,12 +43,10 @@ const WITH_AN_ARCHIVE: &str = "cargo:other";
 /// The option every line about such a tool names.
 const OPTION: &str = "--compile-on-this-computer";
 
-/// What uv 0.14.0 printed on standard error for `uv tool install --force --no-build` of a version that had a source
-/// distribution and no wheel,
-/// captured on this repository's workstation with a local index;
-/// the package name is the capture's own.
-/// `uv tool list` still named the installed version afterwards.
-const UV_REFUSES_TO_BUILD: &str = "error: No solution found when resolving dependencies\n  cause: Because probetool==2.0.0 has no usable wheels and you require probetool==2.0.0, we can conclude that your requirements are unsatisfiable.\n\nhint: Wheels are required for `probetool` because building from source is disabled for all packages (i.e., with `--no-build`)\n";
+/// What uv 0.14.0 printed on standard error when a C extension's build ran a compiler stand-in that refused it,
+/// captured on a rented machine on 2026-12-25;
+/// the package and compiler names are the capture's own.
+const UV_REFUSED_A_COMPILER: &str = "error: Failed to build `cextprobe @ file:///home/tester/uv-fence-exp/projects/cext`\n  cause: A build backend failed to determine metadata because it exited with a non-zero exit code.\n  stdout: ...\n  stderr:\n  chromapm refused to start cc: this run starts no compiler unless --compile-on-this-computer is given\n";
 
 /// What cargo-binstall 1.31.0 printed,
 /// captured on this repository's workstation.
@@ -143,6 +141,10 @@ fn assert_stayed_behind(
     assert!(
         text.contains(&format!("chromapm install {OPTION}")),
         "{text}"
+    );
+    assert!(
+        text.contains("chromapm install: 1 installed, 0 unchanged, 0 failed, 1 stayed behind\n"),
+        "the summary counts the tool that stayed behind: {text}"
     );
     assert!(report.missing_bins.is_empty(), "{report:?}");
 }
@@ -316,28 +318,32 @@ fn slopo_installed_at_an_older_version() -> Rig {
 }
 
 #[test]
-fn a_python_tool_with_no_wheel_stays_at_its_installed_version_and_nothing_is_built() {
+fn a_python_tool_whose_build_reaches_a_compiler_stays_at_its_installed_version_and_names_it() {
     let rig: Rig = slopo_installed_at_an_older_version();
     rig.runner
-        .answer_streams("uv tool install", "", UV_REFUSES_TO_BUILD, 1);
+        .answer_streams("uv tool install", "", UV_REFUSED_A_COMPILER, 1);
     let report: SyncReport = sync_tools(&rig.context(), None);
     assert!(
         rig.runner
             .lines()
             .iter()
-            .any(|line| return line == "uv tool install --force --no-build slopo==1.2.3"),
+            .any(|line| return line == "uv tool install --force slopo==1.2.3"),
         "{:?}",
         rig.runner.lines()
     );
     assert!(report.failed.is_empty(), "{report:?}");
+    let text: String = format_sync_report(&report);
     assert!(
-        format_sync_report(&report).contains("pipx:slopo stayed behind at 1.0.0"),
+        text.contains("pipx:slopo stayed behind at 1.0.0"),
         "{report:?}"
     );
     assert!(
-        format_sync_report(&report)
-            .contains("chromapm install: hint: Wheels are required for `probetool`"),
-        "uv's own line names the package with no wheel: {report:?}"
+        text.contains("chromapm refused to start cc"),
+        "the line names the refused compiler: {text}"
+    );
+    assert!(
+        text.contains("chromapm install: 0 installed, 1 unchanged, 0 failed, 1 stayed behind\n"),
+        "the summary counts the tool that stayed behind: {text}"
     );
 }
 
@@ -363,4 +369,13 @@ fn a_python_tool_may_be_built_when_the_run_was_told_to_compile() {
         "{:?}",
         rig.runner.lines()
     );
+    let install = rig
+        .runner
+        .calls()
+        .into_iter()
+        .find(|call| return call.command.ends_with("uv") && call.args.first().map(String::as_str) == Some("tool") && call.args.get(1).map(String::as_str) == Some("install"))
+        .expect("uv tool install ran");
+    let env = install.env.as_ref().expect("an explicit environment");
+    assert!(env.get("CC").is_none(), "CC is left alone: {:?}", env.get("CC"));
+    assert!(env.get("CARGO").is_none(), "CARGO is left alone: {:?}", env.get("CARGO"));
 }

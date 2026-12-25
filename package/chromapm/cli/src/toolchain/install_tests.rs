@@ -387,10 +387,112 @@ fn a_python_tool_needs_uv_and_installs_the_pinned_requirement() {
     assert_eq!(
         rig.runner.lines(),
         vec![
-            "uv tool install --force --no-build slopo==1.2.3".to_string(),
+            "uv tool install --force slopo==1.2.3".to_string(),
             "uv tool list".to_string()
         ],
         "the install reads the tool back with the listing `list` uses"
+    );
+}
+
+/// What:
+/// The environment `uv tool install` gets when the run may not compile:
+/// a folder of refusing compiler stand-ins first on `PATH`,
+/// and the compiler variables build tools read pointed into that folder.
+/// Why:
+/// `uv` may build a plain Python package from its source distribution,
+/// while a build that reaches a compiler must be refused with a line naming the compiler,
+/// so the package stays behind instead of compiling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('uv runs with compiler refusals first on PATH', () => {
+///   const env = request.env;
+///   const first = env.PATH.split(':')[0];
+///   for (const name of COMPILERS) expect(run(first + '/' + name).stderr).toContain(name);
+/// });
+/// ```
+#[cfg(unix)]
+#[test]
+fn a_python_tool_install_gives_uv_a_folder_that_refuses_compilers() {
+    let rig = Rig::new();
+    rig.install_binary("uv", "uv");
+    rig.runner.answer("uv tool list", SLOPO_1_2_3_LISTING, 0);
+    install_tool(&rig.context(), &rig.tool("pipx:slopo")).expect("installed");
+    let call = &rig.runner.calls()[0];
+    assert!(
+        !call.args.iter().any(|argument| return argument == "--no-build"),
+        "uv may build a plain Python package: {}",
+        call.line()
+    );
+    let env = call.env.as_ref().expect("an explicit environment");
+    let path = env.get("PATH").expect("PATH");
+    let first = std::env::split_paths(path)
+        .next()
+        .expect("PATH has a first directory");
+    for name in [
+        "cc",
+        "gcc",
+        "g++",
+        "c++",
+        "clang",
+        "clang++",
+        "rustc",
+        "cargo",
+        "go",
+        "make",
+        "cmake",
+        "ninja",
+    ] {
+        let shim = first.join(name);
+        assert!(shim.is_file(), "the refusal folder holds {name}: {}", shim.display());
+        let output = std::process::Command::new(&shim)
+            .output()
+            .expect("start a compiler stand-in");
+        assert!(!output.status.success(), "{name} must fail");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(stderr.lines().count(), 1, "one line for {name}: {stderr}");
+        assert!(stderr.contains(name), "the line names {name}: {stderr}");
+    }
+    for variable in [
+        "CC", "CXX", "CARGO", "RUSTC", "AR", "LD", "GO", "MAKE", "CMAKE", "NINJA",
+    ] {
+        let value = env
+            .get(variable)
+            .unwrap_or_else(|| panic!("the environment names {variable}"));
+        let program = std::path::Path::new(value);
+        assert!(program.is_file(), "{variable} names a stand-in: {value}");
+        assert_eq!(program.parent(), Some(first.as_path()), "{variable} stays in the folder");
+    }
+}
+
+/// The positive control:
+/// with `--compile-on-this-computer` the compiler variables are not set to stand-ins.
+/// Why:
+/// The option means a build that needs a compiler runs it as it is on `PATH`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the compile option leaves no compiler variable pointing at a refusal', () => {
+///   expect(request.env.CC).toBeUndefined();
+/// });
+/// ```
+#[cfg(unix)]
+#[test]
+fn the_compile_option_leaves_no_compiler_variable_pointing_at_a_refusal() {
+    let mut rig = Rig::new();
+    rig.install_binary("uv", "uv");
+    rig.runner.answer("uv tool list", SLOPO_1_2_3_LISTING, 0);
+    rig.scope.compile_on_this_computer = true;
+    install_tool(&rig.context(), &rig.tool("pipx:slopo")).expect("installed");
+    let env = rig.runner.calls()[0]
+        .env
+        .as_ref()
+        .expect("an explicit environment");
+    assert!(env.get("CC").is_none(), "CC is left alone: {:?}", env.get("CC"));
+    assert!(
+        env.get("CARGO").is_none(),
+        "CARGO is left alone: {:?}",
+        env.get("CARGO")
     );
 }
 
@@ -451,7 +553,7 @@ fn a_python_tool_that_uv_lists_at_the_locked_version_is_installed() {
     assert_eq!(
         rig.runner.lines(),
         vec![
-            "uv tool install --force --no-build slopo==1.2.3".to_string(),
+            "uv tool install --force slopo==1.2.3".to_string(),
             "uv tool list".to_string()
         ]
     );
@@ -479,10 +581,7 @@ fn a_wheel_bootstrap_is_downloaded_verified_and_only_then_handed_to_uv() {
     assert_eq!(
         rig.runner.lines(),
         vec![
-            format!(
-                "uv tool install --force --no-build {}",
-                downloaded.display()
-            ),
+            format!("uv tool install --force {}", downloaded.display()),
             "uv tool list".to_string()
         ],
         "the wheel route reads the tool back too"
