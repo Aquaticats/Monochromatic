@@ -149,7 +149,8 @@ export function itemToFeed(
               ...(((feed.description
                 !== undefined) && (feed.description
                   !== ''))
-                ? [h({
+                // The space keeps the description from running into the title.
+                ? [' ', h({
                   tag: 'span',
                   class: 'feed__itemDescription',
                   text: feed.description,
