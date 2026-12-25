@@ -740,9 +740,6 @@
   "package/upstream-fork/make-asynchronous": {
     "nothing-takes-time": "it wraps a function to run in a worker, where each call starts one worker and returns its single result and each iterated item takes one message and returns one value, so nothing in it loops over an input's contents."
   },
-  "package/upstream-fork/matcher": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
   "package/upstream-fork/p-limit": {
     "covered-by": {
       "package": "package/advisor/claude-code-mcp",
