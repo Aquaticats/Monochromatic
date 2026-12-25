@@ -101,7 +101,8 @@ impl Drop for Arm {
         let folder: PathBuf = self.fixture.root.join(self.name);
         // What: `symlink_metadata` reads the entry itself and does not follow a link.
         // Why:  the last arm leaves a link where its folder stood, which a checkout would not replace by itself.
-        if std::fs::symlink_metadata(folder.as_path()).is_ok_and(|found| return found.is_symlink()) {
+        if std::fs::symlink_metadata(folder.as_path()).is_ok_and(|found| return found.is_symlink())
+        {
             // `let _` discards the answer: the checkout below fails loudly if the link stayed.
             let _removed: std::io::Result<()> = std::fs::remove_file(folder.as_path());
             let _moved: std::io::Result<()> =
@@ -196,10 +197,7 @@ impl Arm {
             Path::new("pointed-at.txt"),
             "{said}"
         );
-        for (file, bytes) in [
-            ("pointed-at.txt", POINTED_AT),
-            ("ordinary.txt", ORDINARY),
-        ] {
+        for (file, bytes) in [("pointed-at.txt", POINTED_AT), ("ordinary.txt", ORDINARY)] {
             let found: std::fs::Metadata =
                 std::fs::symlink_metadata(folder.join(file)).expect("the file stands");
             assert!(found.is_file(), "{file} is a regular file: {said}");
