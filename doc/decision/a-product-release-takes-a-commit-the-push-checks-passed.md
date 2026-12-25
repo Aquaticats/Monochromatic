@@ -146,7 +146,8 @@ A red run that a release started stays red at the commit,
 and every re-run of that release reads it.
 `gh run rerun <run id> --failed` runs its failed jobs again:
 on 2026-12-25 GitHub took that for run 51766965007,
-whose branch was already gone.
+whose branch was already gone,
+and the re-run's checkout succeeded.
 
 A runner that dies takes the cleanup step with it,
 and the branch stays.
@@ -179,6 +180,22 @@ with dry runs at commits no run had tested:
   A full release's longest build takes longer
   (61 minutes for Windows x64 in dry run 51723983874),
   so starting the tests would not delay it unless GitHub's runners are all taken.
+
+The dry runs were repeated the same day on the mended gate:
+
+- IDE
+  ([run 51800331214](https://github.com/Aquaticats/Monochromatic/actions/runs/51800331214)).
+  The tests took 20 minutes,
+  and the release came 8 minutes later than its builds alone would have allowed.
+- Music player
+  ([run 51800341627](https://github.com/Aquaticats/Monochromatic/actions/runs/51800341627),
+  the builds switched off,
+  with a failing test planted in a Rust crate and one in the Android app).
+  Refused after 21 minutes,
+  naming the crate and its test.
+  The Android job of the run it started
+  ([run 51800770933](https://github.com/Aquaticats/Monochromatic/actions/runs/51800770933))
+  wrote the step that states the failed check.
 
 ## What the push checks pass, and what nobody runs
 
