@@ -570,6 +570,35 @@ export function bootDiskTypeForMachineType(machineType: string,): GcloudBootDisk
 }
 
 /**
+ Whether a machine type can boot from a disk that stands already, such as the kept disk of `run-commit`.
+
+ Compute Engine answered `hyperdisk-balanced disk type cannot be used by n2-standard-4 machine type` on 2026-12-24, when a
+ full C3 quota had made `run-commit` offer its kept disk to an N2 machine. C3 boots from either type.
+
+ @param diskType - disk type as the listing names it, empty when the listing named none
+
+ @param machineType - Compute Engine machine type name
+
+ @returns whether the type fits, and true for a disk whose type is not known, so that Compute Engine decides
+
+ @example
+ ```ts
+ machineTypeBootsFromDiskType({ diskType: 'hyperdisk-balanced', machineType: 'n2-standard-4' }); // false
+ ```
+ */
+export function machineTypeBootsFromDiskType({
+  diskType,
+  machineType,
+}: {
+  readonly diskType: string;
+  readonly machineType: string;
+},): boolean {
+  return (diskType === '')
+    || (diskType === bootDiskTypeForMachineType(machineType,))
+    || ((diskType === 'pd-balanced') && machineType.startsWith('c3-',));
+}
+
+/**
  One price row read from Google Cloud's own price list: a machine type in one
  region, what it holds, its spot and standard rates when the list carries them,
  the date the list was read and the boot disk type it accepts.

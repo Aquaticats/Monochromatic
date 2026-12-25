@@ -87,8 +87,9 @@ const GATE_RUN = 'node package/monorepo-task/core-exec/src/ci-push-checks-job-ga
 /**
  The checks whose command for a person is not the line their step runs: the scan and the manifest policy are run through
  the installed Git wrapper, since their steps read the runner's variables and a secret, the Kotlin linter's tests are
- run through their task, since their step writes the run's summary page, and the Oxlint and closure rule checks are run
- one named package at a time.
+ run through their task, since their step writes the run's summary page, the Oxlint, closure rule, package tests and Rust
+ tests checks are run one named package at a time, and the Windows firewall tests are run one crate at a time, since their
+ step switches the runner's firewall on.
  */
 const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'forbidden-strings',
@@ -96,6 +97,10 @@ const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'linter-kotlin',
   'oxlint-packages',
   'closure-rust',
+  'package-tests',
+  'rust-lint',
+  'rust-tests',
+  'windows-firewall-tests',
 ]);
 /**
  The quick job's step that fetches the history the plan measures its ranges against, which is the ref the plan's own
@@ -964,6 +969,42 @@ await describe({
           },
         },),
         it({
+          name: 'stops a package tests leg from starting packages well before the job\'s own limit, so its record step still runs',
+          fn: async () => {
+            /**
+             The package tests job.
+             */
+            const job = jobOf({ id: 'package-tests', },);
+            /**
+             The minutes after which the runner ends the job, its record step unrun.
+             */
+            const jobLimit = Number(valueOfKey({
+              lines: jobHeaderOf({ job, },),
+              key: 'timeout-minutes',
+            },),);
+            /**
+             The step that builds and tests the packages.
+             */
+            const step = stepsOf({ job, },)
+              .find(function isTests(candidate: WorkflowStep,): boolean {
+                return (candidate.fields.get('id',) ?? '') === 'package-tests';
+              },);
+            /**
+             The line that gives the program its start limit.
+             */
+            const limitLine = (step?.lines ?? []).find(function namesLimit(line: string,): boolean {
+              return line.includes('START_LIMIT_MINUTES:',);
+            },) ?? '';
+            /**
+             The minutes after which the program starts no further package.
+             */
+            const startLimit = Number(limitLine.slice(limitLine.indexOf("'",) + 1, limitLine.lastIndexOf("'",),),);
+            expect(startLimit,).toBeGreaterThan(0,);
+            // A package's build, type check and tests are three Pants processes with a time limit of fifteen minutes each.
+            expect(jobLimit - startLimit,).toBeGreaterThanOrEqual(3 * 15,);
+          },
+        },),
+        it({
           name: 'runs the closure rule check in its own job with the Rust toolchain, the Dylint tools and the system libraries, and feeds the library list through an environment variable',
           fn: async () => {
             /**
@@ -1026,13 +1067,13 @@ await describe({
              */
             const install = steps.find(function isInstall(step: WorkflowStep,): boolean {
               return step.lines.some(function namesInstall(line: string,): boolean {
-                return line.includes('ci-push-checks-closure-install.ts',);
+                return line.includes('ci-push-checks-system-libraries-install.ts',);
               },);
             },);
             expect(install,).toBeDefined();
             const installText = (install?.lines ?? []).join('\n',);
             expect(installText,).toContain(`LIBRARIES: \${{ steps.closure-libraries.outputs.libraries }}`,);
-            expect(installText,).toContain('run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-install.ts',);
+            expect(installText,).toContain('run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts',);
             // The command holds no expression; the value reaches the step only through the environment.
             expect(install?.fields.get('run',) ?? '',).not.toContain('${{');
             /**
@@ -1128,9 +1169,11 @@ await describe({
                  */
                 const guard = record.step.fields.get('if',) ?? '';
                 expect(guard,).toContain(`check-${check.id}-runs == 'true'`,);
-                if ((check.id === 'oxlint-packages') || (check.id === 'closure-rust')) {
-                  // The Oxlint and closure record steps record the packages that passed even when another package is
-                  // red, so they run whenever the lint step wrote its state rather than only on a green outcome.
+                if ((check.id === 'oxlint-packages') || (check.id === 'closure-rust') || (check.id === 'package-tests')
+                  || (check.id === 'rust-lint') || (check.id === 'rust-tests') || (check.id === 'windows-firewall-tests')) {
+                  // The record steps of the per-package checks record the packages that passed even when another
+                  // package is red, so they run whenever the check's step wrote its state rather than only on a green
+                  // outcome.
                   expect(guard,).toContain(`check-${check.id}-record != 'never'`,);
                   expect(guard,).toContain(`steps.${check.id}.outputs.record-state != ''`,);
                   expect(guard,).not.toContain(`steps.${check.id}.outcome == 'success'`,);

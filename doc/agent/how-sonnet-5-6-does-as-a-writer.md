@@ -1749,6 +1749,193 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### What the Android app held for every song beside its list, 2026-12-24
+
+- **Asked:**
+  about eight places,
+  each with a copy or an object of its own.
+- **Time:**
+  about 73 minutes for the second half,
+  140 tool calls,
+  a history of 99,000 tokens.
+- **Done:**
+  it took a start from 1,215 bytes a song to 138,
+  kept a control for almost every place,
+  and put its numbers beside the older ones in the plan.
+- **Report against diff:**
+  it says plainly that the passing peaks were not met and why.
+- **Found by the session:**
+  two comments that said something false,
+  mended by the session.
+- **Rounds:**
+  one,
+  and it stayed small.
+
+### A quick quit that lost the place, 2026-12-24
+
+- **Asked:**
+  a test that had failed twice on slow machines,
+  and the question whether a person can lose something.
+- **Time:**
+  about 44 minutes,
+  376 tool calls,
+  a history of 331,000 tokens.
+- **Done:**
+  it held the write back until the test failed with the same words,
+  cleared the player of that fault,
+  and found two others beside it that did lose something:
+  the playback mode and the place of a folder named at the start.
+- **Report against diff:**
+  it says which earlier guess was wrong,
+  and which standstill it could not explain.
+- **Found by the session:**
+  its report speaks of a lost volume,
+  which no person can set;
+  the session passed that on to the owner without looking.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
+### The deck as a round button, and its motion, 2026-12-24
+
+- **Asked:**
+  a motion to be measured from a video,
+  a component of the app's own parts,
+  and a page for the owner.
+- **Time:**
+  about 94 minutes,
+  586 tool calls,
+  a history of 400,000 tokens.
+- **Done:**
+  it measured the video's motion to within one percent,
+  found the round clip to work with and without a graphics card,
+  and made the controls fit where today they do not.
+  The owner decided from its page at once.
+- **Report against diff:**
+  it says what it redid after its last look at the page,
+  and what the next run has to take care of.
+- **Found by the session:**
+  the session first took the page for older than its recordings,
+  which was wrong.
+- **Rounds:**
+  one,
+  well past the size at which a run is to be handed over.
+
+### The desktop app answers the media keys, 2026-12-24
+
+- **Asked:**
+  a package to be wired into the app,
+  and no trial on the owner's session bus.
+- **Time:**
+  about 79 minutes,
+  298 tool calls,
+  a history of 327,000 tokens.
+- **Done:**
+  it found a better place for the feed than the plan had,
+  took 15 rules out one after another,
+  and drove the real player on a private bus.
+  It named one tool that would have taken the owner's media keys.
+- **Report against diff:**
+  it says which run failed and why it takes that for a slow machine,
+  marked as an inference,
+  and that the Mac was neither compiled nor tried.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
+### Undo by keyboard, and the folder button as an icon, 2026-12-24
+
+- **Asked:**
+  two of the owner's answers of the evening,
+  in both apps.
+- **Time:**
+  about 51 minutes,
+  287 tool calls,
+  a history of 324,000 tokens.
+- **Done:**
+  both rules in both apps,
+  each seen failing when taken out,
+  and a header of Android that had never followed the old rule.
+  Its pictures come from the real window.
+- **Report against diff:**
+  it says that its first commits do not compile alone,
+  though two that stand alone were asked for,
+  and which calls no test drives.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
+### The release's tests pass on Windows, 2026-12-24
+
+- **Asked:**
+  three failures of a release run,
+  each to be told apart into app or test.
+- **Time:**
+  about 41 minutes,
+  300 tool calls,
+  a history of 257,000 tokens.
+- **Done:**
+  it made each failure happen on purpose,
+  the race by holding the test to four,
+  two and one processors,
+  and found a real fault in the app behind the one that looked like a test too strict.
+- **Report against diff:**
+  it says what it left out on the laptop and why,
+  and that arm64 is not shown.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The rest of letting a drive go, 2026-12-24
+
+- **Asked:**
+  three points left over,
+  each to be shown by a test first.
+- **Time:**
+  about 51 minutes,
+  283 tool calls,
+  a history of 328,000 tokens.
+- **Done:**
+  two faults nobody had named:
+  FFmpeg was counted only after it had started,
+  and a walk went on opening folders of a drive that was leaving.
+  It read three projects' sources to show that Linux gives no earlier notice,
+  and left that point alone.
+- **Report against diff:**
+  it reports a test of another part that failed once,
+  and says what it guesses and what it measured.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
+### Gradle on a rented machine loads from a mirror, 2026-12-24
+
+- **Asked:**
+  one init script in the right place,
+  with proof on a real machine.
+- **Time:**
+  about 38 minutes,
+  120 tool calls,
+  a history of 158,000 tokens.
+- **Done:**
+  it changed the order of the repositories it was given,
+  so that a refusal cannot end a build for a library that another one holds,
+  and proved the mirror by reading the cache of the machine.
+- **Report against diff:**
+  it names what the mirror does not cover,
+  and a test of another part that failed once.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### A package for media controls, with the Linux side, 2026-12-24
 
 - **Asked:**
@@ -5577,3 +5764,336 @@ which did the same for the container tests.
   and said so in its first sentence.
 - **Rounds:**
   None.
+
+### The texts of 33 issues brought up to date, and three new ones, 2026-12-24
+
+- **Asked:**
+  one subagent for one issue of the October duplicate-code review:
+  write its text again so that every statement is true of the checkout today,
+  and change nothing else.
+  Then the text of a new issue for each group of copies no issue covered.
+- **Time:**
+  8 to 28 minutes for the 26 runs whose time was still at hand,
+  all ended by themselves,
+  16 at once.
+- **Done:**
+  every text arrived and named what was met,
+  what was open and what it could not settle.
+- **Report against result:**
+  for every text the session ran the counts again,
+  looked up the commits and paths,
+  and read the code behind the claims that decide something.
+  It did not repeat every sentence.
+  Two texts held a false claim:
+  one took a private function for the shared one of the same name,
+  and one said no copy of a helper was left where three stood.
+- **Found by the session:**
+  one new text said a lock could be taken over while it is held,
+  read from the code;
+  the session ran it and it was so.
+- **What to watch:**
+  some runs counted thousands of tool calls
+  (10043 for #618 and 13964 for #667),
+  though the brief said never to repeat a command only to wait.
+  A text is not finished when its file appears:
+  one was still edited after the session had filed it.
+- **Rounds:**
+  none went back;
+  the session made the corrections.
+
+### `tomlSet` reaches an array of tables inside one element, 2026-12-24
+
+- **Asked:**
+  repair one defect of `package/toml-edit/core`,
+  with a test that fails before it.
+- **Time:**
+  10 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  tests first and committed red.
+  It found that reading was broken in the same way and repaired that too.
+- **Report against diff:**
+  every claim that was checked held.
+  It named six other path shapes that are wrong and left them alone,
+  which became issue #7286.
+- **Found by the session:**
+  nothing to send back.
+- **What to watch:**
+  its report does not say that the tests read the built package,
+  so they fail on `main` until it is built there.
+- **Rounds:**
+  one.
+
+### An ordinary worktree add sets folders aside in less time, 2026-12-24
+
+- **Asked:**
+  Find what the 15 seconds are that an add spends setting folders aside,
+  and shorten them,
+  on a rented guest and not by a time measured on the owner's computer.
+- **Time:**
+  219 minutes,
+  558 tool calls:
+  more than three times the hour one task is meant to take.
+- **Done:**
+  Six commits:
+  the snapshot's folders are listed side by side,
+  one depth at a time,
+  and what was found is moved afterwards.
+  Half the time in the guest,
+  cold and warm;
+  new values in the timing record split the walk from the moves.
+- **Report against diff:**
+  They agree.
+  Its second sentence says that the 15 seconds here are not explained:
+  the old code took 2.2 on the same shape of tree in the guest.
+- **Found by the session:**
+  Nothing to change.
+  Left for later:
+  a lookup for each folder that only a Btrfs checkout needs.
+- **What to watch:**
+  It did not turn a halved time in a guest into a promise for the owner's computer,
+  and built the measurement that will show it there.
+  The task was too large:
+  finding the cause,
+  the change and the comparison of the whole suite would have been three.
+  On the way it met a fault of `mvm`
+  (a kept disk offered to a machine that cannot use it) and reported it.
+- **Rounds:**
+  None.
+
+### The comma of a tuple type goes outside its parentheses, 2026-12-24
+
+- **Asked:**
+  repair the autofix of `stylistic/comma-dangle` in `package/oxlint-plugin/stylistic`,
+  and find out which other lists have the same trouble.
+- **Time:**
+  12 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  tests first and committed red.
+  Only tuple types had the defect,
+  and it said why each other list cannot have it.
+- **Report against diff:**
+  the diff and a run of the case that started it bore it out.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A page about `gh` searches under a former owner, 2026-12-24
+
+- **Asked:**
+  one troubleshooting page after its skill,
+  and a line in `doc/agent/issue-tracker.md`.
+- **Time:**
+  32 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with the cause followed in the source of `gh` and a prototype of a fix.
+  It found that the brief's reading of the cause was incomplete and said so on the page.
+- **Report against result:**
+  the session ran two of its further cases and looked up the three upstream reports;
+  they held.
+- **What to watch:**
+  it named what its skill asks for and it had not done,
+  a reproduction on a clean runner,
+  and so recommended posting nothing.
+- **Rounds:**
+  one.
+
+### A new worktree gets only the libraries it can use, 2026-12-24
+
+- **Asked:**
+  Filter the pre-copied build folder of a new worktree to what it can use:
+  no incremental data and nothing of this repository's own packages.
+  The filling itself stays,
+  as the owner wants it.
+- **Time:**
+  157 minutes,
+  464 tool calls:
+  more than twice the hour,
+  the last of them spent waiting for a comparison of the whole suite.
+- **Done:**
+  Three commits:
+  the filter,
+  its step back when cargo does not answer,
+  the decision's amendment and the page.
+  Five guards,
+  each with the test that fails without it.
+- **Report against diff:**
+  They agree.
+  It says that no build from a full folder was made,
+  so there is no time to compare with,
+  and that a stale source folder carries little of use,
+  filtered or not.
+- **Found by the session:**
+  Nothing to change.
+  The session read the change while the writer waited,
+  and ended the wait:
+  the release's gate runs the same comparison.
+- **What to watch:**
+  Tell a writer in the brief which check belongs to the gate.
+  Three writers of this day each spent an hour or more on a whole suite as root on a rented machine,
+  where about 260 tests fail that have nothing to do with the change.
+- **Rounds:**
+  None.
+
+### A landed worktree with an untouched copied file goes, 2026-12-24
+
+- **Asked:**
+  Let a landed worktree go when the only ignored file that differs from the main checkout was not changed since the add copied it.
+- **Time:**
+  85 minutes,
+  488 tool calls.
+- **Done:**
+  Five commits:
+  the proof from the pool's snapshot,
+  guest controls,
+  the documents,
+  one check taken out again because no test held it,
+  the lint findings.
+  Eleven guards,
+  each with the tests that fail without it.
+  Before writing the proof it measured on real ZFS which changes move which change time,
+  and so found that a renamed folder moves only its own.
+- **Report against diff:**
+  They agree.
+  It names two states the proof does not see,
+  and says that the ten worktrees kept on this computer were not looked at.
+- **Found by the session:**
+  Nothing to change.
+  The session read the change line by line,
+  because it decides what is deleted.
+- **Rounds:**
+  Its rented machine had no C compiler,
+  because the preparing step installs no packages when the image already has kernel headers.
+  It installed them by hand and reported it.
+
+### A missing Git object is looked for a second time, 2026-12-24
+
+- **Asked:**
+  Find out why a worktree add beside a landing commit calls the tree of HEAD unreadable,
+  and repair the cause.
+- **Time:**
+  148 minutes,
+  450 tool calls,
+  the last part on a comparison of the whole suite that the session then ended.
+- **Done:**
+  Three commits.
+  It showed first that the commit service writes in the right order,
+  with a landing held between its objects and the move of the branch,
+  and only then changed the reader.
+  Twelve guards,
+  each with the tests that fail without it.
+- **Report against diff:**
+  They agree.
+  It says which part of the original event it cannot prove.
+- **Found by the session:**
+  Nothing to change.
+  The session followed each borrow of the shared list through the nested reads and found none held across a second look.
+- **Rounds:**
+  None.
+
+### A restarted worktree add asks the pool what was written, 2026-12-24
+
+- **Asked:**
+  Make the reading of change times quick when a worktree add starts again,
+  which took 45 to 48 seconds in the two real cases.
+- **Time:**
+  260 minutes,
+  616 tool calls:
+  more than four times the hour.
+- **Done:**
+  Ten commits.
+  It found that the walk already ran on eight threads,
+  left it alone,
+  and has the pool name the objects written since the snapshot:
+  165 to 379 ms against 880 ms for the walk of 100,000 files in a quiet guest.
+  The walk stays as the way back when the pool refuses.
+  Its six guards each have the tests that fail without them.
+- **Report against diff:**
+  They agree.
+  The report begins with what the change does not do:
+  without a ZFS permission that only the owner can give,
+  nothing gets faster here.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  Its one call of the `advisor` tool reviewed the coordinating session and not its own work.
+  It said so,
+  and passed on the one point that needed a look.
+
+### The Pi driver tests pass on a GitHub machine, 2026-12-24
+
+- **Asked:**
+  Make the nine test files of the Pi driver that were red on GitHub pass there,
+  without loosening what they show on this computer.
+- **Time:**
+  104 minutes,
+  471 tool calls.
+- **Done:**
+  Seven commits.
+  Tests that read this computer's own checkout,
+  zone and commit service make their own now,
+  or name what they need.
+  It ran them on GitHub and in a container of an older system,
+  and so found a fourth cause behind the first:
+  a test expected this computer's release of systemd by number.
+  Ten guards broken on purpose,
+  each with the case that fails.
+- **Report against diff:**
+  They agree.
+  It lists what it could not see in the container,
+  and one older test that does not show what its name says.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  Its one call of the `advisor` tool was shown the coordinating session's conversation,
+  like two other writers' of this evening:
+  a writer gets no second opinion on its own work that way.
+
+### Channels and a critical urgency in the notification crate, 2026-12-24
+
+- **Asked:**
+  `package/desktop-notification/core-rust` can name a channel and send the critical urgency on Linux,
+  tests first.
+- **Time:**
+  25 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with the failing tests committed first.
+  It put the channel on the notice and not on the app,
+  and gave the reason.
+- **Report against diff:**
+  the diff bore it out.
+  It said which systems were only type-checked and which not even compiled.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A limit for `notify-send` in the hardware watcher, 2026-12-24
+
+- **Asked:**
+  end a `notify-send` that never answers,
+  tests first.
+- **Time:**
+  14 minutes,
+  ended by itself.
+- **Done:**
+  the limit and its tests,
+  not merged,
+  because the owner deprecated `notify-send` meanwhile.
+- **Found by the writer:**
+  the brief's premise was wrong.
+  Nothing calls the sending code,
+  so the watcher could not hang there and has never shown a finding.
+  It proved that with a run instead of only building what was asked.
+- **Rounds:**
+  one.

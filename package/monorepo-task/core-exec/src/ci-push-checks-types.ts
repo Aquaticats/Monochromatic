@@ -71,8 +71,9 @@ export const WHOLE_TREE_START = 'whole-tree';
 /**
  The operating systems a check runs its job on.
 
- `linux` is the only one a push starts; `macos` and `windows` are the jobs the daily run starts when something they read
- changed since the daily run before it (owner, 2026-12-06: "Include other OSes only where relevant.").
+ A push starts `linux` checks; `macos` and `windows` are the jobs the daily run starts when something they read changed
+ since the daily run before it (owner, 2026-12-06: "Include other OSes only where relevant."). A check that decides
+ package by package makes its own rule, and `windows-firewall-tests` starts on a push.
  */
 export type CheckPlatform = 'linux' | 'macos' | 'windows';
 

@@ -1,0 +1,6 @@
+/usr/bin/gh, certificate in /kit/c/local-ca.crt: Get "https://github.secret-trial.test/api/v3/user": tls: failed to verify certificate: x509: certificate signed by unknown authority
+/usr/bin/gh, certificate in /etc/ssl/secret/ca.crt: Get "https://github.secret-trial.test/api/v3/user": tls: failed to verify certificate: x509: certificate signed by unknown authority
+/usr/bin/gh, certificate in /usr/local/share/ca-certificates/secret.crt: {"login":"you","works":true}
+/usr/local/bin/gh-copy, certificate in /kit/c/local-ca.crt: {"login":"you","works":true}
+/usr/local/bin/gh-copy, certificate in /etc/ssl/secret/ca.crt: {"login":"you","works":true}
+/usr/local/bin/gh-copy, certificate in /usr/local/share/ca-certificates/secret.crt: {"login":"you","works":true}

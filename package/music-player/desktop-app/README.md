@@ -1471,6 +1471,48 @@ or with nothing when the bar already shows the right thing.
   including a short restore after launch.
   There is no playback tick to correct a delayed display.
 
+## Media keys and the system's media controls
+
+On Linux the player shows what its deck shows in the system's media controls
+and answers the media keys and buttons as its own buttons do (D160),
+through [`package/media-controls/core-rust`](../../media-controls/core-rust/README.md)
+and `src/media_controls_feed.rs`.
+Windows has none yet (step 5 of [the plan](../design/plan-the-media-controls-of-the-desktop.md));
+on macOS the same code runs and nothing of it was tried (step 6).
+
+### A trial never takes the person's media keys
+
+A test or tool that starts the real player gives it a session bus of its own or none,
+or the next press of a media key reaches the trial's player.
+Each starter:
+
+- `desktop-e2e`,
+  `readme-gallery` and the imitated storage bench:
+  the nested compositor gets `--color-scheme`,
+  which starts a private bus and hands the player that one.
+  Without a bus option
+  (`--color-scheme`,
+  `--accent-color`,
+  `--launcher-log`,
+  `--notifications`,
+  `--a11y`) the compositor passes the person's bus on,
+  so a session started by hand names one of them.
+- The `mcp` task:
+  runs the player under `dbus-run-session`.
+- A program or Flatpak started by hand for a trial,
+  from the worktree root:
+
+  ```sh
+  # any shell; the player sees only the bus that dbus-run-session makes
+  dbus-run-session -- flatpak run dev.monochromatic.musicplayer
+  dbus-run-session -- package/music-player/desktop-app/target/release/music-player
+  ```
+
+- The window tests install a list in place of the controls;
+  the Alpine test runs in a container without the host's bus.
+- The `run`,
+  `run-quick` and `run-debug` tasks start the person's own player and use the person's bus.
+
 ## Isolated visual verification
 
 Never change the host desktop environment's global theme to test this app.
@@ -2137,6 +2179,11 @@ Browsing:
 - Alt+Up and Alt+Down show the previous and the next folder;
   Ctrl+G reveals the playing track (macOS:
   Command+L) and Ctrl+Shift+G shows the playing track's folder.
+- Ctrl+Z (macOS:
+  Command+Z) does what the `Undo` button of the message does,
+  while that message is on the screen and no text field holds the keyboard (D163);
+  otherwise the key is left alone.
+  The button's tooltip and its key hint badge show it.
 - Ctrl+Q quits.
   There is no key for refreshing the library or for measuring a track again:
   both happen by themselves
@@ -2373,8 +2420,8 @@ Wide windows show the folder picker beside the selected folder's rows as two ind
 so the picker and the track list scroll separately;
 narrow windows show one pane at a time with a folder button in the header.
 In a header that is too narrow for the folder title,
-the `Open folder` button shows its glyph alone when that lets the title show whole,
-and keeps its label when the title would stay cut anyway (D139).
+the `Open folder` button shows its glyph alone whenever the title then gets more room,
+also when the title stays cut (D166).
 The glyph-only button keeps its 48 px target,
 its tooltip and its spoken name `Open folder`.
 The picker lists every folder,
@@ -2534,7 +2581,16 @@ run it only against a server of its own.
 The opened folder can be renamed,
 or its drive detached or unmounted,
 while the player runs.
-Then:
+
+Where the system announces an eject,
+the player closes its files there,
+ends the FFmpeg that decodes a track there,
+reads no further folder of that drive,
+and answers once nothing is open;
+a folder being read counts as open.
+A called-off eject goes on where it stood.
+
+Once the drive or folder is gone:
 
 - the list stays,
    with the lengths and peaks it had,
@@ -3112,9 +3168,10 @@ the device flags from `/sys/dev/block`,
 the btrfs subvolume read-only flag,
 the folder's owner,
 the system's own error message and the class of the write error.
-`/proc/self/mountinfo` octal escapes are decoded,
-the deepest matching mount wins with the later line on top when two mounts stack on one point,
-and a folder that vanished leaves its signs unknown.
+The package `mounted-volumes` reads that table and chooses the mount:
+the one on top where mounts stack,
+also where one mounted over a parent folder hides those below it.
+A folder that vanished leaves its signs unknown.
 - `decide_folder_write_failure(facts)` is the pure decision.
 Every row of the Linux measurement is a test of this function in `src/folder_write_failure_tests.rs`.
 It says only what the signs settle and falls back to `FolderWriteFailureSituation::AnythingElse` with the system's own reason when they do not.

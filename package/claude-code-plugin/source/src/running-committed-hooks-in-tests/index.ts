@@ -38,6 +38,6 @@ export {
   NoHookAnswerError,
 } from './hook-answer.ts';
 export {
-  timeAgainstDoingNothing,
-  type TimeAgainstDoingNothing,
+  expectAnswerWithinTimesOfDoingNothing,
+  TimedHookFailedError,
 } from './answer-time-against-a-hook-that-does-nothing.ts';

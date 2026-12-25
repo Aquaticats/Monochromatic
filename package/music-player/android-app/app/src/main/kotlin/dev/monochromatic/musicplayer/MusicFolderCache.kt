@@ -417,6 +417,10 @@ class MusicFolderCache(
      */
     fun remember(tracks: List<Pair<String, String>>) {
         // `(uri, path)` takes each pair apart.
+        if (tracks is PackedFileList) {
+            trackPaths.rememberRows(tracks.tracks, whole = false)
+            return
+        }
         for ((uri, path) in tracks) {
             if (trackPaths.trackUriOfOpenedPath(path) == null) {
                 trackPaths.rememberWalkTrack(path, uri)
@@ -431,8 +435,14 @@ class MusicFolderCache(
      * A walk that is not whole marks no file as gone.
      */
     fun look(walk: FolderWalkResult) {
-        for (track in walk.tracks) {
-            trackPaths.rememberWalkTrack(track.displayPath, track.uri)
+        /** The walk's rows when it has them packed, which the addresses are then read from. */
+        val walked: PackedTracks? = walk.tracks.packedRows()
+        if (walked != null) {
+            trackPaths.rememberRows(walked, whole = walk.complete)
+        } else {
+            for (track in walk.tracks) {
+                trackPaths.rememberWalkTrack(track.displayPath, track.uri)
+            }
         }
         withOwner { owner -> sendLook(owner, walk) }
     }
@@ -508,7 +518,12 @@ class MusicFolderCache(
         trackPaths.rememberWalkTrack(relativePath, trackUri)
     }
 
-    /** Builds the track URI of one path below the opened folder, as the walk gives it. */
+    /** See [MusicFolderPaths.readFrom]. */
+    internal fun appHolds(rows: PackedTracks) {
+        trackPaths.readFrom(rows)
+    }
+
+    /** Address of the track an opened answer names by [relativePath]; null while no listing has given one. */
     fun trackUriOf(relativePath: String): String? = trackPaths.trackUriOfOpenedPath(relativePath)
 
     /** Returns the path below the opened folder of one track URI, or null when it lies outside; asks no provider. */

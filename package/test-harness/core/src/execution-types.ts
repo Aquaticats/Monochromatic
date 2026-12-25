@@ -30,6 +30,11 @@ export type ObservedExecution = {
    Whether descriptor execution has settled, including a timeout before its work ends.
    */
   phase: 'running' | 'completed';
+  /**
+   Set for a descriptor a test body runs, and for everything under it: it is what that test is about, so the file's
+   count leaves it out.
+   */
+  readonly isWithinTest?: true;
 };
 
 /**
@@ -58,6 +63,14 @@ export type ExecutionOptions<Result,> = {
    Descriptor name, with empty root names remaining invisible.
    */
   readonly name: string;
+  /**
+   Set for a descriptor its author left out with `skip`.
+   */
+  readonly isSkipped?: true;
+  /**
+   Set for a descriptor a repeated suite runs again, which the file's count already holds.
+   */
+  readonly isRepeat?: true;
   /**
    Existing runner retains ownership of its returned promise and verdict.
    */

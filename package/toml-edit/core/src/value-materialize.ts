@@ -165,7 +165,7 @@ export function updateDeep(
       seg,
     ) {
       /**
-       String key so numeric header slots address by string like the parser.
+       Property name of this segment.
        */
       const key = String(seg,);
       /**

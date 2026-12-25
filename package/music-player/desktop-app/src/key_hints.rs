@@ -207,6 +207,8 @@ pub enum HintTarget {
     DeckFolder,
     /// The Reset to default control of the template editor.
     EditorReset,
+    /// The `Undo` button of the message.
+    Undo,
 }
 
 /// Methods of `HintTarget`.
@@ -216,7 +218,7 @@ impl HintTarget {
     /// Why:
     ///      The window fills one badge slot per target,
     /// and tests walk the list.
-    pub const ALL: [HintTarget; 18] = [
+    pub const ALL: [HintTarget; 19] = [
         Self::Search,
         Self::Settings,
         Self::OpenFolder,
@@ -235,6 +237,7 @@ impl HintTarget {
         Self::DeckTitle,
         Self::DeckFolder,
         Self::EditorReset,
+        Self::Undo,
     ];
 
     /// What:
@@ -268,6 +271,7 @@ impl HintTarget {
             Self::DeckTitle => &[ShortcutAction::Reveal],
             Self::DeckFolder => &[ShortcutAction::RevealFolder],
             Self::EditorReset => &[ShortcutAction::EditorReset],
+            Self::Undo => &[ShortcutAction::Undo],
         };
     }
 }

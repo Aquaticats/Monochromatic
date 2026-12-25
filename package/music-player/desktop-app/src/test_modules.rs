@@ -240,8 +240,8 @@ mod ui_deck_mode_tests;
 mod ui_settings_empty_field_tests;
 
 /// Window tests of the narrow header's Open folder button:
-/// its label goes only when the folder title then shows whole
-/// (D139).
+/// its label goes whenever the folder title is cut and gets more room without it
+/// (D166).
 #[cfg(test)]
 #[path = "ui_header_open_pill_tests.rs"]
 mod ui_header_open_pill_tests;

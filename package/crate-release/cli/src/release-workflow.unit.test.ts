@@ -980,10 +980,11 @@ await describe({
         it({
           name: 'name the commit the run was dispatched on in the release job, because that is the commit its archives, crate and attestations come from',
           fn: async () => {
-            const creating = jobBlocks(publishLines)
-              .flatMap(function stepsOfJob(job) {
-                return stepBlocks(job.lines);
-              })
+            /**
+             The steps of the action both release jobs run, which creates the release.
+             */
+            const creating = stepBlocks((await readRepositoryFile('.github/actions/cargo-github-release-crate/action.yml'))
+              .split('\n'))
               .filter(function createsRelease(step) {
                 return step.some(function runsCreate(line) {
                   return line.trim()

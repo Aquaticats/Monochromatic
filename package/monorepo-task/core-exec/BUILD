@@ -259,7 +259,7 @@ adhoc_tool(
     name="test.unit",
     runnable="//:node",
     args=["--input-type=module-typescript", "-e", "const { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nrunWorkspaceNode('package/monorepo-task/core-exec', 'root-unit-test-discovery', [])"],
-    execution_dependencies=[":sources", "//:gitignore", "//package/android-exempt-unused/cli:build", "//package/claude-code-plugin/statusline:build", "//package/config/opensnitch-ebpf-module-rebuild:build", "//package/css/cli:build", "//package/dependency-catalog/cli-cube:build", "//package/env-local-json/core:build", "//package/environment/launcher:build", "//package/firewall/ivpn-ipv6-rule-repair:build", "//package/fy/cli:build", "//package/git-clone-size/cli:build", "//package/llm/image-diff:build", "//package/llm/token-count:build", "//package/mcp/mvm:build", "//package/monorepo-task/core-exec:build", "//package/monorepo-task/pants-build:build", "//package/mutation-test/cli:build", "//package/mutation-test/cli-unused-export:build", "//package/open-code-review-issue/cli:build", "//package/pi-plugin/spawn:build", "//package/pi-shared/subagent-driver:build", "//package/repository-link/check:build", "//package/repository-move/cli:build", "//package/rgffplay/cli:build", "//package/search-fetch/cli:build", "//package/search-fetch/mcp:build", "//package/terminal-exec/cli:build", "//package/test-harness/core-matrix:build", "//package/vm-builder/cli:build", "//package/vmsync/cli:build", "//package/watch-restart/cli:build", "//package/wg/cli-allowedips:build", "//package/wg/cli-quicker:build"],
+    execution_dependencies=[":sources", "//:gitignore", "//package/advisor/claude-code-mcp:build", "//package/android-exempt-unused/cli:build", "//package/claude-code-plugin/session-transcript:build", "//package/claude-code-plugin/statusline:build", "//package/config/opensnitch-ebpf-module-rebuild:build", "//package/css/cli:build", "//package/dependency-catalog/cli-cube:build", "//package/env-local-json/core:build", "//package/environment/launcher:build", "//package/firewall/ivpn-ipv6-rule-repair:build", "//package/fy/cli:build", "//package/git-clone-size/cli:build", "//package/llm/image-diff:build", "//package/llm/token-count:build", "//package/mcp/mvm:build", "//package/monorepo-task/core-exec:build", "//package/monorepo-task/pants-build:build", "//package/mutation-test/cli:build", "//package/mutation-test/cli-unused-export:build", "//package/mvm/cli:build", "//package/open-code-review-issue/cli:build", "//package/pi-plugin/spawn:build", "//package/pi-shared/subagent-driver:build", "//package/repository-link/check:build", "//package/repository-move/cli:build", "//package/rgffplay/cli:build", "//package/search-fetch/cli:build", "//package/search-fetch/mcp:build", "//package/terminal-exec/cli:build", "//package/test-harness/core-matrix:build", "//package/vm-builder/cli:build", "//package/vmsync/cli:build", "//package/watch-restart/cli:build", "//package/wg/cli-allowedips:build", "//package/wg/cli-quicker:build"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -335,7 +335,7 @@ adhoc_tool(
 adhoc_tool(
     name="_test.ci-scan_step_1",
     runnable="//:node",
-    args=["src/forbidden-strings-cli-scan-push-scope.unit.test.ts"],
+    args=["--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/forbidden-strings-cli-scan-push-scope.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.ci-scan_step_0", ":build_outputs", "//:workspace_sources_package_monorepo-task_core-exec"],
     workdir=".",
     environment="workspace",
@@ -350,7 +350,7 @@ adhoc_tool(
 adhoc_tool(
     name="_test.ci-scan_step_2",
     runnable="//:node",
-    args=["src/forbidden-strings-cli-scan-changed-entries.unit.test.ts"],
+    args=["--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/forbidden-strings-cli-scan-changed-entries.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.ci-scan_step_1", ":build_outputs", "//:workspace_sources_package_monorepo-task_core-exec"],
     workdir=".",
     environment="workspace",
@@ -365,7 +365,7 @@ adhoc_tool(
 adhoc_tool(
     name="_test.ci-scan_step_3",
     runnable="//:node",
-    args=["src/forbidden-strings-cli-scan-link-target-text.unit.test.ts"],
+    args=["--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/forbidden-strings-cli-scan-link-target-text.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.ci-scan_step_2", ":build_outputs", "//:workspace_sources_package_monorepo-task_core-exec"],
     workdir=".",
     environment="workspace",
@@ -380,7 +380,7 @@ adhoc_tool(
 adhoc_tool(
     name="_test.ci-scan_step_4",
     runnable="//:node",
-    args=["src/forbidden-strings-cli-scan-whole-tree.unit.test.ts"],
+    args=["--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/forbidden-strings-cli-scan-whole-tree.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.ci-scan_step_3", ":build_outputs", "//:workspace_sources_package_monorepo-task_core-exec"],
     workdir=".",
     environment="workspace",
@@ -395,7 +395,7 @@ adhoc_tool(
 adhoc_tool(
     name="_test.ci-scan_step_5",
     runnable="//:node",
-    args=["src/forbidden-strings-cli-scan-deny-list.unit.test.ts"],
+    args=["--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/forbidden-strings-cli-scan-deny-list.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.ci-scan_step_4", ":build_outputs", "//:workspace_sources_package_monorepo-task_core-exec"],
     workdir=".",
     environment="workspace",
@@ -410,7 +410,7 @@ adhoc_tool(
 adhoc_tool(
     name="_test.ci-scan_step_6",
     runnable="//:node",
-    args=["src/forbidden-strings-cli-scan-workflow.unit.test.ts"],
+    args=["--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/forbidden-strings-cli-scan-workflow.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.ci-scan_step_5", ":build_outputs", "//:workspace_sources_package_monorepo-task_core-exec"],
     workdir=".",
     environment="workspace",
@@ -441,7 +441,7 @@ adhoc_tool(
 adhoc_tool(
     name="test.tsrs-failure",
     runnable="//:node",
-    args=["../pants-build/src/sandbox-setup.ts", "--", "node", "src/tsrs-failure.unit.test.ts"],
+    args=["../pants-build/src/sandbox-setup.ts", "--", "node", "--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/tsrs-failure.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":build_outputs", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools", "//:workspace_sources_package_monorepo-task_core-exec", "//:external_inputs_package_monorepo-task_core-exec"],
     workdir=".",
     cache_scope="success",
@@ -456,7 +456,7 @@ adhoc_tool(
 adhoc_tool(
     name="test.tsrs-filter",
     runnable="//:node",
-    args=["src/tsrs-filter.expensive.unit.test.ts"],
+    args=["--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/tsrs-filter.expensive.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":build", ":build_outputs", "//:workspace_sources_package_monorepo-task_core-exec"],
     workdir=".",
     environment="workspace",

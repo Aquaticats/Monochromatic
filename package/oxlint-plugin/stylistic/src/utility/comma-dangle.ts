@@ -568,8 +568,12 @@ function containerPenultimateToken(
  Chooses token that should receive inserted comma.
  
  Container-tail lists use token before close delimiter so trailing array holes
- keep their existing comma. Non-tail lists inspect token after last item because
- import/export declarations span beyond their brace or attribute list.
+ keep their existing comma, and so parentheses wrapped around a last item, as
+ around a tuple element type, stay inside the comma. Non-tail lists inspect token
+ after last item because import/export declarations span beyond their brace or
+ attribute list, and functions beyond their parameters. That suits only lists
+ whose items cannot themselves be wrapped in parentheses: there, a parenthesis
+ closing inside the last item falls within the item's range.
  
  @param context - rule context for token lookup
  

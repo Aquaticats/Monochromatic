@@ -224,7 +224,7 @@ A wider search is running.
 
 ### One shape for Alpine, macOS and Windows
 
-Written by Claude on 2026-12-25,
+Written by Claude on 2026-12-24,
 not decided.
 
 A service that holds the key,
@@ -249,10 +249,10 @@ Windows has nothing like it.
   a program without extra rights saw the path of the program that connected to it.
   [launchd](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/CreatingLaunchdJobs.html)
   starts such services.
-  An installed service was not tried,
-  since it needs the administrator.
+  An installed service works;
+  see "The service on a real Mac and a real Windows computer".
 - **Windows**,
-  from documentation only:
+  read first in documentation and then tried:
   a service can ask [which process is at the other end](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-getnamedpipeclientprocessid)
   of a named pipe,
   and [SPIRE](https://github.com/spiffe/spire/blob/main/doc/plugin_agent_workloadattestor_windows.md)
@@ -335,7 +335,7 @@ and not decided.
 
 ### One trial of everything together
 
-Built and run by Claude on 2026-12-25,
+Built and run by Claude on 2026-12-24,
 in containers with CachyOS and Alpine.
 Nothing here is decided.
 A service holds the key,
@@ -391,13 +391,305 @@ What it does not show:
   and the service was started by hand.
 - An app that asks can still have code planted in it through its environment,
   as an earlier trial showed.
-  `secret run` clears the environment first,
-  so it is the stronger way of the two.
+  `secret run` clears the environment first.
+  Claude called it the stronger way for that reason;
+  using it showed that this breaks ordinary settings,
+  and that a listed tool can be made to give its secret away regardless.
 - macOS and Windows were not part of it.
+
+### Using it for everyday tasks
+
+Done by Claude on 2026-12-24 with real `tofu`,
+`hcloud`,
+`gh` and `node`,
+made-up keys,
+and no network.
+Nothing here is decided.
+
+**A list of apps does not protect a secret that a listed tool gives away.**
+An unlisted program was refused when it asked `secret`.
+Then it used the listed tools as anyone would,
+and had every key:
+
+- `gh auth token` prints the token.
+- `hcloud` sends its token to whatever address `HCLOUD_ENDPOINT` names.
+- `tofu` shows a variable that a folder of the thief's own declares as an output.
+
+Clearing the environment stopped only `hcloud`.
+So Claude's earlier statement that only listed apps got secrets
+holds for the small stand-in programs of those trials,
+not for real tools.
+
+**What using real values was like**,
+with a link named after each tool so that it is typed as usual:
+
+- The tools and an own Node.js command worked.
+- With the environment cleared,
+  `hcloud` ignored the address set in the shell and turned to the real service,
+  and `TF_LOG` did nothing.
+  Keeping the person's settings and dropping only those that load code fixed both.
+- A tool called by its full path,
+  or from a task with a `PATH` of its own,
+  got no secret and no message.
+- With the service away,
+  `tofu version` failed although it needs no secret.
+- Own Node.js code that asks with an app password is seen as `node`.
+  Another Node.js program with the copied password got the key.
+- A plugin in a running program saw a replaced secret only when it asked again.
+
+**What using stand-ins was like**,
+with a stand-in in the environment of every program:
+
+- All of those tasks worked as typed,
+  by full path,
+  in a server started by an agent,
+  and in a running program after its secret was replaced.
+- The same thief got only stand-ins.
+  It could still use a service through the go-between.
+- With the go-between away,
+  every secure connection of that shell failed,
+  also to sites without a secret.
+- `tofu` was tried without a provider,
+  since that needs the network.
+
+**The Bazel model removes most of that weak spot.**
+[Bazel](https://bazel.build/run/client-server) starts its server when a client finds none,
+stops it after a time without use,
+and replaces it when the version differs.
+systemd did the same for the go-between:
+it started at the first connection,
+stopped when idle,
+came back as the new version after its file was replaced,
+came back after being killed,
+and served five requests that arrived together while it was stopped.
+In Bazel the client starts the server.
+Here the system has to,
+since a program of the owner's may not read the key.
+Alpine has no systemd,
+but its `inetd` did all of the same there,
+from the package `busybox-extras`.
+On macOS and Windows it was tried on real computers,
+under "The service on a real Mac and a real Windows computer".
+
+#### The service on a real Mac and a real Windows computer
+
+Tried by Claude on 2026-12-24 with made-up keys and removed again:
+macOS 27.2.1 on arm64,
+and Windows 11 IoT Enterprise LTSC.
+
+- **macOS does all of it.**
+  `launchd` started the go-between at the first connection.
+  It stopped when idle,
+  came back as the new version and after being killed,
+  and served five requests at once from a stop.
+  A first use took about 170 ms and later ones about 16 ms,
+  with the go-between written in Node.js.
+- **Windows does it for apps that ask,
+  not for the go-between.**
+  A service starts when a program opens its named pipe:
+  about 60 ms from a stop,
+  1 ms while running.
+  It ran under an account of its own.
+  Windows' list of things that start a service has no "first connection to a port",
+  which is what a go-between needs.
+  So there the go-between has to keep running;
+  the one in Node.js used 47 MiB.
+- **The key stayed closed to ordinary programs on both.**
+  On Windows a program without administrator rights could not read the store,
+  stop the service or replace its files.
+- **Windows names the asking program**,
+  but only when the service looks as the person who asks,
+  the same as on Linux.
+  An unlisted copy of the same program was blocked.
+- **The service's files must be on the Mac's own disk.**
+  macOS did not let a system service read files on an external drive,
+  and that drive ignored who owns a file.
+- **A service that fails at its start is restarted without end on macOS**
+  while a program waits for it.
+  The first try did that more than 4,600 times in under five minutes
+  before it was stopped,
+  and the waiting program never got an answer.
+  So the service has to stay up and answer with its error instead of ending.
+
+The go-between needs programs to accept its certificate.
+What was enough:
+
+- Node.js:
+  a setting,
+  on all three.
+- `gh`:
+  a setting,
+  on all three.
+  On Linux it first seemed to need the system's trusted list.
+  The cause was the AppArmor rule set for `gh` on the owner's computer,
+  which did not let it read the certificate's folder.
+  In `/usr/local/share/ca-certificates`,
+  which that rule set allows,
+  the setting was enough.
+- `hcloud` on Linux:
+  a setting.
+- `curl`:
+  a setting on Linux and macOS.
+  The one that comes with Windows wants the certificate in Windows' own list,
+  and an answer to whether the certificate was withdrawn.
+  It worked once the certificate named the go-between as the place to ask,
+  and the go-between answered.
+  Without that,
+  the `curl` setting `ssl-revoke-best-effort` was enough too.
+- Python on Linux:
+  a setting,
+  once the certificate named the authority key that signed it.
+- Adding the certificate to a Mac's own list was refused without a person at the screen,
+  so that would be a step at installation.
+
+#### Recorded in use
+
+[A page with recordings](the-secret-store-without-sops-recorded-in-use.html)
+shows a prototype with commands to type,
+made by Claude on 2026-12-24 because the owner asked for asciinema recordings
+when offered a small real version to try.
+Trying that version has not been answered yet.
+
+The prototype's rules file names each secret,
+the sites it may go to,
+the header it is sent in,
+and other names programs know it by,
+such as `TF_VAR_hcloud_token` for the token `hcloud` calls `HCLOUD_TOKEN`.
+Stand-ins exist only in a shell opened with `secret shell`,
+and stop counting when that shell ends.
+
+#### What Gemini Neon found
+
+The owner asked on 2026-12-24 for Gemini Neon,
+through the `agy` command,
+to look at the page.
+It read the page,
+its pictures and every recording.
+Its verdict was no:
+it would not replace sops with this as shown.
+Claude repeated its attacks on the prototype the same evening.
+
+Right,
+and changed in the prototype:
+
+- The service replaced the stand-in in every header and in the address.
+  A site that repeats one of them back gave out the real key.
+  Now it replaces only in the header,
+  or the part of the address,
+  that the rules name for that secret.
+- Stand-ins could be guessed,
+  so programs outside the shell could use them.
+  Now each carries the shell it was made for and a proof from the key,
+  and counts only while that shell runs.
+  This does not stop a program of the same person from opening such a shell itself.
+- `sudo secret show` did not ask again after one confirmation.
+  A `sudo` rule for `secret` now makes it ask each time.
+- The page said that app passwords exist only in two recordings,
+  which a third contradicted,
+  and several sentences claimed more than was shown.
+
+Right,
+and still true:
+
+- A thief can do anything the key allows while it runs on the computer,
+  such as deleting a server or adding a key of its own to the account.
+  Only a key with fewer rights limits that.
+- Programs with a built-in list of certificates refuse the service.
+  A small Rust program did,
+  and 7 `Cargo.lock` files in this repository contain such a list (`webpki-roots`).
+- The key has to lie on the computer where the service can read it.
+  Encryption then protects copies and backups,
+  not against the administrator.
+- Nothing has been tried against real sites.
+
+Not so:
+
+- The rules do match the whole name of a site.
+  A look-alike site and a request that only claimed to be for GitHub got the stand-in,
+  also before the changes.
+- Starting when needed is not tied to systemd;
+  it was tried on Alpine and on a Mac.
+- Python's `requests` worked with a setting.
+
+#### AppArmor and SELinux
+
+After the recordings the owner said on 2026-12-24:
+"My impression:
+We should integrate (word used broadly) with apparmor/selinux when they are there,"
+and "Other apps storing their own app passwords could benefit from apparmor/selinux too."
+
+Tried by Claude the same day,
+in virtual machines with Ubuntu 24.04 and Fedora 43.
+What follows for the design is Claude's reading,
+not decided.
+
+Both put a label on a program when it starts,
+and a service can ask the kernel for the label of whoever connects.
+
+- **They tell two scripts of one interpreter apart.**
+  A listed Python script got the secret and another one was refused,
+  on both systems.
+  Until now `secret` only saw `python` or `node`.
+  The script has to be started directly:
+  as `python3 script.py` it had no label of its own.
+  Two Node.js scripts were told apart the same way when this was recorded for
+  [the page](the-secret-store-without-sops-recorded-in-use.html#labels).
+- **SELinux keeps the app password for its app.**
+  Another program of the same person could not read the password file,
+  look at it or move it.
+  AppArmor cannot do that:
+  it only limits programs that have a rule set,
+  so any other program still read the file.
+- **A rule set that only names an app is not enough.**
+  Code planted through the environment ran with the app's label on both.
+  A rule set that also restricts the app stopped that.
+- **With restricting rules,
+  every attack that was tried failed on SELinux.**
+- **AppArmor needs two more things.**
+  Any program without a rule set could claim the app's label,
+  until `kernel.apparmor_restrict_unprivileged_unconfined` was set to 1.
+  A private view of the disk also gave a thief's script the label,
+  so the service has to refuse those.
+  With all of it in place the attacks failed there too.
+
+On the owner's computer AppArmor is on,
+with the `apparmor.d` collection of rule sets,
+and an ordinary program can claim another label:
+`aa-exec` did it without any extra right.
+
+What this does not change:
+
+- It does not help for `gh`,
+  `hcloud` or `tofu`.
+  A thief can start those itself,
+  and they then carry the right label.
+  Stand-ins stay the answer for them.
+- Alpine without a rule set,
+  macOS and Windows have to work without it.
+
+The owner also allowed on that day to widen the AppArmor rules on their computer
+if Claude finds it appropriate.
+Nothing was changed:
+`gh` only needed the certificate in a folder its rule set already allows.
+
+#### What stand-ins cannot cover
+
+Of the secrets that active code uses,
+read in that code on 2026-12-24,
+nearly all are sent in a header,
+which the go-between replaces.
+IPinfo's token is sent in the web address:
+the first go-between left the stand-in there and the pretend service refused it,
+and it worked once the go-between replaced it there too.
+OVH's application secret signs requests and is never sent,
+and its consumer key is part of what is signed,
+so that program needs the real values.
+Secrets that only paused code or no code uses were judged by their names.
+That is where an app password still has a job.
 
 ### There is no approve step
 
-The owner asked on 2026-12-25 what "approving rule changes" meant,
+The owner asked on 2026-12-24 what "approving rule changes" meant,
 since the rules have no approval workflow.
 They do not:
 it was one of Claude's three options for how the rules change,
