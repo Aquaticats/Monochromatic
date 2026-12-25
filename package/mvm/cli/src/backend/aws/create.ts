@@ -31,7 +31,6 @@ import {
   removeTemplates,
   scheduleTheEnd,
 } from './create-ending-what-was-made.ts';
-import { AWS_ACCOUNT_REGION, } from './config.ts';
 import { claimName, } from './create-name.ts';
 import {
   AwsSignInError,
@@ -52,7 +51,6 @@ import {
 } from './machine-settings.ts';
 import { terminateAwsMachines, } from './machines-found.ts';
 import { AwsCreateFailureError, } from './refusal-kinds.ts';
-import { tellAws, } from './runner.ts';
 import {
   reachAwsMachine,
 } from './ssh-through-session.ts';
@@ -155,7 +153,6 @@ export async function awsCreate({
   readonly serverType?: string;
   readonly vcpus?: number;
 },): Promise<CreatedMachine> {
-  await tellAws({ args: ['ec2', 'describe-regions',], region: AWS_ACCOUNT_REGION, },);
   refuseNetworkNoneOnRentedMachine({
     backend: 'aws',
     ...((network === undefined) ? {} : { network, }),

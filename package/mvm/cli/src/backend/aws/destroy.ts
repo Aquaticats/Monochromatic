@@ -12,7 +12,6 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import { removeCloudMachineFolder, } from '../cloud-machine-folder.ts';
 import type { DestroyTarget, } from '../types.ts';
-import { AWS_ACCOUNT_REGION, } from './config.ts';
 import {
   awsLaunchTemplates,
   deleteLaunchTemplate,
@@ -36,7 +35,6 @@ import {
   type AwsUnreadRegion,
 } from './machines-found.ts';
 import { readRegions, } from './reads.ts';
-import { tellAws, } from './runner.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -217,7 +215,6 @@ export async function awsDestroy({
   by,
   word,
 }: DestroyTarget,): Promise<void> {
-  await tellAws({ args: ['ec2', 'describe-regions',], region: AWS_ACCOUNT_REGION, },);
   if (by === 'id') {
     throw new Error(
       'the aws backend ends a machine by the name mvm gave it: name it, as mvm --backend aws destroy <name>',

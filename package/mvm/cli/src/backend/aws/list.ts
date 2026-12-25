@@ -7,7 +7,6 @@
 
 import { IncompleteListingError, } from '../../incomplete-listing.ts';
 import type { VmInfo, } from '../../list.ts';
-import { AWS_ACCOUNT_REGION, } from './config.ts';
 import {
   NO_AWS_RECORD,
   readAwsRecord,
@@ -15,7 +14,6 @@ import {
 import type { AwsInstance, } from './machine-answers.ts';
 import { searchAwsRegions, } from './machines-found.ts';
 import { readRegions, } from './reads.ts';
-import { tellAws, } from './runner.ts';
 
 /**
  One row of the listing. Amazon's listing names no memory, so it is read from
@@ -61,7 +59,6 @@ async function rowOf(machine: AwsInstance,): Promise<VmInfo> {
  ```
  */
 export async function awsList(): Promise<readonly VmInfo[]> {
-  await tellAws({ args: ['ec2', 'describe-regions',], region: AWS_ACCOUNT_REGION, },);
   /**
    What the regions answered.
    */

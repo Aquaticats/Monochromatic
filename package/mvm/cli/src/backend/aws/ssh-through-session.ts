@@ -38,7 +38,6 @@ import {
 import { validateAwsName, } from './machine-name.ts';
 import { maskAwsText, } from './masking.ts';
 import { readRegions, } from './reads.ts';
-import { tellAws, } from './runner.ts';
 import {
   connectionWords,
   NEVER_CONNECTED,
@@ -278,7 +277,6 @@ export async function awsExec({
   readonly standardInput?: 'end' | 'forward';
   readonly words: readonly string[];
 },): Promise<ExecResult> {
-  await tellAws({ args: ['ec2', 'describe-regions',], region: AWS_ACCOUNT_REGION, },);
   /**
    Line the guest's shell reads.
    */
