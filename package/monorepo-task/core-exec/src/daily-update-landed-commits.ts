@@ -1,6 +1,6 @@
 /**
- The commits that landed on the branch during the daily update's run, not made by the update, so a check that turned red
- is not blamed on the update alone.
+ The commits that landed on the branch since a commit the daily update names, not made by the update, so a failure is not
+ blamed on the update alone.
 
  @module
  */

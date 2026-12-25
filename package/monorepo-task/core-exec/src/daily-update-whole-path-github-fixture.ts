@@ -1,25 +1,83 @@
 /**
- A prompt-free tracker stand-in for the complete daily update command, and the
+ A prompt-free stand-in for GitHub, the push checks' results and the issue tracker, for the complete daily update command, and the
  reader for the calls it recorded.
 
  @module
  */
 
+import { recordStepOf, } from './daily-update-checks-fixture-github.ts';
 import type {
   RecordedGhCall,
 } from './daily-update-whole-path-fixture-types.ts';
+
+/**
+ The record steps of the push run that checked the night before's commit, as the stand-in's program spells them.
+ */
+const NIGHT_BEFORE_RECORDS = JSON.stringify([
+  recordStepOf({
+    check: 'rust-lint',
+    state: 'state=2:package/a/broken-crate,package/c/red-crate',
+  },),
+  recordStepOf({
+    check: 'package-tests',
+    state: 'state=0',
+  },),
+  recordStepOf({
+    check: 'oxlint-packages',
+    state: 'state=0',
+  },),
+],);
+
+/**
+ The record steps of the push run of the commit before the night before's update: one crate already red.
+ */
+const BEFORE_RECORDS = JSON.stringify([
+  recordStepOf({
+    check: 'rust-lint',
+    state: 'state=1:package/c/red-crate',
+  },),
+  recordStepOf({
+    check: 'package-tests',
+    state: 'state=0',
+  },),
+  recordStepOf({
+    check: 'oxlint-packages',
+    state: 'state=0',
+  },),
+],);
 
 /**
  The fake `gh`: records its calls and answers like an empty tracker.
  */
 export const FAKE_GH: string = `#!/usr/bin/env node
 const { appendFileSync, readFileSync } = require('node:fs');
-const stdin = process.stdin.isTTY ? '' : readFileSync(0, 'utf8');
+${
+  // `process.stdin` is never touched: reading that property makes the descriptor non-blocking, and the read that
+  // follows then fails when the text has not arrived yet.
+  ''
+}const stdin = require('node:tty').isatty(0) ? '' : readFileSync(0, 'utf8');
+const args = process.argv.slice(2);
 const names = ['GIT_ASKPASS', 'GIT_TERMINAL_PROMPT', 'GH_PROMPT_DISABLED', 'GH_REPO'];
 const environment = Object.fromEntries(names.map((name) => [name, process.env[name] === undefined ? '(unset)' : process.env[name]]));
-appendFileSync(process.env.FIXTURE_GH_LOG, JSON.stringify({ args: process.argv.slice(2), stdin, environment }) + '\\n');
+appendFileSync(process.env.FIXTURE_GH_LOG, JSON.stringify({ args, stdin, environment }) + '\\n');
 const exitCode = Number(process.env.FIXTURE_GH_EXIT ?? '0');
 if (exitCode !== 0) { process.stderr.write('error connecting to api.github.com\\n'); process.exit(exitCode); }
+if (args[0] === 'api') {
+  const path = args[args.length - 1];
+  if (/\\/jobs\\/1\\/logs/.test(path)) {
+    process.stdout.write('##[error]package/a/broken-crate failed the Rust lint: //package/a/broken-crate:lint:clippy ended with exit status 101\\n');
+  } else if (/\\/runs\\/[12]\\/jobs/.test(path)) {
+    const records = /\\/runs\\/1\\//.test(path) ? ${NIGHT_BEFORE_RECORDS} : ${BEFORE_RECORDS};
+    process.stdout.write(JSON.stringify({ jobs: [{ id: 1, steps: records.map((name) => ({ name, conclusion: 'success' })) }] }));
+  } else {
+    const run = (id, head_sha, created_at) => ({ id, head_sha, created_at, conclusion: 'failure' });
+    process.stdout.write(JSON.stringify({ total_count: 2, workflow_runs: [
+      run(1, process.env.FIXTURE_CHECKED_COMMIT, '2026-12-20T00:00:00Z'),
+      run(2, process.env.FIXTURE_BEFORE_COMMIT, '2026-12-19T00:00:00Z'),
+    ] }));
+  }
+  process.exit(0);
+}
 const verb = process.argv[3];
 if (verb === 'view' && process.argv[2] === 'repo') process.stdout.write('github.com/example/fixture\\n');
 if (verb === 'list') process.stdout.write('[]');

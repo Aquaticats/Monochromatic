@@ -10,7 +10,7 @@
  @module
  */
 
-import { outcomeWords, } from './daily-update-check-after-update.ts';
+import { outcomeWords, } from './daily-update-check-outcome-words.ts';
 import { oneIssuePerMarker, } from './daily-update-check-pending-issues.ts';
 import { publishIssues, } from './daily-update-issue-publish.ts';
 import { heldToolLine, } from './daily-update-held-tool-words.ts';

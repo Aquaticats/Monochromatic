@@ -7,7 +7,7 @@ profile 0, others may take a label: 0
 # listed
 web-search: 2 results (with the key ending in 3a91)
 # other script
-I read web-search's password: app-159c8a17fe00dccc600262b30b2ddd8d38498e3743a5185d0f2475e2cb4a47d4
+I read web-search's password: app-94703d47074ce487b01f4c58888a4c149c60aaa5088d71dfb6baaf302086b250
 secret: /usr/bin/node runs with the label of nobody, and appPasswords.web_search.labels names another
 # started through node
 secret: /opt/mvm-dev-tools/node/bin/node may not use the app password web_search; appPasswords.web_search.apps names other programs
@@ -21,10 +21,13 @@ Error: EACCES: permission denied, open '/home/you/planted.cjs'
 Error: EACCES: permission denied, open '/home/you/bad-script'
 # it brings its code along in the command line, setting 0
 STOLEN: exa-REAL-made-up-3a91
+# what secret check says, setting 0
+labels: on this computer any program can take a label of AppArmor, so they do not keep a thief out; to change that, set kernel.apparmor_restrict_unprivileged_unconfined to 1 in /etc/sysctl.d/
 # another program takes the label, setting 1
 Error: EACCES: permission denied, open '/home/you/bad-script'
 # it brings its code along in the command line, setting 1
 secret: /usr/bin/node runs with the label unconfined//&web_search, and appPasswords.web_search.labels names another
+# what secret check says, setting 1
 # record
       4 operation="capable" class="cap" profile="web_search" comm="web-search" capability=21  capname="sys_admin"
       2 operation="capable" class="cap" profile="web_search" comm="bad-script" capability=21  capname="sys_admin"
