@@ -44,7 +44,7 @@ the file manager's tests set `GDK_DISABLE=vulkan`.
   `start`,
   and the `Session` a test asks,
   waits on and ends.
-- [`src/folders_of_one_test.rs`](src/folders_of_one_test.rs):
+- [`src/folders_a_test_gets.rs`](src/folders_a_test_gets.rs):
   `TestFolder`,
   the folders of one test.
 - [`src/lines_reporting_a_failure.rs`](src/lines_reporting_a_failure.rs):

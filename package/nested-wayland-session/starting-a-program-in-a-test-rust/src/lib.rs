@@ -22,7 +22,7 @@
 //!
 //! - `lines_reporting_a_failure.rs`:
 //!   the lines of a log that report a failure.
-//! - `folders_of_one_test.rs`:
+//! - `folders_a_test_gets.rs`:
 //!   the folders of one test.
 //! - `program_in_a_headless_compositor.rs`:
 //!   the program,
@@ -39,7 +39,7 @@
 #![cfg(target_os = "linux")]
 
 /// What:
-///     `mod folders_of_one_test;` makes the file of that name part of the crate.
+///     `mod folders_a_test_gets;` makes the file of that name part of the crate.
 ///     Without `pub` before it,
 ///     other crates cannot name the module itself.
 /// Why:
@@ -47,9 +47,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as foldersOfOneTest from './folders_of_one_test.ts';
+/// import * as foldersATestGets from './folders_a_test_gets.ts';
 /// ```
-mod folders_of_one_test;
+mod folders_a_test_gets;
 /// The lines of a log that report a failure.
 mod lines_reporting_a_failure;
 /// The program in its compositor.
@@ -64,9 +64,9 @@ mod program_in_a_headless_compositor;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { TestFolder } from './folders_of_one_test.ts';
+/// export { TestFolder } from './folders_a_test_gets.ts';
 /// ```
-pub use folders_of_one_test::TestFolder;
+pub use folders_a_test_gets::TestFolder;
 /// Hand the check of a log to the test.
 /// What:
 ///     `lines_reporting_a_failure` picks the lines of a program's log that report a failure.

@@ -14,9 +14,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { TestFolder } from './folders_of_one_test.ts';
+/// import type { TestFolder } from './folders_a_test_gets.ts';
 /// ```
-use crate::folders_of_one_test::TestFolder;
+use crate::folders_a_test_gets::TestFolder;
 /// The type of a value in the environment.
 /// What:
 ///     `OsStr` is text as the operating system holds it,
