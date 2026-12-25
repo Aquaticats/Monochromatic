@@ -359,6 +359,12 @@ internal class BackgroundSweepRun(
             HeldTrackFacts.release(this)
         }
 
+    /**
+     * The folder's songs as the media index lists them now, read from the app's own list when that is the same. A
+     * function of its own, so that the fresh listing is let go of with its frame.
+     */
+    private suspend fun listFolder(root: Uri): List<Track>? = listIndex(context, root)?.let(::theAppsCopyOf)
+
     /** The list the app holds when it equals [fresh], so that the run does not keep a second one beside it. */
     private fun theAppsCopyOf(fresh: List<Track>): List<Track> {
         /** The listing's rows. */
@@ -402,7 +408,7 @@ internal class BackgroundSweepRun(
             return BackgroundSweepResult.SKIPPED_UNCHANGED
         }
         /** Tracks the media index lists for the chosen folder, or null when the index could not list it. */
-        val indexed: List<Track>? = listIndex(context, root)?.let { fresh -> theAppsCopyOf(fresh) }
+        val indexed: List<Track>? = listFolder(root)
         if (indexed == null) {
             Log.w(BACKGROUND_TAG, "PeakSweepWorker skipped: the media index did not list the chosen folder")
             return BackgroundSweepResult.INDEX_UNAVAILABLE
