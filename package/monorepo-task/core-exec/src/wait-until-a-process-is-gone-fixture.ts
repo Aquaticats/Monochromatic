@@ -44,7 +44,11 @@ export async function waitUntilProcessIsGone(pid: number,): Promise<boolean> {
       );
     }
     catch (error) {
-      if ((error instanceof Error) && ('code' in error) && (error.code === 'ESRCH')) return true;
+      if (
+        Error.isError(error,)
+          && ('code' in error)
+          && (error.code === 'ESRCH')
+      ) return true;
       throw error;
     }
     // oxlint-disable-next-line no-await-in-loop -- one look after another
