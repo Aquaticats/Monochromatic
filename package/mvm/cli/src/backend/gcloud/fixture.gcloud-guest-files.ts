@@ -19,6 +19,7 @@ import {
   copyFile,
   mkdir,
   readdir,
+  readFile,
   symlink,
   writeFile,
 } from 'node:fs/promises';
@@ -193,6 +194,8 @@ function onThisHost({
  @param programs - shell lines of each program the guest has in place of the
  host's own, by the program's name
 
+ @param gitDirectory - whether to make the empty `.git` folder, made when omitted
+
  @returns the guest
 
  @example
@@ -204,12 +207,14 @@ export async function prepareStandInGuest({
   folder,
   repository,
   files = {},
+  gitDirectory = true,
   links = {},
   programs = {},
 }: {
   readonly folder: string;
   readonly repository: string;
   readonly files?: Readonly<Record<string, Uint8Array>>;
+  readonly gitDirectory?: boolean;
   readonly links?: Readonly<Record<string, string>>;
   readonly programs?: Readonly<Record<string, string>>;
 },): Promise<StandInGuest> {
@@ -240,13 +245,15 @@ export async function prepareStandInGuest({
       onHost,
       { recursive: true, },
     ),
-    mkdir(
-      join(
-        onHost,
-        '.git',
-      ),
-      { recursive: true, },
-    ),
+    ...(gitDirectory
+      ? [mkdir(
+        join(
+          onHost,
+          '.git',
+        ),
+        { recursive: true, },
+      ),]
+      : []),
     mkdir(
       temporary,
       { recursive: true, },
@@ -391,6 +398,56 @@ export async function prepareStandInGuest({
 }
 
 /**
+ Reads a file below a pretend guest's `/root` as its stand-in root would, opening
+ the closed folder for the read and closing it again.
+
+ @param folder - folder holding the guest
+
+ @param guestPath - guest path below `/root`
+
+ @returns the file's bytes
+
+ @example
+ ```ts
+ const bytes = await readStandInGuestFile({ folder, guestPath: '/root/work/out.bin' });
+ ```
+ */
+export async function readStandInGuestFile({
+  folder,
+  guestPath,
+}: {
+  readonly folder: string;
+  readonly guestPath: string;
+},): Promise<Buffer> {
+  /**
+   The pretend guest's closed folder.
+   */
+  const root = join(
+    folder,
+    'root',
+  );
+  await chmod(
+    root,
+    OPEN,
+  );
+  /**
+   Restores the closed folder once the read settles.
+   */
+  await using _closed = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await chmod(
+        root,
+        CLOSED,
+      );
+    },
+  };
+  return await readFile(join(
+    folder,
+    guestPath,
+  ),);
+}
+
+/**
  Names in the guest's temporary folder other than a detached guest runner's own
  run folder, so a case checks that the copies a transfer made are gone without
  counting the runner's folder, which stays while a connection that comes back
@@ -532,9 +589,11 @@ export async function answerStandInGuestCopy({
     return;
   }
   /**
-   Host path the guest path names: the login home maps into the guest folder.
+   Host path the guest path names: the login home maps into the guest folder,
+   and a path already inside the pretend guest's folder stays as it is.
    */
-  const hostPath = guestPath.startsWith(GUEST_HOME_PREFIX,)
+  const hostPath = (guestPath.startsWith(GUEST_HOME_PREFIX,)
+    && (!guestPath.startsWith(`${folder}/`,)))
     ? join(
       folder,
       'home',
@@ -589,9 +648,11 @@ export async function answerStandInGuestPush({
     return;
   }
   /**
-   Host path the guest path names: the login home maps into the guest folder.
+   Host path the guest path names: the login home maps into the guest folder,
+   and a path already inside the pretend guest's folder stays as it is.
    */
-  const hostPath = guestPath.startsWith(GUEST_HOME_PREFIX,)
+  const hostPath = (guestPath.startsWith(GUEST_HOME_PREFIX,)
+    && (!guestPath.startsWith(`${folder}/`,)))
     ? join(
       folder,
       'home',
