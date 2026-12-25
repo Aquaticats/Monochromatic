@@ -188,7 +188,7 @@ export async function publishGcloudRunCommitTemplate({
   readonly zones: readonly string[];
 },): Promise<void> {
   rl.info(`publishing the run-commit template disk ${templateDiskName} in ${zone} from the snapshot taken before the command`,);
-  for (const name of [oldDiskName, templateDiskName,]) {
+  for (const name of new Set([oldDiskName, templateDiskName,])) {
     try {
       // oxlint-disable-next-line no-await-in-loop -- one disk removed before the new template disk is created
       await deleteGcloudRunCommitDisk({

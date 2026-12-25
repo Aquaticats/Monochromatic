@@ -327,12 +327,8 @@ async function runOnChosenPort({
   /**
    The command's own exit code.
    */
-  let commandExitCode: number;
-  if (port.templateBeforeCommand === true) {
-    /**
-     What the setup, template save and command phases came to.
-     */
-    const phased = await runRunCommitGuestPhases({
+  const commandExitCode = (port.templateBeforeCommand === true)
+    ? (await runRunCommitGuestPhases({
       commandScript,
       interrupted,
       machineName,
@@ -343,11 +339,8 @@ async function runOnChosenPort({
       templateName,
       templatePresent: chosen.templatePresent,
       templateState,
-    },);
-    commandExitCode = phased.code;
-  }
-  else {
-    commandExitCode = await port.streamCommand({
+    },)).code
+    : await port.streamCommand({
       name: machineName,
       signal: abort.signal,
       words: [
@@ -356,7 +349,6 @@ async function runOnChosenPort({
         script,
       ],
     },);
-  }
   /**
    Result files that could not be copied out of the machine.
    */
