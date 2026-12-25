@@ -1,0 +1,18 @@
+#!/usr/bin/python3
+# Gives a made-up secret to programs that carry one label. The label comes from the kernel, not from the program.
+import os, socket, struct, sys
+want, strict = sys.argv[1], len(sys.argv) > 2
+if os.path.exists('/run/st.sock'): os.unlink('/run/st.sock')
+s = socket.socket(socket.AF_UNIX); s.bind('/run/st.sock'); os.chmod('/run/st.sock', 0o666); s.listen(16); ours = os.readlink('/proc/self/ns/mnt')
+while True:
+    c, _ = s.accept(); c.settimeout(3)
+    try:
+        try: label = c.getsockopt(socket.SOL_SOCKET, 31, 512).rstrip(b'\0').decode()
+        except OSError as e: label = f'none, {e.strerror}'
+        pid = struct.unpack('3i', c.getsockopt(socket.SOL_SOCKET, 17, 12))[0]; view = os.readlink(f'/proc/{pid}/ns/mnt') == ours; c.recv(200)
+        name = label.split(':')[2] if label.count(':') >= 3 else label.split(' (')[0]
+        ok = name == want and (view or not strict); c.send(f'{"GIVEN" if ok else "refused"}   [label: {label}{"" if view else ", private view of the disk"}]'.encode())
+    except Exception as e:
+        try: c.send(f'refused, {e}'.encode())
+        except OSError: pass
+    c.close()

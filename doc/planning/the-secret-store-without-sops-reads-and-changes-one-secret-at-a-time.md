@@ -518,8 +518,14 @@ What was enough:
   a setting,
   on all three.
 - `gh`:
-  a setting on macOS and Windows;
-  on Linux only the system's trusted list.
+  a setting,
+  on all three.
+  On Linux it first seemed to need the system's trusted list.
+  The cause was the AppArmor rule set for `gh` on the owner's computer,
+  which did not let it read the certificate's folder.
+  In `/usr/local/share/ca-certificates`,
+  which that rule set allows,
+  the setting was enough.
 - `hcloud` on Linux:
   a setting.
 - `curl`:
@@ -549,6 +555,65 @@ the sites it may go to,
 and other names programs know it by,
 such as `TF_VAR_hcloud_token` for the token `hcloud` calls `HCLOUD_TOKEN`.
 Stand-ins exist only in a shell opened with `secret shell`.
+
+#### AppArmor and SELinux
+
+After the recordings the owner said on 2026-12-24:
+"My impression:
+We should integrate (word used broadly) with apparmor/selinux when they are there,"
+and "Other apps storing their own app passwords could benefit from apparmor/selinux too."
+
+Tried by Claude the same day,
+in virtual machines with Ubuntu 24.04 and Fedora 43.
+What follows for the design is Claude's reading,
+not decided.
+
+Both put a label on a program when it starts,
+and a service can ask the kernel for the label of whoever connects.
+
+- **They tell two scripts of one interpreter apart.**
+  A listed Python script got the secret and another one was refused,
+  on both systems.
+  Until now `secret` only saw `python` or `node`.
+  The script has to be started directly:
+  as `python3 script.py` it had no label of its own.
+- **SELinux keeps the app password for its app.**
+  Another program of the same person could not read the password file,
+  look at it or move it.
+  AppArmor cannot do that:
+  it only limits programs that have a rule set,
+  so any other program still read the file.
+- **A rule set that only names an app is not enough.**
+  Code planted through the environment ran with the app's label on both.
+  A rule set that also restricts the app stopped that.
+- **With restricting rules,
+  every attack that was tried failed on SELinux.**
+- **AppArmor needs two more things.**
+  Any program without a rule set could claim the app's label,
+  until `kernel.apparmor_restrict_unprivileged_unconfined` was set to 1.
+  A private view of the disk also gave a thief's script the label,
+  so the service has to refuse those.
+  With all of it in place the attacks failed there too.
+
+On the owner's computer AppArmor is on,
+with the `apparmor.d` collection of rule sets,
+and an ordinary program can claim another label:
+`aa-exec` did it without any extra right.
+
+What this does not change:
+
+- It does not help for `gh`,
+  `hcloud` or `tofu`.
+  A thief can start those itself,
+  and they then carry the right label.
+  Stand-ins stay the answer for them.
+- Alpine without a rule set,
+  macOS and Windows have to work without it.
+
+The owner also allowed on that day to widen the AppArmor rules on their computer
+if Claude finds it appropriate.
+Nothing was changed:
+`gh` only needed the certificate in a folder its rule set already allows.
 
 #### What stand-ins cannot cover
 
