@@ -88,10 +88,11 @@ const CRATE_DIR: &str = "package/x/y";
 /// anything else logs its arguments and prints the marker.
 /// Every call is logged.
 const FAKE_CARGO: &str = "#!/bin/sh\n\
+check_lock() { lock=Cargo.lock; [ -f \"$lock\" ] || lock=package/x/y/Cargo.lock; IFS= read -r first < \"$lock\"; [ \"$first\" = \"# satisfied\" ]; }\n\
 echo \"$@\" >> \"$FAKE_CARGO_LOG\"\n\
 if [ \"$1\" = update ]; then\n\
   case \" $* \" in\n\
-    *\" --locked \"*) IFS= read -r first < Cargo.lock; [ \"$first\" = \"# satisfied\" ]; exit $? ;;\n\
+    *\" --locked \"*) check_lock ;;\n\
   esac\n\
   printf '# satisfied\\nversion = 4\\n' > Cargo.lock\n\
   exit 0\n\
@@ -101,7 +102,7 @@ if [ \"$1\" = metadata ]; then\n\
   exit 0\n\
 fi\n\
 case \" $* \" in\n\
-  *\" --locked \"*|*\" --frozen \"*) if ! (IFS= read -r first < Cargo.lock; [ \"$first\" = \"# satisfied\" ]); then echo 'error: the lock file needs to be updated but --locked was passed' >&2; exit 101; fi ;;\n\
+  *\" --locked \"*|*\" --frozen \"*) if ! check_lock; then echo 'error: the lock file needs to be updated but --locked was passed' >&2; exit 101; fi ;;\n\
 esac\n\
 if [ -n \"$FAKE_PRINT_BUILD_DIR\" ]; then echo \"build-dir=${CARGO_BUILD_BUILD_DIR-unset}\"; fi\n\
 echo \"fake-cargo-ran $@\"\n\

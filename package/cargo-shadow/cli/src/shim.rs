@@ -407,21 +407,21 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
             Preflight::Failed(text) => text,
         };
         if !message.is_empty() {
-        eprintln!("{message}");
-        // `cargo fetch` and `cargo metadata --offline` run as typed: writing the lockfile is what they are run for,
-        // and neither builds anything (`verb.rs`, `runs_without_added_lock`).
-        if runs_without_added_lock(&arguments) && !asserts_lock(&arguments) {
-            eprintln!(
-                "{WARNING_LEAD}the install step did not complete and your cargo command runs as typed; the policy has not checked what it writes to Cargo.lock, and the next command that resolves dependencies checks it"
-            );
-        } else {
-            if !asserts_lock(&arguments) {
+            eprintln!("{message}");
+            // `cargo fetch` and `cargo metadata --offline` run as typed: writing the lockfile is what they are run for,
+            // and neither builds anything (`verb.rs`, `runs_without_added_lock`).
+            if runs_without_added_lock(&arguments) && !asserts_lock(&arguments) {
                 eprintln!(
-                    "{WARNING_LEAD}the install step did not complete, so `--locked` is added to your cargo command; cargo stops with its own lock error where it would have changed Cargo.lock"
+                    "{WARNING_LEAD}the install step did not complete and your cargo command runs as typed; the policy has not checked what it writes to Cargo.lock, and the next command that resolves dependencies checks it"
                 );
+            } else {
+                if !asserts_lock(&arguments) {
+                    eprintln!(
+                        "{WARNING_LEAD}the install step did not complete, so `--locked` is added to your cargo command; cargo stops with its own lock error where it would have changed Cargo.lock"
+                    );
+                }
+                arguments = with_locked(&arguments);
             }
-            arguments = with_locked(&arguments);
-        }
         }
     }
 
@@ -531,8 +531,9 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
             // code stays cargo's.
             if code == 0 && treatment == Treatment::CatalogWarning && hops == 0 {
                 if let Some(snapshot) = &manifest_change_lock
-                    && let Err(message) =
-                        crate::shadow_step::restore_and_recheck_manifest_change(&arguments, snapshot)
+                    && let Err(message) = crate::shadow_step::restore_and_recheck_manifest_change(
+                        &arguments, snapshot,
+                    )
                 {
                     eprintln!("{message}");
                     return INSTALL_FAILED_EXIT_CODE;

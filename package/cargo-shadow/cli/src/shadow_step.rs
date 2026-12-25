@@ -999,7 +999,10 @@ pub fn snapshot_manifest_change_lock(arguments: &[OsString]) -> Option<ManifestC
     let crate_dir: &String = prepared.crate_dir.as_ref()?;
     let lock: PathBuf = prepared.catalog_root.join(crate_dir).join(LOCKFILE_NAME);
     let before: Option<Vec<u8>> = std::fs::read(&lock).ok();
-    return Some(ManifestChangeLock { lock, before });
+    return Some(ManifestChangeLock {
+        lock,
+        before,
+    });
 }
 
 /// Puts the old lockfile back when the command changed it,
