@@ -621,6 +621,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mvm/cli/src/backend/local-beam-gcloud/create-container-local-step.ts',
     'package/mvm/cli/src/backend/local-beam-gcloud/create-failure-kinds.ts',
     'package/mvm/cli/src/backend/local-beam-gcloud/run-commit-chain.ts',
+    'package/mvm/cli/src/backend/local-beam-gcloud/run-commit-local-admission.ts',
     'package/mvm/cli/src/backend/local-beam-gcloud/run-commit-ports.ts',
     'package/mvm/cli/src/backend/local-container-toolchain.ts',
     'package/mvm/cli/src/backend/podman/config.ts',

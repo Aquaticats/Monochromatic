@@ -113,6 +113,42 @@ fn status_reports_drift_for_tools_a_fake_machine_lacks() {
     );
 }
 
+/// What:
+/// A third-party crate that stayed behind at an older version is listed with both versions,
+/// not as absent.
+/// Why:
+/// `list` reads the newest finished version an install kept when the locked one was not built,
+/// so the line names what is installed and what the lock pins.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('status names the installed version of a crate that stayed behind', () => {
+///   expect(report.text).toContain('drift   cargo:fd-find  locked=1.2.3  observed=1.0.0');
+/// });
+/// ```
+#[test]
+fn status_names_the_installed_version_of_a_crate_that_stayed_behind() {
+    let (_directory, scope, env) = sample_scope_on_disk();
+    let runner = FakeRunner::new();
+    finish_install(
+        &version_directory(&scope.toolchain_root, "fd-find", "1.0.0"),
+        "fd-find",
+        "1.0.0",
+        &["fd"],
+    );
+    let report = run_status(&scope, &env, &runner, &linux()).expect("a report");
+    let line: &str = report
+        .text
+        .lines()
+        .find(|line| return line.contains("cargo:fd-find"))
+        .expect("the crate is listed");
+    assert_eq!(
+        line, "drift   cargo:fd-find  locked=1.2.3  observed=1.0.0",
+        "{}",
+        report.text
+    );
+}
+
 #[test]
 fn status_reports_in_sync_when_everything_matches() {
     let (_directory, scope, env) = sample_scope_on_disk();
