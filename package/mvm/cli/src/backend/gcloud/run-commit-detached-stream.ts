@@ -37,6 +37,10 @@ import {
 } from './config.ts';
 import { sshEnvironment, } from './kept-ssh-connection-client.ts';
 import {
+  gcloudSocketFolder,
+  NO_SOCKET_FOLDER,
+} from './kept-ssh-connection-socket.ts';
+import {
   directWay,
   NO_DIRECT_WAY,
 } from './kept-ssh-connection-way.ts';
@@ -162,12 +166,16 @@ async function runAttempt({
     ],
   },);
   /**
-   How this attempt reaches the machine.
+   How this attempt reaches the machine: over `ssh` itself when the account's
+   runtime folder admits a kept connection's socket, else through `gcloud
+   compute ssh` as before.
    */
-  const way = directWay({
-    name,
-    target,
-  },);
+  const way = ((await gcloudSocketFolder()) === NO_SOCKET_FOLDER)
+    ? NO_DIRECT_WAY
+    : directWay({
+      name,
+      target,
+    },);
   /**
    Program and words of this attempt.
    */
