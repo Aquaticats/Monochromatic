@@ -103,6 +103,10 @@ export type StandInBehavior =
      Also spawn a child process that inherits the runner's process group.
      */
       readonly spawnChild?: boolean;
+    /**
+     Time before the stand-in records its invocation, as a reviewer on a busy machine is slow to start.
+     */
+      readonly startDelayMs?: number;
     };
 
 /**
@@ -196,6 +200,12 @@ for (const [name, value] of Object.entries(process.env)) {
 }
 const modelIndex = args.indexOf('--model');
 const model = modelIndex >= 0 ? args[modelIndex + 1] : '';
+const config = JSON.parse(readFileSync(join(directory, 'standin-config.json'), 'utf8'));
+const behavior = (config.models && config.models[model]) || config.default ||
+  { kind: 'raw', stdout: '', exitCode: 0 };
+if (behavior.startDelayMs) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, behavior.startDelayMs);
+}
 const record = {
   args,
   env: environment,
@@ -204,10 +214,6 @@ const record = {
   pid: process.pid,
 };
 appendFileSync(join(directory, 'invocations.jsonl'), JSON.stringify(record) + '\\n');
-
-const config = JSON.parse(readFileSync(join(directory, 'standin-config.json'), 'utf8'));
-const behavior = (config.models && config.models[model]) || config.default ||
-  { kind: 'raw', stdout: '', exitCode: 0 };
 
 if (behavior.kind === 'hang') {
   if (behavior.spawnChild) {
@@ -1410,6 +1416,8 @@ await describe({
             [OPUS_MODEL]: {
               kind: 'hang',
               spawnChild: true,
+              // Slower to start than the whole window, as a reviewer can be on a busy machine.
+              startDelayMs: DEADLINE_WINDOW_MS * 2,
             },
           },
         },);
