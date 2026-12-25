@@ -14,6 +14,7 @@
 import {
   existsSync,
   readFileSync,
+  writeFileSync,
 } from 'node:fs';
 import {
   chmod,
@@ -963,6 +964,35 @@ async function inRealTime(
   }
 }
 
+/**
+ Holds the event loop until a child has exited and is not yet collected.
+
+ @param pid - process number of the child
+
+ @throws Error when it has not exited within the window
+
+ @example
+ ```ts
+ holdUntilExited(pid,);
+ ```
+ */
+function holdUntilExited(pid: number,): void {
+  /**
+   When to give up; `performance.now` is not faked.
+   */
+  const deadline = performance.now() + STAND_IN_ACTION_WINDOW_MS;
+  /**
+   A cell nothing writes to, waited on as a pause that leaves the event loop held.
+   */
+  const pause = new Int32Array(new SharedArrayBuffer(4,),);
+  // The state letter follows the command name's closing parenthesis; `Z` is exited and not yet collected.
+  while (!readFileSync(`/proc/${String(pid,)}/stat`, 'utf8',).includes(') Z ',)) {
+    if (performance.now() >= deadline)
+      throw new Error(`process ${String(pid,)} did not exit`,);
+    Atomics.wait(pause, 0, 0, POLL_INTERVAL_MS,);
+  }
+}
+
 //endregion Fixtures
 
 //region Tests
@@ -1635,6 +1665,68 @@ await describe({
         const waitDeadline = Date.now() + FIXTURE_WAIT_WINDOW_MS;
         await waitForProcessGone({ pid: hangingPid, deadlineMs: waitDeadline, },);
         await waitForProcessGone({ pid: childPid, deadlineMs: waitDeadline, },);
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'keeps the answer of a reviewer that had exited when its deadline was reached only later',
+      fn: async ({ sinon, }: TestContext,) => {
+        await using fixtureDirectory = await mkdtempDisposable(join(
+          scratchRoot(),
+          'advisor-claude-code-mcp-late-look-',
+        ),);
+        const fixture = await createReviewerStandIn({ directory: fixtureDirectory.path, },);
+        /**
+         File that lets the model answer.
+         */
+        const releaseFile = join(fixtureDirectory.path, 'model-may-answer',);
+        await fixture.configure({
+          models: {
+            [FABLE_MODEL]: {
+              kind: 'json',
+              result: successfulResult({
+                answer: FALLBACK_ANSWER,
+                reportedModel: OPUS_REPORTED_MODEL,
+              },),
+              releaseFile,
+            },
+          },
+        },);
+        /**
+         This case's clock.
+         */
+        const clock = sinon.useFakeTimers({
+          now: Date.now(),
+          toFake: [
+            'Date',
+            'setTimeout',
+            'clearTimeout',
+          ],
+        },);
+        /**
+         The call, which is answered before its deadline.
+         */
+        const call = runReviewer(runOptions({
+          fixture,
+          deadlineAtMs: Date.now() + DEADLINE_WINDOW_MS,
+        },),);
+        await inRealTime({
+          what: 'the model to be asked',
+          holds: () => fixture.invocations().length === 1,
+        },);
+        /**
+         Process number of the stand-in.
+         */
+        const pid = fixture.invocations()[0]?.pid ?? 0;
+        // From here to the clock's move nothing is awaited, so nothing of the stand-in's end is read first: the
+        // deadline is reached by a process that is late to look, as on a busy machine.
+        writeFileSync(releaseFile, '',);
+        holdUntilExited(pid,);
+        clock.tick(DEADLINE_WINDOW_MS,);
+        const result = await call;
+        clock.restore();
+        expect(result.status,).toBe('answered',);
+        expect(result.status === 'answered' ? result.answer : '',).toBe(FALLBACK_ANSWER,);
       },
       timeout: 30_000,
     },),
