@@ -61,7 +61,11 @@ impl View {
             // What: A directory this run already listed answers from that snapshot.
             // Why: Repeating the listing would cost one readdir and an lstat per entry for every rule that lists it again.
             if let Some((entries, entry_digest)) = self.listed_real_directories.get(rel) {
-                (entries.clone(), entry_digest.clone(), DependencyStamp::Known(None))
+                (
+                    entries.clone(),
+                    entry_digest.clone(),
+                    DependencyStamp::Known(None),
+                )
             } else {
                 let real = list_real(&self.root, rel)?;
                 let mut input = String::new();
@@ -140,9 +144,7 @@ impl View {
                 None => (rest, false),
             };
             if deeper {
-                if matches!(planned, Planned::File {
-                    ..
-                }) {
+                if matches!(planned, Planned::File { .. }) {
                     merged.insert(name.to_string(), EntryKind::Directory);
                 }
             } else if matches!(planned, Planned::Removed) {
@@ -154,9 +156,7 @@ impl View {
         if self.rule_record.is_some() {
             let overlay_digest = self.overlay_list_digest(rel);
             if let Some(record) = &mut self.rule_record {
-                record
-                    .overlay_lists
-                    .insert(rel.to_string(), overlay_digest);
+                record.overlay_lists.insert(rel.to_string(), overlay_digest);
             }
         }
         return Ok(merged.into_iter().collect());

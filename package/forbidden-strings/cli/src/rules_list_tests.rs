@@ -253,24 +253,28 @@ fn long_lists_parse_in_one_pass() {
 ///  and a repository with only `forbidden-strings.local.txt` keeps working.
 #[test]
 fn default_entries_prefer_the_repository_appendix_pair() {
-    let dir = crate::test_scratch::scratch_root().join(format!(
-        "rules-list-default-{}",
-        std::process::id()
-    ));
+    let dir = crate::test_scratch::scratch_root()
+        .join(format!("rules-list-default-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("create default rules fixture");
 
     assert_eq!(
         default_rules_entries(Some(dir.as_path()), false),
-        vec![
-            entry(dir.join("forbidden-strings.local.txt").to_str().expect("utf8"), false)
-        ],
+        vec![entry(
+            dir.join("forbidden-strings.local.txt")
+                .to_str()
+                .expect("utf8"),
+            false
+        )],
     );
     assert_eq!(
         default_rules_entries(Some(dir.as_path()), true),
-        vec![
-            entry(dir.join("forbidden-strings.local.txt").to_str().expect("utf8"), true)
-        ],
+        vec![entry(
+            dir.join("forbidden-strings.local.txt")
+                .to_str()
+                .expect("utf8"),
+            true
+        )],
     );
 
     std::fs::write(dir.join("forbidden-strings.append.txt"), "SHARED_RULE_LONG")
@@ -278,7 +282,12 @@ fn default_entries_prefer_the_repository_appendix_pair() {
     assert_eq!(
         default_rules_entries(Some(dir.as_path()), false),
         vec![
-            entry(dir.join("forbidden-strings.append.txt").to_str().expect("utf8"), false),
+            entry(
+                dir.join("forbidden-strings.append.txt")
+                    .to_str()
+                    .expect("utf8"),
+                false
+            ),
             entry(
                 dir.join("forbidden-strings.append.local.txt")
                     .to_str()

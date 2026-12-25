@@ -566,6 +566,17 @@ pub mod registry;
 pub mod plan;
 
 /// What:
+///  `drift_record` holds what one drifted path is and the event that reports it.
+/// Why:
+///  The comparing in `drift` and every reader of its list share this shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type Drift = { path: string; rule: string; reason: DriftReason };
+/// ```
+mod drift_record;
+
+/// What:
 ///  `drift` compares the plan with the real files and names each difference.
 /// Why:
 ///  `check` reports the differences and `write` publishes exactly them.

@@ -7,6 +7,7 @@
  - `user-manager`: a lingering systemd user manager for the job's account
  - `user-namespaces`: unprivileged user namespaces, which Ubuntu's AppArmor setting restricts
  - `history`: the repository's whole history and a local `main` branch
+ - `system-node`: the job's Node linked into `/usr/bin`, for programs started under a `PATH` of the system folders alone
  - `tool:<name>`: a tool `.github/actions/repo-tools-setup` installs
  - `rust:<component>`: the locked Rust toolchain with that component
  - `apt:<package>`: an Ubuntu package
@@ -15,6 +16,7 @@
    package's red, not a skip
  - `lfs:<include patterns>`: the Git LFS files the comma-separated patterns name, fetched before the package's tests;
    the job's checkout holds only their pointers
+ - `env:<name>=<value>`: a variable in the environment of the package's own tests, and of nothing else the job runs
 
  Each entry rests on a line a run of the check printed without it, the first being run 51682254846.
 
@@ -72,11 +74,13 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     needs: [
       'user-manager',
       'user-namespaces',
+      'system-node',
       'image:docker.io/library/node:26-slim',
       'tool:age',
       'tool:sops',
+      'env:PI_SUBAGENT_GIT_WRAPPER_ABSENT_ACKNOWLEDGED=1',
     ],
-    reason: 'its tests ask the user manager about the units and scopes a run starts, give a run a mount namespace of its own, start a container of an image no test pulls, and its test target runs age and sops',
+    reason: 'its tests ask the user manager about the units and scopes a run starts, give a run a mount namespace of its own, start stand-ins with `#!/usr/bin/env node` under a PATH of the system folders, start a container of an image no test pulls, and its test target runs age and sops; one test of one file needs this repository\'s git wrapper as the git on PATH, which a hosted runner\'s is not, and the variable states that, so that the test is skipped and counted as skipped',
   },
   {
     folder: 'package/pnpm-override/shim-proper-lockfile',

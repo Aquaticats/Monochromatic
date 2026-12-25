@@ -223,7 +223,10 @@ fn check_skips_when_the_registry_is_down() {
         &format!("{}/mozilla.json", registry.url()),
     ]))
     .expect("a network failure is a skip");
-    assert!(output.starts_with("live data check skipped: request to "), "{output}");
+    assert!(
+        output.starts_with("live data check skipped: request to "),
+        "{output}"
+    );
     assert!(output.contains("/caniuse-lite/latest"), "{output}");
 }
 
@@ -233,7 +236,10 @@ fn check_skips_when_the_registry_is_down() {
 fn check_fails_on_unreadable_data() {
     let registry = fixture_registry();
     let broken = crate::fixture::build_tgz(&[
-        ("package/data/agents.js", b"module.exports={A:{A:[0],C:[1],B:true}};\n".as_slice()),
+        (
+            "package/data/agents.js",
+            b"module.exports={A:{A:[0],C:[1],B:true}};\n".as_slice(),
+        ),
         (
             "package/data/browsers.js",
             crate::fixture::BROWSERS_JS.as_bytes(),
@@ -247,16 +253,10 @@ fn check_fails_on_unreadable_data() {
     registry.set_route(
         "/caniuse-lite/latest",
         200,
-        format!(
-            "{{\"version\":\"1.0.30009999\",\"dist\":{{\"integrity\":\"{integrity}\"}}}}"
-        )
-        .into_bytes(),
+        format!("{{\"version\":\"1.0.30009999\",\"dist\":{{\"integrity\":\"{integrity}\"}}}}")
+            .into_bytes(),
     );
-    registry.set_route(
-        "/caniuse-lite/-/caniuse-lite-1.0.30009999.tgz",
-        200,
-        broken,
-    );
+    registry.set_route("/caniuse-lite/-/caniuse-lite-1.0.30009999.tgz", 200, broken);
     let lock = fixture_lock();
     registry.set_route(
         "/node-releases/latest",

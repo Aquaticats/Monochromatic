@@ -126,14 +126,26 @@ fn a_package_text_is_decoded_beside_the_repository_wide_texts() {
         }},
         "requires": [{"operand": "MIT", "texts": ["MIT"]}]}]}"#;
     let config = decode_text(text).expect("config decodes");
-    let RuleConfig::PackageLicenses { texts, package_texts, .. } = &config.rules[0] else {
+    let RuleConfig::PackageLicenses {
+        texts,
+        package_texts,
+        ..
+    } = &config.rules[0]
+    else {
         panic!("the rule is a package-licenses rule");
     };
     assert_eq!(texts.len(), 1);
-    let mit = package_texts.as_ref().expect("packageTexts decodes").get("MIT").expect("MIT decodes");
+    let mit = package_texts
+        .as_ref()
+        .expect("packageTexts decodes")
+        .get("MIT")
+        .expect("MIT decodes");
     assert_eq!(mit.path, "LICENSES/MIT.txt");
     assert_eq!(mit.template, ".config/mit.template.txt");
-    assert_eq!(mit.copyrights.get("package/a/b"), Some(&"Copyright (c) An Author".to_string()));
+    assert_eq!(
+        mit.copyrights.get("package/a/b"),
+        Some(&"Copyright (c) An Author".to_string())
+    );
 }
 
 #[test]
@@ -158,7 +170,11 @@ fn a_legacy_contains_requirement_still_decodes() {
         "texts": {"GPL-3.0-or-later": "LICENSES/GPL-3.0-or-later.txt"},
         "requires": [{"contains": "GPL-3.0-or-later", "texts": ["GPL-3.0-or-later"]}]}]}"#;
     let config = decode_text(text).expect("the main configuration shape still decodes");
-    let RuleConfig::PackageLicenses { requires, .. } = &config.rules[0] else {
+    let RuleConfig::PackageLicenses {
+        requires,
+        ..
+    } = &config.rules[0]
+    else {
         panic!("the rule is a package-licenses rule");
     };
     assert_eq!(requires[0].contains.as_deref(), Some("GPL-3.0-or-later"));
@@ -170,11 +186,17 @@ fn a_requirement_names_exactly_one_of_contains_or_operand() {
     let neither = r#"{"rules": [{"kind": "package-licenses", "id": "p", "manifests": [], "directory": "L",
         "texts": {}, "requires": [{"texts": []}]}]}"#;
     let joined = decode_errors_joined(neither);
-    assert!(joined.contains("is missing the required key \"contains\" or \"operand\""), "{joined}");
+    assert!(
+        joined.contains("is missing the required key \"contains\" or \"operand\""),
+        "{joined}"
+    );
     let both = r#"{"rules": [{"kind": "package-licenses", "id": "p", "manifests": [], "directory": "L",
         "texts": {}, "requires": [{"contains": "MIT", "operand": "MIT", "texts": []}]}]}"#;
     let joined_both = decode_errors_joined(both);
-    assert!(joined_both.contains("names both \"contains\" and \"operand\""), "{joined_both}");
+    assert!(
+        joined_both.contains("names both \"contains\" and \"operand\""),
+        "{joined_both}"
+    );
 }
 
 /// What:
@@ -198,12 +220,22 @@ fn a_package_text_requires_a_path_a_template_and_non_blank_copyright_lines() {
     let missing = decode_errors_joined(&with_package_text(r#"{"path": "LICENSES/MIT.txt"}"#));
     assert!(missing.contains("template"), "{missing}");
     assert!(missing.contains("copyrights"), "{missing}");
-    let blank = decode_errors_joined(&with_package_text(r#"{"path": "LICENSES/MIT.txt", "template": "t.txt",
-        "copyrights": {"package/a/b": " \n"}}"#));
-    assert!(blank.contains("must name the upstream author's copyright line"), "{blank}");
-    let wrong_dir = decode_errors_joined(&with_package_text(r#"{"path": "LICENSES/MIT.txt", "template": "t.txt",
-        "copyrights": {"../a/b": "Copyright (c) A"}}"#));
-    assert!(wrong_dir.contains("must be a relative package directory"), "{wrong_dir}");
+    let blank = decode_errors_joined(&with_package_text(
+        r#"{"path": "LICENSES/MIT.txt", "template": "t.txt",
+        "copyrights": {"package/a/b": " \n"}}"#,
+    ));
+    assert!(
+        blank.contains("must name the upstream author's copyright line"),
+        "{blank}"
+    );
+    let wrong_dir = decode_errors_joined(&with_package_text(
+        r#"{"path": "LICENSES/MIT.txt", "template": "t.txt",
+        "copyrights": {"../a/b": "Copyright (c) A"}}"#,
+    ));
+    assert!(
+        wrong_dir.contains("must be a relative package directory"),
+        "{wrong_dir}"
+    );
 }
 
 #[test]
@@ -211,14 +243,20 @@ fn a_requirement_names_a_text_from_one_of_the_two_tables() {
     let nowhere = r#"{"rules": [{"kind": "package-licenses", "id": "p", "manifests": [], "directory": "L",
         "texts": {}, "requires": [{"operand": "MIT", "texts": ["MIT"]}]}]}"#;
     let joined = decode_errors_joined(nowhere);
-    assert!(joined.contains("is not a key of texts or packageTexts"), "{joined}");
+    assert!(
+        joined.contains("is not a key of texts or packageTexts"),
+        "{joined}"
+    );
     let both = r#"{"rules": [{"kind": "package-licenses", "id": "p", "manifests": [], "directory": "L",
         "texts": {"MIT": "LICENSES/MIT.txt"},
         "packageTexts": {"MIT": {"path": "LICENSES/MIT.txt", "template": "t.txt",
             "copyrights": {"package/a/b": "Copyright (c) A"}}},
         "requires": [{"operand": "MIT", "texts": ["MIT"]}]}]}"#;
     let joined_both = decode_errors_joined(both);
-    assert!(joined_both.contains("is a key of both texts and packageTexts"), "{joined_both}");
+    assert!(
+        joined_both.contains("is a key of both texts and packageTexts"),
+        "{joined_both}"
+    );
 }
 
 #[test]
@@ -254,7 +292,8 @@ fn a_u64_range_value_expression_is_refused_as_out_of_range() {
     let joined = decode_errors_joined(&text);
     let expected = format!(
         "/rules/0/parts/0: the integer {above_signed} is out of range; a value expression holds integers from {} to {}",
-        i64::MIN, i64::MAX
+        i64::MIN,
+        i64::MAX
     );
     assert!(joined.contains(&expected), "{joined}");
     assert!(!joined.contains("numbers must be integers"), "{joined}");
@@ -311,5 +350,9 @@ fn an_integer_above_signed_64_bit_keeps_its_exact_value() {
 /// ```
 fn decode_errors_joined(text: &str) -> String {
     let errors = decode_text(text).expect_err("the config is refused");
-    return errors.into_iter().map(|error| return error.message).collect::<Vec<String>>().join("\n");
+    return errors
+        .into_iter()
+        .map(|error| return error.message)
+        .collect::<Vec<String>>()
+        .join("\n");
 }
