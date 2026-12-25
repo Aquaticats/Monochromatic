@@ -1,5 +1,6 @@
 /**
- The two lengths of a run's last stretch, each read from the same measured finished runs so the numbers are not guesses.
+ The two lengths of a run's last stretch: a share of the run's own wall clock with a ceiling read from measured finished runs,
+ so a short run is not told early to begin nothing long.
 
  Both are the options `--last-stretch-seconds` and `--report-reserve-seconds`, and these are their defaults. The measured runs
  were the 62 finished run folders under
@@ -10,22 +11,66 @@
  */
 
 /**
- Seconds before the wall clock ends that the run is sent the steering message telling it how many minutes are left and what to
- do.
-
- Of the longest tool call of each measured run, the 95th percentile was 901.1 s and the longest was 1,260.2 s (21.0 min: a
- `bash` build call); the p99 of a single finished call over the 9,445 end times recorded was 108.1 s. Twenty-five minutes sits
- above the longest call measured, so a steering message waits out a normal long call behind the run and still leaves the run
- part of the stretch to act on it.
+ The divisor of the wall clock that makes the last stretch's share of it: one fifth, the owner's suggestion of 2026-12-25.
  */
-export const LAST_STRETCH_SECONDS = 1_500;
+export const LAST_STRETCH_SHARE_DIVISOR = 5;
 
 /**
- Seconds before the wall clock ends that the driver keeps for the report: the time from there to the wall clock is what a call
- still open is cut for and a prompt asks for the report.
-
- In the measured runs the time between the last ended tool call and the last assistant message was 28.5 s at the median, 66.0 s at
- the 90th percentile, 110.1 s at the 95th, 163.8 s at the 99th and 186.7 s at the longest; the last message to process exit took at
- most a further 29.4 s (p99 15.1 s). Five minutes sits above the longest of those last messages plus its exit time, 216.1 s.
+ The divisor of the wall clock that makes the report reserve's share of it: one fifteenth, a third of the stretch's share, so
+ the reserve always stays below the stretch and reaches its ceiling just before the stretch reaches its own.
  */
-export const REPORT_RESERVE_SECONDS = 300;
+export const REPORT_RESERVE_SHARE_DIVISOR = LAST_STRETCH_SHARE_DIVISOR * 3;
+
+/**
+ Seconds the last stretch may be at most, chosen from the measured runs: of the longest tool call of each measured run, the 95th
+ percentile was 901.1 s and the longest was 1,260.2 s (21.0 min: a `bash` build call); the p99 of a single finished call over
+ the 9,445 end times recorded was 108.1 s. A ceiling of 901 s keeps the stretch from eating a long run's work, while a run of
+ several hours still gets the stretch measured to wait out a long call.
+ */
+export const LAST_STRETCH_CEILING_SECONDS = 901;
+
+/**
+ Seconds the report reserve may be at most: five minutes, above the longest last message of the measured runs plus its exit time,
+ 186.7 s and 29.4 s (last message after last tool end: median 28.5 s, p95 110.1 s, p99 163.8 s; last message to exit p99 15.1 s).
+ */
+export const REPORT_RESERVE_CEILING_SECONDS = 300;
+
+/**
+ Seconds before the wall clock ends that the last-stretch steering message goes when no option names one: one fifth of the wall
+ clock, never more than {@link LAST_STRETCH_CEILING_SECONDS}.
+
+ @param wallSeconds - how long the run may last, in seconds
+
+ @returns the last stretch, in seconds
+
+ @example
+ ```ts
+ const stretch = lastStretchSecondsForWallClock({ wallSeconds: 1_800, });
+ ```
+ */
+export function lastStretchSecondsForWallClock({ wallSeconds, }: { readonly wallSeconds: number },): number {
+  return Math.min(
+    wallSeconds / LAST_STRETCH_SHARE_DIVISOR,
+    LAST_STRETCH_CEILING_SECONDS,
+  );
+}
+
+/**
+ Seconds before the wall clock ends that the report reserve keeps for the report when no option names one: one fifteenth of the
+ wall clock, never more than {@link REPORT_RESERVE_CEILING_SECONDS}.
+
+ @param wallSeconds - how long the run may last, in seconds
+
+ @returns the report reserve, in seconds
+
+ @example
+ ```ts
+ const reserve = reportReserveSecondsForWallClock({ wallSeconds: 1_800, });
+ ```
+ */
+export function reportReserveSecondsForWallClock({ wallSeconds, }: { readonly wallSeconds: number },): number {
+  return Math.min(
+    wallSeconds / REPORT_RESERVE_SHARE_DIVISOR,
+    REPORT_RESERVE_CEILING_SECONDS,
+  );
+}

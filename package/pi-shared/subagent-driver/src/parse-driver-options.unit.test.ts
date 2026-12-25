@@ -11,11 +11,11 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   DriverOptionsError,
-  LAST_STRETCH_SECONDS,
+  LAST_STRETCH_CEILING_SECONDS,
   MODEL_ERROR_RETRY_BASE_SECONDS,
   MODEL_ERROR_RETRY_CAP,
   parseDriverOptions,
-  REPORT_RESERVE_SECONDS,
+  REPORT_RESERVE_CEILING_SECONDS,
   START_PAUSE_MILLISECONDS,
 } from '../dist/final/node/index.mjs';
 
@@ -35,6 +35,26 @@ const COMPLETE = [...REQUIRED, '--idle-seconds=1.5',] as const;
  Milliseconds in a second, so a limit the options state in seconds is derived from the value the driver ships.
  */
 const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
+ Seconds in one minute, for the wall clocks the default controls name.
+ */
+const SECONDS_PER_MINUTE = 60;
+
+/**
+ The share divisor of the wall clock the last stretch's default uses: one fifth, the owner's suggestion of 2026-12-25.
+ */
+const LAST_STRETCH_WALL_SHARE = 5;
+
+/**
+ The share divisor of the wall clock the report reserve's default uses: one fifteenth, a third of the stretch's share.
+ */
+const REPORT_RESERVE_WALL_SHARE = LAST_STRETCH_WALL_SHARE * 3;
+
+/**
+ The measured wall clocks the default controls cover, in minutes.
+ */
+const CONTROL_WALL_MINUTES = [10, 30, 60, 240,] as const;
 
 /**
  Reads the error a command line gives.
@@ -69,8 +89,8 @@ await describe({
           piArguments: [],
           wallSeconds: 60,
           idleSeconds: 1.5,
-          lastStretchSeconds: LAST_STRETCH_SECONDS,
-          reportReserveSeconds: REPORT_RESERVE_SECONDS,
+          lastStretchSeconds: 60 / LAST_STRETCH_WALL_SHARE,
+          reportReserveSeconds: 60 / REPORT_RESERVE_WALL_SHARE,
           turnCap: 80,
           retryCap: MODEL_ERROR_RETRY_CAP,
           retryBaseSeconds: MODEL_ERROR_RETRY_BASE_SECONDS,
@@ -172,13 +192,36 @@ await describe({
       },
     },),
     it({
-      name: 'reads the last-stretch and report-reserve lengths, and refuses a reserve not below the stretch it follows',
+      name: 'reads the last-stretch and report-reserve lengths, defaults each to a share of the wall clock under its measured ceiling, and refuses a reserve not below the stretch it follows',
       fn: async () => {
         const options = parseDriverOptions([...COMPLETE, '--last-stretch-seconds=90', '--report-reserve-seconds=30',],);
         expect(options.lastStretchSeconds,).toBe(90,);
         expect(options.reportReserveSeconds,).toBe(30,);
-        expect(parseDriverOptions(COMPLETE,).lastStretchSeconds,).toBe(LAST_STRETCH_SECONDS,);
-        expect(parseDriverOptions(COMPLETE,).reportReserveSeconds,).toBe(REPORT_RESERVE_SECONDS,);
+        for (const minutes of CONTROL_WALL_MINUTES) {
+          const wallSeconds = minutes * SECONDS_PER_MINUTE;
+          const parsed = parseDriverOptions([
+            ...REQUIRED.filter((option,) => !option.startsWith('--wall-seconds',)),
+            `--wall-seconds=${String(wallSeconds,)}`,
+          ],);
+          const expectedStretch = Math.min(wallSeconds / LAST_STRETCH_WALL_SHARE, LAST_STRETCH_CEILING_SECONDS,);
+          const expectedReserve = Math.min(wallSeconds / REPORT_RESERVE_WALL_SHARE, REPORT_RESERVE_CEILING_SECONDS,);
+          if (minutes < CONTROL_WALL_MINUTES.at(-1)) {
+            expect(parsed.lastStretchSeconds,).toBe(wallSeconds / LAST_STRETCH_WALL_SHARE,);
+            expect(parsed.reportReserveSeconds,).toBe(wallSeconds / REPORT_RESERVE_WALL_SHARE,);
+          }
+          expect(parsed.lastStretchSeconds,).toBe(expectedStretch,);
+          expect(parsed.reportReserveSeconds,).toBe(expectedReserve,);
+          expect(parsed.lastStretchSeconds,).toBeGreaterThan(parsed.reportReserveSeconds,);
+        }
+        // The longer run reaches both measured ceilings: 901 s for the stretch and 300 s for the reserve.
+        expect(parseDriverOptions([
+          ...REQUIRED.filter((option,) => !option.startsWith('--wall-seconds',)),
+          `--wall-seconds=${String(CONTROL_WALL_MINUTES.at(-1) * SECONDS_PER_MINUTE,)}`,
+        ],).lastStretchSeconds,).toBe(LAST_STRETCH_CEILING_SECONDS,);
+        expect(parseDriverOptions([
+          ...REQUIRED.filter((option,) => !option.startsWith('--wall-seconds',)),
+          `--wall-seconds=${String(CONTROL_WALL_MINUTES.at(-1) * SECONDS_PER_MINUTE,)}`,
+        ],).reportReserveSeconds,).toBe(REPORT_RESERVE_CEILING_SECONDS,);
         for (const value of ['0', '-1', 'soon', 'Infinity',]) {
           expect(errorOf([...COMPLETE, `--last-stretch-seconds=${value}`,],),).toContain('must be a number above zero',);
           expect(errorOf([...COMPLETE, `--report-reserve-seconds=${value}`,],),).toContain('must be a number above zero',);

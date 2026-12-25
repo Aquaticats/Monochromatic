@@ -21,8 +21,8 @@ import {
 } from './driver-constants.ts';
 import type { DriverOptions, } from './driver-types.ts';
 import {
-  LAST_STRETCH_SECONDS,
-  REPORT_RESERVE_SECONDS,
+  lastStretchSecondsForWallClock,
+  reportReserveSecondsForWallClock,
 } from './last-stretch-constants.ts';
 import {
   TASK_TIME_LIMIT_NOT_ENFORCED_OPTION,
@@ -130,12 +130,8 @@ export function parseDriverOptions(commandLine: readonly string[],): DriverOptio
         idleSeconds: (values['idle-seconds'] === undefined)
           ? IDLE_SECONDS_OF_A_RUN
           : values['idle-seconds'],
-        lastStretchSeconds: (values['last-stretch-seconds'] === undefined)
-          ? LAST_STRETCH_SECONDS
-          : values['last-stretch-seconds'],
-        reportReserveSeconds: (values['report-reserve-seconds'] === undefined)
-          ? REPORT_RESERVE_SECONDS
-          : values['report-reserve-seconds'],
+        ...((values['last-stretch-seconds'] === undefined) ? {} : { lastStretchSeconds: values['last-stretch-seconds'], }),
+        ...((values['report-reserve-seconds'] === undefined) ? {} : { reportReserveSeconds: values['report-reserve-seconds'], }),
         turnCap: values['turn-cap'],
         retryCap: (values['retry-cap'] === undefined)
           ? MODEL_ERROR_RETRY_CAP
@@ -155,8 +151,6 @@ export function parseDriverOptions(commandLine: readonly string[],): DriverOptio
         'model',
         'wallSeconds',
         'idleSeconds',
-        'lastStretchSeconds',
-        'reportReserveSeconds',
         'turnCap',
         'retryCap',
         'retryBaseSeconds',
@@ -169,9 +163,19 @@ export function parseDriverOptions(commandLine: readonly string[],): DriverOptio
       errorOf: driverOptionsErrorOf,
       usage: DRIVER_USAGE,
     },);
-    if (checked.lastStretchSeconds <= checked.reportReserveSeconds) {
+    /**
+     Seconds before the wall clock the last-stretch message goes: the option's own value, or the share of this run's wall clock
+     with its ceiling.
+     */
+    const lastStretchSeconds = checked.lastStretchSeconds ?? lastStretchSecondsForWallClock({ wallSeconds: checked.wallSeconds, },);
+    /**
+     Seconds before the wall clock the report reserve keeps: the option's own value, or the share of this run's wall clock with
+     its ceiling.
+     */
+    const reportReserveSeconds = checked.reportReserveSeconds ?? reportReserveSecondsForWallClock({ wallSeconds: checked.wallSeconds, },);
+    if (lastStretchSeconds <= reportReserveSeconds) {
       throw driverOptionsErrorOf(
-        `--last-stretch-seconds must be above --report-reserve-seconds, so the run is steered before its report reserve cuts a call; they were ${String(checked.lastStretchSeconds,)} and ${String(checked.reportReserveSeconds,)}.\nUsage: ${DRIVER_USAGE}`,
+        `--last-stretch-seconds must be above --report-reserve-seconds, so the run is steered before its report reserve cuts a call; they were ${String(lastStretchSeconds,)} and ${String(reportReserveSeconds,)}.\nUsage: ${DRIVER_USAGE}`,
       );
     }
     return {
@@ -188,8 +192,8 @@ export function parseDriverOptions(commandLine: readonly string[],): DriverOptio
       },),
       wallSeconds: checked.wallSeconds,
       idleSeconds: checked.idleSeconds,
-      lastStretchSeconds: checked.lastStretchSeconds,
-      reportReserveSeconds: checked.reportReserveSeconds,
+      lastStretchSeconds,
+      reportReserveSeconds,
       turnCap: checked.turnCap,
       retryCap: checked.retryCap,
       retryBaseSeconds: checked.retryBaseSeconds,

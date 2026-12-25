@@ -16,8 +16,8 @@ import type {
   CutCall,
 } from './driver-types.ts';
 import {
-  LAST_STRETCH_SECONDS,
-  REPORT_RESERVE_SECONDS,
+  lastStretchSecondsForWallClock,
+  reportReserveSecondsForWallClock,
 } from './last-stretch-constants.ts';
 import { MILLISECONDS_PER_MINUTE, } from './overdue-constants.ts';
 import { preview, } from './previews-of-pi-messages.ts';
@@ -111,11 +111,13 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
   /**
    Seconds before the wall clock the steering message goes.
    */
-  const lastStretchSeconds = watch.options.lastStretchSeconds ?? LAST_STRETCH_SECONDS;
+  const lastStretchSeconds = watch.options.lastStretchSeconds
+    ?? lastStretchSecondsForWallClock({ wallSeconds: watch.options.wallSeconds, },);
   /**
    Seconds before the wall clock the report reserve keeps for the report.
    */
-  const reportReserveSeconds = watch.options.reportReserveSeconds ?? REPORT_RESERVE_SECONDS;
+  const reportReserveSeconds = watch.options.reportReserveSeconds
+    ?? reportReserveSecondsForWallClock({ wallSeconds: watch.options.wallSeconds, },);
   /**
    When the steering message is due, or no moment at all for a run whose wall clock cannot reach it.
    */

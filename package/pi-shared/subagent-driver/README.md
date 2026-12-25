@@ -6420,18 +6420,29 @@ each written as `--name=value`:
   naming the minutes left and asking it to commit,
   start nothing long,
   end its rented machines and write its report as the last message.
-  It is optional and defaults to `LAST_STRETCH_SECONDS` in `src/last-stretch-constants.ts`,
-  twenty-five minutes,
-  chosen from the measured longest tool call of a measured finished run,
-  1,260.2 s (21.0 min).
+  It is optional and defaults to one fifth of the run's wall clock,
+  never more than `LAST_STRETCH_CEILING_SECONDS` in `src/last-stretch-constants.ts`,
+  901 s,
+  the measured 95th percentile of the longest tool call of a finished run
+  (the longest was 1,260.2 s).
+  So a 10,
+  30 or 60 minute run gets 120,
+  360 or 720 s,
+  and a run of several hours gets 901 s.
 - `--report-reserve-seconds`:
   seconds before the wall clock ends that the driver keeps for the report.
   At that moment a tool call still open is aborted over RPC and a prompt asks for the report,
   saying which call was cut and what it was.
-  It is optional and defaults to `REPORT_RESERVE_SECONDS` in the same file,
-  five minutes,
+  It is optional and defaults to one fifteenth of the run's wall clock,
+  a third of the last stretch's share,
+  never more than `REPORT_RESERVE_CEILING_SECONDS` in the same file,
+  300 s,
   above the longest last message of a measured finished run plus its exit time,
   186.7 s and 29.4 s.
+  So 10,
+  30 and 60 minute runs get 40,
+  120 and 240 s,
+  and a run of several hours gets 300 s.
   It must be below `--last-stretch-seconds`.
   A run whose wall clock is no longer than its last stretch,
   or not finite,
@@ -8301,11 +8312,16 @@ A run that was already inside the stretch when watched,
 as a quick run is,
 and a run watched with a wall clock that never ends,
 sends nothing and has neither summary field.
-The defaults come from 62 finished runs read on 2026-12-25
+The ceilings of the defaults come from 62 finished runs read on 2026-12-25
 under `~/temp/agent/resume-codex-session-01a295da-2026-12-22/match-old-tests-with-rust-tests-run-folders`:
 54 ended `idle` and 8 ended `wall-clock`,
 their last tool call to last assistant message took 28.5 s at the median and 186.7 s at the longest,
-and their longest tool call took 1,260.2 s.
+and their longest tool call took 1,260.2 s,
+with 901.1 s at the 95th percentile of the longest call of a run.
+The default is a share of the run's own wall clock under that ceiling:
+one fifth for the stretch and one fifteenth for the reserve.
+The parse controls cover runs of 10,
+30 and 60 minutes and four hours.
 The stand-in Pi plays these cases in `src/stand-in-pi-last-stretch-plays-fixture.ts`,
 and its tests are `src/last-stretch-of-a-run.unit.test.ts`.
 

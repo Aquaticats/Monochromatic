@@ -77,8 +77,12 @@ export {
   parseDriverOptions,
 } from './parse-driver-options.ts';
 export {
-  LAST_STRETCH_SECONDS,
-  REPORT_RESERVE_SECONDS,
+  LAST_STRETCH_CEILING_SECONDS,
+  LAST_STRETCH_SHARE_DIVISOR,
+  REPORT_RESERVE_CEILING_SECONDS,
+  REPORT_RESERVE_SHARE_DIVISOR,
+  lastStretchSecondsForWallClock,
+  reportReserveSecondsForWallClock,
 } from './last-stretch-constants.ts';
 export {
   lastStretchMessageOf,

@@ -375,6 +375,10 @@ function optionsOf({
     piArguments: [],
     wallSeconds: milliseconds / MILLISECONDS_PER_SECOND,
     idleSeconds,
+    // This file judges other watch paths, so its runs name a last stretch and reserve no short test reaches: the defaults are
+    // judged in `parse-driver-options.unit.test.ts`.
+    lastStretchSeconds: Number.POSITIVE_INFINITY,
+    reportReserveSeconds: Number.POSITIVE_INFINITY,
     turnCap: Number.MAX_SAFE_INTEGER,
     retryCap,
     retryBaseSeconds,
