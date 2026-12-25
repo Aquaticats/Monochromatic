@@ -457,6 +457,51 @@ impl Connection {
     }
 
     /// What:
+    ///     Whether the other end has closed its side without sending anything more.
+    ///     `rustix::net::recv` with `RecvFlags::PEEK` and `RecvFlags::DONTWAIT` looks at the first byte
+    ///     without taking it.
+    /// Why:
+    ///     A client that leaves while the server reads its file must not get a window later.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// hasLeft(): boolean
+    /// ```
+    pub fn has_left(&self) -> io::Result<bool> {
+        // What:     `[0u8; 1]` is a one-byte buffer; `recv` answers the buffer and the number of bytes.
+        //           `PEEK` leaves the bytes in the socket and `DONTWAIT` returns at once when nothing is there.
+        // Why:      Zero bytes on a stream socket is the other end's end, and anything else means it still talks.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { const [, count] = recv(fd, [0], MSG_PEEK | MSG_DONTWAIT); return count === 0; }
+        // catch (error) { if (error.code === 'EAGAIN') return false; throw error; }
+        // ```
+        let mut buffer = [0u8; 1];
+        // What:     `match` on the `Result` of `recv`: bytes seen or nothing there, or an error.
+        // Why:      `WouldBlock` means the socket is quiet, not that the client left.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // switch (result) { case 0: return true; case 1: return false; case 'EAGAIN': return false; default: throw result; }
+        // ```
+        return match rustix::net::recv(
+            &self.0,
+            &mut buffer[..],
+            rustix::net::RecvFlags::PEEK | rustix::net::RecvFlags::DONTWAIT,
+        ) {
+            // `Ok((_, 0))` is the success case with zero bytes: the stream ended.
+            Ok((_, 0)) => Ok(true),
+            // `Ok((_, _))` is any positive count: the other end still sent something.
+            Ok((_, _)) => Ok(false),
+            // `Err(rustix::io::Errno::WOULDBLOCK)` is the would-block error of a non-blocking read.
+            Err(rustix::io::Errno::WOULDBLOCK) => Ok(false),
+            // `.into()` converts the kernel error into the standard input and output error.
+            Err(error) => Err(error.into()),
+        };
+    }
+
+    /// What:
     ///     Makes a read that gets nothing for `limit` fail.
     ///     `std::time::Duration` is a span of time with its unit in the type.
     /// Why:

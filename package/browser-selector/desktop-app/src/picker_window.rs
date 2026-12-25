@@ -176,6 +176,174 @@ pub struct Content {
 }
 
 /// What:
+///     What the command line asks a window to show,
+///     apart from the rows and the missing-browser sentence.
+///     `enum` declares a value that is one of its variants.
+/// Why:
+///     The server reads the command line and asks the disk on the connection's own thread,
+///     and hands this finished reading to the event loop's thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Reading =
+///   | { kind: 'message'; message: string }
+///   | { kind: 'target'; shownTarget: string; address: string };
+/// ```
+pub enum Reading {
+    /// The arguments name nothing the window can open;
+    /// the text says what to do.
+    Message(String),
+    /// The arguments name something to open;
+    /// the window shows the path and a browser is given the address.
+    Target {
+        /// The link or path as the window prints it.
+        /// What:
+        ///     `String` is owned UTF-8 text,
+        ///     the sibling of the borrowed `&str`.
+        shown_target: String,
+        /// The address a browser is given.
+        address: String,
+    },
+}
+
+/// What:
+///     Reads the command line of one request,
+///     asking the disk whether a local path is a file.
+///     `&[OsString]` lends the list;
+///     `&Path` lends the folder a relative path is read against.
+/// Why:
+///     The caller chooses the thread that asks the disk;
+///     a web link asks it nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function read(args: readonly string[], currentFolder: string): Reading;
+/// ```
+pub fn read(
+    arguments: &[OsString],
+    current_folder: &Path,
+) -> Reading {
+    // What:     `match arguments { [] => ..., [input] => ..., _ => ... }` branches on how many entries the list has:
+    //           none, exactly one (named `input`) or anything else.
+    // Why:      The picker takes exactly one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (args.length === 0) return { kind: 'message', message: '...' };
+    // ```
+    return match arguments {
+        // `.to_owned()` copies the fixed text into owned text the reading keeps.
+        [] => Reading::Message("Open a link or HTML file to choose a browser.".to_owned()),
+        [input] => {
+            // What:     `match` on the `Result` ("success or error"): `Ok(incoming)` with the parsed address,
+            //           `Err(error)` with the reason it was refused.
+            // Why:      A refused input shows its reason in the window.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // try { const incoming = parse(input, currentFolder); return { kind: 'target', shownTarget: incoming.display, address: incoming.uri }; }
+            // catch (error) { return { kind: 'message', message: String(error) }; }
+            // ```
+            match target::parse(input, current_folder) {
+                // `Ok(incoming)` is the success case with the checked target.
+                Ok(incoming) => {
+                    // What:     `Reading::Target { ... }` constructs the target case with the shown path and the
+                    //           address.
+                    // Why:      The window needs the one and the browser the other.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // return { kind: 'target', shownTarget: incoming.display, address: incoming.uri };
+                    // ```
+                    return Reading::Target {
+                        shown_target: incoming.display,
+                        address: incoming.uri,
+                    };
+                }
+                // `.to_string()` writes the error's own words into text.
+                Err(error) => Reading::Message(error.to_string()),
+            }
+        }
+        _ => Reading::Message("Open one link or local file per request.".to_owned()),
+    };
+}
+
+/// What:
+///     The content of a window for a reading already made,
+///     with the rows to show.
+/// Why:
+///     The server hands the reading it made on the connection's thread to the event loop,
+///     which adds the browser list kept in memory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function contentFromReading(reading: Reading, choices: Choice[]): Content;
+/// ```
+pub fn content_from_reading(
+    reading: Reading,
+    choices: Arc<Vec<Choice>>,
+) -> Content {
+    // What:     `match` on the reading picks the message or the target case.
+    // Why:      Only a target gets rows and the missing-browser sentence.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (reading.kind === 'message') return { shownTarget: '', address: '', choices: [], message: reading.message };
+    // ```
+    return match reading {
+        // What:     `Reading::Message(message)` takes the owned message out of the reading.
+        // Why:      The window shows it without rows.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { shownTarget: '', address: '', choices: [], message };
+        // ```
+        Reading::Message(message) => Content {
+            shown_target: String::new(),
+            address: String::new(),
+            choices: Arc::new(Vec::new()),
+            message,
+        },
+        // What:     `Reading::Target { shown_target, address }` takes the two texts out of the target case.
+        // Why:      They become the window's shown path and the browser's address.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const { shownTarget, address } = reading;
+        // ```
+        Reading::Target {
+            shown_target,
+            address,
+        } => {
+            // What:     `let mut content` builds the record; `String::new()` is empty text.
+            // Why:      The message is filled only when no browser is registered.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const content = { shownTarget, address, choices, message: '' };
+            // ```
+            let mut content = Content {
+                shown_target,
+                address,
+                choices,
+                message: String::new(),
+            };
+            if content.choices.is_empty() {
+                content.message = "No browsers are registered on this desktop.".to_owned();
+            }
+            // What:     `content` as the tail expression returns the filled record.
+            // Why:      The caller makes the window from it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return content;
+            // ```
+            content
+        }
+    };
+}
+
+/// What:
 ///     The content of a window for the command line arguments of one request.
 ///     `&[OsString]` lends the list;
 ///     `&Path` lends the folder a relative path is read against.
@@ -199,8 +367,9 @@ pub fn content_for(
 /// What:
 ///     The content of a window for one request,
 ///     using rows another code path already read.
+///     It asks the disk where it is called.
 /// Why:
-///     The server shows its list from memory without reading any file for a link.
+///     Tests and callers that already hold a list can show the same content without discovering it again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -217,7 +386,7 @@ pub fn content_for_with_choices(
 /// What:
 ///     The shared body of `content_for` and `content_for_with_choices`.
 /// Why:
-///     Both parse the address the same way and differ only in where the rows come from.
+///     Both read the address the same way and differ only in where the rows come from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -228,56 +397,26 @@ fn content_with_choices(
     current_folder: &Path,
     choices: &mut dyn FnMut() -> Arc<Vec<Choice>>,
 ) -> Content {
-    // What:     `let mut` declares a record that may change; `String::new()` is empty text and `Vec::new()` an empty
-    //           list.
-    // Why:      Each case below fills in what it has.
+    // What:     `read` resolves the arguments and asks the disk for a local path.
+    // Why:      The result says whether there is a target at all, so rows are discovered only then.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const content = { shownTarget: '', address: '', choices: [], message: '' };
+    // const reading = read(arguments, currentFolder);
     // ```
-    let mut content = Content {
-        shown_target: String::new(),
-        address: String::new(),
-        choices: Arc::new(Vec::new()),
-        message: String::new(),
+    let reading = read(arguments, current_folder);
+    // What:     `match &reading` looks at the reading without moving it; only the target case calls `choices()`.
+    // Why:      A refused input never reads the desktop's browsers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rows = reading.kind === 'target' ? choices() : [];
+    // ```
+    let rows = match &reading {
+        Reading::Message(_) => Arc::new(Vec::new()),
+        Reading::Target { .. } => choices(),
     };
-    // What:     `match arguments { [] => ..., [input] => ..., _ => ... }` branches on how many entries the list has:
-    //           none, exactly one (named `input`) or anything else.
-    // Why:      The picker takes exactly one.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (args.length === 0) { } else if (args.length === 1) { const [input] = args; } else { }
-    // ```
-    match arguments {
-        // `.to_owned()` copies the fixed text into owned text the record keeps.
-        [] => content.message = "Open a link or HTML file to choose a browser.".to_owned(),
-        [input] => {
-            // What:     `match` on the `Result` ("success or error"): `Ok(incoming)` with the parsed address,
-            //           `Err(error)` with the reason it was refused.
-            // Why:      A refused input shows its reason in the window.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // try { const incoming = parse(input, currentFolder); } catch (error) { content.message = String(error); }
-            // ```
-            match target::parse(input, current_folder) {
-                Ok(incoming) => {
-                    content.shown_target = incoming.display;
-                    content.address = incoming.uri;
-                    content.choices = choices();
-                    if content.choices.is_empty() {
-                        content.message = "No browsers are registered on this desktop.".to_owned();
-                    }
-                }
-                // `.to_string()` writes the error's own words into text.
-                Err(error) => content.message = error.to_string(),
-            }
-        }
-        _ => content.message = "Open one link or local file per request.".to_owned(),
-    }
-    return content;
+    return content_from_reading(reading, rows);
 }
 
 /// What:

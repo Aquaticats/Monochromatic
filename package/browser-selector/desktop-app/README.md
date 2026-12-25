@@ -66,6 +66,15 @@ so that a later link does not pay for starting Slint and loading fonts.
 The design and the owner's decisions are under "Startup budget for issue 6449"
 in [the browser selector plan](../../../doc/planning/browser-selector.md).
 
+The server reads each request's argument on the connection's own thread,
+including asking the disk whether a local path is a file,
+and hands only that finished reading to the thread of the event loop,
+which opens every window.
+A mount that does not answer therefore holds up only the link whose file is on it;
+a web link asks the disk nothing.
+The connection also peeks for the client's end before handing a window over,
+so a client that left while its file was looked at leaves no window behind.
+
 The server keeps the pages its next window needs in memory while it waits,
 by two ways that each fit their own process's lock limit:
 
@@ -380,7 +389,8 @@ and no service manager.
 It needs what that compositor needs,
 `dbus-daemon`,
 `/usr/bin/ln` as a fixture browser,
-and `at-spi2-registryd` for reading a window's text.
+`at-spi2-registryd` for reading a window's text,
+and `strace` for the test that delays one page's `statx` while a web link opens.
 
 ## The time a link takes
 

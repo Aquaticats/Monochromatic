@@ -46,17 +46,6 @@ use std::collections::HashMap;
 /// // Built in, so there is nothing to import: a `string`.
 /// ```
 use std::ffi::OsString;
-/// A borrowed path.
-/// What:
-///     `Path` is a path someone else owns.
-/// Why:
-///     The client's current folder is read as one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: a `string`.
-/// ```
-use std::path::Path;
 /// An owned path.
 /// What:
 ///     `PathBuf` is a path this value owns.
@@ -224,17 +213,6 @@ use browser_selector_shared_by_client_and_server::requests_and_answers_of_client
 /// import type { Report } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
 use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Report;
-/// A request.
-/// What:
-///     `Request` of the shared module.
-/// Why:
-///     A window is made from one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Request } from '@monochromatic-dev/browser-selector/requests-and-answers';
-/// ```
-use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Request;
 /// The methods every Slint window has.
 /// What:
 ///     `ComponentHandle` is Slint's trait with `as_weak`,
@@ -425,21 +403,25 @@ pub(crate) fn start(settings: Settings) {
 }
 
 /// What:
-///     Opens a window for a request.
+///     Opens a window for a request,
+///     using the reading its connection's thread made.
 ///     `connection` is the handle answers are written to.
 /// Why:
-///     The thread that read the request hands it over with this.
+///     The thread that read the request hands the finished reading over with this.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function open(number: number, request: Request, connection: Connection): void;
+/// export function open(number: number, reading: Reading, focusPermission: string, connection: Connection): void;
 /// ```
 pub(crate) fn open(
     number: u64,
-    request: Request,
+    reading: picker_window::Reading,
+    focus_permission: OsString,
     connection: Connection,
 ) {
-    with_server(|server| server.open_window(number, request, connection));
+    with_server(|server| {
+        server.open_window(number, reading, focus_permission, connection);
+    });
 }
 
 /// The client's report after "start".
@@ -489,27 +471,27 @@ pub(crate) fn leave() {
 impl Server {
     /// What:
     ///     Makes,
-    ///     connects and shows the window of one request.
+    ///     connects and shows the window of one request,
+    ///     from the reading made on its connection's thread.
     /// Why:
-    ///     One request is one window.
+    ///     One request is one window,
+    ///     and a slow disk held up only the thread that read the request.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// openWindow(number: number, request: Request, connection: Connection): void
+    /// openWindow(number: number, reading: Reading, focusPermission: string, connection: Connection): void
     /// ```
     fn open_window(
         &mut self,
         number: u64,
-        request: Request,
+        reading: picker_window::Reading,
+        focus_permission: OsString,
         connection: Connection,
     ) {
-        // `Path::new(&...)` views the client's folder as a path; `&request.arguments` lends the arguments.
+        // `choices_for_a_link()` takes the browser list the server keeps in memory; `content_from_reading`
+        // fills the window's content from the reading.
         let choices = self.settings.browser_list.choices_for_a_link();
-        let content = picker_window::content_for_with_choices(
-            &request.arguments,
-            Path::new(&request.current_folder),
-            choices,
-        );
+        let content = picker_window::content_from_reading(reading, choices);
         // What:     `make_window(&permission, || ...)` runs the closure with that permission in place; `|| ...` is an
         //           arrow function without parameters. Inside it `and_then` continues with the window only when it
         //           could be made: the actions are connected and the window is shown. `?` leaves the closure with
@@ -524,7 +506,7 @@ impl Server {
         let (made, permission_taken) = self
             .settings
             .permissions
-            .make_window(&request.focus_permission, || {
+            .make_window(&focus_permission, || {
                 let picker = picker_window::new_picker(&content)?;
                 connect_actions(&picker, number);
                 picker.show()?;

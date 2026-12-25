@@ -15,6 +15,17 @@
 /// // Built in, so there is nothing to import: a `string`.
 /// ```
 use std::ffi::OsString;
+/// A borrowed path.
+/// What:
+///     `Path` is a path someone else owns.
+/// Why:
+///     The client's current folder is read as one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a `string`.
+/// ```
+use std::path::Path;
 
 /// One end of a conversation.
 /// What:
@@ -138,6 +149,18 @@ use browser_selector_shared_by_client_and_server::requests_and_answers_of_client
 /// import { BUILD_ID } from '@monochromatic-dev/browser-selector/identity-of-this-build';
 /// ```
 use browser_selector::identity_of_this_build::BUILD_ID;
+/// The window and what it shows,
+/// from the library.
+/// What:
+///     `browser_selector::picker_window` is the shared window module.
+/// Why:
+///     The request's arguments are read here and the reading is handed to the event loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pickerWindow from '@monochromatic-dev/browser-selector/picker-window';
+/// ```
+use browser_selector::picker_window;
 
 /// The events of the windows,
 /// from the file beside this one.
@@ -294,6 +317,27 @@ fn converse(
         write_line(&format!("picker server: request {number}: from another desktop session"));
         return refuse(connection, &Answer::OtherDesktopSession);
     }
+    // What:     `picker_window::read(&request.arguments, Path::new(&request.current_folder))` resolves the argument
+    //           and asks the disk whether a local path is a file.
+    // Why:      The event loop's thread opens every window, so a disk that does not answer must hold up this
+    //           connection's thread only; a web link asks the disk nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reading = pickerWindow.read(request.arguments, request.currentFolder);
+    // ```
+    let reading = picker_window::read(&request.arguments, Path::new(&request.current_folder));
+    // What:     `connection.has_left()?` asks the kernel whether the client's end is already closed, without taking
+    //           any bytes waiting there.
+    // Why:      A client that left during the look must leave no window behind.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (connection.hasLeft()) return;
+    // ```
+    if connection.has_left()? {
+        return Ok(());
+    }
     // What:     `.try_clone()?` is a second handle on the connection, for the window's thread to write to.
     // Why:      This thread goes on reading.
     //
@@ -302,14 +346,17 @@ fn converse(
     // const writer = connection; // one object does both in Node
     // ```
     let writer = connection.try_clone()?;
-    // What:     `move || ...` is an arrow function without parameters that takes over `request` and `writer`.
+    // What:     `move || ...` is an arrow function without parameters that takes over the reading, the focus
+    //           permission and `writer`.
     // Why:      The window is made on the event loop's thread.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // invokeFromEventLoop(() => openRequests.open(number, request, writer));
+    // invokeFromEventLoop(() => openRequests.open(number, reading, request.focusPermission, writer));
     // ```
-    hand_over(move || picker_server_open_requests::open(number, request, writer));
+    hand_over(move || {
+        picker_server_open_requests::open(number, reading, request.focus_permission, writer);
+    });
     // What:     `let outcome = loop { ... break value ... };` repeats until a `break`, whose value the loop has.
     // Why:      The reports are read until the client closes its end, or the server closes it.
     //

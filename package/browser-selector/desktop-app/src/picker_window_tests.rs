@@ -24,6 +24,40 @@ use super::content_for;
 /// import { couldNotOpen } from './picker_window.ts';
 /// ```
 use super::could_not_open;
+/// The content from a reading already made.
+/// What:
+///     `content_from_reading` builds a window's content from a reading.
+/// Why:
+///     The new test checks both reading cases.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { contentFromReading } from './picker_window.ts';
+/// ```
+use super::content_from_reading;
+/// Reading the command line.
+/// What:
+///     `read` asks the disk about a local path and answers the reading.
+/// Why:
+///     The new test reads a web link,
+/// a file and a missing file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { read } from './picker_window.ts';
+/// ```
+use super::read;
+/// What reading the command line found.
+/// What:
+///     `Reading` is the enum of a message or a target.
+/// Why:
+///     The new test compares its two cases.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Reading } from './picker_window.ts';
+/// ```
+use super::Reading;
 /// Text of the operating system,
 /// owned.
 /// What:
@@ -36,6 +70,17 @@ use super::could_not_open;
 /// // Built in, so there is nothing to import: a `string`.
 /// ```
 use std::ffi::OsString;
+/// The method that makes a file's address.
+/// What:
+///     `FileExt` gives `gio::File` its `uri`.
+/// Why:
+///     The test makes the same escaped address as the code under test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pathToFileURL } from 'node:url';
+/// ```
+use gio::prelude::FileExt;
 /// A borrowed path.
 /// What:
 ///     `Path` is a path someone else owns.
@@ -47,6 +92,17 @@ use std::ffi::OsString;
 /// // Built in, so there is nothing to import: a `string`.
 /// ```
 use std::path::Path;
+/// A shared pointer whose value can cross threads.
+/// What:
+///     `Arc` counts the owners of a value and frees it after the last.
+/// Why:
+///     The content's rows are held in one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Shared by reference: every holder sees the same array.
+/// ```
+use std::sync::Arc;
 
 /// What:
 ///     No argument,
@@ -91,4 +147,69 @@ fn the_failure_message_names_the_row_and_the_reason() {
         could_not_open("Firefox · Work", "No such file or directory").as_str(),
         "Could not open Firefox · Work. No such file or directory"
     );
+}
+
+/// What:
+///     Reading keeps a web link unchanged,
+///     resolves a relative file to its escaped address,
+///     says why a missing file cannot be opened,
+///     and content from a reading carries the message or adds no-browser text.
+///     `anyhow::Result<()>` lets the test use `?` for file failures.
+/// Why:
+///     The server reads off the event loop and must produce the same window as before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a reading keeps addresses and messages', () => { });
+/// ```
+#[test]
+fn a_reading_keeps_a_link_and_names_a_missing_file() -> anyhow::Result<()> {
+    let build = Path::new(env!("CARGO_MANIFEST_DIR")).join("target");
+    std::fs::create_dir_all(&build)?;
+    let fixture = tempfile::tempdir_in(&build)?;
+    let file_name = "a # b% 雪.htm";
+    let page = fixture.path().join(file_name);
+    std::fs::write(&page, "<title>Fixture</title>")?;
+    let link = "https://example.test/path?q=%23#tab";
+    let web = read(&[OsString::from(link)], fixture.path());
+    // `match` on the reading checks its target case.
+    let Reading::Target { shown_target, address } = web else {
+        panic!("a web link should be a target");
+    };
+    assert_eq!(shown_target, link);
+    assert_eq!(address, link);
+    let local = read(&[OsString::from(file_name)], fixture.path());
+    let Reading::Target {
+        shown_target: local_shown_target,
+        address: local_address,
+    } = local
+    else {
+        panic!("a file should be a target");
+    };
+    assert_eq!(local_shown_target, page.display().to_string());
+    let expected = gio::File::for_path(&page).uri().to_string();
+    assert_eq!(local_address, expected);
+    let missing = read(&[OsString::from("missing.htm")], fixture.path());
+    let Reading::Message(message) = missing else {
+        panic!("a missing file should be a message");
+    };
+    assert!(message.contains("could not be opened"), "{message}");
+    let message_content = content_from_reading(Reading::Message(message), Arc::new(Vec::new()));
+    assert!(message_content.address.is_empty());
+    assert!(message_content.choices.is_empty());
+    assert!(message_content.message.contains("could not be opened"));
+    let target_content = content_from_reading(
+        Reading::Target {
+            shown_target: link.to_owned(),
+            address: link.to_owned(),
+        },
+        Arc::new(Vec::new()),
+    );
+    assert_eq!(target_content.shown_target, link);
+    assert_eq!(target_content.address, link);
+    assert_eq!(
+        target_content.message,
+        "No browsers are registered on this desktop."
+    );
+    return Ok(());
 }
