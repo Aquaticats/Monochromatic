@@ -79,7 +79,7 @@ a single watched Source Root and broad codec coverage.
    Repeat replays the current track when it ends.
    In order and Shuffle the folder confine playback to
   the current page (the track's top-level folder under the opened folder,
-   or the virtual folder named by the first letter,
+   or the letter page named by the first letter,
   A to Z or `#`,
   for a track directly in the opened folder);
    In order plays the page in name order,
@@ -1080,7 +1080,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the label is
   that folder,
    with deeper nesting shown in the row path),
-   and a track directly in the opened folder sits in a virtual folder named by its first letter
+   and a track directly in the opened folder sits on a letter page named by its first letter
   (the 26 English letters A-Z,
    case-insensitive,
    plus a `#` catch-all for digits,
@@ -1223,7 +1223,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
 - `ui/app.slint` and `ui/app_window.slint`:
    `app.slint` is the entry point that `build.rs` compiles;
    the window markup is in `app_window.slint` (see the `ui/*.slint` files it imports).
-   The folder picker lists the folders and the virtual letter folders of loose files,
+   The folder picker lists the folders and the letter pages of loose files,
    with a rail that jumps by letter or writing system (D28).
    Wide windows show the picker and the transport deck in the left pane and the selected folder's
   rows in the right pane,
@@ -2467,7 +2467,7 @@ so the deck reads `folder / title` without the folder twice.
 Files and folders of a folder are listed in natural order (`Track 2` before `Track 10`,
 case ignored).
 A library with one top-level folder shows that folder's own name;
-files directly in the opened folder sit in virtual folders named by their first letter.
+files directly in the opened folder sit on letter pages named by their first letter.
 
 While a folder is being read the window shows "Reading your library" (not "No folder is open"),
 the deck is dimmed and takes no input,
