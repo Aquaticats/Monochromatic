@@ -2453,6 +2453,7 @@ which made timings measure the collector.
 
 ## Test documents provider
 
+[`tools/invented-library-provider`](tools/invented-library-provider/README.md) serves up to millions of invented songs.
 [`tools/test-documents-provider`](tools/test-documents-provider/README.md) builds a small DocumentsProvider
 with roots that refuse creation,
 take files and later refuse,

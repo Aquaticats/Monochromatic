@@ -143,11 +143,13 @@ and guest agent.
    the virtual provider that runs a job on the kind of machine its declared
    needs select,
    cheapest first across the hosts that offer it.
-   A job that declares no need runs in a container:
+   A job that declares no need runs in a container while one is worth its price:
    this workstation's Podman while the `LXO` threshold admits it,
-   then Beam container sandboxes and Google Cloud Run jobs in every region
-   each host reaches,
-   ordered by hourly price from each host's own list.
+   then a container that costs no more than the same company's machine
+   (Beam's sandbox on the spot tier),
+   then the cheapest virtual machine,
+   and a dearer container only behind every cheaper machine
+   ([What a container may cost](#what-a-container-may-cost)).
    A job that declares a need only a virtual machine meets
    (`--needs-vm own-kernel`,
    `kernel-modules`,
@@ -157,9 +159,11 @@ and guest agent.
    this workstation's libvirt while `LXO` admits it,
    then Beam and Google Cloud Compute Engine machines in every region,
    ordered by hourly price
-   (spot before standard where spot is cheaper).
-   A capacity or quota refusal moves to the next price up within the same kind;
-   no offer of the other kind is ever tried;
+   (spot before standard where spot is cheaper);
+   no container is ever tried for it,
+   and Beam is left out when the need is `kvm`,
+   which its machines cannot meet.
+   A capacity or quota refusal moves to the next offer;
    this workstation is the last offer when only its load passed it over,
    and the all-full notification fires only when every offer,
    this workstation included,
@@ -171,10 +175,11 @@ and guest agent.
    price,
    region and price-list read date in its answer and its listing,
    and sweeps every provider of both kinds on destroy and cleanup.
-   Its `run-commit` runs the shared preflight once and then tries the same
-   kind-filtered order:
+   Its `run-commit` runs the shared preflight once and then tries the same order:
    this workstation's Podman first while `LXO` admits it for a container job,
-   then Beam's container sandbox in hourly price order,
+   then Beam's container sandbox,
+   then the cheapest virtual machine,
+   which keeps no prepared state for such a job,
    or this workstation's libvirt first while `LXO` admits it for a virtual-machine
    job,
    then the cheapest Beam and Google Cloud virtual-machine offer;
@@ -221,7 +226,8 @@ The two container routes that need a provider identifier store it in
 ## Containers wherever a host offers them
 
 A job runs in a container unless it declares a need only a virtual machine
-meets.
+meets,
+or no container that is worth its price has room.
 The declaration is `--needs-vm <need>` on `mvm create`,
 `mvm run` and
 `mvm sizes`,
@@ -266,8 +272,13 @@ Each host that offers containers has its route:
    unit when none stands,
    and takes the newest CachyOS dev-tools image when one stands.
 - **Beam's container sandbox** (`beam-container`):
-   `beam container create` with `--format json`,
-   `beam container exec`,
+   made on the cheapest capacity tier with room,
+   spot before shared before performance,
+   through a Python handler `mvm` hands to `beam image build`,
+   because `beam container create` has no flag for the tier
+   ([why](../../../doc/troubleshooting/beam-container-create-has-no-flag-for-the-cpu-tier.md));
+   Beam ends a spot sandbox when it takes the capacity back;
+   then `beam container exec`,
    `beam container cp`,
    `beam container list` and `beam container stop`;
    a plain container sandbox and never `use_vm=True`;
@@ -282,7 +293,7 @@ Each host that offers containers has its route:
    `git`,
    `flock`,
    `curl` and `tar`,
-   and passes the built image's ID to `beam container create --image-id`.
+   and starts the sandbox from the built image's ID.
    `mvm` hands the build a Python handler of its own with `ignore_python = True`,
    not `--dockerfile`:
    without that switch Beam's builder installs a Python with `apt-get`
@@ -348,17 +359,66 @@ AWS has no mvm backend yet;
 its container route is added with its backend.
 
 Prices for container offers come from each host's own list:
-Beam's published sandbox rates (its CPU pricing tiers,
-performance tier for a
-sandbox) and Google Cloud's Cloud Billing Catalog Cloud Run SKUs
+Beam's published CPU pricing tiers,
+which are the same for a sandbox and a virtual machine,
+and Google Cloud's Cloud Billing Catalog Cloud Run SKUs
 (`services/152E-C115-5142/skus`,
 the `Jobs CPU in <region>` and
 `Jobs Memory in <region>` rows),
 kept in dated copies beside the Compute Engine and Beam ones.
-The virtual provider never includes an offer of the other kind;
-a refusal moves to the next priced offer of the same kind.
-Only a job that declares a virtual-machine need ever lands on `beam`,
-`gcloud` or `libvirt` through it.
+
+### What a container may cost
+
+A container takes less of anyone's computer than a whole machine,
+so `local-beam-gcloud` prefers one,
+but never at a higher price than the machine it replaces
+([decision](../../../doc/decision/a-container-never-costs-more-than-the-machine-it-replaces.md)):
+
+- a container that costs no more than the same company's cheapest machine of at least its size is tried first,
+   also before a cheaper machine of another company;
+- a dearer container is never taken where the company counts containers and machines against one limit,
+   as Beam does,
+   because it has room only when the cheaper machine has it too;
+- a dearer container elsewhere,
+   such as a Cloud Run job,
+   waits behind every cheaper machine.
+
+A job whose `--image` is a container image,
+such as `docker.io/library/alpine`,
+goes to containers alone,
+because no virtual machine boots one.
+`ubuntu`,
+`ubuntu-plain`,
+`cachyos` and `cachyos-plain` mean the same system on both,
+so a machine takes those too.
+
+`mvm --backend local-beam-gcloud sizes` prints the order,
+and names each container that is never taken with the machine that costs less.
+A container runs commands as root.
+A Google Cloud machine that takes a container's job runs them as an ordinary account,
+and the answer says so.
+
+## Virtual machines inside a rented machine
+
+`--needs-vm kvm` gives a machine on which `/dev/kvm` works for the account the commands run as:
+
+```sh
+# package/mvm/cli: a rented machine that can start virtual machines of its own
+mvm --backend local-beam-gcloud run --needs-vm kvm -- ls -l /dev/kvm
+```
+
+- **This workstation** (`libvirt`) hands its guests the real processor,
+   so KVM works in them while the host allows nesting.
+- **Google Cloud** is asked for nested virtualization,
+   and only for machine series whose guests were seen to have `/dev/kvm`
+   ([which ones](doc/which-google-machines-can-run-virtual-machines-inside.md)).
+   A named machine type of another series is refused before anything is rented,
+   because Google Cloud makes such a machine without a word about the missing KVM.
+- **Beam** has no `/dev/kvm` on any machine,
+   so the job is not sent there,
+   and `--backend beam` refuses it.
+- **Hetzner** and **OVHcloud** were not looked at:
+   the need keeps the job on a virtual machine there and promises no KVM.
 
 ## Prerequisites
 
@@ -608,7 +668,12 @@ and a pull reads gzip-compressed base64 chunks
 (see [the Beam file transfer measurements][beam-file-transfer-measurements]);
 `mvm exec` returns the guest command's
 own exit code and both streams,
-and `mvm --backend beam shell` is refused because
+and a command whose output is larger than Beam passes on
+(the client's 16-mebibyte gRPC message ceiling) is reported in one sentence naming the command,
+saying to write its output to a file in the guest and bring it back with `mvm pull`
+or `--pull` of `mvm run-commit`,
+quoting what arrived by its beginning and end with the count left out;
+`mvm --backend beam shell` is refused because
 it would need SSH,
 which the `--no-ssh` create disables (`beam vm new` without
 `--no-ssh` runs `ssh-keygen` below `~/.beam/ssh`,
@@ -1315,12 +1380,14 @@ and the MCP server lists it among the backends it accepts.
 
 `mvm --backend local-beam-gcloud` tries this machine's `libvirt` first while the
 `LXO` probe admits it and its cost is zero by the hour,
-then orders every fitting Beam and Google Cloud machine in every region each
-provider can reach by hourly price from each provider's own price list
+then orders every fitting Beam and Google Cloud offer in every region each
+provider can reach by what it is worth
+([What a container may cost](#what-a-container-may-cost)),
+with prices from each provider's own price list
 (Beam's `pricing.md` and Google Cloud's Cloud Billing Catalog Compute Engine SKUs),
 spot before standard where spot is cheaper.
-It makes the cheapest offer that answers,
-moves to the next price up on a capacity or quota refusal,
+It makes the first offer that answers,
+moves to the next one on a capacity or quota refusal,
 fires the all-full notification only after every offer refuses,
 and records which provider made each machine in
 `~/.local/share/mvm/provider-records/<name>.json`
@@ -1429,20 +1496,20 @@ so a full quota moves to the next priced offer there too.
 For `run-commit` every offer is asked with a quota wait of zero,
 and what a quota refusal does is described under
 [A full provider](#a-full-provider-and-run-commit).
-For `run-commit` the kind filter keeps a container job on container offers:
+For `run-commit` a container job is asked for in this order:
 this workstation's Podman while the `LXO` lines admit the job
 (or last,
 when only its load passed it over),
-then Beam's container sandbox,
+then Beam's container sandbox on the spot tier,
 which streams the command's output live from Beam's default Ubuntu image and is removed on success,
-failure or signal;
-Google Cloud Run jobs are passed over with their no-standing-filesystem reason;
-a virtual-machine job declares `--needs-vm` and runs only on virtual-machine
-offers,
-and a container job never rents one by itself.
+failure or signal,
+then the cheapest virtual machine,
+which keeps no new template of such a job;
+Google Cloud Run jobs are passed over with their no-standing-filesystem reason.
+A virtual-machine job declares `--needs-vm` and runs only on virtual-machine
+offers.
 When no offer can run the job,
-the refusal names every offer tried or passed over and says that `--needs-vm`
-allows a virtual machine when the job needs one.
+the refusal names every offer tried or passed over.
 Every answer names the chosen offer's price,
 region and price-list read date,
 and a stale or unreadable price list is named as a fallback.
@@ -4099,6 +4166,33 @@ so it trusts the published key.
 So does a create that uses the plain image because no dev-tools image stands yet.
 A template or image baked before these rules keeps its key,
 and a create may use it until the next bake stands.
+
+##### Tools for virtual machines inside the guest
+
+The images whose machines can have `/dev/kvm` also hold QEMU,
+UEFI firmware and what `mvm`'s own `libvirt` backend asks a computer for:
+`virsh`,
+`qemu-img`,
+libvirt's daemon,
+`virtiofsd` and `bsdtar`.
+These are the `libvirt` templates of this computer and the stored images at Google Cloud,
+each for Ubuntu and for CachyOS.
+A Google Cloud machine has the device only with `--needs-vm kvm`
+([Virtual machines inside a rented machine](#virtual-machines-inside-a-rented-machine)).
+
+These go without the tools,
+because nothing made from them has the device:
+
+- Beam's templates and containers,
+- the Podman images,
+- the plain images (`ubuntu-plain`,
+  `cachyos-plain`).
+
+The Windows images go without them too:
+Hyper-V is not switched on in them.
+
+The tools are no part of the marker,
+so `run-commit` finds the same dev tools in every image and installs none anew.
 
 Read the marker in a guest with `cat /opt/mvm-dev-tools/manifest`.
 Its first line is `digest=<32 lower-case hex characters>`,

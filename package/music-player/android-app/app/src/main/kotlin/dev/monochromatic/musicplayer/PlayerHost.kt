@@ -189,6 +189,8 @@ import androidx.compose.ui.Modifier
 // ```
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+// The window's own width, which decides where messages stand.
+import androidx.compose.ui.platform.LocalWindowInfo
 
 // What:     `import dev.monochromatic.musicplayer.core.PlayerHostModel` and the core types the host reads.
 // Why:      The pure rules and the core values live in the core package and are shared with the tests.
@@ -1756,6 +1758,12 @@ fun playerHost(
     // ```ts
     // const keyLayout = isCoverLayout(window.innerWidth) ? "folded-cover" : "unfolded";
     // ```
+    /**
+     * Whether messages have a right half to stand in (D162), by the width the window really has, as the page lays
+     * itself out: in split screen Android told the player 426 dp for a window 883 dp wide (Android 17 emulator,
+     * 2026-12-25).
+     */
+    val twoHalves: Boolean = !isCoverLayout(LocalWindowInfo.current.containerDpSize.width.value)
     /** Layout the screen draws at the current window width, which the keyboard rules read. */
     val keyLayout: HostKeyLayout = if (isCoverLayout(LocalConfiguration.current.screenWidthDp.toFloat())) {
         HostKeyLayout.FOLDED_COVER
@@ -2246,7 +2254,7 @@ fun playerHost(
                         // whether the deck or the round button stands in the left one (D162).
                         feedbackOverlayPlacement(
                             deckHeightDp = deckHeightDp,
-                            unfolded = keyLayout == HostKeyLayout.UNFOLDED,
+                            unfolded = twoHalves,
                             creaseWidthPx = creaseWidthPx,
                         ) {
                             /**
@@ -2454,6 +2462,11 @@ fun playerHost(
                 }
 
             }
+            // What the system's question about notifications is for, over whichever page is shown (D170).
+            notificationReasonOverlay(
+                unfolded = twoHalves,
+                creaseWidthPx = creaseWidthPx,
+            )
         }
     }
 }

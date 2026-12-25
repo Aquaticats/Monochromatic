@@ -30,13 +30,12 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    On gcloud it takes the cheapest fitting machine type by the spot or standard
    rate read from Google Cloud's Cloud Billing Catalog price list at the choice,
    and under `local-beam-gcloud` the virtual provider tries this workstation
-   first while the `LXO` threshold admits it and then orders every fitting offer
-   of the kind the job needs by hourly price:
-   containers on Podman,
-   Beam container sandboxes and Google Cloud Run jobs,
-   or virtual machines on libvirt,
-   Beam and Google Cloud Compute Engine,
-   moving to the next price up
+   first while the `LXO` threshold admits it and then asks the fitting offers in order:
+   for a job that needs no virtual machine a container that costs no more than the machine it replaces,
+   then the cheapest virtual machine,
+   and for a job that needs one the cheapest virtual machine on libvirt,
+   Beam or Google Cloud Compute Engine that meets the need,
+   moving to the next offer
    after a capacity or quota refusal and naming every choice's price,
    region and price-list read date.
    A call that writes neither floor is given the default floors of 4 vCPUs and 8 GiB on every backend,
@@ -226,13 +225,10 @@ all with the same `backend` argument on every follow-up call.
 - **local-beam-gcloud**:
    the virtual provider that tries this workstation first while the `LXO`
    threshold admits the work,
-   then every fitting offer of the kind the job needs
-   (a container on Podman,
-   Beam container sandboxes and Google Cloud Run jobs,
-   or a virtual machine on libvirt,
-   Beam and Google Cloud Compute Engine)
-   in every region in hourly price order from each provider's own price list;
-   a capacity or quota refusal moves to the next price up,
+   then every fitting offer in every region by the prices of each provider's own list:
+   a container while it costs no more than the machine it replaces,
+   and otherwise the cheapest virtual machine that meets the job's needs;
+   a capacity or quota refusal moves to the next offer,
    and the all-full notification fires only when every offer refused.
 - **libvirt**:
    local QEMU/KVM.

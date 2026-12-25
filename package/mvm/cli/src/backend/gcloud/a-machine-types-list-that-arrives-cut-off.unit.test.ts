@@ -414,7 +414,7 @@ await describe({
             const listed = await made.sizes();
             expect(listed.exitCode,).not.toBe(0,);
             expect(listed.stderr,).toContain('was ended by SIGKILL before it finished; it said: [{"guestCpus"',);
-            expect(listed.stderr,).toContain('characters left out',);
+            expect(listed.stderr,).toContain('bytes left out',);
             expect(listed.stderr,).not.toContain('printed no JSON',);
             // The warning and the refusal quote two ends each; the rest of the output is far shorter than that again.
             expect(listed.stderr.length,).toBeLessThan(QUOTED_END_CHARACTERS * 8,);
@@ -447,7 +447,7 @@ await describe({
             const covered = 'a '.repeat(QUOTED_END_CHARACTERS,);
             expect(maskGcloudText({ text: covered, },),).toBe(covered,);
             expect(maskGcloudText({ text: `${covered}b`, },),).toContain(
-              `[... 1 of ${String(covered.length + 1,)} characters left out ...]`,
+              `[... 1 of ${String(covered.length + 1,)} bytes left out ...]`,
             );
           },
         },),
@@ -470,7 +470,7 @@ await describe({
               },
               what: 'machine-types list',
             },);
-            expect(failure?.message,).toContain('characters left out',);
+            expect(failure?.message,).toContain('bytes left out',);
           },
         },),
       ],
