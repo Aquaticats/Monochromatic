@@ -48,6 +48,8 @@ lane() {
       -v "$work/mp-$run:/run/mp" -v "$work/out:/out" -v "$work/player:/player:ro" -v "$work/trial.py:/trial.py:ro" \
       stall-trial python3 /trial.py "$run" >"$out/trial.log" 2>&1
     local code=$?
+    as_root podman logs "srv-$run" >"$out/server-container.log" 2>&1
+    as_root podman inspect -f 'server still running: {{.State.Running}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' "srv-$run" >>"$out/server-container.log" 2>&1
     as_root podman rm -f "ply-$run" "srv-$run" >/dev/null 2>&1
     grep -E '^(OK|STALL|DIED)' "$out/trial.log" || { echo "OTHER run=$run exit=$code"; tail -5 "$out/trial.log"; tail -5 "$out/player.log"; tail -5 "$out/weston.log"; }
     if [ "$code" != 0 ]; then
@@ -56,7 +58,8 @@ lane() {
         for file in stacks.txt proc.txt; do echo "=== $run $file"; grep -v '^\[New\|^Downloading' "$out/$file" | head -700; done
         echo "=== $run player.log"; tail -100 "$out/player.log" | cut -c1-260
         echo "=== $run server.txt"; grep -E '"state"|"node.name"|"error"|trial-sink|music-player|^S |^[RSIC] ' "$out/server.txt" | tail -40
-        tail -12 "$out/pipewire.log" "$out/wireplumber.log"
+        tail -n 20 "$out/pipewire.log" "$out/wireplumber.log" "$out/weston.log"
+        tail -n 15 "$out/server-container.log"
       fi
     fi
   done
