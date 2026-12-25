@@ -527,6 +527,12 @@ mod merge_saved_behind_index_lock_records;
 #[path = "binary_merge_isolation_tests.rs"]
 mod merge_isolation;
 
+/// A merge saved behind a held `index.lock` whose target moves before the lock is free:
+/// made again on the moved target,
+/// or named in the worktree of the merged branch.
+#[path = "binary_merge_saved_then_target_moved_tests.rs"]
+mod merge_saved_then_target_moved;
+
 #[path = "binary_merge_at_once_endings_tests.rs"]
 mod merge_at_once_endings;
 
