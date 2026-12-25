@@ -79,10 +79,14 @@ export function selectRunId({
     .workflow_runs)))
     return missingValue('The answer holds no list of runs.');
   /**
+   Every listed run, read or not.
+   */
+  const listed = runs.value
+    .workflow_runs as readonly unknown[];
+  /**
    The first run of the commit, when the listing holds one.
    */
-  const run: unknown = (runs.value
-    .workflow_runs as readonly unknown[]).find(function isWanted(entry) {
+  const run: unknown = listed.find(function isWanted(entry) {
     return isRunOfCommit({
       run: entry,
       sha

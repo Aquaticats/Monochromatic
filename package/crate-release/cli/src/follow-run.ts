@@ -209,18 +209,21 @@ async function readJobs({
   if (!listed.found)
     return listed;
   /**
+   How many jobs the run has, and those of this page.
+   */
+  const {
+    total,
+    jobs: ofPage,
+  } = listed.value;
+  /**
    The jobs of every page so far.
    */
   const jobs = [
     ...read,
-    ...listed.value
-      .jobs,
+    ...ofPage,
   ];
   // An empty page ends the reading too, so a total GitHub never reaches cannot keep it going.
-  if ((jobs.length >= listed.value
-    .total) || (listed.value
-      .jobs
-      .length === 0))
+  if ((jobs.length >= total) || (ofPage.length === 0))
     return foundValue(jobs);
   return await readJobs({
     options,

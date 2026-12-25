@@ -35,25 +35,55 @@ const includeHeaders = '--include';
 const methodArgument = '--method=';
 
 /**
- Status of an answer that nothing changed, and the range of the statuses of a success.
+ Status of an answer that nothing changed.
  */
 const notModified = 304;
+
+/**
+ Lowest status of a success.
+ */
 const firstSuccess = 200;
+
+/**
+ Lowest status past the successes.
+ */
 const firstRedirect = 300;
+
+/**
+ Status GitHub refuses a request with that has no right or is past a rate limit.
+ */
+const forbidden = 403;
+
+/**
+ Status GitHub refuses a request with that is past a rate limit.
+ */
+const tooManyRequests = 429;
 
 /**
  Statuses GitHub refuses a request with when a rate limit is reached.
  */
 const limitStatuses: ReadonlySet<number> = new Set([
-  403,
-  429,
+  forbidden,
+  tooManyRequests,
 ]);
 
 /**
- Seconds GitHub asks a caller to wait when it names no time, and the margin kept past a time it names.
+ Seconds GitHub asks a caller to wait when it names no time.
  */
 const unnamedPauseSeconds = 60;
+
+/**
+ Seconds waited past a time GitHub names, so the request is not made a moment before it.
+ */
 const resetMarginSeconds = 1;
+
+/**
+ The empty line that ends the headers, with either line ending.
+ */
+const blankLines = [
+  '\r\n\r\n',
+  '\n\n',
+] as const;
 
 /**
  What `gh api --include` printed: the status, the headers by lower-case name, and the body.
@@ -78,17 +108,37 @@ export type IncludedAnswer = {
  */
 export function parseIncludedAnswer(output: string): Lookup<IncludedAnswer> {
   /**
-   Where the empty line that ends the headers starts, with either line ending.
+   The empty lines of the output, the first one first.
    */
-  const blank = /\r?\n\r?\n/u.exec(output);
-  if ((!output.startsWith('HTTP/')) || (blank === null))
+  const blanks = blankLines
+    .flatMap(function placeOf(blank) {
+      /**
+       Where this kind of empty line first stands.
+       */
+      const at = output.indexOf(blank);
+      return at === (-1) ? [] : [{
+        at,
+        length: blank.length,
+      }];
+    })
+    .toSorted(function firstOne(
+      one,
+      other,
+    ) {
+      return one.at - other.at;
+    });
+  /**
+   The empty line that ends the headers.
+   */
+  const [end] = blanks;
+  if ((!output.startsWith('HTTP/')) || (end === undefined))
     return missingValue('The output holds no HTTP answer.');
   /**
    The status line and the header lines.
    */
   const [statusLine = '', ...headerLines] = output.slice(
     0,
-    blank.index,
+    end.at,
   )
     .split('\n');
   /**
@@ -97,7 +147,10 @@ export function parseIncludedAnswer(output: string): Lookup<IncludedAnswer> {
   const status = Number(statusLine.split(' ')[1]);
   return foundValue({
     status,
-    headers: new Map(headerLines.map(function headerOf(line): [string, string] {
+    headers: new Map(headerLines.map(function headerOf(line): [
+      string,
+      string,
+    ] {
       /**
        Where the name ends.
        */
@@ -112,14 +165,16 @@ export function parseIncludedAnswer(output: string): Lookup<IncludedAnswer> {
           .trim(),
       ];
     })),
-    body: output.slice(blank.index + blank[0].length),
+    body: output.slice(end.at + end.length),
   });
 }
 
 /**
  Say how long a refusal for a rate limit asks the caller to wait.
 
- @param answer - the refused request's answer
+ @param status - status of the refused request's answer
+
+ @param headers - its headers, which are those of the refusal
 
  @returns the milliseconds, or a miss when the answer is no refusal for a rate limit
 
@@ -222,6 +277,9 @@ export function askGithubWithinItsRateLimit({
     const answer = parseIncludedAnswer(result.stdout);
     if (!answer.found)
       return result;
+    /**
+     The answer's parts.
+     */
     const {
       status,
       headers,

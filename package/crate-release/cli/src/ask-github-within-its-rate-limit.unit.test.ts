@@ -5,7 +5,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { askGithubWithinItsRateLimit } from './ask-github-within-its-rate-limit.ts';
-import { ghProgram } from './constants.ts';
+import {
+  ghProgram,
+  millisecondsPerSecond,
+} from './constants.ts';
 import recorded from './fixture/gh-api-answers-about-runs.json' with { type: 'json' };
 import type {
   ProgramCall,
@@ -53,7 +56,7 @@ const secondsUntilReset = 540;
  The time of a refusal, as its `Date` header gives it, and the reset in epoch seconds.
  */
 const refusalDate = 'Fri, 25 Dec 2026 09:40:00 GMT';
-const resetSeconds = (Date.parse(refusalDate) / 1000) + secondsUntilReset;
+const resetSeconds = (Date.parse(refusalDate) / millisecondsPerSecond) + secondsUntilReset;
 
 /**
  A refusal for a rate limit, with the headers GitHub documents for it.
@@ -266,7 +269,7 @@ await describe({
           {
             when: 'the hour\'s requests are used up, until the reset the refusal names',
             refusal: usedUp,
-            milliseconds: (secondsUntilReset + 1) * 1000,
+            milliseconds: (secondsUntilReset + 1) * millisecondsPerSecond,
           },
           {
             when: 'the refusal is a 429 with no request left',
@@ -277,7 +280,7 @@ await describe({
                 `X-Ratelimit-Reset: ${String(resetSeconds)}`,
               ],
             }),
-            milliseconds: (secondsUntilReset + 1) * 1000,
+            milliseconds: (secondsUntilReset + 1) * millisecondsPerSecond,
           },
           {
             when: 'GitHub says after how many seconds to ask again',

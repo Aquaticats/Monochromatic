@@ -12,7 +12,7 @@ import {
   restJobsOf,
   restRunOf,
 } from './fixture/recorded-run-answers.ts';
-import recorded from './fixture/gh-api-answers-about-runs.json' with { type: 'json' };
+import realAnswers from './fixture/gh-api-answers-about-runs.json' with { type: 'json' };
 import {
   describeRunFailures,
   describeRunOutcome,
@@ -184,9 +184,9 @@ await describe({
         it({
           name: 'reads how many jobs the run has and the jobs of the page, from a real answer',
           fn: async () => {
-            const page = parseJobsPage(JSON.stringify(recorded.jobs));
-            expect(page.found ? page.value.total : -1).toBe(recorded.jobs.total_count);
-            expect(page.found ? page.value.jobs.length : -1).toBe(recorded.jobs.jobs.length);
+            const page = parseJobsPage(JSON.stringify(realAnswers.jobs));
+            expect(page.found ? page.value.total : -1).toBe(realAnswers.jobs.total_count);
+            expect(page.found ? page.value.jobs.length : -1).toBe(realAnswers.jobs.jobs.length);
           },
         }),
         ...[
@@ -212,19 +212,19 @@ await describe({
           name: 'is read with the names its jobs, their steps and their identifiers have there',
           fn: async () => {
             const parsed = parseRunOutcome({
-              run: JSON.stringify(recorded.run),
-              jobs: recorded.jobs.jobs,
+              run: JSON.stringify(realAnswers.run),
+              jobs: realAnswers.jobs.jobs,
             });
             expect(parsed.found).toBe(true);
             if (!parsed.found)
               return;
-            expect(parsed.value.workflowName).toBe(recorded.run.name);
-            expect(parsed.value.createdAt).toBe(recorded.run.created_at);
-            expect(parsed.value.attempt).toBe(recorded.run.run_attempt);
+            expect(parsed.value.workflowName).toBe(realAnswers.run.name);
+            expect(parsed.value.createdAt).toBe(realAnswers.run.created_at);
+            expect(parsed.value.attempt).toBe(realAnswers.run.run_attempt);
             expect(runPassed(parsed.value)).toBe(true);
             expect(parsed.value.jobs.map(function idOf(job) {
               return job.databaseId;
-            })).toEqual(recorded.jobs.jobs.map(function idOf(job) {
+            })).toEqual(realAnswers.jobs.jobs.map(function idOf(job) {
               return job.id;
             }));
             expect(parsed.value.jobs[0]?.steps[0]?.name).toBe('Set up job');
