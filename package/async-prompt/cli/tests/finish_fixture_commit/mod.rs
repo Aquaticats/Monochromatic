@@ -32,7 +32,10 @@ pub(super) fn run(
     }
     // The wrapper identifies itself on stderr, keeping Git's version on stdout.
     let version = invoke(&["--version"]);
-    assert!(version.status.success(), "could not identify the fixture's Git");
+    assert!(
+        version.status.success(),
+        "could not identify the fixture's Git"
+    );
     if version.stderr.starts_with(b"monochromatic-git-policy-cli ") {
         // The stop command first asks the listening service to retire, including
         // when the test's long runtime path requires an abstract socket.

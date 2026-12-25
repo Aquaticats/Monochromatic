@@ -158,9 +158,23 @@ pants --no-pantsd export-codegen //:slopo.analyze
 
 1.  Move the programs off `notify-send`,
     in the order the decision gives.
-    The Rust crate has channels and a critical urgency.
-    The package for TypeScript programs is on the branch `feat/desktop-notification-core-loads-the-rust-crate-into-node`,
-    and a trial of channels on a real Plasma session is running.
+    The Rust crate has channels and a critical urgency,
+    and `package/desktop-notification/core` posts from TypeScript.
+    The crate creates a channel by itself and sends `<` and `&` so that they show.
+    A writer writes the troubleshooting page on `kwriteconfig6 --notify`,
+    which the decision and the CPU watcher's runbook link to.
+    Ten writers move the ten programs,
+    each on a branch `feat/<package>-posts-through-the-notification-package` or `-crate`
+    (the hardware watcher:
+    `feat/hardware-error-watch-shows-its-findings`).
+    They start from `chore/eight-programs-may-use-the-notification-package` (`ef37c54e5d7`),
+    which `main` could not take while another session's lock file changes were uncommitted.
+    Left over:
+    Plasma's job view reads markup too,
+    so a `<` in a job's message can lose words
+    (`package/desktop-notification/core-rust/README.md`,
+    "Title and body").
+    The notification crate still has to join the release pipeline for its alphas.
 
 The owner said on 2026-12-24 that the DeepSeek Harness writer of the cost-dismissal log is off too,
 and it was removed from the `web` profile.

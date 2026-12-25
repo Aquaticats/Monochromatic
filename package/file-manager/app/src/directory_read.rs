@@ -35,10 +35,9 @@ pub(crate) fn start_directory_read(
     path: PathBuf,
     generation: u64,
 ) -> async_channel::Receiver<io::Result<DirectorySnapshot>> {
-    return start_directory_read_with(
-        path,
-        move |owned_path| return crate::fs::read_directory(&owned_path, generation),
-    );
+    return start_directory_read_with(path, move |owned_path| {
+        return crate::fs::read_directory(&owned_path, generation);
+    });
 }
 
 /// What:

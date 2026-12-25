@@ -23,7 +23,6 @@ import { join, } from 'node:path';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -40,6 +39,7 @@ import {
   ovhEnv,
   prepareCloud,
 } from './fixture.cloud-cli-harness.ts';
+import { it, } from './fixture.test-limits.ts';
 
 await describe({
   name: 'a destroy leaves nothing of the machine under the vms directory',

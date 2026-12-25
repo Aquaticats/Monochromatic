@@ -216,7 +216,6 @@ fn version_text(
     return format!("v{raw}");
 }
 
-
 /// What:
 /// Builds Starship's default `directory` segment text from the working folder.
 /// `working_folder` and `home_folder` are borrowed paths;

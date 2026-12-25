@@ -452,6 +452,10 @@ const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<s
     'needs.quick.outputs.check-container-tests-matrix',
     [{ shard: 1, shards: 1, },],
   ],
+  [
+    'needs.quick.outputs.check-browser-tests-matrix',
+    [{ shard: 1, shards: 1, },],
+  ],
 ]);
 
 /**

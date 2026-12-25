@@ -3,6 +3,7 @@
 files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
 
 # task //package/ide/app:image
+# Its image is built FROM the terminal's, so the Containerfile that image is built from is an input.
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="image",
@@ -13,7 +14,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "Containerfile", "Containerfile.release", "LICENSES/**", "README.md", "about.json.hbs", "about.toml", "asset/**", "bin/**", "build.rs", "design/**", "monochromatic-lint.prerequisites.jsonc", "pants-tasks.json", "share/**", "src/**", "tests/**", "tsconfig.json", "ui/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts", "../../../rustfmt.toml"],
+    workspace_invalidation_sources=["../../terminal/app/Containerfile", "Cargo.lock", "Cargo.toml", "Containerfile", "Containerfile.release", "LICENSES/**", "README.md", "about.json.hbs", "about.toml", "asset/**", "bin/**", "build.rs", "design/**", "monochromatic-lint.prerequisites.jsonc", "pants-tasks.json", "share/**", "src/**", "tests/**", "tsconfig.json", "ui/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts", "../../../rustfmt.toml"],
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
     timeout=900,
     log_output=True,
@@ -55,6 +56,7 @@ adhoc_tool(
 )
 
 # task //package/ide/app:runtime
+# Its image is built FROM the terminal's, so the Containerfile that image is built from is an input.
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="runtime",
@@ -65,7 +67,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "Containerfile", "Containerfile.release", "LICENSES/**", "README.md", "about.json.hbs", "about.toml", "asset/**", "bin/**", "build.rs", "design/**", "monochromatic-lint.prerequisites.jsonc", "pants-tasks.json", "share/**", "src/**", "tests/**", "tsconfig.json", "ui/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts", "../../../rustfmt.toml"],
+    workspace_invalidation_sources=["../../terminal/app/Containerfile", "Cargo.lock", "Cargo.toml", "Containerfile", "Containerfile.release", "LICENSES/**", "README.md", "about.json.hbs", "about.toml", "asset/**", "bin/**", "build.rs", "design/**", "monochromatic-lint.prerequisites.jsonc", "pants-tasks.json", "share/**", "src/**", "tests/**", "tsconfig.json", "ui/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts", "../../../rustfmt.toml"],
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "CONTAINER_LIMIT_DISK_WEIGHT", "IDE_CONTAINER_CPUS", "IDE_CONTAINER_MEMORY", "IDE_RELEASE", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME"],
     timeout=900,
     log_output=True,

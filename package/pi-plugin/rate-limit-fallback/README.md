@@ -106,7 +106,8 @@ at most once per `ALLOWANCE_QUOTA_REFRESH_MS` (30 seconds,
 matching the quota endpoint's documented freshness bound);
 NeuralWatt's free energy is known only while its daily amount remains
 and its covered `model_labels` name the member's model,
-Synthetic's next regeneration tick is lost while `percentRemaining + nextRegenPercent > 100` at `nextRegenAt`,
+Synthetic's next regeneration tick is lost while `percentRemaining + nextRegenPercent >= 100` at `nextRegenAt`,
+which is 98% or more at its tick of 2%,
 and OpenCode Go's unused monthly allowance is lost at `usage.monthly.resetsAt` while `percent < 100`.
 Qwen's Token Plan has no documented machine-readable account quota endpoint,
 so Qwen keeps its place in today's order.
@@ -170,9 +171,11 @@ a number that merely starts with `429`,
 such as `4290 tokens`,
 is not a refusal.
 
-The same pre-output rule moves the request to the next member for HTTP 503 and
-for Cloudflare's origin statuses 520 to 526,
-which the owner decided on 2026-11-19 ("Move on (Recommended)").
+The same pre-output rule moves the request to the next member for HTTP 503,
+for 529,
+which Openference answers when no provider of a model has capacity,
+and for Cloudflare's origin statuses 520 to 526.
+The owner decided the 503 and Cloudflare moves on 2026-11-19 ("Move on (Recommended)").
 NeuralWatt documents 503 as fleet capacity that a retry may clear,
 and Cloudflare documents 520 to 526 as its own origin failures.
 Those statuses are read the same way as a 429:

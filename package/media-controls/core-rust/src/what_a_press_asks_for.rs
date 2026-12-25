@@ -101,6 +101,24 @@ pub(crate) fn request_for(
 }
 
 /// What:
+///     `Duration::try_from_secs_f64` answers an error for a number that is none,
+///     is negative or is too large,
+///     and `.ok()` turns the error into "nothing".
+/// Why:
+///     A position the system hands over as a number,
+///     or nothing when it is no position.
+///     On the Mac this crate reads it itself (`the_position_command_of_the_mac`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function askedPosition(seconds: number): number | undefined
+/// ```
+#[cfg(any(test, target_os = "macos"))]
+pub(crate) fn asked_position(seconds: f64) -> Option<Duration> {
+    return Duration::try_from_secs_f64(seconds).ok();
+}
+
+/// What:
 ///     `f64` is a number with a fraction,
 ///     as TS's `number`.
 ///     `Duration::try_from_secs_f64` makes a span of it and answers an error,

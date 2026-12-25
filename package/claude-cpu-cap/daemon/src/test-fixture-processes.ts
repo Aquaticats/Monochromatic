@@ -53,7 +53,8 @@ export function notificationRecorder(): Readonly<{
   notify: NotifyDesktop;
   sent: Readonly<{
     title: string;
-    body: string
+    body: string;
+    channel?: string;
   }>[];
 }> {
   /**
@@ -61,12 +62,14 @@ export function notificationRecorder(): Readonly<{
    */
   const sent: {
     title: string;
-    body: string
+    body: string;
+    channel?: string;
   }[] = [];
   return {
     notify: function record(notification: Readonly<{
       title: string;
       body: string;
+      channel?: string;
     }>,): void {
       sent.push({ ...notification, },);
     },

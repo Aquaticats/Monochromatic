@@ -1,8 +1,8 @@
 /**
  The virtual provider's `run-commit`: one local preflight, then the cheapest
- offer of the kind the job's declared needs select, this workstation first while
- the `LXO` probe admits it, each provider reached through its `run-commit` port
- and recorded in the provider record.
+ offer of the kind the job's declared needs select that has room, this
+ workstation first while the `LXO` probe admits it, each provider reached through
+ its `run-commit` port and recorded in the provider record.
 
  @module
  */
@@ -36,6 +36,7 @@ import {
   offerPriceLine,
 } from './create-offer-lines.ts';
 import { planCloudOffers, } from './create-offers.ts';
+import { attemptWithRoom, } from './run-commit-provider-with-room.ts';
 import { recordedRunCommitPort, } from './run-commit-record.ts';
 import type { VirtualCreateRequest, } from './create-attempt.ts';
 
@@ -122,6 +123,8 @@ function runCommitPortAbsenceReason(provider: ProviderName,): string {
 
  @param args - parsed run-commit arguments
 
+ @param noteLocalHadNoRoom - records that this workstation could not take the job
+
  @param notePassover - records one offer that cannot run the job, with why
 
  @param rl - logger
@@ -134,6 +137,7 @@ async function buildRunCommitAttempts({
   kind,
   machineName,
   needs,
+  noteLocalHadNoRoom,
   notePassover,
   rl,
 }: {
@@ -142,6 +146,7 @@ async function buildRunCommitAttempts({
   readonly kind: MachineKind;
   readonly machineName: string;
   readonly needs: readonly VirtualMachineNeed[];
+  readonly noteLocalHadNoRoom: () => void;
   readonly notePassover: (reason: string,) => void;
   readonly rl: { readonly info: (message: string,) => void; };
 },): Promise<readonly RunCommitAttempt[]> {
@@ -205,6 +210,7 @@ async function buildRunCommitAttempts({
     if (!toolchain.usable) {
       rl.info(`not trying this workstation for a ${kind} run-commit: ${toolchain.reason}`,);
       notePassover(`this workstation (${kind === 'container' ? 'podman' : 'libvirt'}): ${toolchain.reason}`,);
+      noteLocalHadNoRoom();
       return 'no';
     }
     /**
@@ -225,6 +231,7 @@ async function buildRunCommitAttempts({
         : thresholdRefusalReason(reading,);
       rl.info(`not trying this workstation for a ${kind} run-commit: ${reason}`,);
       notePassover(`this workstation (${kind === 'container' ? 'podman' : 'libvirt'}): ${reason}`,);
+      noteLocalHadNoRoom();
       return 'threshold';
     }
     return 'yes';
@@ -297,7 +304,12 @@ async function buildRunCommitAttempts({
         },);
       }
       catch (error: unknown) {
-        rl.info(`Google Cloud virtual-machine offers could not be listed: ${caughtValueText(error,)}`,);
+        /**
+         Why no Google Cloud offer stands among the attempts.
+         */
+        const reason = `its offers could not be listed: ${caughtValueText(error,)}`;
+        rl.info(`not trying the gcloud provider for this run-commit: ${reason}`,);
+        notePassover(`the gcloud provider: ${reason}`,);
         return [];
       }
     })()
@@ -323,7 +335,12 @@ async function buildRunCommitAttempts({
         },);
       }
       catch (error: unknown) {
-        rl.info(`Cloud Run offers could not be listed: ${caughtValueText(error,)}`,);
+        /**
+         Why no Cloud Run offer stands among the attempts.
+         */
+        const reason = `its offers could not be listed: ${caughtValueText(error,)}`;
+        rl.info(`not trying the gcloud-run provider for this run-commit: ${reason}`,);
+        notePassover(`the gcloud-run provider: ${reason}`,);
         return [];
       }
     })()
@@ -409,15 +426,47 @@ export async function runCommitOverChain({
       notePassover,
       plan,
     }) {
-      return await buildRunCommitAttempts({
+      /**
+       Offers passed over, kept here too for the refusal that names them.
+       */
+      const passovers: string[] = [];
+      /**
+       Whether this workstation could not take the job.
+       */
+      const workstation = { hadNoRoom: false, };
+      /**
+       Every offer this job may run on, in price order.
+       */
+      const attempts = await buildRunCommitAttempts({
         args,
         ctx,
         kind,
         machineName: plan.machineName,
         needs,
-        notePassover,
+        noteLocalHadNoRoom: function noteNoRoom(): void {
+          workstation.hadNoRoom = true;
+        },
+        notePassover: function notePassoverTwice(reason: string,): void {
+          passovers.push(reason,);
+          notePassover(reason,);
+        },
         rl,
       },);
+      // With no offer at all, the core says so itself.
+      if (attempts.length === 0)
+        return attempts;
+      return [
+        await attemptWithRoom({
+          attempts,
+          ctx,
+          localHadNoRoom: workstation.hadNoRoom,
+          machineName: plan.machineName,
+          passovers,
+          ...(args.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: args.quotaWaitSeconds, }),
+          rl,
+          templateName: plan.templateName,
+        },),
+      ];
     },
     logName: 'runCommitOverChain',
     validateName: validateNameAcrossChain,

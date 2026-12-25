@@ -96,10 +96,7 @@ fn reads_directory_with_kinds_and_metadata() {
 
 #[test]
 fn an_entry_whose_type_lookup_fails_is_skipped() {
-    let error = std::io::Error::new(
-        std::io::ErrorKind::PermissionDenied,
-        "type lookup failed",
-    );
+    let error = std::io::Error::new(std::io::ErrorKind::PermissionDenied, "type lookup failed");
     let entry = crate::fs::file_entry_from(
         "unreadable".to_owned(),
         PathBuf::from("unreadable"),

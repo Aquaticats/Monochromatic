@@ -1,0 +1,26 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/gradle-switch-library-sites",
+  "description": "A Gradle script that switches a build between Maven Central and Google's copy of it when one of the two does not serve a download.",
+  "type": "module",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    "./switch-library-sites.gradle.kts": "./switch-library-sites.gradle.kts"
+  },
+  "devDependencies": {
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:"
+  },
+  "files": [
+    "switch-library-sites.gradle.kts",
+    "LICENSES"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/gradle/switch-library-sites"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/gradle/switch-library-sites"
+}
