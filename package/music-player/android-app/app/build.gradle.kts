@@ -401,6 +401,8 @@ dependencies {
     // worker's real doWork against the installed library and cache file (see
     // PeakSweepWorkerTest), the same way the engine is verified on a device.
     androidTestImplementation("androidx.work:work-testing:2.12.0")
+    // The charging job's tests on the JVM drive it through WorkManager's test driver.
+    testImplementation("androidx.work:work-testing:2.12.0")
 }
 
 // region Third-party license notices

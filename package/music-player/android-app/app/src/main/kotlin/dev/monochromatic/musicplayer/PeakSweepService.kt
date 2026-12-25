@@ -226,7 +226,8 @@ class PeakSweepService : Service() {
     /** Loads the library and measures every uncached track across the parallel decode pool. */
     private suspend fun runSweep(newPublisher: AnalysisNotificationPublisher): Boolean =
         try {
-            sweepLibrary(newPublisher)
+            // The charging job may hold the turn; it gives way at its next song (`SweepTurn.kt`).
+            SweepTurn.shared.forService { sweepLibrary(newPublisher) }
         } finally {
             HeldTrackFacts.release(this)
         }
