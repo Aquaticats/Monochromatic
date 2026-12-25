@@ -261,7 +261,7 @@ const SLOWEST_ALLOWED_RATIO: f64 = 1.25;
 /// two shells with one and the same program differed by up to 6 percent in bash and zsh,
 /// up to 3 percent in fish and up to 9 percent in PowerShell.
 /// A run where they differ by more than 15 percent was disturbed by something else,
-/// and a difference of the limit's size there could be that and not the build.
+/// and what it says about the build could be the disturbance.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -297,14 +297,15 @@ struct Arm {
 }
 
 /// What:
-/// One arm's live shell and the times taken from it.
+/// One arm's live shell;
+/// the times of its turns are kept by `Turns`.
 /// Why:
 /// The shells stay open for the whole test,
 /// so a round costs one prompt and not a shell's start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RunningArm = { arm: Arm; scratch: ScreenReadingScratch; session: ScreenSession; roundFile: string; untilPrompt: number[]; untilLateParts: number[] };
+/// type RunningArm = { label: string; session: ScreenSession; roundFile: string; turnsTaken: number; scratch: ScreenReadingScratch };
 /// ```
 struct RunningArm {
     /// The name the report prints.
