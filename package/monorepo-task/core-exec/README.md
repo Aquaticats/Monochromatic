@@ -1834,8 +1834,8 @@ no reviewer from another vendor has read it.
   disables AppArmor's unprivileged user namespace restriction when the runner has that setting,
   and runs `ci-push-checks-cargo-shadow-suite.ts` as its own step:
   that program asks once whether a transient user service can start,
-  starts `pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check` as one in `app.slice` so the suite
-  and the scopes it makes share the account-owned parent,
+  starts `pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check` as one in `app.slice`,
+  so the suite and the scopes it makes share the account-owned parent,
   says in one line whether the suite runs as a transient service of the user manager or directly and why,
   passes the suite's output,
   exit status and six named environment variables through,
