@@ -596,10 +596,14 @@ Its autotests were not run here.
    The documentation of the file name speaks of data folders and languages only.
 4. Would a contribution be welcome:
    not from this text.
-   KDE's [guidelines](https://community.kde.org/Guidelines_and_HOWTOs/Maintainers_and_Contributions#:~:text=you%20will%20have%20to%20disclose%20the%20AI%20tools)
-   allow AI-assisted merge requests with disclosure,
-   but a reply on this very report says
+   KDE's page on reporting issues says under
+   [Don't paste LLM output](https://community.kde.org/Get_Involved/Issue_Reporting#:~:text=Don%27t%20paste%20LLM%20output)
+   to write in your own words,
+   and a reply on this very report says
    [please don't copy and paste from LLMs](https://bugs.kde.org/show_bug.cgi?id=525030#:~:text=please%20don%27t%20copy%20and%20paste%20from%20LLMs).
+   For code,
+   KDE's guidelines put the responsibility on the contributor,
+   [whatever wrote it](https://community.kde.org/Guidelines_and_HOWTOs/Maintainers_and_Contributions#:~:text=even%20if%20it%20originates%20from%20the%20internet%2C%20an%20LLM).
 5. Likely to be fixed:
    open question.
    The report is confirmed,
@@ -619,7 +623,8 @@ Its autotests were not run here.
 - Prior art read:
   the items in [What upstream already has](#what-upstream-already-has).
 - Intake:
-  a comment on a Bugzilla report has no template.
+  a comment on a Bugzilla report has no template;
+  KDE asks that it be in the writer's own words.
 - Automation:
   the report's history shows a bot closing `NEEDSINFO` reports after 30 days.
 - Duplicate,
