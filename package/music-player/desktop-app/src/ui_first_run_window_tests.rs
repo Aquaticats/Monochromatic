@@ -106,6 +106,12 @@ fn the_narrow_window_moves_the_words_into_the_controls_once_and_out_when_the_but
         let in_controls = app.get_first_run_in_controls();
         assert!(!(in_controls && app.get_deck_short()), "{height}: no controls to stand in");
         places.push((in_controls, app.get_deck_short()));
+        if (height % 40) == 0 {
+            let size = |id: &str| {
+                return ElementHandle::find_by_element_id(&app, id).next().map(|element| return (element.size().height, element.absolute_position().y));
+            };
+            println!("probe {height} {:?} {:?} {:?}", size("FirstRunPane::words"), size("AppWindow::deck"), size("AppWindow::cover-top"));
+        }
     }
     places.dedup();
     assert_eq!(

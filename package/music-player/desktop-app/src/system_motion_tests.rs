@@ -11,32 +11,46 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 /// A D-Bus value of any type.
-use zbus::{OwnedVariant, Variant};
+use zbus::Variant;
 
 /// What is under test.
 use super::{APPEARANCE, KEY, PATH, SETTINGS, listen};
 
-/// A portal whose setting reads as `reduced`.
-struct Portal {
-    reduced: u32,
-}
+/// The portal,
+/// in a module of its own so the lint's expectation covers what the macro writes.
+mod portal {
+    #![expect(
+        clippy::disallowed_methods,
+        reason = "the unwrap is written by zbus's interface macro, not here"
+    )]
 
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the unwrap is written by zbus's interface macro, not here"
-)]
-#[zbus::interface(name = "org.freedesktop.portal.Settings")]
-impl Portal {
-    fn read_one(
-        &self,
-        namespace: &str,
-        key: &str,
-    ) -> zbus::fdo::Result<OwnedVariant> {
-        assert_eq!((namespace, key), (APPEARANCE, KEY));
-        return OwnedVariant::try_from(Variant::from(self.reduced))
-            .map_err(|error| return zbus::fdo::Error::Failed(error.to_string()));
+    /// A D-Bus value of any type.
+    use zbus::{OwnedVariant, Variant};
+
+    /// The setting's namespace and key.
+    use super::{APPEARANCE, KEY};
+
+    /// A portal whose setting reads as `reduced`.
+    pub(super) struct Portal {
+        pub(super) reduced: u32,
+    }
+
+    #[zbus::interface(name = "org.freedesktop.portal.Settings")]
+    impl Portal {
+        fn read_one(
+            &self,
+            namespace: &str,
+            key: &str,
+        ) -> zbus::fdo::Result<OwnedVariant> {
+            assert_eq!((namespace, key), (APPEARANCE, KEY));
+            return OwnedVariant::try_from(Variant::from(self.reduced))
+                .map_err(|error| return zbus::fdo::Error::Failed(error.to_string()));
+        }
     }
 }
+
+/// The portal under test.
+use portal::Portal;
 
 #[test]
 fn what_the_portal_says_is_told_at_once_and_at_every_change() {
