@@ -935,7 +935,7 @@ fn a_relink_begins_while_a_sweep_is_held_and_the_next_sweep_spends_no_try() {
         );
         std::thread::sleep(Duration::from_millis(10));
     }
-    // The short ceiling above only makes the held look give up quickly. The second sweep gets time for a whole pass: its first
+    // The ceiling of `handlers` only makes the held look give up quickly. The second sweep gets time for a whole pass: its first
     //  one on a machine that has read none of the files yet takes longer than that ceiling, and each pass cut off at the
     //  ceiling is asked for again only after a growing wait.
     let with_time_for_a_whole_pass: SweepsAwaitingSlowly = SweepsAwaitingSlowly {
@@ -948,11 +948,8 @@ fn a_relink_begins_while_a_sweep_is_held_and_the_next_sweep_spends_no_try() {
     let mut done: bool = false;
     let started: Instant = Instant::now();
     while started.elapsed() < Duration::from_secs(20) {
-        let _again: Option<Duration> = one_round_with_lease(
-            merged.common.as_path(),
-            &with_time_for_a_whole_pass,
-            lease,
-        );
+        let _again: Option<Duration> =
+            one_round_with_lease(merged.common.as_path(), &with_time_for_a_whole_pass, lease);
         if state_of(merged.common.as_path(), second_id.as_str()) == DONE {
             done = true;
             break;
