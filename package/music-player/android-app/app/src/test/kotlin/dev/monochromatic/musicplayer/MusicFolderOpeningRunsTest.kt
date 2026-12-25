@@ -10,7 +10,10 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.core.FolderWalkResult
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -32,15 +35,34 @@ private fun opening(): MusicFolderEventResult =
         event.lastPath = event.paths.last()
     }
 
-/** Rust's side that answers with one opening and then ends. */
+/** Longest wait for the answer thread; only a broken owner reaches it. */
+private const val ANSWER_WAIT_SECONDS: Long = 60L
+
+/** Rust's side that answers with one opening and then waits, as an open folder does, until released. */
 private class OneOpening : MusicFolderNativeCalls {
     private var event: MusicFolderEventResult? = opening()
+    private val applied = CountDownLatch(1)
+    private val released = CountDownLatch(1)
+
+    /** Waits until the owner asks for the answer after the opening, so the opening is applied. */
+    fun awaitApplied() {
+        assertTrue("the opening was not applied", applied.await(ANSWER_WAIT_SECONDS, TimeUnit.SECONDS))
+    }
 
     override fun create(store: MusicFolderCache): Long = 1L
 
-    override fun release(handle: Long) = Unit
+    override fun release(handle: Long) = released.countDown()
 
-    override fun nextEvent(handle: Long): MusicFolderEventResult? = event.also { event = null }
+    override fun nextEvent(handle: Long): MusicFolderEventResult? {
+        val next: MusicFolderEventResult? = event
+        if (next != null) {
+            event = null
+            return next
+        }
+        applied.countDown()
+        released.await()
+        return null
+    }
 
     override fun newLookFiles(): Long = 1L
 
@@ -60,9 +82,9 @@ private class OneOpening : MusicFolderNativeCalls {
 /** A long kept list is applied run by run and ends as one list, every level and the last place. */
 @RunWith(RobolectricTestRunner::class)
 class MusicFolderOpeningRunsTest {
-    private fun ownerOf(known: MusicFolderKnownLevels): MusicFolderOwner = MusicFolderOwner(
+    private fun ownerOf(known: MusicFolderKnownLevels, native: OneOpening): MusicFolderOwner = MusicFolderOwner(
         facadeFor = { folder ->
-            MusicFolderCacheFacade(ApplicationProvider.getApplicationContext(), Uri.parse(folder), OneOpening())
+            MusicFolderCacheFacade(ApplicationProvider.getApplicationContext(), Uri.parse(folder), native)
         },
         gains = object : MusicFolderGains {
             override fun set(levels: List<Pair<String, MusicFolderLevel>>) = Unit
@@ -78,16 +100,18 @@ class MusicFolderOpeningRunsTest {
         },
         control = { task -> task.run() },
         known = known,
-        startAnswerThread = { task -> task.run() },
     )
 
     @Test
     fun everyRunOfAnOpeningStandsInTheListTheLevelsAndTheLastPlace() {
         val tree: Uri = listedTree()
         val known = MusicFolderKnownLevels(later = { action -> action() })
-        val owner: MusicFolderOwner = ownerOf(known)
+        val native = OneOpening()
+        val owner: MusicFolderOwner = ownerOf(known, native)
         val place = owner.lastPlaceOf(tree.toString())
-        val list: List<Pair<String, String>> = owner.listOf(tree.toString()).getCompleted()
+        val listed = owner.listOf(tree.toString())
+        native.awaitApplied()
+        val list: List<Pair<String, String>> = listed.getCompleted()
         assertEquals(SONGS, list.size)
         for ((uri, _) in list) {
             assertEquals(0.5f, known.trackOf(uri)?.gain)
@@ -96,14 +120,17 @@ class MusicFolderOpeningRunsTest {
         val facts: Map<String, FileFacts> = owner.takeFileFacts(tree.toString())
         assertEquals(SONGS, facts.size)
         assertEquals(SONGS.toLong(), facts.getValue(list.last().second).sizeBytes)
+        owner.follow { null }
     }
 
     @Test
     fun aWalkNamesTheRunsOfAProviderWhoseAddressesNoPathGives() {
         val tree: Uri = DocumentsContract.buildTreeDocumentUri("invented.documents", "root")
         val known = MusicFolderKnownLevels(later = { action -> action() })
-        val owner: MusicFolderOwner = ownerOf(known)
+        val native = OneOpening()
+        val owner: MusicFolderOwner = ownerOf(known, native)
         owner.follow { tree.toString() }
+        native.awaitApplied()
         val found = PackedTracksBuilder()
         for (song in 0 until SONGS) {
             val address: String = DocumentsContract.buildDocumentUriUsingTree(tree, "opaque-$song").toString()
@@ -115,5 +142,6 @@ class MusicFolderOpeningRunsTest {
             assertEquals(0.5f, known.trackOf(rows.uriAt(at))?.gain)
         }
         assertEquals(rows.uriAt(SONGS - 1), owner.lastPlaceOf(tree.toString()).getCompleted()?.trackUri)
+        owner.follow { null }
     }
 }
