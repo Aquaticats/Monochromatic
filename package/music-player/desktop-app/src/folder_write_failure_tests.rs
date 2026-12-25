@@ -11,18 +11,17 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // vitest suite over pure facts and mountinfo parsing
+//! // vitest suite over pure facts and the choice of a mount
 //! ```
 
 /// Imports everything from the parent module under test.
 use super::*;
 
-/// Imports the mountinfo entry type and parser the fact gathering uses.
+/// Imports the mount entry type and its choice from a table,
+/// as the fact gathering uses them.
 use super::facts::{
     MountEntry,
     mount_of,
-    parse_mountinfo,
-    select_mount,
 };
 
 /// What:
@@ -463,111 +462,24 @@ fn the_one_call_function_gathers_and_decides() {
     );
 }
 
-/// Malformed mountinfo lines are skipped while valid lines still parse.
+/// Each sign of the mount under a folder comes from that mount's line.
 #[test]
-fn malformed_mountinfo_lines_are_skipped() {
-    // What:     Stand-in lines that are too short, lack `-`, lack the three fields after it,
-    //           and carry a bad device pair or nonnumeric device number.
-    // Why:      a malformed line must not panic or invent a mount.
-    //
-    // In TS you'd write (pseudocode):
-    // const contents = ["short", "1 2 3:4 / /music rw x y", ...].join("\n");
-    let contents: &str = "short\n1 2 3:4 / /music rw -\n1 2 3:4 / /music rw - ext4\n1 2 bad / /music rw - ext4 /dev/sda1 rw\n1 2 bad:bad / /music rw - ext4 /dev/sda1 rw\n1 2 8:1 / /music relatime - ext4 /dev/sda1 size=1";
-    // What:     `parse_mountinfo` returns only the one well-formed entry.
-    // Why:      the valid line still supplies its mount point and unknown option flags.
-    //
-    // In TS you'd write (pseudocode):
-    // const entries = parseMountinfo(contents);
-    let entries: Vec<MountEntry> = parse_mountinfo(contents);
-    assert_eq!(entries.len(), 1);
-    // What:     The valid line had neither `ro` nor `rw` in its option fields.
-    // Why:      an option list without either token leaves the flags unknown.
-    //
-    // In TS you'd write (pseudocode):
-    // expect(entries[0].mountReadOnly).toBeUndefined();
-    assert_eq!(entries[0].mount_read_only, None);
-    assert_eq!(entries[0].superblock_read_only, None);
-}
-
-/// The mountinfo parser decodes octal escapes in mount points and finds the deepest containing mount.
-#[test]
-fn mountinfo_escapes_and_nested_mounts_are_matched() {
-    // What:     A stand-in in the documented `/proc/self/mountinfo` format, with a space in one mount point.
-    // Why:      mountinfo writes a space as `\040`, and a plain split would lose that path.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const contents = "36 1 8:1 / /mnt/with\\040space rw - ext4 /dev/sda1 rw\n37 36 8:2 / /mnt/with\\040space/nested ro - xfs /dev/sdb1 rw";
-    // ```
-    let contents: &str = "36 1 8:1 / /mnt/with\\040space rw - ext4 /dev/sda1 rw\n37 36 8:2 / /mnt/with\\040space/nested ro - xfs /dev/sdb1 rw";
-    // What:     `parse_mountinfo` returns the entries in file order; `Vec<MountEntry>` is an owned growable list.
-    // Why:      the selector compares every entry with the folder path.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const entries: MountEntry[] = parseMountinfo(contents);
-    // ```
-    let entries: Vec<MountEntry> = parse_mountinfo(contents);
-    assert_eq!(entries.len(), 2);
-    // What:     `select_mount` borrows the entries read-only and returns the deepest one matching the folder.
-    // Why:      a folder inside a nested mount belongs to the nested mount, not the one above it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const chosen = selectMount(entries, "/mnt/with space/nested/music");
-    // ```
-    let chosen: Option<&MountEntry> = select_mount(&entries, "/mnt/with space/nested/music");
-    assert_eq!(chosen.map(|entry| return entry.mount_point.as_str()), Some("/mnt/with space/nested"));
-    assert_eq!(chosen.map(|entry| return entry.file_system.as_str()), Some("xfs"));
-    assert_eq!(chosen.map(|entry| return entry.mount_read_only), Some(Some(true)));
-}
-
-/// The selector does not match a mount whose path is only a string prefix of the folder.
-#[test]
-fn a_mount_at_a_prefix_without_a_component_boundary_does_not_match() {
-    // What:     A stand-in mountinfo line whose mount point is `/music`, not `/music2`.
-    // Why:      `starts_with` on strings would wrongly match the sibling folder.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const entries = parseMountinfo("36 1 8:1 / /music rw - ext4 /dev/sda1 rw");
-    // ```
-    let contents: &str = "36 1 8:1 / /music rw - ext4 /dev/sda1 rw";
-    let entries: Vec<MountEntry> = parse_mountinfo(contents);
-    // What:     `select_mount` returns `None` when no mount point contains the folder. Tail-ish local.
-    // Why:      a sibling folder named `/music2` lies on another mount or the root one.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const chosen = selectMount(entries, "/music2/album");
-    // ```
-    let chosen: Option<&MountEntry> = select_mount(&entries, "/music2/album");
-    assert!(chosen.is_none());
-}
-
-/// When two mounts share one mount point the later line,
-/// the topmost mount,
-/// wins.
-#[test]
-fn a_later_mount_stacked_on_the_same_point_wins() {
-    // What:     Two stand-in lines with the same mount point, the second mounted over the first.
-    // Why:      several mounts can lie on one another at the same path.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const entries = parseMountinfo("36 1 8:1 / /music rw - ext4 /dev/sda1 rw\n37 36 8:2 / /music ro - xfs /dev/sdb1 rw");
-    // ```
-    let contents: &str = "36 1 8:1 / /music rw - ext4 /dev/sda1 rw\n37 36 8:2 / /music ro - xfs /dev/sdb1 rw";
-    let entries: Vec<MountEntry> = parse_mountinfo(contents);
-    // What:     `select_mount` picks the last entry with the deepest matching mount point.
-    // Why:      the later mount is the one the folder is actually on.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const chosen = selectMount(entries, "/music/album");
-    // ```
-    let chosen: Option<&MountEntry> = select_mount(&entries, "/music/album");
-    assert_eq!(chosen.map(|entry| return entry.file_system.as_str()), Some("xfs"));
+fn the_mount_of_a_folder_is_the_deepest_one_and_the_one_on_top() {
+    // What:     A stand-in in the documented `/proc/self/mountinfo` format: a space written as `\040`,
+    //           a mount inside another, a folder whose name only starts like a mount's,
+    //           and two mounts on one point.
+    // Why:      each is a case the choice must get right.
+    let table: &[u8] = b"36 1 8:1 / / rw - ext4 /dev/sda1 rw\n37 36 8:2 / /mnt/with\\040space rw - vfat /dev/sdb1 rw\n38 37 8:3 / /mnt/with\\040space/nested ro - xfs /dev/sdc1 rw\n39 36 8:4 / /music rw - btrfs /dev/sdd1 ro\n40 39 8:5 / /music relatime - f2fs /dev/sde1 size=1";
+    // What:     `of` is a small named function inside the test: the mount of one folder.
+    let of = |folder: &str| return mount_of(table, std::path::Path::new(folder)).expect("a mount");
+    let nested: MountEntry = of("/mnt/with space/nested/music");
+    assert_eq!((nested.file_system.as_str(), nested.mount_read_only), ("xfs", Some(true)));
+    assert_eq!((nested.device_major, nested.device_minor), (8, 3));
+    assert_eq!(of("/music2/album").file_system, "ext4");
+    let stacked: MountEntry = of("/music/album");
+    assert_eq!(stacked.file_system, "f2fs");
+    // Why:      an option list with neither word leaves the flag unknown.
+    assert_eq!((stacked.mount_read_only, stacked.superblock_read_only), (None, None));
 }
 
 /// A mount over a parent folder hides the mounts that were below it.

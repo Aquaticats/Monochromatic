@@ -64,6 +64,22 @@ use serde::Deserialize;
 /// import path from 'node:path';
 /// ```
 use std::path::Path;
+/// One mounted volume and the choice of the one that holds a path,
+/// from the package `mounted-volumes`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MountedVolume, volumeHolding } from 'mounted-volumes';
+/// ```
+use monochromatic_mounted_volumes::a_mounted_volume::MountedVolume;
+/// The choice of the volume a path lies on,
+/// from the same package.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { volumeHolding } from 'mounted-volumes';
+/// ```
+use monochromatic_mounted_volumes::volume_holding;
 
 /// Import the owned path.
 /// What:
@@ -249,14 +265,14 @@ pub(crate) trait Drives: Send + Sync {
     /// ```
     fn what_is_mounted(&self) -> Vec<u8>;
 
-    /// Every mount point.
+    /// Every mounted volume.
     /// Windows asks each volume for this list.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// mounts(): string[]
+    /// mounts(): MountedVolume[]
     /// ```
-    fn mounts(&self) -> Vec<PathBuf>;
+    fn mounts(&self) -> Vec<MountedVolume>;
 
     /// The mount points of the volumes with this identity,
     /// none when the question fails.
@@ -317,15 +333,9 @@ impl Drives for ThisComputer {
     }
 
     /// Read the system's list of mounted volumes.
-    fn mounts(&self) -> Vec<PathBuf> {
+    fn mounts(&self) -> Vec<MountedVolume> {
         match monochromatic_mounted_volumes::mounted_volumes(MOUNT_LIST_DEADLINE) {
-            Ok(volumes) => {
-                let mut points: Vec<PathBuf> = Vec::new();
-                for volume in volumes {
-                    points.push(volume.mount_point);
-                }
-                return points;
-            }
+            Ok(volumes) => return volumes,
             Err(error) => {
                 tracing::warn!(?error, "the mounted volumes cannot be listed");
                 return Vec::new();
@@ -589,38 +599,50 @@ fn write_record(
     return crate::session::replace_file(&app_folder.join(RECORD_FILE_NAME), text.as_bytes())
 }
 
+/// A volume mounted at `point`,
+/// as a test plays a drive:
+/// no system numbers,
+/// so the longest mount point holds a path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function mountedAt(point: string): MountedVolume
+/// ```
+#[cfg(test)]
+pub(crate) fn mounted_at(point: &Path) -> MountedVolume {
+    use monochromatic_mounted_volumes::a_mounted_volume::{SystemDetails, WindowsMount, WindowsMountKind};
+    return MountedVolume {
+        mount_point: point.to_path_buf(),
+        source: std::ffi::OsString::new(),
+        file_system: None,
+        options: Vec::new(),
+        read_only: None,
+        details: SystemDetails::Windows(WindowsMount { kind: WindowsMountKind::LocalVolume, volume_serial: None }),
+        silence: None,
+    };
+}
+
 /// Where the folder lies below the mount point that holds it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function belowMount(mounts: string[], folder: string): string | undefined
+/// function belowMount(mounts: MountedVolume[], folder: string): string | undefined
 /// ```
 pub(crate) fn below_mount(
-    mounts: &[PathBuf],
+    mounts: &[MountedVolume],
     folder: &Path,
 ) -> Option<PathBuf> {
     let real: PathBuf = without_the_long_form(std::fs::canonicalize(folder).ok()?);
-    // What:     `Option<PathBuf>` starting empty; the loop keeps the longest mount point that holds the folder.
-    // Why:      A drive mounted inside another one holds its own folders.
+    // What:     `volume_holding` is the package's choice of the volume a path lies on.
+    // Why:      A drive mounted inside another holds its own folders,
+    //           and one mounted over a parent folder hides those below it.
     // In TS you'd write (pseudocode):
     // ```ts
-    // let holder: string | undefined;
+    // const holder = volumeHolding(mounts, real);
     // ```
-    let mut holder: Option<&Path> = None;
-    for point in mounts {
-        if !real.starts_with(point) {
-            continue;
-        }
-        // `if let Some(found) = holder` takes the longest so far, when there is one.
-        if let Some(found) = holder
-            && point.as_os_str().len() < found.as_os_str().len()
-        {
-            continue;
-        }
-        holder = Some(point);
-    }
-    // `strip_prefix` gives the rest of the path; `.ok()?` leaves when it is not below.
-    return Some(real.strip_prefix(holder?).ok()?.to_path_buf())
+    let holder: &Path = &volume_holding(mounts, &real)?.mount_point;
+    // `strip_prefix` gives the rest below the mount point.
+    return Some(real.strip_prefix(holder).ok()?.to_path_buf())
 }
 
 /// Windows resolves a path to a long form beginning `\\?\`,

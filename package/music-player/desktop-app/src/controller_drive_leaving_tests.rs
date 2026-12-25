@@ -561,17 +561,31 @@ fn a_walk_that_stood_still_ends_when_the_drive_is_removed() {
     walk.walked.recv_timeout(PATIENCE).expect("the walk goes on to its end");
 }
 
-/// Whether a program other than this one holds something below `root`,
-/// and how many do.
+/// How many FFmpeg this program has started and not yet collected,
+/// whose command line holds `with`;
+/// an ended one that nobody waited for counts too.
 #[cfg(target_os = "linux")]
-fn other_programs_using(root: &Path) -> usize {
-    use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::UseTarget;
-    use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::which_programs_use_a_file_or_folder::processes_using_until;
-    return processes_using_until(Path::new("/proc"), &UseTarget::Inside(root), 0, None)
-        .users
-        .iter()
-        .filter(|user| return user.pid != i64::from(std::process::id()))
-        .count();
+fn ffmpeg_children(with: &str) -> usize {
+    let mut found: usize = 0;
+    for entry in std::fs::read_dir("/proc").expect("the processes") {
+        let folder: PathBuf = entry.expect("a process").path();
+        // What: a process that ended meanwhile has no file left to read.
+        let Ok(stat) = std::fs::read_to_string(folder.join("stat")) else {
+            continue;
+        };
+        // What: the line is `pid (name) state parent ...`.
+        let Some((_, after)) = stat.split_once(" (ffmpeg) ") else {
+            continue;
+        };
+        if after.split(' ').nth(1) != Some(std::process::id().to_string().as_str()) {
+            continue;
+        }
+        let command: Vec<u8> = std::fs::read(folder.join("cmdline")).unwrap_or_default();
+        if String::from_utf8_lossy(&command).contains(with) {
+            found += 1;
+        }
+    }
+    return found;
 }
 
 /// The rig with an HE-AAC track playing,
@@ -593,7 +607,7 @@ fn playing_through_ffmpeg(tag: &str) -> Option<(Rig, PathBuf)> {
     rig.controller.tend_drive_watch();
     assert!(rig.controller.playing, "the HE-AAC track plays");
     let real: PathBuf = folder.canonicalize().expect("the folder");
-    until("FFmpeg holds the track", || return other_programs_using(&real) > 0);
+    until("FFmpeg decodes the track", || return ffmpeg_children("b.m4a") > 0);
     return Some((rig, real));
 }
 
@@ -606,10 +620,10 @@ fn an_eject_ends_the_ffmpeg_that_decodes_the_track() {
     let (notice, answered) = unmount_requested();
     assert!(rig.tell(1, notice), "the watch listens");
     assert_eq!(answered.recv_timeout(PATIENCE).expect("answered"), 0, "no file was open at the answer");
-    assert_eq!(other_programs_using(&root), 0, "no FFmpeg holds the track any more");
+    assert_eq!(ffmpeg_children(""), 0, "every FFmpeg is ended and collected");
     rig.tell(1, DriveNotice::RemovalCancelled);
     assert!(rig.controller.playing, "it plays again");
-    until("another FFmpeg decodes it", || return other_programs_using(&root) > 0);
+    until("another FFmpeg decodes it", || return ffmpeg_children("b.m4a") > 0);
 }
 
 /// The answer goes once nothing is counted,
@@ -621,19 +635,19 @@ fn no_ffmpeg_runs_before_it_is_counted() {
         return;
     };
     let mut source = crate::decode::open(&root.join("b.m4a")).expect("opens again");
-    let before: usize = other_programs_using(&root);
+    // A place no other FFmpeg is started at, so its command line tells this one apart.
     let (holding, held) = mpsc::channel::<()>();
-    let watched: PathBuf = root.clone();
     let holder = std::thread::spawn(move || {
         let count = crate::files_on_the_drive::hold_the_count();
         let _ = holding.send(());
         std::thread::sleep(QUIET);
-        let running: usize = other_programs_using(&watched);
+        let running: usize = ffmpeg_children("0.750000000");
         drop(count);
         return running;
     });
     held.recv().expect("the count is held");
-    source.seek(1.0).expect("seeks");
-    assert_eq!(holder.join().expect("the thread ends"), before, "none started while it could not be counted");
+    source.seek(0.75).expect("seeks");
+    assert_eq!(holder.join().expect("the thread ends"), 0, "none is started while it cannot be counted");
+    assert_eq!(ffmpeg_children("0.750000000"), 1, "the control: then it runs and is found");
     drop(rig);
 }

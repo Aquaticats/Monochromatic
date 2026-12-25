@@ -44,7 +44,54 @@ use super::FolderWriteFailureFacts;
 use super::WriteFailureErrorKind;
 
 /// What:
-/// `use std::path::Path;` imports a borrowed read-only path.
+/// `use std::path::Path;
+/// What:
+/// `OsString` is an owned text as the system writes it, which need not be UTF-8; its sibling `String` must be.
+/// Why:
+/// mount options are handed over in this form.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OsString = string;
+/// ```
+#[cfg(any(target_os = "linux", test))]
+use std::ffi::OsString;
+/// What:
+/// the reading of a Linux mount table into volumes,
+/// from the package `mounted-volumes`.
+/// Why:
+/// one reader of that table serves every program here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { volumesInTheMountTable } from 'mounted-volumes';
+/// ```
+#[cfg(any(target_os = "linux", test))]
+use monochromatic_mounted_volumes::linux_mount_table::volumes_in_the_mount_table;
+/// What:
+/// the choice of the volume that holds a path,
+/// from the same package.
+/// Why:
+/// it follows which mount lies on which,
+/// not only which path is longest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { volumeHolding } from 'mounted-volumes';
+/// ```
+#[cfg(any(target_os = "linux", test))]
+use monochromatic_mounted_volumes::volume_holding;
+/// What:
+/// the part of a volume that differs by system.
+/// Why:
+/// super options and device numbers are Linux details.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SystemDetails } from 'mounted-volumes';
+/// ```
+#[cfg(any(target_os = "linux", test))]
+use monochromatic_mounted_volumes::a_mounted_volume::SystemDetails;` imports a borrowed read-only path.
 /// Why:
 /// gathering reads the folder path without owning it.
 ///
@@ -78,326 +125,86 @@ use std::os::unix::fs::MetadataExt;
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 // Only Linux has a mount table to read; its tests read a written one on every system.
+/// What:
+/// `MountEntry` holds what the decision needs to know of the mount under a folder.
+/// Why:
+/// the facts below come from one mount,
+/// chosen once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type MountEntry = { fileSystem: string; mountReadOnly?: boolean; superblockReadOnly?: boolean; deviceMajor: number; deviceMinor: number };
+/// ```
+#[derive(Clone, Debug, PartialEq, Eq)]
 #[cfg(any(target_os = "linux", test))]
 pub(crate) struct MountEntry {
-    /// The decoded mount point path,
-    /// with mountinfo's octal escapes resolved.
-    pub(crate) mount_point: String,
-    /// The file system name after the `-` separator.
+    /// The file system name,
+    /// such as `ext4`.
     pub(crate) file_system: String,
-    /// Whether the mount options field says `ro`;
-    /// `Some(false)` says `rw`.
+    /// Whether this connection to the file system is read-only.
     pub(crate) mount_read_only: Option<bool>,
-    /// Whether the superblock options field says `ro`;
-    /// `Some(false)` says `rw`.
+    /// Whether the file system itself is read-only.
     pub(crate) superblock_read_only: Option<bool>,
-    /// The major number of the mount's device from the `major:minor` field.
+    /// The first half of the device's number;
+    /// `u32` as the mount table's package holds it.
     pub(crate) device_major: u32,
-    /// The minor number of the mount's device from the `major:minor` field.
+    /// The second half of the device's number.
     pub(crate) device_minor: u32,
 }
 
 /// What:
-/// `parse_mountinfo` parses mountinfo text into entries in file order.
+/// `read_only_from_options` reads the first `ro` or `rw` of a mount's options.
+/// `&[OsString]` is a borrowed list of the system's texts;
+/// its sibling `&str` would need them joined and as UTF-8.
 /// Why:
-/// the parser is pure so tests can give it every escaping and nesting case.
+/// mount and superblock options say whether writing is allowed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function parseMountinfo(contents: string): MountEntry[]
+/// function readOnlyFromOptions(options: string[]): boolean | undefined
 /// ```
 #[cfg(any(target_os = "linux", test))]
-pub(crate) fn parse_mountinfo(contents: &str) -> Vec<MountEntry> {
-    // What:     `Vec::new()` creates an empty growable list of entries; `mut` allows pushing later.
-    // Why:      the parser builds one entry per valid line.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const entries: MountEntry[] = [];
-    // ```
-    let mut entries: Vec<MountEntry> = Vec::new();
-    // What:     `contents.lines()` yields each line without its newline; the loop visits them in file order.
-    // Why:      file order decides which stacked mount is on top.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const line of contents.split("\n")) {
-    // ```
-    for line in contents.lines() {
-        // What:     `split_whitespace().collect()` turns the line into a growable list of borrowed string slices.
-        // Why:      mountinfo fields are separated by single spaces.
-        //
-        // In TS you'd write (pseudocode):
-        // const fields = line.trim().split(/\s+/);
-        let fields: Vec<&str> = line.split_whitespace().collect();
-        // What:     Skip lines shorter than the fixed fields plus the three after `-`.
-        // Why:      a malformed or truncated line cannot supply a mount entry.
-        //
-        // In TS you'd write (pseudocode):
-        // if (fields.length < 10) continue;
-        if fields.len() < 10 {
-            continue;
-        }
-        // What:     Find the `-` separator among fields from index 6 onward; `Option<usize>` is either an index or nothing.
-        // Why:      optional fields vary in count before the separator.
-        //
-        // In TS you'd write (pseudocode):
-        // let separator: number | undefined;
-        let mut separator: Option<usize> = None;
-        // What:     `enumerate().skip(6)` walks fields with their index starting after the fixed six.
-        // Why:      the mount point at index 4 is never the separator.
-        //
-        // In TS you'd write (pseudocode):
-        // for (let index = 6; index < fields.length; index++) {
-        for (index, field) in fields.iter().enumerate().skip(6) {
-            // What:     `*field == "-"` dereferences the borrowed field and compares its text.
-            // Why:      the first standalone hyphen starts the file system part.
-            //
-            // In TS you'd write (pseudocode):
-            // if (field === "-") { separator = index; break; }
-            if *field == "-" {
-                separator = Some(index);
-                break;
-            }
-        }
-        // What:     Keep the separator index or skip when there was none.
-        // Why:      without it the file system and superblock options are unknown.
-        //
-        // In TS you'd write (pseudocode):
-        // if (separator === undefined) continue;
-        let separator_index: usize = match separator {
-            Some(index) => index,
-            None => continue,
-        };
-        // What:     Require the three fields after the separator: file system, source, super options.
-        // Why:      a line cut before them cannot supply the file system.
-        //
-        // In TS you'd write (pseudocode):
-        // if (fields.length < separator + 4) continue;
-        if fields.len() < separator_index + 4 {
-            continue;
-        }
-        // What:     Split `major:minor` on its colon into the device pair.
-        // Why:      `/sys/dev/block/<major>:<minor>` needs both numbers.
-        //
-        // In TypeScript:
-        // ```ts
-        // const [majorText, minorText] = fields[2].split(":");
-        // ```
-        let device_pair: (&str, &str) = match fields[2].split_once(':') {
-            Some(pair) => pair,
-            None => continue,
-        };
-        // What:     Parse both device numbers as unsigned 32-bit integers.
-        // Why:      an unreadable device pair cannot name a sysfs device path.
-        //
-        // In TS you'd write (pseudocode):
-        // const major = Number(majorText); const minor = Number(minorText);
-        let device_major: u32 = match device_pair.0.parse::<u32>() {
-            Ok(number) => number,
-            Err(_) => continue,
-        };
-        let device_minor: u32 = match device_pair.1.parse::<u32>() {
-            Ok(number) => number,
-            Err(_) => continue,
-        };
-        // What:     Build one entry from the decoded mount point and the option fields.
-        // Why:      each valid line contributes its mount to the selection.
-        //
-        // In TS you'd write (pseudocode):
-        // entries.push({ mountPoint: unescape(fields[4]), fileSystem: fields[separator + 1], ... });
-        entries.push(MountEntry {
-            mount_point: unescape_mountinfo_path(fields[4]),
-            file_system: String::from(fields[separator_index + 1]),
-            mount_read_only: read_only_from_options(fields[5]),
-            superblock_read_only: read_only_from_options(fields[separator_index + 3]),
-            device_major,
-            device_minor,
-        });
-    }
-    // What:     Return the parsed entries. Tail expression.
-    // Why:      the selector reads them in file order.
-    //
-    // In TS you'd write (pseudocode):
-    // return entries;
-    return entries;
-}
-
-/// What:
-/// `unescape_mountinfo_path` decodes mountinfo's backslash-octal escapes into a path string.
-/// Why:
-/// a mount point with a space or newline arrives as `\040` or `\012` and would otherwise split fields.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function unescapeMountinfoPath(value: string): string { return value.replace(/\\([0-7]{3})/g, ...); }
-/// ```
-#[cfg(any(target_os = "linux", test))]
-fn unescape_mountinfo_path(value: &str) -> String {
-    // What:     `as_bytes()` lends the UTF-8 text as bytes so each octal escape can be decoded.
-    // Why:      mountinfo escapes are byte values, not characters.
-    //
-    // In TS you'd write (pseudocode):
-    // const bytes = Buffer.from(value, "utf8");
-    let bytes: &[u8] = value.as_bytes();
-    // What:     A growable byte buffer with room for the original length.
-    // Why:      decoding shrinks or keeps the length, so one allocation suffices.
-    //
-    // In TS you'd write (pseudocode):
-    // const decoded = Buffer.alloc(bytes.length);
-    let mut decoded: Vec<u8> = Vec::with_capacity(bytes.len());
-    // What:     Walk the bytes with an index; `mut` lets it advance.
-    // Why:      each escape consumes four bytes and plain bytes consume one.
-    //
-    // In TS you'd write (pseudocode):
-    // let index = 0;
-    let mut index: usize = 0;
-    while index < bytes.len() {
-        // What:     Check for a backslash followed by three octal digits, such as `\040`.
-        // Why:      that is the only escape mountinfo writes.
-        //
-        // In TS you'd write (pseudocode):
-        // if (bytes[index] === 92 && index + 3 < bytes.length && isOctal(bytes[index+1]) ...) {
-        let is_escape: bool = bytes[index] == b'\\'
-            && index + 3 < bytes.len()
-            && (b'0'..=b'7').contains(&bytes[index + 1])
-            && (b'0'..=b'7').contains(&bytes[index + 2])
-            && (b'0'..=b'7').contains(&bytes[index + 3]);
-        if is_escape {
-            // What:     Combine the three octal digits into one byte value.
-            // Why:      `\040` becomes the space byte 32.
-            //
-            // In TS you'd write (pseudocode):
-            // const code = (bytes[index+1]-48)*64 + (bytes[index+2]-48)*8 + (bytes[index+3]-48);
-            let code: u8 = (bytes[index + 1] - b'0') * 64
-                + (bytes[index + 2] - b'0') * 8
-                + (bytes[index + 3] - b'0');
-            decoded.push(code);
-            index += 4;
-            continue;
-        }
-        // What:     Copy a plain byte unchanged.
-        // Why:      most of a path contains no escape.
-        //
-        // In TS you'd write (pseudocode):
-        // decoded.push(bytes[index]); index += 1;
-        decoded.push(bytes[index]);
-        index += 1;
-    }
-    // What:     Convert the decoded bytes back to an owned string, replacing invalid UTF-8 lossily.
-    // Why:      mount points are paths, and a non-UTF-8 path must not crash the gatherer.
-    //
-    // In TS you'd write (pseudocode):
-    // return decoded.toString("utf8");
-    return String::from_utf8_lossy(&decoded).into_owned();
-}
-
-/// What:
-/// `read_only_from_options` reads the first `ro` or `rw` token from a mount option list.
-/// Why:
-/// mount and superblock options carry the connection's read-only flag as comma-separated words.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function readOnlyFromOptions(options: string): boolean | undefined { ... }
-/// ```
-#[cfg(any(target_os = "linux", test))]
-fn read_only_from_options(options: &str) -> Option<bool> {
-    // What:     `split(',')` yields one borrowed token per option; the loop checks each in order.
-    // Why:      the first `ro` or `rw` token states the flag.
-    //
-    // In TS you'd write (pseudocode):
-    // for (const option of options.split(",")) {
-    for option in options.split(',') {
-        // What:     `ro` means read-only; `false` is the returned flag value.
-        // Why:      mountinfo always writes one of `ro` or `rw` for the mount options.
-        //
-        // In TS you'd write (pseudocode):
-        // if (option === "ro") return true;
+fn read_only_from_options(options: &[OsString]) -> Option<bool> {
+    for option in options {
+        // What: `Some(true)` is "there is an answer, and it is yes".
         if option == "ro" {
             return Some(true);
         }
-        // What:     `rw` means not read-only; `false` is the returned flag value.
-        // Why:      the options may list many other flags after it.
-        //
-        // In TS you'd write (pseudocode):
-        // if (option === "rw") return false;
         if option == "rw" {
             return Some(false);
         }
     }
-    // What:     No read-only token was present. Tail expression.
-    // Why:      an option list without either token does not settle the flag.
-    //
-    // In TS you'd write (pseudocode):
-    // return undefined;
+    // Why: neither word, so the flag is not settled.
     return None;
 }
 
-/// What:
-/// `select_mount` returns the deepest mount whose mount point contains the folder.
-/// Why:
-/// nested and stacked mounts need the most specific entry,
-/// and a sibling with a shared string prefix must not match.
+/// `mount_of` picks,
+/// from a mount table,
+/// the mount that holds the folder.
+/// The table is read and the mount is chosen by the package `mounted-volumes`,
+/// which knows that a mount over a parent folder hides those below it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function selectMount(entries: MountEntry[], folder: string): MountEntry | undefined
+/// function mountOf(table: Buffer, folder: string): MountEntry | undefined
 /// ```
 #[cfg(any(target_os = "linux", test))]
-pub(crate) fn select_mount<'entries>(
-    entries: &'entries [MountEntry],
-    folder: &str,
-) -> Option<&'entries MountEntry> {
-    // What:     `Path::new(folder)` wraps the folder string as a path for component-wise prefix checks.
-    // Why:      `Path::starts_with` checks whole components, so `/music` does not match `/music2`.
-    //
-    // In TS you'd write (pseudocode):
-    // const folderPath = path.parse(folder);
-    let folder_path: &Path = Path::new(folder);
-    // What:     Hold the best entry and the depth of its mount point; both start empty.
-    // Why:      a longer mount point lies deeper and is the one the folder is on.
-    //
-    // In TS you'd write (pseudocode):
-    // let best: MountEntry | undefined = undefined; let bestDepth = -1;
-    let mut best_entry: Option<&'entries MountEntry> = None;
-    let mut best_depth: usize = 0;
-    // What:     Walk the entries in file order, borrowing each one read-only.
-    // Why:      on equal mount points the later line is the stacked mount on top.
-    //
-    // In TS you'd write (pseudocode):
-    // for (const entry of entries) {
-    for entry in entries {
-        // What:     Check whether the folder is inside this entry's mount point as whole path components.
-        // Why:      only such an entry can describe the folder.
-        //
-        // In TS you'd write (pseudocode):
-        // if (!folderPath.startsWith(entry.mountPoint)) continue;
-        if !folder_path.starts_with(Path::new(&entry.mount_point)) {
-            continue;
-        }
-        // What:     Count the mount point's path components to compare depths.
-        // Why:      a nested mount has more components than the mount above it.
-        //
-        // In TS you'd write (pseudocode):
-        // const depth = entry.mountPoint.split("/").length;
-        let depth: usize = Path::new(&entry.mount_point).components().count();
-        // What:     Keep this entry when it is deeper or equally deep (later on top).
-        // Why:      equal depth means two mounts stacked at one point, and the later line is on top.
-        //
-        // In TS you'd write (pseudocode):
-        // if (depth >= bestDepth) { best = entry; bestDepth = depth; }
-        if best_entry.is_none() || depth >= best_depth {
-            best_entry = Some(entry);
-            best_depth = depth;
-        }
-    }
-    // What:     Return the best matching entry or `None`. Tail expression.
-    // Why:      no match leaves every mount-derived sign unknown.
-    //
-    // In TS you'd write (pseudocode):
-    // return best;
-    return best_entry;
+pub(crate) fn mount_of(table: &[u8], folder: &Path) -> Option<MountEntry> {
+    // What: `.ok()?` leaves with "nothing" when the table cannot be understood.
+    let volumes = volumes_in_the_mount_table(table).ok()?;
+    let volume = volume_holding(&volumes, folder)?;
+    // What: `let ... else` takes the Linux details out, or leaves.
+    let SystemDetails::Linux(linux) = &volume.details else {
+        return None;
+    };
+    return Some(MountEntry {
+        // What: `as_ref()?` borrows the name when there is one; `to_string_lossy().into_owned()` makes our own text of it.
+        file_system: volume.file_system.as_ref()?.to_string_lossy().into_owned(),
+        mount_read_only: read_only_from_options(&volume.options),
+        superblock_read_only: read_only_from_options(&linux.super_options),
+        device_major: linux.device_major,
+        device_minor: linux.device_minor,
+    });
 }
 
 /// What:
@@ -479,21 +286,6 @@ const INPUT_OUTPUT_ERROR_NUMBER: i32 = libc::EIO;
 #[cfg(windows)]
 const INPUT_OUTPUT_ERROR_NUMBER: i32 = 1117;
 
-/// What:
-/// `mount_of` picks,
-/// from a mount table,
-/// the mount that holds the folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function mountOf(table: Buffer, folder: string): MountEntry | undefined
-/// ```
-#[cfg(any(target_os = "linux", test))]
-pub(crate) fn mount_of(table: &[u8], folder: &Path) -> Option<MountEntry> {
-    let entries: Vec<MountEntry> = parse_mountinfo(&String::from_utf8_lossy(table));
-    return select_mount(&entries, &folder.to_string_lossy()).cloned();
-}
-
 /// `mount_for_folder` reads the mountinfo entry that the folder currently lies on.
 /// Why:
 /// the mount gives the file system,
@@ -515,12 +307,12 @@ fn mount_for_folder(folder: &Path) -> Option<MountEntry> {
         Ok(path) => path,
         Err(_) => return None,
     };
-    // What:     Read the process's own mount table from `/proc/self/mountinfo`.
+    // What:     `what_is_mounted` gives the process's own mount table, `/proc/self/mountinfo`, as bytes (`Vec<u8>`).
     // Why:      it lists the mounts this process sees with their options and device numbers.
     //
     // In TS you'd write (pseudocode):
-    // const contents = fs.readFileSync("/proc/self/mountinfo", "utf8");
-    let contents: Vec<u8> = match std::fs::read("/proc/self/mountinfo") {
+    // const contents = fs.readFileSync("/proc/self/mountinfo");
+    let contents: Vec<u8> = match monochromatic_mounted_volumes::what_is_mounted() {
         Ok(text) => text,
         Err(_) => return None,
     };

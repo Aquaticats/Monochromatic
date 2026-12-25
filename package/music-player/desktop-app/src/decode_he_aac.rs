@@ -154,7 +154,8 @@ struct Input {
 impl Input {
     /// An accurate input seek restarts the decoder at the requested position without buffering the track.
     fn start(&self, secs: f64) -> Result<Stream, PlayerError> {
-        crate::files_on_the_drive::refuse_while_the_drive_leaves()?;
+        // Counted before it starts, so the answer to an eject cannot go out while it does.
+        let open = crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves()?;
         tracing::debug!(secs, track = self.track.id, "starting FFmpeg audio stream");
         let mut command = Command::new(&self.program);
         #[cfg(windows)]
@@ -176,7 +177,7 @@ impl Input {
             .stderr(Stdio::null())
             .spawn()?,
             // FFmpeg holds the track open for as long as it runs.
-            crate::files_on_the_drive::OpenOnTheDrive::new());
+            open);
         let Some(stdout) = process.0.stdout.take() else {
             return Err(PlayerError::Audio("FFmpeg did not open its audio pipe".to_string()));
         };
