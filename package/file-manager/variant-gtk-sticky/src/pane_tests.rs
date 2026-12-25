@@ -14,7 +14,10 @@ use super::preview_file_name;
 
 #[test]
 fn preview_file_name_keeps_the_final_path_segment() {
-    assert_eq!(preview_file_name(Path::new("/photos/photo.png")), "photo.png");
+    assert_eq!(
+        preview_file_name(Path::new("/photos/photo.png")),
+        "photo.png"
+    );
 }
 
 #[cfg(unix)]

@@ -120,6 +120,11 @@ const skip = process.env.MADE_UP_BASELINE_SKIP;
 const proof = process.env.MADE_UP_PROOF;
 
 /**
+ Made-up control groups the disk weight is read from, when the fixture environment names them.
+ */
+const controlGroups = process.env.MADE_UP_CONTROL_GROUPS;
+
+/**
  The made-up campaign command.
  */
 const command = campaignCommand({
@@ -171,6 +176,12 @@ await runCampaign({
   evidenceRoot,
   evidencePrefix: 'made-up-mutation-',
   limits,
+  ...(controlGroups === undefined ? {} : {
+    diskWeight: {
+      controlGroupRoot: controlGroups,
+      rootful: true,
+    },
+  }),
   containerReport,
   command,
   ...(passOne === undefined ? {} : { passOne }),

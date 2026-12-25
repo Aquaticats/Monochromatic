@@ -2734,11 +2734,17 @@ the repository's history,
 a tool of `chromapm.lock.json` that the repository-tools action installs,
 a component of the locked Rust toolchain,
 an Ubuntu package,
-a Pants task run first
-or a container image pulled first.
+a Pants task run first,
+a container image pulled first
+or Git LFS files fetched first.
 `ci-push-checks-package-tests-prepare-runner.ts` gives the leg what its packages need,
-and the test loop runs the tasks and pulls the images,
-so a task that fails or a pull a registry refuses is that package's red alone.
+and the test loop runs the tasks,
+pulls the images and fetches the files,
+so a task that fails,
+a pull a registry refuses or a fetch that fails is that package's red alone.
+The checkout holds a Git LFS file only as its pointer,
+so a package whose tests read one names the pattern that fetches it,
+or makes what it reads itself.
 
 A package whose tests fail without what they need is given it,
 and no variable that says an absence is known is set for what a hosted runner can have.
@@ -3101,6 +3107,28 @@ What the crates of one leg would save by sharing a build directory is not measur
 
 The record step's name carries the red crates in the same state token as the package tests check's,
 and a record store that cannot be read fails the check without running it.
+
+#### The publish workflow runs the same tests
+
+The `test-crate` job of `.github/workflows/cargo-publish.yml` tests one crate before anything of it is uploaded
+or released,
+except an alpha,
+which has no such job and no record (`package/crate-release/cli/README.md`,
+"A crate's tests come before its upload and release"),
+through this check's preparing step,
+runner and tables.
+`crate-publish-test-step.ts` is its step program,
+`crate-publish-test-plan.ts` picks the task,
+and `crate-tested-record.ts` writes the record the publish and release jobs require.
+Where this check leaves a crate to another check,
+the job runs that check's task;
+where an exemption names no other check,
+the crate is published with a warning that says it was not tested.
+`package/cargo-shadow/cli` has an entry in `ci-push-checks-rust-tests-runner-needs.data.ts`,
+which that job alone uses.
+
+What the release side does with the record:
+[the release package](../../crate-release/cli/README.md#a-crates-tests-come-before-its-upload-and-release).
 
 ### The closure rule check
 
@@ -3986,7 +4014,8 @@ no review by another vendor has read it.
 `package-test-kinds` is one quick check.
 It fails for a package without a kind of test it needs,
 for an entry of the excuse list that no longer holds,
-and for a test file no task runs.
+for a test file no task runs,
+and for a Rust crate without a format check.
 Its program is `src/package-test-kinds.ts`,
 and its parts are the `src/package-test-kinds-*.ts` siblings.
 It imports Node builtins only,
@@ -4107,6 +4136,21 @@ Gradle runs its class,
 or a test that is run imports it.
 A command a package's `README.md` documents counts for an `.expensive.` test file only.
 
+#### Format checks of Rust crates
+
+Every crate under `package/` needs a `format.rust.check` target in its own `BUILD`
+that asks rustfmt to check (`--check`),
+because a push runs a changed crate's format check by that name,
+and a crate without one can stay unformatted unseen.
+A crate is a `Cargo.toml` with a package name.
+Sidecars are asked too;
+`test-fixture` packages,
+and folders under `fixtures/` or `tests/`,
+are not.
+A crate somebody else is changing is left out with an entry of the excuse list,
+`rust-format-check`,
+whose words say who has it.
+
 #### The list of excuses
 
 `unit_test_exempt_packages.json` at the repository root is the one list,
@@ -4124,7 +4168,8 @@ read by this check and by the unit test runner (`own-tests`).
 ```
 
 The other kinds are `uses-the-built-file`,
-`runs-in-a-browser` and `large-or-hostile-input`.
+`runs-in-a-browser`,
+`large-or-hostile-input` and `rust-format-check`.
 An entry that excuses nothing any more is refused,
 so it goes when its gap closes.
 

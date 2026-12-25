@@ -474,18 +474,37 @@ except making rows.
     a list that fails on a full read while these run.
 
     Partly done.
-    At 100,000 songs on the JVM:
-    a planned first measuring holds under 1 MB over the list (54.5 MB before),
-    cache views hold nothing while they are sent,
-    a remembered walk difference laid over a listing holds 67 bytes a song with its rows,
-    and `LibraryAsTheAppHoldsItHeapTest` counts 101 bytes a song listed,
-    4 more with every level known
-    and 95 more while a measuring begins.
+    The sweep reads the installed list when its own listing names the same files with the same sizes and times,
+    and the folder owner and the names of a provider's songs read it too once it names the same files.
+    At 100,000 songs on the JVM `FolderStartHeapTest` goes a start with a kept folder,
+    in bytes a song before these mends and after them:
+
+    - A folder of the media index:
+      the kept list read,
+      367 and 115;
+      a measuring begun,
+      462 and 122;
+      the most seen at once,
+      672 and 237.
+    - A provider whose addresses no path gives:
+      the first list shown,
+      510 and 135;
+      the folder walked,
+      1215 and 138;
+      the most seen at once,
+      1215 and 261.
+
+    The most at once is while the kept list is read:
+    Rust hands the whole list over as arrays (paths,
+    sizes,
+    times,
+    levels),
+    and Kotlin now makes its objects for 512 rows at a time.
     Not done:
-    the sweep reads its own listing of the index and not the installed list,
-    the folder owner still makes (address,
-    path) pairs for its kept list,
+    Rust does not hand the list over in runs,
+    the sweep still lists the index itself before it lets that listing go,
     and no list that fails on a full read was written.
+
 13. **The whole chain at a million**:
     listing,
     install,
@@ -674,16 +693,14 @@ not build the structures by hand.
 
 Large and in no step:
 
-- the folder owner's list,
-  292 bytes a song with its addresses,
-  from the restart on,
-- `MeasureInvalidation.pending`,
-  238 bytes a song with its addresses.
-  It also copies the whole map at every report (`pending + ...`),
-  read from the code,
-  not measured.
 - the folder pane composing every name of a letter,
   about 30 KB a name.
+
+The folder owner's list and the pending measures,
+which these dumps counted,
+have since been mended (the pending measures are bounded,
+and step 12 gives the owner's list).
+No dump was taken after that.
 
 ### How many songs 256 MB hold
 

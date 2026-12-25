@@ -67,6 +67,12 @@ and not run.
 
 So one name for each kind of notification is what comes closest to an Android channel.
 
+Run on 2026-12-24 in a throwaway container with Plasma 6.8.4 and KNotifications 6.33.0:
+with a `.notifyrc` file for the name and `ShowPopups=false` in `[Services][<name>]` of `plasmanotifyrc`,
+a notification stays off the screen and is listed in the history.
+A running Plasma takes the switch at once when `kwriteconfig6 --notify` writes it,
+and not before a restart of `plasmashell` when it is written without `--notify`.
+
 ## How the programs post
 
 The owner was offered a small program of our own,
@@ -166,9 +172,25 @@ and not run:
   So a missing entry may be their choice:
   the installer writes the quiet start once for each channel and remembers that it did.
 
+### Claude Code over limits
+
+On 2026-12-24 the owner wrote:
+"Make "claude code over limits" only show in history."
+That is the notification "Claude Code session over its limits" of `package/claude-cpu-cap/daemon`.
+It has the channel `monochromatic-claude-code-over-limits` since `f665e38a8de`,
+with the pop-up switched off on the owner's machine.
+Claude read the wish as that notification alone:
+one that says the host's memory is short still pops up,
+also when a session is over its limits at the same time.
+It still goes out through `notify-send`,
+now with the channel's hint,
+until step 4 reaches that program.
+`doc/runbook/claude-cpu-cap.md` says how a machine is set up.
+
 ## Order of the work
 
-1.  `package/desktop-notification/core-rust` learns the channel and the critical urgency.
+1.  Done on 2026-12-24 (`f77b3918164`):
+    `package/desktop-notification/core-rust` knows the channel (`Notice::channel`) and the critical urgency.
 2.  The library for other languages and the TypeScript package that opens it.
 3.  The channel files,
     and the quiet start for crashes,

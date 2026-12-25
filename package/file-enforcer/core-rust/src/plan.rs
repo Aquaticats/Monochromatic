@@ -213,10 +213,9 @@ pub(crate) fn plan_run_with_cache(
         report
             .rules
             .push((rule.id().to_string(), rule.kind().to_string()));
-        if let Some(cached_rule) =
-            report
-                .view
-                .take_valid_cached_rule(index, rule.id(), rule.kind())
+        if let Some(cached_rule) = report
+            .view
+            .take_valid_cached_rule(index, rule.id(), rule.kind())
         {
             for effect in &cached_rule.effects {
                 let path = effect_path(effect).to_string();

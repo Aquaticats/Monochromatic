@@ -20,18 +20,14 @@
  */
 
 import {
-  appendCargoSettings,
-  cargoHomeOf,
-} from './ci-push-checks-fetch-locked-crates.ts';
-import {
-  summaryLinesOf,
-  type PackageTestOutcome,
-} from './ci-push-checks-package-tests-run.ts';
-import {
   mkdir,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import {
+  summaryLinesOf,
+  type PackageTestOutcome,
+} from './ci-push-checks-package-tests-run.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import {
   publishRedState,
@@ -46,105 +42,18 @@ import { crateTestTaskIn, } from './ci-push-checks-rust-tests-task.ts';
 import { testCrateWindows, } from './ci-push-checks-rust-tests-window.ts';
 import { withWindowOutcomes, } from './ci-push-checks-rust-tests-window-outcomes.ts';
 import {
+  settleToolchain,
+  skipGlobalZshCompletions,
+} from './ci-push-checks-rust-tests-toolchain.ts';
+import {
   appendToRunnerFile,
   failWith,
-  pathFacts,
   requiredEnvironment,
-  runProgramOrEnd,
   runStep,
   say,
   StepExitError,
 } from './github-actions-step-support.ts';
 import { pantsCommandLineOf, } from './pants-task-invocation.ts';
-
-/**
- Where Cargo puts what it builds on the way: a folder of each workspace's own under Cargo's home, outside the checkout, as
- the developers' machine has it. A test's temporary folder then lies in no repository and under no folder that names its
- package, which tests that search upwards or compare printed paths need.
- */
-const BUILD_FOLDER_LINE = 'build-dir = "{cargo-cache-home}/build/{workspace-path-hash}"';
-
-/**
- Makes the toolchain the job installed the one every task finds, and writes the Cargo settings a runner's compile needs.
-
- @param cwd - the checkout root
-
- @example
- ```ts
- await settleToolchain(process.cwd());
- ```
- */
-async function settleToolchain(cwd: string,): Promise<void> {
-  if (process.env
-    .GITHUB_ACTIONS
-    !== 'true') return;
-  await runProgramOrEnd({
-    file: 'rustup',
-    args: [
-      'default',
-      requiredEnvironment('RUSTUP_TOOLCHAIN',),
-    ],
-    cwd,
-  },);
-  // What a task finds: the same question with the job's own variable taken away.
-  await runProgramOrEnd({
-    file: 'env',
-    args: [
-      '--unset=RUSTUP_TOOLCHAIN',
-      'rustc',
-      '--version',
-    ],
-    cwd,
-  },);
-  await appendCargoSettings({
-    buildLines: [BUILD_FOLDER_LINE,],
-    cargoHome: cargoHomeOf({
-      cargoHome: process.env
-        .CARGO_HOME
-        ?? '',
-      home: process.env
-        .HOME
-        ?? '',
-    },),
-  },);
-}
-
-/**
- The file every zsh on the runner reads first.
- */
-const GLOBAL_ZSH_ENVIRONMENT_FILE = '/etc/zsh/zshenv';
-
-/**
- Keeps Ubuntu's global zshrc from loading completions, which it does before a test's own. On the hosted image that stops
- a shell with a question about folders it holds to be insecure, and the developers' machine has no such global step. The
- variable is the one the comment in Ubuntu's zshrc names.
-
- @param cwd - the checkout root
-
- @example
- ```ts
- await skipGlobalZshCompletions(process.cwd());
- ```
- */
-async function skipGlobalZshCompletions(cwd: string,): Promise<void> {
-  if (process.env
-    .GITHUB_ACTIONS
-    !== 'true') return;
-  /**
-   Whether zsh's global folder is there, which the install step makes when a crate of this leg needs zsh.
-   */
-  const facts = await pathFacts(GLOBAL_ZSH_ENVIRONMENT_FILE,);
-  if (!facts.exists) return;
-  await runProgramOrEnd({
-    file: 'sudo',
-    args: [
-      'sh',
-      '-c',
-      `echo skip_global_compinit=1 >> ${GLOBAL_ZSH_ENVIRONMENT_FILE}`,
-    ],
-    cwd,
-  },);
-}
 
 /**
  Gives the window tests a folder for their sockets on a runner, which has no login session to make one. Some of the
@@ -251,7 +160,7 @@ async function runRustTestsStep(): Promise<void> {
    */
   const cwd = process.cwd();
   say(`Testing ${String(folders.length,)} crate(s): ${folders.join(' ',)}`,);
-  await settleToolchain(cwd,);
+  await settleToolchain({ cwd, },);
   await skipGlobalZshCompletions(cwd,);
   /**
    What became of each.
