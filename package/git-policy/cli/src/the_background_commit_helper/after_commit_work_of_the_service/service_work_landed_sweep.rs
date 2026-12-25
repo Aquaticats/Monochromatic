@@ -40,7 +40,10 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     LandedSweep,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_notice::landed_sweep_lines;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::read_sweep_record;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::{
+    forget_sweep_record,
+    read_sweep_record,
+};
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::UNVERIFIED_CREATION;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume_records::record_left_in_place;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_service_git_and_pool::the_service_git;
@@ -327,6 +330,7 @@ pub(crate) fn handle_landed_sweep_by_sight_with_control(
                 ));
             }
         };
+    let sweep_id_for_forget: String = item.id();
     let context: GitContext = match the_service_git(given, item) {
         Ok(found) => found,
         Err(reason) => return Verdict::Retry(reason),
@@ -374,11 +378,13 @@ pub(crate) fn handle_landed_sweep_by_sight_with_control(
     record_kept_for_a_failed_sweep(common_dir, &sweep, &record);
     if let Some(reason) = sweep.failed.as_ref() {
         if sweep.refused_commits {
+            forget_sweep_record(common_dir, sweep_id_for_forget.as_str());
             return Verdict::Failed(format!(
                 "the landed sweep left every candidate worktree in place: {reason}"
             ));
         }
         return Verdict::Retry(format!("the landed sweep could not finish: {reason}"));
     }
+    forget_sweep_record(common_dir, sweep_id_for_forget.as_str());
     return Verdict::Done;
 }

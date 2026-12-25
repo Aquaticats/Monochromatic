@@ -23,7 +23,12 @@
 //! const read = readLandedSweepRecord(commonDir, item.id());
 //! ```
 
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::landed_sweep_progress::LANDED_SWEEP_RECORD_DIRECTORY;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::landed_sweep_progress::{
+    LANDED_SWEEP_RECORD_DIRECTORY,
+    forget_looked_at,
+    forget_looked_at_whose_record_is_gone,
+    forget_sweep_record_and_progress,
+};
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::enqueue;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::{
     WorkItem,
@@ -308,6 +313,7 @@ pub(crate) fn record_sweep(
         }
     }
     enqueue(work_directory(common_dir).as_path(), &item)?;
+    forget_looked_at_whose_record_is_gone(common_dir);
     return Ok(item);
 }
 
@@ -329,7 +335,26 @@ pub(crate) fn read_sweep_record(
     let path: PathBuf = record_path(common_dir, id);
     let text: String = match read_plain_text(path.as_path()) {
         Ok(text) => text,
-        Err(error) => return Err(format!("{} cannot be read ({error})", path.display())),
+        Err(error) => {
+            forget_looked_at(common_dir, id);
+            return Err(format!("{} cannot be read ({error})", path.display()));
+        }
     };
-    return LandedSweepRecord::decode(text.as_str());
+    let record: Result<LandedSweepRecord, String> = LandedSweepRecord::decode(text.as_str());
+    if record.is_err() {
+        forget_looked_at(common_dir, id);
+    }
+    return record;
+}
+
+/// What:
+///  Remove one sweep's record and the progress list beside it.
+/// Why:
+///  When the item is done or given up nothing reads either again.
+///
+pub(crate) fn forget_sweep_record(
+    common_dir: &Path,
+    id: &str,
+) {
+    forget_sweep_record_and_progress(common_dir, id);
 }

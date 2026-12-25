@@ -230,6 +230,15 @@ fn one_round(
     common: &Path,
     handlers: &RemovalsReadingATable,
 ) -> Option<std::time::Duration> {
+    return one_round_with_lease(common, handlers, CLAIM_LEASE);
+}
+
+/// One round of the service's own drain with `lease`.
+fn one_round_with_lease<H: WorkHandlers + Sync + ?Sized>(
+    common: &Path,
+    handlers: &H,
+    lease: Duration,
+) -> Option<Duration> {
     let mut replanning = Replanning {
         first: None,
         changes: Vec::new(),
@@ -239,7 +248,7 @@ fn one_round(
         common,
         handlers,
         &ClaimTime::read(),
-        CLAIM_LEASE,
+        lease,
         Renewal::Timed,
         &mut replanning,
         SERVICE_KINDS,
@@ -535,18 +544,23 @@ fn a_stopped_sweep_stops_at_its_next_worktree_and_the_next_try_looks_at_the_rest
     let handlers: GitHandlers = GitHandlers::new(git_context());
     let gate: Arc<(Mutex<bool>, Condvar)> = Arc::new((Mutex::new(false), Condvar::new()));
     let _release_the_gate: ReleaseTheSlowLook = ReleaseTheSlowLook(Arc::clone(&gate));
-    let looks: Arc<Mutex<Vec<PathBuf>>> = Arc::new(Mutex::new(Vec::new()));
+    let looks: Arc<Mutex<Vec<(std::thread::ThreadId, PathBuf)>>> = Arc::new(Mutex::new(Vec::new()));
     let (reached_sender, reached_receiver) = std::sync::mpsc::channel::<()>();
     let reached_sender: Arc<Mutex<Option<std::sync::mpsc::Sender<()>>>> =
         Arc::new(Mutex::new(Some(reached_sender)));
+    let (events_sender, events_receiver) = std::sync::mpsc::channel::<String>();
     let gate_for_look: Arc<(Mutex<bool>, Condvar)> = Arc::clone(&gate);
-    let looks_for_look: Arc<Mutex<Vec<PathBuf>>> = Arc::clone(&looks);
+    let looks_for_look: Arc<Mutex<Vec<(std::thread::ThreadId, PathBuf)>>> = Arc::clone(&looks);
+    let events_for_look = events_sender.clone();
     let observer: Arc<dyn Fn(&Path) + Send + Sync> = Arc::new(move |worktree: &Path| {
         let first: bool = {
-            let mut seen: std::sync::MutexGuard<'_, Vec<PathBuf>> =
+            let mut seen: std::sync::MutexGuard<'_, Vec<(std::thread::ThreadId, PathBuf)>> =
                 looks_for_look.lock().expect("the looks");
             let first: bool = seen.is_empty();
-            seen.push(worktree.to_path_buf());
+            seen.push((std::thread::current().id(), worktree.to_path_buf()));
+            if !first {
+                let _sent = events_for_look.send(format!("look:{}", worktree.display()));
+            }
             first
         };
         if !first {
@@ -580,32 +594,48 @@ fn a_stopped_sweep_stops_at_its_next_worktree_and_the_next_try_looks_at_the_rest
     reached_receiver
         .try_recv()
         .expect("the first try reached a worktree look before its wait ended");
-    let looks_before_second: usize = looks.lock().expect("the looks").len();
-    let second: Verdict = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
-        landed_sweep_awaiting_within(
-            &handlers,
-            &sweep,
-            table.clone(),
-            Duration::from_secs(30),
-            Some(Arc::clone(&observer)),
-        ),
-    )
-    .expect("the second call answers");
-    assert!(
-        matches!(second, Verdict::Retry(ref reason) if reason.contains("already running")),
-        "no second sweep starts beside the first: {second:?}"
-    );
+    let first_thread: std::thread::ThreadId = looks.lock().expect("the looks")[0].0;
+    let second: Verdict = std::thread::scope(|scope| {
+        let events_for_second = events_sender.clone();
+        let handle = scope.spawn(|| {
+            let verdict: Verdict = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+                landed_sweep_awaiting_within(
+                    &handlers,
+                    &sweep,
+                    table.clone(),
+                    Duration::from_secs(60),
+                    Some(Arc::clone(&observer)),
+                ),
+            )
+            .expect("the second call answers");
+            let _sent = events_for_second.send(format!("second:{verdict:?}"));
+            return verdict;
+        });
+        let event = events_receiver.recv_timeout(Duration::from_secs(3));
+        assert!(
+            event.is_err(),
+            "while the first look is held, no other sweep looks or finishes: {event:?}"
+        );
+        {
+            let (lock, wake) = &*gate;
+            let mut released: std::sync::MutexGuard<'_, bool> = lock.lock().expect("the gate");
+            *released = true;
+            wake.notify_all();
+        }
+        let finished = events_receiver
+            .recv_timeout(Duration::from_secs(60))
+            .expect("the second call finishes after the running sweep ends");
+        assert!(
+            finished.starts_with("second:") && finished.contains("Done"),
+            "the waiting try then finishes the sweep: {finished}"
+        );
+        return handle.join().expect("the second call's thread");
+    });
     assert_eq!(
-        looks.lock().expect("the looks").len(),
-        looks_before_second,
-        "the second call looked at no worktree"
+        second,
+        Verdict::Done,
+        "the try that waited looked at the rest and finished"
     );
-    {
-        let (lock, wake) = &*gate;
-        let mut released: std::sync::MutexGuard<'_, bool> = lock.lock().expect("the gate");
-        *released = true;
-        wake.notify_all();
-    }
     let deadline: Instant = Instant::now() + Duration::from_secs(30);
     while RUNNING_LANDED_SWEEPS
         .lock()
@@ -619,35 +649,148 @@ fn a_stopped_sweep_stops_at_its_next_worktree_and_the_next_try_looks_at_the_rest
         );
         std::thread::sleep(Duration::from_millis(10));
     }
-    let after_first: usize = looks.lock().expect("the looks").len();
+    let records: Vec<(std::thread::ThreadId, PathBuf)> = looks.lock().expect("the looks").clone();
+    let from_first: usize = records
+        .iter()
+        .filter(|(thread, _path)| return *thread == first_thread)
+        .count();
     assert_eq!(
-        after_first, 1,
+        from_first, 1,
         "the first try looked at its slow worktree only and stopped at the next"
     );
-    let later: Verdict = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
-        landed_sweep_awaiting_within(
-            &handlers,
-            &sweep,
-            table,
-            Duration::from_secs(60),
-            None,
-        ),
-    )
-    .expect("the later try runs");
-    assert_eq!(
-        later,
-        Verdict::Done,
-        "the later try looked at the rest and finished"
-    );
-    let mut seen: Vec<PathBuf> = looks.lock().expect("the looks").clone();
+    let mut seen: Vec<PathBuf> = records.into_iter().map(|(_thread, path)| path).collect();
     let mut expected: Vec<PathBuf> = worktrees;
     expected.sort();
     assert_eq!(
         seen.len(),
         expected.len(),
-        "the later try began where the first stopped and looked at each remaining worktree once"
+        "the next try began where the first stopped and looked at each remaining worktree once"
     );
     seen.sort();
     assert_eq!(seen, expected, "every worktree was looked at in the end");
+    let sweep_folder: PathBuf = common.join("monochromatic-git-policy-cli/landed-sweeps");
+    assert!(
+        !sweep_folder.join(sweep.id()).exists()
+            && !sweep_folder
+                .join(format!("{}.looked-at", sweep.id()))
+                .exists(),
+        "the finished sweep's record and progress list are gone"
+    );
     remove(root.as_path());
+}
+
+/// Handlers whose landed sweep is awaited with a stated ceiling and stand-in.
+struct SweepsAwaitingSlowly {
+    handlers: GitHandlers,
+    table: PathBuf,
+    ceiling: Duration,
+    observer: Option<Arc<dyn Fn(&Path) + Send + Sync>>,
+}
+
+impl WorkHandlers for SweepsAwaitingSlowly {
+    fn push(
+        &self,
+        _items: &[WorkItem],
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn maintenance(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn review(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn landed_sweep(
+        &self,
+        item: &WorkItem,
+    ) -> Verdict {
+        return monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+            landed_sweep_awaiting_within(
+                &self.handlers,
+                item,
+                self.table.clone(),
+                self.ceiling,
+                self.observer.clone(),
+            ),
+        )
+        .expect("the sweep runs");
+    }
+
+    fn landed_sweep_awaiting<'a>(
+        &'a self,
+        item: &'a WorkItem,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
+        return landed_sweep_awaiting_within(
+            &self.handlers,
+            item,
+            self.table.clone(),
+            self.ceiling,
+            self.observer.clone(),
+        );
+    }
+}
+
+/// A look held longer than three retry leases still ends with the sweep done.
+#[test]
+fn a_look_longer_than_three_retries_still_finishes_the_sweep() {
+    let merged: Merged = a_merged_worktree("waits-sweep-look-longer-than-three-retries");
+    let id: String = merged.sweep.id();
+    let table: PathBuf = an_empty_process_table(merged.root.as_path());
+    let gate: Arc<(Mutex<bool>, Condvar)> = Arc::new((Mutex::new(false), Condvar::new()));
+    let _release_the_gate: ReleaseTheSlowLook = ReleaseTheSlowLook(Arc::clone(&gate));
+    let releaser_gate: Arc<(Mutex<bool>, Condvar)> = Arc::clone(&gate);
+    let releaser = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(500));
+        let (lock, wake) = &*releaser_gate;
+        let mut released: std::sync::MutexGuard<'_, bool> = lock.lock().expect("the gate");
+        *released = true;
+        wake.notify_all();
+    });
+    let gate_for_look: Arc<(Mutex<bool>, Condvar)> = Arc::clone(&gate);
+    let observer: Arc<dyn Fn(&Path) + Send + Sync> = Arc::new(move |_worktree: &Path| {
+        let (lock, wake) = &*gate_for_look;
+        let mut released: std::sync::MutexGuard<'_, bool> = lock.lock().expect("the gate");
+        while !*released {
+            released = wake.wait(released).expect("the gate wait");
+        }
+    });
+    let handlers: SweepsAwaitingSlowly = SweepsAwaitingSlowly {
+        handlers: GitHandlers::new(git_context()),
+        table,
+        ceiling: Duration::from_millis(40),
+        observer: Some(observer),
+    };
+    let lease: Duration = Duration::from_millis(70);
+    let started: Instant = Instant::now();
+    let mut done: bool = false;
+    while started.elapsed() < Duration::from_secs(20) {
+        let _paused: Option<Duration> =
+            one_round_with_lease(merged.common.as_path(), &handlers, lease);
+        let state: &'static str = state_of(merged.common.as_path(), id.as_str());
+        assert_ne!(
+            state, FAILED,
+            "the sweep is not given up for waits without a look"
+        );
+        if state == DONE {
+            done = true;
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(15));
+    }
+    releaser.join().expect("the releaser");
+    assert!(
+        done,
+        "the item is still done in the end: {}",
+        state_of(merged.common.as_path(), id.as_str())
+    );
+    remove(merged.root.as_path());
 }
