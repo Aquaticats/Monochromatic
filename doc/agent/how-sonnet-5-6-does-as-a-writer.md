@@ -7079,3 +7079,30 @@ which did the same for the container tests.
   It also named `dbus` among what CI installs for these tests.
 - **Rounds:**
   one.
+
+### A small client that hands each link to the picker server, 2026-12-25
+
+- **Asked:**
+  turn the program the desktop starts into a client of the picker server,
+  with tests that run both programs.
+- **Time:**
+  142 minutes,
+  ended by itself.
+- **Done:**
+  the client,
+  a crate for what both programs share,
+  window tests that pass on a rented machine,
+  and the install task.
+- **Report against diff:**
+  the client's program files bore it out;
+  the session did not read the window tests.
+- **What to watch:**
+  it read 686,000 tokens and ran far past an hour.
+  Two of its commits do not compile,
+  which it said itself.
+  It made a folder in the main checkout by mistake,
+  because the output filter had written the home folder as `~`,
+  and removed it.
+  The brief had left out that the client's file must stay in memory.
+- **Rounds:**
+  one.
