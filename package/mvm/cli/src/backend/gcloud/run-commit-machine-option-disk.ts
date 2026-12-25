@@ -11,6 +11,9 @@ import {
   runCommitDiskLabels,
 } from './run-commit-disk-owner.ts';
 import { createCandidateDisk, } from './run-commit-machine-disk.ts';
+import { freeKeptDiskPlaceInRegion, } from './run-commit-disk-quota.ts';
+import type { GcloudDisk, } from './types.ts';
+
 import type {
   GcloudRunCommitAttemptState,
   GcloudRunCommitCandidate,
@@ -29,6 +32,8 @@ import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
  @param candidate - candidate disk state this run mutates
 
  @param dropCandidate - deletes the candidate disk and confirms it gone
+
+ @param listedDisks - every disk the zones held when this run started
 
  @param option - priced option the disk is for
 
@@ -52,6 +57,7 @@ import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 export async function prepareGcloudRunCommitDisk({
   candidate,
   dropCandidate,
+  listedDisks,
   option,
   request,
   rl,
@@ -60,6 +66,7 @@ export async function prepareGcloudRunCommitDisk({
 }: {
   readonly candidate: GcloudRunCommitCandidate;
   readonly dropCandidate: () => Promise<void>;
+  readonly listedDisks: readonly GcloudDisk[];
   readonly option: GcloudCreateOption;
   readonly request: RunCommitCreateRequest;
   readonly rl: GcloudLog;
@@ -75,9 +82,9 @@ export async function prepareGcloudRunCommitDisk({
     return 'ready';
   candidate.asked = true;
   /**
-   What had no room for the disk, or that it was made.
+   What asking for the disk came to.
    */
-  const disk = await createCandidateDisk({
+  let disk = await createCandidateDisk({
     attempt: option.attempt,
     labels: runCommitDiskLabels({
       hostMark: setup.hostMark,
@@ -86,6 +93,32 @@ export async function prepareGcloudRunCommitDisk({
     project: setup.project,
     templateDiskName: setup.templateDiskName,
   },);
+  if (disk === 'no-room-in-region') {
+    /**
+     Whether the oldest unused kept disk there was removed to keep the new one.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one bounded eviction before retrying the disk create once
+    const freed = await freeKeptDiskPlaceInRegion({
+      disks: listedDisks,
+      exceptTemplateName: request.templateName,
+      project: setup.project,
+      region: option.attempt
+        .region,
+      rl,
+    },);
+    if (freed) {
+      // oxlint-disable-next-line no-await-in-loop -- one retry after the oldest kept disk made room
+      disk = await createCandidateDisk({
+        attempt: option.attempt,
+        labels: runCommitDiskLabels({
+          hostMark: setup.hostMark,
+          runName: request.templateName,
+        },),
+        project: setup.project,
+        templateDiskName: setup.templateDiskName,
+      },);
+    }
+  }
   if (disk !== 'made') {
     /**
      Zone or region the disk found no room in.
