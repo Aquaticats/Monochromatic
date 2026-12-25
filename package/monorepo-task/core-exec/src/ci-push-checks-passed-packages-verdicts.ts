@@ -3,8 +3,9 @@
 
  A check is passed at the run's commit when the run holds its record step: the step the check itself wrote, or the quick
  job's carried pass when that names this commit, which it does for a check the push did not need. A carried pass that
- names an earlier commit means the check ran at this one and has not passed. The package tests record names the packages
- that are red, so a package it does not name passed, at this push or an earlier one.
+ names an earlier commit means the check ran at this one and has not passed. The package tests record and the browser
+ tests record name the packages that are red, so a package such a record does not name passed, at this push or an earlier
+ one.
 
  Imports only `node:` modules and sibling files that do, because the publish job runs it with the runner's own Node.
 
@@ -12,6 +13,7 @@
  */
 
 import { targetsIn, } from './ci-push-checks-build-targets.ts';
+import { BROWSER_TESTS_CHECK_ID, } from './ci-push-checks-browser-tests-check.ts';
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import { PACKAGE_TESTS_CHECK_ID, } from './ci-push-checks-package-tests-check.ts';
 import {
@@ -34,7 +36,7 @@ import { ownTestsExcuseOf, } from './package-test-kinds-excuses.ts';
 /**
  Whether the push checks passed one package at a commit.
 
- `red` is named by the package tests record; `unproven` has no passed result there, because a check failed or has not
+ `red` is named by the package tests record or the browser tests record; `unproven` has no passed result there, because a check failed or has not
  finished.
  */
 export type PushVerdict = 'passed' | 'red' | 'unproven';
@@ -88,6 +90,20 @@ type CheckedTask = {
    */
   readonly checkId: string;
 };
+
+/**
+ The checks whose record names the packages they found red, with what a failure of each means.
+ */
+const FAILURE_OF_CHECK: ReadonlyMap<string, string> = new Map([
+  [
+    PACKAGE_TESTS_CHECK_ID,
+    'its type check, build or tests failed in the push checks',
+  ],
+  [
+    BROWSER_TESTS_CHECK_ID,
+    'its browser tests failed in the push checks',
+  ],
+],);
 
 /**
  How many characters of a commit a reason names.
@@ -160,7 +176,11 @@ function verdictOfCheck({
   const mark = records.get(checkId,);
   if ((mark === undefined) || ((mark.passed !== undefined) && (mark.passed !== headCommit)))
     return unproven;
-  if (checkId !== PACKAGE_TESTS_CHECK_ID)
+  /**
+   What a red package of this check means, or an empty string for a check whose record names no package.
+   */
+  const failure = FAILURE_OF_CHECK.get(checkId,) ?? '';
+  if (failure === '')
     return {
       verdict: 'passed',
       reason: '',
@@ -175,7 +195,7 @@ function verdictOfCheck({
     .includes(folder,)
     ? {
       verdict: 'red',
-      reason: `its type check, build or tests failed in the push checks at ${short}`,
+      reason: `${failure} at ${short}`,
     }
     : {
       verdict: 'passed',
@@ -197,6 +217,8 @@ function verdictOfCheck({
 
  @param testable - what the package tests check can run at that commit
 
+ @param browserSuites - the packages that hold browser tests at that commit
+
  @param records - the run's records, by check id
 
  @param headCommit - the run's commit
@@ -207,13 +229,14 @@ function verdictOfCheck({
 
  @example
  ```ts
- packagePushResultOf({ folder, buildText, testable, records, headCommit, excuseText: '{}' });
+ packagePushResultOf({ folder, buildText, testable, browserSuites, records, headCommit, excuseText: '{}' });
  ```
  */
 export function packagePushResultOf({
   folder,
   buildText,
   testable,
+  browserSuites,
   records,
   headCommit,
   excuseText,
@@ -221,6 +244,7 @@ export function packagePushResultOf({
   readonly folder: string;
   readonly buildText: string;
   readonly testable: TestablePackages;
+  readonly browserSuites: TestablePackages;
   readonly records: ReadonlyMap<string, RecordMark>;
   readonly headCommit: string;
   readonly excuseText: string;
@@ -276,6 +300,16 @@ export function packagePushResultOf({
       };
     },);
   /**
+   Whether it holds browser tests, which their own check runs.
+   */
+  const inBrowsers = browserSuites.tested
+    .has(folder,);
+  if (inBrowsers)
+    needed.push({
+      task: '//:test.browser',
+      checkId: BROWSER_TESTS_CHECK_ID,
+    },);
+  /**
    What each of those checks says.
    */
   const verdicts = needed.map(function judged({
@@ -314,7 +348,7 @@ export function packagePushResultOf({
    Why no unit test of a package that has some task runs, or an empty string.
    */
   const noUnitTest = excused === ''
-    ? (declared.unitTestTask === '' ? ONLY_TYPE_CHECKED : '')
+    ? ((declared.unitTestTask === '') && (!inBrowsers) ? ONLY_TYPE_CHECKED : '')
     : `it is excused from unit tests in unit_test_exempt_packages.json: ${excused}`;
   return {
     folder,

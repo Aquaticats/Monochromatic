@@ -338,9 +338,12 @@ export async function packagePushResultsOf({
     },),
   ],);
   /**
-   What the package tests check can run at that commit, as the push decided it.
+   What the package tests and browser tests checks can run at that commit, as the push decided it.
    */
-  const { testablePackages, } = await packageInputsOf({
+  const {
+    testablePackages,
+    browserSuites,
+  } = await packageInputsOf({
     commit: tree,
     runner,
     namedChecks: '',
@@ -390,6 +393,7 @@ export async function packagePushResultsOf({
         folder,
         buildText: buildTexts.get(folder,) ?? '',
         testable: testablePackages,
+        browserSuites,
         records,
         headCommit: run.headSha,
         excuseText: excuses.present ? excuses.value : '{}',

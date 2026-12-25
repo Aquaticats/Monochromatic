@@ -1692,14 +1692,15 @@ jobs:
 # The private registry takes a package once these checks passed its type check and tests
 # (doc/decision/a-package-goes-to-our-registry-once-the-push-checks-passed-its-tests.md). For a push to main, one of
 # start-publish-after-package-tests and start-publish-after-the-other-package-checks starts pnpr-publish.yml, at the
-# first moment the records it reads are written: after the package tests, or, when the push also ran a check of a
-# package the package tests leave to others, after the jobs of those checks. Each only starts the workflow, with a
+# first moment the records it reads are written: after the package tests and browser tests, or, when the push also ran a
+# check of a package the package tests leave to others, after the jobs of those checks. Each only starts the workflow, with a
 # token that may do that, and runs none of the repository's code.
   start-publish-after-package-tests:
     name: start the registry publish
     needs:
       - quick
       - package-tests
+      - browser-tests
     if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.quick.outputs.check-unit-logger-core-runs != 'true' && needs.quick.outputs.check-unit-p-map-runs != 'true' && needs.quick.outputs.check-unit-toml-edit-core-runs != 'true' && needs.quick.outputs.check-toml-edit-fuzz-runs != 'true' && needs.quick.outputs.check-env-local-json-host-runs != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1719,6 +1720,7 @@ jobs:
     needs:
       - quick
       - package-tests
+      - browser-tests
       - heavy-linux
       - host-evidence-linux
     if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && (needs.quick.outputs.check-unit-logger-core-runs == 'true' || needs.quick.outputs.check-unit-p-map-runs == 'true' || needs.quick.outputs.check-unit-toml-edit-core-runs == 'true' || needs.quick.outputs.check-toml-edit-fuzz-runs == 'true' || needs.quick.outputs.check-env-local-json-host-runs == 'true') }}

@@ -668,6 +668,36 @@ await describe({
           },
         },),
         it({
+          name: 'asks the browser tests record of a package that holds browser tests, and fails one it names',
+          fn: async () => {
+            await using repository = await repositoryOf([{
+              ...FIRST_FILES,
+              'package/a/clear/src/page.browser.test.ts': 'export {};\n',
+            },],);
+            const head = repository.heads[0] ?? '';
+            const packageTests = recordName({ checkId: 'package-tests', tokens: 'state=0', },);
+            const verdictWith = async (tokens: string,): Promise<string> => (await resultsOf({
+              root: repository.root,
+              head,
+              steps: tokens === 'none' ? [packageTests,] : [
+                packageTests,
+                recordName({ checkId: 'browser-tests', tokens, },),
+              ],
+            },)).get('package/a/clear',)
+              ?.verdict
+              ?? 'absent';
+            expect([
+              await verdictWith('none',),
+              await verdictWith('state=1:package/a/clear',),
+              await verdictWith('state=0',),
+            ],).toEqual([
+              'unproven',
+              'red',
+              'passed',
+            ],);
+          },
+        },),
+        it({
           name: 'leaves every package the package tests cover without a result when their record names an older commit, as it does while they run',
           fn: async () => {
             await using repository = await repositoryOf([FIRST_FILES,],);
