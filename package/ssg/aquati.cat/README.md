@@ -34,6 +34,36 @@ Run one with `pants --no-pantsd export-codegen <target>`.
 `build.postprocess` and `build.search` expect a prior `pants --no-pantsd export-codegen //package/ssg/aquati.cat:build.site`;
 `build` runs the full pipeline.
 
+## What a publish tests before it releases
+
+Unapproved and non-final.
+
+The `build` job of `.github/workflows/site-publish.yml` runs every test this package declares,
+and the `release` job,
+the first step that cannot be undone,
+starts only when all of them passed:
+
+- the file `test.caddy-block` runs,
+  the checked-in Caddy block serving the built tree,
+  started outside that target's sandbox:
+  the sandbox needs the store packages of every workspace package it holds,
+  which the job's filtered install does not bring;
+- `test.sweep.control`,
+  which shows the sweep fails on planted defects and passes a clean page;
+- the sweep,
+  over every page of the built tree;
+- every `*.unit.test.ts` file,
+  which is what `test.unit` runs,
+  the one file of `test.cloudfront-function` among them.
+
+The unit files run after the site build,
+where it left `dist/`,
+so a file that reads a built file reads the one that ships
+(the client bundle under its hashed name).
+The workflow starts them with the program `test.unit` runs
+rather than the target,
+which would first build `dist/client/` again and take the hashed bundle out of the tree.
+
 ## Content authoring
 
 Add `.mdx` files under `src/content/{lang}/` with YAML frontmatter:
@@ -505,12 +535,12 @@ No other name the workflow sets needs a `pants.tasks` declaration:
   which exports `AWS_REGION` and `AWS_DEFAULT_REGION`,
   both declared on `publish:aws`.
 - `INPUT_COMMIT` is set only on the workflow's stamp step,
-  an inline node step
-  no task runs and no task reads.
+  which runs a program of `package/monorepo-task/core-exec`
+  that no task runs.
 
 The workflow calls a generated target with no runtime words as
 `pants --no-pantsd export-codegen //package/ssg/aquati.cat:<target>`
-(`build` and `test.caddy-block`).
+(`build`).
 A task that needs runtime words runs its node program through the runnable root
 `system_binary` target,
 because Pants's `run` goal runs runnable targets and not
@@ -534,20 +564,16 @@ and `AWS_DEFAULT_REGION`.
 
 ### Workflow lines not yet tried
 
-Unapproved and non-final:
-none of these lines rewritten in `.github/workflows/site-publish.yml` has run
-in GitHub Actions;
+Unapproved and non-final.
+Two dry runs on 2026-12-24 (runs 51698786651 and 51699666659)
+ran the lines of the `build` job in GitHub Actions.
+A dry run skips every job after it,
+so none of these lines has run there;
 the next real publish tries them:
 
 ```bash
 # .github/workflows/site-publish.yml
-pants --no-pantsd export-codegen //package/ssg/aquati.cat:build
-pants --no-pantsd run //:node -- \
-  package/ssg/aquati.cat/publish/manifest-task.ts --build "$BUILD"
-pants --no-pantsd export-codegen //package/ssg/aquati.cat:test.caddy-block
-pants --no-pantsd run //:node -- \
-  package/ssg/aquati.cat/sweep/run-the-sweep-over-a-build.ts \
-  --dist package/ssg/aquati.cat/dist
+node package/monorepo-task/core-exec/src/site-publish-create-release.ts
 pants --no-pantsd run //:node -- \
   package/ssg/aquati.cat/publish/aws-task.ts --build "$BUILD" \
   --bucket "$AWS_SITE_BUCKET" --release-assets "$RELEASE_ASSETS"
@@ -557,6 +583,7 @@ pants --no-pantsd run //:node -- \
   --rewrite-all
 pants --no-pantsd run //:node -- \
   package/ssg/aquati.cat/publish/fastly-task.ts --build "$BUILD"
+node package/monorepo-task/core-exec/src/site-publish-wait-for-origin.ts
 pants --no-pantsd run //:node -- \
   package/ssg/aquati.cat/publish/verify-task.ts --build "$BUILD" \
   --base https://aquati.cat --base https://amazon.aquati.cat \

@@ -37,7 +37,7 @@ runs:
       id: month
       if: ${{ fromJSON(inputs.platform).target == 'x86_64-pc-windows-gnu' }}
       shell: bash
-      run: date -u +'value=%Y-%m' >> "$GITHUB_OUTPUT"
+      run: date --utc +'value=%Y-%m' >> "$GITHUB_OUTPUT"
 
     - name: Restore the MSYS2 package cache
       id: msys2-cache

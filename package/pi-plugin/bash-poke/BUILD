@@ -236,7 +236,7 @@ adhoc_tool(
 adhoc_tool(
     name="test.tui",
     runnable="//:node",
-    args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "src/tui.expensive.unit.test.ts"],
+    args=["../../monorepo-task/pants-build/src/sandbox-setup.ts", "--", "node", "--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/tui.expensive.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore", ":build", ":build_outputs", "//:sandbox_deps_manifest", "//:sandbox_setup", "//:sandbox_root_inputs", "//:sandbox_tools", "//:workspace_sources_package_pi-plugin_bash-poke"],
     workdir=".",
     cache_scope="success",

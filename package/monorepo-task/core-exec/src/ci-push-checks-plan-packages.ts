@@ -17,7 +17,22 @@ import {
   type CommitTextReader,
 } from './ci-push-checks-package-tests-check.ts';
 import { packageTestsShardMatrixOf, } from './ci-push-checks-package-tests-shards.ts';
+import {
+  decideRustLintCheck,
+  RUST_LINT_CHECK_ID,
+} from './ci-push-checks-rust-lint-check.ts';
+import { rustLintShardMatrixOf, } from './ci-push-checks-rust-lint-shards.ts';
+import {
+  decideRustTestsCheck,
+  RUST_TESTS_CHECK_ID,
+} from './ci-push-checks-rust-tests-check.ts';
+import { rustTestsShardMatrixOf, } from './ci-push-checks-rust-tests-shards.ts';
+import type { TestableCrates, } from './ci-push-checks-rust-tests-targets.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
+import {
+  decideWindowsFirewallCheck,
+  WINDOWS_FIREWALL_CHECK_ID,
+} from './ci-push-checks-windows-firewall-selection.ts';
 import type { RunKind, } from './ci-push-checks-decision.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import type { PackageDecision, } from './ci-push-checks-per-package-decision.ts';
@@ -105,6 +120,20 @@ export function nothingToRead(): Promise<string> {
 }
 
 /**
+ The matrix of a check whose job runs its packages one after another, which is one shard whatever the list holds.
+
+ @returns the matrix
+
+ @example
+ ```ts
+ oneShardMatrix();
+ ```
+ */
+function oneShardMatrix(): string {
+  return shardMatrixOf({ shards: 1, },);
+}
+
+/**
  How one check that decides package by package is planned.
  */
 export type PackagePlanner = {
@@ -139,6 +168,8 @@ export type PackagePlanner = {
 
  @param lintedFolders - the folders whose `BUILD` file declares an Oxlint task, or nothing when they were not read
 
+ @param crates - what the Rust tests check can test
+
  @param headCommit - the commit under test
 
  @param textAt - reads one file at one commit
@@ -147,7 +178,7 @@ export type PackagePlanner = {
 
  @example
  ```ts
- packagePlannerOf({ id: 'oxlint-packages', record, kind, requestChanged, rangeAt, graph, cargoFolders, testable, headCommit, textAt });
+ packagePlannerOf({ id: 'oxlint-packages', record, kind, requestChanged, rangeAt, graph, cargoFolders, testable, crates, headCommit, textAt });
  ```
  */
 export function packagePlannerOf({
@@ -160,6 +191,7 @@ export function packagePlannerOf({
   cargoFolders,
   testable,
   lintedFolders,
+  crates,
   headCommit,
   textAt,
 }: {
@@ -172,6 +204,7 @@ export function packagePlannerOf({
   readonly cargoFolders: ReadonlySet<string>;
   readonly testable: TestablePackages;
   readonly lintedFolders?: ReadonlySet<string>;
+  readonly crates: TestableCrates;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
 },): Absence<PackagePlanner> {
@@ -229,6 +262,45 @@ export function packagePlannerOf({
         },);
       },
       matrixOf: packageTestsShardMatrixOf,
+    },);
+  }
+  if (id === RUST_LINT_CHECK_ID) {
+    return present({
+      decision: async function decideLintOfRust(): Promise<PackageDecision> {
+        return await decideRustLintCheck({
+          ...run,
+          cargoFolders,
+          headCommit,
+          textAt,
+        },);
+      },
+      matrixOf: rustLintShardMatrixOf,
+    },);
+  }
+  if (id === WINDOWS_FIREWALL_CHECK_ID) {
+    return present({
+      decision: async function decideWindows(): Promise<PackageDecision> {
+        return await decideWindowsFirewallCheck({
+          ...run,
+          cargoFolders,
+          headCommit,
+          textAt,
+        },);
+      },
+      matrixOf: oneShardMatrix,
+    },);
+  }
+  if (id === RUST_TESTS_CHECK_ID) {
+    return present({
+      decision: async function decideCrateTests(): Promise<PackageDecision> {
+        return await decideRustTestsCheck({
+          ...run,
+          testable: crates,
+          headCommit,
+          textAt,
+        },);
+      },
+      matrixOf: rustTestsShardMatrixOf,
     },);
   }
   return NOTHING_FOUND;

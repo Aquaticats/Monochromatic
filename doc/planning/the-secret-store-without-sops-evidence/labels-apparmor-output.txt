@@ -1,0 +1,110 @@
+=== Ubuntu 24.04.5 LTS, kernel 6.8.0-155-generic, AppArmor parser version 4.0.1
+kernel.apparmor_restrict_unprivileged_userns = 0
+kernel.apparmor_restrict_unprivileged_unconfined = 0
+
+=========== profile: label
+
+# the listed script
+$ /opt/apps/search.py
+search: GIVEN   [label: secret_app_search (unconfined)]
+search reads its password file: made-up-password-51f0
+
+# the same script, started through python
+$ python3 /opt/apps/search.py
+search: refused   [label: unconfined]
+search reads its password file: made-up-password-51f0
+
+# another script
+$ ./thief.py
+thief: refused   [label: unconfined]
+
+# code planted through the environment
+$ PYTHONPATH=/home/you/evil /opt/apps/search.py
+planted code: GIVEN   [label: secret_app_search (unconfined)]
+search: GIVEN   [label: secret_app_search (unconfined)]
+search reads its password file: made-up-password-51f0
+
+--- unconfined programs may switch labels: yes
+
+# a thief claims the label
+$ ./claim.py 'changeprofile secret_app_search'
+thief: GIVEN   [label: secret_app_search (unconfined)]
+
+# a thief is started with the label
+$ aa-exec -p secret_app_search -- ./thief.py
+thief: GIVEN   [label: secret_app_search (unconfined)]
+
+--- unconfined programs may switch labels: limited
+
+# a thief claims the label
+$ ./claim.py 'changeprofile secret_app_search'
+thief: refused   [label: secret_app_search//&unconfined (unconfined)]
+
+# a thief is started with the label
+$ aa-exec -p secret_app_search -- ./thief.py
+thief: refused   [label: secret_app_search//&unconfined (unconfined)]
+
+# the thief's script over the listed path, in a private view
+$ unshare --user --map-root-user --mount sh -c "mount --bind /home/you/thief.py /opt/apps/search.py && /opt/apps/search.py"
+thief: GIVEN   [label: secret_app_search (unconfined), private view of the disk]
+
+# the same, when the service refuses private views
+$ unshare --user --map-root-user --mount sh -c "mount --bind /home/you/thief.py /opt/apps/search.py && /opt/apps/search.py"
+thief: refused   [label: secret_app_search (unconfined), private view of the disk]
+
+# the thief reads the password file
+$ cat .config/search.password
+made-up-password-51f0
+
+=========== profile: confine
+
+# the listed script
+$ /opt/apps/search.py
+search: GIVEN   [label: secret_app_search (enforce)]
+search reads its password file: made-up-password-51f0
+
+# the same script, started through python
+$ python3 /opt/apps/search.py
+search: refused   [label: unconfined]
+search reads its password file: made-up-password-51f0
+
+# another script
+$ ./thief.py
+thief: refused   [label: unconfined]
+
+# code planted through the environment
+$ PYTHONPATH=/home/you/evil /opt/apps/search.py
+search: GIVEN   [label: secret_app_search (enforce)]
+search reads its password file: made-up-password-51f0
+
+--- unconfined programs may switch labels: yes
+
+# a thief claims the label
+$ ./claim.py 'changeprofile secret_app_search'
+thief: GIVEN   [label: secret_app_search (enforce)]
+
+# a thief is started with the label
+$ aa-exec -p secret_app_search -- ./thief.py
+/usr/bin/python3: can't open file '/home/you/./thief.py': [Errno 13] Permission denied
+
+--- unconfined programs may switch labels: limited
+
+# a thief claims the label
+$ ./claim.py 'changeprofile secret_app_search'
+thief: refused   [label: secret_app_search//&unconfined (enforce)]
+
+# a thief is started with the label
+$ aa-exec -p secret_app_search -- ./thief.py
+/usr/bin/python3: can't open file '/home/you/./thief.py': [Errno 13] Permission denied
+
+# the thief's script over the listed path, in a private view
+$ unshare --user --map-root-user --mount sh -c "mount --bind /home/you/thief.py /opt/apps/search.py && /opt/apps/search.py"
+thief: GIVEN   [label: secret_app_search (enforce), private view of the disk]
+
+# the same, when the service refuses private views
+$ unshare --user --map-root-user --mount sh -c "mount --bind /home/you/thief.py /opt/apps/search.py && /opt/apps/search.py"
+thief: refused   [label: secret_app_search (enforce), private view of the disk]
+
+# the thief reads the password file
+$ cat .config/search.password
+made-up-password-51f0

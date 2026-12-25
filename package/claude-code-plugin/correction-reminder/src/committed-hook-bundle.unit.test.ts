@@ -10,7 +10,7 @@ import {
   type HookFixture,
   makeHookFixture,
   runAsTheManifestDoes,
-  timeAgainstDoingNothing,
+  expectAnswerWithinTimesOfDoingNothing,
 } from '@monochromatic-dev/claude-code-plugin-source/running-committed-hooks-in-tests';
 import {
   describe,
@@ -30,11 +30,12 @@ const PLUGIN_ROOT = resolve(
 /**
  Most this hook's fastest answer may take, as a multiple of a Node hook that does nothing, timed in turns with it.
 
- Twice the highest measured ratio, rounded up.
- Measured 2026-12-24 (Linux workstation, Node 26.15.1): 0.95 to 1.45 over seven runs,
- five of this file alone, one with the other plugins' test files running beside it and one through its Pants task.
+ One and a half times the highest measured ratio, rounded up to a half.
+ Measured 2026-12-24 (Linux workstation, Node 26.15.1, load average near 90 on 30 threads): 1.03 to 1.60
+ over twelve runs of five turns each:
+ eight of this file alone, three beside the other seven plugins' files and one through the eight Pants tasks at once.
  */
-const MOST_TIMES_DOING_NOTHING = 3;
+const MOST_TIMES_DOING_NOTHING = 2.5;
 
 /**
  A stand-in UserPromptSubmit event.
@@ -115,7 +116,7 @@ await describe({
           fixture,
           prompt: 'No, that’s wrong: the test never ran.',
         },);
-        const time = await timeAgainstDoingNothing({
+        await expectAnswerWithinTimesOfDoingNothing({
           fixture,
           event,
           timeHook: async function timeHook() {
@@ -125,8 +126,8 @@ await describe({
               event,
             },);
           },
+          mostTimes: MOST_TIMES_DOING_NOTHING,
         },);
-        expect(time.ratio,).toBeLessThan(MOST_TIMES_DOING_NOTHING,);
       },
     },),
   ],

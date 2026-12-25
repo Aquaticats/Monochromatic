@@ -526,8 +526,8 @@ export async function decideRun({
     commit: head,
     runner,
     namedChecks: environmentOf('CI_PUSH_CHECKS_ONLY',),
+    manifests,
     namedPackages: environmentOf('CI_PUSH_CHECKS_PACKAGES',),
-    folderOfName: graph.folderOfName,
   },);
   /**
    Every check's answer for this run.

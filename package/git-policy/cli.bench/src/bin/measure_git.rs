@@ -90,16 +90,6 @@ use git_policy_cli_bench::measure_git_sample_edits::{
 /// ```
 use git_policy_cli_bench::measure_git_timestamp::iso_timestamp_now;
 /// What:
-///  `Arc` shares the production random source with the edits record.
-/// Why:
-///  the sample edits record owns a shareable trait object.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Math.random is process-wide.
-/// ```
-use std::sync::Arc;
-/// What:
 ///  `PathBuf` owns the optional output path kept across the run.
 /// Why:
 ///  the binary writes the document after the program cleaned its scratch tree.
@@ -109,6 +99,16 @@ use std::sync::Arc;
 /// values.output
 /// ```
 use std::path::PathBuf;
+/// What:
+///  `Arc` shares the production random source with the edits record.
+/// Why:
+///  the sample edits record owns a shareable trait object.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Math.random is process-wide.
+/// ```
+use std::sync::Arc;
 
 /// What:
 ///  Parse the flags,
@@ -204,15 +204,7 @@ async fn run() -> i32 {
     // ```ts
     // const evidence = await measureAll();
     // ```
-    let output = match measure_program(
-        options,
-        &clock,
-        random,
-        timestamp,
-        "ssh-keygen",
-    )
-    .await
-    {
+    let output = match measure_program(options, &clock, random, timestamp, "ssh-keygen").await {
         Ok(finished) => finished,
         Err(error) => {
             // What: Print the run failure on standard error.

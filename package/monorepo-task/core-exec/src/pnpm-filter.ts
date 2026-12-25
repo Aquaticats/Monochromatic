@@ -82,9 +82,10 @@ function writeFiltered({
    Output with allowed pnpm cycle warnings stripped; may be empty if every line was a known-benign warning.
    */
   const filtered = filterPnpmOutput({ output: raw, },);
+  // nano-spawn takes the last newline off what it captured. It is put back, so what is printed next starts a line.
   if (filtered.length
     > 0)
-    stream.write(filtered,);
+    stream.write(`${filtered}\n`,);
 }
 
 try {

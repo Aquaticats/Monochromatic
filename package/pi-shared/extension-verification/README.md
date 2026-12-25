@@ -24,6 +24,17 @@ and `verifyBuiltExtension()` imports a built extension,
 calls its factory against that host,
 and compares what it registered.
 
+## How fast an extension loads and answers
+
+`expectExtensionWithinTimesOfAnEmptyOne()` is for a plugin's speed test.
+It runs a Node of its own that loads the built extension,
+hands it a Pi that records its handlers,
+and calls one handler a number of times,
+and compares that run with a Node that loads an extension registering nothing,
+the two taking turns.
+The plugin's test names the event,
+the number of calls and the bound.
+
 ## What the host offers
 
 - The whole interface,

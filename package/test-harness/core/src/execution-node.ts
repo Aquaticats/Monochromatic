@@ -20,6 +20,11 @@ import type {
   ReportingExecution,
 } from './execution-types.ts';
 import { reportUnhandledRejection, } from './rejection-report.ts';
+import {
+  runTallied,
+  startFileTally,
+  type FileTally,
+} from './report-the-tests-one-file-ran.ts';
 
 //region Shared state — module copies use one observation protocol
 
@@ -43,6 +48,11 @@ type RejectionRuntime = {
    Rejecting execution context survives nested, concurrent, and completed bodies.
    */
   readonly storage: AsyncLocalStorage<ObservedExecution | ReportingExecution>;
+  /**
+   What the file's descriptors have done. Absent in a runtime an older copy of this harness installed, until a copy
+   that counts runs a descriptor in it.
+   */
+  tally?: FileTally;
 };
 
 //endregion Shared state
@@ -257,10 +267,20 @@ export function runNodeExecution<Result,>(options: ExecutionOptions<Result>,): P
    */
   const runtime = rejectionRuntime();
   /**
+   The file's count, started by the first descriptor any counting copy of the harness runs.
+   */
+  const tally = runtime.tally ?? startFileTally();
+  runtime.tally = tally;
+  /**
    Nested explicit awaits can inherit a diagnostic logger from their async parent.
    */
   const parent = runtime.storage
     .getStore();
+  /**
+   Whether a test body runs this descriptor, directly or through suites it runs.
+   */
+  const isWithinTest = (parent !== undefined) && (parent.kind !== 'reporting')
+    && ((parent.kind === 'test') || (parent.isWithinTest === true));
   /**
    Existing caller-provided logger takes precedence over implicit ancestry.
    */
@@ -281,6 +301,7 @@ export function runNodeExecution<Result,>(options: ExecutionOptions<Result>,): P
     kind: options.kind,
     logger,
     phase: 'running',
+    ...isWithinTest ? { isWithinTest: true, } : {},
   };
   return runtime.storage
     .run(
@@ -294,7 +315,13 @@ export function runNodeExecution<Result,>(options: ExecutionOptions<Result>,): P
           execution.phase = 'completed';
         },
       };
-      return await options.run();
+      // A descriptor a test body runs is what that test is about, not a test of this file.
+      if (isWithinTest)
+        return await options.run();
+      return await runTallied({
+        tally,
+        options,
+      },);
     },
     );
 }

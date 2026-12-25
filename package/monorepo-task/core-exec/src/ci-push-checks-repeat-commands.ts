@@ -128,6 +128,14 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
     RUN_SEMANTIC_BRIDGE,
   ],
   [
+    'package-tests',
+    'pants --no-pantsd export-codegen //package/<category>/<name>:test.unit (for each package the log of the check step names)',
+  ],
+  [
+    'windows-firewall-tests',
+    'cd package/windows-firewall/<crate> && cargo nextest run --locked --no-fail-fast (for each crate the log of the check step names, on a throwaway Windows with its firewall on, since the tests add firewall rules)',
+  ],
+  [
     'package-test-kinds',
     `${RUN_OWN_PROGRAM}package-test-kinds.ts`,
   ],
@@ -150,6 +158,14 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
   [
     'package-tests',
     'pants --no-pantsd export-codegen //package/<category>/<name>:lint.types //package/<category>/<name>:test.unit (for each package the log of the check step names)',
+  ],
+  [
+    'rust-lint',
+    'pants --no-pantsd export-codegen //package/<category>/<name>:<target> (for each crate and target the log of the check step names)',
+  ],
+  [
+    'rust-tests',
+    'pants --no-pantsd export-codegen //package/<category>/<name>:test (for each crate the log of the check step names)',
   ],
 ],);
 

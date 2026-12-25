@@ -431,12 +431,7 @@ impl PerfService {
             arguments.push(String::from(*word));
         }
         arguments.push(String::from("--journal"));
-        arguments.push(
-            self.root
-                .join("journal")
-                .to_string_lossy()
-                .into_owned(),
-        );
+        arguments.push(self.root.join("journal").to_string_lossy().into_owned());
         arguments.push(String::from("--path"));
         arguments.push(socket.to_string_lossy().into_owned());
         arguments.push(String::from("--instance"));
