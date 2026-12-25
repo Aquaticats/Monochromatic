@@ -21,9 +21,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.AnalysisControl
 import dev.monochromatic.musicplayer.AnalysisNotificationPermission
+import dev.monochromatic.musicplayer.FEEDBACK_EDGE_INSET
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.MusicPlayerApplication
 import dev.monochromatic.musicplayer.NotificationQuestion
@@ -60,8 +64,14 @@ private const val TRACKS: Int = 5
 /** Share of the height above the lowest quarter. */
 private const val LOWEST_QUARTER_FROM: Float = 0.75f
 
-/** Share of a short window's width left of the system's dialog. */
-private const val BESIDE_THE_DIALOG_UNTIL: Float = 0.25f
+/** Half the width of Android's dialog on a folded phone on its side, 1496 px at 390 dpi. */
+private val DIALOG_REACHES_ASIDE: Dp = 307.dp
+
+/** What a folded phone's camera takes from one side of the window when it lies on its side: 152 px at 390 dpi. */
+private val CAMERA_INSET: Dp = 62.dp
+
+/** Slack of a measured edge, for the rounding to whole pixels. */
+private const val ONE_DP: Float = 1f
 
 /** The largest text size Android's settings offer. */
 private const val LARGEST_TEXT_SCALE: Float = 2.0f
@@ -284,14 +294,62 @@ class NotificationReasonWiringTest {
         assertTrue(message().getUnclippedBoundsInRoot().top > window.bottom * LOWEST_QUARTER_FROM)
     }
 
-    /** On a phone on its side only the strip beside the dialog is free. */
+    /** With two halves the message stands in the right one, like every other (D162). */
     @Test
-    @Config(qualifiers = "w891dp-h411dp-land-xxhdpi")
-    fun inAShortWindowItStaysBesideTheDialog() {
+    @Config(qualifiers = "w852dp-h883dp-xxhdpi")
+    fun withTwoHalvesItStandsInTheRightOne() {
         show()
         NotificationQuestion.asked()
         val window = composeTestRule.onRoot().getUnclippedBoundsInRoot()
-        assertTrue(message().getUnclippedBoundsInRoot().right < window.right * BESIDE_THE_DIALOG_UNTIL)
+        assertTrue(message().getUnclippedBoundsInRoot().left >= window.right / 2)
+    }
+
+    /**
+     * A camera's inset at one side of a folded phone on its side: the message stands at the right end of what the
+     * inset leaves, and right of where Android's dialog ends in the middle of it.
+     */
+    private fun assertRightOfTheDialog(cameraAtTheLeft: Dp, cameraAtTheRight: Dp) {
+        show()
+        NotificationQuestion.asked()
+        composeTestRule.runOnUiThread {
+            val density: Float = composeTestRule.activity.resources.displayMetrics.density
+            val insets: WindowInsetsCompat = WindowInsetsCompat.Builder()
+                .setInsets(
+                    WindowInsetsCompat.Type.displayCutout(),
+                    Insets.of((cameraAtTheLeft.value * density).toInt(), 0, (cameraAtTheRight.value * density).toInt(), 0),
+                )
+                .build()
+            ViewCompat.dispatchApplyWindowInsets(composeTestRule.activity.window.decorView, insets)
+        }
+        composeTestRule.waitForIdle()
+        val window = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+        val shown = message().getUnclippedBoundsInRoot()
+        val middle: Dp = (cameraAtTheLeft + (window.right - cameraAtTheRight)) / 2
+        assertTrue("under the dialog, from ${shown.left}", shown.left >= middle + DIALOG_REACHES_ASIDE)
+        assertEquals((window.right - cameraAtTheRight - FEEDBACK_EDGE_INSET).value, shown.right.value, ONE_DP)
+    }
+
+    @Test
+    @Config(qualifiers = "w994dp-h443dp-land-xxhdpi")
+    fun inAShortWindowItStandsRightOfTheDialogWithTheCameraAtTheLeft() {
+        assertRightOfTheDialog(cameraAtTheLeft = CAMERA_INSET, cameraAtTheRight = 0.dp)
+    }
+
+    @Test
+    @Config(qualifiers = "w994dp-h443dp-land-xxhdpi")
+    fun inAShortWindowItStandsRightOfTheDialogWithTheCameraAtTheRight() {
+        assertRightOfTheDialog(cameraAtTheLeft = 0.dp, cameraAtTheRight = CAMERA_INSET)
+    }
+
+    /** A right-to-left layout mirrors the place. */
+    @Test
+    @Config(qualifiers = "ar-rEG-ldrtl-w994dp-h443dp-land-xxhdpi")
+    fun aRightToLeftShortWindowPutsItAtTheLeft() {
+        show()
+        NotificationQuestion.asked()
+        val window = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+        assertEquals(FEEDBACK_EDGE_INSET.value, message().getUnclippedBoundsInRoot().left.value, ONE_DP)
+        assertTrue(message().getUnclippedBoundsInRoot().right < window.right / 2)
     }
 
     /** How the sentence was laid out. */

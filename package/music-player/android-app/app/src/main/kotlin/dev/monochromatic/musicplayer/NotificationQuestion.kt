@@ -12,6 +12,7 @@ package dev.monochromatic.musicplayer
 
 import android.content.Context
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
@@ -25,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -183,24 +185,25 @@ private fun notificationReasonStyle(width: Dp, height: Dp): TextStyle {
     }
 }
 
-// What:     `fun BoxScope.notificationReasonOverlay(...)` draws inside a `Box`, at its bottom start.
-// Why:      Android's dialog stands in the middle of the screen over a dark scrim, and covered the message at the
-//           place of the other messages (D29) in every posture tried. The bottom edge stays clear, and in a short
-//           window the strip beside the dialog does. It has the look of the player's other messages, except for
-//           black and white, which keep the most contrast the scrim leaves, and for having no control, since no
-//           touch reaches the app while the dialog is up.
+// What:     `fun BoxScope.notificationReasonOverlay(...)` draws inside a `Box`.
+// Why:      Android's dialog stands in the middle of the screen over a dark scrim, so the message keeps below it, or
+//           beside it in a short window. With two halves it stands in the right one like every other message (D162):
+//           at the bottom of that half, or in the short window's free strip right of the dialog, clear of the camera
+//           on whichever side that is. A right-to-left layout mirrors both. It has the look of the player's other
+//           messages, except for black and white, which keep the most contrast the scrim leaves, and for having no
+//           control, since no touch reaches the app while the dialog is up.
 //
 // In TS you'd write (pseudocode):
 // ```tsx
 // function NotificationReasonOverlay() { return waiting ? <Message>{SENTENCE}</Message> : null; }
 // ```
-/** The reason at the bottom of whichever page is shown, while the question waits. */
+/** The reason on whichever page is shown, while the question waits. */
 @Composable
 internal fun BoxScope.notificationReasonOverlay(unfolded: Boolean, creaseWidthPx: Float?) {
     if (!NotificationQuestion.waiting) {
         return
     }
-    /** Whether only the strip beside the dialog is free. */
+    /** Whether the dialog reaches nearly to the top and the bottom of the window. */
     val short: Boolean = LocalWindowInfo.current.containerDpSize.height < SHORT_WINDOW_HEIGHT
     /** Whether the app is drawn dark, and the message therefore light. */
     val dark: Boolean = MaterialTheme.colorScheme.surface.luminance() < HALF_LUMINANCE
@@ -209,21 +212,21 @@ internal fun BoxScope.notificationReasonOverlay(unfolded: Boolean, creaseWidthPx
             .matchParentSize()
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        /** Widest the message may be beside the dialog of a short window, or null in a taller one. */
-        val strip: Dp? = if (short) {
+        /** Widest the message may be beside the dialog, or null where it stands below the dialog. */
+        val strip: Dp? = if (short && unfolded) {
             maxWidth * REASON_WIDTH_SHARE_IN_A_SHORT_WINDOW - FEEDBACK_EDGE_INSET
         } else {
             null
         }
-        /** Height the message may take: beside the dialog all of it, else what is left below the dialog. */
-        val roomHeight: Dp = if (short) {
-            maxHeight
+        /** Height the message may take: beside the dialog nearly all of it, else what is left below the dialog. */
+        val roomHeight: Dp = if (strip != null) {
+            maxHeight - FEEDBACK_EDGE_INSET
         } else {
             maxHeight / 2 - DIALOG_REACH_BELOW_THE_MIDDLE - FEEDBACK_DECK_GAP
         }
-        // No deck is kept clear: the dialog takes every touch, and the message must stand below it.
-        feedbackOverlayPlacement(deckHeightDp = 0.dp, unfolded = unfolded, creaseWidthPx = creaseWidthPx) {
-            BoxWithConstraints(modifier = if (strip == null) Modifier else Modifier.widthIn(max = strip)) {
+        /** The message at whatever width its place gives it. */
+        val message: @Composable () -> Unit = {
+            BoxWithConstraints {
                 Text(
                     text = NOTIFICATIONS_REASON_SENTENCE,
                     color = if (dark) Color.Black else Color.White,
@@ -237,6 +240,21 @@ internal fun BoxScope.notificationReasonOverlay(unfolded: Boolean, creaseWidthPx
                         .defaultMinSize(minHeight = FEEDBACK_TOUCH_TARGET)
                         .padding(horizontal = FEEDBACK_START_INSET, vertical = FEEDBACK_TEXT_VERTICAL_INSET),
                 )
+            }
+        }
+        if (strip != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = FEEDBACK_EDGE_INSET, bottom = FEEDBACK_EDGE_INSET)
+                    .widthIn(max = strip),
+            ) {
+                message()
+            }
+        } else {
+            // No deck is kept clear: the dialog takes every touch, and the message must stand below it.
+            feedbackOverlayPlacement(deckHeightDp = 0.dp, unfolded = unfolded, creaseWidthPx = creaseWidthPx) {
+                message()
             }
         }
     }
