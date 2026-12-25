@@ -10,13 +10,13 @@
  @module
  */
 
-import { readFileSync, } from 'node:fs';
+import { readFile, } from 'node:fs/promises';
 import {
   join,
   posix,
 } from 'node:path';
 
-import type { PantsTarget, } from './build-targets-and-what-their-steps-write.test-support.ts';
+import type { PantsTarget, } from './pants-build-file-targets-fixture.ts';
 
 //region What a step writes
 
@@ -29,15 +29,28 @@ const OXLINT_CONFIG_BUILD = 'package/config/oxlint/dist/final/node/**';
  Shared Rolldown configurations a package re-exports, and the folder each writes.
  */
 const SHARED_ROLLDOWN_FOLDERS = [
-  ['config-rolldown/.node.ts\'', 'dist/final/node',],
-  ['config-rolldown/.client.ts\'', 'dist/client',],
-  ['config-rolldown/.ts\'', 'dist/final/neutral',],
+  [
+    'config-rolldown/.node.ts\'',
+    'dist/final/node',
+  ],
+  [
+    'config-rolldown/.client.ts\'',
+    'dist/client',
+  ],
+  [
+    'config-rolldown/.ts\'',
+    'dist/final/neutral',
+  ],
 ] as const;
 
 /**
  Parts of a package's `sources` list that name no file a generator writes.
  */
-const NOT_GENERATED = ['/dist/**', '/target/**', '/bundle/**',] as const;
+const NOT_GENERATED = [
+  '/dist/**',
+  '/target/**',
+  '/bundle/**',
+] as const;
 
 /**
  What a build step's script writes, where it is less than its package's whole `dist`. A script is named by its first
@@ -45,12 +58,27 @@ const NOT_GENERATED = ['/dist/**', '/target/**', '/bundle/**',] as const;
  new kind of build step is over-reported and never missed.
  */
 const SCRIPT_FOLDERS: ReadonlyMap<string, readonly string[]> = new Map<string, readonly string[]>([
-  ['bin/build-rust-library.ts', ['dist/native',],],
-  ['dist/tools/build-stage.mjs', ['dist/app',],],
+  [
+    'bin/build-rust-library.ts',
+    ['dist/native',],
+  ],
+  [
+    'dist/tools/build-stage.mjs',
+    ['dist/app',],
+  ],
   // Builds a container image and writes no file of the checkout.
-  ['src/build-image.ts', [],],
-  ['package/done/variant-postcss:build.css', ['dist/css',],],
-  ['package/done/variant-postcss:_build.js_step_0', ['dist/css',],],
+  [
+    'src/build-image.ts',
+    [],
+  ],
+  [
+    'package/done/variant-postcss:build.css',
+    ['dist/css',],
+  ],
+  [
+    'package/done/variant-postcss:_build.js_step_0',
+    ['dist/css',],
+  ],
 ],);
 
 /**
@@ -106,7 +134,10 @@ function quotedAfter({
        Text from the value's first character on.
        */
       const rest = text.slice(openedAt + opening.length,);
-      return rest.slice(0, rest.indexOf('\'',),);
+      return rest.slice(
+        0,
+        rest.indexOf('\'',),
+      );
     }
   }
   return '';
@@ -134,7 +165,13 @@ function rolldownFolderOf({
   /**
    Folder the configuration names itself.
    */
-  const named = quotedAfter({ text: config, openings: ['outputDir: \'', 'dir: \'',], },);
+  const named = quotedAfter({
+    text: config,
+    openings: [
+      'outputDir: \'',
+      'dir: \'',
+    ],
+  },);
   if (named !== '') return named;
   /**
    The shared configuration it re-exports.
@@ -156,7 +193,15 @@ function rolldownFolderOf({
 function isBuildStepName(name: string,): boolean {
   // `buildAndLint` and `buildAndTest` start with the word too and only order or check, so a separator follows it here.
   return (name === 'build')
-    || ['build.', '_build.', '_build_', 'watch.build', '_watch.build', 'generate.', '_generate.',]
+    || [
+      'build.',
+      '_build.',
+      '_build_',
+      'watch.build',
+      '_watch.build',
+      'generate.',
+      '_generate.',
+    ]
       .some(function opens(start,) {
         return name.startsWith(start,);
       },);
@@ -168,9 +213,17 @@ function isBuildStepName(name: string,): boolean {
  @param target - target
 
  @returns whether it runs `node -e ""`
+
+ @example
+ ```ts
+ doesNothing(target,); // true for `node -e ""`
+ ```
  */
 export function doesNothing(target: PantsTarget,): boolean {
-  return (target.runnable === '//:node') && (target.args.length === 2) && (target.args[0] === '-e')
+  return (target.runnable === '//:node') && (target.args
+    .length
+    === 2)
+    && (target.args[0] === '-e')
     && (target.args[1] === '');
 }
 
@@ -187,8 +240,13 @@ export function doesNothing(target: PantsTarget,): boolean {
  @returns repository-relative globs, none for a target that writes no such file
 
  @throws Error when a build's configuration does not say where it writes
+
+ @example
+ ```ts
+ await writtenBy({ target, targets, root: process.cwd(), },); // ['package/a/b/dist/final/node/**']
+ ```
  */
-export function writtenBy({
+export async function writtenBy({
   target,
   targets,
   root,
@@ -196,65 +254,105 @@ export function writtenBy({
   readonly target: PantsTarget;
   readonly targets: ReadonlyMap<string, PantsTarget>;
   readonly root: string;
-},): readonly string[] {
-  if ((target.kind === 'files') || (target.environment !== 'workspace') || doesNothing(target,)) return [];
-  if (target.block.includes('ensureOxlintConfig()',)) return [OXLINT_CONFIG_BUILD,];
+},): Promise<readonly string[]> {
+  if ((target.kind === 'files') || (target.environment !== 'workspace')
+    || doesNothing(target,)) return [];
+  if (target.block
+    .includes('ensureOxlintConfig()',)) return [OXLINT_CONFIG_BUILD,];
   /**
    Repository-relative form of a path of this package.
+
+   @param path - path from the package folder
+
+   @returns path from the repository root
    */
   function inPackage(path: string,): string {
-    return posix.join(target.folder, path,);
+    return posix.join(
+      target.folder,
+      path,
+    );
   }
   /**
    Reads one file of the package.
+
+   @param path - path from the package folder
+
+   @returns the file's text
    */
-  function textOf(path: string,): string {
-    return readFileSync(join(root, target.folder, path,), 'utf8',);
+  async function textOf(path: string,): Promise<string> {
+    return await readFile(
+      join(
+        root,
+        target.folder,
+        path,
+      ),
+      'utf8',
+    );
   }
   if ((target.runnable === '//:rolldown')
-    || target.args.some(function isRolldown(argument,) {
-      return argument.endsWith('rolldown/bin/cli.mjs',);
-    },)) {
+    || target.args
+      .some(function isRolldown(argument,) {
+        return argument.endsWith('rolldown/bin/cli.mjs',);
+      },)) {
     /**
      Configuration the build reads.
      */
-    const config = target.args[target.args.indexOf('--config',) + 1] ?? '';
-    return [`${inPackage(rolldownFolderOf({ config: textOf(config,), path: inPackage(config,), },),)}/**`,];
+    const config = target.args[target.args
+      .indexOf('--config',)
+      + 1] ?? '';
+    return [`${inPackage(rolldownFolderOf({
+      config: await textOf(config,),
+      path: inPackage(config,),
+    },),)}/**`,];
   }
   if (target.runnable === '//:rm') {
-    return target.args.filter(function isPath(argument,) {
-      return !argument.startsWith('-',);
-    },)
+    return target.args
+      .filter(function isPath(argument,) {
+        return !argument.startsWith('-',);
+      },)
       .map(function folderGlob(folder,) {
         return `${inPackage(folder,)}/**`;
       },);
   }
-  if (target.block.includes('for (const path of [',) && target.block.includes('rmSync(path',)) {
+  if (target.block
+    .includes('for (const path of [',)
+    && target.block
+      .includes('rmSync(path',)) {
     /**
      The bracketed list of the folders the cleanup removes.
      */
-    const list = target.block.slice(target.block.indexOf('for (const path of [',),);
-    return list.slice(list.indexOf('[',) + 1, list.indexOf(']',),)
+    const list = target.block
+      .slice(target.block
+        .indexOf('for (const path of [',),);
+    return list.slice(
+      list.indexOf('[',) + 1,
+      list.indexOf(']',),
+    )
       .split(',',)
       .map(function folderGlob(quoted,) {
         return `${inPackage(quoted.trim()
-          .slice(1, -1,),)}/**`;
+          .slice(
+            1,
+            -1,
+          ),)}/**`;
       },);
   }
   if (target.runnable === '//:tsrs') {
     /**
      Project the compiler is given.
      */
-    const project = target.args[target.args.indexOf('--project',) + 1] ?? '';
+    const project = target.args[target.args
+      .indexOf('--project',)
+      + 1] ?? '';
     if (!project.endsWith('.json',)) return [];
     /**
      Output folder the project names.
      */
-    const opening = '"outDir": "${configDir}/';
+    const opening = `"outDir": "\${configDir}/`;
     /**
      The project's text.
      */
-    const text = textOf(project,);
+    const text = await textOf(project,);
     /**
      Position of the output folder.
      */
@@ -264,26 +362,35 @@ export function writtenBy({
      Text from the folder on.
      */
     const rest = text.slice(openedAt + opening.length,);
-    return [`${inPackage(rest.slice(0, rest.indexOf('"',),),)}/**`,];
+    return [`${inPackage(rest.slice(
+      0,
+      rest.indexOf('"',),
+    ),)}/**`,];
   }
   if (!isBuildStepName(target.name,)) return [];
-  if (target.name.includes('generate',) || (target.args[0] ?? '').startsWith('src/generate-',)) {
-    if (target.args.includes('--check',)) return [];
+  if (target.name
+    .includes('generate',)
+    || (target.args[0] ?? '').startsWith('src/generate-',)) {
+    if (target.args
+      .includes('--check',)) return [];
     // A package's `sources` list leaves out exactly what its generators write.
-    return (targets.get(`${target.folder}:sources`,)?.leftOut ?? []).filter(function isGenerated(glob,) {
-      return !NOT_GENERATED.some(function ends(end,) {
-        return glob.endsWith(end,);
+    return (targets.get(`${target.folder}:sources`,)
+      ?.leftOut
+      ?? []).filter(function isGenerated(glob,) {
+        return !NOT_GENERATED.some(function ends(end,) {
+          return glob.endsWith(end,);
+        },);
       },);
-    },);
   }
   if (UNLISTABLE_WRITERS.has(target.runnable,)) return [];
   /**
    The script the step runs, or its own address for an inline one.
    */
   const inline = (target.args[0] ?? '').startsWith('--input-type',);
-  if (inline && !WRITING_WORDS.some(function isIn(word,) {
-    return target.block.includes(word,);
-  },)) return [];
+  if (inline && (!WRITING_WORDS.some(function isIn(word,) {
+    return target.block
+      .includes(word,);
+  },))) return [];
   return (SCRIPT_FOLDERS.get(inline ? target.address : (target.args[0] ?? ''),) ?? ['dist',])
     .map(function folderGlob(folder,) {
       return `${inPackage(folder,)}/**`;
@@ -306,8 +413,14 @@ function probesOf(written: string,): readonly string[] {
   /**
    The folder.
    */
-  const folder = written.slice(0, -'/**'.length,);
-  return [`${folder}/probe.mjs`, `${folder}/nested/probe.mjs`,];
+  const folder = written.slice(
+    0,
+    -'/**'.length,
+  );
+  return [
+    `${folder}/probe.mjs`,
+    `${folder}/nested/probe.mjs`,
+  ];
 }
 
 /**
@@ -318,6 +431,11 @@ function probesOf(written: string,): readonly string[] {
  @param written - glob of {@link writtenBy}
 
  @returns whether one of the list's globs takes it and none of its left-out globs does
+
+ @example
+ ```ts
+ listHolds({ list, written: 'package/a/b/dist/final/node/**', },);
+ ```
  */
 export function listHolds({
   list,
@@ -326,15 +444,26 @@ export function listHolds({
   readonly list: PantsTarget;
   readonly written: string;
 },): boolean {
-  return probesOf(written,).some(function isHeld(path,) {
+  return probesOf(written,)
+    .some(function isHeld(path,) {
     /**
      Whether one glob matches the path.
+
+     @param glob - glob of the list
+
+     @returns whether it does
      */
-    function matches(glob: string,): boolean {
-      return posix.matchesGlob(path, glob,);
-    }
-    return list.sources.some(matches,) && !list.leftOut.some(matches,);
-  },);
+      function matches(glob: string,): boolean {
+        return posix.matchesGlob(
+          path,
+          glob,
+        );
+      }
+      return list.sources
+        .some(matches,)
+        && (!list.leftOut
+          .some(matches,));
+    },);
 }
 
 /**
@@ -347,6 +476,11 @@ export function listHolds({
  @returns the targets, the started one first
 
  @throws Error when an address names no target
+
+ @example
+ ```ts
+ runBy({ address: 'package/a/b:test.unit', targets, },);
+ ```
  */
 export function runBy({
   address,
@@ -363,18 +497,18 @@ export function runBy({
    Targets reached.
    */
   const reached = new Map<string, PantsTarget>();
-  for (let at = 0; at < pending.length; at += 1) {
-    /**
-     Next address.
-     */
-    const next = pending[at] ?? '';
+  // The loop reaches what it appends, so the list is its own queue.
+  for (const next of pending) {
     if (reached.has(next,)) continue;
     /**
      The target it names.
      */
     const target = targets.get(next,);
     if (target === undefined) throw new Error(`no target ${next} in its BUILD file`,);
-    reached.set(next, target,);
+    reached.set(
+      next,
+      target,
+    );
     pending.push(...target.dependencies,);
   }
   return [...reached.values(),];

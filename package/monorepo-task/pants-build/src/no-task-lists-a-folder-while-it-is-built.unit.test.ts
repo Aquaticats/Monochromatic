@@ -7,7 +7,7 @@
  (`doc/troubleshooting/pants-reads-a-listed-file-after-the-build-step-beside-it-deleted-it.md`).
  */
 
-import { spawnSync, } from 'node:child_process';
+import { execFile, } from 'node:child_process';
 import { existsSync, } from 'node:fs';
 import {
   mkdir,
@@ -18,6 +18,7 @@ import {
   dirname,
   join,
 } from 'node:path';
+import { promisify, } from 'node:util';
 
 import {
   describe,
@@ -26,14 +27,14 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
-import { targetsOfCheckout, } from './build-targets-and-what-their-steps-write.test-support.ts';
+import { targetsOfCheckout, } from './pants-build-file-targets-fixture.ts';
 import {
   checkoutOf,
   leftOutWithoutARebuild,
   listedWhileWritten,
   neitherListedNorRebuilt,
   type Checkout,
-} from './where-a-list-and-a-build-step-disagree.test-support.ts';
+} from './where-a-list-and-a-build-step-disagree-fixture.ts';
 
 //region Fixtures
 
@@ -41,6 +42,17 @@ import {
  Longest one reading of every committed `BUILD` file may take.
  */
 const READING_TIMEOUT_MILLISECONDS = 120_000;
+
+/**
+ `execFile` with a promise result, typed through Node's own adapter contract, because the generic `promisify(execFile)`
+ trips `strict-void-return` (`doc/troubleshooting/oxlint-promisify-void-return.md`).
+ */
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+
+/**
+ Runs a program and waits for it.
+ */
+const execFileAsync = promisifyExecFile(execFile,);
 
 /**
  Find the repository root from a starting directory.
@@ -72,8 +84,8 @@ function findMonorepoRoot(start: string,): string {
 
  @returns its targets with what each writes and runs
  */
-function read(root: string,): Checkout {
-  return checkoutOf({ targets: targetsOfCheckout(root,), root, },);
+async function read(root: string,): Promise<Checkout> {
+  return await checkoutOf({ targets: await targetsOfCheckout(root,), root, },);
 }
 
 /**
@@ -226,14 +238,9 @@ async function readFixture(targets: readonly string[],): Promise<Checkout> {
     writeFile(join(folder, 'BUILD',), [PACKAGE_LISTS, ...targets,].join('\n',),),
     writeFile(join(folder, 'rolldown.node.config.ts',), 'export { default, } from \'@scope/config-rolldown/.node.ts\';\n',),
   ],);
-  for (const args of [['init', '--quiet',], ['add', 'package',],]) {
-    /**
-     Git's answer.
-     */
-    const done = spawnSync('git', args, { cwd: root, encoding: 'utf8', },);
-    if (done.status !== 0) throw new Error(`git ${args.join(' ',)} failed: ${done.stderr}`,);
-  }
-  return read(root,);
+  await execFileAsync('git', ['init', '--quiet',], { cwd: root, },);
+  await execFileAsync('git', ['add', 'package',], { cwd: root, },);
+  return await read(root,);
 }
 
 /**
@@ -259,7 +266,9 @@ function expectNone({
 /**
  This repository's targets, read once for the cases that ask about them.
  */
-const committed = read(findMonorepoRoot(process.cwd(),),);
+const committed = await read(
+  findMonorepoRoot(process.cwd(),),
+);
 
 await describe({
   name: '',
@@ -272,8 +281,8 @@ await describe({
           fn: async () => {
             expectNone({
               findings: listedWhileWritten(committed,).map(function sentence(found,) {
-                return `task ${found.task} runs the build step ${found.step} and names the list ${found.list}, which holds `
-                  + found.written;
+                return `task ${found.task} runs the build step ${found.step} and names the list ${found.list}, which holds ${
+                   found.written}`;
               },),
               said: 'places where Pants can read a listed file while a build step rewrites it',
             },);
@@ -367,7 +376,7 @@ await describe({
             ],);
             expect(leftOutWithoutARebuild(checkout,),).toStrictEqual([
               'package/a/b:test.unit lists package/a/b:build_outputs_without_node, which leaves '
-              + 'package/a/b/dist/final/node/** out, and runs no step that writes it',
+                + 'package/a/b/dist/final/node/** out, and runs no step that writes it',
             ],);
           },
         },),
@@ -383,8 +392,8 @@ await describe({
             ],);
             expect(leftOutWithoutARebuild(checkout,),).toStrictEqual([
               'package/a/b:test.unit lists package/a/b:build_outputs_without_node, which leaves '
-              + 'package/a/b/dist/final/node/** out, and package/a/b:build.js.node can be answered from the cache without '
-              + 'writing it',
+                + 'package/a/b/dist/final/node/** out, and package/a/b:build.js.node can be answered from the cache without '
+                + 'writing it',
             ],);
           },
         },),
@@ -400,8 +409,8 @@ await describe({
             ],);
             expect(leftOutWithoutARebuild(checkout,),).toStrictEqual([
               'package/a/b:test.unit lists package/a/b:build_outputs_without_node, which leaves '
-              + 'package/a/b/dist/final/node/** out, and does not declare what package/a/b:build.js.node reads: '
-              + 'package/a/c/shared.ts',
+                + 'package/a/b/dist/final/node/** out, and does not declare what package/a/b:build.js.node reads: '
+                + 'package/a/c/shared.ts',
             ],);
           },
         },),

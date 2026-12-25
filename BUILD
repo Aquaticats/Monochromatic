@@ -573,7 +573,7 @@ files(name="external_inputs_package_linter_monochromatic-lint", sources=[".githu
 
 files(name="external_inputs_package_monorepo-task_core-exec", sources=[".github/actions/**", ".github/actions/**/action.yaml", ".github/actions/**/action.yml", ".github/actions/music-player-alpine/action.yml", ".github/actions/music-player-desktop/action.yml", ".github/actions/music-player-notices/action.yml", ".github/actions/music-player-windows-tests/action.yml", ".github/actions/repo-tools-setup/**", ".github/actions/repo-tools-setup/action.yml", ".github/actions/rust-toolchain-setup/**", ".github/actions/rust-toolchain-setup/action.yml", ".github/actions/pants-setup/**", ".github/actions/pants-setup/action.yml", ".github/workflows/**", ".github/workflows/*.yaml", ".github/workflows/*.yml", ".github/workflows/cargo-publish.yml", ".github/workflows/music-player-release.yml", ".github/workflows/npm-release.yml", ".github/workflows/playwright-image.yml", ".github/workflows/push-checks.yml", "package/*/*/package.json", "package/test-fixture/**", "package/test-fixture/oxlint-no-restricted-syntax/**", "package/test-fixture/toml-edit/**"])
 
-files(name="external_inputs_package_monorepo-task_pants-build", sources=[".github/**", "package/*/*/package.json", "package/test-fixture/**"])
+files(name="external_inputs_package_monorepo-task_pants-build", sources=[".github/**", "BUILD", "package/*/*/BUILD", "package/*/*/package.json", "package/*/*/rolldown.*.config.ts", "package/*/*/tsconfig.*.json", "package/test-fixture/**"])
 
 files(name="external_inputs_package_music-player_desktop-app", sources=[".github/workflows/music-player-release.yml"])
 

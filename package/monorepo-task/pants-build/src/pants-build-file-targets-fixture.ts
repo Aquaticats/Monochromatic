@@ -9,16 +9,26 @@
  @module
  */
 
-import {
-  spawnSync,
-} from 'node:child_process';
-import { readFileSync, } from 'node:fs';
+import { execFile, } from 'node:child_process';
+import { readFile, } from 'node:fs/promises';
 import {
   join,
   posix,
 } from 'node:path';
+import { promisify, } from 'node:util';
 
 //region Reading targets
+
+/**
+ `execFile` with a promise result, typed through Node's own adapter contract, because the generic `promisify(execFile)`
+ trips `strict-void-return` (`doc/troubleshooting/oxlint-promisify-void-return.md`).
+ */
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+
+/**
+ Runs a program and waits for it.
+ */
+const execFileAsync = promisifyExecFile(execFile,);
 
 /**
  One target of a `BUILD` file.
@@ -90,25 +100,33 @@ function listOf({
    */
   const words: string[] = [];
   /**
-   Characters of the word being read, or none between words.
+   Characters of the word being read.
    */
-  let word: string[] | undefined;
+  const word: string[] = [];
+  /**
+   Whether a quote is open.
+   */
+  let quoted = false;
   for (let at = openedAt + opening.length; at < block.length; at += 1) {
     /**
      Current character.
      */
     const character = block[at] ?? '';
-    if (word === undefined) {
+    if (!quoted) {
       if (character === ']') break;
-      if (character === '"') word = [];
+      quoted = character === '"';
     }
     else if (character === '\\') {
       at += 1;
-      word.push(character, block[at] ?? '',);
+      word.push(
+        character,
+        block[at] ?? '',
+      );
     }
     else if (character === '"') {
       words.push(word.join('',),);
-      word = undefined;
+      word.length = 0;
+      quoted = false;
     }
     else {
       word.push(character,);
@@ -146,7 +164,10 @@ function wordOf({
    Text from the value's first character on.
    */
   const rest = block.slice(openedAt + opening.length,);
-  return rest.slice(0, rest.indexOf('"',),);
+  return rest.slice(
+    0,
+    rest.indexOf('"',),
+  );
 }
 
 /**
@@ -170,7 +191,10 @@ function nameOf(block: string,): string {
    Text from the name on.
    */
   const rest = block.slice(openedAt + opening.length,);
-  return rest.slice(0, rest.indexOf('"',),);
+  return rest.slice(
+    0,
+    rest.indexOf('"',),
+  );
 }
 
 /**
@@ -190,7 +214,10 @@ function listAnywhereOf({
   readonly argument: string;
 },): readonly string[] {
   return listOf({
-    block: block.replaceAll(`, ${argument}=[`, `,\n    ${argument}=[`,),
+    block: block.replaceAll(
+      `, ${argument}=[`,
+      `,\n    ${argument}=[`,
+    ),
     argument,
   },);
 }
@@ -211,7 +238,10 @@ function kindOpenedBy(line: string,): string {
   /**
    Text before the bracket.
    */
-  const kind = line.slice(0, bracket,);
+  const kind = line.slice(
+    0,
+    bracket,
+  );
   for (const character of kind) {
     if (!(((character >= 'a') && (character <= 'z')) || (character === '_'))) return '';
   }
@@ -260,14 +290,23 @@ function targetsOfFile({
   /**
    Where each target opens.
    */
-  const opened = lines.flatMap(function opening(line: string, at: number,) {
+  const opened = lines.flatMap(function opening(
+    line: string,
+    at: number,
+  ) {
     return kindOpenedBy(line,) === '' ? [] : [at,];
   },);
-  return opened.flatMap(function targetAt(from: number, index: number,): readonly PantsTarget[] {
+  return opened.flatMap(function targetAt(
+    from: number,
+    index: number,
+  ): readonly PantsTarget[] {
     /**
      This target's lines, up to the next target.
      */
-    const block = lines.slice(from, opened[index + 1] ?? lines.length,)
+    const block = lines.slice(
+      from,
+      opened[index + 1] ?? lines.length,
+    )
       .join('\n',);
     /**
      The target's name.
@@ -277,12 +316,22 @@ function targetsOfFile({
     /**
      Globs of `sources`, left out ones among them.
      */
-    const globs = listAnywhereOf({ block, argument: 'sources', },);
+    const globs = listAnywhereOf({
+      block,
+      argument: 'sources',
+    },);
     /**
      Repository-relative form of a glob of this file.
+
+     @param glob - glob as written
+
+     @returns glob from the repository root
      */
     function fromRoot(glob: string,): string {
-      return posix.join(folder, glob,);
+      return posix.join(
+        folder,
+        glob,
+      );
     }
     return [
       {
@@ -291,9 +340,15 @@ function targetsOfFile({
         kind: kindOpenedBy(lines[from] ?? '',),
         name,
         block,
-        dependencies: listAnywhereOf({ block, argument: 'execution_dependencies', },)
+        dependencies: listAnywhereOf({
+          block,
+          argument: 'execution_dependencies',
+        },)
           .map(function full(written: string,) {
-            return addressOf({ folder, written, },);
+            return addressOf({
+              folder,
+              written,
+            },);
           },),
         sources: globs.filter(function held(glob: string,) {
           return !glob.startsWith('!',);
@@ -305,12 +360,27 @@ function targetsOfFile({
           .map(function withoutMark(glob: string,) {
             return fromRoot(glob.slice(1,),);
           },),
-        invalidation: listAnywhereOf({ block, argument: 'workspace_invalidation_sources', },)
+        invalidation: listAnywhereOf({
+          block,
+          argument: 'workspace_invalidation_sources',
+        },)
           .map(fromRoot,),
-        cacheScope: wordOf({ block, argument: 'cache_scope', },),
-        environment: wordOf({ block, argument: 'environment', },),
-        runnable: wordOf({ block, argument: 'runnable', },),
-        args: listAnywhereOf({ block, argument: 'args', },),
+        cacheScope: wordOf({
+          block,
+          argument: 'cache_scope',
+        },),
+        environment: wordOf({
+          block,
+          argument: 'environment',
+        },),
+        runnable: wordOf({
+          block,
+          argument: 'runnable',
+        },),
+        args: listAnywhereOf({
+          block,
+          argument: 'args',
+        },),
       },
     ];
   },);
@@ -323,29 +393,53 @@ function targetsOfFile({
 
  @returns targets by address
 
- @throws Error when Git cannot list the files
+ @example
+ ```ts
+ await targetsOfCheckout(process.cwd());
+ ```
  */
-export function targetsOfCheckout(root: string,): ReadonlyMap<string, PantsTarget> {
+export async function targetsOfCheckout(root: string,): Promise<ReadonlyMap<string, PantsTarget>> {
   /**
-   Tracked `BUILD` files.
+   Tracked `BUILD` files, as Git names them; a failing Git rejects.
    */
-  const listed = spawnSync('git', ['ls-files', 'BUILD', '*/BUILD',], {
-    cwd: root,
-    encoding: 'utf8',
-  },);
-  if (listed.status !== 0) throw new Error(`git ls-files failed: ${listed.stderr}`,);
-  return new Map(listed.stdout.split('\n',)
+  const listed = await execFileAsync(
+    'git',
+    [
+      'ls-files',
+      'BUILD',
+      '*/BUILD',
+    ],
+    { cwd: root, },
+  );
+  /**
+   The targets of each file.
+   */
+  const perFile = await Promise.all(listed.stdout
+    .split('\n',)
     .filter(function isPath(path: string,) {
       return path !== '';
     },)
-    .flatMap(function targetsOfPath(path: string,) {
+    .map(async function targetsOfPath(path: string,) {
       return targetsOfFile({
-        folder: path === 'BUILD' ? '' : path.slice(0, -'/BUILD'.length,),
-        text: readFileSync(join(root, path,), 'utf8',),
+        folder: path === 'BUILD' ? '' : path.slice(
+          0,
+          -'/BUILD'.length,
+        ),
+        text: await readFile(
+          join(
+            root,
+            path,
+          ),
+          'utf8',
+        ),
       },);
-    },)
+    },),);
+  return new Map(perFile.flat()
     .map(function entry(target: PantsTarget,) {
-      return [target.address, target,] as const;
+      return [
+        target.address,
+        target,
+      ] as const;
     },),);
 }
 
