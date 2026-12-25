@@ -2473,9 +2473,9 @@ and a lock that cannot be read counts as a changed release.
 
 Measured 2026-12-25:
 the whole-tree lint step took 15 to 23 s in the daily runs of 19 to 24 December,
-and in the 30 days before,
-39 first-parent commits of `main` changed a linter configuration or the locked release,
-and 74 changed an allow list.
+and the selection,
+replayed over the first-parent commits of `main` since 2026-11-25,
+would have read the whole tree for 119 of 9,442 of them.
 
 ### The Oxlint package check
 

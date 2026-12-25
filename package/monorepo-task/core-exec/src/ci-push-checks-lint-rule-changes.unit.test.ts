@@ -78,13 +78,18 @@ const LOCK = 'chromapm.lock.json';
 function lockOf({
   linter,
   other = '1',
+  platforms = ['linux-x64',],
 }: {
   readonly linter: string;
   readonly other?: string;
+  readonly platforms?: readonly string[];
 },): string {
   return JSON.stringify({
     tools: {
-      'cargo:monochromatic-lint': { version: linter, },
+      'cargo:monochromatic-lint': {
+        version: linter,
+        platforms,
+      },
       'cargo:zizmor': { version: other, },
     },
   },);
@@ -533,6 +538,49 @@ await describe({
           name: one.name,
           fn: async () => {
             expect(await lintRunsOf({ run: gitOf({ range: one.range, },), },),).toStrictEqual(one.runs,);
+          },
+        },);
+      },),
+    },),
+    describe({
+      name: 'the log says what the range changed, so a reader knows why every file was read',
+      // One at a time: both replace the writer of standard output.
+      concurrency: 1,
+      children: [
+        {
+          name: 'names the configuration and both releases',
+          changed: [ROOT_CONFIGURATION, LOCK,],
+          lockAtHead: lockOf({ linter: '2', },),
+          said: `(${ROOT_CONFIGURATION}; ${LOCK} (cargo:monochromatic-lint 1 to 2))`,
+        },
+        {
+          name: 'says the row changed when it names the same release',
+          changed: [LOCK,],
+          lockAtHead: lockOf({ linter: '1', platforms: ['linux-x64', 'macos-arm64',], },),
+          said: `(${LOCK} (cargo:monochromatic-lint 1, its row changed))`,
+        },
+      ].map(function toCase(one,) {
+        return it({
+          name: one.name,
+          fn: async (context,) => {
+            /**
+             What the step wrote to standard output.
+             */
+            const write = context.sinon
+              .stub(process.stdout, 'write',)
+              .returns(true,);
+            await lintRunsOf({
+              run: gitOf({
+                range: {
+                  changed: one.changed,
+                  lockAtStart: lockOf({ linter: '1', },),
+                  lockAtHead: one.lockAtHead,
+                },
+              },),
+            },);
+            expect(write,).toHaveBeenCalledWith(
+              `The range changes what the linter reports on files it does not change ${one.said}, so this step lints the whole tree\n`,
+            );
           },
         },);
       },),

@@ -355,7 +355,14 @@ async function lockChangesOf({
         run,
       },),
     ],);
-    return before.text === after.text ? [] : [`${LOCK_PATH} (${LINTER_ROW} ${before.version} to ${after.version})`,];
+    if (before.text === after.text) return [];
+    /**
+     The releases in words. A row can change and keep its release, as when a platform's archive is added.
+     */
+    const releases = before.version === after.version
+      ? `${after.version}, its row changed`
+      : `${before.version} to ${after.version}`;
+    return [`${LOCK_PATH} (${LINTER_ROW} ${releases})`,];
   }
   catch (error) {
     say(`The linter's row of ${LOCK_PATH} could not be compared: ${String(error,)}`,);
