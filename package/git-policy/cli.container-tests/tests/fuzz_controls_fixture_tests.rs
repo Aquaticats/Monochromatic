@@ -11,6 +11,10 @@
 //! // node fixture probe over package/git-policy/cli.fuzz/bin/planted-controls.ts and running-the-generator-controls-in-a-copy.ts
 //! ```
 
+/// The recorded crates a replay declares in its made-up repository.
+#[path = "recorded_wrapper_crates/mod.rs"]
+mod recorded_wrapper_crates;
+
 /// What:
 ///  Shared fixture readers,
 ///  disposable folders and placeholder normalization for every fuzz controls replay test.

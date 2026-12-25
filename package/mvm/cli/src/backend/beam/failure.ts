@@ -43,10 +43,16 @@ export function beamFailureText(answer: BeamAnswer,): string {
    message.
    */
   const said = maskBeamText(`${answer.stderr}${answer.stdout}`.trim(),);
+  /**
+   How the command was ended before it finished, or empty text when it ended by itself.
+   */
+  const ended = answer.timedOut
+    ? 'the command was stopped at its deadline'
+    : ((answer.signalName === undefined) ? '' : `the command was ended by ${answer.signalName}`);
   if (said !== '')
-    return said;
-  if (answer.timedOut)
-    return 'the command was stopped at its deadline and wrote nothing';
+    return (ended === '') ? said : `${ended} before it finished; it wrote: ${said}`;
+  if (ended !== '')
+    return `${ended} and wrote nothing`;
   if (answer.status === undefined)
     return 'the command ended by a signal and wrote nothing';
   return `the command exited ${String(answer.status,)} and wrote nothing`;

@@ -11,6 +11,7 @@
  */
 
 import { MONOREPO_TASK_FOLDER, } from './ci-push-checks-catalogue.data.ts';
+import { CHECK_CATALOGUE_DATA_PATH, } from './ci-push-checks-what-a-catalogue-change-reaches.ts';
 import {
   WHOLE_TREE_START,
   type ChangedPaths,
@@ -25,7 +26,8 @@ export type JobFilesReader = () => Promise<readonly string[]>;
 
 /**
  A check's shared inputs with the task folder replaced by the files of that folder its job runs. What the job imports from
- elsewhere is judged as before, through the dependency graph.
+ elsewhere is judged as before, through the dependency graph. The check catalogue is left out: nothing in it changes what
+ these jobs run, only what the plan selects and what a job reports at its end.
 
  @param patterns - the check's shared inputs
 
@@ -53,7 +55,7 @@ export function sharedPatternsWithJobFiles({
       return pattern !== MONOREPO_TASK_FOLDER;
     },),
     ...jobFiles.filter(function isOfTasks(path: string,): boolean {
-      return path.startsWith(MONOREPO_TASK_FOLDER,);
+      return path.startsWith(MONOREPO_TASK_FOLDER,) && (path !== CHECK_CATALOGUE_DATA_PATH);
     },),
   ];
 }

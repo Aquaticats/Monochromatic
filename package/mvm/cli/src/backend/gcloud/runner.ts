@@ -12,12 +12,10 @@
 
 import { AsyncLocalStorage, } from 'node:async_hooks';
 
-import nanoSpawn, { SubprocessError, } from 'nano-spawn';
-
 import {
-  ExecutableNotFoundError,
-  isMissingExecutable,
-} from '../../spawn-errors.ts';
+  runProviderCommand,
+  type ProviderCommandAnswer,
+} from '../run-provider-command.ts';
 import {
   GCLOUD_PROJECT_ENV,
   GCLOUD_REMEDY,
@@ -84,72 +82,7 @@ export async function runGcloudOutOfSignalReach<const Answer,>(
  const answer: GcloudAnswer = { status: 0, stderr: '', stdout: '[]', timedOut: false };
  ```
  */
-export type GcloudAnswer = {
-  /**
-   Exit status, or absent when the command did not end by itself (a signal, or
-   the deadline stopped it).
-   */
-  readonly status?: number;
-  /**
-   Everything the command wrote on standard output.
-   */
-  readonly stdout: string;
-  /**
-   Everything the command wrote on standard error.
-   */
-  readonly stderr: string;
-  /**
-   Signal that ended the command, absent when it ended by itself.
-   */
-  readonly signalName?: string;
-  /**
-   Whether this call's deadline or abort signal ended the command.
-   */
-  readonly timedOut: boolean;
-};
-
-/**
- Turns a nano-spawn failure into a gcloud answer, keeping the exit status and
- both streams, or throws when the executable itself could not be started.
-
- @param error - rejection from nano-spawn
-
- @param executable - the configured executable, named when it is missing
-
- @returns the answer the failed command gave
-
- @throws {@link ExecutableNotFoundError} when the executable is missing
-
- @example
- ```ts
- const answer = failureAnswer({ error, executable: 'gcloud' });
- ```
- */
-function failureAnswer({
-  error,
-  executable,
-}: {
-  readonly error: unknown;
-  readonly executable: string;
-},): GcloudAnswer {
-  if (isMissingExecutable(error,)) {
-    throw new ExecutableNotFoundError({
-      cause: error,
-      executable,
-      remedy: GCLOUD_REMEDY,
-    },);
-  }
-  if (error instanceof SubprocessError) {
-    return {
-      stderr: error.stderr,
-      stdout: error.stdout,
-      ...(error.exitCode === undefined ? {} : { status: error.exitCode, }),
-      ...(error.signalName === undefined ? {} : { signalName: error.signalName, }),
-      timedOut: error.isCanceled,
-    };
-  }
-  throw error;
-}
+export type GcloudAnswer = ProviderCommandAnswer;
 
 /**
  Runs the `gcloud` command, captures both streams, and bounds the wait with a
@@ -227,50 +160,18 @@ async function runGcloudOnce({
   forwardStdin = false,
   signal,
 }: GcloudRun,): Promise<GcloudAnswer> {
-  /**
-   Command mvm runs for Google Cloud, read at call time.
-   */
-  const [executable, ...leading] = gcloudCommand();
-  // The deadline is an abort signal of this call's own, not nano-spawn's `timeout`: nano-spawn's `isCanceled` tells of
-  // an abort signal alone, so a command that `timeout` ended read as one nothing had stopped.
-  /**
-   What may end the command before it ends by itself: the caller's signal and the deadline.
-   */
-  const ends = [
-    ...((signal === undefined) ? [] : [signal,]),
-    ...((deadlineMs === undefined) ? [] : [AbortSignal.timeout(deadlineMs,),]),
-  ];
-  try {
-    /**
-     What the successful command printed.
-     */
-    const result = await nanoSpawn(
-      executable,
-      [
-        ...leading,
-        ...args,
-        ...((formatJson) ? ['--format=json',] : []),
-      ],
-      {
-        stdin: forwardStdin ? 'inherit' : 'ignore',
-        detached: signalReach.getStore() === true,
-        ...(deadlineMs === undefined ? {} : { killSignal: 'SIGKILL' as const, }),
-        ...((ends.length === 0) ? {} : { signal: AbortSignal.any(ends,), }),
-      },
-    );
-    return {
-      stderr: result.stderr,
-      status: 0,
-      stdout: result.stdout,
-      timedOut: false,
-    };
-  }
-  catch (error: unknown) {
-    return failureAnswer({
-      error,
-      executable,
-    },);
-  }
+  return await runProviderCommand({
+    args: [
+      ...args,
+      ...((formatJson) ? ['--format=json',] : []),
+    ],
+    command: gcloudCommand(),
+    ...(deadlineMs === undefined ? {} : { deadlineMs, }),
+    detached: signalReach.getStore() === true,
+    forwardStdin,
+    remedy: GCLOUD_REMEDY,
+    ...(signal === undefined ? {} : { signal, }),
+  },);
 }
 
 //endregion Running

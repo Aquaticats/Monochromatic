@@ -32,30 +32,38 @@ use crate::fuzz_options_inputs::SnapshotEntry;
 /// type CrateSnapshotEntries = { readonly crate: string; readonly names: readonly string[] };
 /// ```
 use crate::fuzz_options_snapshot::CrateSnapshotEntries;
+/// Import the builder of pairs for a table.
 /// What:
-///  `wrapper_snapshot_entries` lists every wrapper crate entry a shared snapshot copies.
+///  `snapshot_entries_of` turns a table of crates and names into source and destination pairs.
 /// Why:
-///  A fuzz snapshot starts with those ordinary entries and appends only the verification crates.
+///  The verification crates have a fixed table of their own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { wrapperSnapshotEntries } from './native-wrapper-snapshot.ts';
+/// import { snapshotEntriesOf } from './fuzz_options_snapshot';
+/// ```
+use crate::fuzz_options_snapshot::snapshot_entries_of;
+/// Import the builder of the wrapper's pairs.
+/// What:
+///  `wrapper_snapshot_entries` lists what the wrapper and the crates it needs copy.
+/// Why:
+///  A fuzz image builds on the same sources.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { wrapperSnapshotEntries } from './fuzz_options_snapshot';
 /// ```
 use crate::fuzz_options_snapshot::wrapper_snapshot_entries;
 /// What:
-///  `Path` and `PathBuf` are borrowed and owned filesystem paths.
+///  `Path` is a borrowed filesystem path (its sibling `PathBuf` owns one).
 /// Why:
-///  The entry builders join the package root,
-///  crate folder and entry name into owned paths.
+///  The entry builders only read the package root and context.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Path = string;
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::Path;
 
 /// What:
 ///  `VERIFICATION_CRATES` lists the path crates the fuzz sidecar links beyond the wrapper snapshot.
@@ -131,56 +139,7 @@ pub fn verification_snapshot_entries(
     package_root: &Path,
     context: &Path,
 ) -> Vec<SnapshotEntry> {
-    // What: `entries` collects the ordered source and destination pairs.
-    // Why:  The copy and fixture comparison consume this exact order.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const entries: SnapshotEntry[] = [];
-    // ```
-    let mut entries: Vec<SnapshotEntry> = Vec::<SnapshotEntry>::new();
-    for crate_entries in VERIFICATION_CRATE_ENTRIES {
-        for name in crate_entries.names {
-            // What: `from` is the entry path below the host package root.
-            // Why:  The verification crates are siblings of the wrapper crate under `package`.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const from = resolve(packageRoot, crate, name);
-            // ```
-            let from: PathBuf = package_root.join(crate_entries.crate_folder).join(name);
-            // What: `to` keeps the repository layout below `context/package`.
-            // Why:  Relative path dependencies in the copied manifests must resolve.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const to = join(context, 'package', crate, name);
-            // ```
-            let to: PathBuf = context
-                .join("package")
-                .join(crate_entries.crate_folder)
-                .join(name);
-            // What: Push the typed source and destination pair.
-            // Why:  The copy caller reads both fields in table order.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // entries.push({ from, to });
-            // ```
-            entries.push(SnapshotEntry {
-                from,
-                to,
-            });
-        }
-    }
-    // What: Return every verification entry in table order.
-    // Why:  The combined snapshot keeps the verification entries after the wrapper entries.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return entries;
-    // ```
-    return entries;
+    return snapshot_entries_of(VERIFICATION_CRATE_ENTRIES, package_root, context);
 }
 
 /// What:

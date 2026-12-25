@@ -59,7 +59,10 @@ import {
   isZstdFingerprintedName,
   sha256Buffer,
 } from './fingerprint-naming.ts';
-import { isLeafExcluded, } from './postprocess-excludes.ts';
+import {
+  isLeafExcluded,
+  pathInTheSite,
+} from './postprocess-excludes.ts';
 import { DIST, } from './write-page.ts';
 
  // module boundary marker
@@ -477,7 +480,10 @@ const leafAssetFiles = fullScan
     if (isFingerprintedName({ name, },)
       || isZstdFingerprintedName({ name, },))
       return false;
-    return !isLeafExcluded(filePath,);
+    return !isLeafExcluded(pathInTheSite({
+      filePath,
+      siteFolder: DIST,
+    },),);
   },);
 
 /**

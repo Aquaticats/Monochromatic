@@ -34,6 +34,16 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 };
 /// The owner of a record.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
+/// What:
+///  Publish new bytes over a private file in one rename.
+/// Why:
+///  A record is replaced without a moment where none stands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { replacePrivateFile } from './private_storage_replacing_a_record';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::{
     write_exclusive_synced,
     write_private_file_unsynced,
@@ -138,11 +148,10 @@ pub struct MergeIntent {
     pub carried: Option<Capture>,
     /// What:
     ///  The full ref name the person typed,
-    ///  kept only when this merge was saved because another merge was open,
-    ///  and nothing for every other merge.
+    ///  kept with every merge saved for a later command and every parked one,
+    ///  and nothing for a merge applied in its own command.
     /// Why:
-    ///   A merge saved beside an open merge is one the next command may make again on the head that merge
-    ///  concludes at,
+    ///   A saved merge is made again when its target moves before a later command finishes it,
     ///  and making it again means resolving the name the person typed as it points by then
     ///  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
     ///  "After the open merge is concluded,
@@ -334,6 +343,34 @@ pub fn parse_merge_intent(bytes: &[u8]) -> Option<MergeIntent> {
         // A record of a version before 4 holds none, and a merge it names is not parked for a conflict.
         conflict_paths: decode_conflict_paths(&map)?,
     });
+}
+
+/// What:
+///  Replace the record of one merge with another reading of it,
+///  in one rename.
+/// Why:
+///  A merge made again on a moved target is the same merge,
+///  so a kill leaves the old record or the new one and never both or neither.
+///  It is synced like the first write,
+///  because the side ref the old record named is deleted right after.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await replacePrivateFile(intentPath(gitDir, intent.owner.transactionId), encode(intent));
+/// ```
+pub(crate) fn replace_merge_intent(
+    git_dir: &Path,
+    intent: &MergeIntent,
+) -> std::io::Result<()> {
+    // What: the path the record's identifier names, and its new bytes published over it.
+    // Why:  the identifier is unchanged, so the path is the record's own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return replacePrivateFile(intentPath(gitDir, intent.owner.transactionId), encodeMergeIntent(intent));
+    // ```
+    let path: PathBuf = intent_path(git_dir, intent.owner.transaction_id.as_str());
+    return replace_private_file(path.as_path(), encode_merge_intent(intent).as_bytes());
 }
 
 /// What:

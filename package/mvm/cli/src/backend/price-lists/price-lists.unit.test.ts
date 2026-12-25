@@ -325,6 +325,9 @@ await describe({
         expect(unavailable.status,).toBe('unavailable',);
         expect(unavailable.entries,).toBeUndefined();
         expect(unavailable.reason,).toContain('catalog refused',);
+        expect(unavailable.reason,).toContain('none kept yet',);
+        expect(unavailable.reason,).not.toContain('ENOENT',);
+        expect(unavailable.reason,).not.toContain(dir.path,);
       },
     },),
     it({

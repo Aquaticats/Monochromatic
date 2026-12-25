@@ -3,12 +3,13 @@
  update run over them.
 
  The update's own commands (`chromapm:update`, `cargo-shadow update` and the rest) are replaced by small scripts that
- move a lock the way the real ones do, and two crates and one TypeScript package are checked through stand-in Pants
- targets. Everything else is real: `git`, the process groups, the run lock, the pending file and the `gh` call path.
- The repository has no remote and the stand-in `gh` is first on `PATH`, so no real issue can be opened. The update's
- session bus is a private one, whose notification service records each call, and its home, data and config folders are
- the fixture's, so no notification reaches the person's desktop. The recording service and the program that builds it
- are the notification package's test fixtures, so this needs Cargo and `dbus-daemon`.
+ move a lock the way the real ones do, and two crates and one TypeScript package declare check targets the update must
+ start none of, and compiler stand-ins record being started. Everything else is real: `git`, the process groups, the run
+ lock, the pending file and the `gh` call path. The repository has no remote and the stand-in `gh` is first on `PATH`, so
+ no real issue can be opened. The update's session bus is a private one, whose notification service records each call, and
+ its home, data and config folders are the fixture's, so no notification reaches the person's desktop. The recording
+ service and the program that builds it are the notification package's test fixtures, so this needs Cargo and
+ `dbus-daemon`.
 
  @module
  */
@@ -34,7 +35,7 @@ import {
   parseGhCall,
 } from './daily-update-whole-path-github-fixture.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { FAILED_PACKAGES_PATH, } from '../dist/final/node/testing.mjs';
+import { GITHUB_CHECKS_STATE_PATH, } from '../dist/final/node/testing.mjs';
 import type {
   RecordedGhCall as RecordedGhCallShape,
   RecordedMvmCall as RecordedMvmCallShape,
@@ -60,6 +61,8 @@ import {
   put,
   putExecutable,
 } from './daily-update-whole-path-repository-fixture.ts';
+import { layOutNightBefore, } from './daily-update-whole-path-night-before-fixture.ts';
+import { layOutStartedPrograms, } from './daily-update-whole-path-started-programs-fixture.ts';
 import {
   FAKE_CARGO_SHADOW,
   FAKE_PANTS,
@@ -201,6 +204,13 @@ export async function runWholePath({
     mvmUnusableBackends,
   },);
   /**
+   The compiler stand-ins and the record of what was started.
+   */
+  const started = await layOutStartedPrograms({
+    base,
+    bin,
+  },);
+  /**
    Environment of every process: the stand-ins first on `PATH`, fixture-owned homes, no ambient credentials.
    */
   const environment: Readonly<Record<string, string>> = {
@@ -237,6 +247,7 @@ export async function runWholePath({
     NO_COLOR: '1',
     DBUS_SESSION_BUS_ADDRESS: desktop.address,
     FIXTURE_GH_LOG: ghLog,
+    ...started.environment,
     FIXTURE_GH_EXIT: String(ghExitCode,),
     FIXTURE_PNPM_SKIPS_LOCKFILE_WRITE: pnpmSkipsLockfileWrite ? '1' : '0',
     FIXTURE_CARGO_SHADOW_SKIPS_LOCK_WRITE: cargoShadowSkipsLockWrite ? '1' : '0',
@@ -295,22 +306,12 @@ export async function runWholePath({
     root,
     environment,
   },);
-  // The fixture starts with the red crate already on the recorded failed list and a recent full Rust pass, so the run
-  // selects the crate the update broke and the crate that was already red, and no crate merely because the compiler
-  // moved.
-  await put({
-    path: join(
-      root,
-      FAILED_PACKAGES_PATH,
-    ),
-    content: `${JSON.stringify(
-      {
-        failedPackages: ['package/c/red-crate',],
-        lastFullRustPassAt: new Date().toISOString(),
-      },
-      undefined,
-      2,
-    )}\n`,
+  /**
+   The commits of the night before: the one it started from and its update.
+   */
+  const nightBefore = await layOutNightBefore({
+    root,
+    environment,
   },);
   /**
    The daily update, run the way the task runs it.
@@ -328,7 +329,11 @@ export async function runWholePath({
       globalLock,
     ],
     directory: root,
-    environment,
+    environment: {
+      ...environment,
+      FIXTURE_BEFORE_COMMIT: nightBefore.before,
+      FIXTURE_CHECKED_COMMIT: nightBefore.commit,
+    },
   },);
   /**
    Every commit with the paths it landed, newest first.
@@ -385,6 +390,11 @@ export async function runWholePath({
     pendingText,
     globalLockExists: globalLockAfter !== undefined,
     globalPlanExists: globalPlanAfter !== undefined,
+    ...await started.read(),
+    checkStateText: await readTextOrEmpty(join(
+      root,
+      GITHUB_CHECKS_STATE_PATH,
+    ),),
     mvmCalls: parseMvmCalls(await readTextOrEmpty(mvmFixture.mvmLog,),),
     systemdRunCalls: parseSystemdRunCalls(await readTextOrEmpty(mvmFixture.systemdRunLog,),),
   };

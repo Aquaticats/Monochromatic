@@ -12,6 +12,16 @@
 //! ```
 
 /// What:
+///  `SnapshotEntry` is one source and destination pair.
+/// Why:
+///  The push takes a list of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SnapshotEntry = { from: string; to: string };
+/// ```
+use crate::fuzz_options_inputs::SnapshotEntry;
+/// What:
 /// imports crate::fuzz_options_paths::path_text.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
@@ -119,14 +129,35 @@ pub fn push_the_worktree_snapshot_with(
     backend: &GuestScriptBackendWords,
     hosts: &mut dyn SnapshotHostCommands,
 ) -> Result<(), SnapshotPushError> {
-    let archive_path: String = snapshot_path_in_log(chosen, SNAPSHOT_ARCHIVE)?;
-    let list_path: String = snapshot_path_in_log(chosen, SNAPSHOT_LIST)?;
     let entries = rented_snapshot_entries(root).map_err(|error| {
         return SnapshotPushError::Io {
             message: error.to_string(),
         };
     })?;
-    let names: Vec<String> = snapshot_entry_names(root, entries.as_slice()).map_err(|error| {
+    return push_the_snapshot_entries_with(chosen, root, backend, hosts, entries.as_slice());
+}
+
+/// What:
+///  `push_the_snapshot_entries_with` lists,
+///  packs and pushes the entries it is given.
+///  `&[SnapshotEntry]` borrows a list of source and destination pairs.
+/// Why:
+///  A test replaying a recorded run hands in the entries the record holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function pushTheSnapshotEntries({ chosen, root, entries }): Promise<void>
+/// ```
+pub fn push_the_snapshot_entries_with(
+    chosen: &GuestChosen,
+    root: &Path,
+    backend: &GuestScriptBackendWords,
+    hosts: &mut dyn SnapshotHostCommands,
+    entries: &[SnapshotEntry],
+) -> Result<(), SnapshotPushError> {
+    let archive_path: String = snapshot_path_in_log(chosen, SNAPSHOT_ARCHIVE)?;
+    let list_path: String = snapshot_path_in_log(chosen, SNAPSHOT_LIST)?;
+    let names: Vec<String> = snapshot_entry_names(root, entries).map_err(|error| {
         return SnapshotPushError::RentedMachine {
             error,
         };

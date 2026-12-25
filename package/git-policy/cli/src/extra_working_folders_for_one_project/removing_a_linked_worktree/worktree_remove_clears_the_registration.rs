@@ -45,7 +45,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_at;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
-// What:     `use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::emptying_a_held_folder_step_by_step::{Boundary, empty_directory, verify_below};`
+// What:     `use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::emptying_a_held_folder_step_by_step::{Boundary, empty_directory_taking_last, verify_below};`
 //           imports the proof that a directory holds no nested subvolume and the
 //           emptying that follows it. `Boundary` is the record of one such volume,
 //           which this step only names in the proof's answer.
@@ -54,10 +54,10 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { emptyDirectory, verifyBelow } from '../subvolume_remove_walk';
+// import { emptyDirectoryTakingLast, verifyBelow } from '../subvolume_remove_walk';
 // ```
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::emptying_a_held_folder_step_by_step::{
-    empty_directory,
+    empty_directory_taking_last,
     verify_below,
 };
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_worktree;`
@@ -222,7 +222,7 @@ pub(crate) fn finish(
         );
     }
     let emptied = match verify_below(&admin, registration.admin.as_path()) {
-        Ok(()) => empty_directory(&admin, registration.admin.as_path()),
+        Ok(()) => empty_directory_taking_last(&admin, registration.admin.as_path(), "gitdir"),
         Err(error) => Err(error),
     };
     if let Err(error) = emptied {

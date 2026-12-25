@@ -68,17 +68,24 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 // import { clearThePoolsAheadOfAWorktree } from './worktree_removal_clears_the_ahead_pool';
 // ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_worktree;
-// What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume::volumes_below;`
-//           imports the walk for the volumes below a worktree that this program did
-//           not make.
-// Why:      A tree that holds one is never given to Git, whose removal would delete
-//           what is mounted at a mount point.
+// What:     `what_stands_below` is the walk below a worktree, `WhatStandsBelow` what it met;
+//           `an_untold_worktree_below..` ask that answer about registrations that name no folder, and
+//           `typed_refusal` words a refusal for a typed removal.
+// Why:      A tree that holds a volume is never given to Git, and a tree that holds such a worktree stays.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { volumesBelow } from './worktree_removal_goes_around_a_foreign_volume';
+// import { whatStandsBelow } from './worktree_removal_goes_around_a_foreign_volume';
 // ```
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume::volumes_below;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume::{
+    WhatStandsBelow,
+    what_stands_below,
+};
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_an_untold_registration_a_pointer_below_names::{
+    an_untold_worktree_below,
+    an_untold_worktree_below_a_tree_not_yet_walked,
+};
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::typed_refusal;
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_holds_the_worktree::{Held, hold};` imports the
 //           directories one removal holds open, and the hold that opens them.
 // Why:      The hold is what makes every later destroy and proof answer for the directories
@@ -268,6 +275,23 @@ pub fn remove_with(
             // What:     `Err(outcome)` is the ending the condition answered, returned here
             //           unchanged.
             // Why:      Git decides, so this sequence has nothing left to ask.
+            // What:     this arm matches only the outcome that hands the tree to real Git, and only when unforced.
+            // Why:      Git's removal asks nothing about a worktree inside, so one whose registration names no folder
+            //           is looked for before the tree is handed over.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (outcome === 'leftToGit' && !force) { const why = anUntoldWorktreeBelow(); if (why) return refused(why); }
+            // ```
+            Err(RemoveOutcome::LeftToGit) if !request.plan.force => {
+                return match an_untold_worktree_below_a_tree_not_yet_walked(
+                    request.common_dir,
+                    target,
+                ) {
+                    Some(reason) => RemoveOutcome::Refused(typed_refusal(target, reason.as_str())),
+                    None => RemoveOutcome::LeftToGit,
+                };
+            }
             Err(outcome) => return outcome,
         };
     // What:     whether a process works in the worktree. A build, an agent's session or a pager that
@@ -331,7 +355,21 @@ pub fn remove_with(
     // A tree that holds a subvolume or a mount point this program did not make is never given to Git: Git's own removal
     // deletes what is mounted at a mount point, and it unlinks the files of a nested worktree before the kernel can refuse
     // anything. The look is the one every route makes, and it changes nothing.
-    let foreign: Vec<Boundary> = volumes_below(target);
+    let below: WhatStandsBelow = what_stands_below(target);
+    // What:     `!request.plan.force && let Some(reason) = ..` asks only for an unforced removal.
+    // Why:      the same walk met the `.git` files inside, and one may name a registration that cannot say where its
+    //           worktree is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!force) { const why = anUntoldWorktreeBelow(commonDir, below); if (why) return refused(why); }
+    // ```
+    if !request.plan.force
+        && let Some(reason) = an_untold_worktree_below(request.common_dir, &below)
+    {
+        return RemoveOutcome::Refused(typed_refusal(target, reason.as_str()));
+    }
+    let foreign: Vec<Boundary> = below.volumes;
     if !destroy && foreign.is_empty() && !cut_off {
         return RemoveOutcome::LeftToGit;
     }

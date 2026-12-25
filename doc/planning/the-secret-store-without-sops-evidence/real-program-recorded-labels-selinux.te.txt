@@ -1,0 +1,42 @@
+policy_module(web_search, 1.0)
+require { type unconfined_t, unconfined_service_t, setfiles_t, var_run_t, sshd_session_t, config_home_t, bin_t; role unconfined_r; }
+type web_search_t;
+domain_type(web_search_t)
+role unconfined_r types web_search_t;
+# Only what a small Python program needs. It may not read or run files from the person's home folder.
+corecmd_exec_bin(web_search_t)
+files_read_etc_files(web_search_t)
+files_read_usr_files(web_search_t)
+miscfiles_read_localization(web_search_t)
+userdom_use_inherited_user_terminals(web_search_t)
+kernel_read_system_state(web_search_t)
+kernel_read_vm_sysctls(web_search_t)
+kernel_read_vm_overcommit_sysctls(web_search_t)
+dev_read_sysfs(web_search_t)
+dev_read_urand(web_search_t)
+fs_read_cgroup_files(web_search_t)
+fs_getattr_all_fs(web_search_t)
+miscfiles_read_generic_certs(web_search_t)
+allow web_search_t self:process { execmem getsched setsched signal };
+userdom_search_user_home_dirs(web_search_t)
+allow web_search_t config_home_t:dir search_dir_perms;
+allow web_search_t self:unix_stream_socket create_stream_socket_perms;
+allow web_search_t self:fifo_file rw_fifo_file_perms;
+# Whatever it starts, such as secret, runs like any other program of the person.
+allow web_search_t unconfined_t:process { transition siginh rlimitinh };
+type_transition web_search_t bin_t:process unconfined_t;
+allow web_search_t { unconfined_t sshd_session_t }:fd use;
+allow web_search_t { unconfined_t sshd_session_t }:fifo_file { getattr read write append ioctl };
+allow web_search_t { unconfined_t sshd_session_t }:unix_stream_socket { getattr read write };
+allow web_search_t unconfined_t:process sigchld;
+allow unconfined_service_t web_search_t:file { read getattr open };
+# Neither of these is an ordinary file type, so the general rights of a person's programs do not reach them.
+type web_search_exec_t; type web_password_t;
+fs_associate(web_search_exec_t)
+fs_associate(web_password_t)
+allow unconfined_t web_search_exec_t:file { getattr open read execute map ioctl };
+allow unconfined_t web_search_t:process { transition siginh rlimitinh };
+type_transition unconfined_t web_search_exec_t:process web_search_t;
+allow web_search_t web_search_exec_t:file { entrypoint getattr open read execute map ioctl };
+allow web_search_t web_password_t:file { getattr open read };
+allow { setfiles_t unconfined_service_t } { web_search_exec_t web_password_t }:file { getattr relabelto };
