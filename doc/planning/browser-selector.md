@@ -160,7 +160,7 @@ Firefox channel detection still derives the installation from its executable.
 
 **Written by Claude**,
 from the owner's decisions and measurements on the owner's machine.
-The design under "Proposed design" has no owner acceptance yet.
+The owner accepted the client and server with Slint on 2026-12-24.
 
 ### Owner decisions
 
@@ -176,6 +176,11 @@ The design under "Proposed design" has no owner acceptance yet.
   Investigate that first."
 - On installing the picker from current `main` meanwhile:
   "Wait for the new picker".
+- On building it with Slint as a client and a server:
+  "1,
+  and check ways to cut down on Slint overhead more."
+- On how long the idle server stays:
+  "And follow Bazel's 3h rule."
 - On timing real windows on the desktop:
   "I believe you have nested wayland session?"
 
@@ -201,12 +206,12 @@ All runs used hidden sessions while other work loaded the machine.
   that took about 31 ms at the median,
   at the lowest disk priority.
 
-### Proposed design
+### Design
 
 - **Client**:
   a small static program,
   started fresh for each link.
-  It sends the link to the server and exits.
+  It sends the link to the server.
   As Bazel's client does,
   it starts the server when none is running or when the running one has another version.
 - **Server**:
@@ -216,9 +221,13 @@ All runs used hidden sessions while other work loaded the machine.
   follows changes to browsers,
   profiles and the color scheme,
   and opens one window per link.
-- The server does not stop when idle.
-  Bazel's stops after 3 hours by default,
-  which would bring the first-launch lag back during a session.
+- The server stops after 3 idle hours,
+  as Bazel's does by default.
+  The next link then starts it again and is slow.
+- The client starts the chosen browser itself and then exits,
+  as `bazel run` leaves starting the program to its client.
+  The browser then does not belong to the server,
+  so stopping the server never closes it.
 - The server keeps the client's file in memory,
   so that starting the client does not wait for the disk.
 - An automated test times the whole path from starting the client to the shown frame,
