@@ -23,6 +23,7 @@ import {
   situationRequestBody,
   situationRequestBodyWithHistory,
 } from './situation-judge.ts';
+import { ANSWER_COUNT, } from './situation-questions.ts';
 
 /**
  Probabilities that sum to one with `work_closed` leading.
@@ -225,7 +226,7 @@ await describe({
             expect(body.model,).toBe('typesafe/jev',);
             expect(body.input,).toBe('hello',);
             expect(body.questions.map(q => q.name),).toEqual([
-              'situation', 'ownership', 'pending_duty', 'job_state', 'status_source', 'surrounding_report',
+              'situation', 'ownership', 'pending_duty', 'job_state', 'status_source', 'surrounding_report', 'user_need',
             ],);
             const [, ownership,] = body.questions;
 
@@ -312,10 +313,10 @@ await describe({
             },),);
 
             expect(withoutJob.questions.map(question => question.name),).toEqual([
-              'situation', 'ownership', 'pending_duty', 'job_state', 'status_source', 'surrounding_report',
+              'situation', 'ownership', 'pending_duty', 'job_state', 'status_source', 'surrounding_report', 'user_need',
             ],);
             expect(withJob.questions.map(question => question.name),).toEqual([
-              'situation', 'ownership', 'pending_duty', 'job_state', 'status_source', 'surrounding_report', 'step_dependency',
+              'situation', 'ownership', 'pending_duty', 'job_state', 'status_source', 'surrounding_report', 'user_need', 'step_dependency',
             ],);
             expect(withJob.questions.at(-1,)?.instructions,).toContain('background job is already running',);
             expect(withJob.questions.at(-1,)?.choices.map(choice => choice.value),).toEqual([
@@ -332,7 +333,7 @@ await describe({
               runningJob: true,
             },),);
 
-            expect(body.questions,).toHaveLength(7,);
+            expect(body.questions,).toHaveLength(ANSWER_COUNT + 1,);
             expect(body.questions.at(-1,)?.name,).toBe('step_dependency',);
             expect(body.questions.at(-1,)?.instructions,).toContain('Earlier messages are context only',);
           },
