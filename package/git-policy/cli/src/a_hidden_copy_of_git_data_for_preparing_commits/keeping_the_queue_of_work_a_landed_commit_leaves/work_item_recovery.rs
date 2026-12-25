@@ -19,9 +19,11 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::is_valid_id;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::{
+    GAVE_UP_REASON,
     GivenUpNotice,
     NoNotice,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     CLAIMED,
     FAILED,
@@ -452,24 +454,26 @@ fn recover(
             } else {
                 PENDING
             };
-            // What: the last try's answer when this attempt gives the record up, and nothing while it waits for another try.
-            // Why:  only the failed record is read after its worktree and reason file are gone.
-            // In TS: `const lastFailure = destination === FAILED ? tell.lastFailureForTheRecord(item) : undefined;`
+            // What: the last try's answer this record already carries, or the answer the notice also keeps.
+            // Why:  a record waiting for another try keeps its words, and a failed record uses the latest answer or falls back to them.
+            // In TS: `const previous = failureFieldsOf(text).lastFailure; const lastFailure = destination === FAILED ? tell.lastFailureForTheRecord(item) ?? previous : previous;`
+            let previous: Option<String> = WorkItem::failure_fields_of(text.as_str())
+                .and_then(|(last, _at)| last);
             let last_failure: Option<String> = if destination == FAILED {
-                tell.last_failure_for_the_record(&item)
+                tell.last_failure_for_the_record(&item).or(previous)
             } else {
-                None
+                previous
             };
-            // What: the failed record's own bytes, with the reason and time a reader needs after the worktree is gone.
-            // Why:  every record given up on keeps why it stopped and when, even when no tool supplied words.
-            // In TS: `const bytes = destination === FAILED ? item.encodeFailed(lastFailure ?? GAVE_UP_REASON, nowIso()) : item.encode();`
+            // What: the record's own bytes, with the reason and time a reader needs after the worktree is gone.
+            // Why:  every record keeps why it stopped through waiting and failed states, even when no tool supplied words.
+            // In TS: `const bytes = destination === FAILED ? item.encodeFailed(lastFailure ?? GAVE_UP_REASON, nowIso()) : item.encodeWithLastFailure(lastFailure);`
             let bytes: String = if destination == FAILED {
                 let reason: String = last_failure
-                    .unwrap_or_else(|| String::from(crate::the_background_commit_helper::after_commit_work_of_the_service::failed_work_records_that_say_why_and_go_in_time::GAVE_UP_REASON));
-                let failed_at: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso();
+                    .unwrap_or_else(|| String::from(GAVE_UP_REASON));
+                let failed_at: String = now_iso();
                 item.encode_failed(reason.as_str(), failed_at.as_str())
             } else {
-                item.encode()
+                item.encode_with_last_failure(last_failure.as_deref())
             };
             if std::fs::write(rewritten.as_path(), bytes.as_str()).is_err()
                 || std::fs::rename(rewritten.as_path(), owned.as_path()).is_err()

@@ -21,7 +21,10 @@
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_renewal::HeldClaims;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_acceptable_records_and_claims::is_acceptable;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::WorkHandlers;
-use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_storage_claims_awaited::still_held_awaiting;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_storage_claims_awaited::{
+    settle_all_awaiting_with_last_failure,
+    still_held_awaiting,
+};
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::Claimed;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     DONE,
@@ -143,7 +146,7 @@ async fn settle(
     state: &'static str,
     last_failure: Option<&str>,
 ) -> Option<HeldClaims> {
-    return crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_storage_claims_awaited::settle_all_awaiting_with_last_failure(
+    return settle_all_awaiting_with_last_failure(
         held,
         work_dir,
         vec![item],

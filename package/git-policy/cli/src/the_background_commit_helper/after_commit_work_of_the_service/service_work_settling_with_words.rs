@@ -25,6 +25,10 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_storage_claims_awaited::settle_all_awaiting;
 /// Import the settlement that writes a failed record's reason and time.
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_storage_claims_awaited::settle_all_awaiting_with_last_failure;
+/// Import the settlement that writes a finished record's note.
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_storage_claims_awaited::settle_all_awaiting_with_answers;
+/// Import the writer that keeps a retryable failure's words in the claimed record.
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::name_the_last_failure_in_claim;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::Claimed;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
@@ -91,7 +95,7 @@ pub(crate) async fn settle_with_the_words(
             // Why:  the fact that missing metadata was fetched with the network and for which package outlives the report.
             // In TS: `forgetTheReason(kind, item); return settleAllAwaitingWithAnswers(held, workDir, [item], DONE, undefined, note);`
             forget_the_reason(kind, &item);
-            return crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_storage_claims_awaited::settle_all_awaiting_with_answers(
+            return settle_all_awaiting_with_answers(
                 held,
                 work_dir,
                 vec![item],
@@ -152,6 +156,14 @@ pub(crate) async fn settle_with_the_words(
             .await;
         }
         Verdict::Retry(reason) => {
+            if let Err(problem) = name_the_last_failure_in_claim(
+                work_dir,
+                item.name.as_str(),
+                &item.item,
+                reason.as_str(),
+            ) {
+                warn(problem.as_str());
+            }
             keep_the_reason(kind, &item, reason.as_str());
             say_it_failed(
                 kind,

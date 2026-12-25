@@ -18,6 +18,7 @@
 /// The checkout a report is asked about,
 ///  which a control hands in as a value of its own.
 use crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::CheckoutViewpoint;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::failed_work_records_that_say_why_and_go_in_time::failed_work_lines;
 /// The box the route section's counted lines are written into.
 use std::cell::RefCell;
 /// A borrowed path,
@@ -175,10 +176,7 @@ pub fn host_owed_index_records_section(viewpoint: &CheckoutViewpoint<'_>) -> Str
 /// }
 /// ```
 pub fn host_failed_work_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
-    return crate::the_background_commit_helper::after_commit_work_of_the_service::failed_work_records_that_say_why_and_go_in_time::failed_work_lines(
-        viewpoint.git_dir,
-        std::time::SystemTime::now(),
-    );
+    return failed_work_lines(viewpoint.git_dir, std::time::SystemTime::now());
 }
 
 /// What:

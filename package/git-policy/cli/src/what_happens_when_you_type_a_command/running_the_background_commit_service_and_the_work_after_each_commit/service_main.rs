@@ -44,6 +44,11 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMAND_WORD;
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_sweeping_lock_holder_records_beside_it::{
+    start_sweeping_failed_records_beside_the_service,
+    start_sweeping_holder_records_beside_the_service,
+    times_of_this_service,
+};
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::service_land_finish::recover_instance;
 use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::{
     DONE_RETAINED,
@@ -453,10 +458,9 @@ pub fn run(arguments: &[String]) -> i32 {
     // The same service sweeps the whole folder of lock-holder records of its repository, which no command reads whole
     //  (issue 7276).
     if let Some(git_dir) = settings.own_git_dir.as_deref() {
-        crate::the_background_commit_helper::after_commit_work_of_the_service::service_sweeping_lock_holder_records_beside_it::start_sweeping_holder_records_beside_the_service(
-            git_dir,
-            crate::the_background_commit_helper::after_commit_work_of_the_service::service_sweeping_lock_holder_records_beside_it::times_of_this_service(),
-        );
+        let times = times_of_this_service();
+        start_sweeping_holder_records_beside_the_service(git_dir, times);
+        start_sweeping_failed_records_beside_the_service(git_dir, times);
     }
     // The repository this service served before warms its compiled rules now, on the blocking pool, so an upgrade's new cache is
     //  filled before the first commit that would compile it.

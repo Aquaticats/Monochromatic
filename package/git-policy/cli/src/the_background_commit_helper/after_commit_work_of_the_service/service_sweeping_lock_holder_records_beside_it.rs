@@ -48,6 +48,12 @@ use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_pro
     Slice,
     WholeFolderSweep,
 };
+/// Import the failed-records sweep that reads its folder a bounded slice at a time.
+use crate::the_background_commit_helper::after_commit_work_of_the_service::failed_work_records_that_say_why_and_go_in_time::{
+    FailedRecordsSweep,
+    FailedSlice,
+};
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
 /// Import the name of the file a person states boots in.
 /// What:
 ///  `ENDED_BOOTS_FILE` is that file's name.
@@ -147,7 +153,10 @@ use std::path::{
 /// ```ts
 /// // Built in: a number of milliseconds.
 /// ```
-use std::time::Duration;
+use std::time::{
+    Duration,
+    SystemTime,
+};
 
 /// What:
 ///  When the task looks,
@@ -287,6 +296,80 @@ pub(crate) fn start_sweeping_holder_records_beside_the_service(
     // ```
     if started.is_none() {
         warn("the lock-holder records are not swept by this service: no task could be started");
+    }
+}
+
+/// What:
+///  Start the task that removes failed work records,
+///  a bounded slice at a time with pauses between slices,
+///  for as long as this service runs.
+/// Why:
+///  The first sweep after an installation meets older records,
+///  and a slice at a time keeps that disk work off the path a person waits for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startSweepingFailedRecords(gitDir: string, times: SweepTimes): void
+/// ```
+pub(crate) fn start_sweeping_failed_records_beside_the_service(
+    git_dir: &Path,
+    times: SweepTimes,
+) {
+    let common_dir: PathBuf = common_directory_of(git_dir);
+    let started = spawn_on_runtime(async move {
+        loop {
+            tokio::time::sleep(times.between_looks).await;
+            sweep_failed_once(common_dir.as_path(), times).await;
+            tokio::time::sleep(times.between_sweeps).await;
+        }
+    });
+    if started.is_none() {
+        warn("the failed work records are not swept by this service: no task could be started");
+    }
+}
+
+/// What:
+///  Sweep the failed records of one work directory a slice at a time,
+///  resting between slices and telling the log what each slice cost.
+/// Why:
+///  The holder-records sweep pauses the same way,
+///  so a large folder never takes the disk in one burst.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function sweepFailedOnce(commonDir: string, times: SweepTimes): Promise<void>
+/// ```
+async fn sweep_failed_once(
+    common_dir: &Path,
+    times: SweepTimes,
+) {
+    let work_dir: PathBuf = work_directory(common_dir);
+    let Some(mut sweep) = FailedRecordsSweep::begin(work_dir.as_path()) else {
+        return;
+    };
+    loop {
+        let ran = run_a_slow_job_within_the_budget(move || {
+            let _quiet: LoweredIoPriority = LoweredIoPriority::lower();
+            let slice: FailedSlice = sweep.slice(times.entries_per_slice, SystemTime::now());
+            return (sweep, slice);
+        })
+        .await;
+        let (handed_back, slice) = match ran {
+            Ok(pair) => pair,
+            Err(error) => {
+                warn(format!("a sweep of failed work records did not finish: {error}").as_str());
+                return;
+            }
+        };
+        sweep = handed_back;
+        log(format!(
+            "failed work records swept: {} entries, {} opens, {} stats, {} removals",
+            slice.entries, slice.opens, slice.stats, slice.removals
+        ).as_str());
+        if slice.ended {
+            break;
+        }
+        tokio::time::sleep(times.between_slices).await;
     }
 }
 

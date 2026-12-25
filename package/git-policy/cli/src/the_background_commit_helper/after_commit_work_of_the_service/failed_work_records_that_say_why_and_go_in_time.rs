@@ -44,6 +44,12 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 };
 use crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::is_where_drives_are_mounted;
 use std::collections::BTreeMap;
+use std::fs::{
+    ReadDir,
+    read_dir,
+    remove_file,
+    symlink_metadata,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -52,33 +58,6 @@ use std::time::{
     Duration,
     SystemTime,
 };
-
-/// What:
-///  The reason a record written into `failed` carries when no handler supplied one.
-/// Why:
-///   Every failed record says why it failed and when,
-///  even when its try ran out and no tool answered.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const GAVE_UP_REASON = 'the commit service gave up on this record after its last try';
-/// ```
-pub(crate) const GAVE_UP_REASON: &str =
-    "the commit service gave up on this record after its last try";
-
-/// What:
-///  The reason a record the service refused to run carries in `failed`.
-/// Why:
-///   A record whose repository,
-///  Git directory,
-///  reference or commit does not fit this place is failed for good,
-///   and its record says so.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const UNACCEPTABLE_REASON = 'the record is not acceptable for this work directory';
-/// ```
-pub(crate) const UNACCEPTABLE_REASON: &str = "the record is not acceptable for this work directory";
 
 /// The prefix every doctor line about failed work records carries.
 const DOCTOR_PREFIX: &str = "git monochromatic-git-policy-cli doctor: ";
@@ -120,7 +99,7 @@ fn record_worktree_is_gone(
     if !path.is_absolute() {
         return false;
     }
-    match std::fs::symlink_metadata(path.as_path()) {
+    match symlink_metadata(path.as_path()) {
         Ok(_found) => return false,
         Err(error) if error.kind() != std::io::ErrorKind::NotFound => return false,
         Err(_absent) => {}
@@ -184,58 +163,174 @@ fn failure_time_of(
 }
 
 /// What:
-///  Removes the failed records of `work_dir` that nothing can use any more,
-///  answering the ids of those it removed.
+///  What one slice of the failed-records sweep did:
+///  how many entries it met,
+///  how many records it opened,
+///  how many paths it checked,
+///  how many records it removed,
+///  their ids,
+///  and whether the folder has no entry left.
 /// Why:
-///   A record whose worktree is gone goes at once;
-///   one whose worktree still stands goes after the time a finished record is kept,
-///   which is the same constant the package already uses for finished records.
-///   A person's command can still put a refused removal back in the queue until then,
-///   so it is kept until that time as well.
+///  The service reads a slice at a time so old records do not hold up work a person waits for,
+///  and a control counts what the first sweep costs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const removed = sweepFailedRecords(workDir, now); // for each failed record: gone || now - failedAt >= A_FINISHED_RECORD_IS_READ
+/// type FailedSlice = { entries: number; opens: number; stats: number; removals: number; removed: string[]; ended: boolean };
+/// ```
+pub(crate) struct FailedSlice {
+    /// How many directory entries the slice met.
+    pub(crate) entries: usize,
+    /// How many records were opened for reading.
+    pub(crate) opens: usize,
+    /// How many records had their path checked for being gone.
+    pub(crate) stats: usize,
+    /// How many records were removed.
+    pub(crate) removals: usize,
+    /// The ids of the records removed by this slice.
+    pub(crate) removed: Vec<String>,
+    /// Whether the folder has no entry left to read.
+    pub(crate) ended: bool,
+}
+
+/// What:
+///  A sweep of a work directory's `failed` folder that reads a bounded slice at a time.
+/// Why:
+///   The first sweep after an installation meets hundreds of old records,
+///   and a single pass that stats every path would stand in the way of work a person waits for.
+///   The open listing keeps its place between slices.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class FailedRecordsSweep { listing: Dir; slice(limit, now): FailedSlice }
+/// ```
+pub(crate) struct FailedRecordsSweep {
+    /// The folder's open listing,
+    /// which keeps its place between slices.
+    listing: ReadDir,
+}
+
+impl FailedRecordsSweep {
+    /// What:
+    ///  Begin a sweep of the `failed` folder of `work_dir`,
+    ///  or nothing when that folder cannot be listed.
+    /// Why:
+    ///   A folder that is missing or cannot be read holds nothing this sweep can judge.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const sweep = FailedRecordsSweep.begin(workDir);
+    /// ```
+    pub(crate) fn begin(work_dir: &Path) -> Option<Self> {
+        let folder: PathBuf = state_directory(work_dir, FAILED);
+        let listing: ReadDir = read_dir(folder.as_path()).ok()?;
+        return Some(Self {
+            listing,
+        });
+    }
+
+    /// What:
+    ///  Judge at most `limit` entries of the folder at `now`.
+    /// Why:
+    ///   Each slice opens and checks at most its own entries,
+    ///   so a pause between slices leaves the disk to work a person waits for.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const slice = sweep.slice(limit, now);
+    /// ```
+    pub(crate) fn slice(
+        &mut self,
+        limit: usize,
+        now: SystemTime,
+    ) -> FailedSlice {
+        let mut slice: FailedSlice = FailedSlice {
+            entries: 0,
+            opens: 0,
+            stats: 0,
+            removals: 0,
+            removed: Vec::new(),
+            ended: false,
+        };
+        let mounts = the_mounts();
+        let mut taken: usize = 0;
+        while taken < limit {
+            let next = self.listing.next();
+            let Some(entry) = next else {
+                slice.ended = true;
+                break;
+            };
+            taken += 1;
+            slice.entries += 1;
+            let Ok(entry) = entry else {
+                continue;
+            };
+            let name: String = entry.file_name().to_string_lossy().into_owned();
+            if is_a_staging_name(name.as_str()) {
+                continue;
+            }
+            let path: PathBuf = entry.path();
+            let modified: Option<SystemTime> =
+                entry.metadata().ok().and_then(|meta| meta.modified().ok());
+            slice.opens += 1;
+            let Ok(text) = read_plain_text(path.as_path()) else {
+                if old_enough(modified, now, A_FINISHED_RECORD_IS_READ)
+                    && remove_file(path.as_path()).is_ok()
+                {
+                    slice.removals += 1;
+                    slice.removed.push(name);
+                }
+                continue;
+            };
+            let Ok(item) = WorkItem::decode(text.as_str()) else {
+                if old_enough(modified, now, A_FINISHED_RECORD_IS_READ)
+                    && remove_file(path.as_path()).is_ok()
+                {
+                    slice.removals += 1;
+                    slice.removed.push(name);
+                }
+                continue;
+            };
+            slice.stats += 1;
+            let gone: bool = record_worktree_is_gone(&item, &mounts);
+            let old: bool = old_enough(
+                failure_time_of(text.as_str(), modified),
+                now,
+                A_FINISHED_RECORD_IS_READ,
+            );
+            if (gone || old) && remove_file(path.as_path()).is_ok() {
+                slice.removals += 1;
+                slice.removed.push(name);
+            }
+        }
+        return slice;
+    }
+}
+
+/// What:
+///  Removes every failed record of `work_dir` that nothing can use any more,
+///  answering the ids of those it removed.
+/// Why:
+///   The whole sweep as one call is used by controls and one-off callers;
+///   the service uses `FailedRecordsSweep` so each slice can pause.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const removed = sweepFailedRecords(workDir, now);
 /// ```
 pub(crate) fn sweep_failed_records(
     work_dir: &Path,
     now: SystemTime,
 ) -> Vec<String> {
     let mut removed: Vec<String> = Vec::new();
-    let folder: PathBuf = state_directory(work_dir, FAILED);
-    let Ok(listing) = std::fs::read_dir(folder.as_path()) else {
+    let Some(mut sweep) = FailedRecordsSweep::begin(work_dir) else {
         return removed;
     };
-    let mounts = the_mounts();
-    for entry in listing.flatten() {
-        let name: String = entry.file_name().to_string_lossy().into_owned();
-        if is_a_staging_name(name.as_str()) {
-            continue;
-        }
-        let path: PathBuf = entry.path();
-        let modified: Option<SystemTime> = entry.metadata().ok().and_then(|meta| meta.modified().ok());
-        let Ok(text) = read_plain_text(path.as_path()) else {
-            if old_enough(modified, now, A_FINISHED_RECORD_IS_READ) {
-                let _unlinked = std::fs::remove_file(path.as_path());
-            }
-            continue;
-        };
-        let Ok(item) = WorkItem::decode(text.as_str()) else {
-            if old_enough(modified, now, A_FINISHED_RECORD_IS_READ) {
-                let _unlinked = std::fs::remove_file(path.as_path());
-            }
-            continue;
-        };
-        let gone: bool = record_worktree_is_gone(&item, &mounts);
-        let old: bool = old_enough(
-            failure_time_of(text.as_str(), modified),
-            now,
-            A_FINISHED_RECORD_IS_READ,
-        );
-        if gone || old {
-            if std::fs::remove_file(path.as_path()).is_ok() {
-                removed.push(name);
-            }
+    loop {
+        let slice: FailedSlice = sweep.slice(usize::MAX, now);
+        removed.extend(slice.removed);
+        if slice.ended {
+            break;
         }
     }
     return removed;
@@ -257,7 +352,7 @@ fn recent_counts(
 ) -> BTreeMap<String, (usize, BTreeMap<String, usize>)> {
     let mut counts: BTreeMap<String, (usize, BTreeMap<String, usize>)> = BTreeMap::new();
     let folder: PathBuf = state_directory(work_dir, FAILED);
-    let Ok(listing) = std::fs::read_dir(folder.as_path()) else {
+    let Ok(listing) = read_dir(folder.as_path()) else {
         return counts;
     };
     for entry in listing.flatten() {
@@ -271,7 +366,8 @@ fn recent_counts(
         let Ok(item) = WorkItem::decode(text.as_str()) else {
             continue;
         };
-        let modified: Option<SystemTime> = entry.metadata().ok().and_then(|meta| meta.modified().ok());
+        let modified: Option<SystemTime> =
+            entry.metadata().ok().and_then(|meta| meta.modified().ok());
         let Some(changed) = failure_time_of(text.as_str(), modified) else {
             continue;
         };

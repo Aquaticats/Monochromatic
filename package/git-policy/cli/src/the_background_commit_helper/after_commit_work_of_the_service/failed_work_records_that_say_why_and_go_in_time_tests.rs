@@ -21,6 +21,71 @@ use std::time::{
     SystemTime,
 };
 
+/// What:
+///  A slice reads at most its bounded batch of records,
+///  opens and checks at most one path per record,
+///  and the counts add up over the whole folder.
+/// Why:
+///  The first sweep after an installation meets hundreds of old records;
+///  a slice at a time keeps its stats,
+///  opens and removals bounded so work a person waits for is not held up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sweep = FailedRecordsSweep.begin(work); const first = sweep.slice(5, now);
+/// assert(first.entries === 5 && first.opens === 5 && first.stats === 5 && first.removals === 5);
+/// ```
+#[test]
+fn a_slice_reads_only_its_bounded_batch_and_counts_its_work() {
+    let root: PathBuf = fixture("failed-sweep-slices");
+    let git_dir: PathBuf = root.join("git");
+    let work: PathBuf = work_directory(git_dir.as_path());
+    let gone: PathBuf = root.join("worktrees/gone");
+    let planted: usize = 12;
+    for number in 0..planted {
+        let oid: String = format!("{number:040x}");
+        let item: WorkItem = WorkItem {
+            oid,
+            ..item_of(WorkKind::Relink, gone.as_path(), "p", 0)
+        };
+        failed_now(work.as_path(), &item, "the tool failed");
+    }
+    let mut sweep: FailedRecordsSweep =
+        FailedRecordsSweep::begin(work.as_path()).expect("a failed folder to sweep");
+    let now: SystemTime = SystemTime::now();
+    let first: FailedSlice = sweep.slice(5, now);
+    assert_eq!(
+        (first.entries, first.opens, first.stats, first.removals, first.ended),
+        (5, 5, 5, 5, false),
+        "the first slice handles only its five records"
+    );
+    let second: FailedSlice = sweep.slice(5, now);
+    assert_eq!(
+        (second.entries, second.opens, second.stats, second.removals, second.ended),
+        (5, 5, 5, 5, false),
+        "the second slice handles only the next five records"
+    );
+    let last: FailedSlice = sweep.slice(5, now);
+    assert_eq!(
+        (last.entries, last.opens, last.stats, last.removals, last.ended),
+        (2, 2, 2, 2, true),
+        "the last slice handles the two records left"
+    );
+    assert_eq!(
+        first.entries + second.entries + last.entries,
+        planted,
+        "the slices read every record once"
+    );
+    assert!(
+        std::fs::read_dir(state_directory(work.as_path(), FAILED))
+            .expect("the failed folder")
+            .next()
+            .is_none(),
+        "every record of a gone worktree went"
+    );
+    remove(root.as_path());
+}
+
 /// A record of one kind whose worktree is `repository`,
 /// with the given tries.
 fn item_of(

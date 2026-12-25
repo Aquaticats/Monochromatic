@@ -25,6 +25,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 };
 /// Import the writer that puts a failed record's answer and time into its own record.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::{
+    UNACCEPTABLE_REASON,
     name_the_last_failure,
     name_the_note,
 };
@@ -92,8 +93,7 @@ pub(crate) fn settle_all(
                 //       and a record the service refused to run says why even when no handler gave words.
                 // In TS: `if (state === FAILED) nameTheLastFailure(workDir, item, lastFailure ?? UNACCEPTABLE_REASON);`
                 if state == FAILED {
-                    let reason: &str = last_failure
-                        .unwrap_or(crate::the_background_commit_helper::after_commit_work_of_the_service::failed_work_records_that_say_why_and_go_in_time::UNACCEPTABLE_REASON);
+                    let reason: &str = last_failure.unwrap_or(UNACCEPTABLE_REASON);
                     if let Err(problem) = name_the_last_failure(work_dir, &item.item, reason) {
                         warn(problem.as_str());
                     }

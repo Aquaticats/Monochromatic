@@ -396,13 +396,6 @@ pub(crate) async fn requeue_expired_awaiting(
                 MAX_TRIES,
                 &SkipNotice(repository.as_path()),
             );
-            // What: remove the failed records whose worktree or target is gone, or whose time is past.
-            // Why:  nothing else scans `failed`, so without this sweep the folder grows for ever.
-            // In TS: `sweepFailedRecords(directory, new Date());`
-            let _swept: Vec<String> = crate::the_background_commit_helper::after_commit_work_of_the_service::failed_work_records_that_say_why_and_go_in_time::sweep_failed_records(
-                directory.as_path(),
-                std::time::SystemTime::now(),
-            );
         },
     )
     .await

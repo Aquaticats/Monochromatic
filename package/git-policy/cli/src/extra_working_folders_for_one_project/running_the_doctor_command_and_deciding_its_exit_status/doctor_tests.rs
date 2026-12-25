@@ -24,6 +24,17 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
     };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use std::io::ErrorKind;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::{
+    WorkItem,
+    work_directory,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
+    FAILED,
+    state_directory,
+};
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections::host_failed_work_section;
 
 /// Names of the paths in a list,
 /// for compact comparison.
@@ -1790,16 +1801,6 @@ fn a_short_report_counts_the_saved_copies_and_keeps_their_problems() {
 /// ```
 #[test]
 fn the_report_summarizes_failed_work_records_one_line_per_kind() {
-    use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::{
-        WorkItem,
-        work_directory,
-    };
-    use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
-    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
-    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
-        FAILED,
-        state_directory,
-    };
     let root: PathBuf = fixture("doctor-failed-work");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
@@ -1837,7 +1838,7 @@ fn the_report_summarizes_failed_work_records_one_line_per_kind() {
         filesystem: &no_filesystem_section,
         route: &no_route_section,
         owed_index_records: &no_owed_index_records_section,
-        failed_work: &crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections::host_failed_work_section,
+        failed_work: &host_failed_work_section,
         worktree_place: &no_worktree_place_section,
     };
     let (code, stdout, stderr) = exit_parts(doctor_action_with_sections(

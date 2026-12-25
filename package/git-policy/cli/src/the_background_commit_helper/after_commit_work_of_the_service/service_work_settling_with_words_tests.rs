@@ -25,6 +25,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     state_directory,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
@@ -379,7 +380,7 @@ fn a_failure_settled_by_a_handler_keeps_the_reason_and_the_time() {
     assert!(
         parsed["failedAt"]
             .as_str()
-            .and_then(crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso)
+            .and_then(instant_of_iso)
             .is_some(),
         "the failed record carries the moment: {text}"
     );
@@ -510,6 +511,74 @@ fn drained_once(
 }
 
 /// What:
+///  A retryable failure's words stay in the record through two waiting states,
+///  and the third failed try's words are what the failed record names.
+/// Why:
+///  A record that waits for another try is rewritten by the recovery,
+///  and losing its words there would leave the failed record saying only that the service gave up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const q = queued('settling-retry-keeps-words', (a) => Retry(`try ${a} failed`));
+/// for (let attempt = 1; attempt <= 3; attempt += 1) { drained(q); requeueExpired(...); }
+/// assert(lastFailureIn(pending, q.id) === 'try 1 failed');
+/// assert(lastFailureIn(failed, q.id) === 'try 3 failed');
+/// ```
+#[test]
+fn words_survive_waiting_states_and_the_last_are_in_the_failed_record() {
+    let queued: Queued = queued("settling-retry-keeps-words", |attempt: u32| {
+        return Verdict::Retry(format!("try {attempt} failed"));
+    });
+    let after_the_lease: ClaimTime = ClaimTime::read().advanced(CLAIM_LEASE * 2);
+    let last_failure_in = |state: &str| -> String {
+        let path: PathBuf = state_directory(queued.work.as_path(), state).join(queued.id.as_str());
+        let text: String = std::fs::read_to_string(path.as_path()).expect("the record");
+        let value: serde_json::Value = serde_json::from_str(text.as_str()).expect("JSON");
+        return value["lastFailure"].as_str().unwrap_or("").to_owned();
+    };
+    for attempt in 1..=MAX_TRIES {
+        drained(&queued);
+        let _recovered = requeue_expired(
+            queued.work.as_path(),
+            &after_the_lease,
+            CLAIM_LEASE,
+            MAX_TRIES,
+        );
+        if attempt < MAX_TRIES {
+            assert_eq!(
+                settled_in(queued.work.as_path(), queued.id.as_str()),
+                PENDING,
+                "attempt {attempt} waits for another try"
+            );
+            assert_eq!(
+                last_failure_in(PENDING),
+                format!("try {attempt} failed"),
+                "the pending record keeps the words of attempt {attempt}"
+            );
+        }
+    }
+    assert_eq!(
+        settled_in(queued.work.as_path(), queued.id.as_str()),
+        FAILED,
+        "the third failed try gives up on the record"
+    );
+    assert_eq!(last_failure_in(FAILED), format!("try {MAX_TRIES} failed"));
+    let failed_text: String = std::fs::read_to_string(
+        state_directory(queued.work.as_path(), FAILED)
+            .join(queued.id.as_str())
+            .as_path(),
+    )
+    .expect("the failed record");
+    let failed_value: serde_json::Value =
+        serde_json::from_str(failed_text.as_str()).expect("JSON");
+    assert!(
+        failed_value["failedAt"].as_str().and_then(instant_of_iso).is_some(),
+        "the failed record carries the moment: {failed_text}"
+    );
+    remove(queued.root.as_path());
+}
+
+/// What:
 ///  A relink whose tries run out quotes the reason the last try gave,
 ///  and that notice waits in the relinked worktree's own Git directory.
 /// Why:
@@ -632,7 +701,7 @@ fn a_given_up_relink_quotes_the_reason_the_last_try_gave_and_lands_in_its_own_wo
     assert!(
         failed_value["failedAt"]
             .as_str()
-            .and_then(crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso)
+            .and_then(instant_of_iso)
             .is_some(),
         "the failed record does not carry the moment it failed: {failed_text}"
     );
