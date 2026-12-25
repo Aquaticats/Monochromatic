@@ -1330,7 +1330,9 @@ function declaredTasksOf(source: string,): Readonly<Record<string, DeclaredTask>
       if (deps.length > 0) declaration.depends = deps;
     }
     const args = quotedStringsIn(argsText,);
-    const firstArg = args[0] ?? '';
+    // A sandboxed target runs the sandbox setup first, and its own program stands after `-- node`.
+    const sandboxed = args.indexOf('--',);
+    const firstArg = args[sandboxed === (-1) ? 0 : sandboxed + 2] ?? '';
     if ((runnable === '//:node') && firstArg.endsWith('.ts',))
       declaration.run = `node ${firstArg}`;
     let commandWords = command.split(' ').filter(function isWord(word: string,): boolean {

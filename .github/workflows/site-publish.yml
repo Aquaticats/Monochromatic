@@ -189,7 +189,10 @@ jobs:
         retention-days: 7
 
     - name: Serve the checked-in Caddy block
-      run: pants --no-pantsd export-codegen //package/ssg/aquati.cat:test.caddy-block
+      # The file test:caddy-block runs, outside that target's sandbox: the sandbox links the store packages of every
+      # workspace package it holds, the task CLI among them, which this job's filtered install leaves out, so the target
+      # stopped here on "store folder ... is missing" (run 51698786651).
+      run: pants --no-pantsd run //:node -- package/ssg/aquati.cat/src/build/caddy-block.integration.test.ts
 
     - name: Show that the sweep can fail and pass
       # The sweep's own control: it must fail on a page with planted defects and pass a clean one, so a sweep that cannot
