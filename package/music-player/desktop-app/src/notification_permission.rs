@@ -96,6 +96,11 @@ pub trait SystemSettings {
     /// What the system says now;
     /// asks the person nothing.
     fn permission(&mut self) -> Permission;
+    /// Whether this player asked the person before,
+    /// in this run or an earlier one.
+    fn asked_before(&mut self) -> bool;
+    /// Remember that the person was asked.
+    fn remember_asked(&mut self);
     /// Ask the person,
     /// once;
     /// called only on macOS while they were not asked.
