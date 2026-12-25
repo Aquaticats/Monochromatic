@@ -182,7 +182,7 @@ function said(stderr: string,): readonly string[] {
 /** Made up, in the shape of an ARN the refusals of Amazon's carry. */
 const ACCOUNT = '1234' + '56789012';
 const KEY_ID = 'AKIA' + 'IOSFODNN7EXAMPLE';
-const REFUSAL = `An error occurred (UnauthorizedOperation) when calling the ListServiceQuotas operation (reached max retries: 0): User: arn:aws:sts::${ACCOUNT}:assumed-role/AWSReservedSSO_mvm/someone@example.com in account ${ACCOUNT}. with key ${KEY_ID} is not authorized. Encoded authorization failure message: abcDEF123+/xyz=`;
+const REFUSAL = `An error occurred (UnauthorizedOperation) when calling the ListServiceQuotas operation (reached max retries: 0): User: arn:aws:sts::${ACCOUNT}:assumed-role/AWSReservedSSO_mvm/someone@example.com in account ${ACCOUNT}. with key ${KEY_ID} on arn:aws:iam::${ACCOUNT}:user/a-persons-name is not authorized. Encoded authorization failure message: abcDEF123+/xyz=`;
 
 //endregion Helpers
 
@@ -493,9 +493,9 @@ await describe({
         const result = await made.mvm(['--verbose', 'sizes',], { MVM_AWS_PROFILE: `Admin-${ACCOUNT}`, },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toContain('left out us-east-1: aws service-quotas list-service-quotas in us-east-1 exited 254: An error occurred (UnauthorizedOperation)',);
-        expect(result.stdout,).toContain('User: <masked> in account <masked>. with key <masked> is not authorized. Encoded authorization failure message: <masked>',);
+        expect(result.stdout,).toContain('User: <masked> in account <masked>. with key <masked> on <masked> is not authorized. Encoded authorization failure message: <masked>',);
         const printed = `${result.stdout}\n${result.stderr}`;
-        for (const secret of [ACCOUNT, KEY_ID, 'arn:', 'someone@', 'abcDEF',])
+        for (const secret of [ACCOUNT, KEY_ID, 'arn:', 'a-persons-name', 'someone@', 'abcDEF',])
           expect(printed,).not.toContain(secret,);
         expect(printed,).toContain('aws service-quotas list-service-quotas in us-east-1',);
       },
