@@ -4129,6 +4129,9 @@ with the same force:
   names the volume,
   and says that nothing was removed;
   a registration that cannot be read refuses the same way and names the reason.
+  The registration's `gitdir` is deleted after everything else in it,
+  here and when a removal cut short is finished,
+  so a pass that stops inside it leaves a registration that still names its worktree.
   The one folder this program keeps in a registration is left out of that proof,
   because the clear above empties it and a pool a fill made there in the moments since is its own:
   what stands in that folder is treated as this program's,
@@ -4263,8 +4266,28 @@ An object that is no commit is kept as it stands:
 reachability answers for a commit alone.
 A log or a record that cannot be read,
 a `HEAD` that names neither a branch nor a commit,
-and a registration whose `gitdir` cannot be read or is not text are each the reason nothing is removed,
+and a removed worktree's own registration whose `gitdir` cannot be read are each the reason nothing is removed,
 because each may name Git work this reading cannot see.
+
+Another registration whose `gitdir` is missing,
+unreadable,
+or names no folder of its own cannot say where its worktree is.
+Git's `should_prune_worktree` (`worktree.c`,
+Git `v2.56.1`) calls a missing,
+unreadable or empty one prunable unless the registration is locked.
+It keeps a removal only when that removal could concern it (issue 7294):
+when a `.git` entry below the worktree to be removed names it,
+when such an entry cannot be read,
+or when some directory below cannot be listed.
+The entries are read off the walk that looks for subvolumes and mount points;
+a removal handed to real Git without that walk makes it,
+only while such a registration stands.
+A nested folder with neither record nor `.git` entry is not a worktree anything can name.
+A landed sweep records one line per unlocked registration of this kind,
+once,
+marked by `monochromatic-git-policy-cli/leftover-said` inside it,
+and the next command shows it.
+Nothing prunes it unasked.
 The reason names the object and the command that keeps it:
 `git branch -- <name> <commit>` for a commit a record holds,
 which `branch-worktree-only` allows when no branch,

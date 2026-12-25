@@ -869,6 +869,9 @@ mod worktree_removal_held_commit;
 
 /// A merge between a branch and the branch it was made from:
 /// which of the two worktrees the sweep may remove.
+#[path = "binary_unreadable_registration_tests.rs"]
+mod unreadable_registration;
+
 #[path = "binary_worktree_landed_base_branch_tests.rs"]
 mod worktree_landed_base_branch;
 

@@ -2548,7 +2548,23 @@ so you can end them all or leave the worktree.
 With hundreds of them the sentence stays as short,
 and only the comma-separated list of numbers in the command grows.
 The commits of a worktree this repository registers inside the one being removed are asked about too,
-and a registration whose record cannot be read keeps the outer worktree rather than reading as "nothing inside" it.
+A registration whose `gitdir` record is missing,
+unreadable or names no folder keeps no worktree by itself (issue 7294):
+it keeps the outer one only when a `.git` file below that worktree names it,
+or when the folders below cannot all be listed or such a `.git` entry cannot be read.
+Those `.git` files are met by the walk a removal already makes to find volumes,
+and a removal the wrapper hands to Git without that walk makes it only while such a registration stands.
+A folder inside whose `.git` file is gone too is named by nothing and goes like any other folder.
+A landed sweep names each such registration once,
+unless it is locked,
+and the next command shows the line:
+`git worktree repair <folder>` writes the record again when the folder still stands,
+and `git worktree prune` forgets the registration,
+with every commit only it names.
+The wrapper never prunes it on its own.
+When the wrapper deletes a registration,
+its `gitdir` goes last,
+so a removal cut off there leaves a registration that still names its folder.
 A `git worktree remove` you type without `--force` keeps the worktree it names when another worktree stands inside it,
 as the two automatic routes do,
 so no route takes a nested worktree's tracked edit and its own record with the outer one.
