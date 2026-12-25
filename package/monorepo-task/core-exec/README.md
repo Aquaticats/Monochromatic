@@ -3705,6 +3705,10 @@ Run 51794114335 kept the packages of one folder below `package/` together
 and sized three shards where there had been six:
 56 job minutes,
 and 22 minutes for the longest shard.
+Run 51798123629,
+with the times of run 51794114335 in the table as they are now,
+checked 72 packages in 54 job minutes,
+21 for its longest shard.
 The two `main` runs before this,
 51739747663 and 51733266028,
 took 104 and 113 job minutes on six shards,
