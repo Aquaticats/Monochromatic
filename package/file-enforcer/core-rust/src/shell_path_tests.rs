@@ -1,6 +1,6 @@
 //! What:
 //!  Tests for the `shell-path` rule kind:
-//!  ordered relative checkout paths,
+//!  ordered relative checkout paths put ahead of the inherited PATH,
 //!  shell quoting for hostile folder names,
 //!  refusal of names PATH cannot carry,
 //!  identical generated files across checkouts,
@@ -11,7 +11,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! describe('shell-path', () => { it('appends quoted folders', () => { ... }); });
+//! describe('shell-path', () => { it('prepends quoted folders', () => { ... }); });
 //! ```
 
 use crate::run::RunMode;
@@ -23,6 +23,16 @@ use crate::test_support::{
     write_files,
 };
 use std::fs;
+/// What:
+///     `PermissionsExt` adds `from_mode` to `Permissions` on Unix.
+/// Why:
+///      A fixture stand-in program must carry the executable bit so a real shell runs it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { chmodSync } from 'node:fs';
+/// ```
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Command;
 
@@ -66,6 +76,25 @@ fn write_package(
 ) {
     let manifest = format!("{package_dir}/package.json");
     write_files(root, &[(&manifest, "{}\n")]);
+}
+
+/// What:
+///     Write one executable stand-in program under `root`.
+/// Why:
+///      A real shell finds it with `command -v` and reports its path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeExecutable(root: string, relative: string): void { writeFileSync(...); chmodSync(..., 0o755); }
+/// ```
+fn write_executable(
+    root: &Path,
+    relative: &str,
+) {
+    write_files(root, &[(relative, "#!/bin/sh\nexit 0\n")]);
+    let permissions = fs::Permissions::from_mode(0o755);
+    fs::set_permissions(root.join(relative), permissions)
+        .expect("the fixture stand-in is executable");
 }
 
 /// The absolute path of a repo-relative path under `root` as text.
@@ -359,6 +388,92 @@ fn shell_path_writes_usable_files_when_no_directory_exists() {
 }
 
 #[test]
+fn shell_path_puts_declaration_entries_before_inherited_path_in_a_started_shell() {
+    let dir = scratch_dir();
+    write_executable(dir.path(), "system-bin/cargo");
+    write_executable(dir.path(), "system-bin/pnpm");
+    write_executable(dir.path(), "system-bin/rg");
+    write_executable(dir.path(), ".cache/search-shadow-bin/rg");
+    write_executable(dir.path(), ".cache/pnpm-shadow-bin/pnpm");
+    write_executable(dir.path(), ".cache/cargo-shadow-bin/cargo");
+    write_executable(dir.path(), ".cache/after-bin/rg");
+    write_package(dir.path(), "package/a/pkg");
+    write_files(
+        dir.path(),
+        &[(
+            DECLARATION,
+            r#"{"pathEntries":[".cache/search-shadow-bin",".cache/pnpm-shadow-bin",".cache/cargo-shadow-bin",".cache/after-bin"],"shellPathPrepend":[".cache/search-shadow-bin",".cache/pnpm-shadow-bin",".cache/cargo-shadow-bin"],"variables":{}}"#,
+        )],
+    );
+    let (code, events) = run_config(dir.path(), config_text(), RunMode::Write);
+    assert_eq!(code, 0, "{events:?}");
+    let bash_script = absolute(dir.path(), BASH_OUTPUT);
+    let fish_script = absolute(dir.path(), FISH_OUTPUT);
+    let home = dir.path().join("home");
+    let bash_profile = format!(". \"{}\"\n", home.join(".bashrc").display());
+    let bashrc = format!(". \"{bash_script}\"\n");
+    let fish_config = format!("source \"{fish_script}\"\n");
+    write_files(
+        dir.path(),
+        &[
+            ("home/.bash_profile", &bash_profile),
+            ("home/.bashrc", &bashrc),
+            ("home/.config/fish/config.fish", &fish_config),
+        ],
+    );
+    let system_path = format!("{}:/usr/bin:/bin", absolute(dir.path(), "system-bin"));
+    let expected = format!(
+        "{}\n{}\n{}\n",
+        absolute(dir.path(), ".cache/cargo-shadow-bin/cargo"),
+        absolute(dir.path(), ".cache/pnpm-shadow-bin/pnpm"),
+        absolute(dir.path(), ".cache/search-shadow-bin/rg"),
+    );
+    let bash = Command::new("bash")
+        .args([
+            "--login",
+            "--interactive",
+            "-c",
+            "command -v cargo; command -v pnpm; command -v rg",
+        ])
+        .env("HOME", &home)
+        .env("PATH", &system_path)
+        .env("TERM", "dumb")
+        .output()
+        .expect("bash starts");
+    assert!(
+        bash.status.success(),
+        "{}",
+        String::from_utf8_lossy(&bash.stderr)
+    );
+    assert_eq!(
+        String::from_utf8(bash.stdout).expect("bash output is UTF-8"),
+        expected
+    );
+    let fish = Command::new("fish")
+        .args([
+            "--interactive",
+            "--command",
+            "command -v cargo; command -v pnpm; command -v rg",
+        ])
+        .env("HOME", &home)
+        .env("XDG_CONFIG_HOME", home.join(".config"))
+        .env("XDG_DATA_HOME", home.join(".local/share"))
+        .env("PATH", &system_path)
+        .env("TERM", "dumb")
+        .output()
+        .expect("fish starts");
+    assert!(
+        fish.status.success(),
+        "{}",
+        String::from_utf8_lossy(&fish.stderr)
+    );
+    assert_eq!(
+        String::from_utf8(fish.stdout).expect("fish output is UTF-8"),
+        expected
+    );
+}
+
+#[test]
 fn shell_path_reports_missing_and_malformed_declarations() {
     let dir = scratch_dir();
     let (missing_code, missing_events) = run_config(dir.path(), config_text(), RunMode::Write);
@@ -386,4 +501,20 @@ fn shell_path_reports_missing_and_malformed_declarations() {
         1,
         "{syntax_events:?}"
     );
+    let bad_prepends = [
+        r#"{"pathEntries":[],"shellPathPrepend":"x","variables":{}}"#,
+        r#"{"pathEntries":[],"shellPathPrepend":[1],"variables":{}}"#,
+        r#"{"pathEntries":[],"shellPathPrepend":["../outside"],"variables":{}}"#,
+        r#"{"pathEntries":[".cache/bin"],"shellPathPrepend":[".cache/other"],"variables":{}}"#,
+    ];
+    for bad_declaration in bad_prepends {
+        write_files(dir.path(), &[(DECLARATION, bad_declaration)]);
+        let (code, events) = run_config(dir.path(), config_text(), RunMode::Write);
+        assert_eq!(code, 1, "{bad_declaration}: {events:?}");
+        assert_eq!(
+            count_code(&events, "declaration-invalid"),
+            1,
+            "{bad_declaration}: {events:?}"
+        );
+    }
 }
