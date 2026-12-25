@@ -536,13 +536,11 @@ impl TheWaitForTheAnswer<'_> {
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // const found = watch.look(address); say(found.words(quiet)); if (found.kind === 'working') continue;
+                // if (watch.lookAndSay(address, quiet, notices).kind === 'working') continue;
                 // ```
                 Heard::Silent => {
-                    let found: ServiceIs = watch.look(&self.config.address);
-                    if let Some(words) = found.words(heard_at.elapsed()) {
-                        let _written = writeln!(self.notices, "{words}");
-                    }
+                    let found: ServiceIs =
+                        watch.look_and_say(&self.config.address, heard_at.elapsed(), self.notices);
                     if found.is_working() {
                         renew_scratch(self.config, self.last_renewed);
                         continue;

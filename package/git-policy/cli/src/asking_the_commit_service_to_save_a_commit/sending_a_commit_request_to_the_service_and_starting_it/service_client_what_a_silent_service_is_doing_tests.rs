@@ -10,8 +10,11 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
+    ManagerAnswer,
+    ManagerWatch,
 };
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_a_request_came_to::Submitted;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_of_a_wait_for_the_service::STARTING_NOTICE;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_service_messages::encode_service;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
@@ -275,9 +278,26 @@ fn greet(stream: &UnixStream) {
     );
 }
 
-fn read_request(stream: &UnixStream) {
+/// Whether a whole request line arrived:
+/// a connection the client gave up gives none.
+fn read_request(stream: &UnixStream) -> bool {
     let mut line: String = String::new();
     let _read = BufReader::new(stream).read_line(&mut line);
+    return line.ends_with('\n');
+}
+
+/// Every connection,
+/// the queued ones too,
+/// is served once the quiet is over.
+fn serves_after_the_quiet(listener: &UnixListener) {
+    std::thread::sleep(LONG_QUIET);
+    for connection in listener.incoming() {
+        let Ok(stream) = connection else { return };
+        greet(&stream);
+        if read_request(&stream) {
+            say(&stream, &landed());
+        }
+    }
 }
 
 fn landed() -> ServiceMessage {
@@ -343,7 +363,7 @@ fn assert_landed(came: &Came) {
 fn quiet_then_lands(listener: &UnixListener) {
     let (stream, _) = listener.accept().expect("the client connects");
     greet(&stream);
-    read_request(&stream);
+    let _whole: bool = read_request(&stream);
     std::thread::sleep(LONG_QUIET);
     say(&stream, &landed());
     std::thread::sleep(PATIENCE);
@@ -368,62 +388,85 @@ fn a_working_service_that_says_nothing_is_waited_for_and_the_commit_lands() {
     );
 }
 
-/// The first connection ends after the request;
-/// the next is greeted only after many silence bounds.
-fn closes_then_greets_late(listener: &UnixListener) {
+/// The first connection ends after the request,
+/// and the later ones are served once the quiet is over.
+fn closes_then_serves_late(listener: &UnixListener) {
     let (first, _) = listener.accept().expect("the first connection");
     greet(&first);
-    read_request(&first);
+    let _whole: bool = read_request(&first);
     drop(first);
-    let (second, _) = listener.accept().expect("the second connection");
-    std::thread::sleep(LONG_QUIET);
-    greet(&second);
-    read_request(&second);
-    say(&second, &landed());
-    std::thread::sleep(PATIENCE);
+    serves_after_the_quiet(listener);
 }
 
 #[test]
 fn a_working_service_that_is_late_to_greet_again_is_waited_for() {
     let process: StandInProcess = StandInProcess::start(AT_WORK);
     let settings: ClientConfig = config(address_of(folder("again").as_path(), &process));
-    let came: Came = commit_against(settings, closes_then_greets_late);
+    let came: Came = commit_against(settings, closes_then_serves_late);
     assert_landed(&came);
     assert!(came.took >= LONG_QUIET, "{:?}", came.took);
     assert!(came.said.contains("is alive"), "{}", came.said);
-}
-
-/// Every connection made before the quiet is over is kept and greeted only then.
-fn greets_late(listener: &UnixListener) {
-    listener.set_nonblocking(true).expect("a listener that answers at once");
-    let began: Instant = Instant::now();
-    let mut held: Vec<UnixStream> = Vec::new();
-    while began.elapsed() < LONG_QUIET {
-        if let Ok((stream, _)) = listener.accept() {
-            held.push(stream);
-        }
-        std::thread::sleep(Duration::from_millis(20));
-    }
-    for stream in &held {
-        stream.set_nonblocking(false).expect("a blocking connection");
-        greet(stream);
-    }
-    listener.set_nonblocking(false).expect("a listener that waits");
-    // The connection the client still listens on is the last one it made.
-    let last: UnixStream = held.pop().expect("the client connected");
-    read_request(&last);
-    say(&last, &landed());
-    std::thread::sleep(PATIENCE);
 }
 
 #[test]
 fn a_working_service_that_is_late_past_the_start_wait_is_waited_for() {
     let process: StandInProcess = StandInProcess::start(AT_WORK);
     let settings: ClientConfig = config(address_of(folder("first").as_path(), &process));
-    let came: Came = commit_against(settings, greets_late);
+    let came: Came = commit_against(settings, serves_after_the_quiet);
     assert_landed(&came);
     assert!(came.took >= LONG_QUIET, "{:?}", came.took);
     assert!(came.said.contains("is alive"), "{}", came.said);
+}
+
+/// A manager that says the service is running,
+/// and takes every request to start it.
+fn a_manager() -> ManagerWatch {
+    return ManagerWatch {
+        bus: PathBuf::from("/nonexistent/bus"),
+        unit: String::from("quiet-control.service"),
+        socket_unit: String::from("quiet-control.socket"),
+        every: Duration::from_millis(40),
+        state: |_bus, _unit| return ManagerAnswer::State(String::from("active")),
+        start: |_bus, _unit| return true,
+        reset: |_bus, _unit| return true,
+    };
+}
+
+#[test]
+fn a_start_that_takes_long_is_said_again_and_again() {
+    let place: PathBuf = folder("start");
+    let settings: ClientConfig = ClientConfig {
+        start_watch: Some(a_manager()),
+        start_ceiling: PATIENCE / 2,
+        waiting_notice_after: Duration::from_secs(1),
+        ..config(Bind::Path(place.join("s.sock")))
+    };
+    let came: Came = commit_against(settings, serves_after_the_quiet);
+    assert_landed(&came);
+    assert!(
+        came.said.matches(STARTING_NOTICE).count() >= 3,
+        "the wait for the start is named for as long as it lasts: {}",
+        came.said
+    );
+}
+
+#[test]
+fn the_successor_of_a_service_that_ended_is_waited_for() {
+    let mut process: StandInProcess = StandInProcess::start(ASLEEP);
+    let settings: ClientConfig = ClientConfig {
+        start_watch: Some(a_manager()),
+        start_ceiling: PATIENCE / 2,
+        ..config(address_of(folder("successor").as_path(), &process))
+    };
+    process.end();
+    let came: Came = commit_against(settings, closes_then_serves_late);
+    assert_landed(&came);
+    assert!(came.took >= LONG_QUIET, "{:?}", came.took);
+    assert!(
+        came.said.contains("has ended") && came.said.contains("takes its place"),
+        "{}",
+        came.said
+    );
 }
 
 /// The request is taken and never answered,
@@ -431,7 +474,7 @@ fn a_working_service_that_is_late_past_the_start_wait_is_waited_for() {
 fn never_answers(listener: &UnixListener) {
     let (first, _) = listener.accept().expect("the first connection");
     greet(&first);
-    read_request(&first);
+    let _whole: bool = read_request(&first);
     let later = listener.accept();
     std::thread::sleep(PATIENCE);
     drop((first, later));
@@ -462,15 +505,13 @@ fn a_stopped_service_ends_the_command_and_is_named() {
 }
 
 #[test]
-fn a_service_that_ended_ends_the_command_after_the_wait_for_its_successor() {
+fn a_service_that_ended_and_that_nothing_can_start_again_ends_the_command_and_is_named() {
     let mut process: StandInProcess = StandInProcess::start(ASLEEP);
     let settings: ClientConfig = config(address_of(folder("gone").as_path(), &process));
-    let start_ceiling: Duration = settings.start_ceiling;
     process.end();
     let came: Came = commit_against(settings, never_answers);
-    assert_eq!(came.answered, Err(ClientFailure::ServiceSilent), "{}", came.said);
+    assert_eq!(came.answered, Err(ClientFailure::MayNotHaveLanded), "{}", came.said);
     assert!(came.said.contains("has ended"), "{}", came.said);
-    assert!(came.took >= start_ceiling, "{:?}", came.took);
     assert!(came.took < PATIENCE / 2, "{:?}", came.took);
 }
 
@@ -479,7 +520,7 @@ fn a_service_that_ended_ends_the_command_after_the_wait_for_its_successor() {
 fn beats_then_lands(listener: &UnixListener) {
     let (stream, _) = listener.accept().expect("the client connects");
     greet(&stream);
-    read_request(&stream);
+    let _whole: bool = read_request(&stream);
     let began: Instant = Instant::now();
     while began.elapsed() < LONG_QUIET {
         say(&stream, &ServiceMessage::Heartbeat);

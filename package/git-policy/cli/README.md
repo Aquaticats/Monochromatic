@@ -8385,14 +8385,22 @@ none is waited out or retried on the moved head yet:
   so it never lands later by itself,
   and ends with "This commit waited N minutes for the commit service and was withdrawn";
    if the commit landed at that moment the command reports success.
-   Five seconds without a word ask the service again with the same commit,
-  and the line that says so names how long the service has said nothing,
-  that the commit cannot land twice,
-  and that this command goes on by itself,
-  so the person reading it is asked to do nothing;
-  a service that greets nothing on the connection made again ends the command with "The commit service stopped answering".
-   That silence is measured against a service that beats once a second while it works,
-  and the beats never wait for the background work the same service does:
+   A service that is alive and slow is waited for.
+   It beats once a second from a thread that does none of its disk work,
+  and after five seconds without a word the command looks at the service's process
+  and says what it found:
+  that the service works and on what,
+  and then that this command waits for it,
+  again in every such interval.
+   Only a service that is stopped by a signal or a debugger,
+  that ran none of its threads since the look before while none waits for the disk or a processor,
+  or that has ended,
+  is given up:
+  the same commit is sent once more,
+  and the command ends with "The commit service of this worktree stopped answering" when that brings nothing.
+   It reads the branch itself before it ends and says whether the commit was made;
+  it asks the person to look only where the branch cannot settle it.
+   The beats also never wait for the background work the same service does:
    each interval of the wait asks for its note as it opens,
   and a later interval's words are written when that read answers,
   before that interval's beat
@@ -8415,7 +8423,8 @@ none is waited out or retried on the moved head yet:
   because the wait is on what the service reads and not on a clock) and `REQUEST_WRITE_CEILING` (10 seconds for the whole
   request),
   the greeting at the start wait the command was given,
-  and the answer at `HEARTBEAT_SILENCE` and `ANSWER_CEILING`
+  and the answer at `ANSWER_CEILING`,
+  or earlier where the service is shown unable to answer
   (`src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` has the measurement beside each).
   A request is a JSON object and a framing newline,
   and the service takes it only when the whole line arrived:

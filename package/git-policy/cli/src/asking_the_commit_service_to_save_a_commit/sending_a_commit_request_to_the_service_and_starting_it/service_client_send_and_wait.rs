@@ -37,6 +37,10 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
     TheWaitForTheAnswer,
 };
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_a_request_came_to::Submitted;
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_what_a_silent_service_is_doing::{
+    ServiceIs,
+    WatchOfASilentService,
+};
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_why_withdrawn::WhyWithdrawn;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_withdraw_a_request::withdraw;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_protocol_lines_and_the_sentence_of_each_failure::service_protocol_encode_client_messages::encode_client;
@@ -118,6 +122,10 @@ pub fn submit_traced(
 
 /// The sends and the waits of `submit_traced`.
 ///
+/// A service that does not greet is looked at before the command gives up on it,
+/// and one that works is tried again
+/// (`service_client_what_a_silent_service_is_doing.rs`).
+///
 /// The wait for the answer lasts as long as the service keeps sending,
 /// and ends when the service goes silent for the silence bound or at `ANSWER_CEILING` (twenty minutes,
 /// `wait_ceilings.rs`),
@@ -173,6 +181,16 @@ fn submit_loop(
     // are measured from the start of the wait, not from the moment a loop first notices them.
     let answer_deadline: Instant = waiting_since + config.answer_ceiling;
     let mut last_renewed: Option<Instant> = None;
+    // What: What the looks at a service that could not be reached remember between each other.
+    // Why:  Only two looks show that a process runs no more, and each failed try to reach it makes one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const watch = new WatchOfASilentService();
+    // ```
+    let mut watch: WatchOfASilentService = WatchOfASilentService::default();
+    // When a service was first found ended, and nothing while none has been.
+    let mut ended_since: Option<Instant> = None;
     loop {
         // What:
         //  A person who interrupts the commit withdraws its request.
@@ -213,6 +231,7 @@ fn submit_loop(
         // ```ts
         // const reader = await reachCurrent(config); // after a send: a failure means 'not known', never 'not made'
         // ```
+        let reaching_since: Instant = Instant::now();
         let mut reader: BufReader<UnixStream> = match reach_current(
             config,
             notices,
@@ -221,11 +240,67 @@ fn submit_loop(
             service_seen,
         ) {
             Ok(reached) => reached,
-            Err(failure) if trace.sends > 0 => {
+            Err(failure) => {
+                // What: A service that did not greet in time is looked at before the command gives up on it; `match` on the
+                //       failure leaves every other one alone.
+                // Why:  A service that is alive and slow is tried again, under the same ceiling as the wait for its answer;
+                //       only one that has ended, is shown to be stuck or cannot be seen ends the command.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const found = didNotGreet(failure) ? watch.lookAndSay(address, waited, notices) : { kind: 'unseen' };
+                // ```
+                let found: ServiceIs = match failure {
+                    ClientFailure::ServiceSilent
+                    | ClientFailure::NothingAnswered { .. }
+                    | ClientFailure::DidNotStart { .. } => {
+                        watch.look_and_say(&config.address, waiting_since.elapsed(), notices)
+                    }
+                    _ => ServiceIs::Unseen,
+                };
+                // What: Whether a manager may still be starting the service that takes the ended one's place:
+                //       `get_or_insert_with(Instant::now)` stores the time of the first such finding and lends it back, and
+                //       `&&` asks it only when a manager is watched.
+                // Why:  A successor that is slow to greet is a slow service too, and the note names the ended one until the
+                //       successor writes its own. With no manager nothing starts one, so nothing is waited for.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const successor = found.kind === 'ended' && manager && elapsed(endedSince ??= now()) < startCeiling;
+                // ```
+                let a_successor_is_starting: bool = matches!(found, ServiceIs::Ended { .. })
+                    && config.start_watch.is_some()
+                    && ended_since.get_or_insert_with(Instant::now).elapsed() < config.start_ceiling;
+                if a_successor_is_starting {
+                    let _written = writeln!(notices, "This commit waits for the service that takes its place.");
+                }
+                if (found.is_working() || a_successor_is_starting)
+                    && waiting_since.elapsed() < config.answer_ceiling
+                {
+                    renew_scratch(config, &mut last_renewed);
+                    // What: The rest of one silence bound is waited out where the try to reach the service took less.
+                    // Why:  A try that fails at once would otherwise repeat without a pause and fill the terminal.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // await sleep(Math.max(0, silence - elapsed(reachingSince)));
+                    // ```
+                    std::thread::sleep(
+                        config
+                            .heartbeat_silence
+                            .saturating_sub(reaching_since.elapsed()),
+                    );
+                    continue;
+                }
+                if trace.sends == 0 {
+                    return Err(failure);
+                }
                 debug(TAG, format!("the service could not be reached again after the request was sent ({failure:?}), so the result is not known").as_str());
-                return Err(ClientFailure::ServiceSilent);
+                return Err(match found {
+                    ServiceIs::Ended { .. } => ClientFailure::MayNotHaveLanded,
+                    _ => ClientFailure::ServiceSilent,
+                });
             }
-            Err(failure) => return Err(failure),
         };
         service_seen = true;
         let mut payload: String = line.clone();

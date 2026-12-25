@@ -76,24 +76,20 @@ pub(crate) fn nothing_answered(
 /// where `shows` is what the branch showed when the command looked afterwards.
 /// It is what tells a commit that was made from one that was not.
 pub(crate) fn silent_after_preparing(shows: WhatTheBranchShows) -> String {
-    let what_it_said: String = format!(
-        "The commit service of this worktree stopped answering: it said nothing for {} seconds or more, and nothing showed that it was \
-         still working.",
-        whole_seconds(HEARTBEAT_SILENCE)
-    );
+    // A silence, a connection that closed and a service that ended all come here, so the words name none of them: the
+    //  lines printed before this one say what was found.
+    let what_it_said: &str =
+        "The commit service of this worktree stopped answering before it confirmed this commit.";
     return match shows {
         WhatTheBranchShows::Made => format!(
             "{what_it_said} The commit was made: the branch is at the commit this command prepared, and your staged changes are \
              the ones it took. There is nothing to run."
         ),
         WhatTheBranchShows::NotMade => format!(
-            "{what_it_said} The branch is not at the commit this command prepared, so this commit was not made by this command. \
-             The whole request did reach the service, so a service that wakes after this command ended may still land it: run \
-             `{}` to see whether it has, and `{}` to see what is still staged, before running the commit again. \
+            "{what_it_said} This command read the branch afterwards and did not find the commit there, so this commit was not \
+             made by this command. The service may have the whole request, so a service that runs again may still land it, once. \
              {NOTHING_CHANGED_AND_THE_STAGED_WORK}\n{}",
-            CHECK_COMMANDS[0],
-            CHECK_COMMANDS[1],
-            steps_for_a_result_that_is_not_known()
+            steps_for_a_commit_the_branch_does_not_hold()
         ),
         WhatTheBranchShows::Unread => format!(
             "{what_it_said} The branch could not be read afterwards, so whether the commit was made is not known: run \
@@ -163,6 +159,50 @@ fn steps_for_a_commit_that_was_not_made() -> String {
 /// stepsForAResultThatIsNotKnown() // the three steps, and why a commit is never made twice
 /// ```
 fn steps_for_a_result_that_is_not_known() -> String {
+    // What: `&format!(..)` builds the third step and lends it to the function that writes all three.
+    // Why:  Only the third step differs between a result that was read and one that was not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return stepsWithTheThird(`Run the commit again once \`${check}\` has shown ...`);
+    // ```
+    return steps_with_the_third(&format!(
+        "Run the commit again once `{}` has shown that it was not made. A commit is never made twice, so running it \
+         again makes the one commit.",
+        CHECK_COMMANDS[0]
+    ));
+}
+
+/// What:
+///  What to do about a service that stopped,
+///  for a commit this command read the branch for and did not find.
+///  `String` is an owned text.
+/// Why:
+///  The command has read the branch itself,
+///  so no step asks the person to read it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// stepsForACommitTheBranchDoesNotHold() // the three steps, and why running again makes one commit
+/// ```
+fn steps_for_a_commit_the_branch_does_not_hold() -> String {
+    return steps_with_the_third(
+        "Run the same commit again. A commit is never made twice, so running it again makes the one commit.",
+    );
+}
+
+/// What:
+///  The steps for a service the request reached,
+///  ending in `third`.
+///  `&str` borrows the text of that step.
+/// Why:
+///  The first two steps are the same whatever the branch showed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// stepsWithTheThird(third: string): string
+/// ```
+fn steps_with_the_third(third: &str) -> String {
     return format!(
         "What to do: the commit service is the background program that lands the commits of this worktree. \
          1. `{STATUS_COMMAND}` says whether that service answers, and names the address it answers at. \
@@ -172,9 +212,7 @@ fn steps_for_a_result_that_is_not_known() -> String {
          record of its process, so neither this command nor `{STOP_THE_SERVICE_COMMAND}` can name that one to end it: find its \
          process with `ps` and end it, and the next command starts a fresh one. What it was doing is in its log: the file beside \
          the address the status printed, whose name ends `.log` where that address ends `.sock`. \
-         3. Run the commit again once `{CHECK}` has shown that it was not made. A commit is never made twice, so running it \
-         again makes the one commit.",
-        CHECK = CHECK_COMMANDS[0]
+         3. {third}"
     );
 }
 

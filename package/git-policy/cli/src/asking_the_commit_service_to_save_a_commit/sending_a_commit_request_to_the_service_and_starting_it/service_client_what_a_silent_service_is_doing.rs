@@ -68,6 +68,18 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
     parse_activity,
 };
 /// What:
+///  The trait of everything text can be written to:
+///  a terminal's error stream,
+///  or a list of bytes.
+/// Why:
+///  The line of a look goes where the command's other lines go.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Writable } from 'node:stream';
+/// ```
+use std::io::Write;
+/// What:
 ///  A length of time.
 /// Why:
 ///  The words say how long the service has been quiet.
@@ -228,6 +240,37 @@ impl WatchOfASilentService {
     /// ```
     pub(crate) fn forget(&mut self) {
         self.earlier = None;
+    }
+
+    /// What:
+    ///  One look at the service that listens at `address`,
+    ///  with the line it comes to written to `notices`.
+    ///  `&mut dyn Write` lends any writer.
+    /// Why:
+    ///  Both waits of a command say what they found in the same words.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lookAndSay(address: Bind, quiet: Duration, notices: Writable): ServiceIs
+    /// ```
+    pub(crate) fn look_and_say(
+        &mut self,
+        address: &Bind,
+        quiet: Duration,
+        notices: &mut dyn Write,
+    ) -> ServiceIs {
+        let found: ServiceIs = self.look(address);
+        // What: `if let Some(words)` runs the block only when there is a line to say, and `writeln!` writes it with a newline.
+        // Why:  A look that could see nothing has nothing to say.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (words !== undefined) notices.write(words + '\n');
+        // ```
+        if let Some(words) = found.words(quiet) {
+            let _written = writeln!(notices, "{words}");
+        }
+        return found;
     }
 
     /// What:
