@@ -498,9 +498,10 @@ fn the_last_look_after_bounded_retries_is_planned_away_from_the_controller() {
     let plan_of_the_look: crate::change_plan::Plan = super::look::plan_of_a_look(listed.as_slice(), walked.as_slice(), &[]);
     let (_events_in, events) = mpsc::channel::<LookEvent>();
     let id: u64 = run.controller.music_folder_start.look_id;
+    // The look is older than the watcher's report, so the bounded retries are what decides its path.
     run.controller.music_folder_start.look = Some(LookRun {
         id,
-        generation: run.controller.music_folder_start.rescan_generation,
+        generation: run.controller.music_folder_start.rescan_generation.wrapping_sub(1),
         events,
     });
     run.controller.music_folder_start.look_retries = super::MAX_LOOK_RETRIES;
