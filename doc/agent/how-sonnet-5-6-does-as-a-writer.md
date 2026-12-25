@@ -1749,6 +1749,118 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A plan for media keys on three systems, 2026-12-24
+
+- **Asked:**
+  one page to build from,
+  every library read in its source,
+  with small programs on a private bus.
+- **Time:**
+  about 14 minutes,
+  243 tool calls,
+  a history of 256,000 tokens.
+- **Done:**
+  it found a library nobody here knew,
+  counted how often each wakes a paused player,
+  and saw that a second copy of the player would take the first one off the bus.
+- **Report against diff:**
+  it says what it did not run,
+  and marks each choice as its own.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The track menu of Android keeps its song, 2026-12-24
+
+- **Asked:**
+  the menu acts on the song it was opened on,
+  and a look at every other place that keeps a row number.
+- **Time:**
+  about 19 minutes.
+- **Done:**
+  four tests seen failing with the neighbour played,
+  and a mend of a few lines.
+  Seven other places are judged one by one.
+- **Report against diff:**
+  it names the one lookup that walks the list on the main thread.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The kept list of Android never later than today, 2026-12-24
+
+- **Asked:**
+  the first rows as early as on main,
+  the whole list as soon as it is read,
+  measured in turns.
+- **Time:**
+  about 79 minutes.
+- **Done:**
+  the walk shows its rows at once and the kept list takes their place.
+  At 20,000 songs the whole list stands after 2.9 s and not 11.8,
+  the last place after 3.0 and not 12.1,
+  medians of five.
+- **Report against diff:**
+  it says that two of five starts were later with their first row,
+  that 100,000 songs were not measured,
+  and that folders in the media index never use this way.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  three,
+  two of them by handover.
+
+### The last round on the Windows laptop, 2026-12-24
+
+- **Asked:**
+  one commit,
+  every package,
+  and a restart with a folder saved in other upper and lower case.
+- **Time:**
+  about 57 minutes.
+- **Done:**
+  2,235 desktop tests pass.
+  The restart it was asked to try showed a real fault:
+  every song of that folder stood in the list twice.
+- **Report against diff:**
+  it names which commit saw which tests,
+  and that its own setup had failed the first runs.
+- **Found by the session:**
+  the comparison went by path,
+  which it had itself named as open for macOS.
+  The session put the comparison in that the player already had,
+  and asked the Mac once whether it holds there.
+- **Rounds:**
+  one,
+  and a mend by the session.
+
+### The folder pane of Android composes what is seen, 2026-12-24
+
+- **Asked:**
+  no more names composed than stand on the screen,
+  the same picture,
+  and how long the pane stays empty at first.
+- **Time:**
+  about 105 minutes in this run,
+  after 36 in the one before.
+- **Done:**
+  65 names composed and not 100,000,
+  with 90 pictures the same pixel for pixel and a control that differs.
+  Asked for the empty moment,
+  it measured it,
+  and mended it at 10,000 folders.
+- **Report against diff:**
+  it names two slow turns it cannot explain,
+  and a test that fails on main too.
+- **Found by the session:**
+  nothing in its own change.
+  The session mended the test on main.
+- **Rounds:**
+  two,
+  by handover.
+
 ### The keyring notices only when they are true, 2026-12-24
 
 - **Asked:**
@@ -5214,3 +5326,38 @@ which did the same for the container tests.
   the tests beside them with a fixed limit stayed as they were and failed in the landing.
 - **Rounds:**
   One.
+
+### A test fails when what it needs is absent (two packages), 2026-12-24
+
+- **Asked:**
+  Tests that returned early without a manager,
+  Podman or a key counted as passed.
+  Make them fail,
+  and let a run say that it knows of the absence.
+- **Time:**
+  25 minutes,
+  378 tool calls.
+- **Done:**
+  Four commits,
+  a small helper with its own test in each of two packages,
+  every case shown in three states:
+  missing,
+  missing and said,
+  present.
+- **Report against diff:**
+  They agree,
+  down to the table of what was seen.
+- **Found by the session:**
+  Two things beside the task that it had named and rightly left alone:
+  the live Hetzner test ended by deleting every server of the account,
+  and three tasks could not start,
+  because Pants asked `scp` for a version it cannot tell.
+  The session repaired both on the same branch.
+  The helper stands twice,
+  which the rules forbid;
+  the brief had not said where it belongs.
+- **What to watch:**
+  Its list "found and not done" was worth as much as the change.
+  Without a place named for shared code it writes it twice.
+- **Rounds:**
+  None.

@@ -17,6 +17,23 @@ with the `mcp` feature compiled in and `SLINT_MCP_PORT` set,
 nothing ever listens on that port,
 and `SLINT_BACKEND=headless` opens a real window instead of rendering off-screen.
 
+## Note of 2026-12-24: what holds in Slint 1.19.1
+
+To drive a Slint app,
+start with the nested session in `doc/handover/slint-app-testing.md`;
+it says when this server is still of use.
+
+- The cause on this page holds:
+  the selector starts the server only when it created the platform itself
+  ([`lib.rs`, lines 221 to 238](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/backends/selector/lib.rs#L221-L238)),
+  so both apps still skip `set_platform` when `SLINT_MCP_PORT` is set.
+- The `mcp` tasks are Pants targets,
+  `//package/music-player/desktop-app:mcp` and `//package/terminal/app:mcp`.
+  `mise run` commands on this page record what was run with 1.17.0.
+- The server's crates are in neither app's `Cargo.lock`,
+  so a build with the feature writes them into it,
+  and on 2026-12-24 it could not build here without downloading `async-net`.
+
 ## Symptom
 
 Build the app with `--features slint/mcp`,
@@ -242,8 +259,7 @@ so KDE taskbar grouping and taskbar progress do not apply to the test instance.
 This is invisible to a headless test run and is the whole point (let Slint own the backend).
 Production runs (`SLINT_MCP_PORT` unset) are byte-identical to before.
 
-Pass the feature on the command line and set debug info only for the introspection build (the `mise run mcp` task
-does both),
+Pass the feature on the command line and set debug info only for the introspection build (the `mcp` tasks do both),
 never in `Cargo.toml [features]`:
 
 ```bash
@@ -261,7 +277,7 @@ The music player opens a Turso cache at `~/.config/musicplayer/peaks.db`;
 a second instance hits `Locking error: Failed locking file ... locked by another process` (logged,
 non-fatal,
 from `package/music-player/desktop-app/src/peakcache_service.rs`).
-The `mise run mcp` task points
+The `mcp` tasks point
 `XDG_CONFIG_HOME`/`XDG_CACHE_HOME`/`XDG_DATA_HOME` at a throwaway `target/mcp-xdg` so it never touches the user's real
 session or cache.
 

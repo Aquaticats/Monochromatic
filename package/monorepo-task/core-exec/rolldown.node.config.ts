@@ -58,6 +58,7 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/testing-step-support.ts',
     './src/testing-crate-release.ts',
     './src/testing-release-step-programs.ts',
+    './src/package-test-kinds-testing.ts',
   ],
 },);
 

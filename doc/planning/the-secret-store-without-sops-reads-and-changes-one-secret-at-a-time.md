@@ -2,15 +2,236 @@
 
 ## Status
 
-Under discussion since 2026-12-24.
-The owner chose that day to write our own tool in Rust,
-with one file per secret.
-The rest is still being worked out,
-and no code,
+Under discussion since 2026-12-24,
+and not settled:
+"We're not confident enough to settle on the design now."
+The answers on this page are what the owner has said so far,
+not a decision to build.
+No code,
 dependency or store has changed.
 The accepted design is still
 [`doc/decision/env-local-json-store-loading.md`](../decision/env-local-json-store-loading.md).
 The research and the leanings on this page are **Written by Claude**.
+
+## The foundation the owner drew
+
+Drawn on 2026-12-24,
+after the page of four designs,
+and the base for everything explored next.
+
+- A key file at the user profile location,
+  which only `secret` can read.
+- A folder of secrets at the user profile location,
+  holding every secret,
+  each in its own file that the key file decrypts.
+- A rules file at the user profile location that controls everything,
+  for example which app passwords apply to which apps,
+  and which app passwords have which privileges.
+- A folder for app passwords at the user profile location.
+  First drawn as encrypted app passwords that the key file decrypts,
+  then changed:
+  "we only store what's necessary for proving an app password used is in fact an approved and correct app password."
+- "Each app should store its app password yourself",
+  given as an impression;
+  Claude agrees.
+- Working without a system keystore is paramount.
+- Working without a person having to act,
+  in normal use,
+  is paramount too.
+- "Not allowlisted = blocked."
+- "And we support regex matching in a lot of places."
+- App passwords are the top level of the rules file,
+  and each one declares the apps that may use it.
+  Claude had first put apps at the top,
+  against the drawing.
+- "My impression:
+  apps should always be full paths."
+  "Paths can also begin with ~/".
+
+```jsonc
+// ~/.config/secret/rules.jsonc
+{
+  "appPasswords": {
+    "search": {
+      "apps": ["/usr/local/bin/web-search"],
+      "read": ["EXA_API_KEY", "LINKUP_API_KEY"]
+    },
+    "models": {
+      "apps": ["/usr/bin/(pi|claude)"],
+      "read": ["OPENAI_.*"]
+    }
+  }
+}
+```
+
+Every entry is a regular expression that must match the whole text:
+"It's better to make everything regex and no way to opt-out.
+It would reduce potential user errors."
+
+One error that leaves,
+found in a trial:
+a bare dot matches any character,
+so `~/.local/bin/tool` also allowed `~/xlocal/bin/tool`,
+which another program could create.
+So `secret` refuses a dot that is not written `[.]`,
+unless a quantifier follows it,
+as in `OPENAI_.*`.
+This check is Claude's addition.
+The message for a blocked app suggests an entry written as such a pattern,
+with `~/` for the home folder.
+In the trial that line,
+pasted as it was,
+allowed exactly that app.
+
+It has no secrets or rules kept inside a project,
+which replaces the earlier split between a personal store and projects.
+
+Tried the same day in a container,
+with no terminal,
+keystore or session bus:
+
+- An app listed in the rules worked,
+  because `secret` started it and gave it its app password,
+  so the app stored nothing.
+  That protects no better,
+  as the memory trial shows,
+  and the owner called the new password for each start "security theater".
+- An app that is not listed,
+  a missing or made-up app password,
+  and an app password used for a secret outside its privileges were refused.
+- Another program that started the listed app was not given the password or the secret.
+- Reading the key file and editing the protected rules file were refused.
+- A settings folder swapped in by another program was refused
+  only because `secret` checked who wrote the rules.
+- A listed app that sits in a folder the owner's programs can write to was rewritten,
+  and the rewritten app got the secret.
+- A program of the same short name placed first on the search path was refused,
+  because the rules are compared with the full path after links are followed.
+- An app listed by two app passwords was given both.
+- A program that started the listed app itself,
+  through `secret run`,
+  read the secret from that app's memory.
+  This computer lets a program read the memory of programs it started
+  (`ptrace_scope` is 1).
+- An app that kept its own app password and started as usual got its secret.
+  A copied app password was refused when an unlisted program used it,
+  because `secret` also checked which program was asking.
+  The first version of that check believed the program's own arguments,
+  and a program that named the listed app there got the secret.
+  Looking at the program file itself stopped it.
+  `secret` has to put its extra group right down for that look,
+  or Linux hides the file from it.
+  For a script it still sees only the interpreter,
+  and has to believe which script is running.
+  Code planted in the listed app through its environment still got the secret.
+- With only a hash of each app password kept,
+  `secret` cannot hand out a stored one,
+  so it made a new random one for each start,
+  kept its hash while the app ran,
+  and removed the hash when the app ended.
+  A leaked app password was refused after that,
+  a hash used as an app password was refused,
+  and another program could not add a hash of its own.
+- A plain fast hash is enough as long as `secret` makes the app passwords itself,
+  long and random.
+  One chosen by a person would need a deliberately slow hash.
+- `~/` worked in a plain path and in a pattern.
+  It has to mean the home folder recorded for the account:
+  a program that changed `HOME` to point at a folder of its own was refused.
+- A Node.js tool has to be listed by its own file:
+  listing `/usr/bin/node` would allow every Node.js program.
+
+### What a review by DeepSeek found
+
+DeepSeek looked for ways to break the layout on 2026-12-24.
+Claude repeated the main ones on the trial program;
+the results are in the evidence folder.
+
+- `secret get ../key` printed the key file when a rule allowed `.*`.
+  Fixed in the trial:
+  a secret's name may hold only letters,
+  digits and underscores.
+- `sudo secret approve` overwrote a system file,
+  because another program had put a link in place of the `protected` folder.
+  The folder sits inside one the owner's programs can write to.
+  Fixed in the trial:
+  the folder is opened once,
+  checked to be the administrator's and not a link,
+  and only used through that opening.
+- A program started with `no_new_privs` cannot use `secret` at all,
+  since Linux then ignores the extra group right.
+  Not fixed:
+  it follows from giving the right to a program instead of to a service.
+- There is no way yet to add,
+  replace or end an app password.
+- A pattern that is meant as a plain path but holds `+` does not match that path.
+  Showing which files each pattern matches when rules are approved would reveal it.
+- Its finding that suggested entries break for brackets did not hold on the trial program.
+  They did break for quotation marks,
+  which is fixed.
+
+### Earlier systems that solve the same parts
+
+Read on 2026-12-24.
+A wider search is running.
+
+- A key that only a helper program can read is an old pattern.
+  [`ssh-keysign`](https://man.openbsd.org/ssh-keysign.8) is set to run as the administrator
+  because the host keys are readable by nobody else,
+  and [`unix_chkpwd`](https://man7.org/linux/man-pages/man8/unix_chkpwd.8.html)
+  is "typically installed setuid root or setgid shadow" to check a password.
+- systemd's [`run0`](https://www.freedesktop.org/software/systemd/man/latest/run0.html) moved away from that pattern.
+  It uses a service instead,
+  in particular for systems "where SetUID/SetGID support is not available",
+  which is what [`no_new_privs`](https://docs.kernel.org/userspace-api/no_new_privs.html) causes.
+- [SPIRE](https://github.com/spiffe/spire/blob/main/doc/plugin_agent_workloadattestor_unix.md)
+  identifies a program by its path or by the SHA-256 of its file,
+  as this layout does.
+  It does so from a service,
+  which has to run as the administrator or as the same person to see the program's file.
+- [GitHub's tokens](https://github.blog/engineering/platform-security/behind-githubs-new-authentication-token-formats/)
+  carry a prefix and a checksum,
+  so a leaked one can be found by a search.
+  App passwords could do the same.
+- [systemd's credentials](https://systemd.io/CREDENTIALS/) call environment variables "problematic"
+  for secrets,
+  because child programs inherit them.
+
+### What the layout leaves open
+
+Shown with recorded trials and a rules editor in
+[a page of choices](the-secret-store-without-sops-choices-the-drawn-layout-leaves-open.html);
+the trials are in
+[the evidence folder](the-secret-store-without-sops-evidence/README.md).
+None is decided.
+
+- Whether only a program with an extra right can read the key,
+  as in the trial,
+  or a small service that runs all the time or starts when asked.
+- How app passwords are added,
+  replaced and ended.
+- How `secret` recognises a tool that runs inside an interpreter such as Node.js,
+  whatever way it was started.
+- How an app password works from a container or another computer,
+  where `secret` cannot see which program is asking.
+- How the rules change:
+  edited freely and approved with `sudo`,
+  edited only with `sudo`,
+  or edited freely.
+- What a pattern must match:
+  the whole name,
+  or any part of it.
+- Apps that only look for a variable:
+  the real value in their environment,
+  a stand-in,
+  or not supported.
+- Listed apps in folders the owner's programs can write to:
+  allowed,
+  checked by fingerprint,
+  or run from a protected copy.
+- What a blocked app is told.
+- How the owner reads one secret by hand,
+  which no trial covers yet.
 
 ## What the owner asked for
 
@@ -440,12 +661,18 @@ in a `bwrap` box without network:
 - With the go-between stopped,
   programs using secrets failed.
 
-Not tried:
-streaming,
-programs that accept only their own certificates,
-containers,
-the time it adds,
-and a certificate valid only for the listed services.
+- A streamed answer arrived piece by piece.
+- A container worked,
+  given the go-between's port and certificate.
+- The trial go-between,
+  written in Node.js,
+  took 8.6 ms for a request on a new connection where a direct one took 4.8 ms
+  (middle of 60 tries taken in turns,
+  with the service on the same computer).
+- `curl` told to trust only the real authority refused the go-between,
+  as any program with its own fixed list of certificates would.
+- A go-between certificate limited to the listed services was accepted for one of them
+  and refused for another site.
 
 ### Who may ask for a secret, in other tools
 
@@ -516,14 +743,11 @@ where fnox would bring its commands ready made.
 
 ## Open
 
-- Which of four designs decides how programs get secrets,
-  shown side by side in
-  [a page of recorded trials](the-secret-store-without-sops-four-ways-secret-could-work.html).
-  Asked to choose between careful handing out and keeping secrets from programs,
-  the owner answered "We can do much better" and asked for alternatives.
-- With stand-ins,
-  whether a real value can ever be shown.
-- Which present secret goes to which store.
+- The choices under "What the layout leaves open".
+  They replace the question of
+  [four designs](the-secret-store-without-sops-four-ways-secret-could-work.html),
+  which the owner did not answer,
+  drawing the layout instead.
 - A review of this page by another vendor's model,
   before the owner is asked to confirm the whole.
 - After that:
