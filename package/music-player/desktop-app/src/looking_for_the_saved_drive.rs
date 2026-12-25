@@ -482,12 +482,14 @@ pub(crate) fn is_the_same_folder(
     }
 }
 
-/// Whether two paths show one folder,
-/// as the disk and file numbers Windows keeps for it tell.
+/// Whether two paths show one folder:
+/// Windows resolves both to one path,
+/// or keeps the same disk and file numbers for them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const isTheSameFolder = (a: string, b: string): boolean => {
+///   if (realpathSync(a) === realpathSync(b)) return true;
 ///   const first = statSync(a);
 ///   const second = statSync(b);
 ///   return first.dev === second.dev && first.ino === second.ino;
@@ -498,6 +500,18 @@ pub(crate) fn is_the_same_folder(
     one: &Path,
     other: &Path,
 ) -> bool {
+    // What:     `if let (Ok(first), Ok(second)) = (..) && ..` runs the block when both paths resolve and are equal.
+    // Why:      A drive that keeps no file numbers (some network servers) is still told by its paths.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (realpathSync(one) === realpathSync(other)) return true;
+    // ```
+    if let (Ok(first), Ok(second)) = (std::fs::canonicalize(one), std::fs::canonicalize(other))
+        && first == second
+    {
+        return true;
+    }
     // What:     `file_identity(one)` and `file_identity(other)` are `Option<(u32, u64)>`:
     //           the disk's serial and the file's index, or `None` when the path cannot be opened.
     //           `(Some(first), Some(second))` matches only the pair where both paths opened.
@@ -518,7 +532,8 @@ pub(crate) fn is_the_same_folder(
 
 /// What:
 ///     `file_identity` opens `path` for metadata only and returns `Some((serial, index))`
-///     with the disk serial and the file index Windows keeps for it.
+///     with the disk serial and the file index Windows keeps for it,
+///     or `None` where the path does not open or the drive keeps no such index.
 /// Why:
 ///     The pair identifies one folder apart from its spelling,
 ///     also where Wine's canonical path keeps the asked spelling.
@@ -576,6 +591,10 @@ fn file_identity(path: &Path) -> Option<(u32, u64)> {
     // return [information.volumeSerialNumber, index];
     // ```
     let index: u64 = (u64::from(information.nFileIndexHigh) << 32) | u64::from(information.nFileIndexLow);
+    // A drive that keeps no file numbers answers 0 for every folder, which would make any two of them the same.
+    if index == 0 {
+        return None;
+    }
     return Some((information.dwVolumeSerialNumber, index));
 }
 
