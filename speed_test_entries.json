@@ -122,9 +122,6 @@
       "reason": "its cost is the caller's: the desktop music player's scale tests run the app that calls it."
     }
   },
-  "package/computer-load/core": {
-    "test-still-to-be-written": "it reads files under /proc in front of every heavy command of an agent; a count of those reads is still to be written."
-  },
   "package/config/cosign": {
     "nothing-takes-time": "it holds a cosign public key and configuration only, so nothing in it takes time."
   },
@@ -185,9 +182,6 @@
       "reason": "its cost is the caller's: the speed test of package/cargo-shadow/cli runs through it."
     }
   },
-  "package/dependency-catalog/core-pnpm": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
   "package/dependency-catalog/core-rust": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
@@ -223,9 +217,6 @@
   },
   "package/doodle-widget/app": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
-  "package/download-retry/core": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
   "package/drive-answer/core-rust": {
     "covered-by": {
@@ -310,9 +301,6 @@
   },
   "package/ide/app": {
     "test-still-to-be-written": "a window app; its first-picture speed test is still to be written and its latency test is ignored by default."
-  },
-  "package/imitated-storage/core": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
   "package/installing-a-user-unit/core-rust": {
     "covered-by": {
@@ -552,10 +540,7 @@
     }
   },
   "package/pi-shared/model-pool": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
-  "package/pi-shared/model-review": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
+    "nothing-takes-time": "it holds the record of the models each Pi pool runs and only checks or trims the fixed flex suffix on one model id, so nothing in it loops over a list of models."
   },
   "package/pi-shared/subagent-driver": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."

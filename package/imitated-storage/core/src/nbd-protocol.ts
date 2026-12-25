@@ -111,7 +111,7 @@ export type ExactRead = (count: number,) => Promise<Buffer>;
  const read = byteReader(socket,);
  ```
  */
-export function byteReader(socket: Socket,): ExactRead {
+export function byteReader(socket: AsyncIterable<unknown>,): ExactRead {
   /**
    Bytes received and not yet taken.
    */
