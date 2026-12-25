@@ -1586,9 +1586,13 @@ in comments and test names of `desktop-app`,
 `android-app` and `desktop-e2e`,
 as the two READMEs now say.
 
-## Open for the owner
+## What the owner answered
 
 ### A start without songs while the player runs
+
+Answered on 2026-12-25 with way 1:
+every start goes to the running player (D175).
+What was asked:
 
 D171 says the running player takes the songs.
 It says nothing of a start without any.
@@ -1626,8 +1630,9 @@ either a token from the launcher or an attention banner instead of silence.
 
 ### Who registers the player on Windows
 
-Draft of the question,
-not asked yet.
+Answered on 2026-12-25 with way 1,
+the setup file (D174).
+What was asked:
 The findings are under [Ways for Windows to know the player](#ways-for-windows-to-know-the-player).
 
 "Windows knows nothing of the player:
