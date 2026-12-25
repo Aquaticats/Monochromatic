@@ -407,7 +407,7 @@ pub enum Command {
         /// ```
         root: PathBuf,
         /// What:
-        ///      `selected: Option<PathBuf>` the saved Selected Track's path,
+        ///      `selected: Option<PathBuf>` an optional track path to restore,
         ///  or `None`.
         ///           `Option<T>` is `Some(value)` or `None` (Rust's no-`null` "maybe").
         /// Why:

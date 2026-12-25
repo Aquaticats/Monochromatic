@@ -28,7 +28,7 @@
 //! const firstRunSession = (): Session => ({ positionSecs: 0, /* ... */ });
 //! ```
 
-/// Owned filesystem path used for the source root and selected track.
+/// Owned filesystem path used for the source root.
 use std::path::PathBuf;
 
 /// Serde derives used by current output and the private read input.
