@@ -379,8 +379,11 @@ export function saidOfSuite({
   readonly headCommit: string;
   readonly manual: boolean;
 },): PushVerdict {
-  if (failures.get(suite.checkId,)
-    ?.has(suite.folder,) === true)
+  /**
+   What the run states failed of the suite's check.
+   */
+  const failed = failures.get(suite.checkId,);
+  if (failed?.has(suite.folder,) === true)
     return 'red';
   /**
    What the run recorded of the suite's check.

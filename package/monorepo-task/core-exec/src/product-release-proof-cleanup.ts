@@ -44,10 +44,14 @@ import {
  */
 async function madeBranchAt(path: string,): Promise<string> {
   try {
-    return (await readFile(
+    /**
+     The file's text.
+     */
+    const text = await readFile(
       path,
       'utf8',
-    )).trim();
+    );
+    return text.trim();
   }
   catch (error) {
     if (!((Error.isError(error,)) && ('code' in error) && (error.code === 'ENOENT')))
@@ -58,9 +62,13 @@ async function madeBranchAt(path: string,): Promise<string> {
 
 await runStep(async function removeBranch(): Promise<void> {
   /**
+   Where the proof step writes down a branch.
+   */
+  const madeBranchFile = madeBranchFileOf(requiredEnvironment('RUNNER_TEMP',),);
+  /**
    The branch this attempt may have made.
    */
-  const ref = await madeBranchAt(madeBranchFileOf(requiredEnvironment('RUNNER_TEMP',),),);
+  const ref = await madeBranchAt(madeBranchFile,);
   if (ref === '') {
     say('This attempt made no branch.',);
     return;

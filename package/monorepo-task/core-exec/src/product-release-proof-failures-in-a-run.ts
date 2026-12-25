@@ -32,6 +32,14 @@ const DID_NOT_PASS_STEP_PREFIX = 'failed ';
 export type RunFailures = ReadonlyMap<string, ReadonlySet<string>>;
 
 /**
+ One failure a step states: a check, and the crate folder of it, empty for the check as a whole.
+ */
+type FailedFolder = {
+  readonly checkId: string;
+  readonly folder: string;
+};
+
+/**
  What one step says went wrong.
 
  @param name - the step's name
@@ -51,7 +59,7 @@ function failureOfStep({
 }: {
   readonly name: string;
   readonly checkOfId: ReadonlyMap<string, PushCheck>;
-},): readonly { readonly checkId: string; readonly folder: string; }[] {
+},): readonly FailedFolder[] {
   if (name.startsWith(DID_NOT_PASS_STEP_PREFIX,)) {
     /**
      The check and its marker, as the step names them.
@@ -59,8 +67,11 @@ function failureOfStep({
     const [checkId = '', marker = '',] = name
       .slice(DID_NOT_PASS_STEP_PREFIX.length,)
       .split(' ',);
-    return checkOfId.get(checkId,)
-      ?.marker === marker
+    /**
+     The check the step names, or nothing for an id the catalogue does not carry.
+     */
+    const stated = checkOfId.get(checkId,);
+    return stated?.marker === marker
       ? [{
         checkId,
         folder: '',
@@ -68,10 +79,13 @@ function failureOfStep({
       : [];
   }
   return recordedOf(name,)
-    .flatMap(function redOfRecord(declared,): readonly { readonly checkId: string; readonly folder: string; }[] {
+    .flatMap(function redOfRecord(declared,): readonly FailedFolder[] {
+      /**
+       The check the record names, or nothing for an id the catalogue does not carry.
+       */
+      const recorded = checkOfId.get(declared.id,);
       // A carried record repeats an earlier commit's state, which says nothing of what this run found.
-      if ((checkOfId.get(declared.id,)
-        ?.marker !== declared.marker)
+      if ((recorded?.marker !== declared.marker)
         || (declared.passed !== undefined)
         || (declared.state === undefined))
         return [];
@@ -115,7 +129,10 @@ export function failuresInJobsOf({
   /**
    Every check by its id.
    */
-  const checkOfId = new Map(checks.map(function entryOfCheck(check: PushCheck,): readonly [string, PushCheck,] {
+  const checkOfId = new Map(checks.map(function entryOfCheck(check: PushCheck,): readonly [
+    string,
+    PushCheck,
+  ] {
     return [
       check.id,
       check,
@@ -128,7 +145,10 @@ export function failuresInJobsOf({
   for (const step of jobs.flat()) {
     if (!step.succeeded)
       continue;
-    for (const { checkId, folder, } of failureOfStep({
+    for (const {
+      checkId,
+      folder,
+    } of failureOfStep({
       name: step.name,
       checkOfId,
     },)) {

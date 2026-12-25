@@ -139,7 +139,10 @@ function redReason(red: readonly Said[],): string {
   /**
    The runs that found something red, each once.
    */
-  const runs = [...new Map(red.map(function runById({ run, }: Said,): readonly [number, ProofRun,] {
+  const runs = [...new Map(red.map(function runById({ run, }: Said,): readonly [
+    number,
+    ProofRun,
+  ] {
     return [
       run.id,
       run,
@@ -275,6 +278,12 @@ export function proofSearchOf({
     const underWay: ProofRun[] = [];
     /**
      The verdicts one run gives on the suites nothing has been said of yet.
+
+     @param run - the run
+
+     @param says - what its steps say
+
+     @returns one verdict for each open suite it says anything of
      */
     function newVerdictsOf({
       run,
@@ -313,6 +322,8 @@ export function proofSearchOf({
     }
     /**
      Takes what one run says of the suites still open.
+
+     @param verdicts - what it says of them
      */
     function take(verdicts: readonly Said[],): void {
       for (const verdict of verdicts) {
@@ -359,15 +370,16 @@ export function proofSearchOf({
            What the cancelled run says.
            */
           const found = await saysOf(cancelled,);
-          if ((newVerdictsOf({
+          /**
+           What that says of the suites still open.
+           */
+          const verdicts = newVerdictsOf({
             run: cancelled,
             says: found,
-          },)
-            .length > 0) && (await testsTheSame(cancelled,)))
-            take(newVerdictsOf({
-              run: cancelled,
-              says: found,
-            },),);
+          },);
+          // Its commit is compared only when it has something to say: most cancelled runs hold no job.
+          if ((verdicts.length > 0) && (await testsTheSame(cancelled,)))
+            take(verdicts,);
         }
       }
       take(newVerdictsOf({
