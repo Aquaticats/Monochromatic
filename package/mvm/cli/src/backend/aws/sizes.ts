@@ -16,10 +16,7 @@ import {
   meetsFloors,
 } from '../offer-order.ts';
 import { priceListClause, } from '../price-lists/price-list-clause.ts';
-import {
-  localDateString,
-  NO_PRICE_RATE,
-} from '../price-lists/price-list-types.ts';
+import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
 import {
   describeFloors,
   floorsInEffect,
@@ -312,9 +309,9 @@ export async function awsSizes({
         return (read === undefined)
           ? []
           : [awsSizesRow({
+            now,
             offer,
             read,
-            readDay: localDateString(now,),
             taken: index === 0,
           },),];
       },),

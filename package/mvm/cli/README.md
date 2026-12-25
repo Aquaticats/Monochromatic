@@ -895,6 +895,10 @@ then on the cheapest offer:
 a virtual machine,
 or Beam's container sandbox from Beam's default Ubuntu image,
 neither of which keeps a new template of such a job.
+A command that needs the repository's build tools gets no Beam container,
+because its Ubuntu 22.04 is too old for the pinned `cargo`
+([what was seen](doc/what-a-beam-container-run-commit-starts-from.md#a-build-that-needs-the-pinned-tools));
+Beam's virtual machine costs the same.
 Google Cloud Run jobs have no run-commit port because a job has no standing
 filesystem between executions and refuses file push and pull,
 so the chain logs that reason and passes Cloud Run offers over.
@@ -992,6 +996,13 @@ The guest command's global Git configuration is an empty file under
 `/root/.mvm/gitconfig` of its own run,
 which `git config --global` may write,
 not `/dev/null`.
+What the preparation installs follows from the words of the command:
+the packages it names and the tools it calls.
+A command that names neither gets no pinned tool,
+and the run says so in one line:
+a command hidden in an encoded script is not seen,
+so name a tool it needs in the command line too,
+as in `command -v cargo; …`.
 The preparation installs the locked Pants release whose version,
 URL and SHA-256 digest `chromapm.lock.json` records,
 checks the download against that digest,
@@ -1426,34 +1437,45 @@ separated by commas.
 
 Asked at every listing:
 
-- the enabled regions;
-- in each region,
-  the account's vCPU limit for the Standard families,
+- the enabled regions,
+  which also tells whether a sign-in still stands.
+
+Kept in one file per profile under `~/.local/share/mvm/aws`,
+readable and writable by its owner alone (mode `0600`),
+named by the digest of `MVM_AWS_PROFILE` so no account number,
+ARN,
+sign-in address or profile name reaches its name or content,
+and read anew after its age or after a refusal contradicts it
+(a copy that cannot be read anew stays in use unless the sign-in ended):
+
+- every instance type there is,
+  for a day,
+  from one question to `us-east-1` with `--include-unsupported-in-region`;
+- the on-demand price of Linux on shared hardware in each region,
+  for a day,
+  from the Price List Query API;
+- the spot price history of each region,
+  for five minutes,
+  since Amazon's Spot pricing page says its prices are updated every five
+  minutes;
+- the account's vCPU limit for the Standard families in each region,
   spot and on-demand,
+  for a quarter hour,
   each by its quota code from Service Quotas
   (the default of a quota when the applied value is not available);
   `mvm` holds no number of its own and asks for no raise,
-  and where both are zero it asks nothing more there;
-- in each region,
-  the spot price history from this moment on,
-  for the types the spot limit there allows,
-  where each type takes its latest price in its cheapest zone.
+  and where both are zero it asks nothing more there.
 
-Kept for a day beside the other price lists,
-and read anew after it
-(a copy that cannot be read anew stays in use):
-
-- every instance type there is,
-  as `aws-ec2-instance-types.json`,
-  from one question to `us-east-1` with `--include-unsupported-in-region`;
-- the on-demand price of Linux on shared hardware in each region,
-  as `aws-ec2-on-demand-<region>.json`,
-  from the Price List Query API.
+A refusal of Amazon's drops the kept answer it contradicts:
+a type gone drops the instance types,
+a limit of the account drops that region's quotas,
+and a spot price above what was asked drops that region's spot prices.
 
 A region offers a type when it names a price for it.
 Where a region's price list cannot be read,
 only the types with a spot price are listed there on demand,
 and a line says so.
+Every price line says the day it was read and how old it is.
 
 ### How long a listing takes
 
@@ -1463,8 +1485,9 @@ the first listing of a day starts `aws` 70 times
 (the regions,
 the instance types,
 and in each region two quotas,
-the spot prices and the price list)
-and a later one 52 times,
+the spot prices and the price list),
+and a later listing while the kept answers stand starts it once,
+for the regions,
 plus one for each quota whose default has to be asked.
 No more run at once than the computer has processors.
 
@@ -1472,7 +1495,8 @@ Measured against Amazon on 2026-12-25,
 one run each,
 from one computer with a load average between 65 and 95:
 41 s for a first listing of a day
-and 57 s for a later one.
+and 57 s for a later one
+before the answers were kept.
 The time there is mostly `aws` starting,
 three starts one after another,
 so it follows how busy the computer is;
@@ -4385,6 +4409,11 @@ leaves the machine to whatever the provider does by itself.
    (see [The Beam backend](#the-beam-backend)),
    so an abandoned machine pauses once idle and costs no compute.
    Beam's setting does not delete it.
+- **AWS machines** (`aws`):
+   every `run-commit` create sets the end inside the machine and an Amazon scheduler one-time schedule,
+   24 hours after it starts unless another end is named.
+   A killed `run-commit` machine is also ended by a later `mvm --backend aws` command
+   through the run-owned provider record.
 - **Beam containers** (`beam-container`):
    Beam's `--ttl` is the sandbox's lifetime.
    One made for `run` or `run-commit` lives 4500 seconds,
@@ -4404,29 +4433,61 @@ leaves the machine to whatever the provider does by itself.
 - **libvirt** and **Podman** run on this computer,
    and mvm sets no end on them.
 
-Every provider without an end of its own for a machine
+Every provider whose own end is far off or absent
 (Beam,
 Beam containers,
 Hetzner Cloud,
 OVHcloud,
 libvirt,
 Podman,
-and Google Cloud when its own day has not come)
-is covered by the run-owned provider record:
+AWS,
+and Google Cloud when its own day has not come) is covered by the run-owned provider record:
 a later `mvm` command for that provider has the machine a killed run left ended in the background,
 and the next one says so once.
 A record whose process still runs,
 a process number another program reused,
-a machine a person made with `create` and a machine of another computer are
-never ended.
-The provider listings remain the authority for whether the machine still
-stands.
+a machine a person made with `create` and a machine of another computer are never ended.
+The provider listings remain the authority for whether the machine still stands.
 On Google Cloud,
-a `run-commit` also removes the machine that a killed `run-commit` of the same
-worktree and computer left,
-before it makes its own:
-its lock on the worktree shows that run is gone,
-and the machine carries that run's name and this computer's mark.
+a `run-commit` machine carries `mvm-run-commit=<run name>` and `mvm-run-host=<random mark of the data folder>`.
+A gcloud `list` or `leftovers` command starts a sweep of this data folder's machines
+in the background beside its own work;
+a `run-commit` starts it beside its own setup.
+`create`,
+`exec`,
+`push`,
+`pull` and `shell` start none.
+The sweep looks at most once in ten minutes for this data folder,
+decided by the time of a small stamp file before any worker process starts:
+a machine standing ten more minutes costs a sixth of its hourly price,
+which is cents.
+An atomic claim lets two commands at the same moment start one sweep.
+The sweep looks for machines carrying `mvm=true`,
+this data folder's `mvm-run-host` mark,
+and a non-empty `mvm-run-commit` run name.
+Every machine whose run-name lock no living process on this computer holds is ended,
+and its disk removed,
+whether the worktree is this one or another.
+A lock whose owner lives in another process namespace counts as alive,
+because its process number names another process here or none.
+The sweep never touches the machine of such a lock,
+which its provider ends after one day,
+and after that day the next `run-commit` of the same name takes the lock over.
+A machine of a run whose lock a live process still holds,
+a machine of another computer or data folder,
+and a machine from `create` are never touched.
+The sweep decides by the lock,
+never by age,
+so a slow run,
+a run still setting up,
+and a run waiting for quota are left alone.
+A later `run-commit` of the same worktree still removes its own gone run's machine
+before it makes its own,
+since that run holds the lock itself.
+One line names each ended machine,
+and the next gcloud command prints it on standard error;
+a failed listing changes nothing and leaves one line too,
+never failing the command.
 
 ## Available images
 

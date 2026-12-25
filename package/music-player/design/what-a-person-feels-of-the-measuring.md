@@ -3,6 +3,8 @@
 **Written by Claude**,
 from the code and tests read on 2026-12-25
 and a measurement on a rented machine the same day.
+**Revised by Claude** on 2026-12-25:
+the tapped song's estimate and measuring take the held bytes.
 The owner has not reviewed this page and may overrule any point.
 
 ## What a person feels now
@@ -200,15 +202,41 @@ ten-second windows:
    (branch `perf/music-player-android-app-the-visible-measuring-gives-way-to-the-music`).
    No figures here.
 2. **A slow start on Android when an unmeasured song is tapped.**
-   Its gain resolves on another thread while the engine reads the same file,
-   and a folder-file estimate reads a FLAC whole again for probe inputs.
-   Its smallest mend is to feed the probe inputs from the read-ahead bytes
-   the decoder already has,
-   as desktop's `truepeak.rs::inputs_from_held` does.
-   Also being built as #136:
-   the next song is read ahead into memory
-   (branch `perf/music-player-android-app-the-next-song-is-read-ahead-into-memory`).
-   No figures here.
+   The estimate now takes the bytes the engine holds or is reading:
+   the engine lists its held playing and next files by device,
+   inode,
+   size and time
+   (`read_ahead_held_file.rs`),
+   and a second open of the same unchanged file reads those bytes
+   for the probe inputs
+   (`service_jni_support.rs::probe_inputs_from_fd`),
+   and for the measuring openers
+   (`decode.rs::open_borrowed_fd`,
+   `open_borrowed_fd_for_measuring`).
+   A file the engine does not hold,
+   or one changed meanwhile,
+   is read through its descriptor as before.
+   The probe reads only what `probe_inputs_from_bytes` needs:
+   the first four bytes for an MP3 or an Opus file,
+   the ten-byte ID3v2 header and four bytes after its tag and footer for an ID3-prefixed file,
+   and four bytes `fLaC` for a FLAC's lossless provenance.
+   FLAC bones need the whole stream's frame walk,
+   so a FLAC still being read gives the lossless bucket without bones
+   (10% coverage instead of the 7% bones dial),
+   and that estimate may differ from the whole-file one;
+   once the held FLAC is whole in memory its bones come from memory
+   and the numbers match the whole file.
+   The estimate never waits for the whole file.
+   On the crate's imitated slow drive (3 ms a read),
+   a tapped song without a level asked the drive for 2,000,088 bytes before and 1,000,044 after;
+   the first sound took 56.656,
+   7.536 and 7.522 ms before and 7.487,
+   7.537 and 7.483 ms after,
+   and the first estimate 53.445,
+   74.027 and 74.739 ms before and 3.220,
+   3.267 and 6.410 ms after,
+   three runs each.
+   No phone figures here.
 3. **A slower first measuring on a card that pays for every file change.**
    Android's charging job reads several files at once;
    an earlier imitated-card run took 2,323 ms with four readers against 1,100 ms with one.
@@ -367,14 +395,19 @@ the figures ask for no change.
   then decodes the file for the sweep;
   the README records each uncached Ogg/Opus opened twice.
 - Android folder-file measuring reads the file to decode,
-  reads it whole again for FLAC probe inputs when estimating
-  (`service_jni_support.rs::probe_inputs_from_fd`),
-  and reads head and tail again for content identity
-  (`service_jni_support.rs::content_id_from_fd`).
-  `resolve_and_cache` reads head and tail and then decodes the whole file.
+  and a second open of the same unchanged file the engine holds takes its held bytes
+  for the probe inputs,
+  the content identity's head and tail,
+  and both measuring openers
+  (`read_ahead_held_file.rs`,
+  `service_jni_support.rs::probe_inputs_from_fd`,
+  `decode.rs::open_borrowed_fd`,
+  `open_borrowed_fd_for_measuring`).
+  A file the engine does not hold still reads its descriptor whole for probe inputs
+  and reads head and tail for content identity.
 - Android's start gain runs on IO threads (`NormalizationGainResolver.kt::resolve`)
   while the engine reads the same file ahead,
-  because Android does not share held bytes with measuring;
+  and its probe inputs find the engine's held bytes by the open file's identity;
   desktop's `decode.rs::open` joins a held file.
 
 ## What is missing on one app
