@@ -261,14 +261,17 @@ pub(crate) fn read_mappings() -> io::Result<Vec<Mapping>> {
         let inode = inode_text.parse::<u64>().map_err(|_| {
             return io::Error::new(io::ErrorKind::InvalidData, "an inode in the maps line is not a number");
         })?;
-        // What:     `fields.next().unwrap_or("")` takes the path field if there is one, or borrowed empty text.
-        // Why:      Anonymous mappings have no path.
+        // What:     `fields.next().unwrap_or("")` takes the path field if there is one, and
+        //           `.trim_start()` drops the spaces the kernel pads the column with before the path;
+        //           `.to_owned()` copies the text.
+        // Why:      Anonymous mappings have no path, and a padded path must still start with its own first
+        //           character for the filters to see `/dev/` or `/memfd:`.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const path = fields.next() ?? '';
+        // const path = (fields.next() ?? '').trimStart();
         // ```
-        let path = fields.next().unwrap_or("").to_owned();
+        let path = fields.next().unwrap_or("").trim_start().to_owned();
         // Appends the mapping with its fields.
         mappings.push(Mapping {
             start,

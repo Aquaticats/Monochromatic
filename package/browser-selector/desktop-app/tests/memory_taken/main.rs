@@ -1,3 +1,7 @@
+#![allow(
+    dead_code,
+    reason = "this test uses part of the composed wayland test's harness; its unused helpers serve that test's other files"
+)]
 //! Tests of what a waiting picker server keeps in memory for its next window,
 //! run by the task `test.memory-taken` of this package:
 //! the real server and its helpers in one cgroup of their own,

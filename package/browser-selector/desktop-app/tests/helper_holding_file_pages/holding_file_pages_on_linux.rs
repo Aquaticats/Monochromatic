@@ -167,13 +167,14 @@ const WAIT_LIMIT: Duration = Duration::from_secs(10);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type HelperConversation = { child: ChildProcess; stdin: ChildStdin; stdout: BufReader<ChildStdout> };
+/// type HelperConversation = { child: ChildProcess; stdin?: ChildStdin; stdout: BufReader<ChildStdout> };
 /// ```
 struct HelperConversation {
     /// The started helper program.
     child: Child,
-    /// The pipe the helper reads requests from.
-    stdin: ChildStdin,
+    /// The pipe the helper reads requests from,
+    /// or nothing once a test closed it.
+    stdin: Option<ChildStdin>,
     /// The pipe the helper writes answers to.
     stdout: BufReader<ChildStdout>,
 }
@@ -233,7 +234,7 @@ fn start_helper(lock_limit: Option<u64>) -> HelperConversation {
     let stdout = child.stdout.take().expect("the helper's answer pipe");
     return HelperConversation {
         child,
-        stdin,
+        stdin: Some(stdin),
         stdout: BufReader::new(stdout),
     };
 }
@@ -253,9 +254,17 @@ fn ask(
     helper: &mut HelperConversation,
     ranges: &[FileRangeToHold],
 ) -> Vec<browser_selector_shared_by_client_and_server::file_pages_asked_of_a_helper::FileRangeAnswer> {
-    // Writes the request and flushes it into the pipe.
-    write_request(&mut helper.stdin, ranges).expect("write a request");
-    helper.stdin.flush().expect("flush the request");
+    // What:     `helper.stdin.as_mut().expect(...)` takes the open request pipe from its slot, lent to write;
+    //           `write_request(stdin, ranges)` writes the request and `.flush()` sends it.
+    // Why:      The helper sleeps in a read until the whole request arrives.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stdin = helper.stdin!; writeRequest(stdin, ranges); stdin.flush();
+    // ```
+    let stdin = helper.stdin.as_mut().expect("the request pipe is open");
+    write_request(stdin, ranges).expect("write a request");
+    stdin.flush().expect("flush the request");
     // Reads one answer for each range and returns them.
     return read_answers(&mut helper.stdout).expect("read the answers");
 }
@@ -376,8 +385,10 @@ fn a_file_with_another_inode_is_left_out() {
     assert_eq!(answers[0].outcome, HoldingOutcome::NotHeldFileChanged);
     assert_eq!(answers[0].held_bytes, 0);
     assert!(!answers[0].reason.is_empty());
-    // Drops the helper's request pipe so it ends cleanly.
-    drop(helper.stdin);
+    // What:     `drop(helper.stdin.take())` closes the helper's request pipe and keeps the whole record to wait
+    //           on; `.take()` empties the slot.
+    // Why:      The helper ends cleanly when its pipe closes.
+    drop(helper.stdin.take());
     // `assert!(wait_for_end(helper).success())` requires the clean end.
     assert!(wait_for_end(helper).success());
     let _ = std::fs::remove_dir_all(&folder);
@@ -421,7 +432,7 @@ fn a_missing_file_is_left_out() {
     assert_eq!(answers[0].outcome, HoldingOutcome::NotHeldFileChanged);
     assert_eq!(answers[0].held_bytes, 0);
     assert!(!answers[0].reason.is_empty());
-    drop(helper.stdin);
+    drop(helper.stdin.take());
     assert!(wait_for_end(helper).success());
     let _ = std::fs::remove_dir_all(&folder);
 }
@@ -471,7 +482,7 @@ fn a_lock_beyond_the_limit_holds_less() {
     assert_eq!(answers[0].outcome, HoldingOutcome::HeldLessLockRefused);
     assert_eq!(answers[0].held_bytes, page as u64);
     assert!(!answers[0].reason.is_empty());
-    drop(helper.stdin);
+    drop(helper.stdin.take());
     assert!(wait_for_end(helper).success());
     let _ = std::fs::remove_dir_all(&folder);
 }
@@ -490,7 +501,7 @@ fn a_lock_beyond_the_limit_holds_less() {
 fn a_closed_pipe_ends_the_helper() {
     // Starts the helper and immediately closes its request pipe.
     let mut helper = start_helper(None);
-    drop(helper.stdin);
+    drop(helper.stdin.take());
     // What:     `wait_for_end(helper)` waits with a limit and answers the status; `.success()` requires zero.
     // Why:      The server ending must end its helper cleanly.
     //

@@ -991,10 +991,10 @@ fn helper_processes(server_pid: i32) -> Vec<i32> {
         // ```ts
         // const process = Number(entry.name); if (!Number.isInteger(process)) continue;
         // ```
-        let Ok(entry) = entry else {
+        let Ok(found_entry) = entry else {
             continue;
         };
-        let name = entry.file_name();
+        let name = found_entry.file_name();
         let Some(text) = name.to_str() else {
             continue;
         };
@@ -1076,10 +1076,10 @@ fn open_file_targets(pid: i32) -> Vec<String> {
     let mut targets: Vec<String> = Vec::new();
     // `for entry in std::fs::read_dir(format!("/proc/{pid}/fd")).expect(...)` visits each descriptor.
     for entry in std::fs::read_dir(format!("/proc/{pid}/fd")).expect("list the helper's open files") {
-        let Ok(entry) = entry else {
+        let Ok(found_entry) = entry else {
             continue;
         };
-        // What:     `std::fs::read_link(entry.path())` answers the descriptor's target; `.to_string_lossy()
+        // What:     `std::fs::read_link(found_entry.path())` answers the descriptor's target; `.to_string_lossy()
         //           .into_owned()` turns it into owned text.
         // Why:      A socket target names its protocol (`socket:[...]`) and a pipe its kind (`pipe:[...]`).
         //
@@ -1087,7 +1087,7 @@ fn open_file_targets(pid: i32) -> Vec<String> {
         // ```ts
         // targets.push(readlinkSync(entry.path()));
         // ```
-        if let Ok(target) = std::fs::read_link(entry.path()) {
+        if let Ok(target) = std::fs::read_link(found_entry.path()) {
             targets.push(target.to_string_lossy().into_owned());
         }
     }
@@ -1296,8 +1296,8 @@ fn the_waiting_server_holds_the_pages_its_next_window_needs() {
     // console.error(`the second window took ${secondFaults} major faults`);
     // ```
     eprintln!("the second window took {second_faults} major faults");
-    assert!(
-        second_faults <= MAXIMUM_MAJOR_FAULTS,
+    assert_eq!(
+        second_faults, MAXIMUM_MAJOR_FAULTS,
         "the second window took {second_faults} major faults, above {MAXIMUM_MAJOR_FAULTS}; server log:\n{}\nlocked mappings:\n{}",
         desk.server_log(),
         locked_mappings(server_pid)
@@ -1327,8 +1327,8 @@ fn the_waiting_server_holds_the_pages_its_next_window_needs() {
     let cyrillic_second_link = "https://example.test/Проверка";
     let fourth_faults = open_window_and_count_faults(&mut desk, server_pid, cyrillic_second_link);
     eprintln!("the fourth window took {fourth_faults} major faults");
-    assert!(
-        fourth_faults <= MAXIMUM_MAJOR_FAULTS,
+    assert_eq!(
+        fourth_faults, MAXIMUM_MAJOR_FAULTS,
         "the fourth window took {fourth_faults} major faults, above {MAXIMUM_MAJOR_FAULTS}; server log:\n{}\nlocked mappings:\n{}",
         desk.server_log(),
         locked_mappings(server_pid)
