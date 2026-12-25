@@ -35,6 +35,7 @@ import {
 } from './ci-push-checks-windows-firewall-selection.ts';
 import type { RunKind, } from './ci-push-checks-decision.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
+import type { RootBuildImpactReader, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
 import type { PackageDecision, } from './ci-push-checks-per-package-decision.ts';
 import { shardMatrixOf, } from './ci-push-checks-per-package-shards.ts';
 import { STATE_MERGE_OF_CHECK, } from './ci-push-checks-per-package-state-checks.ts';
@@ -174,6 +175,8 @@ export type PackagePlanner = {
 
  @param textAt - reads one file at one commit
 
+ @param rootImpactReaders - for each check that reads the root `BUILD` by its content, by its id
+
  @returns the planner, or nothing
 
  @example
@@ -194,6 +197,7 @@ export function packagePlannerOf({
   crates,
   headCommit,
   textAt,
+  rootImpactReaders,
 }: {
   readonly id: string;
   readonly record: RecordState;
@@ -207,7 +211,16 @@ export function packagePlannerOf({
   readonly crates: TestableCrates;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
+  readonly rootImpactReaders?: ReadonlyMap<string, RootBuildImpactReader>;
 },): Absence<PackagePlanner> {
+  /**
+   This check's reader of the root `BUILD`, when it reads that file by its content.
+   */
+  const rootReader = rootImpactReaders?.get(id,);
+  /**
+   It as each decision takes it.
+   */
+  const rootImpact = rootReader === undefined ? {} : { rootImpactFrom: rootReader, };
   /**
    What every per-package decision reads of this run.
    */
@@ -223,6 +236,7 @@ export function packagePlannerOf({
       decision: async function decideLint(): Promise<PackageDecision> {
         return await decideOxlintCheck({
           ...run,
+          ...rootImpact,
           ...(lintedFolders === undefined
             ? {}
             : {
@@ -245,6 +259,7 @@ export function packagePlannerOf({
       decision: async function decideClosure(): Promise<PackageDecision> {
         return await decideClosureRustCheck({
           ...run,
+          ...rootImpact,
           cargoFolders,
         },);
       },
@@ -256,6 +271,7 @@ export function packagePlannerOf({
       decision: async function decideTests(): Promise<PackageDecision> {
         return await decidePackageTestsCheck({
           ...run,
+          ...rootImpact,
           testable,
           headCommit,
           textAt,
