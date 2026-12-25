@@ -35,11 +35,10 @@ const CALLS_PER_RUN = 3_000;
  the two taking turns.
 
  One and a half times the highest measured ratio, rounded up to a half.
- Measured 2026-12-24: 2.43 to 3.03 over fifteen runs of five turns each on a Linux workstation
- (Node 26.15.1, load average 60 to 95 on 30 threads), ten of this file alone and five through the three Pi plugins'
- test tasks at once, and 3.23 once on a GitHub `ubuntu-latest` runner in the package tests check.
+ Measured 2026-12-25 on a GitHub `ubuntu-latest` runner (Node 26.15.1), five rounds in one run, taking turns:
+ 2.47 to 3.26.
  */
-const MOST_TIMES_AN_EMPTY_EXTENSION = 8;
+const MOST_TIMES_AN_EMPTY_EXTENSION = 5;
 
 await describeHowFastAnExtensionLoadsAndAnswers({
   extensionName: 'statusline',

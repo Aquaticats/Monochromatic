@@ -30,10 +30,10 @@ const CALLS_PER_RUN = 3_000;
  the two taking turns.
 
  One and a half times the highest measured ratio, rounded up to a half.
- Measured 2026-12-25 on a rented machine of 4 vCPUs and 8 GiB of memory (Node 26.15.1), five runs each, taking
- turns: 1.91 to 2.38 over five runs of five turns each.
+ Measured 2026-12-25 on a GitHub `ubuntu-latest` runner (Node 26.15.1), five rounds in one run, taking turns:
+ 1.99 to 2.29.
  */
-const MOST_TIMES_AN_EMPTY_EXTENSION = 5;
+const MOST_TIMES_AN_EMPTY_EXTENSION = 3.5;
 
 await describeHowFastAnExtensionLoadsAndAnswers({
   extensionName: 'spawn',

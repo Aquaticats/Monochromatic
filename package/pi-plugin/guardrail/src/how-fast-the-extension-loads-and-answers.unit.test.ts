@@ -31,16 +31,10 @@ const CALLS_PER_RUN = 100;
  the two taking turns.
 
  One and a half times the highest measured ratio, rounded up to a half.
- Measured 2026-12-24 without the note before heavy work:
- 4.71 to 5.94 over fifteen runs of five turns each on a Linux workstation
- (Node 26.15.1, load average 60 to 95 on 30 threads), ten of this file alone and five through the three Pi plugins'
- test tasks at once, and 6.57 once on a GitHub `ubuntu-latest` runner in the package tests check.
- Measured 2026-12-25 on a rented machine of 8 processors (Node 26.15.1), six runs each, taking turns:
- 7.95 to 9.95 without the note and 10.32 to 11.97 with it.
- The note adds to each shell call one parse of its command and, for a search, one question to the file system,
- about 0.2 ms a call there and nothing measurable at load.
+ Measured 2026-12-25 on a GitHub `ubuntu-latest` runner (Node 26.15.1), five rounds in one run, taking turns:
+ 5.92 to 7.40.
  */
-const MOST_TIMES_AN_EMPTY_EXTENSION = 18;
+const MOST_TIMES_AN_EMPTY_EXTENSION = 11.5;
 
 await describeHowFastAnExtensionLoadsAndAnswers({
   extensionName: 'guardrail',

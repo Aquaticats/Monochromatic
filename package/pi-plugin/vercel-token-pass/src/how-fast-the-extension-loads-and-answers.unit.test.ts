@@ -22,10 +22,10 @@ const CALLS_PER_RUN = 0;
  the two taking turns.
 
  One and a half times the highest measured ratio, rounded up to a half.
- Measured 2026-12-25 on a rented machine of 4 vCPUs and 8 GiB of memory (Node 26.15.1), five runs each, taking
- turns: 1.71 to 2.49 over five runs of five turns each.
+ Measured 2026-12-25 on a GitHub `ubuntu-latest` runner (Node 26.15.1), five rounds in one run, taking turns:
+ 1.34 to 2.62.
  */
-const MOST_TIMES_AN_EMPTY_EXTENSION = 5;
+const MOST_TIMES_AN_EMPTY_EXTENSION = 4;
 
 await describeHowFastAnExtensionLoadsAndAnswers({
   extensionName: 'vercel-token-pass',
