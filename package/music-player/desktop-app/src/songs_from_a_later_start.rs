@@ -231,6 +231,32 @@ pub(crate) fn deliver_opens_to(
 }
 
 /// What:
+///     `listen_for_files_opened_in_finder` adds the macOS delegate method that receives
+///     songs and folders a person opens in Finder,
+///     after Slint has made its event loop and before it runs.
+/// Why:
+///     macOS sends `application:openURLs:` to the running app's delegate instead of starting
+///     a second program;
+///     on Linux and Windows there is nothing to add and this does nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const listenForFilesOpenedInFinder = (): void => {
+///   installMacosOpenHandler();
+/// };
+/// ```
+pub(crate) fn listen_for_files_opened_in_finder() {
+    // What:     `install_macos_open_handler()` asks for the method to be added.
+    // Why:      The holder from `hand_over_or_serve` is already wired and shares the same delivery state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // installMacosOpenHandler();
+    // ```
+    monochromatic_opened_files::install_macos_open_handler();
+}
+
+/// What:
 ///     `visit_command` turns one received open into the player's named visit,
 ///     with the running player's `session` settings.
 ///     `&Session` is a borrowed session record.

@@ -34,7 +34,6 @@ impl super::CacheHandle {
     ) -> super::CacheHandle {
         let (read_tx, write_tx, gains) = super::super::service::spawn_with_keystore_source(
             Some(path),
-            false,
             source,
             true,
             clock.clone(),
