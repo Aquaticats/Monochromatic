@@ -14,52 +14,66 @@ Each job key is the first 16 hexadecimal digits of the SHA-256 of the job's repo
 package folder and normalized command.
 `jobKeyOf` in `src/backend/run-report/job.ts` computes it.
 
+One real record,
+written by `mvm run` on Beam on 2026-12-25 in a throwaway folder named `real-run-cwd`:
+
 ```json
 {
-  "version": 1,
   "job": {
-    "repository": "https://github.com/owner/repo.git",
-    "packageFolder": "package/mvm/cli",
-    "command": "git show <commit>"
+    "command": "true",
+    "packageFolder": ".",
+    "repository": "real-run-cwd"
   },
   "records": [
     {
-      "version": 1,
-      "date": "2026-12-25T10:00:00.000Z",
-      "job": {
-        "repository": "https://github.com/owner/repo.git",
-        "packageFolder": "package/mvm/cli",
-        "command": "git show <commit>"
-      },
-      "provider": "gcloud",
-      "kind": "virtual-machine",
-      "size": {
-        "vcpus": 8,
-        "memoryGiB": 8,
-        "name": "e2-standard-8"
-      },
-      "setupSeconds": 5.12,
-      "commandSeconds": 31.44,
+      "commandSeconds": 0,
       "cost": {
-        "amount": 0.006123,
+        "amount": 0.000029819357745000006,
         "currency": "USD"
       },
-      "usage": {
-        "averageProcessors": 2.34,
-        "checkoutSeconds": 12.4,
-        "commandSeconds": 31.44,
-        "cpuSeconds": 73.6,
-        "highestProcessors": 5.25,
-        "machineCreateSeconds": 5.12,
-        "peakMemoryBytes": 536870912,
-        "setupSeconds": 320.12,
-        "toolsSeconds": 302.6
+      "date": "2026-12-25T11:04:55.063Z",
+      "job": {
+        "command": "true",
+        "packageFolder": ".",
+        "repository": "real-run-cwd"
       },
-      "status": 0
+      "kind": "virtual-machine",
+      "provider": "beam",
+      "size": {
+        "vcpus": 2,
+        "memoryGiB": 4,
+        "name": "spot"
+      },
+      "setupSeconds": 5.963871549,
+      "status": 0,
+      "usage": {
+        "averageProcessors": 0.00009842599646506906,
+        "commandSeconds": 0,
+        "cpuSeconds": 0.000587,
+        "highestProcessors": 0.00009842599646506906,
+        "machineCreateSeconds": 5.963871549,
+        "peakMemoryBytes": 3932160,
+        "setupSeconds": 5.963871549
+      },
+      "version": 1
     }
-  ]
+  ],
+  "version": 1
 }
 ```
+
+A `run-commit` record also carries `checkoutSeconds` and `toolsSeconds` when the guest wrote its checkout mark,
+so setup splits into `machineCreateSeconds` (asking for,
+booting and connecting to the machine),
+checkout and tools.
+The 2026-12-25T10:17:13.903Z Google Cloud record had setup 357.72 s and command 47.14 s;
+its log times split that setup as 63.8 s asking and choosing (including 35.8 s removing a stale disk),
+32.4 s booting,
+14.4 s first connection,
+and 247.1 s guest preparation (checkout and tools,
+tools by far the longest part).
+The summary line names the longest measured part when setup takes longer than command,
+for example `longest setup part: tools 247.10 s`.
 
 Records are newest first and at most 20 are kept per job.
 Each write goes to a hidden temporary file and is renamed into place,
