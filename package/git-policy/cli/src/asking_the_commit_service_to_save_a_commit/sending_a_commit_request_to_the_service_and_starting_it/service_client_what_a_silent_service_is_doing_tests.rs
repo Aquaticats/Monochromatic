@@ -103,6 +103,28 @@ impl StandInProcess {
         let _reaped = wait_within(child, PATIENCE);
     }
 
+    /// Waits until the program has finished starting and only sleeps:
+    /// state `S`,
+    /// and no turn on a processor between two
+    /// readings.
+    /// A program that just started may read as sleeping and run again a moment later,
+    /// which a threaded run of these controls met.
+    fn until_asleep(&self) {
+        self.until_state('S');
+        let task: PathBuf = PathBuf::from(format!("/proc/{}/task/{}", self.pid(), self.pid()));
+        let began: Instant = Instant::now();
+        let mut before: Option<u64> = scheduled(task.as_path());
+        loop {
+            std::thread::sleep(QUICK_SILENCE);
+            let now: Option<u64> = scheduled(task.as_path());
+            if now == before {
+                return;
+            }
+            before = now;
+            assert!(began.elapsed() < PATIENCE, "the stand-in never fell asleep");
+        }
+    }
+
     /// Waits until the kernel reports the process's state as `state`.
     fn until_state(
         &self,
@@ -175,7 +197,7 @@ fn an_address_with_no_note_shows_nothing() {
 fn a_process_that_sleeps_through_two_looks_is_stuck() {
     let process: StandInProcess = StandInProcess::start(ASLEEP);
     let address: Bind = address_of(folder("asleep").as_path(), &process);
-    process.until_state('S');
+    process.until_asleep();
     let mut watch: WatchOfASilentService = WatchOfASilentService::default();
     assert!(watch.look(&address).is_working(), "one look cannot show it");
     std::thread::sleep(QUICK_SILENCE);
@@ -529,7 +551,7 @@ fn never_answers(listener: &UnixListener) {
 fn a_stuck_service_ends_the_command_and_is_named() {
     let process: StandInProcess = StandInProcess::start(ASLEEP);
     let settings: ClientConfig = config(address_of(folder("stuck").as_path(), &process));
-    process.until_state('S');
+    process.until_asleep();
     let came: Came = commit_against(settings, never_answers);
     assert_eq!(
         came.answered,
