@@ -83,7 +83,7 @@ fn note_the_written_position(
 
 /// The steps of one write,
 /// without the size a failure reports.
-fn write_one_file(
+pub(super) fn write_one_file(
     folder: &dyn CacheFolder,
     app: &mut dyn AppFolder,
     slot: &mut OwnFileSlot,

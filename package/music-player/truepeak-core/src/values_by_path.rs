@@ -12,6 +12,7 @@
 
 //! Its files in dependency order:
 //! `places_by_hash`,
+//! `slots_and_names`,
 //! `folders`.
 
 /// The folders' parts of the paths,
