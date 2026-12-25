@@ -15,7 +15,8 @@ a paused app publishes nothing and nothing wakes.
 **Written by Claude**,
 unapproved and non-final.
 Linux was tested on a private `dbus-daemon`.
-The Windows code was only compiled (`cargo check --target x86_64-pc-windows-gnu`);
+Windows was tested on a Windows 11 laptop,
+read and pressed from a second process;
 the macOS code was not compiled.
 No desktop's panel was looked at.
 
@@ -143,4 +144,16 @@ pants --no-pantsd export-codegen //package/media-controls/core-rust:test
 pants --no-pantsd export-codegen //package/media-controls/core-rust:lint
 pants --no-pantsd export-codegen //package/media-controls/core-rust:lint.clippy
 pants --no-pantsd export-codegen //package/media-controls/core-rust:format.rust.check
+```
+
+The Windows tests are marked ignored,
+because they need a signed-in session
+(an SSH session is not one).
+Run them on Windows,
+from a program in that session;
+their entries show in the signed-in person's media panel while they run.
+
+```sh
+# package/media-controls/core-rust, on Windows
+cargo nextest run --run-ignored all -E 'test(windows_media_controls_session_tests) - test(player_with_a_window)'
 ```

@@ -274,6 +274,22 @@ the pass is not delayed,
 and `NOTIFICATION-NOT-SENT` says why;
 everything else in the journal stands.
 
+A notification about sessions alone goes to the history only.
+Plasma needs two things for that on each machine,
+set once:
+
+```sh
+# from the repository root; the second line switches the pop-up off for this channel alone
+install -D --mode=644 --target-directory="${HOME}/.local/share/knotifications6" \
+  package/claude-cpu-cap/daemon/notification-channel/monochromatic-claude-code-over-limits.notifyrc
+kwriteconfig6 --notify --file plasmanotifyrc --group Services \
+  --group monochromatic-claude-code-over-limits --key ShowPopups --type bool false
+```
+
+To see them on the screen again,
+switch the pop-up on for `Claude Code over limits` in System Settings under notifications,
+and do not run the second command again.
+
 The unit is not restarted by a change to the package.
 After a merge that changes the watcher,
 install the built copy and restart the unit once:

@@ -347,6 +347,30 @@ thread_local! {
 }
 
 /// What:
+///     `fn window_handle(app: &AppWindow) -> Option<u64>` is the running window's Win32 handle as a plain number,
+///     or `None` while the window has none.
+///     `u64` (not `usize`) is the type the media controls take.
+/// Why:
+///     The system's media controls are given to one window (`src/media_controls_feed.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function windowHandle(app: AppWindow): number | undefined
+/// ```
+#[cfg(windows)]
+pub(crate) fn window_handle(app: &AppWindow) -> Option<u64> {
+    // What:     `window_hwnd(app).map(|window| window.0 as usize as u64)`. `map` changes the value inside an `Option`
+    //           when there is one; `.0` is the pointer inside `HWND`, and `as` reads it as a plain number.
+    // Why:      The system's media controls take the handle as a number (`src/media_controls_feed.rs`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return windowHwnd(app)?.address;
+    // ```
+    return window_hwnd(app).map(|window| return window.0 as usize as u64);
+}
+
+/// What:
 ///      `fn window_hwnd(app: &AppWindow) -> Option<HWND>`.
 ///  Resolve the running window's Win32 handle,
 ///  or `None` if it is not yet realized or not a winit/Win32 window.

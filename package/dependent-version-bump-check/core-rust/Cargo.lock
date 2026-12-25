@@ -35,19 +35,12 @@ name = "monochromatic-dependent-version-bump-check"
 version = "0.1.0"
 dependencies = [
  "monochromatic-jsonc-edit",
- "monochromatic-time-growth-with-input-size",
+ "rustix",
 ]
 
 [[package]]
 name = "monochromatic-jsonc-edit"
 version = "0.2.1"
-
-[[package]]
-name = "monochromatic-time-growth-with-input-size"
-version = "0.1.0"
-dependencies = [
- "rustix",
-]
 
 [[package]]
 name = "rustix"

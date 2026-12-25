@@ -428,8 +428,11 @@ impl Poster {
             // Low urgency waits in the list; `Lifetime` has no counterpart, the person's alert style rules.
             // What:
             //     `match` is a value here: one arm for each case of the urgency.
+            //     `|` between two cases gives both the same arm.
             // Why:
             //     Low urgency waits in the list.
+            //     Critical arrives as normal does: the levels above that need a capability or an entitlement
+            //     of the app's signing.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -437,7 +440,7 @@ impl Poster {
             // ```
             arrival: match notice.urgency {
                 Urgency::Low => Arrival::Quiet,
-                Urgency::Normal => Arrival::Shown,
+                Urgency::Normal | Urgency::Critical => Arrival::Shown,
             },
             sound: notice.sound,
             category: None,

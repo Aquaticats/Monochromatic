@@ -1749,6 +1749,140 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The release suite and the smoke test on Alpine, 2026-12-24
+
+- **Asked:**
+  two failures seen only on GitHub.
+- **Time:**
+  about 159 minutes,
+  509 tool calls,
+  a history of 366,000 tokens.
+- **Done:**
+  it asked whether the sound or only its log line was missing,
+  and found the test's first song to have no sound at all.
+  The container tasks mount the whole folder now,
+  so a new crate needs no line.
+- **Report against diff:**
+  it says what a rootful container does not show,
+  and that arm64 was not tried.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one,
+  well past the size at which a run is to be handed over.
+
+### The deck as a round button on Android, 2026-12-24
+
+- **Asked:**
+  the desktop's design,
+  and the owner's choices made while it ran.
+- **Time:**
+  about 150 minutes in three runs,
+  a history of up to 284,000 tokens each.
+- **Done:**
+  every rule was seen failing without its code,
+  and nothing of the motion lays the page out again.
+- **Report against diff:**
+  it lists what a tap or a screen reader does not do.
+- **Found by the session:**
+  the opened controls stood as a floating card in the middle of the window,
+  which the owner turned down at first sight:
+  they belong where the deck always stands.
+  The brief of the session had said "at the bottom" and no more.
+- **Rounds:**
+  two hand-overs.
+
+### The media keys on the Mac, 2026-12-24
+
+- **Asked:**
+  the controls to be tried without a key pressed or a panel looked at.
+- **Time:**
+  about 40 minutes,
+  376 tool calls,
+  a history of 314,000 tokens.
+- **Done:**
+  it called the registered commands from inside the player,
+  found that a position that is none ends the program,
+  and mended it with a test seen failing without each part.
+- **Report against diff:**
+  it opens its report with its own breach.
+- **Found by the session:**
+  its trial left a visible window on the owner's screen for minutes,
+  since a signed build ignored what hid it.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
+### The media keys on Windows, 2026-12-24
+
+- **Asked:**
+  the controls to be started once the window has a handle,
+  and a trial on the owner's laptop.
+- **Time:**
+  about 59 minutes,
+  337 tool calls,
+  a history of 295,000 tokens.
+- **Done:**
+  it read and pressed the controls from a second process
+  and compared with the build before.
+- **Report against diff:**
+  it reports its own three mistakes in full.
+- **Found by the session:**
+  it let the real player post notifications on the laptop,
+  deleted a registry key without having looked whether it was there before,
+  and formatted hundreds of files that were not its own,
+  which it took back.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
+### What the Android app held for every song beside its list, 2026-12-24
+
+- **Asked:**
+  about eight places,
+  each with a copy or an object of its own.
+- **Time:**
+  about 73 minutes for the second half,
+  140 tool calls,
+  a history of 99,000 tokens.
+- **Done:**
+  it took a start from 1,215 bytes a song to 138,
+  kept a control for almost every place,
+  and put its numbers beside the older ones in the plan.
+- **Report against diff:**
+  it says plainly that the passing peaks were not met and why.
+- **Found by the session:**
+  two comments that said something false,
+  mended by the session.
+- **Rounds:**
+  one,
+  and it stayed small.
+
+### A quick quit that lost the place, 2026-12-24
+
+- **Asked:**
+  a test that had failed twice on slow machines,
+  and the question whether a person can lose something.
+- **Time:**
+  about 44 minutes,
+  376 tool calls,
+  a history of 331,000 tokens.
+- **Done:**
+  it held the write back until the test failed with the same words,
+  cleared the player of that fault,
+  and found two others beside it that did lose something:
+  the playback mode and the place of a folder named at the start.
+- **Report against diff:**
+  it says which earlier guess was wrong,
+  and which standstill it could not explain.
+- **Found by the session:**
+  its report speaks of a lost volume,
+  which no person can set;
+  the session passed that on to the owner without looking.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
 ### The deck as a round button, and its motion, 2026-12-24
 
 - **Asked:**
@@ -5979,3 +6113,108 @@ which did the same for the container tests.
   Its one call of the `advisor` tool reviewed the coordinating session and not its own work.
   It said so,
   and passed on the one point that needed a look.
+
+### The Pi driver tests pass on a GitHub machine, 2026-12-24
+
+- **Asked:**
+  Make the nine test files of the Pi driver that were red on GitHub pass there,
+  without loosening what they show on this computer.
+- **Time:**
+  104 minutes,
+  471 tool calls.
+- **Done:**
+  Seven commits.
+  Tests that read this computer's own checkout,
+  zone and commit service make their own now,
+  or name what they need.
+  It ran them on GitHub and in a container of an older system,
+  and so found a fourth cause behind the first:
+  a test expected this computer's release of systemd by number.
+  Ten guards broken on purpose,
+  each with the case that fails.
+- **Report against diff:**
+  They agree.
+  It lists what it could not see in the container,
+  and one older test that does not show what its name says.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  Its one call of the `advisor` tool was shown the coordinating session's conversation,
+  like two other writers' of this evening:
+  a writer gets no second opinion on its own work that way.
+
+### Channels and a critical urgency in the notification crate, 2026-12-24
+
+- **Asked:**
+  `package/desktop-notification/core-rust` can name a channel and send the critical urgency on Linux,
+  tests first.
+- **Time:**
+  25 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with the failing tests committed first.
+  It put the channel on the notice and not on the app,
+  and gave the reason.
+- **Report against diff:**
+  the diff bore it out.
+  It said which systems were only type-checked and which not even compiled.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A limit for `notify-send` in the hardware watcher, 2026-12-24
+
+- **Asked:**
+  end a `notify-send` that never answers,
+  tests first.
+- **Time:**
+  14 minutes,
+  ended by itself.
+- **Done:**
+  the limit and its tests,
+  not merged,
+  because the owner deprecated `notify-send` meanwhile.
+- **Found by the writer:**
+  the brief's premise was wrong.
+  Nothing calls the sending code,
+  so the watcher could not hang there and has never shown a finding.
+  It proved that with a run instead of only building what was asked.
+- **Rounds:**
+  one.
+
+### The mvm tests hold on a busy computer, 2026-12-24
+
+- **Asked:**
+  Find every test of mvm whose outcome the speed of the computer can decide,
+  and make it wait for its event instead.
+- **Time:**
+  Four hours and three minutes,
+  2,137 tool calls:
+  four times the hour a task should take.
+- **Done:**
+  Four commits over 111 files.
+  One switch slows every stand-in program,
+  and a run of all 164 test files with it found the cases that time decides.
+  Limits stand in one file,
+  answers wait to be released by the case,
+  and a deadline that has to run out is tried again with twice the time.
+  On the way it found two tests that had started a real background job on this computer in every run,
+  and a program limit of five seconds that ignored its own setting.
+  Fourteen breaks on purpose,
+  each with the test that fails.
+- **Report against diff:**
+  They agree.
+  It names a first full run that ended red and whose output it had cut off,
+  so nobody knows which test that was.
+- **Found by the session:**
+  Read by the session,
+  the shared parts and the largest test files.
+  One line mended after the merge:
+  a test written on `main` meanwhile used a constant this change removes,
+  and the type check named it.
+- **Rounds:**
+  "Every test of the package" was too large a task for one agent;
+  the slow run that finds them and the mending of each file would have been two.

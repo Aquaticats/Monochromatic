@@ -524,6 +524,12 @@ impl Controller {
         if no_folder || no_track_in_the_saved_folder {
             next.position_secs = stored.position_secs;
             next.position_written_at_nanos = stored.position_written_at_nanos;
+        } else if self.queue.current_path().is_none() {
+            // Another folder than the stored one, and no track of it: the stored name, position and time belong to
+            // the folder that was left. Kept, they would pass for a newer place than the one this folder records.
+            next.selected_sealed = None;
+            next.position_secs = 0.0;
+            next.position_written_at_nanos = None;
         }
         return next
     }
