@@ -223,6 +223,16 @@ fn fresh(
     if held.is_spent() {
         return false;
     }
+    // What: treat a held file as no longer fresh once a quit was asked for.
+    // Why: the metadata question below is a drive read, and no new read starts after the quit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (SweepGate.shared().isQuitting()) return false;
+    // ```
+    if crate::sweep_gate::SweepGate::shared().is_quitting() {
+        return false;
+    }
     // `let ... else` leaves early when the pattern does not fit.
     let Some(stamp) = held.stamp() else {
         return true;
@@ -497,7 +507,7 @@ struct SlowDrive;
 
 /// Reading it.
 #[cfg(test)]
-impl monochromatic_file_read_ahead::Drive for crate::files_on_the_drive::Counted<SlowDrive> {
+impl monochromatic_file_read_ahead::Drive for SlowDrive {
     /// A file far larger than is ever read in a test.
     fn stamp(&mut self) -> std::io::Result<Stamp> {
         return Ok(Stamp { size: u64::from(u32::MAX), modified_nanos: 0 });

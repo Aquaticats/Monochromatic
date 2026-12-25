@@ -316,10 +316,21 @@ impl Shared {
         return self.questions.lock().unwrap_or_else(PoisonError::into_inner);
     }
 
-    /// Whether the walk is over or its folder closed.
+    /// Whether the walk is over,
+    /// its folder closed,
+    /// or the player is quitting.
     fn is_over(&self, questions: &Questions) -> bool {
         // `.load(Ordering::Acquire)` reads the flag.
-        return questions.over || self.how.abandoned.load(Ordering::Acquire);
+        // What: including the quit sign makes every asker and waiting walk end without another folder.
+        // Why: the next folder of a walk must not start a listing after the quit was asked for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return questions.over || how.abandoned || SweepGate.shared().isQuitting();
+        // ```
+        return questions.over
+            || self.how.abandoned.load(Ordering::Acquire)
+            || crate::sweep_gate::SweepGate::shared().is_quitting();
     }
 
     /// Whether another question may be asked now.
@@ -413,6 +424,16 @@ impl Shared {
                 questions = self.lock();
                 continue;
             };
+            // What: check the quit again after taking the folder and before asking the drive.
+            // Why: the quit may have been asked for while this asker waited for the lock.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (SweepGate.shared().isQuitting()) return;
+            // ```
+            if crate::sweep_gate::SweepGate::shared().is_quitting() {
+                return;
+            }
             questions.in_flight.insert(folder.clone(), Instant::now());
             // `drop` unlocks before the drive is asked.
             drop(questions);

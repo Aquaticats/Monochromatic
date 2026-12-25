@@ -412,6 +412,17 @@ fn a_folder_no_listing_named_leaves_every_other_folder_its_place() {
     }
 }
 
+/// A walk's listener that asks the held drive in memory.
+struct OnTheHeldDrive(Arc<DriveWithAHeldFolder>);
+
+impl BatchListener for OnTheHeldDrive {
+    fn how_folders_are_asked(&self) -> HowFoldersAreAsked {
+        return HowFoldersAreAsked { drive: self.0.clone(), ..Default::default() };
+    }
+
+    fn on_batch(&mut self, _batch: &[PathBuf]) {}
+}
+
 /// A walk's listener that asks the drive in memory.
 struct OnTheDriveInMemory(Arc<DriveInMemory>);
 
@@ -510,4 +521,52 @@ fn a_flat_tree_is_read_several_folders_at_once() {
 #[test]
 fn a_tree_of_five_thousand_folders_is_read_several_folders_at_once() {
     walk_a_tree(&[50, 99]);
+}
+
+/// What:
+///     A quit while folders are being walked starts no next folder question.
+/// Why:
+///     each folder question is a listing in the drive's kernel work,
+///     and no new one may start after the quit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const drive = heldDrive([2], ['/in-memory']);
+/// const walk = walkInThread(drive);
+/// await rootAsked();
+/// SweepGate.shared().close();
+/// drive.release();
+/// await walkDone();
+/// expect(drive.asked()).toBe(1);
+/// ```
+#[test]
+fn a_quit_while_folders_are_walked_starts_no_next_folder() {
+    let drive: Arc<DriveWithAHeldFolder> = DriveWithAHeldFolder::holding(&[2], &["/in-memory"]);
+    let asked_drive: Arc<DriveWithAHeldFolder> = Arc::clone(&drive);
+    let (done_in, done) = std::sync::mpsc::channel::<Vec<PathBuf>>();
+    let _walk = std::thread::spawn(move || {
+        let mut listener = OnTheHeldDrive(drive);
+        let found: Vec<PathBuf> = scan_streaming(Path::new("/in-memory"), usize::MAX, &mut listener);
+        let _ = done_in.send(found);
+    });
+    wait_until("the root folder is asked", || return asked_drive.asked() >= 1);
+    // What: copy the question count before raising the quit sign.
+    // Why: any question after it would be a folder read that started after the quit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const askedAtQuit = drive.asked();
+    // ```
+    let asked_at_quit: usize = asked_drive.asked();
+    // What: `close` raises the shared quit sign.
+    // Why: the walk and its askers must stop before another folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // SweepGate.shared().close();
+    // ```
+    crate::sweep_gate::SweepGate::shared().close();
+    asked_drive.release();
+    let _found: Vec<PathBuf> = done.recv_timeout(Duration::from_secs(20)).expect("the walk ends after the quit");
+    assert_eq!(asked_drive.asked(), asked_at_quit, "another folder was asked for after the quit");
 }

@@ -244,6 +244,20 @@ pub(crate) fn read_folder_listing_telling(
     opened: &Path,
     known: Option<&monochromatic_debounced_folder_watch::KnownFolders>,
 ) -> FolderRead {
+    // What: return an empty reading without opening the folder once a quit was asked for.
+    // Why: the next folder listing must not start in the drive's kernel work after the quit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (SweepGate.shared().isQuitting()) return { folder: null, unanswered: [], denied: [] };
+    // ```
+    if crate::sweep_gate::SweepGate::shared().is_quitting() {
+        return FolderRead {
+            folder: None,
+            unanswered: Vec::new(),
+            denied: Vec::new(),
+        };
+    }
     #[cfg(test)]
     LISTED_FOLDERS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     // What:     `#[cfg(test)]` compiles the next line into test builds only.

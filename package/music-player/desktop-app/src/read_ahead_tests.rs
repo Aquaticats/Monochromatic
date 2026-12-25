@@ -159,6 +159,57 @@ fn the_next_track_is_whole_before_it_is_asked_for_and_needs_no_drive_then() {
     assert_eq!(source.readiness(), monochromatic_file_read_ahead::Readiness::Ready);
 }
 
+/// What:
+///     A quit before the next track is fetched starts no read of that track.
+/// Why:
+///     the next song read ahead is another reading of the drive,
+///     and none may start after the quit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const player = new ReadAhead();
+/// const playing = player.play(first);
+/// await playing.isWhole();
+/// SweepGate.shared().close();
+/// const counted = countedSoFar();
+/// player.fetchNext(second);
+/// await next.isSpent();
+/// expect(countedSoFar()).toBe(counted);
+/// ```
+#[test]
+fn a_quit_starts_no_next_song_read_ahead() {
+    let control_playing = copy("tone.flac", "quit-read-ahead-control-playing");
+    let control_next = copy("tone.wav", "quit-read-ahead-control-next");
+    let mut control = ReadAhead::default();
+    let playing_control = control.play(&control_playing);
+    until(&mut || return playing_control.is_whole());
+    control.fetch_next(&control_next);
+    let [_, next_control] = control.held();
+    let (_path, control_file) = next_control.expect("the control holds its next track");
+    until(&mut || return control_file.is_whole());
+    let first = copy("tone.flac", "quit-read-ahead-playing");
+    let second = copy("tone.mp3", "quit-read-ahead-next");
+    let mut player = ReadAhead::default();
+    let playing = player.play(&first);
+    until(&mut || return playing.is_whole());
+    // What: close the shared gate, the quit sign every drive read checks.
+    // Why: the next track's opener and pieces must see it before touching the drive.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // SweepGate.shared().close();
+    // ```
+    crate::sweep_gate::SweepGate::shared().close();
+    let counted_before: u64 = crate::files_on_the_drive::counted_so_far();
+    player.fetch_next(&second);
+    let [_, next] = player.held();
+    let (path, file) = next.expect("the next track is listed as held");
+    assert_eq!(path, second);
+    until(&mut || return file.is_spent());
+    assert!(!file.is_whole(), "a byte was read after the quit");
+    assert_eq!(crate::files_on_the_drive::counted_so_far(), counted_before, "a file was opened after the quit");
+}
+
 #[test]
 fn nothing_is_fetched_while_the_playing_file_is_not_whole() {
     let second = copy("tone.mp3", "not-whole");
