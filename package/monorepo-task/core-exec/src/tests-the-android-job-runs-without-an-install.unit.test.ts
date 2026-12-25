@@ -12,14 +12,11 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { writeFile, } from 'node:fs/promises';
-import {
-  dirname,
-  join,
-} from 'node:path';
+import { dirname, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
 import { createStepFixture, } from './github-actions-step-fixture.ts';
+import { nodeOptionsThatFindNothingInstalled, } from './node-that-finds-nothing-installed-fixture.ts';
 
 /**
  The app's folder, which the task runs in.
@@ -31,21 +28,6 @@ const APP = fileURLToPath(new URL('../../../music-player/android-app', import.me
  */
 const DISCOVERY = fileURLToPath(new URL('root-unit-test-discovery.ts', import.meta.url,),);
 
-/**
- A module that makes Node resolve paths and its own modules alone, as it does where nothing is installed. A type import
- is gone before anything is resolved.
- */
-const RESOLVES_NOTHING_INSTALLED = `
-import { isBuiltin, registerHooks } from 'node:module';
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    const isPath = specifier.startsWith('.') || specifier.startsWith('/') || specifier.startsWith('file:');
-    if (!isPath && !isBuiltin(specifier)) throw new Error('nothing is installed: ' + specifier + ' from ' + context.parentURL);
-    return nextResolve(specifier, context);
-  },
-});
-`;
-
 await describe({
   name: 'the script tests of the Android job',
   children: [
@@ -54,22 +36,11 @@ await describe({
       fn: async () => {
         await using fixture = await createStepFixture();
         /**
-         The module as a file, for Node to load before the program.
-         */
-        const hooks = join(
-          fixture.runnerTemp,
-          'resolves-nothing-installed.mjs',
-        );
-        await writeFile(
-          hooks,
-          RESOLVES_NOTHING_INSTALLED,
-        );
-        /**
          Inherited by every Node process the program starts. It starts `node` by name, and the Node that runs this need
          not be one of the fixture's folders, so its own folder leads.
          */
         const env = {
-          NODE_OPTIONS: `--import=${hooks}`,
+          NODE_OPTIONS: await nodeOptionsThatFindNothingInstalled(fixture.runnerTemp,),
           PATH: `${dirname(process.execPath,)}:/usr/bin:/bin`,
         };
         /**

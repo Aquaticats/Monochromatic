@@ -457,3 +457,60 @@ fn turns_without_a_counted_round_are_not_judged() {
         bounds(Figure::Fastest),
     );
 }
+
+/// A warm-up round is taken before the counted turns and its times are not counted:
+/// a fast warm-up leaves the slow counted turns as the figures.
+#[test]
+fn a_warm_up_round_is_taken_and_its_times_are_not_counted() {
+    // The subject's warm-up turn is fast and its one counted turn slow;
+    // the control's two warm-up turns are fast and its two counted turns slow.
+    let mut programs: Scripted = Scripted {
+        subject: vec![1, 20],
+        control: vec![1, 1, 10, 10],
+        taken: Vec::new(),
+    };
+    let judged = compare_two_programs(
+        &mut programs,
+        Rounds {
+            warm_up: 1,
+            at_least: 1,
+            at_most: 1,
+        },
+        bounds(Figure::Fastest),
+    );
+    // Slow counted turns over slow counted turns are twice the control, not the ratio of the warm-up turns.
+    assert_eq!(judged.verdict, Verdict::Over, "{}", judged.line("scripted"));
+    assert_eq!(judged.ratio, 2.0);
+    // One warm-up round and one counted round, three arms each.
+    assert_eq!(programs.taken.len(), 6);
+}
+
+/// A comparison over its bound goes on until a later faster turn brings it within the bound,
+/// and stops then.
+#[test]
+fn a_later_faster_turn_brings_a_comparison_within_its_bound() {
+    // The subject takes five times the control for two counted rounds, then matches it.
+    let mut programs: Scripted = Scripted {
+        subject: vec![50, 50, 10],
+        control: vec![10],
+        taken: Vec::new(),
+    };
+    let judged = compare_two_programs(
+        &mut programs,
+        Rounds {
+            warm_up: 0,
+            at_least: 2,
+            at_most: 5,
+        },
+        bounds(Figure::Fastest),
+    );
+    assert_eq!(
+        judged.verdict,
+        Verdict::Within,
+        "{}",
+        judged.line("scripted")
+    );
+    assert_eq!(judged.ratio, 1.0);
+    // Three counted rounds, three arms each, before the comparison stopped.
+    assert_eq!(programs.taken.len(), 9);
+}

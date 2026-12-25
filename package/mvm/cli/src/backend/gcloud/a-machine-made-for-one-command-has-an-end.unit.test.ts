@@ -453,7 +453,7 @@ await describe({
             },);
           }
           await killWhileItsCommandRuns({
-            commandsBefore: savedTemplate ? 1 : 0,
+            commandsBefore: savedTemplate ? 2 : 0,
             prepared,
             sandbox,
           },);
@@ -473,6 +473,11 @@ await describe({
           expect(next.stderr,).toContain(`removing the machine ${String(left,)}`,);
           expect(next.exitCode,).toBe(0,);
           expect(await machineNames(prepared,),).toEqual([],);
+          expect((await gcloudCalls({ state: prepared.state, }))
+            .some(function removesItsDisk(call,) {
+              return (call[0] === 'compute') && (call[1] === 'instances')
+                && (call[2] === 'delete') && call.includes('--delete-disks=all',);
+            },),).toBe(true,);
         },
       },);
     },),
@@ -502,6 +507,7 @@ await describe({
             change: function hand(world,) {
               return {
                 ...world,
+                attachedDiskNames: [`mvm-${ENDED_RUN_NAME}`,],
                 instances: (world.instances ?? []).map(function relabel(instance,) {
                   return {
                     ...instance,

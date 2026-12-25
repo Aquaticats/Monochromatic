@@ -103,17 +103,17 @@ pub const CONTAINER_CALL_TIMEOUT_MILLISECONDS: i64 = 3_900_000;
 /// Why:
 ///  The test actions mount a btrfs disk and stay on a virtual machine.
 ///  A call that names one provider's virtual machines keeps them,
-///  because only `local-beam-gcloud` offers both kinds.
+///  because only `auto` offers both kinds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const runsInAContainer = (action, backend) => !isTestAction(action) && backend.kind === 'local-beam-gcloud';
+/// const runsInAContainer = (action, backend) => !isTestAction(action) && backend.kind === 'auto';
 /// ```
 pub fn runs_in_a_container(
     action: RentedAction,
     backend: &GuestBackend,
 ) -> bool {
-    return !action.is_test_action() && backend.kind == GuestBackendKind::LocalBeamGcloud;
+    return !action.is_test_action() && backend.kind == GuestBackendKind::AsksEachPlaceInTurn;
 }
 
 /// What:
@@ -138,7 +138,7 @@ pub fn container_line_of(
 ) -> String {
     let toolchain_word: String = shell_quote(toolchain);
     // What: the checkout stands in `/work`.
-    // Why:  `local-beam-gcloud` may pick this workstation's Podman, where the container's Git runs under the host's
+    // Why:  `auto` may pick this workstation's Podman, where the container's Git runs under the host's
     //  AppArmor profile for Git. That profile lets Git write in `/work`, the folder this package's other containers use,
     //  and refused it `/checkout` on 2026-12-22.
     //

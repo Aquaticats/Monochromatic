@@ -173,7 +173,7 @@ fn cli_preserves_legacy_word_scan_defaults_and_unknown_step_ordering() {
     assert_eq!(
         missing_backend["stderr"].as_str(),
         Some(
-            "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n"
+            "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n"
         )
     );
     assert_eq!(
@@ -282,7 +282,7 @@ fn cli_refuses_unknown_step_without_a_backend_with_the_missing_backend_message()
     assert_eq!(outcome.stdout, "", "missing backend stdout");
     assert_eq!(
         outcome.stderr,
-        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "missing backend stderr"
     );
     assert!(!logs.exists(), "missing backend leaves no log folder");

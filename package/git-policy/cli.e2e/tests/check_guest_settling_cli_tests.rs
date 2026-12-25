@@ -283,7 +283,7 @@ fn backend_errors_refuse_before_any_folder_or_call() {
     assert_eq!(no_backend_output.status.code(), Some(1), "exit code");
     assert_eq!(
         output_text(&no_backend_output.stderr),
-        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "missing backend stderr"
     );
     assert!(no_backend.calls().is_empty(), "no program was started");
@@ -305,7 +305,7 @@ fn backend_errors_refuse_before_any_folder_or_call() {
     assert_eq!(unknown_output.status.code(), Some(1), "exit code");
     assert_eq!(
         output_text(&unknown_output.stderr),
-        "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "unknown backend stderr"
     );
     assert!(!unknown.log_dir().exists(), "no log folder was made");

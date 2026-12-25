@@ -38,6 +38,11 @@ export { sizesTool, } from './tools-sizes.ts';
 
 //region Backend registry: the one the handlers in this bundle resolve through
 
+export {
+  BACKEND_KIND_LIST,
+  backendFromArgs,
+} from './backend.ts';
+
 /*
  Re-exported from the dependency rather than restated, so this bundle and the module it
  loads here share a single registry object: whatever a test installs here is what the

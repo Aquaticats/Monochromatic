@@ -512,7 +512,7 @@ await describe({
 
 await describe({
   name: 'Google Cloud create through the stand-in',
-  concurrency: 1,
+  concurrency: 8,
   children: [
     it({
       name: 'creates the cheapest fitting type on spot with credential-less metadata, labels and the IAP no-address route',
@@ -753,7 +753,7 @@ await describe({
         },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toContain('waiting for room on Google Cloud',);
-        expect(result.stdout,).toContain('use --backend local-beam-gcloud',);
+        expect(result.stdout,).toContain('use --backend auto',);
         expect(result.stdout,).toContain('Google Cloud accepted mvm-dev',);
         expect(result.stdout,).toContain('Google Cloud',);
         /**
@@ -1746,12 +1746,13 @@ await describe({
         expect(result.stdout,).toBe('Linux guest',);
         expect(result.stderr,).toContain('answered through IAP',);
         /**
-         SSH calls the stand-in recorded: three transient answers and the one that ran the command.
+         SSH calls the stand-in recorded: three transient answers, the one that ran the command, and the one that read what the
+         command had used.
          */
         const sshCalls = (await gcloudCalls({ state, },)).filter(function isSsh(call,) {
           return (call[0] === 'compute') && (call[1] === 'ssh');
         },);
-        expect(sshCalls,).toHaveLength(4,);
+        expect(sshCalls,).toHaveLength(5,);
         expect((await readGcloudWorld({ state, },)).instances,).toEqual([],);
       },
     },),

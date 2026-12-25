@@ -162,6 +162,7 @@ pub(crate) fn sample_lock() -> Lock {
             super::model::Route::Archive
                 | super::model::Route::BinSourced
                 | super::model::Route::AndroidSdk
+                | super::model::Route::Deb
         );
         let mut artifacts: Vec<(String, Artifact)> = Vec::new();
         if needs_artifact {

@@ -38,6 +38,7 @@ use super::update_go_zig::{
 use super::update_java_aws::{
     resolve_aws,
     resolve_java,
+    resolve_session_manager_plugin,
 };
 use super::update_registry::{
     registry_path_name,
@@ -2653,4 +2654,76 @@ fn an_owned_registry_response_keeps_the_same_replacement_characters() {
     let decoded = super::update_resolve::registry_json(&http, url, &[]).expect("JSON");
     assert_eq!(raw.text(), "\"a��b\"");
     assert_eq!(decoded.as_str(), Some("a��b"));
+}
+
+#[test]
+fn the_session_manager_plugin_reads_latest_version_and_hashes_each_architecture_once() {
+    let rig = Rig::new();
+    rig.http.serve(
+        "https://s3.amazonaws.com/session-manager-downloads/plugin/latest/VERSION",
+        b"1.2.936.0",
+    );
+    rig.http.serve(
+        "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.936.0/ubuntu_64bit/session-manager-plugin.deb",
+        b"x86 package",
+    );
+    rig.http.serve(
+        "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.936.0/ubuntu_arm64/session-manager-plugin.deb",
+        b"arm package",
+    );
+    let resolution = resolve_session_manager_plugin(&rig.context(), None).expect("resolved");
+    assert_eq!(resolution.version, "1.2.936.0");
+    assert_eq!(platforms(&resolution.artifacts), LINUX_PLATFORMS.to_vec());
+    assert_eq!(
+        row(&resolution.artifacts, "linux-x64-musl").sha256,
+        sha256_hex(b"x86 package")
+    );
+    assert_eq!(
+        row(&resolution.artifacts, "linux-arm64").sha256,
+        sha256_hex(b"arm package")
+    );
+    assert!(
+        row(&resolution.artifacts, "linux-x64")
+            .url
+            .contains("/1.2.936.0/ubuntu_64bit/session-manager-plugin.deb")
+    );
+    assert!(
+        row(&resolution.artifacts, "linux-arm64-musl")
+            .url
+            .contains("/1.2.936.0/ubuntu_arm64/session-manager-plugin.deb")
+    );
+    let downloads: Vec<String> = rig
+        .http
+        .requests()
+        .into_iter()
+        .filter(|url| return url.ends_with(".deb"))
+        .collect();
+    assert_eq!(
+        downloads.len(),
+        2,
+        "one download per distinct URL: {downloads:?}"
+    );
+}
+
+#[test]
+fn the_session_manager_plugin_exact_version_skips_the_latest_file() {
+    let rig = Rig::new();
+    rig.http.serve(
+        "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.900.0/ubuntu_64bit/session-manager-plugin.deb",
+        b"x86 package",
+    );
+    rig.http.serve(
+        "https://s3.amazonaws.com/session-manager-downloads/plugin/1.2.900.0/ubuntu_arm64/session-manager-plugin.deb",
+        b"arm package",
+    );
+    let resolution =
+        resolve_session_manager_plugin(&rig.context(), Some("1.2.900.0")).expect("resolved");
+    assert_eq!(resolution.version, "1.2.900.0");
+    assert!(
+        rig.http
+            .requests()
+            .iter()
+            .all(|url| return !url.ends_with("/VERSION")),
+        "the exact version reads no latest file"
+    );
 }
