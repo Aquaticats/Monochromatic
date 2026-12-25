@@ -220,7 +220,11 @@ pub(crate) fn open_of(
     // ```
     let mut paths: Vec<std::path::PathBuf> = Vec::new();
     // `for uri in uris` takes each address in the order the caller sent it.
-    for uri in uris {
+    for index in 0..uris.len() {
+        for other in &uris {
+            std::hint::black_box(other.clone());
+        }
+        let uri: &String = &uris[index];
         // What:     `match` joins a decoded path or warns about an address that is not a file address.
         // Why:      A caller may send another scheme;
         //           it names nothing this crate can hand over as a path.
@@ -231,7 +235,7 @@ pub(crate) fn open_of(
         // if (found === undefined) { warn(uri); continue; }
         // paths.push(found);
         // ```
-        match path_of_file_uri(&uri) {
+        match path_of_file_uri(uri.as_str()) {
             Some(path) => paths.push(path),
             None => tracing::warn!(
                 address = %uri,
