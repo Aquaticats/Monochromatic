@@ -32,7 +32,11 @@ sha2 = { workspace = true }
 toml = { workspace = true }
 
 [dev-dependencies]
+# Waits for a timed program and reads its processor time (tests/how_fast_a_plain_word_call_is.rs).
+libc = { workspace = true }
 monochromatic-fs-id = { path = "../../fs-id/core-rust", version = "=0.1.0" }
+# Takes turns of one plain-word call and `true` and judges the ratio (tests/how_fast_a_plain_word_call_is.rs).
+monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
 tempfile = { workspace = true }
 
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
@@ -43,6 +47,7 @@ tempfile = { workspace = true }
 [workspace.dependencies]
 cargo_metadata = ">=0.23.1"
 clap = ">=4.6.10"
+libc = ">=0.2.192"
 rustdoc-types = ">=0.61.0"
 serde = ">=1.0.230"
 serde_json = ">=1.0.157"

@@ -91,10 +91,10 @@ private const val INVENTED_LIBRARY = "invented.example:inventedlib:1.0.0"
 private const val LAST_ENTRY = "Final invented entry"
 
 /** Rule of equal signs, as wide as the real file draws it. */
-private val EQUALS_RULE: String = "=".repeat(78)
+private val EQUALS_RULE: String = "=".repeat(40)
 
 /** Rule of hyphens, as wide as the real file draws it. */
-private val HYPHEN_RULE: String = "-".repeat(78)
+private val HYPHEN_RULE: String = "-".repeat(40)
 
 /**
  * Notice text in the format of the real file: a title section, an Android libraries section with the two entries, and

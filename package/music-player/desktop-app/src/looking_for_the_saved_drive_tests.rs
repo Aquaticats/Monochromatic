@@ -192,6 +192,28 @@ fn another_drive_under_the_path_is_left_alone_and_the_saved_one_is_found_elsewhe
     }
 }
 
+/// A drive letter changed:
+/// the old folder is gone and the same volume with its mark is under another path.
+#[test]
+fn a_drive_under_another_path_while_the_old_one_is_gone_is_found_there() {
+    for (system, identity, _other) in SYSTEMS {
+        let root = scratch("moved-letter");
+        let old = root.join("Volumes-Music");
+        let new = root.join("Volumes-Music-1");
+        let before = music_on(&old, Some(MARK));
+        let drives = Played::default();
+        drives.plug(&old, identity, true);
+        let mut search = Search::new(remembered(&before, identity, true, Some(MARK)), drives.clone());
+        assert_eq!(search.look(), found(&before), "{system}: at the old path first");
+        std::fs::remove_dir_all(&old).expect("the old mount point is gone");
+        drives.unplug(&old);
+        assert_eq!(search.look(), Looked::Away, "{system}: the old path is gone");
+        let moved = music_on(&new, Some(MARK));
+        drives.plug(&new, identity, true);
+        assert_eq!(search.look(), found(&moved), "{system}: the same drive under the new letter");
+    }
+}
+
 #[test]
 fn a_drive_with_the_saved_identity_and_another_mark_is_not_taken() {
     let root = scratch("mark");
