@@ -105,6 +105,28 @@ impl DirCache {
     }
 }
 
+impl CacheFolder for Arc<DirCache> {
+    fn list(&self) -> io::Result<Vec<CacheFileEntry>> {
+        return (**self).list();
+    }
+    fn open_for_read(&self, name: &OsStr) -> io::Result<Box<dyn RecordFile>> {
+        return (**self).open_for_read(name);
+    }
+    fn open_for_append(&self, name: &OsStr) -> io::Result<Box<dyn RecordFile>> {
+        return (**self).open_for_append(name);
+    }
+    fn create_new_file(
+        &self,
+        final_name: &OsStr,
+        write: &mut dyn FnMut(&mut dyn RecordFile) -> io::Result<()>,
+    ) -> io::Result<()> {
+        return (**self).create_new_file(final_name, write);
+    }
+    fn delete(&self, name: &OsStr) -> io::Result<()> {
+        return (**self).delete(name);
+    }
+}
+
 impl CacheFolder for DirCache {
     fn list(&self) -> io::Result<Vec<CacheFileEntry>> {
         let mut out = Vec::new();
