@@ -1041,3 +1041,279 @@ about two seconds.
 [set-queue]: https://developer.android.com/reference/android/media/session/MediaSession#setQueue(java.util.List%3Candroid.media.session.MediaSession.QueueItem%3E)
 [retriever]: https://github.com/androidx/media/blob/1.11.1/libraries/common/src/main/java/androidx/media3/common/BundleListRetriever.java
 [legacy-stub]: https://github.com/androidx/media/blob/1.11.1/libraries/session/src/main/java/androidx/media3/session/MediaSessionLegacyStub.java
+
+## Running the app at a million songs: three rounds on the rented emulator, 2026-12-25
+
+**Written by Claude**,
+unapproved,
+measurements only,
+no mend done here.
+Machine:
+rented emulator gp-android-million (API 37.2,
+x86_64,
+12 GiB guest,
+6 cores,
+rooted),
+`dalvik.vm.heapgrowthlimit` 256m read back.
+Invented-library provider only (a million and 1,000 songs).
+Main app (today's main) for 100,000 and 100 songs;
+trial app (branch `perf/music-player-android-app-the-visible-measuring-walks-no-second-list`)
+for the million.
+Figures from round 1 (first start,
+kept list,
+measuring,
+threads),
+round 2 (the measuring to its death
+and back) and round 3 (per-tap main-thread stalls).
+Raw records are in the scratch keep/ of the two runs.
+
+### Round 1: first start and sixteen minutes of measuring, trial app, 1,000,000 songs
+
+- First start:
+  first song 7.6 s,
+  whole list 235.7 s (`scanned 1000000` +223.9 s,
+  `loaded 1000000 tracks` +233.7 s);
+  Java after collection 173.2 MB,
+  highest 242.0 MB,
+  native 1474 MB at the list and 641 MB after a collection,
+  PSS 774 MB,
+  late frames 102 of 124.
+- Kept list:
+  not written;
+  no `no_backup/music-folder-lists` folder at any point.
+  The folder held its facts file and the
+  private cache generation existed with only a salt;
+  the log has no line from the kept-list writer.
+  In source the write
+  returns false silently when the seal answers null,
+  and the folder directory is made only after the first seal.
+- Measuring from the held list:
+  no second folder walk.
+  `PeakSweepService indexing 900000 tracks ... of 1000000` at +417.2 s.
+  Watched 16 minutes:
+  alive at the end at Java after collection 253.8 MB (limit 256 MB),
+  native 866 MB,
+  PSS max 1061 MB;
+  285,521 of 900,000 songs measured (67,348 at the start of the watch),
+  12,000 to 16,000 a minute.
+- Heap dump at 226 MB after collection (app heap 219.7 MB,
+  obfuscated names):
+  72.5 MB `byte[]` (261,344),
+  43.5 MB `int[]`,
+  38.9 MB `long[]` (packed list columns),
+  188,543 entries of a per-known-track map with their string keys and values,
+  8,334 folder names.
+  No folder-walk cursor window and no second list.
+- D173 threads,
+  by tid:
+  three `peak-sweep-fg` threads.
+  With the player in front 57,
+  58 and 58 ticks per 3 s;
+  with Settings
+  in front 17,
+  17 and 18 (52 together,
+  against 57 for one thread alone:
+  one worker's share,
+  as D173 wants);
+  screen off 35,
+  37, 35.
+- 100,000 and 100 songs,
+  main app:
+  100,000 first start whole list 24.3 s,
+  Java 24.0 / 57.5 MB,
+  native 90.4 MB,
+  PSS 160.2 MB,
+  late frames 52 of 63;
+  100 songs whole 7.4 s (0.5 s by the log),
+  Java 5.5 / 10.6 MB,
+  native 19.1 MB.
+  Restart re-walked
+  the folder in both (no kept list).
+
+### Round 2: the measuring to its death and back, trial app, 1,000,000 songs
+
+- The first process died at 18:39:16.6 UTC of `OutOfMemoryError` allocating 2,457,768 bytes with 971,808 free bytes,
+  growth limit 268435456, on `DefaultDispatcher-worker-3` (`Arrays.copyOf` <- `ff.n1` <- `hq2.O` <- `lh.a0` <- `e62.t`
+  <- `qh.j` <- `a50.run` <- `sx.run`), 21 minutes after measuring began, at 285,561 of 900,000 songs.
+  Memory at the last collections: 225.2 MB at 18:32, 253.8 MB at 18:34, GC-log highest 256.1 MB; native 866 MB.
+- The first write of the facts file came at 18:31 as `...-library-facts-pending` (166 bytes);
+  memory kept climbing to the OOM,
+  so the levels waiting for their write stayed in the heap.
+  The pending file was taken in
+  at the next start (`...-library-facts-current` rewritten 18:46).
+- Restart after the crash:
+  walked the folder again (232.9 s,
+  `fromFile=false`),
+  Java 191.5 / 249.0 MB;
+  measuring said
+  `starting fresh=880806 of 1000000`:
+  19,194 levels kept out of 285,561 measured.
+- Killed with `kill -9` while measuring at 18:48:07 (18,585 measured in that pass):
+  restart walked again (231.7 s),
+  `starting fresh=880805 of 1000000`:
+  19,195 levels,
+  so the 18,585 were all lost.
+  Measuring goes on and not from the start,
+  but levels reach the ledger only at rare flushes.
+- One song added and one taken away while closed (999,999 + extra 1):
+  scan 1,000,000,
+  streamed 1,000,000,
+  `starting fresh=830529 of 1000000`;
+  no `shared_prefs/sweep_look.xml` exists and no pass finished line appears,
+  so no complete-look mark was recorded.
+- Shuffle all and play for a minute with measuring on,
+  against paused:
+  app track 77 active (8 kHz mono),
+  underruns 0,
+  mixer raw underrun counters 0,
+  server frames advanced about 127 s of audio in each minute;
+  pause held the count still
+  (50,274 of 880,805);
+  resume went on.
+  Main-thread frames while playing:
+  3 frames,
+  2 late (p99 1,700 ms) measuring,
+  0 frames paused;
+  the long frame is Play's,
+  not the scroll's.
+- Search "t":
+  typed at 4.2 s,
+  first rows at 6.6 s (each `uiautomator` dump about 2 s).
+  Letter U jumped to rows in 0.44 s
+  (input tap);
+  the folder pane was already open.
+
+### Round 3: per-tap main-thread busy time, trial app, 1,000,000 against 1,000 songs
+
+Each tap timed three times with `dumpsys gfxinfo` reset and `logcat -c` before the tap (p99 frame and Davey duration),
+measuring paused and measuring on;
+control at 1,000 songs.
+No `uiautomator` during timing.
+No mapping file of the trial build was kept and no build could run here,
+so the app's shortened names are not resolved;
+the source work named beside each is what does that job in the branch (`perf/music-player-android-app-the-visible-measuring-walks-no-second-list`),
+**Written by Claude**.
+
+Longest first,
+stretches over 100 ms at a million songs:
+
+1. Opening search:
+   p99 1,150 ms paused (Davey 1,150 and 1,116 ms,
+   `Skipped 1084 frames` once),
+   500,
+   200,
+   150 ms with
+   measuring on.
+   Holds it:
+   feeding the whole library into the shared search index,
+   `SearchService.pushBatches`
+   (`core/SearchService.kt:381-395`,
+   log `search fed a batch of 10000`,
+   `search push took 15-213 ms` at `:437`).
+   A person taps the search icon and the screen freezes about a second.
+2. Play:
+   p99 900 ms paused (Davey 951 ms),
+   450,
+   500,
+   750 ms on (Davey 774 ms once,
+   `Skipped 750 frames` once).
+   Holds it:
+   starting playback,
+   `PlayerController.playCurrent` (`PlayerController.kt:3469`) through `loadTrack`.
+   A person taps Play and sees nothing for half to nine tenths of a second.
+3. Next:
+   p99 500,
+   133,
+   200 ms paused;
+   550,
+   550,
+   500 ms on (`Skipped 517` twice,
+   1650 once).
+   Holds it:
+   `PlayerController.next` (`PlayerController.kt:2554`) -> `playCurrent`.
+   A person taps Next and waits about half a second.
+4. A song in the list:
+   p99 500,
+   150,
+   200 ms paused;
+   550,
+   16/133 ms on (`Skipped 517` once).
+   Holds it:
+   the same playback
+   start (`playCurrent`) after the row is chosen.
+   A person taps a row and waits up to half a second.
+5. A letter in the folder pane:
+   p99 18,
+   300 ms paused;
+   550,
+   101,
+   30 ms on (`Skipped 500` once;
+   round 1 logged
+   `folder names laid out rows=4146 cells=26 ms=819`).
+   Holds it:
+   laying out the folder names,
+   `layOutNames`
+   (`FolderNameRowsState.kt:98`,
+   called at `:206` and `:234`).
+   A person taps a letter and the pane holds still up to half a second.
+6. First letter typed in search:
+   p99 400,
+   250 ms paused;
+   500,
+   17,
+   17 ms on.
+   Holds it:
+   the first query and push of matches,
+   `SearchService` (`core/SearchService.kt:375-437`).
+   A person types the first letter and the results wait up to half a second.
+7. Shuffle all:
+   p99 57,
+   117,
+   200 ms paused;
+   17,
+   32,
+   31 ms on.
+   Under 100 ms in most reps;
+   the round-2 1.7 s frame came
+   from Play,
+   not from Shuffle.
+   Holds what it does:
+   the queue's shuffle choice (`core/Queue.kt:1206`,
+   `pickNextShuffle`).
+
+Control,
+1,000 songs,
+same taps:
+p99 32-101 ms for every tap,
+no Davey,
+no skipped frames.
+So every stretch above a
+hundred milliseconds is the work scaling with the million rows,
+not a fixed cost of the screen.
+
+### What is wrong today, and what already has a job
+
+- **Out of memory while measuring,
+  and levels lost on death or kill**:
+  measuring at a million songs runs the heap to the
+  256 MB growth limit in about 21 minutes (285,561 of 900,000 measured) and dies;
+  after a death or a kill only about 19,194
+  levels come back because the ledger is flushed rarely,
+  so each start loses nearly all progress.
+  Job:
+  branch `perf/music-player-levels-that-wait-for-their-write-are-bounded`.
+- **The folder is walked anew at every start**:
+  no kept list is written at a million songs,
+  so every start and every
+  crash re-walks the folder for about 233 s (the kept list is not written because the seal answers null while the private
+  cache sleeps,
+  and the folder directory is made only after a first seal).
+  Job:
+  branch `fix/music-player-android-app-the-kept-list-is-written-while-the-private-cache-sleeps`.
+- **Main-thread stalls on every tap that starts playback or opens search**:
+  0.5 to 1.15 s at a million songs against
+  32-101 ms at 1,000,
+  from the playback start,
+  the search index feeding and the folder-name layout named above.
+  No job yet;
+  not mended in this round.
