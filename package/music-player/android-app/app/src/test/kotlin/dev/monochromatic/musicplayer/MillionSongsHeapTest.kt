@@ -29,13 +29,13 @@ private const val SONGS: Int = 1_000_000
 private const val PHONE_HEAP_BYTES: Long = 256L * 1024L * 1024L
 
 /** Bytes a song the whole way may hold at the most while one list is installed. */
-private const val PEAK_CEILING: Long = 200L
+private const val PEAK_CEILING: Long = 215L
 
 /** Bytes a song the app may rest in with everything read. */
-private const val SETTLED_CEILING: Long = 160L
+private const val SETTLED_CEILING: Long = 125L
 
 /** Bytes a song while a list of wholly different songs is taken in as the first still plays. */
-private const val SECOND_LIST_CEILING: Long = 400L
+private const val SECOND_LIST_CEILING: Long = 215L
 
 /** How many levels apart the ones looked up are. */
 private const val LOOKED_UP_EVERY: Int = 99_991
@@ -81,10 +81,9 @@ class MillionSongsHeapTest {
             owner.follow { tree.toString() }
             known.adopt(listed)
             native.opens(SONGS, listed!!::pathAt) { run ->
-                if (run == keptListRunCount(SONGS) - 1) {
-                    states.between("the last run of the kept list is in")
-                } else if (run == keptListRunCount(SONGS) / 2) {
-                    states.between("half of the kept list is in")
+                // Before the last run completes the list, the owner holds nearly all of its rows beside the installed.
+                if (run == keptListRunCount(SONGS) - 2) {
+                    states.between("all runs of the kept list but the last are in")
                 }
             }
             states.settled("kept list read")

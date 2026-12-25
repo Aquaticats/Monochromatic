@@ -36,22 +36,22 @@ private const val INDEX_RESTING_CEILING: Long = 135L
 private const val PROVIDER_RESTING_CEILING: Long = 165L
 
 /** Bytes a song at the most: the list, and what one run of the kept list's rows takes while it is read. */
-private const val INDEX_PEAK_CEILING: Long = 300L
+private const val INDEX_PEAK_CEILING: Long = 215L
 
 /** Bytes a song while the sweep's listing of the index is in hand: a second packed list is over 90 on top. */
-private const val SWEEP_LISTING_CEILING: Long = 160L
+private const val SWEEP_LISTING_CEILING: Long = 135L
 
 /** Bytes a song with the kept list read before any list is installed: its rows with the levels in them. */
-private const val EARLY_KEPT_CEILING: Long = 150L
+private const val EARLY_KEPT_CEILING: Long = 120L
 
 /** Bytes a song more that a begun measuring may hold: its plan; a second listing is over 90 on top. */
 private const val MEASURING_MORE_CEILING: Long = 40L
 
 /** Bytes a song while the walk's list takes the first one's place: two packed lists and one run's objects. */
-private const val PROVIDER_PEAK_CEILING: Long = 340L
+private const val PROVIDER_PEAK_CEILING: Long = 230L
 
 /** Bytes a song of a kept list no path of which has an address yet: its levels and lengths, by path. */
-private const val UNNAMED_CEILING: Long = 250L
+private const val UNNAMED_CEILING: Long = 130L
 
 /** A provider whose addresses are not made from paths. */
 private const val OPAQUE_AUTHORITY: String = "invented.documents"
@@ -95,7 +95,11 @@ class FolderStartHeapTest {
         owner.follow { tree.toString() }
         known.adopt(listed)
         // Opened paths are below the chosen folder.
-        native.opens(SONGS, listed::pathAt)
+        native.opens(SONGS, listed::pathAt) { run ->
+            if (run == keptListRunCount(SONGS) - 2) {
+                states.between("all runs of the kept list but the last are in")
+            }
+        }
         states.settled("kept list read")
 
         var walk: FolderWalkResult? = walkOver(listed, tree)
@@ -211,7 +215,11 @@ class FolderStartHeapTest {
         known.adopt(listed)
         states.settled("first list shown")
 
-        native.opens(SONGS, pathOf)
+        native.opens(SONGS, pathOf) { run ->
+            if (run == keptListRunCount(SONGS) - 2) {
+                states.between("all runs of the kept list but the last are in")
+            }
+        }
         states.settled("kept list read")
 
         var walk: FolderWalkResult? = walkOver(listed!!, tree)
