@@ -17,11 +17,17 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::is_valid_id;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::landed_sweep_progress::{
+    allowed_tries,
+    forget_sweep_record_and_progress,
+};
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::{
+    GAVE_UP_REASON,
     GivenUpNotice,
     NoNotice,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     CLAIMED,
     FAILED,
@@ -447,24 +453,34 @@ fn recover(
         Ok(mut item) if item.matches_record_name(id) => {
             item.tries += 1;
             let rewritten: PathBuf = recovering.join(format!("{owned_name}{TEMPORARY_SUFFIX}"));
-            let destination: &str = if item.tries >= max_tries {
+            let allowed: u32 = allowed_tries(&item, max_tries);
+            let destination: &str = if item.tries >= allowed {
                 FAILED
             } else {
                 PENDING
             };
-            // What: the last try's answer when this attempt gives the record up, and nothing while it waits for another try.
-            // Why:  only the failed record is read after its worktree and reason file are gone.
-            // In TS: `const lastFailure = destination === FAILED ? tell.lastFailureForTheRecord(item) : undefined;`
+            // What: the last try's answer this record already carries, or the answer the notice also keeps.
+            // Why:  a record waiting for another try keeps its words, and a failed record uses the latest answer or falls back to them.
+            // In TS: `const previous = failureFieldsOf(text).lastFailure; const lastFailure = destination === FAILED ? tell.lastFailureForTheRecord(item) ?? previous : previous;`
+            let previous: Option<String> =
+                WorkItem::failure_fields_of(text.as_str()).and_then(|(last, _at)| return last);
             let last_failure: Option<String> = if destination == FAILED {
-                tell.last_failure_for_the_record(&item)
+                tell.last_failure_for_the_record(&item).or(previous)
             } else {
-                None
+                previous
             };
-            if std::fs::write(
-                rewritten.as_path(),
-                item.encode_with_last_failure(last_failure.as_deref()),
-            )
-            .is_err()
+            // What: the record's own bytes, with the reason and time a reader needs after the worktree is gone.
+            // Why:  every record keeps why it stopped through waiting and failed states, even when no tool supplied words.
+            // In TS: `const bytes = destination === FAILED ? item.encodeFailed(lastFailure ?? GAVE_UP_REASON, nowIso()) : item.encodeWithLastFailure(lastFailure);`
+            let bytes: String = if destination == FAILED {
+                let reason: String =
+                    last_failure.unwrap_or_else(|| return String::from(GAVE_UP_REASON));
+                let failed_at: String = now_iso();
+                item.encode_failed(reason.as_str(), failed_at.as_str())
+            } else {
+                item.encode_with_last_failure(last_failure.as_deref())
+            };
+            if std::fs::write(rewritten.as_path(), bytes.as_str()).is_err()
                 || std::fs::rename(rewritten.as_path(), owned.as_path()).is_err()
             {
                 return None;
@@ -480,6 +496,9 @@ fn recover(
             if destination == FAILED && KILLED_AFTER_THE_WORDS.with(std::cell::Cell::get) {
                 // The control's kill: the words are written and this pass stops here, which is what a killed process leaves.
                 return None;
+            }
+            if destination == FAILED && item.kind == WorkKind::LandedSweep {
+                forget_sweep_record_and_progress(item.git_dir.as_path(), item.id().as_str());
             }
             (destination, (destination == FAILED).then_some(item))
         }
