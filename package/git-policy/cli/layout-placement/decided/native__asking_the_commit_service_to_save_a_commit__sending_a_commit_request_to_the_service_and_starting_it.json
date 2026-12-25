@@ -1,0 +1,8 @@
+{
+  "native/asking_the_commit_service_to_save_a_commit/sending_a_commit_request_to_the_service_and_starting_it/service_client_what_a_silent_service_is_doing.rs": {
+    "crate": "cli",
+    "folder": "sending_a_commit_request_to_the_service_and_starting_it",
+    "file": "service_client_what_a_silent_service_is_doing",
+    "why": "The client looks at the process of a quiet service while it waits for the answer to its request, so it stands beside the other parts of that wait."
+  }
+}
