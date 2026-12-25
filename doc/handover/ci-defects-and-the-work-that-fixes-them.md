@@ -96,11 +96,6 @@ now being brought up to `main`:
   Written by Claude;
   the owner has not been asked about this one.
 
-A trial,
-not for landing as it is:
-`ci/codeql-reads-the-rust-crates-on-two-machines`
-(run 51704747571 tries six ways at once).
-
 Next,
 not begun:
 
@@ -279,15 +274,16 @@ so each gap is confirmed before a test is written.
   Its check runs in the push checks since 2026-12-24 and finds nothing in `.github/`.
   Not a defect of ours;
   those programs have tests.
-- **CodeQL reads no Rust**,
-  though the repository holds 71 crates.
-  Two attempts (run 51677196341) lost their runner while the crates were still being read
-  ([the investigation](../audit/codeql-loses-its-machine-on-the-rust-crates-2026-12-24.md)).
-  Run 51701087140 gave `package/git-policy` a machine of its own:
-  it was gone after three minutes,
-  before one crate was loaded.
-  The other machine stopped in `package/music-player/desktop-app/src/slint_generated.rs`,
-  which includes all the Rust Slint generates.
+- **CodeQL reads no `package/git-policy`**,
+  the largest crate.
+  Its extractor fills the machine's memory and GitHub shuts the machine down,
+  with the crate's test files left out too
+  (run 51705971074;
+  [the investigation](../audit/codeql-loses-its-machine-on-the-rust-crates-2026-12-24.md)).
+  All other Rust is read every night in two parts since 2026-12-24T22:06-05:00
+  (until then none was).
+  In that trial 5,873 files were read without an error and 15 with one.
+  The nightly run has not shown it yet.
 
 ## Workflows that break the repository's own rules
 
