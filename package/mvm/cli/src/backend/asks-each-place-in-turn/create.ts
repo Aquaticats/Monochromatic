@@ -407,6 +407,9 @@ export async function createOverChain({
     else
       kinds.gcloud
         .push(failureKind,);
+    // Whoever interrupted the create wants the machine nowhere else, this workstation included.
+    if (failureKind === 'interrupted')
+      throw new Error(`creating ${name} was interrupted on ${providerLabel(provider,)}: ${reason}`,);
     if (!movesToNextOffer(failureKind,)) {
       if (workstationLast) {
         rl.info(`${offer.description} was refused (${failureKind}): ${reason}; no dearer machine is asked`,);

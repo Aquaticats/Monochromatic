@@ -63,7 +63,8 @@ export function failureKindOf({
      Kind the Google Cloud run-commit create gave its failure.
      */
     const kind = kindOfGcloudRunCommitFailure(error,);
-    return ((kind === 'capacity') || (kind === 'quota')) ? kind : 'outage';
+    return ((kind === 'capacity') || (kind === 'interrupted')
+      || (kind === 'quota')) ? kind : 'outage';
   }
   if (WORKSTATION_PROVIDERS.has(provider,))
     return isLocalCapacityFailure(error,) ? 'capacity' : 'outage';

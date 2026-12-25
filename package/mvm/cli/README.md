@@ -2195,6 +2195,9 @@ so no provider is waited for while another has room.
   with its refusal,
   and every one passed over,
   with the reason.
+- `SIGINT` or `SIGTERM` while a machine is being made ends that machine and the run,
+  and no other place is asked,
+  this workstation included.
 - The first pass on which this workstation,
   Beam and Google Cloud are all full
   sends the owner's notification,

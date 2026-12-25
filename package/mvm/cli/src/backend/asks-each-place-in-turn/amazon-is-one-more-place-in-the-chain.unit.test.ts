@@ -25,6 +25,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  AwsCreateFailureError,
   AwsSignInError,
   createAsksEachPlaceInTurnBackend,
   createProviderRecordStore,
@@ -256,7 +257,9 @@ function unusableContainerToolchain(): LocalContainerToolchainCheck {
 type World = {
   readonly backend: Backend;
   readonly aws: StandIn;
+  readonly beamContainer: StandIn;
   readonly gcloud: StandIn;
+  readonly podman: StandIn;
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
 
@@ -266,6 +269,8 @@ type World = {
  @param awsOffers - what the Amazon offer listing answers
 
  @param gcloudPrice - hourly price of the one Google Cloud offer
+
+ @param workstationLast - whether this workstation can run a container and only its load sends the job away
 
  @returns the world
 
@@ -278,10 +283,12 @@ async function buildWorld({
   awsOffers,
   gcloudError,
   gcloudPrice = 0.05,
+  workstationLast = false,
 }: {
   readonly awsOffers: () => Promise<AwsChainOffers>;
   readonly gcloudError?: Error;
   readonly gcloudPrice?: number;
+  readonly workstationLast?: boolean;
 },): Promise<World> {
   const dir = await mkdtemp(join(
     scratchRoot(),
@@ -313,7 +320,14 @@ async function buildWorld({
     providers.gcloud.createError = gcloudError;
   const backend = createAsksEachPlaceInTurnBackend({
     containerToolchain: async function containerToolchain(): Promise<LocalContainerToolchainCheck> {
-      return unusableContainerToolchain();
+      return workstationLast
+        ? {
+          platform: 'linux',
+          podman: true,
+          reason: '',
+          usable: true,
+        }
+        : unusableContainerToolchain();
     },
     isLocalCustomTemplate: async function notCustom(): Promise<boolean> {
       return false;
@@ -343,7 +357,7 @@ async function buildWorld({
       return new Date('2026-12-26T10:00:00Z',);
     },
     probeResources: async function probe(): Promise<LocalResourceProbe> {
-      return { atOrAboveThreshold: false, readings: [], };
+      return { atOrAboveThreshold: workstationLast, readings: [], };
     },
     providers: {
       aws: providers.aws.backend,
@@ -371,7 +385,9 @@ async function buildWorld({
   return {
     aws: providers.aws,
     backend,
+    beamContainer: providers['beam-container'],
     gcloud: providers.gcloud,
+    podman: providers.podman,
     async [Symbol.asyncDispose](): Promise<void> {
       await rm(
         dir,
@@ -420,6 +436,34 @@ await describe({
         const made = await world.backend.create({ name: 'dev-04', },);
         expect(made.provider,).toBe('aws',);
         expect((made.notes ?? []).join(' ',),).toContain('put sudo before one that needs root',);
+      },
+    },),
+    it({
+      name: 'asks no other place, this workstation included, once a signal interrupted the create at Amazon',
+      fn: async () => {
+        await using world = await buildWorld({
+          awsOffers: async function offers(): Promise<AwsChainOffers> {
+            return { offers: [amazonOfferAt(0.001,),], };
+          },
+          workstationLast: true,
+        },);
+        world.aws.createError = new AwsCreateFailureError({
+          kind: 'interrupted',
+          message: 'the create was interrupted',
+        },);
+        let caught: unknown;
+        try {
+          await world.backend.create({ name: 'dev-05', },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('was interrupted on',);
+        expect(world.aws.creates.length,).toBe(1,);
+        expect(world.gcloud.creates.length,).toBe(0,);
+        expect(world.beamContainer.creates.length,).toBe(0,);
+        expect(world.podman.creates.length,).toBe(0,);
       },
     },),
     it({

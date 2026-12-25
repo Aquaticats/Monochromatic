@@ -176,13 +176,27 @@ async function askOffers({
       const reason = caughtValueText(error,);
       refusals.push(`${attempt.provider}: ${reason}`,);
       state.lastError = error;
-      kinds.push({
-        kind: failureKindOf({
-          error,
-          provider: attempt.provider,
-        },),
+      /**
+       Kind of this refusal.
+       */
+      const kind = failureKindOf({
+        error,
         provider: attempt.provider,
       },);
+      kinds.push({
+        kind,
+        provider: attempt.provider,
+      },);
+      // Whoever interrupted the run wants it nowhere else, this workstation included.
+      if (kind === 'interrupted') {
+        return {
+          ended: true,
+          kinds,
+          lastError: error,
+          quotaRefused,
+          refusals,
+        };
+      }
       /**
        How far the refusing quota reaches.
        */
