@@ -511,6 +511,41 @@ await describe({
       },
     },),
     it({
+      name: 'stops at a sign-in that ends while the regions are read, rather than leaving one out',
+      fn: async () => {
+        await using made = await awsCase({
+          regions: {
+            'eu-west-1': WEST,
+            'us-east-1': { refuses: 'An error occurred (ExpiredTokenException) when calling the ListServiceQuotas operation (reached max retries: 0): The security token included in the request is expired', },
+          },
+        },);
+        const result = await made.mvm(['sizes',],);
+        expect(result.exitCode,).toBe(1,);
+        expect(result.stdout,).toBe('',);
+        expect(said(result.stderr,),).toEqual(['mvm: the AWS sign-in has ended: type `aws sso login`',],);
+      },
+    },),
+    it({
+      name: 'keeps no price list that lists nothing, and asks for it again',
+      fn: async () => {
+        await using made = await awsCase({ regions: { 'eu-west-1': { ...WEST, onDemand: {}, }, }, },);
+        const first = await made.mvm(['sizes',],);
+        expect(first.stdout,).toContain('listed no priced instance type',);
+        await made.mvm(['sizes',],);
+        expect((await made.calls()).filter(function priced(call,) {
+          return call[0] === 'pricing';
+        },).length,).toBe(2,);
+      },
+    },),
+    it({
+      name: 'takes no region name that could not be one, since the name goes into a file name',
+      fn: async () => {
+        await using made = await awsCase({ regions: { '../outside': WEST, 'eu-west-1': WEST, }, },);
+        const result = await made.mvm(['sizes',],);
+        expect(result.stdout,).not.toContain('outside',);
+      },
+    },),
+    it({
       name: 'keeps the spot offers when the price list cannot be read, and says why the other price is missing',
       fn: async () => {
         await using made = await awsCase({ pricingRefuses: REFUSAL, regions: { 'eu-west-1': WEST, }, },);
