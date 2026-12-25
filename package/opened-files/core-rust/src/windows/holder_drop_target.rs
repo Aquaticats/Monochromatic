@@ -134,7 +134,7 @@ fn register_drop_target(state: Arc<HolderState>) {
                 // const slot = lockRecovering(state.dropTarget);
                 // ```
                 let mut slot: MutexGuard<'_, DropTargetSlot> =
-                    lock_recovering(&holder_state.drop_target);
+                    lock_recovering(&state.drop_target);
                 if slot.released {
                     // What:     Returns the server to stop outside the lock.
                     // Why:      The holder gave its name up while registration ran.
