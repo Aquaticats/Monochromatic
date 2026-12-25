@@ -196,6 +196,18 @@ use std::path::Path;
 /// import { openSync } from 'node:fs';
 /// ```
 use std::os::fd::AsRawFd;
+/// Reading at a byte position without moving a file's cursor.
+/// What:
+///     `FileExt::read_exact_at` fills a buffer from a file at a byte position.
+/// Why:
+///     The keeper log scenario reads only the bytes each pass added,
+/// into a fixed buffer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readSync } from 'node:fs';
+/// ```
+use std::os::unix::fs::FileExt;
 /// The private-page keeper.
 /// What:
 ///     `PrivatePages` locks this process's present private pages.
@@ -313,6 +325,18 @@ const MAPPED_RANGE_FILES: usize = 3;
 /// const KEEPER_PASSES = 8;
 /// ```
 const KEEPER_PASSES: usize = 8;
+
+/// What:
+///     The fixed stack buffer one keeper pass's log lines are read into.
+/// Why:
+///     A growing heap allocation after a pass would add private pages the next pass locks,
+///     and the test needs a quiet pass.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LOG_READ_BUFFER_BYTES = 8192;
+/// ```
+const LOG_READ_BUFFER_BYTES: usize = 8192;
 
 /// What:
 ///     The operating system starts this function.
@@ -1351,7 +1375,18 @@ fn run_keeper_log_scenario(folder: &Path) -> Result<(), String> {
     // ```ts
     // const counts: number[] = [];
     // ```
-    let mut counts: Vec<usize> = Vec::new();
+    let mut counts: Vec<usize> = Vec::with_capacity(KEEPER_PASSES);
+    // What:     `File::open(&log_path)` opens a reader for the log; `let mut read_buffer = [0_u8; LOG_READ_BUFFER_BYTES];`
+    //           is the fixed buffer each pass's new bytes are read into.
+    // Why:      Neither grows the heap between passes, so a quiet pass stays quiet.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reader = fs.openSync(logPath, 'r'); const readBuffer = new Uint8Array(8192);
+    // ```
+    let log_reader = File::open(&log_path)
+        .map_err(|error| return format!("the keeper log could not be opened for reading: {error}"))?;
+    let mut read_buffer = [0_u8; LOG_READ_BUFFER_BYTES];
     // `for _pass in 0..KEEPER_PASSES` runs the keeper several times.
     for _pass in 0..KEEPER_PASSES {
         // What:     `std::fs::metadata(&log_path)?.len()` is the log's byte length before this pass.
@@ -1365,26 +1400,45 @@ fn run_keeper_log_scenario(folder: &Path) -> Result<(), String> {
             .map_err(|error| return format!("the keeper log's size could not be read: {error}"))?
             .len();
         keeper.after_window_closed();
-        // `let text = std::fs::read(&log_path).map_err(...)?;` reads the log after the pass.
-        let text = std::fs::read(&log_path)
-            .map_err(|error| return format!("the keeper log could not be read: {error}"))?;
-        // What:     `let added = &text[before as usize..];` is the bytes this pass wrote.
-        // Why:      Counting summary lines in this slice gives this pass's count.
+        // `let after = std::fs::metadata(&log_path)?.len();` is the log's byte length after this pass.
+        let after = std::fs::metadata(&log_path)
+            .map_err(|error| return format!("the keeper log's size could not be read: {error}"))?
+            .len();
+        // What:     `let added_length = usize::try_from(after.saturating_sub(before))?` is how many bytes this pass added.
+        // Why:      The fixed buffer holds one pass's lines.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const added = text.subarray(Number(before));
+        // const addedLength = Math.max(0, after - before);
         // ```
-        let added = &text[before as usize..];
-        // What:     `String::from_utf8_lossy(added).lines().filter(|line| line.contains(KEEPING_THE_PAGES)).count()`
-        //           counts the summary lines.
+        let added_length = usize::try_from(after.saturating_sub(before))
+            .map_err(|error| return format!("the keeper log's added length is too large: {error}"))?;
+        if added_length > read_buffer.len() {
+            return Err(format!(
+                "one pass wrote {added_length} bytes, more than the {LOG_READ_BUFFER_BYTES}-byte reading buffer"
+            ));
+        }
+        // What:     `log_reader.read_exact_at(&mut read_buffer[..added_length], before)?` reads only this pass's bytes.
+        // Why:      Counting summary lines in that slice gives this pass's count.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // readSync(reader, readBuffer.subarray(0, addedLength), before);
+        // ```
+        log_reader
+            .read_exact_at(&mut read_buffer[..added_length], before)
+            .map_err(|error| return format!("the keeper log's new bytes could not be read: {error}"))?;
+        // What:     `std::str::from_utf8(&read_buffer[..added_length])` views the new bytes as text without allocating.
         // Why:      The summary line carries the keeper's words `KEEPING_THE_PAGES`.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // counts.push(new TextDecoder().decode(added).split('\n').filter((line) => line.includes(KEEPING_THE_PAGES)).length);
+        // const addedText = new TextDecoder().decode(readBuffer.subarray(0, addedLength));
         // ```
-        let summary_count = String::from_utf8_lossy(added)
+        let added_text = std::str::from_utf8(&read_buffer[..added_length])
+            .map_err(|error| return format!("the keeper log's new bytes are not text: {error}"))?;
+        // `added_text.lines().filter(|line| line.contains(KEEPING_THE_PAGES)).count()` counts the summary lines.
+        let summary_count = added_text
             .lines()
             .filter(|line| return line.contains(KEEPING_THE_PAGES))
             .count();
