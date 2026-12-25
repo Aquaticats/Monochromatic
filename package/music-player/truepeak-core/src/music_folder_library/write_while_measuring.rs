@@ -40,7 +40,9 @@ use std::time::Instant;
 /// Import the rule.
 /// What:
 ///     `write_is_due` answers from a size,
-/// a time passed and whether the last write failed.
+/// a time passed,
+/// whether the last write failed,
+/// and how many levels wait.
 /// Why:
 ///     The rule is tested without a library.
 ///
@@ -178,7 +180,7 @@ impl MusicFolderLibrary {
         let now: Instant = (self.pace.clock)();
         let since = self.pace.tried_at.map(|at| return now.saturating_duration_since(at));
         let file_bytes: u64 = self.facts_slot.length + self.pace.waiting_bytes;
-        if !write_is_due(file_bytes, since, self.pace.failed) {
+        if !write_is_due(file_bytes, since, self.pace.failed, self.pending_facts.len()) {
             return None;
         }
         // What:     `Some(...)` wraps the answer as present.

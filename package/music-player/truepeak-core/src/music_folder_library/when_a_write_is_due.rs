@@ -6,6 +6,8 @@
 //! ten times what a link of 10 Mbit/s needs to send it,
 //! which keeps such a link busy for a tenth of the time.
 //! A player that is killed loses what it measured since the last write and no more.
+//! A write is also due when more levels wait than the phone can hold beside its list,
+//! so a fast measuring run is bounded in memory and in what a kill loses.
 
 /// Import the type of a length of time.
 /// What:
@@ -30,6 +32,34 @@ const ASSUMED_LINK_BITS_PER_SECOND: u64 = 10_000_000;
 /// Also a choice:
 /// ten keeps the assumed link busy a tenth of the time.
 const WAIT_PER_UPLOAD_TIME: u64 = 10;
+
+/// What:
+///     `const WRITE_AFTER_WAITING_LEVELS: usize` is the most measured levels that wait for one write.
+///     `usize` is the unsigned integer wide enough to count items in memory on this platform
+///     (its siblings are `u32` and `u64`,
+///     while `Vec::len` and `HashMap::len` answer `usize`).
+/// Why:
+///     The time rule holds a fast measuring run's levels for half an hour at a million songs.
+///     Android's `MusicFolderKnownLevels.local` and `MusicFolderMeasuring.unwritten` keep every waiting level,
+///     and the heap dump at 226 MB held some 188,500 of them before the phone's 256 MB limit.
+///     Measured 2026-12-25 on a rented machine:
+///     one waiting level holds about ... bytes on Android and about ... bytes on the desktop;
+///     one write of a million-song file on fast storage appends only the waiting records and reads the last frame
+///     (see `writing.rs`),
+///     not the whole 271 MB file;
+///     one write on the imitated slow card costs ... seconds.
+///     At ... waiting levels that is about ... MB on Android and one append every ... s of measuring at a phone's
+///     12,000 to 16,000 songs a minute.
+///     A cloud drive at 2 songs a second reaches the time rule first,
+///     because ... levels take longer than its wait.
+///     After a refused write the count does not ask again sooner:
+///     the five-minute failure wait holds it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WRITE_AFTER_WAITING_LEVELS = 32_768;
+/// ```
+pub const WRITE_AFTER_WAITING_LEVELS: usize = 32_768;
 
 /// What:
 ///     `Duration::from_secs(5 * 60)` is five minutes.
@@ -72,22 +102,28 @@ pub fn wait_between_writes(file_bytes: u64) -> Duration {
 }
 
 /// What:
-///     `fn write_is_due(file_bytes, since_last_write: Option<Duration>, last_write_failed) -> bool`.
+///     `fn write_is_due(file_bytes, since_last_write: Option<Duration>, last_write_failed, waiting_levels) -> bool`.
 ///     `Option<Duration>` is either `Some(duration)` or `None`,
 ///     TS's `number | undefined`;
 ///     `None` says nothing was written since the folder was opened.
+///     `waiting_levels: usize` is how many measured levels are waiting for this write
+///     (its siblings are `u32` and `u64`,
+///     while a record count in memory is `usize`).
 /// Why:
-///     The time is handed in,
+///     The time and the count are handed in,
 ///     so a test of the rule waits for nothing.
+///     The count bounds memory and what a kill loses when measuring is fast;
+///     a refused write ignores the count so it is not asked again at every level.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function writeIsDue(fileBytes: bigint, sinceLastWrite?: number, lastWriteFailed: boolean): boolean
+/// function writeIsDue(fileBytes: bigint, sinceLastWrite: number | undefined, lastWriteFailed: boolean, waitingLevels: number): boolean
 /// ```
 pub fn write_is_due(
     file_bytes: u64,
     since_last_write: Option<Duration>,
     last_write_failed: bool,
+    waiting_levels: usize,
 ) -> bool {
     // What:     `let Some(since) = ... else` takes the value out, or leaves the function when there is none.
     // Why:      The first level of an opening is written at once.
@@ -109,6 +145,19 @@ pub fn write_is_due(
     let mut wait: Duration = wait_between_writes(file_bytes);
     if last_write_failed {
         wait = wait.max(WAIT_AFTER_A_FAILED_WRITE);
+    }
+    // What:     `waiting_levels > WRITE_AFTER_WAITING_LEVELS` asks for a write even before the time passes,
+    //           but only when the last write worked.
+    // Why:      The count bounds measured levels in memory;
+    //           after a refusal the time rule's five-minute wait keeps the folder from being asked at every level.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!lastWriteFailed && waitingLevels > WRITE_AFTER_WAITING_LEVELS) return true;
+    // return since >= wait;
+    // ```
+    if !last_write_failed && waiting_levels > WRITE_AFTER_WAITING_LEVELS {
+        return true;
     }
     return since >= wait;
 }

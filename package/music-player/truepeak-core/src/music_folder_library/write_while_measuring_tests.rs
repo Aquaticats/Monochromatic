@@ -20,6 +20,7 @@ use super::super::test_folder::{
 };
 use super::super::when_a_write_is_due::{
     WAIT_AFTER_A_FAILED_WRITE,
+    WRITE_AFTER_WAITING_LEVELS,
     wait_between_writes,
     write_is_due,
 };
@@ -96,11 +97,74 @@ fn the_wait_grows_with_the_file_as_the_plan_says() {
 fn a_write_is_due_when_the_wait_has_passed_and_later_after_a_failure() {
     let bytes = 1_000 * BYTES_A_SONG;
     let wait = wait_between_writes(bytes);
-    assert!(write_is_due(bytes, None, false), "nothing written since the folder was opened");
-    assert!(!write_is_due(bytes, Some(wait - Duration::from_micros(1)), false));
-    assert!(write_is_due(bytes, Some(wait), false));
-    assert!(!write_is_due(bytes, Some(wait), true));
-    assert!(write_is_due(bytes, Some(WAIT_AFTER_A_FAILED_WRITE), true));
+    assert!(write_is_due(bytes, None, false, 0), "nothing written since the folder was opened");
+    assert!(!write_is_due(bytes, Some(wait - Duration::from_micros(1)), false, 0));
+    assert!(write_is_due(bytes, Some(wait), false, 0));
+    assert!(!write_is_due(bytes, Some(wait), true, 0));
+    assert!(write_is_due(bytes, Some(WAIT_AFTER_A_FAILED_WRITE), true, 0));
+}
+
+#[test]
+fn more_waiting_levels_than_the_limit_make_a_write_due_before_the_wait_passes() {
+    let bytes = 1_000_000 * BYTES_A_SONG;
+    let wait = wait_between_writes(bytes);
+    let just_before = Some(wait - Duration::from_micros(1));
+    assert!(
+        !write_is_due(bytes, just_before, false, WRITE_AFTER_WAITING_LEVELS),
+        "at the limit the time rule stays",
+    );
+    assert!(
+        write_is_due(bytes, just_before, false, WRITE_AFTER_WAITING_LEVELS + 1),
+        "one over the limit is due",
+    );
+    assert!(write_is_due(bytes, Some(Duration::ZERO), false, WRITE_AFTER_WAITING_LEVELS + 1));
+}
+
+#[test]
+fn a_refused_write_waits_for_its_failure_wait_although_the_count_is_over_the_limit() {
+    let bytes = 1_000 * BYTES_A_SONG;
+    let over = WRITE_AFTER_WAITING_LEVELS + 1;
+    assert!(!write_is_due(bytes, Some(Duration::ZERO), true, over), "no storm of tries after a refusal");
+    assert!(!write_is_due(bytes, Some(WAIT_AFTER_A_FAILED_WRITE - Duration::from_micros(1)), true, over));
+    assert!(write_is_due(bytes, Some(WAIT_AFTER_A_FAILED_WRITE), true, over));
+}
+
+#[test]
+fn the_library_writes_when_more_levels_wait_than_the_limit_and_waits_long_after_a_refusal() {
+    let cache = InMemoryCache::new();
+    let app = InMemoryApp::new(7);
+    let (mut library, passed) = open_with_a_clock(&cache, &app, 1_000);
+    assert!(library.flush_facts().failure.is_none());
+    let limit = u64::try_from(WRITE_AFTER_WAITING_LEVELS).expect("fits");
+    // Below the limit the time rule still holds the write.
+    for number in 1..=limit {
+        measure(&mut library, number, 0.25);
+        assert!(
+            library.flush_facts_if_due().is_none(),
+            "below or at the limit the time rule holds, level {number}",
+        );
+    }
+    measure(&mut library, limit + 1, 0.25);
+    assert_eq!(
+        library.flush_facts_if_due().expect("the first level over the limit").written.len(),
+        WRITE_AFTER_WAITING_LEVELS + 1,
+    );
+    // A refused write keeps its five-minute wait although the next batch is over the limit again.
+    for number in 2..=limit + 2 {
+        measure(&mut library, number, 0.25);
+    }
+    cache.fail_once(Fault::PendingNoteWrite);
+    app.fail_once(Fault::PendingNoteWrite);
+    assert!(library.flush_facts_if_due().expect("due from the count").failure.is_some());
+    for number in 0..=limit {
+        measure(&mut library, number + limit + 3, 0.25);
+    }
+    assert!(
+        library.flush_facts_if_due().is_none(),
+        "over the limit again, the refusal still waits five minutes",
+    );
+    pass(&passed, WAIT_AFTER_A_FAILED_WRITE);
+    assert!(library.flush_facts_if_due().expect("asked again after the failure wait").failure.is_none());
 }
 
 #[test]
