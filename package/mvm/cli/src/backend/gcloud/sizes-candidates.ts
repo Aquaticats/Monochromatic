@@ -7,6 +7,7 @@
 
 import type { GcloudPriceListRead, } from '../price-lists/gcloud-price-list.ts';
 import { byHourlyPrice, } from '../offer-order.ts';
+import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
 import {
   bootDiskTypeForMachineType,
   NO_PRICE_ROW,
@@ -115,6 +116,33 @@ export function candidateOf({
 }
 
 /**
+ The words telling candidates of equal size apart.
+
+ @param candidate - candidate
+
+ @returns machine type and zone
+ */
+function typeThenZone(candidate: GcloudCandidate,): readonly string[] {
+  return [
+    candidate.machineType,
+    candidate.zone,
+  ];
+}
+
+/**
+ A candidate's pinned spot rate.
+
+ @param candidate - candidate
+
+ @returns USD per hour, or {@link NO_PRICE_RATE}
+ */
+function spotRate(candidate: GcloudCandidate,): number | typeof NO_PRICE_RATE {
+  return candidate.priceRow
+    ?.spotUsdPerHour
+    ?? NO_PRICE_RATE;
+}
+
+/**
  Orders candidates cheapest first by the pinned spot rate, with unpriced
  candidates after every priced one and sorted by size.
 
@@ -130,16 +158,8 @@ export function byPinnedPrice(): (
   right: GcloudCandidate,
 ) => number {
   return byHourlyPrice<GcloudCandidate>({
-    namesOf: function typeThenZone(candidate,) {
-      return [
-        candidate.machineType,
-        candidate.zone,
-      ];
-    },
-    priceOf: function spotRate(candidate,) {
-      return candidate.priceRow
-        ?.spotUsdPerHour;
-    },
+    namesOf: typeThenZone,
+    priceOf: spotRate,
   },);
 }
 

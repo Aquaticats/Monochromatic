@@ -350,47 +350,53 @@ export function maskProviderTokens({
   readonly rewriteToken?: (token: string,) => string;
   readonly text: string;
 },): string {
-  /**
-   Text being accumulated.
-   */
-  const out: string[] = [];
-  /**
-   Scan cursor over `text`.
-   */
-  let index = 0;
-  while (index < text.length) {
+  return (function scan(): string {
     /**
-     Tail of the text from the cursor, tested for the two URL schemes.
+     Text being accumulated.
      */
-    const rest = text.slice(index,);
-    if (rest.startsWith('https://',) || rest.startsWith('http://',)) {
-      index += rest.startsWith('https://',) ? 'https://'.length : 'http://'.length;
+    const out: string[] = [];
+    /**
+     Scan cursor over `text`.
+     */
+    let index = 0;
+    while (index < text.length) {
+      /**
+       Tail of the text from the cursor, tested for the two URL schemes.
+       */
+      const rest = text.slice(index,);
+      if (rest.startsWith('https://',) || rest.startsWith('http://',)) {
+        index += rest.startsWith('https://',) ? 'https://'.length : 'http://'.length;
+        while ((index < text.length) && (!isTokenSeparator(text.charAt(index,),)))
+          index += 1;
+        out.push('<masked>',);
+        continue;
+      }
+      /**
+       Character at the cursor.
+       */
+      const c = text.charAt(index,);
+      if (isTokenSeparator(c,)) {
+        out.push(c,);
+        index += 1;
+        continue;
+      }
+      /**
+       Start of the token at the cursor.
+       */
+      const start = index;
       while ((index < text.length) && (!isTokenSeparator(text.charAt(index,),)))
         index += 1;
-      out.push('<masked>',);
-      continue;
+      /**
+       Token itself.
+       */
+      const token = text.slice(
+        start,
+        index,
+      );
+      out.push(rewriteToken(token,),);
     }
-    /**
-     Character at the cursor.
-     */
-    const c = text.charAt(index,);
-    if (isTokenSeparator(c,)) {
-      out.push(c,);
-      index += 1;
-      continue;
-    }
-    /**
-     Start of the token at the cursor.
-     */
-    const start = index;
-    while ((index < text.length) && (!isTokenSeparator(text.charAt(index,),)))
-      index += 1;
-    out.push(rewriteToken(text.slice(
-      start,
-      index,
-    ),),);
-  }
-  return out.join('',);
+    return out.join('',);
+  })();
 }
 
 //endregion Masking

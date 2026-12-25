@@ -19,6 +19,8 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
+
 import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 import type {
   AwsWorld,
@@ -55,7 +57,7 @@ function wordAfter(option: string,): string {
    Where the option stands.
    */
   const index = argv.indexOf(option,);
-  return (index < 0) ? '' : argv[index + 1] ?? '';
+  return (index === -1) ? '' : argv[index + 1] ?? '';
 }
 
 /**
@@ -126,6 +128,9 @@ function answerRegion({
         .map(function quota([
           code,
           value,
+        ]: readonly [
+          string,
+          number,
         ],) {
           return {
             QuotaCode: code,
@@ -216,6 +221,9 @@ function getProducts(world: AwsWorld,): void {
       .map(function product([
         instanceType,
         usd,
+      ]: readonly [
+        string,
+        string,
       ],) {
         return JSON.stringify({
           product: { attributes: { instanceType, }, },
@@ -237,6 +245,17 @@ function getProducts(world: AwsWorld,): void {
   },);
 }
 
+/**
+ Whether a parsed value is a case's world.
+
+ @param value - parsed JSON value
+
+ @returns whether it names regions
+ */
+function isAwsWorld(value: unknown,): value is AwsWorld {
+  return isRecord(value,) && isRecord(value.regions,);
+}
+
 await pauseStandIn();
 await appendFile(
   join(
@@ -248,13 +267,15 @@ await appendFile(
 /**
  The case's world.
  */
-const world = JSON.parse(await readFile(
+const world: unknown = JSON.parse(await readFile(
   join(
     stateDirectory,
     'world.json',
   ),
   'utf8',
-),) as AwsWorld;
+),);
+if (!isAwsWorld(world,))
+  throw new Error('the stand-in world file holds no world',);
 /**
  Service and operation of this call.
  */

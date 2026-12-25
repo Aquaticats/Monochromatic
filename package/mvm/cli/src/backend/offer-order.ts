@@ -5,6 +5,7 @@
  @module
  */
 
+import { NO_PRICE_RATE, } from './price-lists/price-list-types.ts';
 import type { SizeRequest, } from './size-request.ts';
 
 /**
@@ -95,7 +96,8 @@ export function compareBySize<const Offer extends MachineSize,>({
     /**
      How these two words stand to each other.
      */
-    const order = name.localeCompare(rightNames[index] ?? '',);
+    const order = name.localeCompare(rightNames[index]
+      ?? '',);
     if (order !== 0)
       return order;
   }
@@ -108,7 +110,7 @@ export function compareBySize<const Offer extends MachineSize,>({
 
  @param namesOf - words telling equal sizes apart, most important first
 
- @param priceOf - hourly price of an offer, absent when it was not read
+ @param priceOf - hourly price of an offer, or {@link NO_PRICE_RATE} when it was not read
 
  @returns a comparator for `toSorted`
 
@@ -122,7 +124,7 @@ export function byHourlyPrice<const Offer extends MachineSize,>({
   priceOf,
 }: {
   readonly namesOf: (offer: Offer,) => readonly string[];
-  readonly priceOf: (offer: Offer,) => number | undefined;
+  readonly priceOf: (offer: Offer,) => number | typeof NO_PRICE_RATE;
 },): (
   left: Offer,
   right: Offer,
@@ -139,11 +141,12 @@ export function byHourlyPrice<const Offer extends MachineSize,>({
      Price of the second offer, when one was read.
      */
     const rightPrice = priceOf(right,);
-    if ((leftPrice !== undefined) && (rightPrice !== undefined) && (leftPrice !== rightPrice))
+    if ((leftPrice !== NO_PRICE_RATE) && (rightPrice !== NO_PRICE_RATE)
+      && (leftPrice !== rightPrice))
       return leftPrice - rightPrice;
-    if ((leftPrice === undefined) && (rightPrice !== undefined))
+    if ((leftPrice === NO_PRICE_RATE) && (rightPrice !== NO_PRICE_RATE))
       return 1;
-    if ((leftPrice !== undefined) && (rightPrice === undefined))
+    if ((leftPrice !== NO_PRICE_RATE) && (rightPrice === NO_PRICE_RATE))
       return -1;
     return compareBySize({
       left,

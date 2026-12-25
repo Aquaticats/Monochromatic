@@ -138,6 +138,9 @@ export function limitsClause(reads: readonly AwsRegionRead[],): string {
       function group([
         words,
         regions,
+      ]: readonly [
+        string,
+        readonly string[],
       ],) {
         return `${words} in ${regions.join(', ',)}`;
       },

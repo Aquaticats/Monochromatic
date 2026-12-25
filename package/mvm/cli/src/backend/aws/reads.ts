@@ -15,15 +15,17 @@ import { AWS_ACCOUNT_REGION, } from './config.ts';
 import {
   defaultQuotaValueOf,
   instanceTypesOf,
-  isAwsOnDemandPrices,
-  onDemandPricesOf,
   quotaValuesOf,
   regionNamesOf,
   spotPricesOf,
   type AwsInstanceType,
-  type AwsOnDemandPrice,
   type AwsSpotPrice,
 } from './records.ts';
+import {
+  isAwsOnDemandPrices,
+  onDemandPricesOf,
+  type AwsOnDemandPrice,
+} from './records-on-demand.ts';
 import { runAws, } from './runner.ts';
 
 //region Constants
@@ -81,6 +83,39 @@ export type AwsLimits = {
 };
 
 /**
+ One limit by its quota code: the applied value, or Amazon's default.
+
+ @param applied - applied values the account's list carries
+
+ @param code - quota code
+
+ @param region - region asked
+
+ @returns vCPUs
+ */
+async function limitOf({
+  applied,
+  code,
+  region,
+}: {
+  readonly applied: ReadonlyMap<string, number>;
+  readonly code: string;
+  readonly region: string;
+},): Promise<number> {
+  return applied.get(code,) ?? defaultQuotaValueOf(await runAws({
+    args: [
+      'service-quotas',
+      'get-aws-default-service-quota',
+      '--service-code',
+      'ec2',
+      '--quota-code',
+      code,
+    ],
+    region,
+  },),);
+}
+
+/**
  Reads one region's limits. A quota the account's list does not carry has its
  applied value unavailable, so Amazon's default for it is asked.
 
@@ -107,27 +142,22 @@ export async function readLimits(region: string,): Promise<AwsLimits> {
     region,
   },),);
   /**
-   One limit by its quota code.
+   The two limits.
    */
-  const limitOf = async function limit(code: string,): Promise<number> {
-    return applied.get(code,) ?? defaultQuotaValueOf(await runAws({
-      args: [
-        'service-quotas',
-        'get-aws-default-service-quota',
-        '--service-code',
-        'ec2',
-        '--quota-code',
-        code,
-      ],
-      region,
-    },),);
-  };
   const [
     spot,
     onDemand,
   ] = await Promise.all([
-    limitOf(SPOT_STANDARD_QUOTA_CODE,),
-    limitOf(ON_DEMAND_STANDARD_QUOTA_CODE,),
+    limitOf({
+      applied,
+      code: SPOT_STANDARD_QUOTA_CODE,
+      region,
+    },),
+    limitOf({
+      applied,
+      code: ON_DEMAND_STANDARD_QUOTA_CODE,
+      region,
+    },),
   ],);
   return {
     onDemand,

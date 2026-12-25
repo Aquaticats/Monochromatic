@@ -200,8 +200,7 @@ export {
  */
 export { sizes, } from './sizes.ts';
 export * from './backend/beam/exports-for-built-artifact-verification.ts';
-export * from './backend/gcloud/exports-for-built-artifact-verification.ts';
-export * from './backend/aws/exports-for-built-artifact-verification.ts';
+export * from './backend/exports-for-built-artifact-verification.ts';
 export * from './backend/price-lists/index.ts';
 export * from './backend/local-beam-gcloud/index.ts';
 export * from './backend/machine-kind.ts';

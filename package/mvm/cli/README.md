@@ -64,7 +64,7 @@ a command that names neither is refused before any backend is asked anything,
 with the words
 
 ```text
-no backend named: mvm drives beam, beam-container, gcloud, gcloud-run, hetzner, libvirt, local-beam-gcloud, ovh, podman, and MVM_BACKEND or --backend must name one of those
+no backend named: mvm drives aws, beam, beam-container, gcloud, gcloud-run, hetzner, libvirt, local-beam-gcloud, ovh, podman, and MVM_BACKEND or --backend must name one of those
 ```
 
 The owner's answer of 2026-11-28 refused to let a guest start by omission
@@ -92,6 +92,10 @@ the local backend's images,
 serial console,
 and guest agent.
 
+- **aws**:
+  AWS through the `aws` command.
+  Only `sizes` is built:
+  see [The AWS backend](#the-aws-backend).
 - **beam**:
    Beam virtual machines provisioned through the `beam` command.
    Runs on any platform;
@@ -906,6 +910,107 @@ A `destroy` given a template's name says it is a template and names that command
 [What a local run-commit keeps between runs](doc/what-a-local-run-commit-keeps-between-runs.md)
 records the template file,
 the hidden backing link and the cleanup.
+
+## The AWS backend
+
+One command is built,
+`mvm --backend aws sizes`,
+which prints which machines a request may get and what each costs an hour.
+Every other command of the backend is refused with a sentence saying it is not built yet.
+Nothing here was tried against an AWS account:
+the tests answer every call with a stand-in `aws`
+(`src/backend/aws/fixture.aws-cli-stand-in.ts`),
+whose JSON shapes and error lines are those AWS CLI 2.37.9 printed when a server on the same computer answered it.
+
+### Signing in
+
+It calls the AWS CLI version 2 (`aws`),
+which keeps the sign-in;
+`MVM_AWS_COMMAND` names another command,
+as a JSON array.
+The sign-in is meant to be an IAM Identity Center profile.
+`MVM_AWS_PROFILE` names it,
+and without it the CLI chooses its default:
+
+```sh
+# package/mvm/cli/README.md
+aws configure sso --profile mvm
+aws sso login --profile mvm
+MVM_AWS_PROFILE=mvm mvm --backend aws sizes --vcpus 4 --memory 8
+```
+
+When nobody is signed in,
+or the sign-in has ended,
+one line says which of these to type.
+Account numbers,
+ARNs and access key ids are masked in everything that is printed or logged.
+What the permission set of that profile may do is in
+[`src/backend/aws/permissions`](src/backend/aws/permissions/README.md).
+
+### What `sizes` reads
+
+It searches every region enabled for the account,
+or those `--location` names,
+separated by commas.
+In each it asks:
+
+- the account's vCPU limits for the Standard families,
+  spot and on-demand,
+  from Service Quotas
+  (the default of a quota when the applied value is not available);
+  `mvm` holds no number of its own and asks for no raise,
+  and where both are zero it asks nothing more there;
+- the instance types the region offers;
+- the spot price history from this moment on,
+  where each type takes its latest price in its cheapest zone;
+- the on-demand price of Linux on shared hardware,
+  from the Price List Query API,
+  kept as `aws-ec2-on-demand-<region>.json` beside the other price lists and read anew after a day.
+
+That is one call for the regions,
+then up to four for each region on the first listing of a day and up to three afterwards,
+one more for each limit whose default has to be asked.
+No more calls run at once than the computer has processors.
+The `aws` command is slow to start,
+and no listing has been timed against Amazon.
+
+### What is listed
+
+An offer is one instance type in one region,
+rented one way.
+Offers are ordered cheapest first by the hour,
+spot and on-demand alike,
+and four are printed,
+the one a create would take marked.
+A request asks for floors,
+as everywhere;
+`--server-type` or `MVM_AWS_INSTANCE_TYPE` names a type instead.
+
+Left out:
+
+- burstable types and flex types (`m7i-flex` and its like),
+  whose speed
+  [may fall under steady work](https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html);
+  a type named outright is taken all the same;
+- types whose processor the image does not fit
+  (an image whose name holds `arm64` takes Arm types,
+  every other image x86),
+  and types too old to boot an HVM image;
+- every family with a limit of its own
+  (graphics,
+  F,
+  HPC,
+  Inf,
+  P,
+  Trn,
+  X and high memory),
+  and Mac.
+
+A request above a limit is refused with the limits Amazon reported
+and the largest size that fits them.
+What already runs in the account is not subtracted from a limit.
+A price excludes tax,
+the disk and the public address.
 
 ## The Google Cloud backend
 

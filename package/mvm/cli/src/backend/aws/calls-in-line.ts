@@ -35,21 +35,26 @@ export function createCallLine(places: number,): <const Answer,>(work: () => Pro
     else {
       // oxlint-disable-next-line promise/avoid-new -- the place is handed over by the call that ends, which is a callback
       await new Promise<void>(function wait(resolve,) {
-        line.waiting.push(resolve,);
+        line.waiting
+          .push(resolve,);
       },);
     }
-    try {
-      return await work();
-    }
-    finally {
-      /**
-       The longest-waiting start, which takes this call's place.
-       */
-      const next = line.waiting.shift();
-      if (next === undefined)
-        line.running -= 1;
-      else
-        next();
-    }
+    /**
+     Hands this call's place on when the call ends, failed or not.
+     */
+    using _place = {
+      [Symbol.dispose](): void {
+        /**
+         The longest-waiting start, which takes this call's place.
+         */
+        const longestWaiting = line.waiting
+          .shift();
+        if (longestWaiting === undefined)
+          line.running -= 1;
+        else
+          longestWaiting();
+      },
+    };
+    return await work();
   };
 }

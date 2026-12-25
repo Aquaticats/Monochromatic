@@ -53,7 +53,7 @@ function seriesOf(name: string,): string {
     },);
   return name.slice(
     0,
-    (end < 0) ? name.length : end,
+    (end === -1) ? name.length : end,
   );
 }
 
@@ -95,7 +95,9 @@ export function slowsUnderSteadyWork(type: AwsInstanceType,): boolean {
   /**
    Family word before the dot.
    */
-  const family = type.name.split('.',)[0] ?? '';
+  const family = type.name
+    .split('.',)[0]
+    ?? '';
   return type.burstable || family.includes('-flex',);
 }
 
@@ -121,6 +123,8 @@ export function bootsImage({
   readonly architecture: 'ARM64' | 'X86_64';
   readonly type: AwsInstanceType;
 },): boolean {
-  return type.virtualization.includes('hvm',)
-    && type.architectures.includes(architecture.toLowerCase(),);
+  return type.virtualization
+    .includes('hvm',)
+    && type.architectures
+      .includes(architecture.toLowerCase(),);
 }

@@ -26,6 +26,7 @@ import {
   vcpusArgument,
   type SizeRequest,
 } from '../size-request.ts';
+import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
 import { LISTED_SIZES, } from '../sizes-listing.ts';
 import type {
   SizesAnswer,
@@ -42,6 +43,7 @@ import {
 } from './reads.ts';
 import {
   largestOffer,
+  NO_OFFER,
   offerNames,
   offersWithinLimits,
   someTypeMeets,
@@ -122,6 +124,9 @@ async function readRegion({
       types: [],
     };
   }
+  /**
+   What the region offers and what it costs.
+   */
   const [
     types,
     spotPrices,
@@ -211,6 +216,9 @@ async function readEveryRegion({
     refusals.push(reason,);
     leftOut.push(`left out ${regions[index] ?? 'a region'}: ${reason.message}`,);
   }
+  /**
+   The first refusal, when there was one.
+   */
   const [first,] = refusals;
   if ((reads.length === 0) && (first !== undefined))
     throw first;
@@ -223,6 +231,17 @@ async function readEveryRegion({
 //endregion Reading
 
 //region Listing
+
+/**
+ An offer's hourly price.
+
+ @param offer - offer
+
+ @returns USD per hour, or {@link NO_PRICE_RATE}
+ */
+function hourlyPrice(offer: AwsOffer,): number | typeof NO_PRICE_RATE {
+  return offer.usdPerHour ?? NO_PRICE_RATE;
+}
 
 /**
  Prints which machines a request may get at AWS and what each costs an hour.
@@ -269,7 +288,9 @@ export async function awsSizes({
   /**
    Instance type a person named, or empty text.
    */
-  const named = (serverType ?? process.env[AWS_INSTANCE_TYPE_ENV] ?? '').trim();
+  const named = (serverType ?? process.env[AWS_INSTANCE_TYPE_ENV]
+    ?? '')
+    .trim();
   /**
    How the calling command can name a type outright.
    */
@@ -301,6 +322,9 @@ export async function awsSizes({
    Regions the listing searches.
    */
   const regions = await regionsToSearch(location,);
+  /**
+   What the regions answered, and a line for each Amazon refused.
+   */
   const {
     reads,
     leftOut,
@@ -323,7 +347,9 @@ export async function awsSizes({
   },)
     .join('',);
   if (reads.every(function nothingAllowed(read,) {
-    return (read.limits.spot <= 0) && (read.limits.onDemand <= 0);
+    return (read.limits
+      .spot <= 0) && (read.limits
+      .onDemand <= 0);
   },)) {
     throw new Error(
       `nothing may be rented at AWS in ${place}: ${limitsClause(reads,)}${leftOutClause}`,
@@ -371,7 +397,7 @@ export async function awsSizes({
     const largest = largestOffer(allowed,);
     throw new Error(
       `nothing at AWS can be made with ${asked}: ${limitsClause(reads,)}; ${
-        (largest === undefined)
+        (largest === NO_OFFER)
           ? 'no size fits within those limits'
           : `the largest size that fits is ${largest.name} ${largest.market} in ${largest.region} (${String(largest.vcpus,)} vCPUs, ${String(largest.memoryGiB,)} GiB)`
       }${leftOutClause}`,
@@ -382,9 +408,7 @@ export async function awsSizes({
    */
   const ordered = fitting.toSorted(byHourlyPrice<AwsOffer>({
     namesOf: offerNames,
-    priceOf: function hourly(offer,) {
-      return offer.usdPerHour;
-    },
+    priceOf: hourlyPrice,
   },),);
   /**
    The rows this listing prints.

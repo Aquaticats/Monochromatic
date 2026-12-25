@@ -89,7 +89,8 @@ export function withoutAccountNumbers(token: string,): string {
  @returns the token as it may be printed
  */
 function maskedAwsToken(token: string,): string {
-  if (token.startsWith('arn:',) || looksLikeAccessKeyId(token,) || looksMaskedWhole(token,))
+  if (token.startsWith('arn:',) || looksLikeAccessKeyId(token,)
+    || looksMaskedWhole(token,))
     return '<masked>';
   return withoutAccountNumbers(token,);
 }
@@ -116,7 +117,7 @@ export function maskAwsText(text: string,): string {
   /**
    The text without that account.
    */
-  const shown = (encoded < 0)
+  const shown = (encoded === -1)
     ? text
     : `${
       text.slice(

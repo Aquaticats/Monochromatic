@@ -107,6 +107,27 @@ function profileWords(profile: string,): string {
 }
 
 /**
+ Whether the command printed any of these words.
+
+ @param said - what the command wrote
+
+ @param words - words looked for
+
+ @returns whether one of them is there
+ */
+function saidAnyOf({
+  said,
+  words,
+}: {
+  readonly said: string;
+  readonly words: readonly string[];
+},): boolean {
+  return words.some(function isSaid(word,) {
+    return said.includes(word,);
+  },);
+}
+
+/**
  The error one failed call of the `aws` command becomes.
 
  @param profile - profile the call named, or empty text
@@ -136,18 +157,13 @@ export function awsFailureOf({
   readonly what: string;
 },): AwsSignInError | AwsCallError {
   /**
-   Whether the command printed any of these words.
-   */
-  const saidAnyOf = function saidAny(words: readonly string[],): boolean {
-    return words.some(function isSaid(word,) {
-      return said.includes(word,);
-    },);
-  };
-  /**
    The `--profile` words of the lines below.
    */
   const named = profileWords(profile,);
-  if (saidAnyOf(NOBODY_SIGNED_IN,)) {
+  if (saidAnyOf({
+    said,
+    words: NOBODY_SIGNED_IN,
+  },)) {
     return new AwsSignInError(
       `nobody is signed in to AWS: type \`aws sso login${named}\`, or first \`aws configure sso${named}\` if this computer was never set up for it`,
     );
@@ -157,7 +173,10 @@ export function awsFailureOf({
       `no AWS profile of the asked name is set up: type \`aws configure sso${named}\` (mvm reads the name from ${AWS_PROFILE_ENV})`,
     );
   }
-  if (saidAnyOf(SIGN_IN_ENDED,))
+  if (saidAnyOf({
+    said,
+    words: SIGN_IN_ENDED,
+  },))
     return new AwsSignInError(`the AWS sign-in has ended: type \`aws sso login${named}\``,);
   /**
    Amazon's words, masked.

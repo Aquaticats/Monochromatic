@@ -19,9 +19,14 @@ import {
 import type { AwsLimits, } from './reads.ts';
 import type {
   AwsInstanceType,
-  AwsOnDemandPrice,
   AwsSpotPrice,
 } from './records.ts';
+import type { AwsOnDemandPrice, } from './records-on-demand.ts';
+
+/**
+ Sentinel returned where there is no offer to name.
+ */
+export const NO_OFFER: unique symbol = Symbol('returned when the limits allow no offer at all');
 
 /**
  What one region answered.
@@ -75,6 +80,11 @@ export type AwsOffer = {
  @param offer - offer
 
  @returns type name, region and market
+
+ @example
+ ```ts
+ offerNames(offer); // ['m7i.xlarge', 'us-east-1', 'spot']
+ ```
  */
 export function offerNames(offer: AwsOffer,): readonly string[] {
   return [
@@ -265,14 +275,14 @@ export function someTypeMeets({
 
  @param offers - offers within the limits
 
- @returns the largest by vCPUs and then memory, or `undefined` when there is none
+ @returns the largest by vCPUs and then memory, or {@link NO_OFFER}
 
  @example
  ```ts
  largestOffer(offers);
  ```
  */
-export function largestOffer(offers: readonly AwsOffer[],): AwsOffer | undefined {
+export function largestOffer(offers: readonly AwsOffer[],): AwsOffer | typeof NO_OFFER {
   return offers.toSorted(function bySize(
     left,
     right,
@@ -283,5 +293,6 @@ export function largestOffer(offers: readonly AwsOffer[],): AwsOffer | undefined
       right,
     },);
   },)
-    .at(-1,);
+    .at(-1,)
+    ?? NO_OFFER;
 }

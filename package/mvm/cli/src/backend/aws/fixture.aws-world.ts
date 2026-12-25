@@ -12,6 +12,8 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
+
 import type { Sandbox, } from '../../fixture.cli-harness.ts';
 import { standInPauseEnvironment, } from '../../fixture.stand-in-pause.ts';
 
@@ -162,7 +164,16 @@ export async function awsCalls({ state, }: { readonly state: string; },): Promis
         return line !== '';
       },)
       .map(function parseCall(line,) {
-        return (JSON.parse(line,) as { readonly args: readonly string[]; }).args;
+        /**
+         Parsed call record.
+         */
+        const parsed: unknown = JSON.parse(line,);
+        if ((!isRecord(parsed,)) || (!Array.isArray(parsed.args,)))
+          throw new Error(`the stand-in wrote a call record this helper cannot read: ${line}`,);
+        return parsed.args
+          .filter(function isText(word: unknown,): word is string {
+            return (typeof word) === 'string';
+          },);
       },);
   }
   catch (error) {

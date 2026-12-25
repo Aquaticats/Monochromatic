@@ -16,10 +16,10 @@ import { awsSizes, } from './sizes.ts';
  @returns a function that refuses it
  */
 function notBuilt(command: string,): () => Promise<never> {
-  return async function refuse(): Promise<never> {
-    throw new Error(
+  return function refuse(): Promise<never> {
+    return Promise.reject(new Error(
       `mvm ${command} is not built yet for the aws backend: so far only \`mvm --backend aws sizes\` works there`,
-    );
+    ),);
   };
 }
 
