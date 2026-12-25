@@ -68,6 +68,17 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
     parse_activity,
 };
 /// What:
+///  Reads a file as text without ever waiting for it to be written.
+/// Why:
+///  The one reader every file of this crate is read through;
+///  the kernel's `/proc` files are plain files to it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readFile } from 'node:fs/promises';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
+/// What:
 ///  The trait of everything text can be written to:
 ///  a terminal's error stream,
 ///  or a list of bytes.
@@ -347,7 +358,7 @@ impl WatchOfASilentService {
                 doing: "a thread of it waits for the disk",
             };
         }
-        if threads.wants_a_processor {
+        if threads.runs_or_waits_for_a_processor {
             return ServiceIs::Working {
                 pid,
                 doing: "a thread of it runs or waits for a processor",
@@ -420,7 +431,7 @@ fn the_process_serving(address: &Bind) -> Option<ServerProcess> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Threads = { state: string; waitsForTheDisk: boolean; wantsAProcessor: boolean; ran: number };
+/// type Threads = { state: string; waitsForTheDisk: boolean; runsOrWaitsForAProcessor: boolean; ran: number };
 /// ```
 struct Threads {
     /// The state letter of the process's first thread,
@@ -430,7 +441,7 @@ struct Threads {
     /// Whether any thread is in the kernel's wait for the disk.
     waits_for_the_disk: bool,
     /// Whether any thread runs or waits for a processor.
-    wants_a_processor: bool,
+    runs_or_waits_for_a_processor: bool,
     /// A number that only grows,
     /// and grows whenever any thread runs.
     /// `u64` (not `u32`) holds nanoseconds for centuries.
@@ -448,19 +459,19 @@ struct Threads {
 /// function threadsOf(pid: number): Threads | undefined
 /// ```
 fn threads_of(pid: i32) -> Option<Threads> {
-    // What: `read_to_string` answers the whole file or an error, `.ok()?` ends the function on the error.
+    // What: `read_plain_text` answers the whole file or an error, `.ok()?` ends the function on the error.
     // Why:  The first thread's state is the process's own.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const first = await readFile(`/proc/${pid}/stat`, 'utf8');
     // ```
-    let first: String = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    let first: String = read_plain_text(std::path::Path::new(&format!("/proc/{pid}/stat"))).ok()?;
     let (state, _ticks): (char, u64) = parse_activity(first.as_str())?;
     let mut found: Threads = Threads {
         state,
         waits_for_the_disk: false,
-        wants_a_processor: false,
+        runs_or_waits_for_a_processor: false,
         ran: 0,
     };
     // What: `for task in entries.flatten()` walks the folder's entries and passes over those that could not be read.
@@ -474,7 +485,7 @@ fn threads_of(pid: i32) -> Option<Threads> {
         .ok()?
         .flatten()
     {
-        let Ok(line) = std::fs::read_to_string(task.path().join("stat")) else {
+        let Ok(line) = read_plain_text(task.path().join("stat").as_path()) else {
             continue;
         };
         let Some((letter, ticks)) = parse_activity(line.as_str()) else {
@@ -485,10 +496,10 @@ fn threads_of(pid: i32) -> Option<Threads> {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // found.waitsForTheDisk ||= letter === 'D'; found.wantsAProcessor ||= letter === 'R';
+        // found.waitsForTheDisk ||= letter === 'D'; found.runsOrWaitsForAProcessor ||= letter === 'R';
         // ```
         found.waits_for_the_disk |= is_working(letter) && letter == 'D';
-        found.wants_a_processor |= is_working(letter) && letter == 'R';
+        found.runs_or_waits_for_a_processor |= is_working(letter) && letter == 'R';
         // What: `saturating_add` adds and stops at the largest number instead of wrapping to zero.
         // Why:  The count of one thread is its time on a processor and the number of times it was given one, which grows
         //       even for a run too short to count as time; `ticks` stands in where the kernel keeps no such file.
@@ -517,7 +528,7 @@ fn threads_of(pid: i32) -> Option<Threads> {
 /// function scheduled(task: string): number | undefined
 /// ```
 fn scheduled(task: &std::path::Path) -> Option<u64> {
-    let line: String = std::fs::read_to_string(task.join("schedstat")).ok()?;
+    let line: String = read_plain_text(task.join("schedstat").as_path()).ok()?;
     // What: `split_whitespace` gives the words one after another; `next()?` takes the next one, and `nth(1)?` passes
     //       over one and takes the one after; `parse().ok()?` reads it as a number.
     // Why:  The middle figure, time spent waiting for a processor, is not wanted.

@@ -382,7 +382,7 @@ fn hold_this_thread(milliseconds: u64) {
 /// ```ts
 /// for (const worker of workers) worker.postMessage({ holdFor: milliseconds });
 /// ```
-pub fn hold_the_workers() {
+pub(crate) fn hold_the_workers() {
     // What: `let Some(text) = ... else { return; }` takes the variable's text out of the `Option` and ends the call
     //       when it is not set.
     // Why:  Every run but the control's ends here.

@@ -203,7 +203,7 @@ pub fn unplaced_notice(waited: Duration) -> String {
 /// ```ts
 /// stillWaitingNotice(waited) // 'Still waiting for the commit service after 20 seconds: ...'
 /// ```
-pub fn still_waiting_notice(waited: Duration) -> String {
+pub(crate) fn still_waiting_notice(waited: Duration) -> String {
     // A part second of waiting is a second waited.
     let seconds: u64 = waited.as_secs().max(1);
     return format!(
