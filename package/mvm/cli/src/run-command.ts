@@ -129,7 +129,7 @@ export async function runOneShotInAMachine({
     ...(args.from !== undefined ? { from: args.from, } : {}),
     ...(args.image !== undefined ? { image: args.image, } : {}),
     ...(args.needs !== undefined ? { needs: args.needs, } : {}),
-    measure: true,
+    ...(args.quietReport === true ? {} : { measure: true, }),
     ...(args.network !== undefined ? { network: args.network, } : {}),
     ...(args.screen !== undefined ? { screen: args.screen, } : {}),
     ...((args.quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds: args.quotaWaitSeconds, }),
@@ -153,7 +153,7 @@ export async function runOneShotInAMachine({
     .size
     ?.memoryGiB;
   /**
-   Plain line saying the command ran out of memory, even when no report is asked for.
+   Plain line saying the command ran out of memory, when the run was measured.
    */
   const killLine = (usage === undefined)
     ? NO_MEMORY_KILL_LINE

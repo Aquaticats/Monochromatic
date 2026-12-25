@@ -141,8 +141,8 @@ export async function runCommitMetricsTextOf({
 
 /**
  Prints the memory-kill line when a process died for memory, and prints and
- saves the report of one finished `run-commit` run unless `--no-run-report`
- silenced it or no job could be named.
+ saves the report of one finished `run-commit` run when its job could be named.
+ It does nothing when no metrics were read, as under `--no-run-report`.
 
  @param created - machine facts the create answered
 
@@ -154,8 +154,6 @@ export async function runCommitMetricsTextOf({
  ended; absent when none was read
 
  @param provider - provider that ran the machine
-
- @param quiet - whether no report was asked for
 
  @param status - command exit status the run carried
 
@@ -170,7 +168,6 @@ export async function reportRunCommit({
   machineCreateMilliseconds,
   metricsText,
   provider,
-  quiet = false,
   status,
 }: {
   readonly created: CreatedMachine;
@@ -178,7 +175,6 @@ export async function reportRunCommit({
   readonly machineCreateMilliseconds: number;
   readonly metricsText?: string;
   readonly provider: string;
-  readonly quiet?: boolean;
   readonly status: number;
 },): Promise<void> {
   if (metricsText === undefined)
@@ -203,7 +199,7 @@ export async function reportRunCommit({
     .size
     ?.memoryGiB;
   /**
-   Plain memory-kill line, printed even under `--no-run-report`.
+   Plain memory-kill line, when a process was killed.
    */
   const killLine = memoryKillLineIfAny({
     ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
@@ -213,7 +209,7 @@ export async function reportRunCommit({
     process.stderr
       .write(`${killLine}\n`,);
   }
-  if (quiet || (job === undefined))
+  if (job === undefined)
     return;
   await emitRunReport({
     ...buildRunReportFromUsage({

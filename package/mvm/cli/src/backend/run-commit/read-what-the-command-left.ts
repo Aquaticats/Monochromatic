@@ -35,13 +35,15 @@ const NO_METRICS: { readonly text?: string } = {};
 
  @param port - chosen provider port
 
+ @param quietReport - whether the caller asked for no report, and so for no measuring
+
  @param results - guest files the caller named with `--pull`
 
  @returns failures of the result files, and the metrics text when it was read
 
  @example
  ```ts
- const { failures, metricsText, } = await readWhatTheCommandLeft({ commandWasLost: false, interrupted: false, machineName: 'wt-1', port, results: [] });
+ const { failures, metricsText, } = await readWhatTheCommandLeft({ commandWasLost: false, interrupted: false, machineName: 'wt-1', port, quietReport: false, results: [] });
  ```
  */
 export async function readWhatTheCommandLeft({
@@ -49,20 +51,22 @@ export async function readWhatTheCommandLeft({
   interrupted,
   machineName,
   port,
+  quietReport,
   results,
 }: {
   readonly commandWasLost: boolean;
   readonly interrupted: boolean;
   readonly machineName: string;
   readonly port: RunCommitPort;
+  readonly quietReport: boolean;
   readonly results: Parameters<typeof bringBackRunCommitResults>[0]['targets'];
 },): Promise<WhatTheCommandLeft> {
   if (commandWasLost)
     return { failures: [], };
   /**
-   Whether the guest measurements are worth pulling, which a memory kill is even without a report.
+   Whether the guest measured this run: its report needs that, and so does the line about a memory kill.
    */
-  const reports = !interrupted;
+  const reports = (!interrupted) && (!quietReport);
   /**
    Files that did not come back, and the metrics, asked for side by side.
    */

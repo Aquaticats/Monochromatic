@@ -219,7 +219,9 @@ export async function runCommitWithPorts({
     quietReport: args.quietReport === true,
     results: plan.results,
     rl,
-    script: runCommitGuestScript({ script: plan.script, },),
+    script: (args.quietReport === true)
+      ? plan.script
+      : runCommitGuestScript({ script: plan.script, },),
     setupScript: plan.setupScript,
     templateName: plan.templateName,
   },);
@@ -404,6 +406,7 @@ async function runOnChosenPort({
     interrupted: interrupted.flag,
     machineName,
     port,
+    quietReport,
     results,
   },);
   if ((!interrupted.flag) && (!commandWasLost)) {
@@ -434,7 +437,6 @@ async function runOnChosenPort({
     ...((left.metricsText === undefined) ? {} : { metricsText: left.metricsText, }),
     provider: chosen.attempt
       .provider,
-    quiet: quietReport,
     status: exitCode,
   },);
   return {
