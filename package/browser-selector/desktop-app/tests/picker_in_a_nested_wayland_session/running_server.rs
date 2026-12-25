@@ -398,6 +398,7 @@ fn start_hosting(
             "#!/bin/sh\n\
              printf '%s' \"$XDG_RUNTIME_DIR\" > \"$RUNTIME_RECORD.writing\" && mv \"$RUNTIME_RECORD.writing\" \"$RUNTIME_RECORD\"\n\
              export XDG_DATA_DIRS=\"$NO_SYSTEM_DATA\"\n\
+             printf '%s' \"$$\" > \"$RUNTIME_RECORD.process\"\n\
              {last_line}\n"
         ),
     );
@@ -517,6 +518,38 @@ impl RunningServer {
             .set_read_limit(ANSWER_LIMIT)
             .expect("limit each read");
         return connected;
+    }
+
+    /// What:
+    ///     How many open files and how many threads the hosted program has,
+    ///     as the kernel lists them.
+    ///     The script that started it recorded its process number,
+    ///     which `exec` keeps.
+    /// Why:
+    ///     A server runs for hours;
+    ///     what each request leaves behind adds up.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// openFilesAndThreads(): [number, number]
+    /// ```
+    pub fn open_files_and_threads(&self) -> (usize, usize) {
+        let record = format!("{}/runtime-folder.process", self.folder.path.display());
+        let process = std::fs::read_to_string(record).expect("read the process number");
+        // What:     `read_dir(...).count()` counts the entries of a folder; `/proc/<number>/fd` has one for each
+        //           open file and `/proc/<number>/task` one for each thread.
+        // Why:      These are the two things a request could leave open.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return [readdirSync(`/proc/${process}/fd`).length, readdirSync(`/proc/${process}/task`).length];
+        // ```
+        let count = |folder: &str| {
+            return std::fs::read_dir(format!("/proc/{process}/{folder}"))
+                .expect("list the program's open files and threads")
+                .count();
+        };
+        return (count("fd"), count("task"));
     }
 
     /// What:

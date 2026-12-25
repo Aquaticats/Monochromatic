@@ -288,6 +288,65 @@ fn an_idle_time_of_zero_never_ends_the_server() {
     server.wait_for_windows(1);
 }
 
+/// What:
+///     Ten requests opened and cancelled leave the server with no more open files and threads than three did.
+/// Why:
+///     The server stays for hours and takes one request for each link:
+///     a connection,
+///     a thread or a window kept after each would pile up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test.skipIf(noCompositor)('nothing piles up', () => { });
+/// ```
+#[test]
+#[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
+fn closed_requests_leave_no_open_file_or_thread_behind() {
+    let mut server = running_server::start("nothing-piles-up", 300);
+    // What:     A closure that opens one window and cancels it, `times` over. `|running, times| ...` is an
+    //           arrow function; `for _ in 0..times` repeats that many times.
+    // Why:      The first requests start threads that stay, so they are not counted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const openAndCancel = (running, times) => { for (let i = 0; i < times; i++) { /* ... */ } };
+    // ```
+    let open_and_cancel = |running: &mut running_server::RunningServer, times: usize| {
+        for _ in 0..times {
+            let mut request = running.send_link("https://example.test/again");
+            running.wait_for_windows(1);
+            running.key("esc");
+            assert_eq!(answer(&mut request), Some(Answer::Done));
+            assert_eq!(answer(&mut request), None);
+            running.wait_for_windows(0);
+        }
+    };
+    open_and_cancel(&mut server, 3);
+    let (files_before, threads_before) = server.open_files_and_threads();
+    open_and_cancel(&mut server, 10);
+    // What:     The conversation threads end a moment after their connections, so the counts are looked at until
+    //           they are low enough or the time is up.
+    // Why:      A kept connection would add one file for each request, ten in all; two is slack for a thread the
+    //           libraries start late.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // while (tooMany(this.openFilesAndThreads())) { await sleep(50); }
+    // ```
+    let began = Instant::now();
+    loop {
+        let (files, threads) = server.open_files_and_threads();
+        if files <= files_before + 2 && threads <= threads_before + 2 {
+            break;
+        }
+        assert!(
+            began.elapsed() < Duration::from_secs(20),
+            "after three requests {files_before} files and {threads_before} threads, after thirteen {files} and {threads}"
+        );
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
 /// A server that never got a request ends after its idle time too.
 #[test]
 #[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
