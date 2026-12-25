@@ -348,20 +348,37 @@ impl CacheFolder for DesktopCacheFolder {
             let _ = std::fs::remove_file(&temp_path);
             return Err(error);
         }
-        // What:     Force the folder to disk after renaming a facts file, and after no other.
+        // What:     Force the folder to disk after renaming a facts file only when an older own facts file
+        //           is deleted next, and after no other.
         // Why:      The older facts file is deleted next. A drive without a journal (FAT, exFAT) may keep
         //           that deletion and lose the rename, leaving only the temporary name, which no
-        //           reader takes: hours of measuring lost. The listening state is one position.
+        //           reader takes: hours of measuring lost. A first facts file deletes no older one and
+        //           its levels are measured again after a power loss; the listening state is one position.
         //           A failure is logged and no more, because some file systems refuse to sync a folder.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (isFacts(finalName)) try { fsyncSync(openSync(folder)); } catch (error) { log(error); }
+        // if (isFacts(finalName) && olderOwnFactsExists(folder, finalName)) try { fsyncSync(openSync(folder)); } catch (error) { log(error); }
         // ```
-        if matches!(parse_file_name(final_name), Some(parsed) if parsed.kind == FileKind::Facts)
-            && let Err(error) = sync_dir(&self.cache_folder)
+        if let Some(parsed) = parse_file_name(final_name)
+            && parsed.kind == FileKind::Facts
         {
-            tracing::warn!(?error, "could not force the cache folder to disk after a rewrite");
+            // A listing that fails keeps the force: the cost is one sync, the other way loses levels.
+            let older_exists: bool = list_cache_folder(&self.cache_folder)
+                .map(|entries| {
+                    return entries.iter().any(|entry| {
+                        let Some(other) = parse_file_name(entry.name.as_os_str()) else {
+                            return false;
+                        };
+                        return other.kind == FileKind::Facts
+                            && other.installation_number == parsed.installation_number
+                            && other.file_number != parsed.file_number;
+                    });
+                })
+                .unwrap_or(true);
+            if older_exists && let Err(error) = sync_dir(&self.cache_folder) {
+                tracing::warn!(?error, "could not force the cache folder to disk after a rewrite");
+            }
         }
         return Ok(());
     }
