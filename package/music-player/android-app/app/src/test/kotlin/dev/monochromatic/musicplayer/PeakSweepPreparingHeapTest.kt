@@ -176,6 +176,7 @@ class PeakSweepPreparingHeapTest {
         assertEquals("the control listing stayed alive", SONGS, beside!!.size)
         beside = null
         println("control: a walk's list held beside the held rows adds $controlAdded bytes a song")
+        println("PREP-ADDED=$added CONTROL-ADDED=$controlAdded")
         assertTrue(
             "the control must exceed the ceiling $PREPARING_ADDED_CEILING: it added $controlAdded bytes a song",
             controlAdded > PREPARING_ADDED_CEILING,

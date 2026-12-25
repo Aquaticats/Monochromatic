@@ -315,6 +315,7 @@ class PeakSweepServiceListTest {
             ),
         )
         assertTrue("the app holds no list", known.listHeld() == null)
+        finish.release(SONGS)
         startService()
         await("the walked song was measured") { measured.size == 1 }
         awaitFinished()
@@ -342,6 +343,7 @@ class PeakSweepServiceListTest {
         val one: String = DocumentsContract.buildDocumentUriUsingTree(tree, "primary:Music/One.flac").toString()
         val two: String = DocumentsContract.buildDocumentUriUsingTree(tree, "primary:Music/Two.flac").toString()
         known.measured(one, KnownTrack(gain = 0.5f, kind = 2, peak = 0.9f, seconds = 60.0))
+        finish.release(SONGS)
         startService()
         await("the added song was measured") { measured.isNotEmpty() }
         awaitFinished()
@@ -362,6 +364,7 @@ class PeakSweepServiceListTest {
         val newMark = MediaStoreMark(version = "v", generation = 2L)
         writeSweepLook(context, folder, oldMark, trackCount = 2)
         known.adopt(heldSongs(2))
+        finish.release(SONGS)
         startService(mark = newMark)
         await("the two held songs were measured") { measured.size == 2 }
         awaitFinished()
@@ -391,6 +394,7 @@ class PeakSweepServiceListTest {
         val walkedMark = MediaStoreMark(version = "v", generation = 2L)
         known.adopt(heldSongs(2))
         FolderWalkGate.recordFinishedWalk(folder, walkedMark, 0L, heldRows = known.listHeld())
+        finish.release(SONGS)
         startService(mark = walkedMark)
         await("the two held songs were measured") { measured.size == 2 }
         awaitFinished()
