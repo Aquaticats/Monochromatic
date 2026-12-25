@@ -166,6 +166,9 @@ export async function runShell(trees: ScenarioTrees, scenario: Scenario, body: r
     encoding: 'utf8',
     env: {
       ...process.env,
+      // The phases read these two names themselves; a machine that sets them would point the phase at its own folders.
+      CARGO_HOME: undefined,
+      RUSTUP_HOME: undefined,
       HOME: folders.home,
       TMPDIR: folders.temporary,
       TMP: folders.temporary,
