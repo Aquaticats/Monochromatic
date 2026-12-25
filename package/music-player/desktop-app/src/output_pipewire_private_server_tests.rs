@@ -67,14 +67,14 @@ fn the_stream_and_its_connection_carry_the_players_names() {
     in_a_private_server(module_path!(), "the_stream_and_its_connection_carry_the_players_names", || {
         let ring = ramp(0, RATE as usize);
         let _output = open_output(&ring);
-        wait_until("the stream", || return !own_props("PipeWire:Interface:Node").is_null());
-        for kind in ["PipeWire:Interface:Client", "PipeWire:Interface:Node"] {
-            let props = own_props(kind);
+        // A node does not carry the process's number everywhere, so the stream is found by its name.
+        own_stream_id();
+        let node = node_named(env!("CARGO_PKG_NAME")).expect("the stream")["info"]["props"].clone();
+        for (kind, props) in [("connection", own_props("PipeWire:Interface:Client")), ("stream", node)] {
             assert_eq!(props["application.name"], "Music Player", "{kind}");
             assert_eq!(props["application.id"], crate::identity::APP_ID, "{kind}");
             assert_eq!(props["application.icon-name"], env!("CARGO_PKG_NAME"), "{kind}");
         }
-        assert_eq!(own_props("PipeWire:Interface:Node")["node.name"], env!("CARGO_PKG_NAME"));
         let mixer = output_of("pactl", &["list", "sink-inputs"]);
         println!("{mixer}");
         for line in [

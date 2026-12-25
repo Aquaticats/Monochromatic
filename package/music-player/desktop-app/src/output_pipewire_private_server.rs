@@ -19,6 +19,11 @@
 
 /// Reads of the recording's bytes.
 use std::io::Read;
+/// Numbers the folders.
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
+};
 /// Folder of the private server.
 use std::path::{
     Path,
@@ -86,6 +91,13 @@ impl Drop for Servers {
     /// Ends the programs and waits for them,
     /// so none outlives the test.
     fn drop(&mut self) {
+        // A failed test shows what the session manager said, since the folder goes away.
+        if std::thread::panicking() {
+            let log = std::fs::read_to_string(self.root.join("wireplumber.log")).unwrap_or_default();
+            for line in log.lines().rev().take(15) {
+                eprintln!("wireplumber: {line}");
+            }
+        }
         for child in self.children.iter_mut().rev() {
             drop(child.kill());
             drop(child.wait());
@@ -159,7 +171,10 @@ pub(super) fn in_a_private_server(module: &str, name: &str, body: impl FnOnce())
         body();
         return;
     }
-    let root = std::env::temp_dir().join(format!("mp-sound-{}", std::process::id()));
+    // One folder per test, also when several tests run one after another in one process.
+    static NUMBER: AtomicUsize = AtomicUsize::new(0);
+    let number = NUMBER.fetch_add(1, Ordering::Relaxed);
+    let root = std::env::temp_dir().join(format!("mp-sound-{}-{number}", std::process::id()));
     std::fs::create_dir_all(&root).expect("the private server's folder");
     let mut servers = Servers { root: root.clone(), children: Vec::new() };
     servers.children.push(start(&root, "pipewire", &[]));
