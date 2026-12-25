@@ -316,7 +316,6 @@ pub(crate) fn no_worktree_place_section(_viewpoint: &CheckoutViewpoint<'_>) -> S
     return String::new();
 }
 
-
 /// What:
 ///  The same decision with a filesystem section appended to standard error.
 ///  `&dyn Fn(&Path, Option<&Path>) -> String` is a borrowed function from the repository's common Git directory and
