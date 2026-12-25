@@ -76,6 +76,11 @@ export type WaylandBoundaryStep = {
  */
 export type WaylandElectronBoundaryTestOptions = {
   readonly appDir?: string;
+  /**
+   Variables the app under test reads. The app gets none of the test process's own beyond `PATH`, so a variable a test
+   sets for itself does not reach it.
+   */
+  readonly appEnvironment?: Readonly<Record<string, string>>;
   readonly nestedWaylandBinary?: string;
   readonly packageRoot: string;
   readonly repoRoot?: string;
@@ -264,6 +269,7 @@ async function keepPictureOfFailure(
 export async function runWaylandElectronBoundaryTest(
   {
     appDir,
+    appEnvironment = {},
     nestedWaylandBinary,
     packageRoot,
     repoRoot,
@@ -319,6 +325,7 @@ export async function runWaylandElectronBoundaryTest(
    */
   const child = spawnNestedWaylandElectron({
     appDir: resolvedAppDir,
+    appEnvironment,
     fixture,
     nestedWaylandBinary: resolvedNestedWaylandBinary,
     statePathEnvironmentVariable,

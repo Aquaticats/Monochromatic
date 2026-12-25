@@ -28,6 +28,7 @@ import {
 } from 'node:path';
 import { setTimeout as wait, } from 'node:timers/promises';
 
+import { withEnvironmentVariables, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
@@ -921,49 +922,6 @@ async function boundaryStandIn(
   };
 }
 
-/**
- Gives the test process the variables of a desktop session for one test, and puts back what was there.
-
- @returns Disposable guard restoring the environment.
-
- @example
- ```ts
- await using _desktop = provideDesktopEnvironment();
- ```
- */
-function provideDesktopEnvironment(): { readonly [Symbol.asyncDispose]: () => Promise<void>; } {
-  /**
-   The variables a desktop session would carry, each with the value the process held before.
-   */
-  const previous = [
-    'DISPLAY',
-    'WAYLAND_DISPLAY',
-    'DBUS_SESSION_BUS_ADDRESS',
-  ].map(function withPrevious(name: string,): readonly [string, string | undefined] {
-    /**
-     The value before this test.
-     */
-    const value = process.env[name];
-    process.env[name] = 'desktop';
-    return [
-      name,
-      value,
-    ];
-  },);
-
-  return {
-    [Symbol.asyncDispose](): Promise<void> {
-      for (const [name, value,] of previous) {
-        if (value === undefined)
-          delete process.env[name];
-        else
-          process.env[name] = value;
-      }
-      return Promise.resolve();
-    },
-  };
-}
-
 await describe({
   name: runWaylandElectronBoundaryTest.name,
   concurrency: 1,
@@ -1027,17 +985,39 @@ await describe({
           binaryPath,
           recordPath,
         } = await boundaryStandIn({ root: fixture.root, },);
-        await using _desktop = provideDesktopEnvironment();
+        /**
+         The variables a desktop session would give the test process, for this test.
+         */
+        using _desktop = withEnvironmentVariables({
+          changes: [
+            {
+              name: 'DISPLAY',
+              value: 'desktop',
+            },
+            {
+              name: 'WAYLAND_DISPLAY',
+              value: 'desktop',
+            },
+            {
+              name: 'DBUS_SESSION_BUS_ADDRESS',
+              value: 'desktop',
+            },
+          ],
+        },);
         /**
          The lines the runner writes to standard output.
          */
         const written = ctx.sinon
           .spy(
-            process.stdout,
-            'write',
+          process.stdout,
+          'write',
           );
         await runWaylandElectronBoundaryTest({
           appDir,
+          appEnvironment: {
+            ELECTRON_INFRA_TEST_APP_SETTING: 'for the app',
+            ELECTRON_INFRA_TEST_STATE: 'cannot replace the harness\'s',
+          },
           nestedWaylandBinary: binaryPath,
           packageRoot: fixture.root,
           statePathEnvironmentVariable: 'ELECTRON_INFRA_TEST_STATE',
@@ -1049,21 +1029,21 @@ await describe({
         const started = JSON.parse(await readFile(recordPath, 'utf8',),) as StartedWith;
         expect(started.args
           .slice(
-            0,
-            started.args
-              .indexOf('--socket',),
+          0,
+          started.args
+            .indexOf('--socket',),
           ),).toEqual([
-          '--headless',
-          '--gpu',
-          'software',
-          '--color-scheme',
-          'light',
-        ],);
+            '--headless',
+            '--gpu',
+            'software',
+            '--color-scheme',
+            'light',
+          ],);
         expect(started.args
           .slice(-2,),).toEqual([
-          '--proxy-server=http://127.0.0.1:9',
-          appDir,
-        ],);
+            '--proxy-server=http://127.0.0.1:9',
+            appDir,
+          ],);
         expect([
           'DISPLAY',
           'WAYLAND_DISPLAY',
@@ -1077,14 +1057,16 @@ await describe({
             .HOME,);
         expect(started.env
           .ELECTRON_INFRA_TEST_STATE,).toContain('state.json',);
+        expect(started.env
+          .ELECTRON_INFRA_TEST_APP_SETTING,).toBe('for the app',);
         expect((await readFile(`${recordPath}.commands`, 'utf8',)).split('\n',)
           .filter(function isBeforeThePicture(command: string,): boolean {
-            return !command.startsWith('screenshot ',) && (command !== '');
+            return (!command.startsWith('screenshot ',)) && (command !== '');
           },),).toEqual([
-          'ping',
-          'windows',
-          'quit',
-        ],);
+            'ping',
+            'windows',
+            'quit',
+          ],);
         expect(written.getCalls()
           .some(function saysItPassed(call,): boolean {
             return String(call.args[0],).startsWith('Window boundary test passed: 0 observed state(s)',);

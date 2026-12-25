@@ -47,6 +47,10 @@ const require = createRequire(import.meta.url,);
  ```
  */
 export type SpawnNestedWaylandElectronOptions = {
+  /**
+   Variables the app under test reads, handed to it beside the harness's own, which they cannot replace.
+   */
+  readonly appEnvironment?: Readonly<Record<string, string>>;
   readonly appDir: string;
   readonly fixture: WaylandBoundaryFixture;
   readonly nestedWaylandBinary: string;
@@ -192,6 +196,8 @@ export async function createWaylandFixture(): Promise<WaylandBoundaryFixture> {
  
  @param appDir - Staged Electron app directory.
  
+ @param appEnvironment - Variables the app under test reads.
+ 
  @param fixture - Temp paths shared with control client.
  
  @param nestedWaylandBinary - Nested compositor binary path.
@@ -208,6 +214,7 @@ export async function createWaylandFixture(): Promise<WaylandBoundaryFixture> {
 export function spawnNestedWaylandElectron(
   {
     appDir,
+    appEnvironment = {},
     fixture,
     nestedWaylandBinary,
     statePathEnvironmentVariable,
@@ -233,6 +240,7 @@ export function spawnNestedWaylandElectron(
     ],
     {
       env: {
+        ...appEnvironment,
         PATH: process.env
           .PATH
           ?? '',
