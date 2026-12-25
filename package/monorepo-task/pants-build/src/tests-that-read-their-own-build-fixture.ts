@@ -37,24 +37,28 @@ export type PackageThatCannotBuildFirst = {
 };
 
 /**
- Packages whose unit tests read their own build but that cannot depend on their whole `build` target before those
- tests. The reasons of the first three are the ones recorded beside the push-checks runner's own build choices in
- `package/monorepo-task/core-exec/src/ci-push-checks-tested-package-runner-needs.data.ts`; the fourth is the lint-rule
- fixture package, which declares neither a build nor a `test.unit` task.
+ Packages whose unit tests read their own build but that cannot run their whole `build` target before those tests,
+ because that target also does work the tests do not read; each runs its own `dist` build step before its tests, or
+ has no unit tests at all.
  */
 export const PACKAGES_THAT_CANNOT_BUILD_FIRST: readonly PackageThatCannotBuildFirst[] = [
   {
     folder: 'package/config/pnpr',
-    reason: 'its build target also builds a container image, which its unit tests do not read; test.unit runs :build.js',
+    reason: 'its build target also builds a container image with podman, which its unit tests do not read; test.unit '
+      + 'runs :build.js',
   },
   {
     folder: 'package/ssg/aquati.cat',
-    reason: 'its build target renders the whole site and asks GitHub for commit history, which needs a token; test.unit '
-      + 'runs :build.js.node and :build.js.client',
+    reason: 'its build target also renders the whole site, which its unit tests do not read; test.unit runs :build.js.node '
+      + 'and :build.js.client',
   },
   {
     folder: 'package/intellij-plugin/islands-black',
-    reason: 'its build target packs islands-black.jar and writes no dist; test.unit builds dist/final/node with '
+    reason: 'its build target also packs the plugin jar, which its unit tests do not read; test.unit runs :build.js.node',
+  },
+  {
+    folder: 'package/kwin/key-helper',
+    reason: 'its build target also generates the packaging files, which its unit tests do not read; test.unit runs '
       + ':build.js.node',
   },
   {
