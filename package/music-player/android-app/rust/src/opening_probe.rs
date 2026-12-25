@@ -37,7 +37,7 @@ fn has_sound(source: &dyn Source) -> bool {
 /// as reading it would take its bytes from the load,
 /// and counts as one that can start.
 pub(crate) fn can_start(mut file: File) -> bool {
-    // The song about to be heard is read here, so the charging job's measuring reads wait until this returns.
+    // The song about to be heard is read here, so measuring reads of either job wait until this returns.
     let _heard = crate::measuring_reads_take_turns::ReadingTurns::shared().raise();
     let Ok(position) = file.stream_position() else {
         return true;

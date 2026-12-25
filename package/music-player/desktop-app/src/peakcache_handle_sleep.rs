@@ -94,26 +94,40 @@ impl CacheHandle {
         answer: KeystoreAnswer,
         events: crate::peakcache_events::KeystoreNoticeSink,
     ) -> CacheHandle {
-        let clock: RetryClock = RetryClock::production();
         let source = super::super::service::keystore_retry::KeystoreSource::scripted(move || {
             asks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             return answer;
         });
-        let (read_tx, write_tx, gains) = service::spawn_with_keystore_source(
-            Some(path),
-            source,
-            true,
-            clock.clone(),
-            events,
-            None,
-        );
-        return CacheHandle {
-            read_tx,
-            write_tx,
-            gains,
-            forgotten: ForgottenLevels::default(),
-            retry_clock: clock,
-        };
+        return handle_over_a_source(path, source, events);
+    }
+
+    /// What:
+    ///     `open_counting_answering_when_released` builds a test handle whose keystore answer waits for one message
+    ///     on `release` before it answers `answer`.
+    /// Why:
+    ///     a test can measure levels before the cache opens,
+    ///     then release the answer and prove the levels were kept.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static openCountingAnsweringWhenReleased(path: string, asks: { count: number }, answer: Answer, events: Sink, release: Receiver): CacheHandle
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn open_counting_answering_when_released(
+        path: PathBuf,
+        asks: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+        answer: KeystoreAnswer,
+        events: crate::peakcache_events::KeystoreNoticeSink,
+        release: std::sync::mpsc::Receiver<()>,
+    ) -> CacheHandle {
+        let shared_release = std::sync::Mutex::new(release);
+        let source = super::super::service::keystore_retry::KeystoreSource::scripted(move || {
+            asks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let guard = shared_release.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let _ = guard.recv();
+            return answer;
+        });
+        return handle_over_a_source(path, source, events);
     }
 
     /// What:
@@ -129,4 +143,29 @@ impl CacheHandle {
     pub(crate) fn wait_for_reads(&self) {
         let _ = self.read_stats();
     }
+}
+
+/// Build a test handle over a store and a scripted quiet keystore source.
+#[cfg(test)]
+fn handle_over_a_source(
+    path: PathBuf,
+    source: super::super::service::keystore_retry::KeystoreSource,
+    events: crate::peakcache_events::KeystoreNoticeSink,
+) -> CacheHandle {
+    let clock: RetryClock = RetryClock::production();
+    let (read_tx, write_tx, gains) = service::spawn_with_keystore_source(
+        Some(path),
+        source,
+        true,
+        clock.clone(),
+        events,
+        None,
+    );
+    return CacheHandle {
+        read_tx,
+        write_tx,
+        gains,
+        forgotten: ForgottenLevels::default(),
+        retry_clock: clock,
+    };
 }

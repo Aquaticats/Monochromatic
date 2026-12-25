@@ -482,6 +482,22 @@ a refused write and a full card to distinct `io::ErrorKind` values
 The app's own folder `music-folder-library` holds the notes and installation writer number
 and is excluded from backup and device transfer in both `backup_rules.xml` and `data_extraction_rules.xml`.
 
+## The kept list of a folder of another provider
+
+A folder whose provider is not Android's own storage cannot have track addresses built from paths,
+so [`MusicFolderHeldListFiles`](app/src/main/kotlin/dev/monochromatic/musicplayer/MusicFolderHeldList.kt)
+keeps the last whole walk's list under `no_backup/music-folder-lists`,
+named by the hash of the folder address.
+While the folder holds its own facts file,
+the list is clear beside that file's clear names and the private cache and its key store stay asleep;
+a folder that cannot be written keeps its list sealed with the private cache's key,
+and when it turns to the private cache its clear list is deleted.
+A refused write leaves a `MusicFolderHeldList` warning in the log;
+the last place stands in the folder's own listening-state file,
+not in this list.
+`MusicFolderHeldListTest`,
+`MusicFolderHeldListPiecesTest` and `FolderStartHeapTest` pin these rules.
+
 ## The chosen folder's library in the running app
 
 One [`MusicFolderOwner`](app/src/main/kotlin/dev/monochromatic/musicplayer/MusicFolderOwner.kt) serves the process
@@ -1840,6 +1856,7 @@ which is what `Time to take action` at 30 seconds stores,
 it left after 29.0 s;
 one run of each arm,
 the settings deleted again after.
+Neither the pause nor the longer time has been tried on a physical phone.
 
 [`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)
 reads both signals in composition,
@@ -2351,14 +2368,31 @@ and it is reported once,
 in plain words,
 with no retry button.
 
-The charging sweep measures with one thread on every core,
-at the lowest priority,
-while nobody uses the phone or the player is in front and the only app visible,
+The charging sweep measures with one thread on every core while nobody uses the phone or the player is in front
+and the only app visible,
 and with one thread otherwise (D173,
 `PlayerInFront.kt`);
 its reads wait behind the playing song's.
+The visible sweep in `PeakSweepService` measures with `max(2, cores / 2)` threads (`FOREGROUND_SWEEP_WORKERS`),
+also reading behind the playing song's;
+one place makes both jobs' threads (`MeasuringSweepThreads.kt`).
+What decides the number of threads decides their priority too,
+asked before each song on the thread that measures it (`takeMeasuringSeat`):
+several threads measure at nice 9
+(`SEVERAL_MEASURE_PRIORITY`,
+one step above `THREAD_PRIORITY_BACKGROUND` 10),
+and one thread measures at `THREAD_PRIORITY_LOWEST` (nice 19).
+On the owner's Pixel 6 the lowest priority was kept on the four small cores:
+130.9 songs a minute at default priority with 4 threads,
+55.5 at the lowest with 4,
+96.7 at the lowest with 8;
+nice 9 on the phone was not measured yet.
+Both jobs measure with one thread while Android reports thermal status `THERMAL_STATUS_MODERATE` or above,
+and with the count that the phone state allows otherwise (`severalMayMeasure` in `PlayerInFront.kt`;
+Android before 10 reports no thermal status).
 It and `PeakSweepService` never measure side by side (`SweepTurn.kt`).
-[The decision page](DECISION.peak-sweep-parallelism.md) says what Android cannot tell it.
+[The decision page](DECISION.peak-sweep-parallelism.md) says what Android cannot tell them
+and what measuring the playing song costs.
 
 The periodic charging sweep of `PeakSweepWorker` compares the media index's version and generation
 (`FolderIndexSource.mediaStoreMarkOf`,
