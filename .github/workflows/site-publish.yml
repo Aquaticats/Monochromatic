@@ -213,8 +213,9 @@ jobs:
     - name: Serve the checked-in Caddy block
       # The file test:caddy-block runs, outside that target's sandbox: the sandbox links the store packages of every
       # workspace package it holds, the task CLI among them, which this job's filtered install leaves out, so the target
-      # stopped here on "store folder ... is missing" (run 51698786651).
-      run: pants --no-pantsd run //:node -- package/ssg/aquati.cat/src/build/caddy-block.integration.test.ts
+      # stopped here on "store folder ... is missing" (run 51698786651). The preload is the one that target starts the
+      # file with: it fails a test file that ends with status 0 without having run a test.
+      run: pants --no-pantsd run //:node -- --import=./package/test-harness/core/src/refuse-a-test-file-that-ran-no-test.ts package/ssg/aquati.cat/src/build/caddy-block.integration.test.ts
 
     - name: Sweep the build
       run: pants --no-pantsd run //:node -- package/ssg/aquati.cat/sweep/run-the-sweep-over-a-build.ts --dist package/ssg/aquati.cat/dist
