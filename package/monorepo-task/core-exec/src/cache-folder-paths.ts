@@ -37,9 +37,13 @@ export const DEPENDENCY_HOLDS_FILE: string = '.cache/chromapm-daily-update-holds
 export const PENDING_ISSUES_PATH: string = '.cache/chromapm-daily-update-pending-issues.json';
 
 /**
- The file that keeps the packages whose checks failed at an earlier run and the time of the last full Rust pass.
+ The file that keeps what an earlier run read of GitHub's checks: the packages each check found red and the commits of
+ the update that no result includes yet.
+
+ It is not the `chromapm-daily-update-failed-packages.json` of the updates that checked packages on this computer, which
+ holds another shape and may still lie in a checkout.
  */
-export const FAILED_PACKAGES_PATH: string = '.cache/chromapm-daily-update-failed-packages.json';
+export const GITHUB_CHECKS_STATE_PATH: string = '.cache/chromapm-daily-update-github-checks.json';
 
 /**
  The run lock of the daily update.

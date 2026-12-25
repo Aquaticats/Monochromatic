@@ -472,7 +472,6 @@ fn a_player_with_no_folder_and_no_music_folder_says_no_folder_is_open() {
     let mut controller = library.controller();
     controller.handle_command(Command::RestoreDefault {
         find: || return None,
-        volume: 1.0,
         playback_mode: crate::command::PlaybackMode::InOrder,
     });
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
@@ -718,7 +717,6 @@ fn a_restore_that_skips_an_unreadable_file_leaves_the_next_song_at_the_start() {
         root: library.root.clone(),
         selected: Some(library.root.join("A/1.mp4")),
         position: 97.5,
-        volume: 0.0,
         playback_mode: PlaybackMode::InOrder,
     });
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);

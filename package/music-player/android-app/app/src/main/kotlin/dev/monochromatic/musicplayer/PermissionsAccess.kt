@@ -345,6 +345,7 @@ internal fun permissionsRoute(onBack: (() -> Unit)?, modifier: Modifier = Modifi
     /** Opens the prompt for notifications. */
     val notificationPrompt = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         Log.i(PERMISSIONS_LOG_TAG, "notification permission granted=$granted")
+        NotificationQuestion.answered()
         allowed = readPermissionsAllowed(context)
     }
     // What:     `DisposableEffect` runs its block when the page appears; `onDispose` is the cleanup. Adding an
@@ -399,6 +400,8 @@ internal fun permissionsRoute(onBack: (() -> Unit)?, modifier: Modifier = Modifi
                     // saveNotificationAsked(true);
                     // ```
                     SessionStore.saveNotificationAccessRequested(context, requested = true)
+                    // The message says what the permission is for while the prompt waits (D170).
+                    NotificationQuestion.asked()
                     notificationPrompt.launch(name)
                 }
             }

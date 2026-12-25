@@ -14,7 +14,11 @@
  @module
  */
 
-import type { Backend, } from '../types.ts';
+import type {
+  Backend,
+  CreatedMachine,
+} from '../types.ts';
+import { refuseANeedTheProviderLacks, } from '../which-providers-meet-a-need.ts';
 import {
   beamDestroy,
   beamDestroyAll,
@@ -49,7 +53,13 @@ import { beamUpdate, } from './update.ts';
  */
 export const beamBackend: Backend = {
   clone: beamClone,
-  create: beamCreate,
+  async create(args,): Promise<CreatedMachine> {
+    refuseANeedTheProviderLacks({
+      ...((args.needs === undefined) ? {} : { needs: args.needs, }),
+      provider: 'beam',
+    },);
+    return await beamCreate(args,);
+  },
   async bakeStoredImage(): Promise<void> {
     /**
      Abort signal the bake watches so a signal removes what it made before exit.

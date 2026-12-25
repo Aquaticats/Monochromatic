@@ -1,7 +1,7 @@
 /**
- The whole daily update path once, over a disposable repository with a recording stand-in for `gh` and a notification
- service on a private bus: baseline checks, the update's commits, the second checks, and the one issue for the crate the
- update broke.
+ The whole daily update path once, over a disposable repository with recording stand-ins for `gh`, `pants` and the
+ compilers, and a notification service on a private bus: the update's commits, GitHub's results for the night before, the
+ one issue for the crate that update broke, and no package check started here.
 
  No real issue can be opened: the repository has no remote and the stand-in `gh` is first on `PATH`. Nothing reaches
  the person's desktop: the update's session bus is a private one, whose notification service records each call.
@@ -14,6 +14,8 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+
+import { dailyUpdateGroups, } from '../dist/final/node/testing.mjs';
 
 import {
   type RecordedGhCall,
@@ -50,11 +52,21 @@ function callsOf({
   },);
 }
 
+/**
+ Subjects of the fixture's own commits, newest first.
+ */
+const EARLIER_SUBJECTS = [
+  'fixture: the update of the night before',
+  'fixture: older versions',
+  'fixture: first commit',
+];
+
 await describe({
   name: 'the whole daily update path with stand-in gh and its notification read on a private bus',
   children: [
     it({
       name: 'opens one issue for the crate the update broke, none for the crate that was already red, and keeps both commits',
+
       fn: async () => {
         const result = await runWholePath({ cargoShadowSkipsLockWrite: false, ghExitCode: 0, hasGlobalToolchain: true, pnpmSkipsLockfileWrite: false, },);
         expect(result.exitCode,).toBe(0,);
@@ -69,7 +81,7 @@ await describe({
           'chore(*): daily update of the pnpm and Cargo dependency locks',
           'chore(toolchain): daily update of the repository toolchain lock',
         ],);
-        expect(result.commitSubjects.length,).toBe(3,);
+        expect(result.commitSubjects.length,).toBe(5,);
         const creates = callsOf({ calls: result.ghCalls, verb: 'issue create', },);
         expect(creates.length,).toBe(1,);
         const [create,] = creates;
@@ -81,11 +93,12 @@ await describe({
         expect(create?.args.join(' ',),).toContain('package/a/broken-crate',);
         expect(create?.stdin,).toContain('package/a/broken-crate',);
         expect(create?.stdin,).not.toContain('package/c/red-crate',);
-        expect(create?.stdin,).toContain('`zbus` 5.19.0 to 6.2.1',);
-        expect(create?.stdin,).toContain('`rust` nightly-1 to nightly-2',);
-        expect(create?.stdin,).toContain('error[E0433]',);
-        expect(create?.stdin,).toContain('pants --no-pantsd export-codegen //package/a/broken-crate:lint.clippy',);
-        expect(create?.stdin,).toContain('toolchain-daily-update package=package/a/broken-crate task=lint:clippy cause=E0433',);
+        expect(create?.stdin,).toContain('`zbus` 5.18.0 to 5.19.0',);
+        expect(create?.stdin,).toContain('`rust` nightly-0 to nightly-1',);
+        expect(create?.stdin,).toContain('ended with exit status 101',);
+        expect(create?.stdin,).toContain('gh workflow run push-checks.yml --ref main --field checks=rust-lint',);
+        expect(create?.stdin,).toContain('toolchain-daily-update package=package/a/broken-crate task=rust-lint',);
+        expect(result.journal,).toContain('Package checks run on GitHub, in the workflow push-checks.yml',);
         expect(result.pendingText,).toBe('',);
         // The one notification of the run, as it arrived on the private bus.
         expect(result.notifications.map((notification,) => notification.summary,),).toEqual(['Daily update needs a look',],);
@@ -115,6 +128,20 @@ await describe({
       },
     },),
     it({
+      name: 'starts no build and no test of any package: every pants call is one of the update\'s own targets',
+      fn: async () => {
+        const result = await runWholePath({ cargoShadowSkipsLockWrite: false, ghExitCode: 0, hasGlobalToolchain: true, pnpmSkipsLockfileWrite: false, },);
+        const planned = new Set(dailyUpdateGroups({ globalLockPath: '/unused/chromapm.lock.json', },)
+          .flatMap(group => group.steps.flatMap(step => step.commands.map(command => command.argv.at(-1,) ?? '',))),);
+        expect(result.pantsCalls.length,).toBeGreaterThan(0,);
+        expect(result.pantsCalls.filter(call => !(call.includes('export-codegen',) && planned.has(call.at(-1,) ?? '',))),)
+          .toEqual([],);
+        expect(result.compilerCalls,).toEqual([],);
+        expect(result.journal,).not.toContain(':lint.',);
+        expect(result.journal,).not.toContain(':test',);
+      },
+    },),
+    it({
       name: 'runs to its end on a machine with no machine-global plan, and says in one line what is missing',
       fn: async () => {
         const result = await runWholePath({
@@ -135,11 +162,11 @@ await describe({
         expect(result.globalLockExists,).toBe(false,);
         // A machine with no machine-global toolchain is not a failed update: the group does nothing and says so.
         expect(result.journal,).toContain('group machine-global toolchain: unchanged (0 files committed)',);
-        // The groups after it ran and landed, and the second pass compared the packages after those commits.
+        // The groups after it ran and landed, and GitHub's results were read after those commits.
         expect(result.commitSubjects,).toEqual([
           'chore(*): daily update of the pnpm and Cargo dependency locks',
           'chore(toolchain): daily update of the repository toolchain lock',
-          'fixture: first commit',
+          ...EARLIER_SUBJECTS,
         ],);
         expect(callsOf({ calls: result.ghCalls, verb: 'issue create', },).length,).toBe(1,);
         expect(result.notifications.length,).toBe(1,);
@@ -147,13 +174,19 @@ await describe({
       },
     },),
     it({
-      name: 'keeps the issue for the next run when gh fails, and still exits as the update did',
+      name: 'keeps the night before waiting when gh fails, and still exits as the update did',
       fn: async () => {
         const result = await runWholePath({ cargoShadowSkipsLockWrite: false, ghExitCode: 1, hasGlobalToolchain: true, pnpmSkipsLockfileWrite: false, },);
         expect(result.exitCode,).toBe(0,);
-        expect(result.commitSubjects.length,).toBe(3,);
+        expect(result.commitSubjects.length,).toBe(5,);
         expect(callsOf({ calls: result.ghCalls, verb: 'issue create', },).length,).toBe(0,);
-        expect(result.pendingText,).toContain('package/a/broken-crate',);
+        expect(result.pendingText,).toBe('',);
+        // Nothing could be read, so the night before still waits, and this night's commits wait behind it.
+        const { waiting, } = JSON.parse(result.checkStateText,) as {
+          readonly waiting: readonly { readonly check: string; readonly commits: readonly string[]; }[];
+        };
+        expect(waiting.filter(entry => entry.check === 'rust-lint').map(entry => entry.commits.length),)
+          .toEqual([1, result.commitSubjects.length - EARLIER_SUBJECTS.length,],);
         expect(result.journal,).toContain('error connecting to api.github.com',);
         expect(result.notifications.length,).toBe(1,);
         expect(result.notifications[0]?.body,).toContain('error connecting to api.github.com',);
@@ -167,7 +200,7 @@ await describe({
         // The toolchain group still lands; only the dependency group's files go back.
         expect(result.commitSubjects,).toEqual([
           'chore(toolchain): daily update of the repository toolchain lock',
-          'fixture: first commit',
+          ...EARLIER_SUBJECTS,
         ],);
         expect(result.journal,).toContain('ERR_PNPM_LOCKFILE_CONFIG_MISMATCH',);
         expect(result.journal,).toContain('launcher exec -- pnpm install --frozen-lockfile',);
@@ -223,7 +256,7 @@ await describe({
         // The toolchain group still lands; the raised floor, the manifests rendered from it and both locks go back.
         expect(result.commitSubjects,).toEqual([
           'chore(toolchain): daily update of the repository toolchain lock',
-          'fixture: first commit',
+          ...EARLIER_SUBJECTS,
         ],);
         expect(result.journal,).toContain('launcher exec -- cargo-shadow install --frozen-lockfile',);
         expect(result.journal,).toContain(

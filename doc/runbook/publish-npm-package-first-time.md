@@ -175,7 +175,8 @@ TODO
     `✓ Squashed and merged pull request #<number>` and the branch is deleted automatically.
 15. Watch the run that the merge triggers:
     `gh run list --workflow npm-release.yml --limit 1 --json databaseId --jq '.[0].databaseId'`
-    then `gh run watch <id> --exit-status`.
+    then `gh run watch <id> --exit-status --interval 60`
+    ([why a minute](../troubleshooting/gh-run-watch-asks-for-every-job-and-rate-limit-shows-another-count.md)).
     Expected:
     the run succeeds but does nothing for this version.
     With the version already on the registry and no changeset pending,

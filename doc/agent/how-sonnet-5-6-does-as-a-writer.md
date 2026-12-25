@@ -1749,6 +1749,99 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Android opens songs from another app, 2026-12-25
+
+- **Asked:**
+  to let the Android player open songs another app hands over,
+  in their real folder where it was given one,
+  and to try on an emulator first what apps really send.
+- **Time:**
+  an hour and eight minutes for this last part,
+  ended by itself.
+- **Done:**
+  took the captured intents as test fixtures,
+  opened the deepest given folder that holds all songs,
+  kept the read permission with the playback service,
+  and found on the emulator that a rescan replaced the opened songs
+  and that the second of two shared songs never started.
+- **Report against diff:**
+  held.
+  It also found a fault that was on main before it:
+  the place in a song is lost at the second restart.
+- **Found by the session:**
+  three comments that had moved away from their code.
+- **Rounds:**
+  more than one,
+  the trial and the building apart.
+
+### A million songs in the running Android app, 2026-12-25
+
+- **Asked:**
+  to find in the running app where the memory goes at 100,000 and at a million songs.
+- **Time:**
+  three hours and five minutes,
+  ended by itself.
+- **Done:**
+  wrote a test tool that serves a million invented songs without storing them,
+  measured every step at three sizes,
+  showed that 100,000 songs hold and a million do not,
+  and named what fills the memory at each of six steps from heap dumps.
+- **Report against diff:**
+  held.
+  It said which figures come from one run,
+  which from a raised limit,
+  and what it did not trace.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### What notifications are for, said while the system asks, 2026-12-25
+
+- **Asked:**
+  to say what notifications are for while the system's question waits,
+  and to put every message into the right half where a window has two.
+- **Time:**
+  an hour and 19 minutes for this last part,
+  ended by itself.
+- **Done:**
+  moved the sentence into the right half,
+  and beside the dialog in a short window,
+  took 15 pictures on a rented emulator,
+  and found that Android tells a wrong width in split screen,
+  which put messages into the left half.
+- **Report against diff:**
+  held.
+  It named the one state in which the sentence covers a part of the deck,
+  and the contrast that stays too low for small text.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  more than one,
+  because the owner moved the messages after the first pictures.
+
+### The folder walk on a busy Mac, 2026-12-25
+
+- **Asked:**
+  to make the walk ask many folders at once on a busy machine too,
+  since its tests failed on macOS and held up the release.
+- **Time:**
+  two hours and 24 minutes,
+  ended by itself.
+- **Done:**
+  made the old code fail in 19 of 20 runs on the Mac at background priority,
+  gave the search a rule for rates that jump,
+  mended a test that trusted a fixed sleep,
+  and compared fixed counts with the search on an imitated hard disk and a distant share.
+- **Report against diff:**
+  held.
+  It said that the Mac got 40 runs instead of 100,
+  and that the walk still asks a distant share for one folder at a time.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The player that stood still and did not quit, 2026-12-25
 
 - **Asked:**
@@ -8016,3 +8109,56 @@ which did the same for the container tests.
 - **Rounds:**
   one,
   and one more for the linter.
+
+### The daily update builds and tests elsewhere, 2026-12-25
+
+- **Asked:**
+  the daily update never compiles on this computer;
+  GitHub's checks or a rented machine do it.
+- **Time:**
+  175 minutes;
+  585,932 tokens.
+- **Done:**
+  the builds and tests of our own packages,
+  and the checksums of the Gradle libraries.
+  It said itself what still compiles here:
+  the images of `mvm`,
+  a new version of `node-pty`,
+  and tools without a finished download.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  one of its speed tests was red on a faster machine,
+  because the measured work ended under a millisecond.
+  The fault lay in the shared measuring tool,
+  which now raises such a size by itself.
+- **Rounds:**
+  one;
+  the landing took two tries,
+  because the session's own check left out a build step.
+
+### A restarted worktree add waits for a busy copy, 2026-12-25
+
+- **Asked:**
+  a worktree add that starts again waits for a program that still sits in its first copy,
+  and gets a finished worktree also when that program stays.
+- **Time:**
+  232 minutes,
+  a restart of the harness and a local machine of its own included;
+  829,360 tokens.
+- **Done:**
+  that,
+  for each way a copy can be held,
+  shown in a guest with ZFS:
+  93 of 93 tests of the add,
+  11 of them new.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it took each guard out and named the test that failed,
+  and it names the one guard that has no test.
+  It found an error of its own first version that way.
+  It did not run its four red unit tests on the base and says so.
+  It listed what it had run on the owner's computer for over a minute.
+- **Rounds:**
+  one.

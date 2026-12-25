@@ -73,10 +73,7 @@ export {
   beamContainerName,
   validateBeamContainerName,
 } from './config.ts';
-export {
-  beamContainerCreate,
-  containerIdOfCreateAnswer,
-} from './create.ts';
+export { beamContainerCreate, } from './create.ts';
 export {
   beamContainerExec,
   beamContainerIdOf,
