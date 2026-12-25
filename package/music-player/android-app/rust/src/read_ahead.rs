@@ -16,9 +16,12 @@
 /// The package that reads a file ahead on a thread of its own.
 use monochromatic_file_read_ahead::{
     Drive,
+    FEWEST_PIECES,
     HeldFile,
     HeldReader,
+    PIECE_BYTES,
     RaiseSign,
+    WeakHeldFile,
 };
 /// The charging job's turns:
 /// what is heard holds them back,
@@ -44,6 +47,11 @@ use std::sync::atomic::{
     AtomicUsize,
     Ordering,
 };
+/// A lock over the list of files read for what is heard.
+use std::sync::{
+    Mutex,
+    PoisonError,
+};
 
 /// The chosen memory limit in bytes,
 /// or zero while it is the automatic one.
@@ -51,6 +59,32 @@ static CHOSEN_CAP: AtomicUsize = AtomicUsize::new(0);
 
 /// Bytes the tracks being measured hold between them.
 static MEASURING: AtomicUsize = AtomicUsize::new(0);
+
+/// The files read for what is heard or for the track that follows,
+/// held weakly so a list entry never keeps a file alive.
+static HEARD_HELD: Mutex<Vec<WeakHeldFile>> = Mutex::new(Vec::new());
+
+/// Lists `file` among the files read for what is heard,
+/// forgetting the ones nobody holds any more.
+fn list_heard(file: &HeldFile) {
+    let mut held = HEARD_HELD.lock().unwrap_or_else(PoisonError::into_inner);
+    // `retain` keeps only the entries that still point at a file.
+    held.retain(|weak| return weak.upgrade().is_some());
+    held.push(file.downgrade());
+}
+
+/// The bytes the files read for what is heard hold now,
+/// the playing one and the next one together.
+fn heard_held_bytes() -> usize {
+    let held = HEARD_HELD.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut total = 0_usize;
+    for weak in held.iter() {
+        if let Some(file) = weak.upgrade() {
+            total = total.saturating_add(file.held_bytes());
+        }
+    }
+    return total;
+}
 
 /// Takes note of the memory limit as it was last chosen,
 /// in whole megabytes;
@@ -220,19 +254,53 @@ impl ReadAhead {
         length: Option<u64>,
     ) -> HeldSource {
         let room = self.room();
-        // Without the next track's read ahead this only holds the playing file.
-        self.next = None;
-        self.wanted = None;
-        if let Some(old) = self.playing.take() {
-            old.file.allow(room, false);
+        let mut known: Option<Kept> = None;
+        // The playing file is kept when this is the same track, as on repeat.
+        if let Some(kept) = self.playing.take() {
+            if token != 0 && kept.token == token && !kept.file.is_spent() {
+                known = Some(kept);
+            } else {
+                kept.file.allow(room, false);
+            }
         }
-        let held = start_held(drive, room);
-        let source = source_of(held.clone(), length);
-        self.playing = Some(Kept {
-            token,
-            file: held,
-            length,
-        });
+        // The next file is promoted when this is the track that was read ahead.
+        if let Some(kept) = self.next.take() {
+            if known.is_none() && token != 0 && kept.token == token && !kept.file.is_spent() {
+                known = Some(kept);
+            } else {
+                kept.file.allow(room, false);
+            }
+        }
+        // A file still waiting for the playing one to be whole starts when its track is asked for.
+        if let Some(wanted) = self.wanted.take()
+            && known.is_none()
+            && token != 0
+            && wanted.token == token
+        {
+            known = Some(Kept {
+                token,
+                file: start_held(wanted.drive, room),
+                length: wanted.length,
+            });
+        }
+        let playing = match known {
+            Some(known_kept) => {
+                drop(drive);
+                known_kept
+            }
+            None => {
+                let held = start_held(drive, room);
+                Kept {
+                    token,
+                    file: held,
+                    length,
+                }
+            }
+        };
+        playing.file.allow(room, true);
+        list_heard(&playing.file);
+        let source = source_of(playing.file.clone(), playing.length);
+        self.playing = Some(playing);
         return source;
     }
 
@@ -240,7 +308,20 @@ impl ReadAhead {
     /// from the bytes already held for it,
     /// holding no second copy and letting a wrong next go.
     pub(crate) fn play_again(&mut self) -> Option<HeldSource> {
-        return None;
+        let room = self.room();
+        let Some(playing) = self.playing.as_ref() else {
+            return None;
+        };
+        if playing.file.is_spent() {
+            return None;
+        }
+        self.forget_next();
+        let Some(kept) = self.playing.as_ref() else {
+            return None;
+        };
+        kept.file.allow(room, true);
+        list_heard(&kept.file);
+        return Some(source_of(kept.file.clone(), kept.length));
     }
 
     /// Plays the next track from the whole bytes held for its token,
@@ -250,8 +331,22 @@ impl ReadAhead {
         &mut self,
         token: u64,
     ) -> Option<HeldSource> {
-        let _ignored = token;
-        return None;
+        if !self.has_whole_next(token) {
+            return None;
+        }
+        let room = self.room();
+        self.wanted = None;
+        if let Some(old) = self.playing.take() {
+            old.file.allow(room, false);
+        }
+        let Some(kept) = self.next.take() else {
+            return None;
+        };
+        kept.file.allow(room, true);
+        list_heard(&kept.file);
+        let source = source_of(kept.file.clone(), kept.length);
+        self.playing = Some(kept);
+        return Some(source);
     }
 
     /// The held file of the next track when all of it is in memory,
@@ -260,8 +355,23 @@ impl ReadAhead {
         &self,
         token: u64,
     ) -> Option<HeldFile> {
-        let _ignored = token;
-        return None;
+        if !self.has_whole_next(token) {
+            return None;
+        }
+        return self.next.as_ref().map(|kept| return kept.file.clone());
+    }
+
+    /// Whether the whole of the next track held under `token` is in memory.
+    fn has_whole_next(
+        &self,
+        token: u64,
+    ) -> bool {
+        if token == 0 {
+            return false;
+        }
+        return self.next.as_ref().is_some_and(|kept| {
+            return kept.token == token && !kept.file.is_spent() && kept.file.is_whole();
+        });
     }
 
     /// Takes the file of the track that can come next.
@@ -273,14 +383,46 @@ impl ReadAhead {
         drive: Box<dyn Drive>,
         length: Option<u64>,
     ) {
-        let _ignored = (token, length);
-        drop(drive);
+        // Without a token there is no next track to hold.
+        if token == 0 {
+            self.forget_next();
+            drop(drive);
+            return;
+        }
+        // Repeat: the track that follows is the one that plays, held once.
+        if self.playing.as_ref().is_some_and(|kept| return kept.token == token && !kept.file.is_spent()) {
+            self.forget_next();
+            drop(drive);
+            return;
+        }
+        // The same next track is already known; the new descriptor is not read.
+        if self.next.as_ref().is_some_and(|kept| return kept.token == token)
+            || self.wanted.as_ref().is_some_and(|wanted| return wanted.token == token)
+        {
+            drop(drive);
+            return;
+        }
+        // Nothing plays, so nothing follows it yet.
+        if self.playing.is_none() {
+            self.forget_next();
+            drop(drive);
+            return;
+        }
+        self.forget_next();
+        self.wanted = Some(Wanted {
+            token,
+            drive,
+            length,
+        });
     }
 
     /// Lets the file of the next track go,
     /// and the one that waited to be read ahead.
     pub(crate) fn forget_next(&mut self) {
-        self.next = None;
+        let room = self.room();
+        if let Some(kept) = self.next.take() {
+            kept.file.allow(room, false);
+        }
         self.wanted = None;
     }
 
@@ -288,7 +430,35 @@ impl ReadAhead {
     /// once the playing file is whole,
     /// in the room the playing one leaves.
     /// Cheap to call on every turn of the player.
-    pub(crate) fn fetch_next(&mut self) {}
+    pub(crate) fn fetch_next(&mut self) {
+        let (whole, spent, used) = match self.playing.as_ref() {
+            Some(kept) => (kept.file.is_whole(), kept.file.is_spent(), kept.file.held_bytes()),
+            None => return,
+        };
+        if spent {
+            self.forget_next();
+            return;
+        }
+        if !whole {
+            return;
+        }
+        let left = self.room().saturating_sub(used);
+        // Short memory: the next track goes first so that the playing one keeps its room.
+        if left < FEWEST_PIECES * PIECE_BYTES {
+            self.forget_next();
+            return;
+        }
+        let Some(wanted) = self.wanted.take() else {
+            return;
+        };
+        let held = start_held(wanted.drive, left);
+        list_heard(&held);
+        self.next = Some(Kept {
+            token: wanted.token,
+            file: held,
+            length: wanted.length,
+        });
+    }
 
     /// Whether every byte of the playing file is in memory.
     pub(crate) fn playing_is_whole(&self) -> bool {
@@ -341,7 +511,8 @@ fn measuring_from<F: Drive + MediaSource + 'static>(
     let Some(length) = size else {
         return Box::new(file);
     };
-    let room = room_bytes();
+    // The playing and next files come first; a measured file takes only what is left.
+    let room = room_bytes().saturating_sub(heard_held_bytes());
     // `try_update` changes the shared number only when the closure gives a new one.
     let reserved = MEASURING.try_update(Ordering::AcqRel, Ordering::Acquire, |taken| {
         return taken.checked_add(length).filter(|sum| return *sum <= room);

@@ -19,14 +19,14 @@ use std::time::{
     Instant,
 };
 
-use super::{
-    Engine,
-    NextLoad,
-};
 use monochromatic_file_read_ahead::{
     Drive,
     PIECE_BYTES,
     Stamp,
+};
+use super::{
+    Engine,
+    NextLoad,
 };
 use crate::engine_worker::test_output::{
     FakeSpeaker,

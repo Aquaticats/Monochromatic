@@ -1308,8 +1308,25 @@ impl Engine {
         play: bool,
         starting_gain: f32,
     ) -> NextLoad {
-        let _ignored = (token, play, starting_gain);
-        return NextLoad::NotHeld;
+        let Some(held_next) = self.read_ahead.whole_next_file(token) else {
+            return NextLoad::NotHeld;
+        };
+        // A file that cannot start must not take the playing place, as a descriptor open checks today.
+        if !crate::opening_probe::can_start_held(&held_next) {
+            return NextLoad::Unplayable;
+        }
+        let Some(source) = self.read_ahead.play_held_next(token) else {
+            return NextLoad::NotHeld;
+        };
+        // All of it is in memory, so the playing track needs no file of its own.
+        self.source_path = None;
+        self.play_intent = play;
+        self.control.loads_requested.fetch_add(1, Ordering::Release);
+        self.control.playing.store(play, Ordering::Release);
+        if self.tx.send(Command::Load(Box::new(source), starting_gain)).is_err() {
+            return NextLoad::WorkerGone;
+        }
+        return NextLoad::Loaded;
     }
 
     /// Plays the track that plays now again from its first byte,
@@ -1320,8 +1337,15 @@ impl Engine {
         play: bool,
         starting_gain: f32,
     ) -> Option<Result<(), PlayerError>> {
-        let _ignored = (play, starting_gain);
-        return None;
+        let source = self.read_ahead.play_again()?;
+        self.play_intent = play;
+        self.control.loads_requested.fetch_add(1, Ordering::Release);
+        self.control.playing.store(play, Ordering::Release);
+        let sent = self
+            .tx
+            .send(Command::Load(Box::new(source), starting_gain))
+            .map_err(PlayerError::engine_worker_gone);
+        return Some(sent);
     }
 
     /// Whether every byte of the playing file is in memory,
