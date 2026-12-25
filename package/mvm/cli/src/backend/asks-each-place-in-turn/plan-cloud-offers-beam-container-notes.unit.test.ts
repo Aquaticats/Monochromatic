@@ -56,6 +56,7 @@ async function plan({
     exclusions: imageExclusions({
       image: image ?? '',
       providers: {
+        aws: await BACKENDS.aws.load(),
         beam: await BACKENDS.beam.load(),
         'beam-container': await BACKENDS['beam-container'].load(),
         gcloud: await BACKENDS.gcloud.load(),

@@ -1816,8 +1816,8 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
-        "//:workspace_sources_package_or-throw_core",
+        ":build",
+        "//:workspace_sources_package_or-throw_core_without_built_or-throw_core",
     ],
     workdir=".",
     environment="workspace",

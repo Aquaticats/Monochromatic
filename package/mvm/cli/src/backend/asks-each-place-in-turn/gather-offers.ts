@@ -12,6 +12,7 @@
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
+import type { AwsChainOffer, } from '../aws/chain-offers.ts';
 import { machineKindForNeeds, } from '../machine-kind.ts';
 import type { VirtualContext, } from './chain-types.ts';
 import {
@@ -47,7 +48,7 @@ type OfferAsk = {
  providers' offers stand.
  */
 type ListingFailed = (failure: {
-  readonly provider: 'gcloud' | 'gcloud-run';
+  readonly provider: 'aws' | 'gcloud' | 'gcloud-run';
   readonly reason: string;
 },) => void;
 
@@ -97,7 +98,7 @@ export async function gatherCloudOffers({
     provider,
   }: {
     readonly list: () => Promise<readonly TOffer[]>;
-    readonly provider: 'gcloud' | 'gcloud-run';
+    readonly provider: 'aws' | 'gcloud' | 'gcloud-run';
   },): Promise<readonly TOffer[]> {
     if (exclusions.has(provider,))
       return [];
@@ -135,6 +136,7 @@ export async function gatherCloudOffers({
   const [
     gcloudOffers,
     cloudRunOffers,
+    awsOffers,
   ] = await Promise.all([
     offersOrNone({
       list: async function machines() {
@@ -156,9 +158,28 @@ export async function gatherCloudOffers({
         provider: 'gcloud-run',
       },)
       : [],
+    ((exclusions.has('aws',))
+      || (ctx.listAwsOffers === undefined))
+      ? []
+      : offersOrNone({
+        list: async function amazonMachines(): Promise<readonly AwsChainOffer[]> {
+          /**
+           The offers with the price each was read at.
+           */
+          const answer = await ctx.listAwsOffers?.({
+            args: {
+              ...args,
+              needs: args.needs ?? [],
+            },
+          },);
+          return answer?.offers ?? [];
+        },
+        provider: 'aws',
+      },),
   ],);
   return planCloudOffers({
     args,
+    awsOffers,
     beamPrices,
     cloudRunOffers,
     cloudRunPrices,

@@ -10,15 +10,6 @@
  */
 
 export {
-  DOWNLOAD_RETRY_COUNT,
-  DOWNLOAD_RETRY_DELAY_SECONDS,
-  curlDownloadRetryFlags,
-  curlExistenceRetryFlags,
-  fetchDownloadWithRetries,
-  type CurlRetryOptions,
-  type FetchDownloadOptions,
-} from './download-retry.ts';
-export {
   escapeWindowsBatchArgument,
   escapeWindowsBatchFile,
 } from './github-actions-step-support-windows-quoting.ts';

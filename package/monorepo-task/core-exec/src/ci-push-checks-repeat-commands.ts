@@ -93,7 +93,7 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
   ],
   [
     'cargo-shadow-suite',
-    'pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check',
+    `${RUN_OWN_PROGRAM}ci-push-checks-cargo-shadow-suite.ts`,
   ],
   [
     'bash-poke-tui',

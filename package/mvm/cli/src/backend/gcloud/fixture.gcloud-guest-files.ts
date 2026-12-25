@@ -18,6 +18,8 @@ import {
   chmod,
   copyFile,
   mkdir,
+  readdir,
+  readFile,
   symlink,
   writeFile,
 } from 'node:fs/promises';
@@ -48,6 +50,56 @@ const CLOSED = 0o000;
  Permissions that open it again.
  */
 const OPEN = 0o700;
+
+/**
+ Start of a detached guest runner's own run folder under the guest's temporary
+ folder.
+ */
+const DETACHED_RUN_FOLDER_PREFIX = 'mvm-run-';
+
+/**
+ Hexadecimal digits after the prefix in a detached guest runner's run folder:
+ the 32 digits of a UUID with its dashes removed (`run-commit-detached-stream.ts`,
+ `run-commit-guest-runner.ts`).
+ */
+const DETACHED_RUN_FOLDER_HEX_LENGTH = 32;
+
+/**
+ Whether a name is a detached guest runner's own run folder under the guest's
+ temporary folder.
+
+ @param name - entry name of the guest's temporary folder
+
+ @returns whether the name is `mvm-run-` followed by 32 lowercase hexadecimal digits
+
+ @example
+ ```ts
+ isDetachedRunFolder('mvm-run-0123456789abcdef0123456789abcdef'); // true
+ ```
+ */
+function isDetachedRunFolder(name: string,): boolean {
+  if (!name.startsWith(DETACHED_RUN_FOLDER_PREFIX,))
+    return false;
+  /**
+   Characters after the prefix.
+   */
+  const suffix = name.slice(DETACHED_RUN_FOLDER_PREFIX.length,);
+  if (suffix.length !== DETACHED_RUN_FOLDER_HEX_LENGTH)
+    return false;
+  for (const character of suffix) {
+    /**
+     Whether the character is a decimal digit.
+     */
+    const isDigit = (character >= '0') && (character <= '9');
+    /**
+     Whether the character is a lowercase hexadecimal letter.
+     */
+    const isHexLetter = (character >= 'a') && (character <= 'f');
+    if ((!isDigit) && (!isHexLetter))
+      return false;
+  }
+  return true;
+}
 
 /**
  One prepared guest.
@@ -142,6 +194,8 @@ function onThisHost({
  @param programs - shell lines of each program the guest has in place of the
  host's own, by the program's name
 
+ @param gitDirectory - whether to make the empty `.git` folder, made when omitted
+
  @returns the guest
 
  @example
@@ -153,12 +207,14 @@ export async function prepareStandInGuest({
   folder,
   repository,
   files = {},
+  gitDirectory = true,
   links = {},
   programs = {},
 }: {
   readonly folder: string;
   readonly repository: string;
   readonly files?: Readonly<Record<string, Uint8Array>>;
+  readonly gitDirectory?: boolean;
   readonly links?: Readonly<Record<string, string>>;
   readonly programs?: Readonly<Record<string, string>>;
 },): Promise<StandInGuest> {
@@ -189,13 +245,15 @@ export async function prepareStandInGuest({
       onHost,
       { recursive: true, },
     ),
-    mkdir(
-      join(
-        onHost,
-        '.git',
-      ),
-      { recursive: true, },
-    ),
+    ...(gitDirectory
+      ? [mkdir(
+        join(
+          onHost,
+          '.git',
+        ),
+        { recursive: true, },
+      ),]
+      : []),
     mkdir(
       temporary,
       { recursive: true, },
@@ -340,6 +398,77 @@ export async function prepareStandInGuest({
 }
 
 /**
+ Reads a file below a pretend guest's `/root` as its stand-in root would, opening
+ the closed folder for the read and closing it again.
+
+ @param folder - folder holding the guest
+
+ @param guestPath - guest path below `/root`
+
+ @returns the file's bytes
+
+ @example
+ ```ts
+ const bytes = await readStandInGuestFile({ folder, guestPath: '/root/work/out.bin' });
+ ```
+ */
+export async function readStandInGuestFile({
+  folder,
+  guestPath,
+}: {
+  readonly folder: string;
+  readonly guestPath: string;
+},): Promise<Buffer> {
+  /**
+   The pretend guest's closed folder.
+   */
+  const root = join(
+    folder,
+    'root',
+  );
+  await chmod(
+    root,
+    OPEN,
+  );
+  /**
+   Restores the closed folder once the read settles.
+   */
+  await using _closed = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await chmod(
+        root,
+        CLOSED,
+      );
+    },
+  };
+  return await readFile(join(
+    folder,
+    guestPath,
+  ),);
+}
+
+/**
+ Names in the guest's temporary folder other than a detached guest runner's own
+ run folder, so a case checks that the copies a transfer made are gone without
+ counting the runner's folder, which stays while a connection that comes back
+ may read the command's status from it.
+
+ @param folder - the guest's temporary folder
+
+ @returns each entry that is not a runner's run folder
+
+ @example
+ ```ts
+ await temporaryEntriesOtherThanRunnerFolders(guest.temporary); // []
+ ```
+ */
+export async function temporaryEntriesOtherThanRunnerFolders(folder: string,): Promise<readonly string[]> {
+  return (await readdir(folder,)).filter(function isNotRunnerFolder(name,) {
+    return !isDetachedRunFolder(name,);
+  },);
+}
+
+/**
  Runs one command line in the guest, as its login account, with this process's
  own output streams and exit status.
 
@@ -460,9 +589,11 @@ export async function answerStandInGuestCopy({
     return;
   }
   /**
-   Host path the guest path names: the login home maps into the guest folder.
+   Host path the guest path names: the login home maps into the guest folder,
+   and a path already inside the pretend guest's folder stays as it is.
    */
-  const hostPath = guestPath.startsWith(GUEST_HOME_PREFIX,)
+  const hostPath = (guestPath.startsWith(GUEST_HOME_PREFIX,)
+    && (!guestPath.startsWith(`${folder}/`,)))
     ? join(
       folder,
       'home',
@@ -517,9 +648,11 @@ export async function answerStandInGuestPush({
     return;
   }
   /**
-   Host path the guest path names: the login home maps into the guest folder.
+   Host path the guest path names: the login home maps into the guest folder,
+   and a path already inside the pretend guest's folder stays as it is.
    */
-  const hostPath = guestPath.startsWith(GUEST_HOME_PREFIX,)
+  const hostPath = (guestPath.startsWith(GUEST_HOME_PREFIX,)
+    && (!guestPath.startsWith(`${folder}/`,)))
     ? join(
       folder,
       'home',
