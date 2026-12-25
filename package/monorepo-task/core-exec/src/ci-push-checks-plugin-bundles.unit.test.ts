@@ -83,6 +83,26 @@ const OTHER_FILE = `${OTHER_BUNDLE}/index.mjs`;
 const UNRELATED_PACKAGE = 'package/unrelated/core';
 
 /**
+ The environment launcher package, whose committed bundle the same check covers.
+ */
+const LAUNCHER = 'package/environment/launcher';
+
+/**
+ The built folder under the environment launcher package.
+ */
+const LAUNCHER_BUNDLE = `${LAUNCHER}/bundle/node`;
+
+/**
+ One committed bundle file of the environment launcher package.
+ */
+const LAUNCHER_FILE = `${LAUNCHER_BUNDLE}/bin.mjs`;
+
+/**
+ A workspace dependency of the environment launcher package.
+ */
+const CAUGHT_VALUE_CORE = 'package/caught-value/core';
+
+/**
  A dependency folder of the Claude Code plugin source package.
  */
 const TERMINAL_TITLE = 'package/agent-harness-shared/terminal-title';
@@ -505,6 +525,29 @@ await describe({
           },
         },),
         it({
+          name: 'finds the environment launcher bundle beside the Claude Code plugin bundles',
+          fn: async () => {
+            expect(committedPluginBundlesOf({
+              trackedPaths: [
+                GUARDRAIL_FILE,
+                LAUNCHER_FILE,
+                `${LAUNCHER_BUNDLE}/bin.d.mts`,
+              ],
+            },),).toStrictEqual([
+              {
+                plugin: 'package/claude-code-plugin/guardrail',
+                folder: GUARDRAIL_BUNDLE,
+                files: [GUARDRAIL_FILE,],
+              },
+              {
+                plugin: LAUNCHER,
+                folder: LAUNCHER_BUNDLE,
+                files: [`${LAUNCHER_BUNDLE}/bin.d.mts`, LAUNCHER_FILE,],
+              },
+            ],);
+          },
+        },),
+        it({
           name: 'names the plugin, its build task and the one command a red check prints',
           fn: async () => {
             expect(pluginNameOf({ plugin: GUARDRAIL, },),).toBe('guardrail',);
@@ -543,6 +586,8 @@ await describe({
             expect(selects(`${GUARDRAIL}/src/index.ts`,),).toBe(true,);
             expect(selects('package/claude-code-plugin/source/src/runtime/handler-runtime.ts',),).toBe(true,);
             expect(selects('package/config/rolldown/src/index.node.ts',),).toBe(true,);
+            expect(selects(`${LAUNCHER}/src/bin/launcher.ts`,),).toBe(true,);
+            expect(selects(LAUNCHER_FILE,),).toBe(true,);
             expect(selects('.browserslistrc',),).toBe(true,);
             expect(selects(OTHER_FILE,),).toBe(true,);
             expect(selects('doc/plan/one.md',),).toBe(false,);
@@ -572,6 +617,28 @@ await describe({
           },
         },),
         it({
+          name: 'follows the environment launcher\'s workspace dependencies through the dependency graph',
+          fn: async () => {
+            /**
+             The graph that gives the launcher its caught-value dependency.
+             */
+            const graph: DependencyGraph = {
+              folderOfName: new Map<string, string>(),
+              declares: new Map<string, readonly string[]>([
+                [LAUNCHER, [CAUGHT_VALUE_CORE,],],
+              ],),
+            };
+            expect(coverageOf({
+              check: pluginBundlesCheck(),
+              changed: {
+                start: SINCE_COMMIT,
+                paths: new Set([`${CAUGHT_VALUE_CORE}/src/index.ts`,],),
+              },
+              graph,
+            },).changeCount,).toBeGreaterThan(0,);
+          },
+        },),
+        it({
           name: 'decides from a range whether any changed path belongs to a build or a root build input',
           fn: async () => {
             /**
@@ -594,6 +661,36 @@ await describe({
             expect(affects('doc/plan/one.md',),).toBe(false,);
             expect(affects(`${UNRELATED_PACKAGE}/src/x.ts`,),).toBe(false,);
             for (const input of BUILD_ROOT_INPUTS) expect(affects(input,),).toBe(true,);
+            /**
+             The launcher's bundle and its manifest, which make its source and workspace dependency affect the range.
+             */
+            const launcherBundles = committedPluginBundlesOf({ trackedPaths: [LAUNCHER_FILE,], },);
+            const launcherManifests: readonly ManifestFile[] = [
+              {
+                path: `${LAUNCHER}/package.json`,
+                text: JSON.stringify({
+                  name: '@monochromatic-dev/environment-launcher',
+                  dependencies: { '@monochromatic-dev/caught-value-core': 'workspace:*', },
+                },),
+              },
+              {
+                path: `${CAUGHT_VALUE_CORE}/package.json`,
+                text: JSON.stringify({ name: '@monochromatic-dev/caught-value-core', },),
+              },
+            ];
+            /**
+             Whether one path is read by the launcher's committed bundle.
+             */
+            function affectsLauncher(path: string,): boolean {
+              return buildsAffectedByChangedPaths({
+                bundles: launcherBundles,
+                changedPaths: [path,],
+                manifests: launcherManifests,
+              },);
+            }
+            expect(affectsLauncher(`${LAUNCHER}/src/bin/launcher.ts`,),).toBe(true,);
+            expect(affectsLauncher(`${CAUGHT_VALUE_CORE}/src/index.ts`,),).toBe(true,);
+            expect(affectsLauncher(`${UNRELATED_PACKAGE}/src/x.ts`,),).toBe(false,);
           },
         },),
       ],
@@ -887,7 +984,7 @@ await describe({
             expect(checkAt,).toBeGreaterThan(prepareAt,);
             expect(workflow,).toContain('node package/monorepo-task/core-exec/src/ci-push-checks-plugin-bundles-changed.ts',);
             expect(workflow,).toContain(`SINCE: \${{ steps.plan.outputs.check-plugin-bundles-since }}`,);
-            expect(workflow,).toContain('record plugin-bundles ci-push-checks-plugin-bundles-v1',);
+            expect(workflow,).toContain('record plugin-bundles ci-push-checks-plugin-bundles-v2',);
             expect(workflow,).toContain(`plugin-bundles-outcome: \${{ steps.plugin-bundles.outcome }}`,);
           },
         },),

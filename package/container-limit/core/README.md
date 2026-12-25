@@ -79,7 +79,9 @@ the file imports only Node built-ins for that reason.
   a developer machine never does.
 
 `docker run` has `--blkio-weight` and no `--cgroup-conf`,
-so `.github/workflows/pnpr-publish.yml` keeps a literal `--blkio-weight=10`;
+so the disposable registries of `.github/workflows/pnpr-publish.yml`,
+which `package/config/pnpr/src/disposable-registry.ts` starts in a job that installs no dependency,
+keep a literal `--blkio-weight=10`;
 `src/container-start-sites.unit.test.ts` reads it and fails when it differs from the constant.
 
 ## Start sites ledger
