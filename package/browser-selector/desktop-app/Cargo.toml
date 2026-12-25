@@ -27,6 +27,9 @@ browser-selector-shared-by-client-and-server = { version = "=0.1.0", path = "../
 clap = { workspace = true, features = ["derive"] }
 gio = { workspace = true, features = ["v2_66"] }
 monochromatic-starting-and-watching-programs = { version = "=0.1.0-alpha.1", path = "../../starting-and-watching-programs/core-rust" }
+# The watcher of the folders the browser list is read from (package/debounced-folder-watch/core-rust): a burst of
+# changes is one report, after half a second without another and at most five seconds.
+monochromatic-debounced-folder-watch = { path = "../../debounced-folder-watch/core-rust", version = "=0.1.0" }
 rusqlite = { workspace = true }
 rustix = { workspace = true, features = ["fs", "mm", "param", "stdio"] }
 serde_json = { workspace = true }

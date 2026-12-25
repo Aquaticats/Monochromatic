@@ -39,21 +39,11 @@ use std::ffi::OsString;
 /// ```ts
 /// // Built in, so there is nothing to import: a `string`.
 /// ```
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
-/// The methods GIO adds to a registered application.
-/// What:
-///     `AppInfoExt` is the trait (a set of methods,
-///     like a TS interface) that gives an application `commandline`.
-///     A method of a trait can be called only where the trait is imported.
-/// Why:
-///     A profile row is made from the entry's command line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { AppInfo } from 'gio';
-/// ```
-use gio::prelude::AppInfoExt;
 
 /// A row of the picker,
 /// from this crate.
@@ -155,18 +145,18 @@ fn is_firefox(id: &str) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function profileLauncher(application: AppInfo): ProfileLauncher | undefined;
+/// function profileLauncher(commandline: string | undefined): ProfileLauncher | undefined;
 /// ```
-fn profile_launcher(application: &gio::AppInfo) -> Option<ProfileLauncher> {
-    // What:     `.commandline()?` takes the command line, or leaves with "nothing". `shell_parse_argv` splits it
+fn profile_launcher(commandline: Option<&Path>) -> Option<ProfileLauncher> {
+    // What:     `commandline?` takes the command line, or leaves with "nothing". `shell_parse_argv` splits it
     //           into arguments as a shell would; `.ok()?` leaves with "nothing" on a failure.
     // Why:      GLib reads the quoting already parsed from the desktop entry.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const argv = shellParse(application.getCommandline()); if (argv === undefined) return undefined;
+    // const argv = shellParse(commandline); if (argv === undefined) return undefined;
     // ```
-    let mut arguments = gio::glib::shell_parse_argv(application.commandline()?).ok()?;
+    let mut arguments = gio::glib::shell_parse_argv(commandline?).ok()?;
     // `.pop()` takes the last argument off the list.
     let address_field = arguments.pop()?;
     // `&&` is "and": neither of the two address fields, so no launcher.
@@ -223,7 +213,7 @@ fn profile_launcher(application: &gio::AppInfo) -> Option<ProfileLauncher> {
 /// ```ts
 /// function firefoxFolders(): [string, string];
 /// ```
-fn firefox_folders() -> [PathBuf; 2] {
+pub(crate) fn firefox_folders() -> [PathBuf; 2] {
     // What:     `gio::glib::home_dir()` and `user_config_dir()` are GLib's answers for the two folders;
     //           `.join(...)` appends a path to each.
     // Why:      These are where Firefox keeps `profiles.ini`.
@@ -248,7 +238,7 @@ fn firefox_folders() -> [PathBuf; 2] {
 /// ```ts
 /// function heliumRoot(): string;
 /// ```
-fn helium_root() -> PathBuf {
+pub(crate) fn helium_root() -> PathBuf {
     // What:     `if let Some(directory) = std::env::var_os(...) && !directory.is_empty()` runs the block only when
     //           the variable is set and not empty; `Some(...)` is "there is a value".
     // Why:      Chromium's first override names the whole folder.
@@ -285,6 +275,23 @@ fn helium_root() -> PathBuf {
 /// export function findChoices(): Choice[];
 /// ```
 pub fn find_choices() -> Vec<Choice> {
+    return find_choices_following(&mut |_| {});
+}
+
+/// What:
+///     The picker's rows,
+///     telling `follow` of each folder before reading it.
+/// Why:
+///     The server's watcher must watch every folder it reads before a change in it could be missed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function findChoicesFollowing(follow: (folder: string) => void): Choice[];
+/// ```
+pub fn find_choices_following(
+    follow: &mut dyn FnMut(&Path),
+) -> Vec<Choice> {
+    follow_browser_folders(follow);
     let browsers = registered_applications::web_browsers();
 
     // What:     `BTreeMap::new()` is an empty map; the loop walks `&browsers`, lending each entry as a name and an
@@ -299,7 +306,7 @@ pub fn find_choices() -> Vec<Choice> {
     let mut firefox = BTreeMap::new();
     for (id, application) in &browsers {
         if is_firefox(id)
-            && let Some(launcher) = profile_launcher(application.information())
+            && let Some(launcher) = profile_launcher(application.commandline())
             && launcher.fixed_arguments.is_empty()
         {
             firefox.insert(id.clone(), launcher);
@@ -309,7 +316,7 @@ pub fn find_choices() -> Vec<Choice> {
     let found_firefox_profiles = if firefox.is_empty() {
         Vec::new()
     } else {
-        profiles::firefox_profiles_in(&firefox_folders())
+        profiles::firefox_profiles_in_following(&firefox_folders(), follow)
     };
 
     let mut choices = Vec::new();
@@ -327,9 +334,9 @@ pub fn find_choices() -> Vec<Choice> {
                 choices.push(profile_choice(label, launcher.clone(), profile));
             }
         } else if id == "helium.desktop"
-            && let Some(launcher) = profile_launcher(application.information())
+            && let Some(launcher) = profile_launcher(application.commandline())
         {
-            for profile in profiles::helium_profiles(&helium_root()) {
+            for profile in profiles::helium_profiles_following(&helium_root(), follow) {
                 let label = format!("{name} · {}", profile.name);
                 choices.push(profile_choice(label, launcher.clone(), profile));
             }
@@ -355,6 +362,38 @@ pub fn find_choices() -> Vec<Choice> {
     // ```
     choices.sort_by_cached_key(|choice| return choice.label.to_lowercase());
     return choices;
+}
+
+/// What:
+///     Tells `follow` of every folder GIO reads the desktop's browsers from,
+///     and of each folder directly inside an applications folder.
+/// Why:
+///     A desktop entry,
+///     `mimeapps.list` or a browser's desktop entry is followed there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function followBrowserFolders(follow: (folder: string) => void): void;
+/// ```
+fn follow_browser_folders(follow: &mut dyn FnMut(&Path)) {
+    follow(&gio::glib::user_config_dir());
+    for folder in gio::glib::system_config_dirs() {
+        follow(&folder);
+    }
+    let mut data_folders = vec![gio::glib::user_data_dir()];
+    data_folders.extend(gio::glib::system_data_dirs());
+    for data_folder in data_folders {
+        let applications = data_folder.join("applications");
+        follow(&applications);
+        // GIO reads desktop entries below an applications folder too; watch each such folder.
+        if let Ok(entries) = std::fs::read_dir(&applications) {
+            for entry in entries.flatten() {
+                if entry.path().is_dir() {
+                    follow(&entry.path());
+                }
+            }
+        }
+    }
 }
 
 /// What:

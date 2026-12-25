@@ -50,15 +50,32 @@ use std::time::Duration;
 
 /// What:
 ///     The calls that are recorded:
-///     the ones that open a file by its name and the ones that run a program.
+///     the ones that open,
+///     list,
+///     stat,
+///     access or read the link of a file,
+///     the ones that sync one,
+///     and the ones that run a program.
 /// Why:
-///     Everything else would only slow the programs.
+///     A link must not cost a look on the disk,
+///     and a change to any of these calls would pass unseen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const CALLS = 'open,openat,openat2,creat,execve,execveat';
+/// const CALLS = ['open', 'openat', 'openat2', 'creat', 'getdents64', 'stat', 'lstat', 'newfstatat', 'statx', 'fstat', 'access', 'faccessat', 'faccessat2', 'readlink', 'readlinkat', 'fsync', 'fdatasync', 'execve', 'execveat'];
 /// ```
-const CALLS: &str = "open,openat,openat2,creat,execve,execveat";
+const CALLS: &str = "open,openat,openat2,creat,getdents64,stat,lstat,newfstatat,statx,fstat,access,faccessat,faccessat2,readlink,readlinkat,fsync,fdatasync,execve,execveat";
+
+/// What:
+///     The file calls whose path is in the decoded stream argument rather than a quoted name.
+/// Why:
+///     `strace` writes `getdents64(3</folder>, ...)` and `fsync(3</file>)` without quotes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CALLS_BY_DESCRIPTOR = ['getdents64', 'fstat', 'fsync', 'fdatasync'];
+/// ```
+const CALLS_BY_DESCRIPTOR: &[&str] = &["getdents64", "fstat", "fsync", "fdatasync"];
 
 /// What:
 ///     One recorded call.
@@ -71,6 +88,9 @@ const CALLS: &str = "open,openat,openat2,creat,execve,execveat";
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Call {
+    /// The name of the call,
+    /// such as `openat` or `newfstatat`.
+    pub called: String,
     /// The thread that made it.
     pub process: u32,
     /// When it was made,
@@ -242,7 +262,7 @@ fn folder_of(arguments: &str) -> Option<&str> {
     // ```ts
     // return /^[^,<]*<([^>]*)>/.exec(args)?.[1];
     // ```
-    let (first, _) = arguments.split_once(", ")?;
+    let first = arguments.split_once(", ").map_or(arguments, |(first, _)| return first);
     let (_, after) = first.split_once('<')?;
     let (inside, _) = after.split_once('>')?;
     return Some(inside);
@@ -272,21 +292,29 @@ fn call_of(line: &str) -> Option<Call> {
     let (stamp, after_the_stamp) = after_the_process.trim_start().split_once(' ')?;
     let (name, arguments) = after_the_stamp.split_once('(')?;
     let runs_a_program = name == "execve" || name == "execveat";
-    if !runs_a_program && !["open", "openat", "openat2", "creat"].contains(&name) {
+    if !runs_a_program && !CALLS.split(',').any(|called| return called == name) {
         return None;
     }
-    let named = first_quoted(arguments)?;
-    // What:     A name that does not begin with `/` is looked for in the folder of the first argument. `match`
-    //           branches on `folder_of`'s answer, and `!` is "not".
-    // Why:      A test names files by their whole path.
+    // What:     `CALLS_BY_DESCRIPTOR.contains(&name)` asks whether the path is behind the descriptor.
+    // Why:      Those calls have no quoted path.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const folder = folderOf(args); const path = folder && !named.startsWith('/') ? join(folder, named) : named;
+    // const path = callsByDescriptor.includes(name) ? folderOf(arguments) : resolve(...firstQuoted(arguments));
     // ```
-    let path = match folder_of(arguments) {
-        Some(inside) if !named.starts_with('/') => format!("{inside}/{named}"),
-        _ => named,
+    let path = if CALLS_BY_DESCRIPTOR.contains(&name) {
+        let decoded = folder_of(arguments)?.to_owned();
+        if decoded.starts_with("socket:[") || decoded.starts_with("pipe:[") || decoded.starts_with("anon_inode:[") {
+            return None;
+        }
+        decoded
+    } else {
+        let named = first_quoted(arguments)?;
+        // A name that does not begin with `/` is looked for in the folder of the first argument.
+        match folder_of(arguments) {
+            Some(inside) if !named.starts_with('/') => format!("{inside}/{named}"),
+            _ => named,
+        }
     };
     // What:     The stamp is `seconds.micros`. `Duration::from_secs` and `from_micros` make spans, and `+` adds
     //           them.
@@ -299,6 +327,7 @@ fn call_of(line: &str) -> Option<Call> {
     let (seconds, micros) = stamp.split_once('.')?;
     let moment = Duration::from_secs(seconds.parse().ok()?) + Duration::from_micros(micros.parse().ok()?);
     return Some(Call {
+        called: name.to_owned(),
         process: process.parse().ok()?,
         moment,
         runs_a_program,

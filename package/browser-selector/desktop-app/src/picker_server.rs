@@ -220,6 +220,9 @@ mod picker_server_open_requests;
 /// ```
 #[path = "client_file_kept_in_memory_on_linux.rs"]
 mod client_file_kept_in_memory;
+/// The browser list kept in memory and read again only after a folder it comes from changes.
+#[path = "browser_list_kept_in_memory_on_linux.rs"]
+mod browser_list_kept_in_memory;
 
 /// What:
 ///     How long the server runs without a window before it ends,
@@ -435,11 +438,13 @@ fn serve(idle_seconds: u64) -> anyhow::Result<()> {
     // const idleLimit = idleSeconds > 0 ? idleSeconds * 1000 : undefined;
     // ```
     let idle_limit = (idle_seconds > 0).then(|| return Duration::from_secs(idle_seconds));
+    let browser_list = browser_list_kept_in_memory::BrowserList::start();
     picker_server_open_requests::start(picker_server_open_requests::Settings {
         permissions,
         this_program,
         stop: listener.stop_handle(),
         idle_limit,
+        browser_list,
     });
     // The connections are accepted on their own thread; `?` returns when it cannot be started.
     picker_server_conversations::start(

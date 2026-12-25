@@ -309,12 +309,12 @@ fn a_client_that_breaks_the_conversation_loses_its_window() {
 #[test]
 #[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
 fn a_desktop_without_browsers_says_so() {
-    let mut server = running_server::start("no-browsers", 300);
-    // The fixtures' registrations are removed before the first request reads them.
-    let applications = server.folder.home().join(".local/share/applications");
-    for entry in ["alpha-browser.desktop", "helium.desktop"] {
-        std::fs::remove_file(applications.join(entry)).expect("remove a desktop entry");
-    }
+    let mut server = running_server::start_with_prepared_home("no-browsers", 300, |home| {
+        let applications = home.join(".local/share/applications");
+        for entry in ["alpha-browser.desktop", "helium.desktop"] {
+            std::fs::remove_file(applications.join(entry)).expect("remove a desktop entry");
+        }
+    });
     let _window = server.send_link("https://example.test/nobody");
     server.wait_for_windows(1);
     server.wait_for_text("No browsers are registered on this desktop.");
@@ -338,10 +338,10 @@ fn a_request_from_another_desktop_session_is_refused() {
     server.wait_for_windows(1);
 }
 
-/// A browser registered while the server runs is offered to the next request.
+/// A browser registered while the server runs is offered to the next request after the list is read again.
 #[test]
 #[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
-fn the_browser_list_is_read_for_each_request() {
+fn a_browser_registered_while_the_server_waits_is_offered_to_the_next_request() {
     let mut server = running_server::start("list-read-again", 300);
     let _first = server.send_link("https://example.test/before");
     server.wait_for_windows(1);
@@ -353,6 +353,12 @@ fn the_browser_list_is_read_for_each_request() {
         "Beta Browser",
         "/usr/bin/true %U",
     );
+    let log = server.folder.path.join("program.log");
+    server.session.wait_until("the browser list read again", |_| {
+        return std::fs::read_to_string(&log)
+            .unwrap_or_default()
+            .contains("browser list read again");
+    });
     let _second = server.send_link("https://example.test/after");
     server.wait_for_text("Beta Browser");
 }
