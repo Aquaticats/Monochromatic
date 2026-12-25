@@ -533,8 +533,11 @@ await describe({
         expect(await seenOrEnded(started, made,),).toBe('started',);
         if (started.child.pid === undefined)
           throw new Error('the run never started',);
+        // The run's own process only, as a person's `kill -9` ends it: the supervisor it
+        // started sees its parent gone and ends the ssh group within its watch interval,
+        // where a group SIGKILL leaves that group running and holding the pipes open.
         process.kill(
-          -started.child.pid,
+          started.child.pid,
           'SIGKILL',
         );
         await started.ended;
