@@ -1,0 +1,161 @@
+/**
+ No program or test of ours finds files by walking every folder below `package/`.
+
+ Such a walk lists every folder of every installed dependency and build tree
+ before it can leave any of them out. `listFilesWithGit` of the test harness
+ asks Git's index instead, and a walk of one level for each part of a path,
+ such as the manifests two folders below `package/`, lists only those levels.
+
+ This sees one form of such a walk: a call of `glob`, `globSync` or `new Glob`
+ whose pattern is written where it is called and begins with `package` and two
+ stars. It does not see a pattern held in a variable, a walk from the repository
+ root whose pattern begins with two stars, folders read one by one, or Rust.
+
+ @module
+ */
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import { spawnSync, } from 'node:child_process';
+import { existsSync, } from 'node:fs';
+import { readFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
+import { fileURLToPath, } from 'node:url';
+
+/**
+ Absolute path of the repository's top folder.
+ */
+const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),);
+
+/**
+ The pattern no walk may be given, put together so this file does not hold it.
+ */
+const EVERY_FOLDER = ['package', '**',].join('/',);
+
+/**
+ Files that hold programs or tests. Documents and the scripts kept beside them
+ as records are not run, so `doc/` is left out.
+ */
+const PROGRAMS: readonly string[] = [
+  '*.ts',
+  '*.mts',
+  '*.js',
+  '*.mjs',
+  'BUILD',
+  '*/BUILD',
+  ':(exclude)doc/**',
+];
+
+/**
+ A call of a glob function whose first pattern, or a pattern of its first list,
+ begins with every folder below `package/`.
+ */
+const WALK_OF_EVERY_FOLDER = /\b(?:glob|globSync|new (?:Bun\.)?Glob)\s*\(\s*(?:\[\s*(?:(?:'[^'\n]*'|"[^"\n]*")\s*,\s*)*)?['"`]package\/\*\*/u;
+
+/**
+ Most characters of one of Git's listings.
+ */
+const LONGEST_LISTING = 1 << 28;
+
+/**
+ Programs that may hold the pattern: those whose staged text does, which Git
+ finds in its own objects without opening the files. A program counts once Git
+ holds its text.
+
+ @returns Paths relative to the repository root, of files the working folder holds
+
+ @throws Error when Git ends other than with what it found or found nothing
+
+ @example
+ ```ts
+ programsToRead();
+ ```
+ */
+function programsToRead(): readonly string[] {
+  /**
+   How the search ended.
+   */
+  const search = spawnSync(
+    'git',
+    [
+      '-C',
+      REPOSITORY_ROOT,
+      'grep',
+      '--cached',
+      '-z',
+      '-l',
+      '--fixed-strings',
+      EVERY_FOLDER,
+      '--',
+      ...PROGRAMS,
+    ],
+    {
+      encoding: 'utf8',
+      maxBuffer: LONGEST_LISTING,
+    },
+  );
+  // Git ends with status 1 when no staged file holds the text.
+  if ((search.status !== 0) && (search.status !== 1))
+    throw new Error(`git grep failed: ${search.stderr}`,);
+  return search.stdout
+    .split('\0',)
+    .filter(function isPresent(path,): boolean {
+      return (path !== '') && existsSync(join(
+        REPOSITORY_ROOT,
+        path,
+      ),);
+    },);
+}
+
+await describe({
+  name: 'walks of every folder below package/',
+  children: [
+    it({
+      name: 'sees a pattern written on the call, on the next line or in a list, and no other',
+      fn: async () => {
+        for (const walk of [
+          `glob('${EVERY_FOLDER}/BUILD', { cwd, },)`,
+          `globSync(\n  "${EVERY_FOLDER}/*.ts",\n)`,
+          `glob(['BUILD', '${EVERY_FOLDER}/BUILD',],)`,
+          `new Glob(\`${EVERY_FOLDER}/package.json\`)`,
+        ]) {
+          expect(WALK_OF_EVERY_FOLDER.test(walk,),).toBe(true,);
+        }
+        for (const other of [
+          `glob('package/*/*/BUILD', { cwd, },)`,
+          `listFilesWithGit({ pathspecs: [':(glob)${EVERY_FOLDER}/BUILD',], },)`,
+          `const reads = ['${EVERY_FOLDER}/*.kt',];`,
+        ]) {
+          expect(WALK_OF_EVERY_FOLDER.test(other,),).toBe(false,);
+        }
+      },
+    },),
+
+    it({
+      name: 'finds none in any program or test of the repository',
+      fn: async () => {
+        /**
+         Programs that walk every folder below `package/`.
+         */
+        const walking = (await Promise.all(programsToRead()
+          .map(async function walkingProgram(path,): Promise<readonly string[]> {
+            /**
+             Text of the program as the working folder holds it.
+             */
+            const text = await readFile(
+              join(
+                REPOSITORY_ROOT,
+                path,
+              ),
+              'utf8',
+            );
+            return WALK_OF_EVERY_FOLDER.test(text,) ? [path,] : [];
+          },),)).flat();
+        expect(walking,).toEqual([],);
+      },
+    },),
+  ],
+},);
