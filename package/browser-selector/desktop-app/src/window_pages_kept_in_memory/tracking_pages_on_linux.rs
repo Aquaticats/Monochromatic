@@ -113,6 +113,18 @@ use rustix::mm;
 /// // No Node equivalent: an enum of `madvise` values.
 /// ```
 use rustix::mm::Advice;
+/// The errors of the safe Linux system-call library.
+/// What:
+///     `Errno` names one kernel failure by its number.
+/// Why:
+///     A special mapping refuses `MADV_DODUMP` with `EINVAL`,
+/// and that mapping is simply skipped.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `error.code === 'EINVAL'`.
+/// ```
+use rustix::io::Errno;
 /// The kernel's page size.
 /// What:
 ///     `page_size()` answers the page size in bytes.
@@ -271,12 +283,12 @@ pub(crate) fn program_files(server_path: &Path) -> io::Result<super::reading_and
 ///     if (mapping.end - mapping.start > MAX_FILE_MAPPING_BYTES) return undefined;
 ///     if (isClientFile(mapping, files)) return undefined;
 ///     if (mapping.inode !== 0 && mapping.inode === files.programInode && mapping.device === files.programDevice) return 0;
-///     return 1;
+///     return 2;
 ///   }
 ///   if (!mapping.permissions.endsWith('p')) return undefined;
 ///   if (mapping.path.startsWith('[vdso]') || mapping.path.startsWith('[vvar]') || mapping.path.startsWith('[vsyscall]') || mapping.path.startsWith('[uprobes]')) return undefined;
 ///   if (mapping.end - mapping.start > MAX_ANONYMOUS_MAPPING_BYTES) return undefined;
-///   return 2;
+///   return 1;
 /// }
 /// ```
 pub(crate) fn candidate_priority(
@@ -334,15 +346,15 @@ pub(crate) fn candidate_priority(
         if super::reading_and_choosing_pages::is_client_file(mapping, files) {
             return None;
         }
-        // What:     `if mapping.inode != 0 && mapping.inode == files.program_inode && mapping.device ==
-        //           files.program_device { return Some(0); }` marks the server's own file first;
-        //           `Some(1)` marks other file pages before anonymous pages.
-        // Why:      The server's own file and the files it alone mapped dominate the measured disk read.
+        // What:     `if mapping.inode != 0 && ... { return Some(0); }` marks the server's own file first;
+        //           `Some(1)` marks an anonymous page second; `Some(2)` marks other file pages last.
+        // Why:      The server's own file is largest,
+        //           and one swapped anonymous page costs more major faults than a file page.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // if (mapping.inode !== 0 && mapping.inode === files.programInode && mapping.device === files.programDevice) return 0;
-        // return 1;
+        // return 2;
         // ```
         if mapping.inode != 0
             && mapping.inode == files.program_inode
@@ -350,7 +362,7 @@ pub(crate) fn candidate_priority(
         {
             return Some(0);
         }
-        return Some(1);
+        return Some(2);
     }
     // What:     `if !mapping.permissions.ends_with('p') { return None; }` keeps private anonymous mappings only.
     // Why:      Shared anonymous mappings are window buffers or another process's shared memory.
@@ -386,8 +398,8 @@ pub(crate) fn candidate_priority(
     if mapping.end - mapping.start > MAX_ANONYMOUS_MAPPING_BYTES {
         return None;
     }
-    // `Some(2)` marks an anonymous page, kept after file pages.
-    return Some(2);
+    // `Some(1)` marks an anonymous page, kept after the server's own file and before other files.
+    return Some(1);
 }
 
 /// What:
@@ -527,7 +539,8 @@ pub(crate) fn split_candidate_mappings(
                     (end - start) as usize,
                     advice,
                 )
-            } && first_error.is_none()
+            } && error != Errno::INVAL
+                && first_error.is_none()
             {
                 let converted: io::Error = error.into();
                 first_error = Some(converted);
@@ -600,7 +613,8 @@ pub(crate) fn restore_candidate_mappings(
                 (mapping.end - mapping.start) as usize,
                 Advice::LinuxDoDump,
             )
-        } && first_error.is_none()
+        } && error != Errno::INVAL
+            && first_error.is_none()
         {
             let converted: io::Error = error.into();
             first_error = Some(converted);
