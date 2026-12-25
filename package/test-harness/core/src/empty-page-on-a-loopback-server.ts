@@ -19,8 +19,6 @@ import type {
   AddressInfo,
 } from 'node:net';
 
-import { closeAResourceAtScopeEnd, } from './close-a-resource-at-scope-end.ts';
-
 //region Constants
 
 /**
@@ -48,17 +46,14 @@ const HTML_CONTENT_TYPE = 'text/html; charset=utf-8';
 //region Server
 
 /**
- A running loopback server that answers every request with the empty control page.
+ A running loopback server that answers every request with the empty control page and closes itself when its scope
+ ends.
  */
-export type EmptyPageServer = {
+export type EmptyPageServer = AsyncDisposable & {
   /**
    URL of the empty control page, on the running server.
    */
   readonly url: string;
-  /**
-   Scope that closes the server and its connections.
-   */
-  readonly closeAtScopeEnd: AsyncDisposable;
 };
 
 /**
@@ -126,11 +121,9 @@ export async function startEmptyPageServer(): Promise<EmptyPageServer> {
   const address = server.address() as AddressInfo;
   return {
     url: `http://${LOOPBACK_HOST}:${String(address.port,)}/`,
-    closeAtScopeEnd: closeAResourceAtScopeEnd({
-      close: function closeEmptyPageServer(): Promise<void> {
-        return closeServerAndConnections(server,);
-      },
-    },),
+    async [Symbol.asyncDispose](): Promise<void> {
+      await closeServerAndConnections(server,);
+    },
   };
 }
 

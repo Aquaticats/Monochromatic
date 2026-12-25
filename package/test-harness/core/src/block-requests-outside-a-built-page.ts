@@ -134,7 +134,8 @@ function isInsideAllowedPlace({
 
 /**
  Watches one browser context and page: blocks every request outside the allowed files and origins, records it, and
- keeps the browser off the network.
+ keeps a file page off the network; a served page stays online for its loopback origin, which the same route allows
+ and every other request is still aborted by.
 
  @param context - context every page of one turn is opened in
 
@@ -195,7 +196,8 @@ export async function blockRequestsOutsideABuiltPage({
       recordRequest(webSocket.url(),);
     },
   );
-  await context.setOffline(true,);
+  // A file page needs no network at all, so the context goes offline too; a served page needs its loopback origin.
+  await context.setOffline(allowedOrigins.length === 0,);
   await context.route(
     '**/*',
     async function routeRequest(route,): Promise<void> {

@@ -468,11 +468,6 @@ const EXPECTED_VISIBLE_TITLES = STORY_NUMBERS
   },);
 
 /**
- Expected record the page's ignore request stores for the scrolled-out story.
- */
-const EXPECTED_IGNORE_RECORD = JSON.stringify({ link: storyUrl(FIRST_STORY_NUMBER,), },);
-
-/**
  What the reader page showed after its first input.
  */
 type ReaderAnswer = {
