@@ -13,6 +13,13 @@ import { DEV_TOOLS_RUSTUP_HOME, } from '../../dev-tools-recipe-paths.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import { RUN_COMMIT_REPOSITORY_DIR, } from './commit-checkout.ts';
+import { removeIgnoredFilesNoToolChecksLineOf, } from './remove-ignored-files-no-tool-checks.ts';
+import {
+  exportedNamesOf,
+  exportedValuesPathOf,
+  readExportedValuesLineOf,
+  recordExportedValuesLinesOf,
+} from './setup-exports-reach-the-command.ts';
 import type { CommitSource, } from './commit-source.ts';
 
 //region Constants
@@ -34,6 +41,33 @@ export const RUN_COMMIT_GIT_CONFIG_PATH: string = `${RUN_COMMIT_PHASE_MARKER_DIR
 export const RUN_COMMIT_SETUP_MARKER: string = 'mvm-run-commit-setup-phase';
 
 //endregion Constants
+
+//region Shapes
+
+/**
+ One empty folder a run gives its command as the temporary folder.
+ */
+export type FreshTemporaryFolder = {
+  /**
+   Folder made anew each run and bind-mounted on the mount point.
+   */
+  readonly directory: string;
+  /**
+   Path the folder is mounted on, so the command sees this run's folder there.
+   */
+  readonly mountPoint: string;
+};
+
+/**
+ Folder made anew each run and bind-mounted on the temporary folder, for a
+ provider whose template is a snapshot of a running machine.
+ */
+export const RUN_COMMIT_FRESH_TEMPORARY_FOLDER: FreshTemporaryFolder = {
+  directory: '/root/mvm-run-commit/tmp',
+  mountPoint: '/tmp',
+};
+
+//endregion Shapes
 
 //region Helpers
 
@@ -93,6 +127,8 @@ export function runCommitEnvironmentLinesOf(
  creates this run's empty global Git configuration file, and answers status 125
  when anything before the caller's command fails.
 
+ @param freshTemporary - folder made anew and mounted for this run, omitted for a provider whose template boots afresh
+
  @param preparation - setup shell lines after the checkout
 
  @param source - commit hash and anonymous remote URL
@@ -109,11 +145,13 @@ export function runCommitEnvironmentLinesOf(
  ```
  */
 export function runCommitSetupScriptOf({
+  freshTemporary,
   preparation = [],
   source,
   repositoryDir = RUN_COMMIT_REPOSITORY_DIR,
   gitConfigPath = RUN_COMMIT_GIT_CONFIG_PATH,
 }: {
+  readonly freshTemporary?: FreshTemporaryFolder;
   readonly preparation?: readonly string[];
   readonly source: CommitSource;
   readonly repositoryDir?: string;
@@ -139,10 +177,25 @@ export function runCommitSetupScriptOf({
    Quoted anonymous remote URL.
    */
   const url = phaseQuotedWord(source.remoteUrl,);
+  /**
+   Lines giving this run an empty temporary folder and hiding earlier files in
+   the path the command reads, or none when the template boots afresh.
+   */
+  const freshTemporaryLines: readonly string[] = (freshTemporary === undefined)
+    ? []
+    : [
+      `rm --recursive --force ${phaseQuotedWord(freshTemporary.directory,)}`,
+      `mkdir --parents ${phaseQuotedWord(freshTemporary.directory,)}`,
+      `chmod 1777 ${phaseQuotedWord(freshTemporary.directory,)}`,
+      `if ! mount --bind ${phaseQuotedWord(freshTemporary.directory,)} ${phaseQuotedWord(freshTemporary.mountPoint,)} 2>/dev/null; then`,
+      `  printf '%s\\n' ${phaseQuotedWord(`mvm run-commit: could not mount a fresh ${freshTemporary.mountPoint} for this run, so it may hold files from the template`,)} >&2`,
+      'fi',
+    ];
   return [
     'set -eu',
     `: ${RUN_COMMIT_SETUP_MARKER}`,
     `trap 'status=$?; if [ "$status" -eq 75 ]; then exit 75; fi; if [ "$status" -ne 0 ]; then exit ${String(RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS,)}; fi' EXIT`,
+    ...freshTemporaryLines,
     `mkdir --parents ${lockDirectory}`,
     `exec 9>${lockPath}`,
     'if ! flock --nonblock 9; then',
@@ -170,6 +223,10 @@ export function runCommitSetupScriptOf({
     'fi',
     `git -c safe.directory=${dir} -C ${dir} reset --hard --quiet ${commit}`,
     `git -c safe.directory=${dir} -C ${dir} clean --force -d --quiet`,
+    removeIgnoredFilesNoToolChecksLineOf({
+      dir,
+      git: `git -c safe.directory=${dir}`,
+    },),
     `if test "$(git -c safe.directory=${dir} -C ${dir} rev-parse HEAD)" != ${commit}; then`,
     `  rm --recursive --force ${dir}`,
     '  exit 1',
@@ -181,13 +238,18 @@ export function runCommitSetupScriptOf({
     String.raw`  printf '%s\n' "$mvm_metrics_checkout_up" 2>/dev/null > "$MVM_RUN_METRICS_CHECKOUT" || true`,
     'fi',
     ...preparation,
+    ...recordExportedValuesLinesOf({
+      names: exportedNamesOf(preparation,),
+      path: phaseQuotedWord(exportedValuesPathOf(gitConfigPath,),),
+    },),
     'sync',
     '',
   ].join('\n',);
 }
 
 /**
- The command phase script: same environment and working folder as setup, then
+ The command phase script: same environment and working folder as setup, with
+ every value the setup exported, then
  only the caller's command line, which goes on after a failing step as any
  shell does.
 
@@ -229,6 +291,9 @@ export function runCommitCommandScriptOf({
   return [
     'set -eu',
     ...runCommitEnvironmentLinesOf(gitConfigPath,),
+    readExportedValuesLineOf(
+      phaseQuotedWord(exportedValuesPathOf(gitConfigPath,),),
+    ),
     `cd ${dir}`,
     `if [ -n "\${MVM_RUN_METRICS_MARK:-}" ]; then`,
     '  mvm_metrics_mark_up=0.00',

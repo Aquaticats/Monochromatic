@@ -11,7 +11,10 @@
  */
 
 import { isOpaqueIdentifierChar, } from '../mask-provider-identifiers.ts';
-import { AWS_PROFILE_ENV, } from './config.ts';
+import {
+  AWS_OWN_PROFILE,
+  AWS_PROFILE_ENV,
+} from './config.ts';
 import {
   maskAwsText,
   withoutAccountNumbers,
@@ -97,13 +100,16 @@ const SIGN_IN_ENDED: readonly string[] = [
  other name is written as the quoted variable that holds it, so that no shell
  reads a part of it as a command of its own.
 
- @param profile - profile every call names, or empty text
+ @param profile - profile every call names
 
- @returns the `--profile` words with their leading space, or empty text
+ @returns the `--profile` words with their leading space
+
+ @example
+ ```ts
+ profileWords('mvm'); // ' --profile mvm'
+ ```
  */
-function profileWords(profile: string,): string {
-  if (profile === '')
-    return '';
+export function profileWords(profile: string,): string {
   /**
    Whether the name can stand in the command unquoted and unmasked.
    */
@@ -141,7 +147,7 @@ function saidAnyOf({
 /**
  The error one failed call of the `aws` command becomes.
 
- @param profile - profile the call named, or empty text
+ @param profile - profile the call named
 
  @param said - what the command wrote on standard error
 
@@ -153,7 +159,7 @@ function saidAnyOf({
 
  @example
  ```ts
- throw awsFailureOf({ profile: '', said: answer.stderr, what: 'ec2 describe-regions' });
+ throw awsFailureOf({ profile: 'mvm', said: answer.stderr, what: 'ec2 describe-regions' });
  ```
  */
 export function awsFailureOf({
@@ -181,7 +187,7 @@ export function awsFailureOf({
   }
   if (said.includes('config profile',) && said.includes('could not be found',)) {
     return new AwsSignInError(
-      `no AWS profile of the asked name is set up: type \`aws configure sso${named}\` (mvm reads the name from ${AWS_PROFILE_ENV})`,
+      `no AWS profile of the asked name is set up: type \`aws configure sso${named}\` (mvm uses ${AWS_OWN_PROFILE} unless ${AWS_PROFILE_ENV} names another)`,
     );
   }
   if (saidAnyOf({
@@ -197,7 +203,7 @@ export function awsFailureOf({
     '',
   ),);
   return new AwsCallError(
-    `aws ${what} ${(status === undefined) ? 'was ended by a signal' : `exited ${String(status,)}`}${(masked === '') ? '' : `: ${masked}`}; check the sign-in with \`aws sso login\`, check what the account may do at package/mvm/cli/src/backend/aws/permissions/README.md, and run the command again`,
+    `aws ${what} ${(status === undefined) ? 'was ended by a signal' : `exited ${String(status,)}`}${(masked === '') ? '' : `: ${masked}`}; check the sign-in with \`aws sso login${named}\`, check what the account may do at package/mvm/cli/src/backend/aws/permissions/README.md, and run the command again`,
   );
 }
 
