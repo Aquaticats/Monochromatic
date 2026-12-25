@@ -183,7 +183,7 @@ await describe({
               providerSizes: OFFERED_TWO_SIZES,
               records: [
                 madeUpRecord({ averageProcessors: 1.5, costAmount: 0.001, highestProcessors: 1.8, status: 1, vcpus: 8, },),
-                madeUpRecord({ averageProcessors: 1.5, costAmount: 0.02, highestProcessors: 1.8, vcpus: 4, },),
+                madeUpRecord({ averageProcessors: 2, costAmount: 0.02, highestProcessors: 3, vcpus: 4, },),
               ],
             },);
             expect(choice.vcpus,).toBe(4,);
@@ -349,8 +349,8 @@ await describe({
               currency: 'USD',
               providerSizes: OFFERED_TWO_SIZES,
               records: [
-                madeUpRecord({ averageProcessors: 1.5, costAmount: 0.001, costCurrency: 'CAD', vcpus: 8, },),
-                madeUpRecord({ averageProcessors: 1.5, costAmount: 0.02, costCurrency: 'USD', vcpus: 4, },),
+                madeUpRecord({ averageProcessors: 1.5, costAmount: 0.001, costCurrency: 'CAD', highestProcessors: 1.5, vcpus: 8, },),
+                madeUpRecord({ averageProcessors: 2, costAmount: 0.02, costCurrency: 'USD', highestProcessors: 3, vcpus: 4, },),
               ],
             },);
             expect(choice.vcpus,).toBe(4,);
