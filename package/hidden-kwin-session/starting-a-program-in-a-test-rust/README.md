@@ -1,8 +1,6 @@
 # monochromatic-hidden-kwin-session-starting-a-program-in-a-test
 
-Runs a built program in a KWin with no screen
-(`kwin_wayland --virtual`)
-for a test,
+Runs a built program in a KWin with no screen (`kwin_wayland --virtual`) for a test,
 and reads what a test can then ask:
 how long threads worked and waited,
 what a program's first window went through,

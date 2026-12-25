@@ -39,6 +39,31 @@ pub struct Allowed {
     pub why: &'static str,
 }
 
+/// What:
+///     The reason of the first entry of `list` that covers `path`,
+///     or nothing when none does.
+///     `Option<&'static str>` is "a reason built into the program,
+///     or nothing".
+/// Why:
+///     A printed list of opened files says why each is there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const reasonFor = (list: Allowed[], path: string) => list.find((entry) => covers(entry, path))?.why;
+/// ```
+pub fn reason_for(
+    list: &[Allowed],
+    path: &str,
+) -> Option<&'static str> {
+    // `for entry in list` walks the lent list; `Some` leaves with the first entry that covers the path.
+    for entry in list {
+        if entry.covers(path) {
+            return Some(entry.why);
+        }
+    }
+    return None;
+}
+
 /// Saying whether a path is one of these.
 impl Allowed {
     /// Whether `path` is this file.

@@ -167,9 +167,8 @@ pub struct Message {
     /// an event.
     pub sent: bool,
     /// The object's kind,
+    /// which the protocol calls its interface,
     /// such as `wl_surface`.
-    /// `r#interface` would be the way to name a field `interface`;
-    /// this one is spelled out.
     pub kind: String,
     /// The object's number.
     pub object: u32,

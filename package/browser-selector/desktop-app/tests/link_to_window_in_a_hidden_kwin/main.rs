@@ -88,6 +88,17 @@ use crate::files_a_link_may_open::allowed_for_the_server;
 /// import type { Allowed } from './files_a_link_may_open.ts';
 /// ```
 use crate::files_a_link_may_open::Allowed;
+/// Why a file may be opened.
+/// What:
+///     `reason_for` of the same file.
+/// Why:
+///     The printed list of opened files says why each is there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { reasonFor } from './files_a_link_may_open.ts';
+/// ```
+use crate::files_a_link_may_open::reason_for;
 /// Trace links for their files.
 /// What:
 ///     `trace_links` and its record.
@@ -447,6 +458,29 @@ fn check_the_files(
 }
 
 /// What:
+///     Prints each file one side of a traced link opened,
+///     with the reason it may,
+///     or that the list does not have it.
+/// Why:
+///     A person reads the files beside their reasons.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function printTheFiles(who: string, opened: string[], allowed: Allowed[]): void;
+/// ```
+fn print_the_files(
+    who: &str,
+    opened: &[String],
+    allowed: &[Allowed],
+) {
+    for path in opened {
+        // `.unwrap_or(text)` takes the reason or, when there is none, the text.
+        let reason = reason_for(allowed, path).unwrap_or("not in the list");
+        println!("{who} opened {path} ({reason})");
+    }
+}
+
+/// What:
 ///     The checks on the traced links:
 ///     files of the client and the server,
 ///     and programs.
@@ -466,10 +500,12 @@ fn check_the_trace(
     let server_list = allowed_for_the_server(&session.kwin.home());
     // `.iter().enumerate()` walks the links with their numbers.
     for (number, link) in traced.links.iter().enumerate() {
-        println!("traced link {}: the client opened {:?}", number + 1, link.client);
-        println!("traced link {}: the server opened {:?}", number + 1, link.server);
-        check_the_files(&format!("traced link {}: the client", number + 1), &link.client, &client_list, wrong);
-        check_the_files(&format!("traced link {}: the server", number + 1), &link.server, &server_list, wrong);
+        let client = format!("traced link {}: the client", number + 1);
+        let server = format!("traced link {}: the server", number + 1);
+        print_the_files(&client, &link.client, &client_list);
+        print_the_files(&server, &link.server, &server_list);
+        check_the_files(&client, &link.client, &client_list, wrong);
+        check_the_files(&server, &link.server, &server_list, wrong);
     }
     println!("programs run: {:?}", traced.programs_run);
     // What:     `.ends_with` on the path's text; the two programs of the picker are the only ones expected.
@@ -571,9 +607,11 @@ fn print_the_times_of_links() {
     );
     session.end_the_server();
     let traced = trace_links(&session, TRACED_LINKS);
+    let client_list = allowed_for_the_client();
+    let server_list = allowed_for_the_server(&session.kwin.home());
     for (number, link) in traced.links.iter().enumerate() {
-        println!("traced link {}: the client opened {:?}", number + 1, link.client);
-        println!("traced link {}: the server opened {:?}", number + 1, link.server);
+        print_the_files(&format!("traced link {}: the client", number + 1), &link.client, &client_list);
+        print_the_files(&format!("traced link {}: the server", number + 1), &link.server, &server_list);
     }
     println!("programs run: {:?}", traced.programs_run);
 }
