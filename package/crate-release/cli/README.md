@@ -178,6 +178,11 @@ so nobody holds back a commit or a merge while a release runs.
     and the version is on crates.io where it goes there and tagged where the crate has a GitHub release,
     the `merge-release` job merges the bump into `main` and deletes the release branch
     ("The merge into the default branch").
+    A version that goes to neither,
+    such as an alpha of a library,
+    gets no publish job:
+    the bump on `main` is its release,
+    and the job merges it once the run's other jobs passed.
 7.  The person runs the crate's `release:wait` task with the run URL and the version.
     It follows the release run to its end,
     finds the publish run on the release branch,
@@ -291,21 +296,31 @@ because it refuses the job's token a branch that starts at a much older commit
 
 The job merges nothing when a job of the run failed or was cancelled,
 or when the version is not out,
+or when the release tag points at another commit than the bump the run published,
 and keeps the release branch.
 The bump can conflict with what `main` gained since the named commit,
 and only in version lines and lock files,
 for example when two releases edited adjacent pins of one manifest.
-Then the version is published,
+A dependent that `main` gained meanwhile conflicts with nothing and still pins the version the release left,
+which Cargo cannot resolve beside the new one.
+So the job reads every manifest of the merged tree,
+fixtures aside,
+and refuses the merge while one requires another exact version of the crate through a path.
+Either way the version is published,
 `main` does not hold its bump,
-and the job fails naming the commands:
+and the job fails naming the manifests and the commands:
 
 1.  `git fetch origin`,
     then on `main` `git merge origin/release/<crate>-<version>`;
 2.  in each conflicted file keep the newer version,
-    then run `cargo update --workspace` beside each conflicted `Cargo.lock`;
+    set each requirement the job named to `=<version>`,
+    then run `cargo update --workspace` beside each `Cargo.lock` that names the crate;
 3.  commit,
     push,
     and delete the release branch.
+
+A dependency written under another name (`package = "<crate>"`) is not read,
+as the release command does not move such a pin either.
 
 While `main` does not hold the bump:
 
@@ -322,6 +337,8 @@ a branch merged by hand before its publish ended,
 fails that crate:
 the release branch still holds the version,
 and publishing `main`'s tree under it would publish source nobody named.
+A version that goes neither to crates.io nor to a GitHub release is published nowhere,
+so a push that carries it is not held to that.
 
 ### When a release fails
 
@@ -337,11 +354,19 @@ and publishing `main`'s tree under it would publish source nobody named.
   or start a new run of it with
   `gh workflow run cargo-publish.yml --ref release/<crate>-<version> -f crate=<crate> -f dry-run=false -f release-commit=<bump>`,
   where `<bump>` is the commit the release run logged as `PUSHED <commit>`.
-  Once the upload to crates.io succeeded,
-  prefer the first:
-  the `forbidden-strings` block of `cargo-publish.yml` has no skip for a version that is already on crates.io,
-  so a fresh run of it fails at `cargo publish`,
-  unlike the blocks of the other crates.
+  Either way the run publishes only its own commit,
+  under the checks of the next item.
+- One version is never published from two commits.
+  Right before an upload to crates.io and before a GitHub release is made,
+  a run from a release branch refuses unless the branch still points at its commit,
+  so a rerun of an old run,
+  after the version was dispatched again,
+  uploads and releases nothing.
+  A run that finds its version on crates.io already passes over it only when the published `.crate` records its own commit
+  in `.cargo_vcs_info.json`;
+  otherwise it fails,
+  and the version is taken:
+  release a new one.
 - A failure that needs other source:
   fix it on `main` and release the same version again from the new commit.
   The dispatch makes the release branch anew,

@@ -192,13 +192,29 @@ with what each gives up:
   the push that carries it would publish `main`'s tree under the released version.
   A push that carries a release branch merged by hand before its publish ended fails that crate,
   and publishes nothing of it.
-- A merge can conflict in version lines and lock files.
-  The job fails naming the commands,
+- A merge can conflict in version lines and lock files,
+  and a dependent that `main` gained meanwhile can pin the version the release left without conflicting.
+  The job refuses both,
+  naming the files and the commands,
   and a person merges.
   Until then the version is out and `main` does not know it,
   which the next release and the push publish allow for
   (`package/crate-release/cli/README.md`,
   "The merge into the default branch").
+  The second case is what the removed path comparisons also caught.
+- A version that goes neither to crates.io nor to a GitHub release,
+  such as an alpha of a library,
+  has no publish job.
+  Its release is the bump on `main`,
+  so the merge does not ask for one.
+- A release branch can be made anew while an older publish run of it is run again,
+  which would put two sources under one version.
+  So each upload and each GitHub release of a run from a release branch first asks whether the branch still points at
+  the run's commit,
+  and a run that finds its version on crates.io passes over it only when the published `.crate` records its own commit
+  (`package/monorepo-task/core-exec/src/crate-release-source-checks.ts`).
+  A publication cannot be taken back,
+  which is why this is checked at the moment of publishing and not only when the run is planned.
 
 ## Why the push is an API commit
 
@@ -230,6 +246,30 @@ The commit is authored by the credential that sends it,
 which is `github-actions[bot]`.
 `main` receives it in a merge commit that the publish run makes through the git data API,
 which GitHub signs too.
+
+## A release that runs while this lands
+
+A release started before the change landed runs the old `crate-release.yml`,
+which puts the bump on `main` and starts `cargo-publish.yml` on `main`,
+which is by then the new one.
+The new `detect` job refuses that publish run when `main` moved past the bump,
+because the run is not built from the named commit,
+and the release is left without its publish.
+It is saved without releasing again:
+
+1.  find the bump the release run logged as `PUSHED <commit>`;
+2.  make the branch at it:
+    `git push origin <bump>:refs/heads/release/<crate>-<version>`;
+3.  start the publish on that branch:
+    `gh workflow run cargo-publish.yml --ref release/<crate>-<version> -f crate=<crate> -f release-commit=<bump> -f dry-run=false`.
+
+Both guards accept it,
+read in `release-run-guard.ts`:
+the bump is one commit on `main` that changes only what a bump writes,
+on a branch named for its crate and version.
+The merge job then finds that `main` holds the bump and deletes the branch.
+The change is landed only while no `crate-release` or `cargo-publish` run is queued or running,
+so this is for a run that slips in between.
 
 ## Why the publish is dispatched
 
@@ -324,7 +364,12 @@ because the repository rule is to use `GITHUB_TOKEN` and the existing secrets on
   so a release of an older commit publishes a higher version with older source.
 - A release branch merged and deleted by hand while its version is only partly released
   lets the next push publish the rest from `main`.
-- A publish run repeated with `gh run rerun --failed` after its branch was made anew
-  does not decide again whether it is still the named commit plus the bump.
+- No dry run reaches an upload or a GitHub release,
+  so the checks made right before them are proven by tests with stand-ins,
+  and the published crate's commit record was read on real crates from crates.io on 2026-12-25.
+- The merge's search for other pins reads dependencies written under the crate's own name,
+  not renamed ones,
+  and reads manifests,
+  not lockfiles.
 
 [token-trigger-rule]: https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#:~:text=events%20triggered%20by%20the%20GITHUB_TOKEN%20will%20not%20create%20a%20new%20workflow%20run

@@ -319,8 +319,10 @@ async function rehearseMerge({
  Merge the published bump of a release branch into the default branch, or say why not.
 
  Nothing is merged when a job of the run failed: the version may not be out, and the branch stays for failed jobs to be
- run again or for the next release of the version to replace. A merge GitHub refuses leaves the branch and fails the
- job, because the version is out and only a person can resolve the conflict.
+ run again or for the next release of the version to replace. A version that goes neither to crates.io nor to a GitHub
+ release, such as an alpha of a library, has no publish job to pass, and its release is the bump on the default branch.
+ A merge that conflicts, or would leave a manifest requiring another version of the crate, leaves the branch and fails
+ the job, because the version is out and only a person can resolve it.
 
  @param run - runs a program call and reports its status and output
 
