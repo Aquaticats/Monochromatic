@@ -484,10 +484,10 @@ and `music-player` takes any number of songs and folders there.
   the log says `the sound output did not open` with `Sample rate 44100 Hz is not supported`,
   and the window shows `No sound output` while the chosen song is still selected and
   `now playing emitted` names it.
-  Opening `Lied für 東京.wav` in another folder while the player ran showed the intact path in the log
-  and `now playing emitted` named it,
-  then `the selected track's file left the folder` cleared the selection;
-  that clearing after a folder switch is a separate finding.
+  A song with `ü` in its name was chosen and then let go again:
+  macOS hands the letter over in two parts,
+  the disk stores it as one,
+  and the player compares names byte by byte.
   Not yet shown on the Mac:
   Finder itself with a signed and notarized bundle,
   a drop on the Dock icon,

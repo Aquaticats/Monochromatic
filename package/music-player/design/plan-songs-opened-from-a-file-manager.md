@@ -496,11 +496,17 @@ The runner had no sound device:
 the log says `the sound output did not open` with `Sample rate 44100 Hz is not supported`,
 the window shows `No sound output` and the player goes on;
 the chosen song was still selected and `now playing emitted` named it.
-One finding came from opening `Lied für 東京.wav` in another folder while the player ran:
-the path arrived and `now playing emitted` named it,
-then the log said `the selected track's file left the folder` and the window cleared the selection;
-the special name itself arrived intact,
-and that clearing after a folder switch needs its own look.
+One fault showed when `Lied für 東京.wav` was opened:
+`now playing emitted` named it,
+then the log said `the selected track's file left the folder` and the window cleared the selection.
+The name did not arrive as the disk stores it.
+The trial made the file with `ü` as one letter (bytes `c3 bc`),
+macOS handed the player `u` and two dots (`75 cc 88`),
+and the player compares names byte by byte,
+so the walk of the folder did not find the song it had been given.
+Every song whose stored name holds such a letter is met by this when Finder opens it;
+the change of folders has nothing to do with it.
+It is mended on its own (branch `fix/music-player-desktop-app-a-song-opened-in-finder-is-the-one-its-folder-lists`).
 The trial workflow was branch-only and is removed in the last commit.
 
 Built document types (**Written by Claude**,
