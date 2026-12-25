@@ -476,6 +476,11 @@ fn check_rust_text(
 ///     `#[test]` marks a test that times every Markdown rule over a long page of list items and links.
 /// Why:
 ///     A rule that reads the whole page again for each item or link grows with the square of the count.
+///     On 2026-12-25,
+///     five runs on a rented 4-vCPU n2-standard-4 machine (Intel Xeon CPU @ 2.80 GHz)
+///     measured growth of 3.70 to 4.02 times for four times the items;
+///     one and a half times the highest is 6.03,
+///     and the helper's shared limit is eight.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -500,6 +505,11 @@ fn time_growth_over_markdown_list_page_is_linear() {
 ///     `#[test]` marks a test that times every Markdown rule over one long paragraph of many lines.
 /// Why:
 ///     A rule that scans the paragraph from its start for each line grows with the square of the line count.
+///     On 2026-12-25,
+///     five runs on a rented 4-vCPU n2-standard-4 machine (Intel Xeon CPU @ 2.80 GHz)
+///     measured growth of 3.99 to 4.10 times for four times the lines;
+///     one and a half times the highest is 6.15,
+///     and the helper's shared limit is eight.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -524,6 +534,11 @@ fn time_growth_over_one_long_paragraph_is_linear() {
 ///     `#[test]` marks a test that times every Rust syntax rule over a long file of many functions.
 /// Why:
 ///     A rule that reads the whole file again for each function grows with the square of the function count.
+///     On 2026-12-25,
+///     five runs on a rented 4-vCPU n2-standard-4 machine (Intel Xeon CPU @ 2.80 GHz)
+///     measured growth of 3.87 to 4.04 times for four times the functions;
+///     one and a half times the highest is 6.06,
+///     and the helper's shared limit is eight.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
