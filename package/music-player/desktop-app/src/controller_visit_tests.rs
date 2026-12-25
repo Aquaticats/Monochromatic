@@ -185,9 +185,13 @@ fn a_folder_chosen_during_a_visit_is_the_chosen_one_from_then_on() {
     let mut rig = Rig::new("visit-then-choose");
     chose(rig.tree.path("music"));
     rig.visit("other/p.flac", false, true);
-    rig.choose("music/sub");
+    let root = rig.tree.path("music/sub");
+    let song = root.join("s.flac");
+    rig.controller.handle_command(Command::OpenRoot { root, select: Some(song.clone()), play: true });
+    rig.turn_until("the chosen folder's song was not selected", |controller| {
+        return controller.queue.current_path() == Some(&song);
+    });
     // Its place is saved again from here on.
-    rig.controller.handle_command(Command::Play);
     quit(rig.controller);
     let saved = Session::load();
     assert_eq!(saved.source_root, Some(rig.tree.path("music/sub")));
