@@ -1749,6 +1749,30 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The desktop player's media controls looked at in a Windows guest, 2026-12-25
+
+- **Asked:**
+  what a person sees and does with the media panel,
+  the keys and the notifications on Windows,
+  in a guest and not on the owner's laptop,
+  and the player's name and icon in the panel.
+- **Time:**
+  three hours and 17 minutes,
+  ended by itself.
+- **Done:**
+  everything a guest can show,
+  with pictures,
+  a control for the claim that a short notification does not flash,
+  and the code it had written for the name taken back once the guest showed that it does nothing.
+- **Report against diff:**
+  held.
+  It named what was injected and not typed,
+  and which Windows the pictures are of.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The deck of the desktop player as a round button in a short window, 2026-12-25
 
 - **Asked:**
