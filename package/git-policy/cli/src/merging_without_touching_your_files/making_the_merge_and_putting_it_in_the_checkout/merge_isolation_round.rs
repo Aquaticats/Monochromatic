@@ -83,8 +83,8 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
 /// The wait for an open merge before a command this wrapper forwards to native Git.
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_round_waiting_for_a_forwarded_command::wait_before_a_forwarded_command;
 /// Recovery of the merges a dead process left,
-/// before this merge reads the checkout.
-use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_before_the_merge::recover_dead_merges;
+/// Making a saved merge again on a target that moved.
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merges_made_again_on_a_moved_target::recover_dead_merges_after_making_saved_ones_again;
 /// The wait for another merge that is installing in this worktree.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard_waiting::wait_for_an_install_before_the_round;
 /// What one round writes of its merge once its paths are judged.
@@ -176,7 +176,14 @@ pub(crate) fn attempt_round(
         ),
         _ => return Err(Bail::Forward(None)),
     };
-    recover_dead_merges(input, git_dir, root)?;
+    // What: a saved merge whose target moved is made again before recovery reads its record.
+    // Why:  recovery in this command would otherwise never get it made again (issue 7290).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // recoverDeadMergesAfterMakingSavedOnesAgain(input, gitDir, root, commonDir);
+    // ```
+    recover_dead_merges_after_making_saved_ones_again(input, git_dir, root, common_dir)?;
     wait_for_an_install_before_the_round(git_dir)?;
     let session: Session = Session {
         context: GitContext {
