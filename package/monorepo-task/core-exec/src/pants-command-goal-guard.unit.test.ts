@@ -1083,7 +1083,8 @@ await describe({
               searchPath: searchPathOf([],),
             },);
             /**
-             What a start through the guard inherits, with a Node warning on the way as well.
+             What a start through the guard inherits, with a Node warning on the way as well. The preload waits after it,
+             so Node prints the warning before the guard runs, and printing it is what leaves a stream non-blocking.
              */
             const guarded = started({
               words,
@@ -1093,7 +1094,7 @@ await describe({
                 bin,
               ],),
               extra: {
-                NODE_OPTIONS: '--import=data:text/javascript,process.emitWarning(String(1))',
+                NODE_OPTIONS: '--import=data:text/javascript,process.emitWarning(String(1));await(new(Promise)((done)=>setTimeout(done,10)))',
               },
             },);
             expect(guarded.stderr,).toContain('could not check //unreadable:task',);
