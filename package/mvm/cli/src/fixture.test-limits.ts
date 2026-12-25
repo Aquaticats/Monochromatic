@@ -6,8 +6,6 @@
  only end a wait whose event never comes, so they are far longer than any case
  takes even when every stand-in is made slow (see
  `fixture.stand-in-pause.ts`): the slowest cases took some minutes that way.
- They stay under the 900 seconds the package's test task allows the whole run, so
- a case that hangs is named instead of the run being cut off.
 
  @module
  */
