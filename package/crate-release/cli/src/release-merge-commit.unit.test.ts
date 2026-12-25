@@ -34,6 +34,7 @@ import {
   answered,
   compared,
   refAt,
+  standInRunner,
   succeeded,
 } from './stand-in-runner.ts';
 
@@ -77,10 +78,13 @@ type Repository = {
 
  @returns the trimmed standard output
  */
-async function git(
-  root: string,
-  ...args: readonly string[]
-): Promise<string> {
+async function git({
+  root,
+  args,
+}: {
+  readonly root: string;
+  readonly args: readonly string[];
+}): Promise<string> {
   const result = await spawnProgram({
     program: gitProgram,
     args,
@@ -104,11 +108,15 @@ async function git(
 
  @returns the commit
  */
-async function commitFile(
-  root: string,
-  path: string,
-  text: string,
-): Promise<string> {
+async function commitFile({
+  root,
+  path,
+  text,
+}: {
+  readonly root: string;
+  readonly path: string;
+  readonly text: string;
+}): Promise<string> {
   await writeFile(
     join(
       root,
@@ -116,9 +124,48 @@ async function commitFile(
     ),
     text,
   );
-  await git(root, 'add', '--', path);
-  await git(root, 'commit', '--quiet', '--message', path, '--', path);
-  return await git(root, 'rev-parse', 'HEAD');
+  await git({
+    root,
+    args: ['add', '--', path],
+  });
+  await git({
+    root,
+    args: ['commit', '--quiet', '--message', path, '--', path],
+  });
+  return await git({
+    root,
+    args: ['rev-parse', 'HEAD'],
+  });
+}
+
+/**
+ Read the tree a merge of the fixture's bump into a commit has, as Git computes it.
+
+ @param at - the repository and its bump
+
+ @param ours - commit merged into
+
+ @returns the tree
+ */
+async function mergedTreeOf({
+  at,
+  ours,
+}: {
+  readonly at: Pick<Repository, 'root' | 'bump'>;
+  readonly ours: string;
+}): Promise<string> {
+  const printed = await git({
+    root: at.root,
+    args: [
+      'merge-tree',
+      '--write-tree',
+      `--merge-base=${at.bump}^`,
+      ours,
+      at.bump,
+    ],
+  });
+  const [tree = ''] = printed.split('\n');
+  return tree;
 }
 
 /**
@@ -158,24 +205,41 @@ async function repository(mainChange: {
   );
   await mkdir(root);
   await mkdir(scratch);
-  await git(root, 'init', '--quiet', '--initial-branch=main');
-  await git(root, 'config', 'user.name', 'Example Author');
-  await git(root, 'config', 'user.email', 'author@example.invalid');
-  await git(root, 'config', 'commit.gpgsign', 'false');
-  await git(root, 'config', 'core.hooksPath', '/dev/null');
+  await git({ root, args: ['init', '--quiet', '--initial-branch=main'] });
+  await git({ root, args: ['config', 'user.name', 'Example Author'] });
+  await git({ root, args: ['config', 'user.email', 'author@example.invalid'] });
+  await git({ root, args: ['config', 'commit.gpgsign', 'false'] });
+  await git({ root, args: ['config', 'core.hooksPath', '/dev/null'] });
   // The merge fetches the branch head from origin, which here is the repository itself.
-  await git(root, 'remote', 'add', 'origin', root);
-  await commitFile(root, 'Cargo.toml', manifest('0.1.0'));
-  await git(root, 'switch', '--quiet', '--create', 'release');
-  const bump = await commitFile(root, 'Cargo.toml', manifest('0.1.1'));
-  await git(root, 'switch', '--quiet', 'main');
-  const mainHead = await commitFile(root, mainChange.path, mainChange.text);
+  await git({ root, args: ['remote', 'add', 'origin', root] });
+  await commitFile({
+    root,
+    path: 'Cargo.toml',
+    text: manifest('0.1.0'),
+  });
+  await git({ root, args: ['switch', '--quiet', '--create', 'release'] });
+  const bump = await commitFile({
+    root,
+    path: 'Cargo.toml',
+    text: manifest('0.1.1'),
+  });
+  await git({ root, args: ['switch', '--quiet', 'main'] });
+  const mainHead = await commitFile({
+    root,
+    ...mainChange,
+  });
   return {
     root,
     scratch,
     bump,
     mainHead,
-    mergedTree: (await git(root, 'merge-tree', '--write-tree', `--merge-base=${bump}^`, mainHead, bump)).split('\n')[0] ?? '',
+    mergedTree: await mergedTreeOf({
+      at: {
+        root,
+        bump,
+      },
+      ours: mainHead,
+    }),
     [Symbol.asyncDispose]: async function dispose() {
       await directory[Symbol.asyncDispose]();
     },
@@ -195,7 +259,7 @@ type GitHub = {
   /**
    The tree of each tree request in turn, when it differs between attempts.
    */
-  readonly nextTree?: () => string;
+  readonly trees?: readonly string[];
   readonly commit?: { readonly sha: string; readonly verification: { readonly verified: boolean } };
   /**
    Answers of the updates of the branch, the last one repeating.
@@ -213,6 +277,27 @@ const movedOn: ProgramResult = {
 };
 
 /**
+ Read the request body a `gh api` call names as its input.
+
+ @param args - arguments of the call
+
+ @returns the parsed body, or a miss for a call that sends none
+ */
+async function requestBody(args: readonly string[]): Promise<{ readonly body?: unknown }> {
+  const input = args.find(function isInput(argument) {
+    return argument.startsWith('--input=');
+  });
+  if (input === undefined)
+    return {};
+  const path = input.slice('--input='.length);
+  const text = await readFile(
+    path,
+    'utf8',
+  );
+  return { body: JSON.parse(text) as unknown };
+}
+
+/**
  Merge the fixture's bump into its default branch, with real Git and a stand-in for GitHub.
 
  @param at - the fixture repository
@@ -221,55 +306,58 @@ const movedOn: ProgramResult = {
 
  @returns whether it merged, the calls of `gh`, the request bodies and the printed lines
  */
-async function merge(
-  at: Repository,
-  github: GitHub = {},
-): Promise<{
+async function merge({
+  at,
+  github = {},
+}: {
+  readonly at: Repository;
+  readonly github?: GitHub;
+}): Promise<{
   readonly merged: boolean;
   readonly calls: readonly string[];
   readonly bodies: readonly unknown[];
   readonly lines: string;
 }> {
-  const calls: string[] = [];
+  const trees = github.trees ?? [github.treeSha ?? at.mergedTree];
+  const stand = standInRunner([
+    {
+      when: 'git/ref/heads/main',
+      answers: (github.heads ?? [at.mainHead]).map(refAt),
+    },
+    {
+      when: '/compare/',
+      answers: [compared({
+        status: github.compare ?? 'diverged',
+        files: [],
+      })],
+    },
+    {
+      when: '/git/trees ',
+      answers: trees.map(function created(sha) {
+        return answered({ sha });
+      }),
+    },
+    {
+      when: '/git/commits ',
+      answers: [answered(github.commit ?? captured.commitByJobToken)],
+    },
+    {
+      when: '--method=PATCH',
+      answers: github.updates ?? [succeeded(JSON.stringify(captured.refUpdated))],
+    },
+  ]);
   const bodies: unknown[] = [];
   const lines: string[] = [];
-  let reads = 0;
-  let updates = 0;
   async function run(call: ProgramCall): Promise<ProgramResult> {
     if (call.program === gitProgram)
       return await spawnProgram({
         ...call,
         capture: true,
       });
-    const said = call.args
-      .join(' ');
-    calls.push(said);
-    if (said.includes('git/ref/heads/main')) {
-      const heads = github.heads ?? [at.mainHead];
-      reads += 1;
-      return refAt(heads[Math.min(reads, heads.length) - 1] ?? '');
-    }
-    if (said.includes('/compare/'))
-      return compared({
-        status: github.compare ?? 'diverged',
-        files: [],
-      });
-    const input = call.args
-      .find(function isInput(argument) {
-        return argument.startsWith('--input=');
-      });
-    if (input !== undefined) {
-      bodies.push(JSON.parse(await readFile(input.slice('--input='.length), 'utf8')));
-      return said.includes('/git/trees ')
-        ? answered({ sha: github.treeSha ?? github.nextTree?.() ?? at.mergedTree })
-        : answered(github.commit ?? captured.commitByJobToken);
-    }
-    if (said.includes('--method=PATCH')) {
-      const answers = github.updates ?? [succeeded(JSON.stringify(captured.refUpdated))];
-      updates += 1;
-      return answers[Math.min(updates, answers.length) - 1] ?? movedOn;
-    }
-    throw new Error(`The stand-in has no answer for: ${said}`);
+    const sent = await requestBody(call.args);
+    if ('body' in sent)
+      bodies.push(sent.body);
+    return await stand.run(call);
   }
   const merged = await mergeBranchInto({
     access: {
@@ -287,7 +375,7 @@ async function merge(
   });
   return {
     merged,
-    calls,
+    calls: stand.calls,
     bodies,
     lines: lines.join('\n'),
   };
@@ -307,41 +395,31 @@ function updatesOf(calls: readonly string[]): readonly string[] {
 }
 
 /**
- Merge while the default branch moves from the fixture's head to a later commit between the two attempts, and expect the
- second merge to be made on the later one.
+ Run a merge that must throw and hand back what it threw.
 
- @param at - the fixture repository, whose checkout already holds the later commit
+ @param at - the fixture repository
 
- @param later - the commit the branch moved to
+ @param github - what GitHub answers
 
- @param laterTree - the tree a merge into the later commit has
+ @returns the thrown value, or undefined when nothing was thrown
  */
-async function assertsSecondAttemptOnTheNewHead({
+async function thrownByMerge({
   at,
-  later,
-  laterTree,
+  github,
 }: {
   readonly at: Repository;
-  readonly later: string;
-  readonly laterTree: string;
-}): Promise<void> {
-  const trees = [at.mergedTree, laterTree];
-  let made = 0;
-  const { merged, bodies, lines } = await merge(at, {
-    heads: [at.mainHead, later],
-    nextTree: function treeOfAttempt() {
-      made += 1;
-      return trees[made - 1] ?? '';
-    },
-    updates: [movedOn, succeeded(JSON.stringify(captured.refUpdated))],
-  });
-  expect(merged).toBe(true);
-  expect(bodies[3]).toEqual({
-    message: 'Merge a release',
-    tree: laterTree,
-    parents: [later, at.bump],
-  });
-  expect(lines).toContain(`attempt 1 of ${String(releaseMergeAttempts)}`);
+  readonly github: GitHub;
+}): Promise<unknown> {
+  try {
+    await merge({
+      at,
+      github,
+    });
+  }
+  catch (error) {
+    return error;
+  }
+  return undefined;
 }
 
 /**
@@ -362,11 +440,14 @@ await describe({
           name: 'makes the merge commit on the default branch from its tree and the bumped files, and moves it there without force',
           fn: async () => {
             await using at = await repository(elsewhere);
-            const { merged, calls, bodies, lines } = await merge(at);
+            const { merged, calls, bodies, lines } = await merge({ at });
             expect(merged).toBe(true);
             expect(bodies).toEqual([
               {
-                base_tree: await git(at.root, 'rev-parse', `${at.mainHead}^{tree}`),
+                base_tree: await git({
+                  root: at.root,
+                  args: ['rev-parse', `${at.mainHead}^{tree}`],
+                }),
                 tree: [{
                   path: 'Cargo.toml',
                   mode: '100644',
@@ -381,7 +462,7 @@ await describe({
               },
             ]);
             expect(updatesOf(calls)).toEqual([
-              `api repos/o/r/git/refs/heads/main --method=PATCH --raw-field=sha=${captured.commitByJobToken.sha} --field=force=false`,
+              `gh api repos/o/r/git/refs/heads/main --method=PATCH --raw-field=sha=${captured.commitByJobToken.sha} --field=force=false`,
             ]);
             expect(lines).toContain('signed by GitHub: true');
             expect(calls.some(function mergesByGitHub(call) {
@@ -393,16 +474,19 @@ await describe({
           name: 'writes each request to a file of the scratch directory, because a lockfile is too long for an argument',
           fn: async () => {
             await using at = await repository(elsewhere);
-            const { calls } = await merge(at);
-            expect(calls).toContain(`api repos/o/r/git/trees --input=${join(at.scratch, treeRequestFileName)}`);
-            expect(calls).toContain(`api repos/o/r/git/commits --input=${join(at.scratch, commitRequestFileName)}`);
+            const { calls } = await merge({ at });
+            expect(calls).toContain(`gh api repos/o/r/git/trees --input=${join(at.scratch, treeRequestFileName)}`);
+            expect(calls).toContain(`gh api repos/o/r/git/commits --input=${join(at.scratch, commitRequestFileName)}`);
           },
         }),
         it({
           name: 'takes a default branch that holds the bump already as merged, and makes nothing',
           fn: async () => {
             await using at = await repository(elsewhere);
-            const { merged, bodies, lines } = await merge(at, { compare: 'ahead' });
+            const { merged, bodies, lines } = await merge({
+              at,
+              github: { compare: 'ahead' },
+            });
             expect(merged).toBe(true);
             expect(bodies).toEqual([]);
             expect(lines).toContain('holds');
@@ -415,7 +499,7 @@ await describe({
               path: 'Cargo.toml',
               text: manifest('0.2.0'),
             });
-            const { merged, bodies, lines } = await merge(at);
+            const { merged, bodies, lines } = await merge({ at });
             expect(merged).toBe(false);
             expect(bodies).toEqual([]);
             expect(lines).toContain('conflicts with main');
@@ -426,21 +510,41 @@ await describe({
           name: 'makes the merge again on the new head when the default branch moved before the update',
           fn: async () => {
             await using at = await repository(elsewhere);
-            const later = await commitFile(at.root, 'later.txt', 'later\n');
-            const laterTree = (await git(at.root, 'merge-tree', '--write-tree', `--merge-base=${at.bump}^`, later, at.bump))
-              .split('\n')[0] ?? '';
-            await assertsSecondAttemptOnTheNewHead({
-              at,
-              later,
-              laterTree,
+            const later = await commitFile({
+              root: at.root,
+              path: 'later.txt',
+              text: 'later\n',
             });
+            const laterTree = await mergedTreeOf({
+              at,
+              ours: later,
+            });
+            const { merged, bodies, lines } = await merge({
+              at,
+              github: {
+                heads: [at.mainHead, later],
+                trees: [at.mergedTree, laterTree],
+                updates: [movedOn, succeeded(JSON.stringify(captured.refUpdated))],
+              },
+            });
+            expect(merged).toBe(true);
+            expect(laterTree).not.toBe(at.mergedTree);
+            expect(bodies[3]).toEqual({
+              message: 'Merge a release',
+              tree: laterTree,
+              parents: [later, at.bump],
+            });
+            expect(lines).toContain(`attempt 1 of ${String(releaseMergeAttempts)}`);
           },
         }),
         it({
           name: 'gives up after its bound of attempts when the default branch moves during each',
           fn: async () => {
             await using at = await repository(elsewhere);
-            const { merged, calls, lines } = await merge(at, { updates: [movedOn] });
+            const { merged, calls, lines } = await merge({
+              at,
+              github: { updates: [movedOn] },
+            });
             expect(merged).toBe(false);
             expect(updatesOf(calls)).toHaveLength(releaseMergeAttempts);
             expect(lines).toContain(`moved during each of ${String(releaseMergeAttempts)} attempts`);
@@ -450,7 +554,10 @@ await describe({
           name: 'moves nothing when GitHub did not sign the merge commit, because main takes signed commits only',
           fn: async () => {
             await using at = await repository(elsewhere);
-            const { merged, calls, lines } = await merge(at, { commit: captured.commitUnsigned });
+            const { merged, calls, lines } = await merge({
+              at,
+              github: { commit: captured.commitUnsigned },
+            });
             expect(merged).toBe(false);
             expect(updatesOf(calls)).toEqual([]);
             expect(lines).toContain('did not sign');
@@ -460,13 +567,10 @@ await describe({
           name: 'refuses a tree of GitHub that is not the merged one, so a file that arrived changed is not merged',
           fn: async () => {
             await using at = await repository(elsewhere);
-            let caught: unknown;
-            try {
-              await merge(at, { treeSha: captured.treeCreated.sha });
-            }
-            catch (error) {
-              caught = error;
-            }
+            const caught = await thrownByMerge({
+              at,
+              github: { treeSha: captured.treeCreated.sha },
+            });
             expect(caught).toBeInstanceOf(CrateReleaseError);
             expect(String(caught)).toContain('is not the merged tree');
           },
@@ -475,19 +579,16 @@ await describe({
           name: 'reports another refusal of the update with what GitHub said',
           fn: async () => {
             await using at = await repository(elsewhere);
-            let caught: unknown;
-            try {
-              await merge(at, {
+            const caught = await thrownByMerge({
+              at,
+              github: {
                 updates: [{
                   status: 1,
                   stdout: '',
                   stderr: 'gh: Resource not accessible by integration (HTTP 403)',
                 }],
-              });
-            }
-            catch (error) {
-              caught = error;
-            }
+              },
+            });
             expect(caught).toBeInstanceOf(CrateReleaseError);
             expect(String(caught)).toContain('HTTP 403');
           },

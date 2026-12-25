@@ -37,6 +37,7 @@ export * from './release-branches-prepare.ts';
 export * from './release-guard.ts';
 export * from './release-job-results.ts';
 export * from './release-merge-commit.ts';
+export * from './release-merge-tree.ts';
 export * from './release-options.ts';
 export * from './release-refs.ts';
 export * from './release-run.ts';
