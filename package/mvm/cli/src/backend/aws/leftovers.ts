@@ -18,6 +18,7 @@ import { awsLaunchTemplates, } from './fleet-request.ts';
 import {
   awsRecordNames,
   defaultNetworksMade,
+  makerRuns,
   NO_AWS_RECORD,
   readAwsRecord,
 } from './kept-on-this-computer.ts';
@@ -261,7 +262,8 @@ export async function awsLeftovers(): Promise<readonly Leftover[]> {
     },);
   return [
     ...records.filter(function gone(record,) {
-      return !standing.includes(record.name,);
+      // A create still at work has its record before it has its machine.
+      return (!standing.includes(record.name,)) && (!makerRuns(record,));
     },)
       .map(function recordEntry(record,) {
         return awsLeftByCreateLeftover({

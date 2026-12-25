@@ -556,7 +556,10 @@ await describe({
           what: 'the first create\'s machine',
         },);
         const second = await made.mvm(CREATE,);
+        const leftovers = await made.mvm(['leftovers',],);
         await releaseStandIns(made.state,);
+        // A create still at work is no leftover, though its record has no machine yet.
+        expect(leftovers.stdout,).not.toContain('record of mvm-dev',);
         expect(second.exitCode,).toBe(1,);
         expect(second.stderr,).toContain('is making a machine named dev',);
         expect((await first).exitCode,).toBe(0,);

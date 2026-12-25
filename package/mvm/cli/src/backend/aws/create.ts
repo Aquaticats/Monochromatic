@@ -36,6 +36,7 @@ import {
 } from './fleet-request.ts';
 import {
   claimAwsRecord,
+  makerRuns,
   NO_AWS_RECORD,
   readAwsPublicKey,
   readAwsRecord,
@@ -121,27 +122,6 @@ const UNKNOWN_PROFILE_WORDS: readonly string[] = [
 //region Name
 
 /**
- Whether a process still runs.
-
- @param processId - its number
-
- @returns whether a signal could be sent to it
- */
-function isRunning(processId: number,): boolean {
-  try {
-    process.kill(
-      processId,
-      0,
-    );
-    return true;
-  }
-  catch (error: unknown) {
-    l.debug(`process ${String(processId,)} is gone: ${Error.isError(error,) ? error.name : 'no answer'}`,);
-    return false;
-  }
-}
-
-/**
  Takes the name for this create, refusing one a machine or another create holds.
 
  @param endsAt - when the machine would end
@@ -175,7 +155,7 @@ async function claimName({
    */
   const held = await readAwsRecord(name,);
   if (held !== NO_AWS_RECORD) {
-    if ((held.makerProcess !== undefined) && isRunning(held.makerProcess,)) {
+    if (makerRuns(held,)) {
       throw new AwsCreateFailureError({
         kind: 'name-taken',
         message: `another mvm, process ${String(held.makerProcess,)}, is making a machine named ${name}`,

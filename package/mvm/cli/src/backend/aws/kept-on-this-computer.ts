@@ -20,11 +20,17 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
 import { DATA_DIR, } from '../../config.ts';
 import { spawn, } from '../../spawn.ts';
 import { AWS_DATA_DIR_ENV, } from './machine-settings.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
 
 //region Folder
 
@@ -359,6 +365,35 @@ export async function awsRecordNames(): Promise<readonly string[]> {
     if (isAbsent(error,))
       return [];
     throw error;
+  }
+}
+
+/**
+ Whether the create that wrote a record is still at work.
+
+ @param record - a record
+
+ @returns whether its maker's process runs
+
+ @example
+ ```ts
+ makerRuns({ endsAt, name: 'dev', region: '' }); // false
+ ```
+ */
+export function makerRuns(record: AwsMachineRecord,): boolean {
+  if (record.makerProcess === undefined)
+    return false;
+  try {
+    // Signal 0 is sent to nothing: the call only says whether the process is there.
+    process.kill(
+      record.makerProcess,
+      0,
+    );
+    return true;
+  }
+  catch (error: unknown) {
+    l.debug(`process ${String(record.makerProcess,)} is gone: ${Error.isError(error,) ? error.name : 'no answer'}`,);
+    return false;
   }
 }
 
