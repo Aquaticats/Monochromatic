@@ -4310,7 +4310,7 @@ leaves the machine to whatever the provider does by itself.
 - **libvirt** and **Podman** run on this computer,
    and mvm sets no end on them.
 
-Every provider without an end of its own for a machine
+Every provider whose own end is far off or absent
 (Beam,
 Beam containers,
 Hetzner Cloud,
