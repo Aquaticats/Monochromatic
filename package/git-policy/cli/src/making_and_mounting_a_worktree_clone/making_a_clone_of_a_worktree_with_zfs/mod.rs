@@ -28,6 +28,11 @@
 //!   who tries to settle an unfinished add,
 //!   what came of it,
 //!   and the word a removal leaves to make a try let go.
+//! - `unfinished_add_doctor_report.rs`:
+//!   the command that removes an unfinished add which stays,
+//!   and what `doctor` says about it.
+//! - `set_aside_clone_report.rs`:
+//!   what a person is told about a copy an add set aside.
 //! - `add_exchange_trash.rs`:
 //!   the trash the exchange keeps the copied administration in,
 //!   and its own manifest.
@@ -104,8 +109,14 @@ pub mod add_capture_tree;
 /// The record of who tries to settle an unfinished add and what came of it,
 /// and the word that makes a try let go.
 pub(crate) mod unfinished_add_attempt_record;
+/// The command that removes an unfinished add which stays,
+/// and what `doctor` says about it.
+pub(crate) mod unfinished_add_doctor_report;
 /// The file names of those records and of what the fill's clean removes.
 pub(crate) mod unfinished_add_record_names;
+
+/// What a person is told about a copy an add set aside.
+pub(crate) mod set_aside_clone_report;
 
 /// The pointer's exchange.
 pub mod add_exchange;

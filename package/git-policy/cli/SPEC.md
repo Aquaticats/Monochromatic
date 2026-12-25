@@ -982,6 +982,16 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   only when the repository lists `worktree-place` and does not set it to `off`.
   Nothing is moved and no registration is changed,
   and the section leaves the exit status unchanged.
+- Each unfinished ZFS add whose try by the commit service ended `state=stays` for its binding's nonce is named on
+  standard error,
+  one line each,
+  after the origin cleanup lines:
+  `zfs: unfinished add:`,
+  the whole reason,
+  and the `git worktree remove --force` command that removes it.
+  Only the record folder is read,
+  so the line is printed also where no pool can be read,
+  and the section leaves the exit status unchanged.
 - It says on stderr whether Git's own fsmonitor is off (see "Git's own fsmonitor" in `README.md`).
   It reads one listing,
   `git config --list --show-origin --show-scope -z`,
@@ -6717,13 +6727,21 @@ A command that neither stands in the slot nor names it (by `-C`,
 `--git-dir` or `--work-tree`) takes no claim and opens no folder below the slot.
 It reads `<slot>.attempt`,
 and where no try stands it writes `state=asked` there,
-queues one upkeep record of reference `refs/worktree/cli-git-service/unfinished-add` in the common Git directory,
-wakes the commit service and says so once.
+queues one upkeep record of reference `refs/worktree/cli-git-service/unfinished-add` in the common Git directory
+and wakes the commit service.
+Of the commands elsewhere,
+only one whose subcommand is `worktree` prints anything about an add:
+that the service was asked,
+once,
+the line of an add that stays,
+and once the line a finished try left.
+Every other command elsewhere asks the service in the same way and prints nothing;
+a command that stands in the slot or names it prints the finished try's line too.
 The service,
 after its upkeep,
 makes one try for each unfinished add on a thread of its own:
 `state=running` with its process number,
-then `state=done` with the line the next command prints once,
+then `state=done` with the line a command that hears of it prints once,
 or `state=stays` with the reason and a digest of the release,
 the binding,
 the sizes and times of `<slot>.fill-tree`,
@@ -6732,7 +6750,12 @@ the sizes and times of `<slot>.fill-tree`,
 and whether the mount table holds the clone at the slot.
 While the digest holds (and no unanswered proof was answered since),
 no try is made,
-and every command elsewhere prints one line naming `git worktree remove --force` and the reason.
+and a `git worktree` command elsewhere prints one line naming the slot,
+its `git worktree remove --force` command and `git monochromatic-git-policy-cli doctor`,
+never the reason.
+`doctor` prints the reason of every add whose try ended `state=stays` for the binding's own nonce,
+from the record folder alone,
+and the command that removes it.
 The service also tries again when the path `<slot>.kept-tree` names no longer differs.
 A removal that meets the claim of a running try writes `<slot>.give-way`;
 the try asks for that word between two folders of a walk,

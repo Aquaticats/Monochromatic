@@ -28,6 +28,7 @@
 /// ```ts
 /// import { type SettlingClonePool, type TheSettleProofRequest } from './settling-clone-pool';
 /// ```
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::set_aside_clone_report::the_words_about_a_kept_set_aside_clone;
 use super::settling_clone_pool::{
     SettlingClonePool,
     TheSettleProofRequest,
@@ -91,17 +92,6 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     what_the_records_say,
     write_attempt,
 };
-/// Import the name of the record of a try.
-/// What:
-///     `attempt_name` answers `<name>.attempt`.
-/// Why:
-///     A pass that could not look takes its record away.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { attemptName } from './unfinished_add_record_names';
-/// ```
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_record_names::attempt_name;
 /// Import the add's binding record.
 /// What:
 ///     `BindingRecord` is what the add wrote down about its clone.
@@ -155,32 +145,6 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 /// import { homeFolder } from './registration_home';
 /// ```
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
-/// Import the notice a person reads once.
-/// What:
-///     `record_settling_clone_notice` leaves a sentence the next command shows,
-///     and `end_the_notices_of_ended_settlings` takes away those whose records are gone.
-/// Why:
-///     This pass runs with nobody watching.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { recordSettlingCloneNotice, endTheNoticesOfEndedSettlings } from './settling_clone_notices';
-/// ```
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::settling_clone_notices::{
-    end_the_notices_of_ended_settlings,
-    record_settling_clone_notice,
-};
-/// Import the command that destroys only the recorded dataset.
-/// What:
-///     `guarded_destroy` writes a shell line that reads the dataset's number again before destroying.
-/// Why:
-///     A person who has read the clone throws it away with it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { guardedDestroy } from './whether_the_recorded_worktree_is_gone';
-/// ```
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::whether_the_recorded_worktree_is_gone::guarded_destroy;
 /// Import the tree digest an older release's settle recorded.
 /// What:
 ///     `read_settle_marker` reads `<name>.settle`.
@@ -192,17 +156,6 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 /// import { readSettleMarker } from './add_proof_retry';
 /// ```
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_retry::read_settle_marker;
-/// Import the shell quoting.
-/// What:
-///     `shell_quote` writes bytes so a shell reads them as one word.
-/// Why:
-///     A dataset name may hold a space.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { quote } from 'shell-quote';
-/// ```
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
 /// Import the operating system's own string and the path type.
 /// What:
 ///     `OsStr` is borrowed text that need not be UTF-8,
@@ -346,16 +299,10 @@ fn look_through_one(
     // or a pass that was stopped after destroying it,
     // leaves its snapshot and records.
     let Some(found) = live else {
-        return Some(end_the_given_up_clone(
-            common_dir,
-            clone,
-            pool,
-            "which is gone",
-        ));
+        return Some(end_the_given_up_clone(clone, pool, "which is gone"));
     };
     if found.guid != guid {
         return Some(end_the_given_up_clone(
-            common_dir,
             clone,
             pool,
             "whose name another dataset has now",
@@ -363,7 +310,6 @@ fn look_through_one(
     }
     if Some(found.createtxg) != record.clone_createtxg || found.origin != record.origin_snapshot {
         return Some(keep_and_name(
-            common_dir,
             clone,
             "the dataset answers another creation or origin than the add recorded",
         ));
@@ -419,13 +365,8 @@ fn prove_and_end(
         seen: String::new(),
         said: String::new(),
     };
-    // `let _` keeps nothing: the record only shows who is looking, and the claim already keeps others out.
-    let _recorded: std::io::Result<()> = write_attempt(
-        clone.folder.as_path(),
-        clone.key.as_str(),
-        record.nonce.as_str(),
-        &attempt,
-    );
+    // The note only shows who is looking: the claim already keeps others out.
+    note_the_look(clone, &attempt);
     // `ok` turns a refusal into nothing, `flatten` joins the two layers of "nothing", and `and_then` takes the
     // digest out of a marker that holds one.
     let baseline: Option<String> =
@@ -445,20 +386,16 @@ fn prove_and_end(
         // A difference the proof found is remembered. A pass that could not look tries again.
         let kept_path: std::path::PathBuf = clone.folder.join(kept_path_name(clone.key.as_str()));
         if std::fs::symlink_metadata(kept_path).is_ok() {
-            attempt.state = AttemptState::Stays;
-            attempt.seen = what_the_records_say(clone.folder.as_path(), clone.key.as_str(), record);
-            attempt.said = said.clone();
-            let _kept: std::io::Result<()> = write_attempt(
-                clone.folder.as_path(),
-                clone.key.as_str(),
-                record.nonce.as_str(),
-                &attempt,
-            );
-        } else {
-            let _forgotten: std::io::Result<()> =
-                std::fs::remove_file(clone.folder.join(attempt_name(clone.key.as_str())));
+            return keep_and_name(clone, said.as_str());
         }
-        return keep_and_name(common_dir, clone, said.as_str());
+        // `Asked` is looked at again by the next pass, and `doctor` reads why this one could not.
+        attempt.state = AttemptState::Asked;
+        attempt.said = said.clone();
+        note_the_look(clone, &attempt);
+        return format!(
+            "the set-aside clone `{}` could not be looked through and is tried again ({said})",
+            record.clone_dataset
+        );
     }
     if let Err(said) = pool.destroy_clone(record) {
         return format!(
@@ -466,21 +403,20 @@ fn prove_and_end(
             record.clone_dataset
         );
     }
-    return end_the_given_up_clone(common_dir, clone, pool, "which nobody had written into");
+    return end_the_given_up_clone(clone, pool, "which nobody had written into");
 }
 
 /// What:
-///     Destroy the clone's origin snapshot and take its records and notices away.
+///     Destroy the clone's origin snapshot and take its records away.
 /// Why:
 ///     The snapshot holds room on the pool,
 ///     and the records are what a later pass would take up again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function endTheGivenUpClone(commonDir, clone, pool, how: string): string
+/// function endTheGivenUpClone(clone, pool, how: string): string
 /// ```
 fn end_the_given_up_clone(
-    common_dir: &Path,
     clone: &GivenUpClone,
     pool: &dyn SettlingClonePool,
     how: &str,
@@ -502,7 +438,6 @@ fn end_the_given_up_clone(
             clone.folder.display()
         );
     }
-    end_the_notices_of_ended_settlings(common_dir);
     return format!(
         "removed the records and origin snapshot of the set-aside clone `{}`, {how}",
         record.clone_dataset
@@ -510,61 +445,54 @@ fn end_the_given_up_clone(
 }
 
 /// What:
-///     Keep the clone and leave the sentence about it that the next command shows once.
+///  Note beside a set-aside clone what the look came to.
+///  `&` lends the note.
 /// Why:
-///     What somebody wrote into it is theirs,
-///     and nobody watches this pass.
+///  A clone that is kept is not read again while nothing about it changed,
+///  and the short line and `doctor` read the reason from the note.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function keepAndName(commonDir, clone, why: string): string
+/// function noteTheLook(clone: GivenUpClone, attempt: Attempt): void;
 /// ```
-fn keep_and_name(
-    common_dir: &Path,
+fn note_the_look(
     clone: &GivenUpClone,
-    why: &str,
-) -> String {
-    let record: &BindingRecord = &clone.record;
-    let sentence: String = the_words_about_a_kept_clone(record, why);
-    let _noted: Result<(), String> =
-        record_settling_clone_notice(common_dir, clone.key.as_str(), record, sentence.as_str());
-    return sentence;
+    attempt: &Attempt,
+) {
+    // `let _` keeps nothing: a note that cannot be written makes the next pass look again.
+    let _noted: std::io::Result<()> = write_attempt(
+        clone.folder.as_path(),
+        clone.key.as_str(),
+        clone.record.nonce.as_str(),
+        attempt,
+    );
 }
 
 /// What:
-///     The sentence a person reads about a kept clone:
-///     which add left it,
-///     why it is kept,
-///     how to read it and how to throw it away.
+///  Keep a set-aside clone:
+///  note why,
+///  and answer the words for the service's log.
 /// Why:
-///     The clone is mounted nowhere,
-///     so the person needs the command that mounts it.
+///  What somebody wrote into it stays theirs until they remove it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theWordsAboutAKeptClone(record, why: string): string
+/// function keepAndName(clone: GivenUpClone, why: string): string;
 /// ```
-fn the_words_about_a_kept_clone(
-    record: &BindingRecord,
+fn keep_and_name(
+    clone: &GivenUpClone,
     why: &str,
 ) -> String {
-    // `unwrap_or_else` takes the fallback when the record names no slot.
-    let slot: String = record
-        .slot_name()
-        .unwrap_or_else(|| return String::from("a worktree"));
-    let name: &str = record.clone_dataset.as_str();
-    // `match` takes the clone's number, when the record holds it, or says there is no safe command.
-    let throw_away: String = match record.clone_guid {
-        Some(guid) => format!(
-            "Once you have what you need from it, run {}; the commit service then removes its origin snapshot and records",
-            guarded_destroy(name, guid, "-r ")
-        ),
-        None => String::from("The record names no GUID, so no command here destroys it"),
-    };
-    return format!(
-        "the first copy that the add of `{slot}` set aside is kept as `{name}`, and nothing of it was removed: {why}. To read it, as root: `mount --types zfs --options ro -- {} <an empty folder>`. {throw_away}.",
-        shell_quote(name.as_bytes())
+    note_the_look(
+        clone,
+        &Attempt {
+            state: AttemptState::Stays,
+            pid: std::process::id(),
+            seen: what_the_records_say(clone.folder.as_path(), clone.key.as_str(), &clone.record),
+            said: String::from(why),
+        },
     );
+    return the_words_about_a_kept_set_aside_clone(&clone.record, why);
 }
 
 /// Controls stay out of the release executable.

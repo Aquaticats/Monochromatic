@@ -162,6 +162,41 @@ pub(super) fn a_route_of_its_own_settles(
 }
 
 /// What:
+///  The folder of the slot named `slot` of the repository at `common`,
+///  when the command stands in it or names it.
+///  `stood_in` holds a checkout and a slot's folder for each such place.
+/// Why:
+///  A command inside a worktree hears of that worktree's add,
+///  and a command inside another worktree does not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theSlotStoodIn(stoodIn: [string, string][], common: string, slot: string): string | undefined;
+/// ```
+pub(super) fn the_slot_stood_in<'a>(
+    stood_in: &'a [(PathBuf, PathBuf)],
+    common: &Path,
+    slot: &str,
+) -> Option<&'a Path> {
+    // What: `for (a, b) in list` walks borrowed pairs.
+    // Why:  The first place that is this slot of this repository answers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [checkout, selected] of stoodIn) if (basename(selected) === slot && checkout === dirname(common)) return selected;
+    // ```
+    for (checkout, selected) in stood_in {
+        // `Some(..)` wraps a value that is there, so it compares with what `file_name` and `parent` answer.
+        if selected.file_name() == Some(std::ffi::OsStr::new(slot))
+            && Some(checkout.as_path()) == common.parent()
+        {
+            return Some(selected.as_path());
+        }
+    }
+    return None;
+}
+
+/// What:
 ///  Every record this command must settle,
 ///  one repository's home at a time.
 /// Why:

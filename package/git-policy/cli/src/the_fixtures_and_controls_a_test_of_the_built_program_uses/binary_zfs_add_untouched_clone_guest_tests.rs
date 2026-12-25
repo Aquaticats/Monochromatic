@@ -7,7 +7,6 @@
 use super::*;
 
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE;
-use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::settling_clone_notices::settling_clone_notices;
 
 /// The holds' release file of these controls.
 const RELEASE: &str = "/root/zfs-untouched-clone-release";
@@ -313,8 +312,7 @@ pub(super) fn require_that_the_service_keeps_the_written_clone(
     );
     assert!(fixture.dataset_stands(clone.as_str()), "{lines:?}");
     assert!(fixture.snapshot_stands(clones[0].1.origin_snapshot.as_str()));
-    let notice: String = the_notices_shown_now(fixture);
-    assert!(notice.contains(clone.as_str()), "{notice}");
+    let notice: String = what_a_person_is_told(fixture, clone.as_str());
     assert!(
         notice.contains("written-by-a-person.txt"),
         "a written path is named: {notice}"
@@ -370,14 +368,25 @@ fn throw_away_the_kept_clone(
     assert!(set_aside_clones(fixture).is_empty(), "{lines:?}");
 }
 
-/// What the next command of a person would be told about clones the service could not throw away,
-/// taken as shown.
-fn the_notices_shown_now(fixture: &Fixture) -> String {
-    let mut shown: Vec<u8> = Vec::new();
-    for notice in settling_clone_notices(fixture.common().as_path()) {
-        notice.show(&mut shown).expect("the notice is shown");
-    }
-    return String::from_utf8_lossy(shown.as_slice()).into_owned();
+/// What a person is told about the copy the service keeps:
+/// a command that is no `git worktree` command says nothing of it,
+/// `git worktree list` names it in one short line,
+/// and `doctor`,
+/// whose report this answers,
+/// says why.
+fn what_a_person_is_told(
+    fixture: &Fixture,
+    clone: &str,
+) -> String {
+    let plain: Output = fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status"]);
+    let quiet: String = String::from_utf8_lossy(plain.stderr.as_slice()).into_owned();
+    assert!(!quiet.contains("set aside is kept"), "{quiet}");
+    let listed: Output =
+        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["worktree", "list"]);
+    let line: String = String::from_utf8_lossy(listed.stderr.as_slice()).into_owned();
+    assert!(line.contains("set aside is kept"), "{line}");
+    assert!(line.contains(clone), "{line}");
+    return fixture.doctor_report();
 }
 
 /// The files of an unmounted clone,
@@ -563,7 +572,7 @@ fn a_write_into_the_first_clone_keeps_it(
     assert!(fixture.dataset_stands(clone.as_str()));
     let record: BindingRecord = set_aside_clones(&fixture)[0].1.clone();
     assert!(fixture.snapshot_stands(record.origin_snapshot.as_str()));
-    let notice: String = the_notices_shown_now(&fixture);
+    let notice: String = what_a_person_is_told(&fixture, clone.as_str());
     let named: &str = Path::new(file)
         .file_name()
         .and_then(std::ffi::OsStr::to_str)
@@ -859,7 +868,7 @@ fn a_rollback_waits_for_the_mount_a_killed_add_asked_for() {
         return fixture.the_try_of(name).contains("state=done");
     });
     let output: Output =
-        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["worktree", "list"]);
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(output.status.success(), "{said}");
     assert!(
@@ -1156,7 +1165,7 @@ fn the_next_command_clears_a_left_comparison(
         destroy_the_adds_clone(&fixture, name);
     }
     let next: Output = fixture.run_the_next_command_as(&|arm| {
-        return run_naming_every_clone(arm, &["status", "--porcelain"]);
+        return run_naming_every_clone(arm, &["worktree", "list"]);
     });
     let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
     assert!(next.status.success(), "{said}");
@@ -1532,7 +1541,7 @@ fn one_change_keeps_the_clone(
     let record: BindingRecord = set_aside_clones(&fixture)[0].1.clone();
     assert!(fixture.dataset_stands(clone.as_str()));
     assert!(fixture.snapshot_stands(record.origin_snapshot.as_str()));
-    let notice: String = the_notices_shown_now(&fixture);
+    let notice: String = what_a_person_is_told(&fixture, clone.as_str());
     assert!(notice.contains(clone.as_str()), "{notice}");
     {
         let read: ReadingAClone = ReadingAClone::of(clone.as_str());

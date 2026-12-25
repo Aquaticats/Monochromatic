@@ -27,6 +27,12 @@ pub(crate) fn clean_removes_name(slot: &str) -> String {
     return format!("{slot}{CLEAN_REMOVES_SUFFIX}");
 }
 
+/// The slot whose record of a try a file name is,
+/// or nothing for another file.
+pub(crate) fn slot_of_an_attempt(name: &str) -> Option<&str> {
+    return name.strip_suffix(ATTEMPT_SUFFIX);
+}
+
 /// The attempt record name for one slot.
 pub(crate) fn attempt_name(slot: &str) -> String {
     return format!("{slot}{ATTEMPT_SUFFIX}");

@@ -64,7 +64,10 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     given_up_key,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::settling_clone_notices::settling_clone_notices;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::set_aside_clone_report::{
+    doctor_set_aside_clones_report,
+    the_lines_of_kept_set_aside_clones,
+};
 use std::cell::RefCell;
 use std::path::{
     Path,
@@ -207,13 +210,9 @@ fn standing(record: &BindingRecord) -> Option<CloneAtName> {
     });
 }
 
-/// What a person would be shown now.
+/// The short lines a `git worktree` command would print now.
 fn shown(common: &Path) -> String {
-    let mut out: Vec<u8> = Vec::new();
-    for notice in settling_clone_notices(common) {
-        notice.show(&mut out).expect("the notice shows");
-    }
-    return String::from_utf8(out).expect("text");
+    return the_lines_of_kept_set_aside_clones(common, &|_slot| return true).concat();
 }
 
 /// What:
@@ -251,14 +250,14 @@ fn a_clone_nobody_wrote_into_and_a_gone_clone_are_removed() {
 
 /// What:
 ///     A clone that holds something else is kept,
-///     named to the person once,
+///     named to the person,
 ///     and not read again while nothing about it changed;
-///     a clone that could not be looked through is tried again.
+///     a clone that could not be looked through is tried again and `doctor` says why.
 /// Why:
 ///     What somebody wrote is theirs,
 ///     and a large clone read on every pass would find the same.
 #[test]
-fn a_clone_with_something_else_is_kept_named_once_and_not_read_again() {
+fn a_clone_with_something_else_is_kept_named_and_not_read_again() {
     let planted: Planted = plant("given-up-kept");
     let pool: Scripted = Scripted {
         live: standing(&planted.record),
@@ -269,15 +268,16 @@ fn a_clone_with_something_else_is_kept_named_once_and_not_read_again() {
     assert_eq!(pool.taken(), ["prove"], "{lines:?}");
     assert!(planted.folder.exists());
     let said: String = shown(&planted.common);
-    assert!(said.contains("person-note.txt"), "{said}");
     assert!(said.contains(&planted.record.clone_dataset), "{said}");
-    assert!(said.contains("mount --types zfs"), "{said}");
+    let told: String = doctor_set_aside_clones_report(&planted.common);
+    assert!(told.contains("person-note.txt"), "{told}");
+    assert!(told.contains("mount --types zfs"), "{told}");
     assert_eq!(
         settle_the_given_up_clones(&planted.common, &pool),
         Vec::<String>::new()
     );
     assert_eq!(pool.taken(), Vec::<String>::new());
-    assert_eq!(shown(&planted.common), "", "said once");
+    assert_eq!(shown(&planted.common), said, "named while it is kept");
 
     let blocked: Planted = plant("given-up-could-not-look");
     let unable: Scripted = Scripted {
@@ -289,6 +289,9 @@ fn a_clone_with_something_else_is_kept_named_once_and_not_read_again() {
     let _second: Vec<String> = settle_the_given_up_clones(&blocked.common, &unable);
     assert_eq!(unable.taken(), ["prove", "prove"]);
     assert!(blocked.folder.exists());
+    assert_eq!(shown(&blocked.common), "", "nothing is kept yet");
+    let waits: String = doctor_set_aside_clones_report(&blocked.common);
+    assert!(waits.contains("the root handler did not mount"), "{waits}");
 }
 
 /// What:

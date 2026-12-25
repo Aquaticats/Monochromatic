@@ -127,6 +127,10 @@ const SBIN_VARIABLE: &str = "CLI_GIT_ZFS_ADD_SBIN";
 /// The stop switch the kills use.
 const STOP_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ZFS_ADD_STOP_AFTER";
 
+/// A command of the main checkout that hears of another worktree's add:
+/// only a `git worktree` command prints anything about it.
+const NEXT_COMMAND: &[&str] = &["worktree", "list"];
+
 /// The checkout dataset's leaf name the design fixes.
 const CHECKOUT_LEAF: &str = "monochromatic-git-checkout";
 
@@ -1843,8 +1847,7 @@ impl Fixture {
     /// ```
     fn run_the_next_command(&self) -> Output {
         return self.run_the_next_command_as(&|fixture| {
-            return fixture
-                .run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+            return fixture.run_wrapper_at_with_handler(fixture.root.as_path(), NEXT_COMMAND);
         });
     }
 
@@ -1863,8 +1866,7 @@ impl Fixture {
                 "the commit lands: {}",
                 String::from_utf8_lossy(committed.stderr.as_slice())
             );
-            return fixture
-                .run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+            return fixture.run_wrapper_at_with_handler(fixture.root.as_path(), NEXT_COMMAND);
         });
     }
 
@@ -1898,8 +1900,7 @@ impl Fixture {
         step: &str,
         release: &Path,
     ) -> Output {
-        let mut command: Command =
-            self.wrapper_command_at(self.root.as_path(), &["status", "--porcelain"]);
+        let mut command: Command = self.wrapper_command_at(self.root.as_path(), NEXT_COMMAND);
         // A service keeps the environment it started with, so an arm that holds a step starts one of its own.
         let runtime: PathBuf = PathBuf::from("/run/cli-git-arm")
             .join(release.file_name().expect("a release file has a name"));
@@ -2971,7 +2972,12 @@ fn a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept() {
         still_refused.status.success(),
         "restoring the old bytes must still allow status in main: {still_said}"
     );
-    assert!(still_said.contains("tree differs"), "{still_said}");
+    assert!(
+        still_said.contains(&format!("the unfinished ZFS add at `{name}` stays")),
+        "{still_said}"
+    );
+    let report: String = fixture.doctor_report();
+    assert!(report.contains("tree differs"), "{report}");
     let saved: PathBuf = fixture.home_folder().join("saved-overwrite.txt");
     std::fs::write(saved.as_path(), replacement.as_slice()).expect("the work is saved elsewhere");
     let mut removal: Command = fixture.remove_command(name);
@@ -6328,9 +6334,13 @@ fn a_second_status_after_a_kept_tree_makes_no_second_clone() {
     let second_said: String = String::from_utf8_lossy(second.stderr.as_slice()).into_owned();
     assert!(
         second.status.success()
-            && second_said.contains("cannot prove that the worktree")
-            && second_said.contains("are kept"),
-        "the second status keeps the tree at once: {second_said}"
+            && second_said.contains(&format!("the unfinished ZFS add at `{name}` stays")),
+        "the second command names the kept add: {second_said}"
+    );
+    let report: String = fixture.doctor_report();
+    assert!(
+        report.contains("cannot prove that the worktree") && report.contains("are kept"),
+        "doctor says why the tree is kept: {report}"
     );
     assert!(
         !second_said.contains(blocking_clone.as_str()),
@@ -6397,10 +6407,14 @@ fn a_file_saved_after_its_entry_was_compared_and_before_the_unmount_keeps_the_tr
     fixture.serve_the_real_handler_until("the end of the try", &|| {
         return fixture.the_try_of(name).contains("state=stays");
     });
-    let output: Output =
-        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
-    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-    assert!(output.status.success(), "the next command succeeds: {said}");
+    let output: Output = fixture.run_wrapper_at_with_handler(fixture.root.as_path(), NEXT_COMMAND);
+    let named: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(
+        output.status.success()
+            && named.contains(&format!("the unfinished ZFS add at `{name}` stays")),
+        "the next command names the kept add: {named}"
+    );
+    let said: String = fixture.doctor_report();
     assert!(
         said.contains("cannot prove that the worktree"),
         "the late save keeps the tree: {said}"
