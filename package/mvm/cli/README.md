@@ -1313,6 +1313,7 @@ The record's `version`,
 `createdAt`,
 `pid`,
 `processStart`,
+`owner`,
 `zone`,
 `project`,
 `providerName` and `note` fields are written through a temporary file and an
@@ -1324,6 +1325,17 @@ adopting a machine the crashed create made or refusing that the create was
 interrupted and left none.
 A lost or corrupt record is not fatal to cleanup because the provider listings
 are the authority for which machines exist.
+A machine a `run` or `run-commit` makes for itself carries `owner: "run"`,
+written before the provider is asked for the machine and removed only after the
+provider confirmed its end.
+A later `mvm` command for that provider ends each such machine whose owner
+process has ended,
+says so in one line and removes its record;
+a record whose owner still runs,
+a record of a machine a person created,
+and a
+machine with no record are never ended,
+and a refusal keeps the record for the next command.
 
 Before local is tried,
 the request must be one a local guest can run
@@ -3569,13 +3581,29 @@ leaves the machine to whatever the provider does by itself.
 - **libvirt** and **Podman** run on this computer,
    and mvm sets no end on them.
 
+Every provider without an end of its own for a machine
+(Beam,
+Beam containers,
+Hetzner Cloud,
+OVHcloud,
+libvirt,
+Podman,
+and Google Cloud when its own day has not come)
+is covered by the run-owned provider record:
+a later `mvm` command for that provider ends the machine a killed run left,
+says so in one line and removes its record.
+A record whose process still runs,
+a process number another program reused,
+a machine a person made with `create` and a machine of another computer are
+never ended.
+The provider listings remain the authority for whether the machine still
+stands.
 On Google Cloud,
 a `run-commit` also removes the machine that a killed `run-commit` of the same
 worktree and computer left,
 before it makes its own:
 its lock on the worktree shows that run is gone,
 and the machine carries that run's name and this computer's mark.
-No other command looks for abandoned machines.
 
 ## Available images
 

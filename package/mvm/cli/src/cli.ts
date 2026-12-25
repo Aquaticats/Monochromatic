@@ -170,7 +170,7 @@ async function dispatch(): Promise<void> {
    credentials are read.
    */
   const backend = await selectBackendWithStoredCredentials(kind,);
-  void sweepEndedRunMachines({
+  await sweepEndedRunMachines({
     backend,
     kind,
   },)
