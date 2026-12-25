@@ -24,6 +24,32 @@ use crate::converting_the_main_checkout::single_owner_claim::{
     BusyOwner,
     live_owner_of,
 };
+/// Import the reader of one claim file.
+/// What:
+///  `read_record` answers what a claim file holds.
+/// Why:
+///  Only the file says which container's process numbers it uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readRecord } from '../single-owner-claim-files';
+/// ```
+use crate::converting_the_main_checkout::single_owner_claim_files::read_record;
+/// Import how a claim's owner is judged.
+/// What:
+///  `owner_evidence` answers one of the listed cases of `OwnerEvidence`,
+///  and `Observed` is the case of a process seen running here.
+/// Why:
+///  A process number from another container says nothing about the processes above this command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OwnerEvidence, ownerEvidence } from '../single-owner-claim-liveness';
+/// ```
+use crate::converting_the_main_checkout::single_owner_claim_liveness::{
+    OwnerEvidence,
+    owner_evidence,
+};
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_and_pointer_readings::read_the_slot_pointer;
@@ -111,6 +137,26 @@ fn runs_under(holder: i64) -> bool {
         process = parent;
     }
     return false;
+}
+
+/// What:
+///  Whether the claim's owner is a process seen running in this command's own container.
+///       `let Ok(Some(record)) = ... else` leaves when the file answers no record;
+///       `matches!` answers whether a value is of one case.
+/// Why:
+///  A claim written in another container holds that container's process number,
+///  which a process here may have too,
+///  and taking that process for the add would let a command run on the copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const local = ownerEvidence(readRecord(claim), claim).kind === 'observed';
+/// ```
+fn is_seen_running_here(claim: &Path) -> bool {
+    let Ok(Some(record)) = read_record(claim) else {
+        return false;
+    };
+    return matches!(owner_evidence(&record, claim), OwnerEvidence::Observed(_));
 }
 
 /// What:
@@ -255,7 +301,8 @@ pub(super) fn standing_of_a_slot(
     };
     // `if let Some(owner)` runs only while a process holds the claim.
     if let Some(owner) = holder {
-        if runs_under(owner.pid) {
+        // The second question reads the claim again, and only the add's own commands reach it.
+        if runs_under(owner.pid) && is_seen_running_here(owner.path.as_path()) {
             return Standing::TheAddsOwn;
         }
         return Standing::Refused(still_being_made(slot_path, &owner));

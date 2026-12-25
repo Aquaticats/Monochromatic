@@ -170,6 +170,16 @@ fn claimed_by(
     repo: &Path,
     pid: u32,
 ) {
+    // `-` is how a claim writes "the reader's own container".
+    claim_from(repo, pid, "-");
+}
+
+/// Plant a claim naming the container its process number counts in.
+fn claim_from(
+    repo: &Path,
+    pid: u32,
+    namespace: &str,
+) {
     let birth: String = process_birth_identity(i64::from(pid))
         .expect("the process table reads")
         .expect("the holder runs");
@@ -177,7 +187,7 @@ fn claimed_by(
     std::fs::write(
         home.join(format!("{SLOT}.claim.1")),
         format!(
-            "monochromatic-git-policy-cli owner-claim v1\npid={pid}\nbirth={birth}\nnamespace=-\n"
+            "monochromatic-git-policy-cli owner-claim v1\npid={pid}\nbirth={birth}\nnamespace={namespace}\n"
         ),
     )
     .expect("the claim is planted");
@@ -390,9 +400,38 @@ fn a_command_the_add_itself_started_passes() {
         let fixture: Fixture = fixture("unfinished-add-folder-own-child");
         let case: Registered = registered(&fixture, *phase);
         claimed_by(case.repo.as_path(), std::process::id());
-        let ran: Observed = typed(&fixture, case.slot.as_path(), &["rev-parse", "--git-dir"]);
-        assert_eq!(ran.code, Some(0), "{phase:?}: {}", stderr_of(&ran));
+        // Git hands its own children the registration as their Git directory, so that spelling passes too.
+        let registration: PathBuf = case.repo.join(".git").join("worktrees").join(SLOT);
+        let registration: &str = registration.to_str().expect("UTF-8");
+        for command in [
+            &["rev-parse", "--git-dir"][..],
+            &["--git-dir", registration, "rev-parse", "--git-dir"][..],
+        ] {
+            let ran: Observed = typed(&fixture, case.slot.as_path(), command);
+            assert_eq!(
+                ran.code,
+                Some(0),
+                "{phase:?} {command:?}: {}",
+                stderr_of(&ran)
+            );
+        }
     }
+}
+
+/// A claim written in another container names that container's process number,
+/// so a process here with the same number is not the add.
+#[test]
+fn a_claim_from_another_container_is_not_taken_for_the_commands_own_add() {
+    let fixture: Fixture = fixture("unfinished-add-folder-other-container");
+    let case: Registered = registered(&fixture, Phase::Registered);
+    claim_from(case.repo.as_path(), std::process::id(), "pid:[1]");
+    let ran: Observed = typed(&fixture, case.slot.as_path(), &["rev-parse", "--git-dir"]);
+    assert_ne!(ran.code, Some(0), "{}", stderr_of(&ran));
+    assert!(
+        stderr_of(&ran).contains("still being made"),
+        "{}",
+        stderr_of(&ran)
+    );
 }
 
 /// Commands that are about no folder's contents,

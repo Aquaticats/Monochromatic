@@ -307,6 +307,12 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             }
         }
         for (common, slot, record) in &meetings {
+            // The running add typed this command, and holds the claim the settling would ask for.
+            if own.iter().any(|selected| {
+                return selected.file_name() == Some(std::ffi::OsStr::new(slot));
+            }) {
+                continue;
+            }
             if let Some(registration) = record.registration_path()
                 && registrations.contains(&canonical_or_itself(&registration))
             {
@@ -321,11 +327,6 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
                 record,
             };
             let mut inside_slot = None;
-            if own.iter().any(|selected| {
-                return selected.file_name() == Some(std::ffi::OsStr::new(slot));
-            }) {
-                continue;
-            }
             for (checkout, selected) in &targeted {
                 if selected.file_name() == Some(std::ffi::OsStr::new(slot))
                     && Some(checkout.as_path()) == common.parent()
