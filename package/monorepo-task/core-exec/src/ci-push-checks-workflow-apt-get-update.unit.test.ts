@@ -17,12 +17,9 @@ import {
 import {
   APT_GET_UPDATE_FOR_UBUNTU_PACKAGE_LISTS_COMMAND,
   lintChangedFiles,
-  UBUNTU_PACKAGE_LISTS_FILE,
+  plainAptGetUpdatesIn,
   WORKFLOW_APT_GET_UPDATE_RECORD,
   workflowAptUpdateLinesOf,
-  workflowAptUpdateViolationLineOf,
-  workflowAptUpdateViolationLinesOf,
-  workflowAptUpdateViolationsOf,
   type GitAnswer,
   type GitRunner,
   type LintAnswer,
@@ -150,42 +147,24 @@ await describe({
   name: '',
   children: [
     describe({
-      name: workflowAptUpdateViolationLineOf.name,
+      name: plainAptGetUpdatesIn.name,
       children: [
         it({
-          name: 'names the file, the line, the step program, both options and the record',
+          name: 'finds the command with options, beside another command and in a one-line step',
           fn: async () => {
-            const violations = workflowAptUpdateViolationsOf({
-              path: ORDINARY_WORKFLOW,
-              text: workflowWithRunStep('sudo apt-get update\n',),
-            },);
-            const line = workflowAptUpdateViolationLineOf({ violation: violations[0] ?? {
-              path: '',
-              line: '',
-            }, },);
-            expect(line,).toContain(ORDINARY_WORKFLOW,);
-            expect(line,).toContain('sudo apt-get update',);
-            expect(line,).toContain(APT_GET_UPDATE_FOR_UBUNTU_PACKAGE_LISTS_COMMAND,);
-            expect(line,).toContain(UBUNTU_PACKAGE_LISTS_FILE,);
-            expect(line,).toContain('Dir::Etc::sourceparts=-',);
-            expect(line,).toContain(WORKFLOW_APT_GET_UPDATE_RECORD,);
-            expect(workflowAptUpdateViolationLinesOf({ violations: [], },),).toStrictEqual([],);
+            for (const script of ['sudo apt-get update', 'apt-get --quiet update', 'sudo apt-get update && sudo apt-get install --yes strace',])
+              expect(plainAptGetUpdatesIn(workflowWithRunStep(script,),),).toStrictEqual([script,],);
+            expect(plainAptGetUpdatesIn('      - run: sudo apt-get update\n',),).toStrictEqual(['- run: sudo apt-get update',],);
           },
         },),
         it({
-          name: 'names an unreadable file and what to write instead',
+          name: 'passes a comment, an installation and the step program',
           fn: async () => {
-            const violations = workflowAptUpdateViolationsOf({
-              path: ORDINARY_WORKFLOW,
-              text: 'jobs: [\n',
-            },);
-            const line = workflowAptUpdateViolationLineOf({ violation: violations[0] ?? {
-              path: '',
-              unreadable: '',
-            }, },);
-            expect(line,).toContain(ORDINARY_WORKFLOW,);
-            expect(line,).toContain('could not be read',);
-            expect(line,).toContain(APT_GET_UPDATE_FOR_UBUNTU_PACKAGE_LISTS_COMMAND,);
+            expect(plainAptGetUpdatesIn([
+              '# The apt-get update of the earlier step already refreshed the lists.',
+              'run: sudo apt-get install --yes --no-install-recommends strace',
+              `run: ${APT_GET_UPDATE_FOR_UBUNTU_PACKAGE_LISTS_COMMAND}`,
+            ].join('\n',),),).toStrictEqual([],);
           },
         },),
       ],
@@ -194,7 +173,7 @@ await describe({
       name: workflowAptUpdateLinesOf.name,
       children: [
         it({
-          name: 'prints one line per violation and one line for a file that cannot be read',
+          name: 'names the file, the line, the step program and the record, and a file that cannot be read',
           fn: async () => {
             const lines = await workflowAptUpdateLinesOf({
               paths: [ORDINARY_WORKFLOW, COMPOSITE_ACTION,],
@@ -207,6 +186,9 @@ await describe({
             },);
             expect(lines,).toHaveLength(2,);
             expect(lines[0],).toContain(ORDINARY_WORKFLOW,);
+            expect(lines[0],).toContain('"sudo apt-get update"',);
+            expect(lines[0],).toContain(APT_GET_UPDATE_FOR_UBUNTU_PACKAGE_LISTS_COMMAND,);
+            expect(lines[0],).toContain(WORKFLOW_APT_GET_UPDATE_RECORD,);
             expect(lines[1],).toContain(COMPOSITE_ACTION,);
             expect(lines[1],).toContain('could not be read',);
           },

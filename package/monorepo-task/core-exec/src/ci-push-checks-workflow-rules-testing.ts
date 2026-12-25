@@ -13,12 +13,9 @@ export {
 } from './apt-get-update-arguments-for-ubuntu-package-lists.ts';
 export {
   isWorkflowAptUpdatePath,
+  plainAptGetUpdatesIn,
   WORKFLOW_APT_GET_UPDATE_RECORD,
   workflowAptUpdateLinesOf,
-  workflowAptUpdateViolationLineOf,
-  workflowAptUpdateViolationLinesOf,
-  workflowAptUpdateViolationsOf,
-  type WorkflowAptUpdateViolation,
 } from './ci-push-checks-workflow-apt-get-update.ts';
 export {
   ALLOWED_PULL_REQUEST_WRITE_WORKFLOW,

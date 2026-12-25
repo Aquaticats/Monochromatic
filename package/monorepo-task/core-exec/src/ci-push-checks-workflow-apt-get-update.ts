@@ -1,121 +1,81 @@
 /**
- The apt-get update check of the push-checks lint step: it prints the `::error::` lines for a plain `apt-get update` in
- a workflow's or composite action's run step, and names what to write instead.
+ The apt-get update check of the push-checks lint step: no workflow and no composite action writes `apt-get update`
+ itself.
 
- The judging of one workflow or action text is in `ci-push-checks-workflow-apt-get-update-parse.ts`. The Ubuntu runner
- images carry package-list files of other vendors in `/etc/apt/sources.list.d`. `packages.microsoft.com` answered 403
- at `apt-get update` from 2026-12-12 to 2026-12-16 and failed jobs that installed nothing from it
- (`doc/audit/tests-red-now-and-then-on-github-2026-12-25.md`). A run step therefore writes
- `node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts` in place of a plain
- `sudo apt-get update`, or passes both `--option Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources` and
- `--option Dir::Etc::sourceparts=-`. The program and those options live in
- `apt-get-update-arguments-for-ubuntu-package-lists.ts`, so the words have one source.
+ The Ubuntu runner images carry the package lists of other vendors, and `packages.microsoft.com` answered 403 at
+ `apt-get update` from 2026-12-12 to 2026-12-16, which failed jobs that install nothing from it. The step program
+ `apt-get-update-for-ubuntu-package-lists.ts` asks only Ubuntu's own lists, so it stands wherever a step would write the
+ command.
+
+ A file is read line by line and not as YAML: a line counts when it is no comment and holds the word `update` beside
+ `apt-get`. A command split over two lines is not seen.
 
  @module
  */
 
-import {
-  APT_GET_UPDATE_FOR_UBUNTU_PACKAGE_LISTS_COMMAND,
-  UBUNTU_PACKAGE_LISTS_FILE,
-} from './apt-get-update-arguments-for-ubuntu-package-lists.ts';
-import {
-  type WorkflowAptUpdateViolation,
-  workflowAptUpdateViolationsOf,
-} from './ci-push-checks-workflow-apt-get-update-parse.ts';
-import type {
-  WorkflowTextReader,
-} from './ci-push-checks-workflow-permissions.ts';
-
-export type {
-  WorkflowAptUpdateViolation,
-} from './ci-push-checks-workflow-apt-get-update-parse.ts';
-
-export {
-  isWorkflowAptUpdatePath,
-  workflowAptUpdateViolationsOf,
-} from './ci-push-checks-workflow-apt-get-update-parse.ts';
-
-//region The names the check uses
+import { APT_GET_UPDATE_FOR_UBUNTU_PACKAGE_LISTS_COMMAND, } from './apt-get-update-arguments-for-ubuntu-package-lists.ts';
+import type { WorkflowTextReader, } from './ci-push-checks-workflow-permissions.ts';
 
 /**
- The decision record every failure names.
+ The record every failure names.
  */
 export const WORKFLOW_APT_GET_UPDATE_RECORD = 'doc/audit/tests-red-now-and-then-on-github-2026-12-25.md';
 
 /**
- The option that points APT at Ubuntu's own package-list file.
+ Folders whose YAML files hold what a job runs.
  */
-const UBUNTU_SOURCELIST_OPTION = `Dir::Etc::sourcelist=${UBUNTU_PACKAGE_LISTS_FILE}`;
+const FOLDERS_OF_JOBS = [
+  '.github/workflows/',
+  '.github/actions/',
+] as const;
 
 /**
- The option that stops APT reading `/etc/apt/sources.list.d` as a folder of sources.
- */
-const SOURCEPARTS_OFF_OPTION = 'Dir::Etc::sourceparts=-';
+ Whether a file is a workflow or a composite action.
 
-//endregion The names the check uses
+ @param path - repository-relative path
 
-//region Printing the lines
-
-/**
- The fix every failure names.
-
- @returns the sentence naming the program or the options to write instead
- */
-function fixAdvice(): string {
-  return `write ${APT_GET_UPDATE_FOR_UBUNTU_PACKAGE_LISTS_COMMAND} instead, or pass --option ${UBUNTU_SOURCELIST_OPTION} and --option ${SOURCEPARTS_OFF_OPTION} to apt-get update`;
-}
-
-/**
- The `::error::` line one violation prints, naming the file, the offending line and what to write instead.
-
- @param violation - the violation to name
-
- @returns the line
+ @returns whether the check reads it
 
  @example
  ```ts
- workflowAptUpdateViolationLineOf({ violation });
+ isWorkflowAptUpdatePath({ path: '.github/workflows/ci.yml' }); // true
  ```
  */
-export function workflowAptUpdateViolationLineOf({
-  violation,
-}: {
-  readonly violation: WorkflowAptUpdateViolation;
-},): string {
-  if ('unreadable' in violation) {
-    return `::error::${violation.path}: could not be read to check that apt-get update asks only Ubuntu's own package lists: ${violation.unreadable}; ${fixAdvice()}; ${WORKFLOW_APT_GET_UPDATE_RECORD} records packages.microsoft.com answering 403 at apt-get update on the runner`;
-  }
-  return `::error::${violation.path}: a run step calls apt-get update without asking only Ubuntu's own package lists (${violation.line}); ${fixAdvice()}; ${WORKFLOW_APT_GET_UPDATE_RECORD} records packages.microsoft.com answering 403 at apt-get update on the runner`;
+export function isWorkflowAptUpdatePath({ path, }: { readonly path: string; },): boolean {
+  return (path.endsWith('.yml',) || path.endsWith('.yaml',))
+    && FOLDERS_OF_JOBS.some(function holds(folder: string,): boolean {
+      return path.startsWith(folder,);
+    },);
 }
 
 /**
- The lines every violation of one workflow or action prints.
+ The lines of a workflow or action that write `apt-get update`.
 
- @param violations - the violations to print
+ @param text - the file's text
 
- @returns one line per violation
+ @returns each such line, without the space around it
 
  @example
  ```ts
- workflowAptUpdateViolationLinesOf({ violations });
+ plainAptGetUpdatesIn('      - run: sudo apt-get update'); // ['- run: sudo apt-get update']
  ```
  */
-export function workflowAptUpdateViolationLinesOf({
-  violations,
-}: {
-  readonly violations: readonly WorkflowAptUpdateViolation[];
-},): readonly string[] {
-  return violations.map(function lineOf(violation: WorkflowAptUpdateViolation,): string {
-    return workflowAptUpdateViolationLineOf({ violation, },);
-  },);
+export function plainAptGetUpdatesIn(text: string,): readonly string[] {
+  return text.split('\n',)
+    .map(function trimmed(line: string,): string {
+      return line.trim();
+    },)
+    .filter(function writesTheCommand(line: string,): boolean {
+      /**
+       The words of the line.
+       */
+      const words = line.split(' ',);
+      return (!line.startsWith('#',)) && words.includes('apt-get',) && words.includes('update',);
+    },);
 }
 
-//endregion Printing the lines
-
-//region Running the check
-
 /**
- The `::error::` lines the apt-get update check prints for the given workflow and action files.
+ The `::error::` lines the check prints for the given workflow and action files.
 
  @param paths - the workflow and action files to read and check
 
@@ -123,7 +83,7 @@ export function workflowAptUpdateViolationLinesOf({
 
  @param readWorkflow - what reads one file's text
 
- @returns one line per violation or unreadable file
+ @returns one line per command found or file that could not be read
 
  @example
  ```ts
@@ -151,20 +111,14 @@ export async function workflowAptUpdateLinesOf({
         cwd,
         path,
       },);
-      /**
-       The violations this file holds.
-       */
-      const violations = workflowAptUpdateViolationsOf({
-        path,
-        text,
-      },);
-      return workflowAptUpdateViolationLinesOf({ violations, },);
+      return plainAptGetUpdatesIn(text,)
+        .map(function errorLine(line: string,): string {
+          return `::error::${path}: "${line}" asks the package lists of other vendors too, and fails when one of them does not answer (${WORKFLOW_APT_GET_UPDATE_RECORD}); write ${APT_GET_UPDATE_FOR_UBUNTU_PACKAGE_LISTS_COMMAND} instead`;
+        },);
     }
     catch (error) {
-      return [`::error::${path}: could not be read to check that apt-get update asks only Ubuntu's own package lists: ${String(error,)}; ${fixAdvice()}; ${WORKFLOW_APT_GET_UPDATE_RECORD} records packages.microsoft.com answering 403 at apt-get update on the runner`,];
+      return [`::error::${path}: could not be read to look for apt-get update: ${String(error,)}`,];
     }
   },),);
   return perFile.flat();
 }
-
-//endregion Running the check
