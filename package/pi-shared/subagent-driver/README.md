@@ -9015,6 +9015,19 @@ it starts waiter processes against a throwaway lock folder and the built package
 shows that a later waiter cannot take the lock ahead of an earlier one,
 and shows that a killed waiter's ticket is cleared so the next waiter takes the lock.
 
+## Running the driver's commands without Mise
+
+From `package/pi-shared/subagent-driver`,
+run a command through the launcher with:
+
+```sh
+# package/pi-shared/subagent-driver
+../../../node_modules/.bin/launcher exec -- node src/<command>.ts <arguments>
+```
+
+The launcher picks `node` and `pi`;
+notes were delivered through it and the ZFS recovery branch landed.
+
 ## Running this package's tests
 
 `pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:test.unit` runs the package's unit test files,
