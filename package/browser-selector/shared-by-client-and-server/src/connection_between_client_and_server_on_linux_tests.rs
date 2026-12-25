@@ -211,3 +211,65 @@ fn the_other_end_of_a_client_is_the_listening_process() -> std::io::Result<()> {
     );
     return Ok(());
 }
+
+/// What:
+///     A connection says the other end has not left while it is still open,
+///     and has left after it closes.
+/// Why:
+///     A server must not open a window for a client that left during a slow file lookup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the other end has left', () => { });
+/// ```
+#[test]
+fn a_connection_says_when_the_other_end_has_left() -> std::io::Result<()> {
+    let address = address_for_runtime_folder(Path::new(&unused_folder("has-left")))?;
+    let listener = listen(&address)?.expect("a free address");
+    let stop = listener.stop_handle();
+    // What:     `std::sync::mpsc::channel()` makes two lists of two ends for sending values between threads.
+    // Why:      Each side waits for the other's next step.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [acceptedSender, acceptedReceiver] = new MessageChannel();
+    // const [droppedSender, droppedReceiver] = new MessageChannel();
+    // const [answerSender, answerReceiver] = new MessageChannel();
+    // ```
+    let (accepted_sender, accepted_receiver) = std::sync::mpsc::channel();
+    let (dropped_sender, dropped_receiver) = std::sync::mpsc::channel();
+    let (answer_sender, answer_receiver) = std::sync::mpsc::channel();
+    // The serving thread asks once before the client goes and once after.
+    let served = std::thread::spawn(move || {
+        return listener.serve(move |connection| {
+            // What:     `connection.has_left()` peeks at the client's stream; `Ok(before)` unwraps the `Result`.
+            // Why:      The client is still connected here.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const before = connection.hasLeft();
+            // ```
+            let before = connection.has_left();
+            // `send(())` hands the unit value over the channel.
+            accepted_sender.send(()).expect("say the connection was accepted");
+            // `.recv()` blocks until the test says the client is closed.
+            dropped_receiver.recv().expect("wait until the client left");
+            let after = connection.has_left();
+            // `(before, after)` is a pair of the two answers.
+            answer_sender.send((before, after)).expect("send the two answers");
+            connection.finish();
+        });
+    });
+    let client = connect(&address)?;
+    accepted_receiver.recv().expect("the server accepted");
+    // `drop` closes the client's end, as a client that ends does.
+    drop(client);
+    dropped_sender.send(()).expect("say the client left");
+    let (before, after) = answer_receiver.recv().expect("read the two answers");
+    assert!(!before.expect("ask before the client left"));
+    assert!(after.expect("ask after the client left"));
+    stop.stop_and_wait();
+    // `.join()` waits for the serving thread and answers its result.
+    served.join().expect("the serving thread ran")?;
+    return Ok(());
+}
