@@ -160,6 +160,10 @@ which is root-only here:
 `HARDWARE_ERROR_WATCH_KERNEL_BUFFER_COMMAND=sudo --non-interactive dmesg --color=never`.
 The watcher runs that once at every start,
 which covers the first seconds of a boot the journal misses.
+`sudo` asks for a key touch or a password on this machine,
+and lets exactly `dmesg --color=never` through without asking
+([sudo's rules](sudo-asks-for-a-security-key-touch-or-the-password.md)):
+change the command here and the rule in `/etc/sudoers.d/` together.
 The drive and pool commands are not given:
 the watcher records their whole output as a finding at every start,
 which no rule reads.

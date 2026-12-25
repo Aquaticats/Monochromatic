@@ -47,6 +47,11 @@ export type ProviderCommandAnswer = {
    Whether this call's deadline or abort signal ended the command.
    */
   readonly timedOut: boolean;
+  /**
+   Whether no answer arrived from a provider's API at all, so the call may be
+   asked again as one that got no answer.
+   */
+  readonly apiUnanswered?: boolean;
 };
 
 /**

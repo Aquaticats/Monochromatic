@@ -4,6 +4,18 @@
 
 package dev.monochromatic.musicplayer
 
+/** What of a track the engine has in memory when the track is to start. */
+internal enum class TrackInMemory {
+    /** It is the next track and its file was read ahead whole. */
+    NEXT_WHOLE,
+
+    /** It is the track that plays or played last, whose file the engine may still hold. */
+    PLAYING,
+
+    /** Nothing that a start could use. */
+    NO,
+}
+
 /** The next track's address and the state of its file, kept on the main thread. */
 internal class NextTrackAhead {
     /** Address of the track the controller says follows the playing one, or null when none does. */
@@ -29,6 +41,23 @@ internal class NextTrackAhead {
     /** Whether the last attempt failed or was refused, so the same address is not tried again. */
     private var refused: Boolean = false
 
+    /** Address the controller last said follows; the engine takes it up once no track is being loaded. */
+    private var following: String? = null
+
+    /** Keeps [uri] as the track that follows, or that none does; what is held stays until [takeUp]. */
+    fun follow(uri: String?) {
+        following = uri
+    }
+
+    /**
+     * Takes up the last [follow] once no load is under way. The queue moves before its new track is loaded, so until
+     * then the track held ahead is the very one that is about to start. [playingUri] is never read ahead a second time.
+     *
+     * @return whether a next track was held and must be let go in the engine
+     */
+    fun takeUp(loading: Boolean, playingUri: String?): Boolean =
+        !loading && want(following.takeUnless { uri -> uri == playingUri })
+
     /**
      * Remembers [uri] as the next track.
      *
@@ -48,6 +77,24 @@ internal class NextTrackAhead {
         generation += 1
         return hadHeld
     }
+
+    /** Whether [uri] is the next track and the engine holds its file, whole or not. */
+    fun holds(uri: String): Boolean = held && token != 0L && uri == desiredUri
+
+    /**
+     * What of [uri] a start can take from memory, whoever asks for the start: a tap, a skip or the end of the song
+     * before. [playingUri] is the track the engine has, and [nextIsWhole] asks the engine about a held next track.
+     */
+    fun inMemory(
+        uri: String,
+        playingUri: String?,
+        nextIsWhole: (Long) -> Boolean,
+    ): TrackInMemory =
+        when {
+            holds(uri) && nextIsWhole(token) -> TrackInMemory.NEXT_WHOLE
+            uri == playingUri -> TrackInMemory.PLAYING
+            else -> TrackInMemory.NO
+        }
 
     /** Whether the poller should open the next track's descriptor now. */
     fun shouldOpen(
