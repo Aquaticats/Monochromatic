@@ -249,7 +249,10 @@ pub(crate) fn take_the_claim_over_a_try_to_settle(
         // ```ts
         // if (taken.error?.kind === 'the-slot-is-claimed' && aTryHolds(home, slot, taken.error.pid)) { ... }
         // ```
-        if let Err(RemovalStop::TheSlotIsClaimed { pid, .. }) = &taken
+        if let Err(RemovalStop::TheSlotIsClaimed {
+            pid,
+            ..
+        }) = &taken
             && a_try_holds(home.as_path(), slot, *pid)
             && began.elapsed() < OBJECT_STEP_CEILING
             && ask_to_give_way(home.as_path(), slot).is_ok()

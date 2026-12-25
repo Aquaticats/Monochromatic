@@ -437,6 +437,7 @@ async fn settle_unfinished_adds_awaiting(
             format!("the unfinished add settle: {line}").as_str(),
         );
     }
+    return;
 }
 
 /// The name of that thread.

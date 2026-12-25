@@ -349,7 +349,8 @@ pub(crate) fn read_attempt(
             attempt.seen = String::from(value);
         }
         if key == "said" {
-            attempt.said = String::from_utf8_lossy(hexadecimal_as_bytes(value)?.as_slice()).into_owned();
+            attempt.said =
+                String::from_utf8_lossy(hexadecimal_as_bytes(value)?.as_slice()).into_owned();
         }
     }
     // What: `state?` takes the value out, or returns "none" where no line named a state.
@@ -498,13 +499,16 @@ thread_local! {
     static WATCHED_WORD: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
 }
 
+/// The file a removal of one slot leaves its word in.
+fn the_word_of(watched: (&Path, &str)) -> PathBuf {
+    return watched.0.join(give_way_name(watched.1));
+}
+
 /// Make this thread watch for the word of a removal of `slot`,
 /// or watch for nothing.
 pub(crate) fn watch_for_the_word(watched: Option<(&Path, &str)>) {
-    let marker: Option<PathBuf> = match watched {
-        Some((home, slot)) => Some(home.join(give_way_name(slot))),
-        None => None,
-    };
+    // `.map` hands a present value to a named function and leaves "none" as it is.
+    let marker: Option<PathBuf> = watched.map(the_word_of);
     // What: `WATCHED_WORD.set(..)` puts the value into this thread's box.
     // Why:  The walks ask it through `give_way_if_asked`.
     //

@@ -182,7 +182,9 @@ fn try_one(
         }
     }
     if let Err(error) = write_attempt(home.as_path(), slot, nonce, &attempt) {
-        lines.push(format!("`{slot}`: what the try came to cannot be recorded ({error})"));
+        lines.push(format!(
+            "`{slot}`: what the try came to cannot be recorded ({error})"
+        ));
     }
 }
 
@@ -207,6 +209,8 @@ fn forget(
     if let Err(error) = std::fs::remove_file(home.join(attempt_name(slot)))
         && error.kind() != std::io::ErrorKind::NotFound
     {
-        lines.push(format!("`{slot}`: the record of the try cannot be removed ({error})"));
+        lines.push(format!(
+            "`{slot}`: the record of the try cannot be removed ({error})"
+        ));
     }
 }
