@@ -6218,3 +6218,235 @@ which did the same for the container tests.
 - **Rounds:**
   "Every test of the package" was too large a task for one agent;
   the slow run that finds them and the mending of each file would have been two.
+
+### A command removes a dead index lock as a commit does, 2026-12-24
+
+- **Asked:**
+  Let a merge,
+  an add and a pull remove a dead empty `index.lock` at once,
+  by the proof a commit already uses.
+- **Time:**
+  Three rounds,
+  the last of 47 minutes.
+- **Done:**
+  Four commits.
+  The proof is moved to where both the service and the commands may use it,
+  not copied.
+  Asked for a condition on the process namespace,
+  it built it and named what that condition still leaves open:
+  a command in a user namespace of its own cannot read the open files of a Git outside.
+  The second condition was added for that.
+  Each condition is shown red without it.
+- **Report against diff:**
+  They agree.
+  It says which wider set of tests it did not run again after the last round.
+- **Found by the session:**
+  Two conditions were added by the session,
+  the second one from the writer's own remark.
+- **Rounds:**
+  It found a test that waits three seconds by the clock and fails under load,
+  and showed the cause by setting the wait to nothing.
+
+### The sweep of lock records looks at every worktree, 2026-12-24
+
+- **Asked:**
+  Before a record of a lock's holder is removed,
+  look for a standing lock in the common Git directory and in each linked worktree,
+  however full the common one is.
+- **Time:**
+  37 minutes,
+  152 tool calls.
+- **Done:**
+  Two commits.
+  Each Git directory counts for itself,
+  and a directory that cannot be seen whole keeps every record.
+  The number of folders read for a hundred worktrees is counted in a test:
+  204.
+  The limit has its measured reason beside it.
+- **Report against diff:**
+  They agree.
+  It names one skipped folder as its own choice,
+  and one guard it did not break on purpose.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  It found the same weakness in the pass a command makes itself,
+  in a file it was not to touch,
+  and said so instead of reaching for it.
+
+### A pack that arrives within one clock tick is seen, 2026-12-24
+
+- **Asked:**
+  Find an object whose pack arrived in the same clock tick as the last recorded change,
+  and do not let one unreadable pack index end the whole listing.
+- **Time:**
+  38 minutes,
+  110 tool calls.
+- **Done:**
+  One commit.
+  A folder time younger than a tenth of a second is not trusted,
+  as Git treats its own index.
+  An index is passed over exactly where Git refuses it,
+  read from Git's source and quoted;
+  one that only Git can read still hands the store to Git.
+  An older test expected the opposite for a junk index,
+  and it says so.
+- **Report against diff:**
+  They agree,
+  with a table of each guard,
+  the tests that fail without it and the log.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  Small tasks with one result took half an hour each and needed no second round.
+
+### The TypeScript package for notifications, 2026-12-24
+
+- **Asked:**
+  TypeScript programs post through the Rust notification crate,
+  shown by a test on a private bus.
+- **Time:**
+  61 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  in two packages after the shape of `package/fs-id`,
+  with each difference explained in the README.
+  It also fixed the crate,
+  which called a missing bus an unknown failure.
+- **Report against diff:**
+  the diff bore it out,
+  and the package built and passed its tests from `main`.
+- **What to watch:**
+  it read 585,000 tokens,
+  far past the mark at which a fresh agent is cheaper.
+  The library and the package could have been two tasks.
+- **Rounds:**
+  one.
+
+### Notification channels tried on a real Plasma, 2026-12-24
+
+- **Asked:**
+  run five statements that had only been read in Plasma's source,
+  in a container,
+  and change nothing in the repository.
+- **Time:**
+  93 minutes,
+  ended after the session said the report was enough.
+- **Done:**
+  all five,
+  each with a control that popped up.
+  It found what the source reading had missed:
+  only a channel file with an `Event` group keeps a notification in the history,
+  and `kwriteconfig6 --notify` loses its signal at times.
+- **What to watch:**
+  its first interim answer said `--notify` works,
+  after one run.
+  Counting 120 tries corrected it.
+  The session had used the command on the owner's machine by then.
+  It also went on repeating runs after the report answered the question.
+- **Rounds:**
+  one.
+
+### A server's start moved out of the Git wrapper into a library, 2026-12-24
+
+- **Asked:**
+  move the detached start and the start through the service manager into `starting-and-watching-programs`,
+  with unchanged behavior.
+- **Time:**
+  52 minutes,
+  ended by itself.
+- **Done:**
+  the move,
+  the wrapper's callers and its source rules,
+  and a timing fault it met in two library tests.
+- **Report against diff:**
+  the diff bore it out,
+  and it named what it could not compile.
+- **What to watch:**
+  it read 719,000 tokens.
+  The brief left a part of the start in the wrapper that the second user needs too,
+  which it said plainly.
+- **Rounds:**
+  one.
+
+### A record of KService's repeated rebuilds, 2026-12-24
+
+- **Asked:**
+  a troubleshooting page with a reproduction that needs no window.
+- **Time:**
+  68 minutes,
+  ended by itself.
+- **Done:**
+  the page,
+  with three reproductions and a control for each.
+- **Report against diff:**
+  the session ran the main reproduction from the page and got the same output line for line.
+- **What to watch:**
+  nothing in the page.
+  It corrected the brief twice:
+  the cause was narrower,
+  and two figures came from two runs.
+- **Rounds:**
+  one.
+
+### Every option of a worktree add is read, 2026-12-24
+
+- **Asked:**
+  Let no spelling of an option send a new worktree to the slow way that copies every build folder.
+- **Time:**
+  112 minutes,
+  554 tool calls.
+- **Done:**
+  Six commits.
+  One reader made from Git's own table of options replaces two lists kept by hand,
+  and a test fails when Git's table gains an option nobody placed.
+  It found two faults of the same kind on the way:
+  a typed `--checkout` undid the wrapper's own `--no-checkout`,
+  and `--no-lock` would have undone the lock a ZFS clone needs.
+  What still goes the slow way says first how much it copies.
+- **Report against diff:**
+  They agree.
+  It did not leave build folders out of the slow way,
+  as asked,
+  because a decision of the owner from 2026-11-02 forbids it,
+  quoted it,
+  and finished the rest.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  A brief that contradicts a recorded decision was met as it should be:
+  the part stopped,
+  the decision quoted,
+  the rest done.
+
+### The bench package passes on GitHub, 2026-12-24
+
+- **Asked:**
+  Let the tests of `package/git-policy/cli.bench` pass on a machine whose file system has no reflinks,
+  without letting a real measurement copy byte by byte.
+- **Time:**
+  40 minutes,
+  132 tool calls.
+- **Done:**
+  One commit.
+  The way of copying is a value its caller hands in;
+  a measurement hands in the reflink and is refused with a sentence where none can be made.
+  Shown by a run on GitHub,
+  78 of 78,
+  and on this computer with the test folder in memory.
+  Four breaks on purpose.
+- **Report against diff:**
+  They agree.
+  It names what is no longer shown:
+  no test sees a reflink copy succeed.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  It started one run on GitHub,
+  when everything passed here,
+  as asked.

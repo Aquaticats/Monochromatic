@@ -41,6 +41,8 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// Lazily built fixture text.
+use std::sync::LazyLock;
 /// Bounded waits.
 use std::time::{
     Duration,
@@ -51,7 +53,18 @@ const SLICE: &str = "app-monochromatic\\x2dupdates.slice";
 /// Scope used by the tests.
 const SCOPE: &str = "wg-quicker-update-app.slice-claude\\x2dcode\\x2dbash.scope";
 /// Origin cgroup used by the tests.
-const ORIGIN: &str = "/user.slice/user-1000.slice/user@1000.service/app.slice/claude-code-bash";
+static ORIGIN: LazyLock<String> = LazyLock::new(|| {
+    return format!("{}/app.slice/claude-code-bash", user_manager_cgroup());
+});
+
+/// The cgroup of the running user's own service manager,
+/// under which the adopter looks for every slice and scope of that user.
+/// It carries the user's id,
+/// which is not the same number on every machine.
+fn user_manager_cgroup() -> String {
+    let (uid, _gid) = own_ids();
+    return format!("/user.slice/user-{uid}.slice/user@{uid}.service");
+}
 
 /// The limits of the cgroup the processes left,
 /// all of the kinds a scope carries.
@@ -267,8 +280,9 @@ struct Place {
 
 /// Shell that moves pid 77 into the slice.
 fn moves(paths: &Paths) -> String {
+    let manager = user_manager_cgroup();
     return format!(
-        "printf '%s\\n' '0::/user.slice/user-1000.slice/user@1000.service/app.slice/{SLICE}/{SCOPE}' > '{}'",
+        "printf '%s\\n' '0::{manager}/app.slice/{SLICE}/{SCOPE}' > '{}'",
         paths.process_cgroup.display()
     );
 }
@@ -311,7 +325,7 @@ fn place(
     let process_cgroup = proc_root.join("77/cgroup");
     std::fs::write(
         &process_cgroup,
-        "0::/user.slice/user-1000.slice/user@1000.service/app.slice/old.scope\n",
+        format!("0::{}/app.slice/old.scope\n", user_manager_cgroup()),
     )
     .expect("write cgroup");
     std::fs::write(proc_root.join("77/stat"), stat_text("S", 0)).expect("write a live stat");
@@ -378,7 +392,7 @@ fn request<'a>(
         slice: SLICE,
         limits,
         scope_name: SCOPE,
-        origin: ORIGIN,
+        origin: ORIGIN.as_str(),
         reason: MatchReason::ToolchainPath,
         first_start_time: None,
     };
@@ -390,7 +404,7 @@ fn request<'a>(
 fn a_scope_named_by_an_earlier_build_is_found() {
     let place = place("legacy-name", &accepting_all);
     let (uid, _gid) = own_ids();
-    let origin = "/user.slice/user-1000.slice/user@1000.service/app.slice/run-p1-i2.scope";
+    let origin = &format!("{}/app.slice/run-p1-i2.scope", user_manager_cgroup());
     assert_eq!(place.adopter.existing_scope_name(uid, SLICE, origin), None);
     let earlier = "wg-quicker-update-app.slice-run\\x2dp1\\x2di2.scope.scope";
     let directory = scope_cgroup_directory(&place.adopter.cgroup_root, uid, SLICE, earlier);
@@ -695,7 +709,7 @@ fn add_process(
     std::fs::create_dir_all(&directory).expect("make the fake process");
     std::fs::write(
         directory.join("cgroup"),
-        "0::/user.slice/user-1000.slice/user@1000.service/app.slice/old.scope\n",
+        format!("0::{}/app.slice/old.scope\n", user_manager_cgroup()),
     )
     .expect("write cgroup");
     std::fs::write(directory.join("stat"), stat_text(state, flags)).expect("write stat");
@@ -851,7 +865,7 @@ fn a_pid_taken_over_by_another_process_is_vanished() {
         slice: SLICE,
         limits: &limits,
         scope_name: SCOPE,
-        origin: ORIGIN,
+        origin: ORIGIN.as_str(),
         reason: MatchReason::ToolchainPath,
         first_start_time: Some(99),
     };
@@ -1256,7 +1270,12 @@ fn the_real_manager_creates_attaches_and_follows_limits() {
 /// The cgroup of the process as a lookalike origin spells it:
 /// a unit the user named after the updates slice,
 /// which sits beside the slice and not in it.
-const LOOKALIKE_ORIGIN: &str = "/user.slice/user-1000.slice/user@1000.service/app.slice/app-monochromatic\\x2dupdates.slice-task.scope";
+static LOOKALIKE_ORIGIN: LazyLock<String> = LazyLock::new(|| {
+    return format!(
+        "{}/app.slice/app-monochromatic\\x2dupdates.slice-task.scope",
+        user_manager_cgroup()
+    );
+});
 
 /// A process the manager never moved is not confirmed as moved because its own cgroup spells the slice name.
 ///
@@ -1279,7 +1298,7 @@ fn a_lookalike_cgroup_name_is_not_proof_that_the_process_moved() {
     });
     std::fs::write(
         &place.paths.process_cgroup,
-        format!("0::{LOOKALIKE_ORIGIN}\n"),
+        format!("0::{}\n", LOOKALIKE_ORIGIN.as_str()),
     )
     .expect("write the lookalike cgroup");
     let slow = PrivateSocketAdopter {
@@ -1305,10 +1324,7 @@ fn a_process_inside_the_slice_is_confirmed() {
             ..accepting()
         };
     });
-    let inside = format!(
-        "/user.slice/user-1000.slice/user@1000.service/app.slice/{SLICE}/{}",
-        SCOPE
-    );
+    let inside = format!("{}/app.slice/{SLICE}/{SCOPE}", user_manager_cgroup());
     std::fs::write(&place.paths.process_cgroup, format!("0::{inside}\n"))
         .expect("write the cgroup");
     assert_eq!(
