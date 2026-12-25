@@ -143,6 +143,10 @@ export type PlanInput = {
    */
   readonly testablePackages?: TestablePackages;
   /**
+   The packages that hold browser tests, with what each loads; nothing when left out.
+   */
+  readonly browserSuites?: TestablePackages;
+  /**
    Reads one file's text at one commit, which is how a lock file's change is read.
    */
   readonly textAt?: CommitTextReader;
@@ -227,6 +231,10 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       ?.tested
       .keys()
       ?? [],
+    browserFolders: input.browserSuites
+      ?.tested
+      .keys()
+      ?? [],
     cargoFolders: input.cargoFolders,
     lintedFolders: input.lintedFolders ?? new Set<string>(),
   },);
@@ -267,6 +275,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       graph: input.graph,
       cargoFolders: input.cargoFolders,
       testable: input.testablePackages ?? nothingTestable(),
+      browserSuites: input.browserSuites ?? nothingTestable(),
       headCommit: input.headCommit,
       textAt: input.textAt ?? nothingToRead,
     },);

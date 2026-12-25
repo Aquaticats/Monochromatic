@@ -533,6 +533,34 @@ const PACKAGE_TEST_CHECKS: readonly PushCheck[] = [
 
 //endregion The package tests check
 
+//region The browser tests check
+
+/**
+ The browser tests of every package that holds some, found from the tracked test files.
+
+ Its packages are selected one by one, so its `reads` names every package folder and the harness server's, and the plan's
+ own selection decides the rest; it runs in its own job, because it pulls an image of several gigabytes that no unit test
+ should wait for.
+ */
+const BROWSER_TEST_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'browser-tests',
+    title: 'run the browser tests of the changed packages',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'browser-tests',
+    marker: `${MARKER_MASTHEAD}-browser-tests-v1`,
+    reads: [
+      'package/',
+      'playwright/',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+  },
+];
+
+//endregion The browser tests check
+
 //region The Rust lint check
 
 /**
@@ -991,6 +1019,7 @@ const WINDOWS_FIREWALL_CHECKS: readonly PushCheck[] = [
 export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...QUICK_CHECKS,
   ...PACKAGE_TEST_CHECKS,
+  ...BROWSER_TEST_CHECKS,
   ...FAST_SUBSET_TASKS.map(checkOfFastSubsetTask,),
   ...HEAVY_LINUX_CHECKS,
   ...HOST_EVIDENCE_CHECKS,

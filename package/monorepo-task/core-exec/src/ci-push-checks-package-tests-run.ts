@@ -19,6 +19,7 @@ import {
   type OxlintTaskRunner,
 } from './ci-push-checks-oxlint-program.ts';
 import {
+  buildingOnce,
   ownBuildsOf,
   type OwnBuildTarget,
   type PackageNeedsReader,
@@ -149,53 +150,12 @@ export async function testPackages({
   readonly printError?: (line: string,) => void;
 },): Promise<readonly PackageTestOutcome[]> {
   /**
-   Build results of this run, so a package two others import is built once.
+   Builds one folder, or answers with what an earlier package's request left.
    */
-  const builds = new Map<string, Promise<OxlintProgramAnswer>>();
-  /**
-   One build, or the answer an earlier package already asked for.
-
-   @param folder - the folder to build
-
-   @param useFullBuild - whether to run the whole `build` target, or left to what the imports need when unset
-
-   @returns what the build left
-
-   @example
-   ```ts
-   await buildOnce({ folder: 'package/a/core' });
-   ```
-   */
-  function buildOnce({
-    folder,
-    useFullBuild,
-  }: {
-    readonly folder: string;
-    readonly useFullBuild?: boolean;
-  },): Promise<OxlintProgramAnswer> {
-    /**
-     What names this build among the run's builds.
-     */
-    const key = `${folder} ${String(useFullBuild,)}`;
-    /**
-     The build an earlier package already asked for.
-     */
-    const held = builds.get(key,);
-    if (held !== undefined) return held;
-    /**
-     This build.
-     */
-    const built = runBuild({
-      folder,
-      cwd,
-      ...(useFullBuild === undefined ? {} : { useFullBuild, }),
-    },);
-    builds.set(
-      key,
-      built,
-    );
-    return built;
-  }
+  const buildOnce = buildingOnce({
+    runBuild,
+    cwd,
+  },);
   /**
    Results of the steps packages need, each done once.
    */
