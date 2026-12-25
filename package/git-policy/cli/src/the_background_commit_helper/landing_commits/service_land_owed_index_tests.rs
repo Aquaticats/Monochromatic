@@ -2825,6 +2825,17 @@ fn a_landed_correction_reaches_the_worktree_and_leaves_no_path_behind() {
         &["commit", "--quiet", "--message=base"],
     );
     let landed: CommitRequest = request(&world, "corrected", "a.txt", "new bytes\n");
+    std::fs::create_dir_all(landed.scratch.as_path()).expect("scratch");
+    let debt = crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::CorrectionDebt {
+        path: b"a.txt".to_vec(),
+        git_mode: String::from("100644"),
+        before: b"old bytes\n".to_vec(),
+        after: b"new bytes\n".to_vec(),
+    };
+    std::fs::write(
+        landed.scratch.join(crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::CORRECTIONS_FILE_NAME),
+        crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::correction_debts_json(&[debt]),
+    ).expect("corrections file");
     // The policy changed only the commit's private index; the person's worktree still holds the old bytes.
     std::fs::write(world.repo.join("a.txt"), b"old bytes\n").expect("restore old bytes");
     let outcomes: Vec<Outcome> =
