@@ -826,7 +826,6 @@ fn locked_mappings(pid: i32) -> String {
         // ```
         if let Some(rest) = line.strip_prefix("Locked:")
             && rest
-                .trim_start()
                 .split_whitespace()
                 .next()
                 .is_some_and(|value| return value != "0")
