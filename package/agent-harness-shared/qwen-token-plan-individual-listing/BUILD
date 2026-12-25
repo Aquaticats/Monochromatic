@@ -1,7 +1,9 @@
 # Pants task definitions for this package.
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**", "!src/generated/**"])
-files(name="build_outputs", sources=["dist/**"])
+# The build writes the generated source too, which "sources" leaves out: without it here, check:generated never found
+# the file in its sandbox.
+files(name="build_outputs", sources=["dist/**", "src/generated/**"])
 
 # task //package/agent-harness-shared/qwen-token-plan-individual-listing:build
 # Workspace: formats or generates files in the checkout, so it is never cached or replayed
