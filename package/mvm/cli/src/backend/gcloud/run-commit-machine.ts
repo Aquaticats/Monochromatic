@@ -148,7 +148,6 @@ export async function createGcloudRunCommitMachine({
     try {
       await runGcloudOutOfSignalReach(async function removeOwnInstance(): Promise<void> {
         await removeRunCommitInstance({
-          ...(candidate.created ? { candidateZone: candidate.zone, } : {}),
           fullName: setup.fullName,
           name: request.name,
           project: setup.project,

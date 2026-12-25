@@ -152,9 +152,6 @@ export async function waitUntilGcloudDiskGone({
 
  @param zones - zones searched
 
- @param candidateZone - zone whose instance of this name boots from a disk this
- run created, which then goes with it; omitted when there is none
-
  @throws Error when deleting or confirming the instance gone fails
 
  @example
@@ -163,14 +160,12 @@ export async function waitUntilGcloudDiskGone({
  ```
  */
 export async function removeRunCommitInstance({
-  candidateZone,
   fullName,
   name,
   project,
   rl,
   zones,
 }: {
-  readonly candidateZone?: string;
   readonly fullName: string;
   readonly name: string;
   readonly project: GcloudProject;
@@ -195,7 +190,7 @@ export async function removeRunCommitInstance({
      */
     // oxlint-disable-next-line no-await-in-loop -- one instance at a time, each named in the failure
     const answer = await deleteGcloudInstance({
-      deletesDisks: machine.zone === candidateZone,
+      deletesDisks: true,
       fullName,
       project,
       zone: machine.zone,
