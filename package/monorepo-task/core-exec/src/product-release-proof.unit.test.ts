@@ -2,7 +2,8 @@
  Cases for the proof a release takes from the push checks: which runs prove a commit, what is started when none will,
  when a release waits and when it is refused, and what becomes of the branch a run is started on. The step programs run as
  the release workflows start them, in clones of a throwaway repository whose commits are real ones, made with the
- standing Git in the shared fixture environment; only the Actions API is a stand-in.
+ standing Git in the shared fixture environment; only the Actions API is a stand-in. The job installs no workspace
+ package, so the programs run with Node told to resolve none.
 
  @module
  */
@@ -43,6 +44,7 @@ import {
   createStepFixture,
   type StepFixture,
 } from './github-actions-step-fixture.ts';
+import { nodeOptionsThatFindNothingInstalled, } from './node-that-finds-nothing-installed-fixture.ts';
 
 //region A throwaway repository
 
@@ -632,6 +634,8 @@ async function prove({
     ],
     cwd: clone,
     env: {
+      // The job that runs the program installs no workspace package.
+      NODE_OPTIONS: await nodeOptionsThatFindNothingInstalled(folder,),
       GITHUB_REPOSITORY: 'made-up/repository',
       GITHUB_RUN_ID: '9',
       GITHUB_RUN_ATTEMPT: '1',
@@ -1262,6 +1266,10 @@ await describe({
               ),
               JSON.stringify({ branch: 'release-proof/music-player/9-1', head: scene.origin.released, },),
             );
+            /**
+             As for the other program: nothing installed.
+             */
+            const nodeOptions = await nodeOptionsThatFindNothingInstalled(folder,);
             const clean = async (status: string,) => scene.fixture.run({
               command: [
                 process.execPath,
@@ -1269,6 +1277,7 @@ await describe({
               ],
               cwd: scene.clone,
               env: {
+                NODE_OPTIONS: nodeOptions,
                 GITHUB_REPOSITORY: 'made-up/repository',
                 GITHUB_RUN_ID: '9',
                 GITHUB_RUN_ATTEMPT: '1',
