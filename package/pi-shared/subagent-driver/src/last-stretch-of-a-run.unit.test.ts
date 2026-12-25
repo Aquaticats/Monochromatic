@@ -382,7 +382,7 @@ await describe({
     },),
     it({
       name: 'leaves the stretch too small for a notice at the largest cap where its answer would be the last turn',
-      fn: () => {
+      fn: async () => {
         /**
          The largest cap whose last stretch holds too few turns for the notice and its answer.
          */
