@@ -7,6 +7,10 @@ use std::time::{
 };
 
 use super::*;
+use crate::linux::creating_a_channel::of_a_test::{
+    APerson,
+    quiet,
+};
 use crate::linux::dbus_step_bound::METHOD_TIMEOUT;
 use crate::what_every_system_shares::notice::{
     Button,
@@ -231,12 +235,14 @@ fn a_replacement_keeps_its_button_and_one_listener() {
 fn each_notification_names_its_own_channel_and_one_without_a_channel_names_none() {
     let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications(Duration::ZERO);
-    let mut line = poster(&bus, METHOD_TIMEOUT);
+    // Folders of the test's own, so that a channel of this test is never looked for among the person's files.
+    let person = APerson::new();
+    let mut line = poster(&bus, METHOD_TIMEOUT).with_channel_folders(person.folders());
     // One poster, as one program has, with two kinds of notification and one that has no channel.
     for channel in [Some("example-downloads"), Some("example-messages"), None] {
-        // `.map(str::to_string)` copies the name, when there is one, into a text the notice owns.
+        // `.map(quiet)` makes a channel of the name, when there is one.
         let notice = Notice {
-            channel: channel.map(str::to_string),
+            channel: channel.map(quiet),
             ..plain()
         };
         line.post(&notice, None).expect("posted");

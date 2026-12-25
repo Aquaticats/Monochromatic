@@ -1,10 +1,9 @@
 //! What:
 //!  The crate root of the program watch library:
-//!  it declares the eight folders every file of this crate stands in.
+//!  it declares the folders every file of this crate stands in.
 //! Why:
 //!  A crate needs one root,
-//!  and the placement data gives this library eight target folders,
-//!  one for each thing a caller asks.
+//!  and this library keeps one folder for each thing a caller asks.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -32,6 +31,16 @@ pub mod holding_a_child_waiting_for_it_and_reading_an_open_file_through_it;
 /// naming the process,
 /// that the kernel has not released it.
 pub mod reaping_a_step_that_a_kill_signal_did_not_end;
+
+/// Starts a server that keeps running after the command that needed it has ended:
+/// as a process of its own with its output in a file,
+/// or,
+/// where there is a service manager that can be asked,
+/// as something that manager looks after;
+/// and,
+/// in one call,
+/// waits until the server answers.
+pub mod starting_a_background_server_apart_from_the_command_that_needs_it;
 
 /// Starts children,
 /// relays signals and keeps their output in files.

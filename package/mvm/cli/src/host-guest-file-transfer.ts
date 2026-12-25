@@ -18,8 +18,9 @@ import type { Backend, } from './backend/types.ts';
  What one push moved and where the backend reports the file is reachable.
 
  The requested guest path is kept beside the backend's own answer because the
- MCP reply names the path the caller asked for, while the command prints the
- path the backend returned for the shared mount or cloud target.
+ MCP reply names the path the caller asked for and, when it differs, the path
+ the backend returned for the shared mount or cloud target, which is also the
+ path that the command prints.
  */
 export type PushTransferResult = {
   readonly name: string;

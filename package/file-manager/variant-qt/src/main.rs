@@ -24,7 +24,10 @@ mod qt_log;
 
 use std::{
     env::VarError,
-    ffi::{c_int, c_void},
+    ffi::{
+        c_int,
+        c_void,
+    },
     fmt,
     io::Write,
     process::ExitCode,
@@ -149,21 +152,25 @@ impl fmt::Display for StartupError {
         formatter: &mut fmt::Formatter<'_>,
     ) -> fmt::Result {
         match self {
-            Self::NullHandle { name } => {
+            Self::NullHandle {
+                name,
+            } => {
                 return write!(
                     formatter,
                     "{name} construction returned a null pointer, so the application could not start. \
                      The system may be out of memory; the application is exiting with a failure status."
                 );
-            },
-            Self::QmlLoadedNoRoot { url } => {
+            }
+            Self::QmlLoadedNoRoot {
+                url,
+            } => {
                 return write!(
                     formatter,
                     "The QML component at {url} loaded no root object, so no window was created. \
                      Check the Qt warnings above for the QML syntax or module URI error; \
                      the application is exiting with a failure status."
                 );
-            },
+            }
         }
     }
 }
@@ -262,9 +269,7 @@ impl Drop for LogGuard {
 /// ```ts
 /// function resolveLogFilter(raw: string | null): [EnvFilter, string | null]
 /// ```
-fn resolve_log_filter(
-    rust_log: Result<String, VarError>,
-) -> (EnvFilter, Option<String>) {
+fn resolve_log_filter(rust_log: Result<String, VarError>) -> (EnvFilter, Option<String>) {
     match rust_log {
         Ok(value) => {
             match EnvFilter::try_new(&value) {
@@ -281,9 +286,9 @@ fn resolve_log_filter(
                         "warning: ignoring invalid RUST_LOG={value:?}: {error}; using info filter"
                     );
                     return (EnvFilter::new("info"), Some(warning));
-                },
+                }
             }
-        },
+        }
         Err(VarError::NotPresent) => return (EnvFilter::new("info"), None),
         Err(VarError::NotUnicode(_)) => {
             // What:     warn when RUST_LOG exists but is not valid UTF-8.
@@ -293,11 +298,9 @@ fn resolve_log_filter(
             // ```ts
             // return [new EnvFilter('info'), 'warning: RUST_LOG is not valid Unicode; using info filter'];
             // ```
-            let warning = String::from(
-                "warning: RUST_LOG is not valid Unicode; using info filter",
-            );
+            let warning = String::from("warning: RUST_LOG is not valid Unicode; using info filter");
             return (EnvFilter::new("info"), Some(warning));
-        },
+        }
     }
 }
 
@@ -343,10 +346,13 @@ fn build_log_writer<W: Write + Send + 'static>(
     // ```ts
     // return [writer, { worker, droppedLines }];
     // ```
-    return (writer, LogGuard {
-        worker: Some(worker),
-        dropped_lines,
-    });
+    return (
+        writer,
+        LogGuard {
+            worker: Some(worker),
+            dropped_lines,
+        },
+    );
 }
 
 /// What:
@@ -441,7 +447,9 @@ fn load_qml(
     // const qmlEngine = engine ?? throw { kind: 'nullHandle', name: 'QQmlApplicationEngine' };
     // ```
     let Some(qml_engine) = engine.as_mut() else {
-        return Err(StartupError::NullHandle { name: "QQmlApplicationEngine" });
+        return Err(StartupError::NullHandle {
+            name: "QQmlApplicationEngine",
+        });
     };
     qml_engine.load(&QUrl::from(url));
     // What:     ask the C++ shim whether the engine holds any root object.
@@ -508,10 +516,14 @@ fn start_gui_with_url(
                 name: "QGuiApplication and QQmlApplicationEngine",
             });
         }
-        return Err(StartupError::NullHandle { name: "QGuiApplication" });
+        return Err(StartupError::NullHandle {
+            name: "QGuiApplication",
+        });
     }
     if engine.is_null() {
-        return Err(StartupError::NullHandle { name: "QQmlApplicationEngine" });
+        return Err(StartupError::NullHandle {
+            name: "QQmlApplicationEngine",
+        });
     }
     // What:     load the QML entry URL and require a root object.
     // Why:      a failed load stops here with a named failure instead of entering exec.
@@ -529,7 +541,9 @@ fn start_gui_with_url(
     // const guiApp = app ?? throw nullHandle('QGuiApplication');
     // ```
     let Some(gui_app) = app.as_mut() else {
-        return Err(StartupError::NullHandle { name: "QGuiApplication" });
+        return Err(StartupError::NullHandle {
+            name: "QGuiApplication",
+        });
     };
     // What:     run the Qt event loop and capture its integer status.
     // Why:      the status must become the process exit code instead of being discarded.
@@ -597,7 +611,7 @@ fn finish_startup(result: Result<ExitCode, StartupError>) -> ExitCode {
             // ```
             tracing::error!("{error}");
             return ExitCode::FAILURE;
-        },
+        }
     }
 }
 

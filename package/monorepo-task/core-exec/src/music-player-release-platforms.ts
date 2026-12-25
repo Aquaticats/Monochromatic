@@ -18,6 +18,27 @@
  @module
  */
 
+import type {
+  AlpineTestLeg,
+  DesktopLeg,
+  MuslLeg,
+  Platform,
+  WindowsTestLeg,
+} from './music-player-release-platform-types.ts';
+
+export type {
+  AlpineTestLeg,
+  AndroidPlatform,
+  DesktopLeg,
+  DesktopPlatform,
+  FlatpakPlatform,
+  MuslLeg,
+  MuslPlatform,
+  Platform,
+  PlatformFamily,
+  WindowsTestLeg,
+} from './music-player-release-platform-types.ts';
+
 //region The platforms
 
 /**
@@ -29,6 +50,25 @@ export const MACOS_PLATFORM_ID = 'macos-arm64';
  Identifier of the Android leg, which is one job rather than a matrix.
  */
 export const ANDROID_PLATFORM_ID = 'android';
+
+/**
+ Identifier of the Flatpak leg, which is one job rather than a matrix.
+ */
+export const FLATPAK_PLATFORM_ID = 'linux-flatpak-x64';
+
+/**
+ The application ID the desktop app's Flatpak is installed and run by, which is also the `id` of
+ `package/music-player/desktop-app/flatpak/dev.monochromatic.musicplayer.yml`.
+ */
+export const FLATPAK_APPLICATION_ID = 'dev.monochromatic.musicplayer';
+
+/**
+ The release file of the Flatpak: its single file, named after the application ID.
+
+ It is the one release file without the `music-player-<version>-` start: the name is the whole name, as
+ `bin/build-flatpak-from-the-commit.ts` of the desktop app writes it.
+ */
+export const FLATPAK_RELEASE_FILE: string = `${FLATPAK_APPLICATION_ID}.flatpak`;
 
 /**
  The ABIs the Android app is released for, one APK each: `arm64-v8a` for devices and `x86_64` for emulators. The job
@@ -66,173 +106,10 @@ export function androidApkReleaseFile(abi: AndroidAbi,): string {
 export const ANDROID_NOTICES_RELEASE_FILE = 'android-third-party-licenses.txt';
 
 /**
- The family a platform belongs to: the glibc desktop matrix, the Alpine (musl) desktop matrix, or the Android job.
- */
-export type PlatformFamily = 'android' | 'desktop' | 'musl';
-
-/**
- What every platform record carries, whatever its family.
- */
-type PlatformCommon = {
-  /**
-   Name a dispatch names this platform by, and the name this program prints.
-   */
-  readonly id: string;
-  /**
-   Which job's matrix carries this platform.
-   */
-  readonly family: PlatformFamily;
-  /**
-   Name of the artifact folder the platform's job uploads, which is the folder `checksums` unpacks the assets of.
-   */
-  readonly artifact: string;
-  /**
-   Release file names this platform contributes, without the `music-player-<version>-` prefix.
-   */
-  readonly releaseFiles: readonly string[];
-};
-
-/**
- One leg of the `build-desktop` matrix: what its build and its job name read.
- */
-export type DesktopLeg = {
-  /**
-   Operating system word the job's steps compare (`matrix.os`): `linux`, `macos` or `windows`.
-   */
-  readonly os: string;
-  /**
-   Architecture word the job's steps use (`matrix.arch`): `x64`, `arm64` or `x64-gnu`.
-   */
-  readonly arch: string;
-  /**
-   Rust target the job builds.
-   */
-  readonly target: string;
-  /**
-   Runner label the job claims.
-   */
-  readonly runner: string;
-};
-
-/**
- One leg of the Alpine build, which builds inside an Alpine image.
- */
-export type MuslLeg = {
-  /**
-   Architecture word of the archive name: `x64` or `arm64`.
-   */
-  readonly arch: string;
-  /**
-   Alpine host triple the container build targets.
-   */
-  readonly alpine_host: string;
-  /**
-   Runner label the job claims.
-   */
-  readonly runner: string;
-};
-
-/**
- One leg of the Alpine tests, whose container runs the musl program.
- */
-export type AlpineTestLeg = {
-  /**
-   Architecture word the job's container is built for: `x86_64` or `aarch64`.
-   */
-  readonly arch: string;
-  /**
-   Runner label the job claims.
-   */
-  readonly runner: string;
-};
-
-/**
- One leg of the Windows tests, which builds, tests and smoke-runs the program on a real Windows runner.
-
- The keys are the matrix keys the workflow's Windows steps read, dash included, so this leg is the YAML entry it
- replaced.
- */
-export type WindowsTestLeg = {
-  /**
-   Job name suffix: `msvc-x64`, `msvc-arm64` or `gnu-x64-ucrt64`.
-   */
-  readonly name: string;
-  /**
-   Runner label the job claims.
-   */
-  readonly runner: string;
-  /**
-   Rust target the job builds.
-   */
-  readonly target: string;
-  /**
-   Which linker and toolchain the job proves: `msvc` for Visual Studio's `link.exe`, `gnu` for MinGW-w64 GNU ld.
-   */
-  readonly flavor: string;
-  /**
-   MSYS2 environment of the GNU job; the MSVC legs have none.
-   */
-  readonly msystem?: string;
-  /**
-   Folder of the MSYS2 environment inside the runner; the MSVC legs have none.
-   */
-  readonly 'msys-dir'?: string;
-  /**
-   Target `cargo nextest` runs for, which is the MSVC target even in the GNU job.
-   */
-  readonly 'nextest-target': string;
-  /**
-   SHA-256 of the `cargo-nextest` archive for that target.
-   */
-  readonly 'nextest-sha256': string;
-};
-
-/**
- A platform of the glibc desktop matrix.
- */
-export type DesktopPlatform = PlatformCommon & {
-  readonly family: 'desktop';
-  /**
-   The platform's own leg of `build-desktop`.
-   */
-  readonly leg: DesktopLeg;
-  /**
-   The platform's leg of the Windows checks, for the three Windows platforms; a Linux or macOS platform has none.
-   */
-  readonly windowsTest?: WindowsTestLeg;
-};
-
-/**
- A platform of the Alpine (musl) desktop matrix.
- */
-export type MuslPlatform = PlatformCommon & {
-  readonly family: 'musl';
-  /**
-   The platform's own leg of the Alpine build.
-   */
-  readonly leg: MuslLeg;
-  /**
-   The platform's leg of the Alpine checks.
-   */
-  readonly alpineTest: AlpineTestLeg;
-};
-
-/**
- The Android platform, which one job rather than a matrix builds.
- */
-export type AndroidPlatform = PlatformCommon & {
-  readonly family: 'android';
-};
-
-/**
- Any platform this workflow builds.
- */
-export type Platform = DesktopPlatform | MuslPlatform | AndroidPlatform;
-
-/**
  Every platform, in the order this module and the runbook list them.
 
- The order is the release's own order: the desktop programs, then the Alpine ones, then the Android app.
+ The order is the release's own order: the desktop programs, then the Alpine ones, then the Flatpak, then the Android
+ app.
  */
 export const PLATFORMS: readonly Platform[] = [
   {
@@ -371,6 +248,14 @@ export const PLATFORMS: readonly Platform[] = [
     },
   },
   {
+    // The desktop app built inside the freedesktop SDK, x86_64 alone: a second processor would need a second file name.
+    id: FLATPAK_PLATFORM_ID,
+    family: 'flatpak',
+    artifact: 'asset-linux-flatpak-x64',
+    releaseFiles: [],
+    wholeReleaseFiles: [FLATPAK_RELEASE_FILE,],
+  },
+  {
     id: ANDROID_PLATFORM_ID,
     family: 'android',
     artifact: 'asset-android',
@@ -402,19 +287,19 @@ export const CHECKSUMS_RELEASE_FILE = 'SHA256SUMS';
 //region Reading a selection
 
 /**
- Whether a platform is one of the two desktop families, whose builds embed the desktop notices.
+ Whether a platform's build embeds the desktop notices: the glibc and Alpine desktop programs and the Flatpak.
 
  @param platform - A platform record
 
- @returns true for a glibc or Alpine desktop platform
+ @returns true for a platform that ships the desktop program
 
  @example
  ```ts
- const writesNotices = isDesktopLike(platform,);
+ const writesNotices = embedsDesktopNotices(platform,);
  ```
  */
-function isDesktopLike(platform: Platform,): boolean {
-  return (platform.family === 'desktop') || (platform.family === 'musl');
+export function embedsDesktopNotices(platform: Platform,): boolean {
+  return platform.family !== 'android';
 }
 
 /**
@@ -479,7 +364,8 @@ export function desktopHosts(platforms: readonly Platform[],): readonly DesktopH
    */
   const hosts = new Map<string, DesktopHost>();
   for (const platform of platforms) {
-    if (platform.family === 'android')
+    // Android and the Flatpak have jobs of their own.
+    if ((platform.family === 'android') || (platform.family === 'flatpak'))
       continue;
     /**
      The runner label identifies one OS and CPU in the platform table.
@@ -606,7 +492,8 @@ export function windowsTestLegs(platforms: readonly Platform[],): readonly Windo
 /**
  The release file names a selection produces, with the version filled in.
 
- The desktop notices are included when the selection builds any desktop platform, because that job writes them once.
+ The desktop notices are included when the selection builds any platform that ships the desktop program, because the
+ detect job writes them once. A file of `wholeReleaseFiles` keeps its own name.
 
  @param platforms - The platforms this run builds
  
@@ -638,13 +525,20 @@ export function releaseFilesOf(
       },);
   },);
   /**
-   The notices file, which a selection of no desktop platform does not produce.
+   The files that carry no version in their name.
    */
-  const notices = platforms.some(isDesktopLike,)
+  const whole = platforms.flatMap(function wholeNamesOf(platform: Platform,) {
+    return (platform.family === 'flatpak') ? platform.wholeReleaseFiles : [];
+  },);
+  /**
+   The notices file, which a selection of no desktop program does not produce.
+   */
+  const notices = platforms.some(embedsDesktopNotices,)
     ? [`music-player-${version}-${DESKTOP_NOTICES_RELEASE_FILE}`,]
     : [];
   return [
     ...perPlatform,
+    ...whole,
     ...notices,
   ].toSorted();
 }

@@ -201,26 +201,7 @@ internal class PackedTracks(
     fun setKnown(position: Int, known: KnownTrack?) {
         /** The row's place. */
         val place: Int = order[position]
-        /** Its block. */
-        val block: PackedRowBlock = rows.block(place)
-        /** Its element. */
-        val row: Int = place % ROWS_PER_BLOCK
-        if (known == null) {
-            block.known[row] = 0
-            return
-        }
-        // What:     `?:` gives the right side when the left is null, TS's `??`. `Float.NaN` is not-a-number.
-        // Why:      the columns hold numbers only.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // block.gain[row] = known.gain ?? NaN;
-        // ```
-        block.gain[row] = known.gain ?: Float.NaN
-        block.peak[row] = known.peak ?: Float.NaN
-        block.seconds[row] = known.seconds ?: Double.NaN
-        block.kind[row] = known.kind
-        block.known[row] = 1
+        rows.block(place).setKnown(place % ROWS_PER_BLOCK, known)
     }
 
     /**

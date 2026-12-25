@@ -42,6 +42,9 @@ use std::{
     },
 };
 
+// The picture a failed test keeps (`package/nested-wayland-session/starting-a-program-in-a-test-rust`).
+use monochromatic_nested_wayland_session_starting_a_program_in_a_test::PictureWhenItsTestFails;
+
 use gio::glib::{
     self,
     prelude::ToVariant,
@@ -433,6 +436,8 @@ fn first_shown_frame_keeps_the_dark_ground_when_the_portal_answers_late() {
         .spawn()
         .expect("spawn nested compositor hosting the browser selector");
     let compositor = KillOnDrop(spawned);
+    // Declared after the compositor's guard, so a failure takes its picture while the compositor still runs.
+    let _picture = PictureWhenItsTestFails::new("browser-selector-first-frame", &control_socket);
 
     let mut control = ControlSocket::connect(&control_socket);
     control.expect_ok("ping");

@@ -21,7 +21,7 @@ license = "LGPL-3.0-or-later"
 publish = false
 readme = "README.md"
 repository = "https://github.com/Aquaticats/Monochromatic.git"
-description = "Starts another program with its output kept in files, passes signals to it, tells which programs are running and since when and which hold a file open, and ends a program that shows no sign of work."
+description = "Starts another program with its output kept in files, passes signals to it, tells which programs are running and since when and which hold a file open, ends a program that shows no sign of work, and starts a server that keeps running after the command that needed it has ended."
 
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }

@@ -13,10 +13,10 @@ import {
   type GcloudNetworkRoute,
 } from './config.ts';
 import {
+  gcloudBoundedProvisioningArgs,
   gcloudMachineTypeArgs,
   gcloudMetadataArg,
   gcloudNetworkArgs,
-  gcloudProvisioningArgs,
 } from './create-arguments.ts';
 import type {
   GcloudCreateAttempt,
@@ -72,7 +72,10 @@ export function runCommitDiskCreateArgs({
 
 /**
  Arguments of `gcloud compute instances create` that attach an existing disk as
- the boot disk, kept when the instance is deleted.
+ the boot disk, kept when the instance is deleted, also when Google Cloud
+ deletes it at its end.
+
+ @param deleteAfter - how long Google Cloud lets the machine run before deleting it
 
  @param attempt - zone and machine type of this attempt
 
@@ -92,11 +95,12 @@ export function runCommitDiskCreateArgs({
 
  @example
  ```ts
- const args = runCommitInstanceArgs({ attempt, diskName, labels: 'mvm=true', model: 'SPOT', projectArgs: [], publicKey, route: 'iap-nat' });
+ const args = runCommitInstanceArgs({ attempt, deleteAfter: '24h', diskName, labels: 'mvm=true', model: 'SPOT', projectArgs: [], publicKey, route: 'iap-nat' });
  ```
  */
 export function runCommitInstanceArgs({
   attempt,
+  deleteAfter,
   diskName,
   labels,
   model,
@@ -105,6 +109,7 @@ export function runCommitInstanceArgs({
   route,
 }: {
   readonly attempt: GcloudCreateAttempt;
+  readonly deleteAfter: string;
   readonly diskName: string;
   readonly labels: string;
   readonly model: GcloudProvisioningModel;
@@ -120,7 +125,10 @@ export function runCommitInstanceArgs({
     ...gcloudNetworkArgs(route,),
     `--labels=${labels}`,
     gcloudMetadataArg({ publicKey, },),
-    ...gcloudProvisioningArgs(model,),
+    ...gcloudBoundedProvisioningArgs({
+      deleteAfter,
+      model,
+    },),
     `--zone=${attempt.zone}`,
     ...projectArgs,
   ];
