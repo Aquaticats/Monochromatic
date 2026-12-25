@@ -70,6 +70,13 @@ export {
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
 export {
+  addressOf,
+  closureInputsOf,
+  targetsIn,
+  type BuildTarget,
+  type TargetAddress,
+} from './ci-push-checks-build-targets.ts';
+export {
   ownBuildsOf,
   type OwnBuildTarget,
   type PackageOwnBuild,

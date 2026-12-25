@@ -201,15 +201,22 @@ function registryArguments({
           .join(', ')
       } must not be given with it; drop them, or drop --crate to spell the crate out.`,
     );
+  /**
+   The registry entry, without what only the publish workflow reads.
+   */
+  const {
+    publishSettings: publishOnly,
+    ...commandFacts
+  } = findCrate({
+    registry: registry(),
+    name: crate
+  });
   return {
     crateName: parseCrateName({
       option: '--crate',
       value: crate
     }),
-    ...findCrate({
-      registry: registry(),
-      name: crate
-    }),
+    ...commandFacts,
   };
 }
 

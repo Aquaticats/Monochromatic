@@ -160,6 +160,12 @@ jobs:
       check-lint-carry: ${{ steps.plan.outputs.check-lint-carry }}
       check-lint-fail: ${{ steps.plan.outputs.check-lint-fail }}
       check-lint-reason: ${{ steps.plan.outputs.check-lint-reason }}
+      check-linter-kotlin-runs: ${{ steps.plan.outputs.check-linter-kotlin-runs }}
+      check-linter-kotlin-since: ${{ steps.plan.outputs.check-linter-kotlin-since }}
+      check-linter-kotlin-record: ${{ steps.plan.outputs.check-linter-kotlin-record }}
+      check-linter-kotlin-carry: ${{ steps.plan.outputs.check-linter-kotlin-carry }}
+      check-linter-kotlin-fail: ${{ steps.plan.outputs.check-linter-kotlin-fail }}
+      check-linter-kotlin-reason: ${{ steps.plan.outputs.check-linter-kotlin-reason }}
       check-local-file-drift-runs: ${{ steps.plan.outputs.check-local-file-drift-runs }}
       check-local-file-drift-since: ${{ steps.plan.outputs.check-local-file-drift-since }}
       check-local-file-drift-record: ${{ steps.plan.outputs.check-local-file-drift-record }}
@@ -391,6 +397,9 @@ jobs:
       - name: record lint ci-push-checks-static-changed-v4 ${{ steps.plan.outputs.check-lint-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-lint-carry != '' }}
         run: echo lint carried forward its last pass at this commit
+      - name: record linter-kotlin ci-push-checks-linter-kotlin-v1 ${{ steps.plan.outputs.check-linter-kotlin-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-linter-kotlin-carry != '' }}
+        run: echo linter-kotlin carried forward its last pass at this commit
       - name: record local-file-drift ci-push-checks-local-outputs-v1 ${{ steps.plan.outputs.check-local-file-drift-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-local-file-drift-carry != '' }}
         run: echo local-file-drift carried forward its last pass at this commit
@@ -594,6 +603,15 @@ jobs:
       - name: record catalog-specifiers ci-push-checks-manifests-v1
         if: ${{ !cancelled() && steps.plan.outputs.check-catalog-specifiers-record == 'on-success' && steps.catalog-specifiers.outcome == 'success' }}
         run: echo Every tracked manifest passed the catalog policy at this commit
+# Every check step carries continue-on-error, so that the checks and record steps behind a failed one still run; this
+# last step of each job with a check turns the job red once they all have, names the checks that did not pass and the
+# commands that run them again. A job behind this one still starts, because its own if holds !cancelled().
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ steps.plan.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   oxlint-packages:
     name: Oxlint package lint (${{ matrix.shard }}/${{ matrix.shards }})
     needs: quick
@@ -639,11 +657,13 @@ jobs:
       - name: record oxlint-packages ci-push-checks-oxlint-packages-v5 ${{ steps.oxlint-packages.outputs.record-state }}
         if: ${{ !cancelled() && needs.quick.outputs.check-oxlint-packages-record != 'never' && needs.quick.outputs.check-oxlint-packages-runs == 'true' && steps.oxlint-packages.outputs.record-state != '' }}
         run: echo The Oxlint package check recorded its state at this commit
-# The check step keeps continue-on-error so its record step runs, and this gate makes the shard's job fail red when
-# that step failed, so the matrix job's conclusion is the aggregate the last job reads.
-      - name: End this shard red when Oxlint failed
-        if: ${{ !cancelled() && steps.oxlint-packages.outcome == 'failure' }}
-        run: exit 1
+# A shard that failed makes the matrix job's conclusion red, which the last job reads for every shard at once.
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   package-tests:
     name: TypeScript package type checks and tests (${{ matrix.shard }}/${{ matrix.shards }})
     needs: quick
@@ -699,9 +719,12 @@ jobs:
       - name: record package-tests ci-push-checks-package-tests-v2 ${{ steps.package-tests.outputs.record-state }}
         if: ${{ !cancelled() && needs.quick.outputs.check-package-tests-record != 'never' && needs.quick.outputs.check-package-tests-runs == 'true' && steps.package-tests.outputs.record-state != '' }}
         run: echo The package tests check recorded its state at this commit
-      - name: End this shard red when a package is red
-        if: ${{ !cancelled() && steps.package-tests.outcome == 'failure' }}
-        run: exit 1
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   closure-rust:
     name: closure rule check (${{ matrix.shard }}/${{ matrix.shards }})
     needs: quick
@@ -767,14 +790,17 @@ jobs:
       - name: record closure-rust ci-push-checks-closure-rust-v2 ${{ steps.closure-rust.outputs.record-state }}
         if: ${{ !cancelled() && needs.quick.outputs.check-closure-rust-record != 'never' && needs.quick.outputs.check-closure-rust-runs == 'true' && steps.closure-rust.outputs.record-state != '' }}
         run: echo The closure rule check recorded its state at this commit
-      - name: End this shard red when the closure rule check failed
-        if: ${{ !cancelled() && steps.closure-rust.outcome == 'failure' }}
-        run: exit 1
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   heavy-linux:
     name: heavy Linux checks
     needs: quick
-# It starts only for what the plan selected, and never for a failed quick check: the quick job hands every result to the
-# last job instead of failing on one.
+# It starts only for what the plan selected, whatever the quick job concluded: its if holds !cancelled(), so a failed
+# quick check skips no heavy job.
     if: ${{ !cancelled() && (needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' || needs.quick.outputs.check-bash-poke-tui-runs == 'true' || needs.quick.outputs.check-build-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-build-logger-core-runs == 'true' || needs.quick.outputs.check-build-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-build-p-map-runs == 'true' || needs.quick.outputs.check-build-toml-edit-core-runs == 'true' || needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' || needs.quick.outputs.check-logger-fuzz-runs == 'true' || needs.quick.outputs.check-rust-cli-fy-runs == 'true' || needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' || needs.quick.outputs.check-toml-edit-fuzz-runs == 'true' || needs.quick.outputs.check-tsrs-filter-runs == 'true' || needs.quick.outputs.check-unit-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-unit-git-policy-cli-runs == 'true' || needs.quick.outputs.check-unit-logger-core-runs == 'true' || needs.quick.outputs.check-unit-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-unit-p-map-runs == 'true' || needs.quick.outputs.check-unit-toml-edit-core-runs == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -1064,6 +1090,12 @@ jobs:
       - name: record rust-cli-fy ci-push-checks-rust-cli-fy-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-rust-cli-fy-record == 'on-success' && needs.quick.outputs.check-rust-cli-fy-runs == 'true' && steps.rust-cli-fy.outcome == 'success' }}
         run: echo rust-cli-fy passed at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   host-evidence-linux:
     name: Linux host evidence checks
     needs: quick
@@ -1152,6 +1184,12 @@ jobs:
       - name: record env-local-json-container ci-push-checks-env-local-json-container-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-env-local-json-container-record == 'on-success' && needs.quick.outputs.check-env-local-json-container-runs == 'true' && steps.env-local-json-container.outcome == 'success' }}
         run: echo The env-local-json reader container matrix passed at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   semantic-bridge-macos:
     name: readonly semantic bridge host evidence (macos)
     needs: quick
@@ -1174,6 +1212,12 @@ jobs:
       - name: record semantic-bridge-macos ci-push-checks-semantic-bridge-v3
         if: ${{ !cancelled() && needs.quick.outputs.check-semantic-bridge-macos-record == 'on-success' && needs.quick.outputs.check-semantic-bridge-macos-runs == 'true' && steps.semantic-bridge-macos.outcome == 'success' }}
         run: echo The readonly semantic bridge host evidence passed on macos at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   semantic-bridge-windows:
     name: readonly semantic bridge host evidence (windows)
     needs: quick
@@ -1199,6 +1243,12 @@ jobs:
       - name: record semantic-bridge-windows ci-push-checks-semantic-bridge-v3
         if: ${{ !cancelled() && needs.quick.outputs.check-semantic-bridge-windows-record == 'on-success' && needs.quick.outputs.check-semantic-bridge-windows-runs == 'true' && steps.semantic-bridge-windows.outcome == 'success' }}
         run: echo The readonly semantic bridge host evidence passed on windows at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   fs-id-macos:
     name: filesystem identity host evidence (macos)
     needs: quick
@@ -1226,6 +1276,12 @@ jobs:
       - name: record fs-id-macos ci-push-checks-fs-id-v3
         if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-macos-record == 'on-success' && needs.quick.outputs.check-fs-id-macos-runs == 'true' && steps.fs-id-macos.outcome == 'success' }}
         run: echo The filesystem identity host evidence passed on macos at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   fs-id-windows:
     name: filesystem identity host evidence (windows)
     needs: quick
@@ -1253,18 +1309,28 @@ jobs:
       - name: record fs-id-windows ci-push-checks-fs-id-v3
         if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-windows-record == 'on-success' && needs.quick.outputs.check-fs-id-windows-runs == 'true' && steps.fs-id-windows.outcome == 'success' }}
         run: echo The filesystem identity host evidence passed on windows at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   music-player-android-app:
-    name: Android music player checks
+    name: Android music player and Kotlin linter checks
     needs: quick
 # Every host check of the Android app, in a job of its own, because no other job has an Android SDK, a JDK and a cross
-# compiler. It starts only for what the plan selected: the app, a crate its native library is built from, its toolchain,
-# the job's own programs, and the daily run. Nothing here runs a test on a device; the instrumented APKs are built alone.
-    if: ${{ !cancelled() && needs.quick.outputs.check-music-player-android-app-runs == 'true' }}
+# compiler. The Kotlin linter's own tests run here too: the JDK and the Gradle cache are here, and the app's detekt check
+# builds the linter anyway. The job starts for what the plan selected of either check, and each check's step runs only
+# when the plan selected that check: the app, a crate its native library is built from, the linter and what its tests
+# read, their toolchain, the job's own programs, and the daily run. Nothing here runs a test on a device; the
+# instrumented APKs are built alone.
+    if: ${{ !cancelled() && (needs.quick.outputs.check-linter-kotlin-runs == 'true' || needs.quick.outputs.check-music-player-android-app-runs == 'true') }}
     runs-on: ubuntu-latest
 # The job took 21 minutes 24 seconds, 19 of them in the checks, in run 51681402680 on 2026-12-24, with the crates built
 # cold and the Gradle downloads restored from the release's entry.
     timeout-minutes: 45
     outputs:
+      linter-kotlin-outcome: ${{ steps.linter-kotlin.outcome }}
       music-player-android-app-outcome: ${{ steps.music-player-android-app.outcome }}
     steps:
       - name: Check out this commit
@@ -1299,13 +1365,30 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-toolchain.ts
+# Before the app's checks, which take most of the job's time, so that the linter's verdict is in the log early and a job
+# that reaches its time limit has given it.
+      - name: Test the Kotlin linter
+        id: linter-kotlin
+        if: ${{ needs.quick.outputs.check-linter-kotlin-runs == 'true' }}
+        continue-on-error: true
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-linter-kotlin.ts
+      - name: record linter-kotlin ci-push-checks-linter-kotlin-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-linter-kotlin-record == 'on-success' && needs.quick.outputs.check-linter-kotlin-runs == 'true' && steps.linter-kotlin.outcome == 'success' }}
+        run: echo The Kotlin linter tests passed at this commit
       - name: Check the Android music player
         id: music-player-android-app
+        if: ${{ needs.quick.outputs.check-music-player-android-app-runs == 'true' }}
         continue-on-error: true
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-checks.ts
       - name: record music-player-android-app ci-push-checks-music-player-android-app-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-music-player-android-app-record == 'on-success' && needs.quick.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' }}
         run: echo The Android music player checks passed at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   status:
     name: one status for this commit
     needs:
@@ -1320,8 +1403,8 @@ jobs:
       - music-player-android-app
       - semantic-bridge-macos
       - semantic-bridge-windows
-# It runs whatever the others concluded, because that is the whole point of it: every job hands its results here, and
-# none of them fails on a check result.
+# It runs whatever the others concluded, because that is the whole point of it: every job hands its results here, also a
+# job its own failed check turned red.
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

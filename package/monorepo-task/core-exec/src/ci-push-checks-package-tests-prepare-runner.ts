@@ -2,9 +2,8 @@
 
 /**
  The step of the package tests check that gives the runner what this leg's packages need before their tests start: it
- installs their Ubuntu packages and the locked tools no workflow action installs, lifts the restriction on user
- namespaces, fetches the history, enables linger and publishes the user manager's environment, and writes what the next
- steps install as its `tools` and `rust` outputs.
+ installs their Ubuntu packages, lifts the restriction on user namespaces, fetches the history, enables linger and
+ publishes the user manager's environment, and writes what the next steps install as its `tools` and `rust` outputs.
 
  Reads the plan's `PACKAGES` list and the leg's `SHARD` as environment variables. Imports only `node:` modules and
  sibling files that do, because the job runs it with the runner's Node. Every program it starts changes the runner, so it
@@ -17,7 +16,6 @@
  */
 
 import { userInfo, } from 'node:os';
-import { join, } from 'node:path';
 
 import { legNeedsOf, } from './ci-push-checks-package-tests-runner-needs.ts';
 import { packageTestsShardFoldersOf, } from './ci-push-checks-package-tests-shards.ts';
@@ -111,40 +109,6 @@ async function fetchHistory(): Promise<void> {
 }
 
 /**
- Installs tools of the tool lock with `chromapm` and puts its program folder on the later steps' `PATH`.
-
- @param tools - the lock's names for them
-
- @example
- ```ts
- await installLockedTools(['dprint']);
- ```
- */
-async function installLockedTools(tools: readonly string[],): Promise<void> {
-  await runProgramOrEnd({
-    file: process.execPath,
-    args: [
-      join(
-        import.meta.dirname,
-        'chromapm.ts',
-      ),
-      'install',
-      '--frozen-lockfile',
-      ...tools,
-    ],
-    cwd: process.cwd(),
-  },);
-  await appendToRunnerFile({
-    variable: 'GITHUB_PATH',
-    text: `${join(
-      process.cwd(),
-      '.cache',
-      'chromapm-bin',
-    )}\n`,
-  },);
-}
-
-/**
  Gives the runner what this leg's packages need.
 
  @example
@@ -187,9 +151,6 @@ async function prepareRunner(): Promise<void> {
     'kernel.apparmor_restrict_unprivileged_userns=0',
   ],);
   if (needs.history) await fetchHistory();
-  if (needs.lockedTools
-    .length
-    > 0) await installLockedTools(needs.lockedTools,);
   if (needs.userManager) {
     await asRoot([
       'loginctl',

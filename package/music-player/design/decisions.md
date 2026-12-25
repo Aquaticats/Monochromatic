@@ -5761,3 +5761,93 @@ That stands:
 the app binds none of these keys itself,
 the system receives them and passes them on.
 Volume stays with the system altogether (D43).
+
+### D161. Every font size is in the catalog (2026-12-24T19:34:48-05:00)
+
+The owner,
+about the 11 pixels typed straight into the key badge in `ui/focus.slint`:
+"Fix that.
+And add a decision to music player saying every font size must be cataloged."
+Asked for with it,
+instead of a new entry for 11:
+"Make it use our 12 instead."
+
+So every font size in the player comes from the catalog,
+and none is typed in where a text is drawn.
+The key badge takes `Theme.body-small`,
+which is 12.
+
+How that is read here (**Written by Claude**):
+
+- On the desktop the catalog is the type scale in `ui/theme.slint`
+  and the four sizes a person can change in `ui/text_size.slint` (D145).
+  What a person sets there is their own choice and needs no entry.
+- On Android it is the typography of the app's Material theme.
+- A catalog size multiplied by the system's text scale is still that size.
+- A new entry is a new text size,
+  which D150 rules out for now.
+  A text that seems to need one takes the nearest size there is.
+
+### D162. In a short window the desktop's deck becomes a round button (2026-12-24T19:57:11-05:00)
+
+At 370 by 427 pixels the playback controls left one track row in view.
+Seven ways out were built and shown;
+the owner took none of them and answered:
+"A short window:
+Deck becomes a FAB.
+[a video]
+Click/scroll anywhere else to dismiss full deck.
+The FAB's 'icon' is 'first char of current album',
+'first char of current track',
+'play pause status',
+'current mode',
+each in a quarter."
+
+The video (`radial-04-radialarc-v5-remapped.webm`) is Material Design's radial transformation:
+a press on the button sends it along an arc to where the card will stand,
+while its circle grows until the card fills it and the background darkens.
+Closing runs the same way back.
+
+So:
+
+- In a short window a round button floats over the list,
+  and the list has the room the deck took.
+- Pressing it turns it into the full deck,
+  with every control the deck has.
+- A click or a scroll anywhere else turns the deck back into the button.
+- The button shows four things,
+  a quarter each:
+  the first character of the current album,
+  the first character of the current track,
+  whether it plays or is paused,
+  and the current mode.
+
+How the rest is read (**Written by Claude**,
+and the owner can overrule each point):
+
+- A window is short when the full deck would leave less than two track rows in view.
+- The album is the folder the deck names,
+  and both characters are the first ones of what the deck shows,
+  as they stand there.
+  A character is what a reader takes for one,
+  also when it is made of several code points.
+- The quarters stand in the order the owner named them:
+  album and track above,
+  play status and mode below.
+- The button is one target.
+  Its quarters show and are not pressed one by one,
+  because a quarter is smaller than the 48 pixels a target has.
+- The click that closes the deck does nothing else.
+  A scroll closes it and moves the list.
+- Escape closes it too,
+  and the shortcuts work without opening it.
+- With the system's reduced motion the deck appears and goes without travelling.
+- The letters take a size from the catalog (D161).
+
+Turned down with it:
+a smallest window height,
+title lines that give way first,
+one button for the four modes,
+list and controls that scroll as one,
+controls beside the list,
+and the row of these one after another.

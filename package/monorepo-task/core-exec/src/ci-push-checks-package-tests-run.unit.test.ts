@@ -33,9 +33,8 @@ import {
   testPackages,
   typeCheckRedReasonOf,
   type PackageNeeds,
-  type PackageNeedsReader,
+  type PackageNeedsReader,targetsIn
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
-import { targetsIn, } from '../dist/final/node/ci-push-checks-testing.mjs';
 
 /**
  Needs that build nothing.

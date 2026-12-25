@@ -892,7 +892,7 @@ await describe({
                   'user-namespaces',
                   'history',
                   'tool:sops',
-                  'locked:dprint',
+                  'tool:dprint',
                   'rust:rustfmt',
                   'apt:ffmpeg',
                   'task://package/tool/cli:build',
@@ -921,9 +921,9 @@ await describe({
               history: true,
               tools: [
                 'age',
+                'dprint',
                 'sops',
               ],
-              lockedTools: ['dprint',],
               rustComponents: ['rustfmt',],
               aptPackages: ['ffmpeg',],
             },);
@@ -935,7 +935,6 @@ await describe({
               userNamespaces: false,
               history: false,
               tools: [],
-              lockedTools: [],
               rustComponents: [],
               aptPackages: [],
             },);

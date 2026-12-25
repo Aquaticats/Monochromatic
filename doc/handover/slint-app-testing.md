@@ -324,6 +324,18 @@ sends commands to the socket and reads pictures and logs.
 
 - Rust:
   `package/browser-selector/desktop-app/tests/wayland_boundary.rs`.
+- Rust,
+  with the start written once:
+  [the starter crate](../../package/nested-wayland-session/starting-a-program-in-a-test-rust/README.md)
+  gives the app its own home and runtime folder,
+  starts it headless with software rendering,
+  and waits with a limit.
+  [The terminal's window test](../../package/terminal/app/tests/the_built_terminal_starts_the_shell_in_its_window_and_ends_when_it_closes.rs)
+  uses it,
+  and so does the file manager (GTK,
+  not Slint):
+  [its timer](../../package/file-manager/app/tests/the_built_file_manager_opens_on_the_start_folder_and_quits.rs)
+  and [its closed window](../../package/file-manager/app/tests/the_built_file_manager_ends_when_its_window_is_closed.rs).
 - TypeScript:
   [the music player's keyboard run](../../package/music-player/desktop-e2e/README.md),
   which plays into a sound sink of its own,
@@ -332,6 +344,8 @@ sends commands to the socket and reads pictures and logs.
 ```sh
 # shell, from the repository root
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.wayland
+pants --no-pantsd export-codegen //package/terminal/app:test.wayland
+pants --no-pantsd export-codegen //package/file-manager/app:test.wayland
 ```
 
 ## Markup without the app
