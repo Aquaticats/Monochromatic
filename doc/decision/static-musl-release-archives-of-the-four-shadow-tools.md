@@ -37,6 +37,12 @@ and the build host's glibc stops being part of the contract.
 
 ## What the workflow does now
 
+Moved 2026-12-24:
+the four jobs named in this section are now entries of the one `build-binary` job,
+their targets and runners listed under `githubRelease.builds` in `package/crate-release/cli/releasable-crates.json`,
+and `create-release` makes each release;
+the names in this record stay as they were.
+
 - The jobs are `ss-build-binary`,
   `ms-build-binary`,
   `ps-build-binary` and `cgs-build-binary`.

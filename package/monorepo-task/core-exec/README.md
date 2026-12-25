@@ -2599,9 +2599,10 @@ unapproved and non-final,
 written by the round of 2026-12-24 for issue 1024,
 no review by another vendor has read it.
 
-`music-player-android-app` is one check in a job of its own,
-`music-player-android-app`,
-which needs only `quick`.
+`music-player-android-app` is one of the two checks of the job `music-player-android-app`,
+which needs only `quick`;
+the other is `linter-kotlin`
+(see "The Kotlin linter's tests").
 It runs every host check of `package/music-player/android-app`,
 each through its own task of that package's `BUILD`:
 
@@ -2678,6 +2679,57 @@ which starts the check whatever changed.
 The narrowing is the decision of the round that wrote it,
 not the owner's.
 `src/ci-push-checks-android-app-selection.unit.test.ts` holds these.
+
+### The Kotlin linter's tests
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-24,
+no review by another vendor has read it.
+
+`linter-kotlin` runs `//package/linter/kotlin:test`,
+the tests of `package/linter/kotlin`,
+as a step of the job `music-player-android-app`,
+before the app's checks.
+That job already installs the JDK,
+restores the Gradle cache and builds the linter for the app's detekt check.
+The job starts when the plan selects either check,
+and each check's step runs only when the plan selected that check.
+A run that selects `linter-kotlin` alone still installs the app's whole toolchain.
+
+It is selected by what the tests open,
+much of it outside the linter's package:
+
+- `package/linter/kotlin/`.
+- `.idea/kotlinc.xml`,
+  whose compiler version `IdeKotlinCompilerVersionTest` holds to the linter's.
+- `package/music-player/android-app/BUILD` and every `.kt` file under `package/`,
+  because `KotlinSourceCoverageTest` holds the Kotlin sources of each package that runs detekt
+  against the paths its `BUILD` file gives detekt.
+- What builds or runs the job,
+  as for the Android app check,
+  and the step's own programs.
+
+Only the `BUILD` files of the packages that run detekt are listed,
+because reading every package's `BUILD` file would start the job on most pushes.
+A new package that runs detekt is added to `reads`;
+`src/ci-push-checks-linter-kotlin-selection.unit.test.ts` fails until it is,
+and until then a change to its `BUILD` file alone is caught by the daily run.
+
+The step is green only when the task ended green,
+Gradle printed a test line for every `*Test.kt` file that holds a test,
+and no line says `FAILED`.
+Each failed test is named in an error annotation.
+A download a repository refused is reported as that,
+and not as a failing test.
+
+Measured on GitHub runners on 2026-12-24,
+with the release's Gradle entry restored and no Android check in the run:
+the step took 43 s in run 51689774775 and 63 s in run 51691259732.
+In the first,
+the step downloaded 182 MB that the restored entry does not hold,
+all but at most 2.2 MB of it what the app's detekt task downloads too.
+What the step adds to a run of both checks was not measured.
 
 ### The workflow permission check the lint step runs
 
@@ -3541,6 +3593,8 @@ and the id in the step's name is what tells their records apart:
   the two `env-local-json` jobs.
 - `ci-push-checks-music-player-android-app-v1`:
   `music-player-android-app`.
+- `ci-push-checks-linter-kotlin-v1`:
+  `linter-kotlin`.
 
 ### What selects a check
 
@@ -3571,8 +3625,9 @@ What it reads is the union of three things:
   The list is `ROOT_CONFIGURATION_FILES` in `src/ci-push-checks-catalogue.data.ts`.
   A check whose job costs too much to start on every one of those names its own patterns in their place
   (`sharedInputs`),
-  which `music-player-android-app` and `rust-lint` do
-  (see "The Android app check" and "The Rust lint check").
+  which the two checks of the job `music-player-android-app` and `rust-lint` do
+  (see "The Android app check",
+  "The Kotlin linter's tests" and "The Rust lint check").
   The checks that look at packages one by one apply them in their own selection,
   because they never read `reads`:
   `oxlint-packages` and `closure-rust` look at every package on such a change,

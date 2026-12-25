@@ -136,6 +136,10 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
     `${RUN_OWN_PROGRAM}ci-push-checks-android-app-checks.ts`,
   ],
   [
+    'linter-kotlin',
+    'pants --no-pantsd export-codegen //package/linter/kotlin:test',
+  ],
+  [
     'oxlint-packages',
     'pants --no-pantsd export-codegen //package/<category>/<name>:lint.oxlint (for each package the log of the check step names)',
   ],

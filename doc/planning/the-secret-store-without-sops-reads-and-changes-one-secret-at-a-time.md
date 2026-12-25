@@ -316,6 +316,68 @@ and not decided.
   so `~/tools/.*` covers every folder under it.
   `secret check` should list what each pattern covers now.
 
+### One trial of everything together
+
+Built and run by Claude on 2026-12-25,
+in containers with CachyOS and Alpine.
+Nothing here is decided.
+A service holds the key,
+the rules file has the owner's form,
+some tools are started by `secret` and some apps ask for themselves.
+
+What worked on both systems:
+
+- Both ways gave the right secret,
+  also with `no_new_privs`.
+  A started tool kept its arguments and input,
+  and got only the secrets its entry lists.
+- A running app got a replaced secret at its next request,
+  without a restart.
+- Reading a secret by hand was refused without administrator rights and worked with them.
+- An unlisted program,
+  a copied app password,
+  and a program claiming to be `secret` were blocked.
+- With a mistake in the rules,
+  or with the service stopped,
+  nothing was given out,
+  and the message said why.
+- `secret check` listed the files each pattern covers now,
+  and marked those that other programs could replace.
+- The middle of 40 requests took between 2.8 and 5.8 ms over two runs on each system.
+
+What it taught,
+on CachyOS:
+
+- **A path can be faked without administrator rights.**
+  A program can give itself a private view of the disk
+  and put its own file at a listed path there.
+  Checking the path alone gave it the secret.
+  Checking that the running file is the very file at that path stopped it.
+- **A tool started by `secret` can be attacked from below.**
+  In such a private view the listed tool stayed untouched,
+  but the shell that runs it was swapped,
+  and the thief got the secret.
+  It stopped when `secret` refused to start tools for a program with a private view.
+  The cost:
+  `secret run` does not work inside sandboxes that use one.
+  Asking with an app password still did.
+- **`secret` has to be built in one piece.**
+  Built the usual way,
+  another program's code could be loaded into it through the environment,
+  and the service trusts `secret`.
+  Built with everything inside,
+  that code did not load.
+
+What it does not show:
+
+- Encryption was left out,
+  and the service was started by hand.
+- An app that asks can still have code planted in it through its environment,
+  as an earlier trial showed.
+  `secret run` clears the environment first,
+  so it is the stronger way of the two.
+- macOS and Windows were not part of it.
+
 ### There is no approve step
 
 The owner asked on 2026-12-25 what "approving rule changes" meant,

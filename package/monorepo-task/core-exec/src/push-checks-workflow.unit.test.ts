@@ -86,12 +86,14 @@ const STATUS_JOB = 'status';
 const GATE_RUN = 'node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts';
 /**
  The checks whose command for a person is not the line their step runs: the scan and the manifest policy are run through
- the installed Git wrapper, since their steps read the runner's variables and a secret, and the Oxlint and closure rule
- checks are run one named package at a time.
+ the installed Git wrapper, since their steps read the runner's variables and a secret, the Kotlin linter's tests are
+ run through their task, since their step writes the run's summary page, and the Oxlint and closure rule checks are run
+ one named package at a time.
  */
 const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'forbidden-strings',
   'catalog-specifiers',
+  'linter-kotlin',
   'oxlint-packages',
   'closure-rust',
   'package-tests',

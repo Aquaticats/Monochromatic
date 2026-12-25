@@ -1749,6 +1749,31 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A package for media controls, with the Linux side, 2026-12-24
+
+- **Asked:**
+  a library read before use,
+  a package with its rules,
+  tests on a private bus,
+  two troubleshooting pages.
+- **Time:**
+  about 41 minutes,
+  544 tool calls,
+  a history of 329,000 tokens.
+- **Done:**
+  it read the library whole before building on it,
+  took each of 32 rules out once and saw a test fail each time,
+  and found by that a fault in one of its own tests.
+- **Report against diff:**
+  it says what it did not read line by line,
+  that Windows was only compiled and macOS not,
+  and where it left the plan.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
 ### Android keyring notices only when true, 2026-12-24
 
 - **Asked:**

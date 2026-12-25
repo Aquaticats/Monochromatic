@@ -40,6 +40,10 @@ then `forbidden-strings` 0.4.1 requiring `forbidden-regex` 0.1.1.
 GitHub releases are immutable,
 so `forbidden-strings-v0.4.0` cannot receive the new archive.
 
+Moved 2026-12-24:
+the rows of that matrix are `githubRelease.builds` of the `forbidden-strings` entry in
+`package/crate-release/cli/releasable-crates.json`.
+
 Evidence checked on 2026-09-16 before the change:
 
 - The repository is public (`gh repo view --json visibility`).

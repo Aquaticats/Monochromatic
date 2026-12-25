@@ -1,0 +1,143 @@
+// Throwaway trial of the whole design: one service holds the key, apps are started by secret or ask for themselves.
+// Encryption is left out; the key only has to be readable. One fixed account, "you", keeps it short.
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+use std::{env, fs, io::{BufRead, BufReader, Read, Write}, os::{fd::AsRawFd, unix::{fs::{MetadataExt, PermissionsExt}, net::{UnixListener, UnixStream}, process::CommandExt}}, process::{Command, exit}, time::Duration};
+const SOCK: &str = "/run/secret.sock";
+const STORE: &str = "/home/you/.config/secret";
+const HOME: &str = "/home/you";
+#[repr(C)] struct PollFd { fd: i32, events: i16, revents: i16 }
+unsafe extern "C" { fn seteuid(u: u32) -> i32; fn setegid(g: u32) -> i32; fn getsockopt(f: i32, l: i32, n: i32, v: *mut i32, s: *mut u32) -> i32; fn syscall(n: i64, ...) -> i64; fn poll(f: *mut PollFd, n: u64, t: i32) -> i32; }
+type Answer = Result<String, String>;
+
+// ---- which program is asking
+
+/// A process held on to by a descriptor, so its number cannot come to mean another one unnoticed.
+struct Held { pid: i32, fd: i32 }
+impl Held {
+    fn open(pid: i32) -> Option<Held> { let fd = unsafe { syscall(434, pid, 0) } as i32; (fd >= 0).then_some(Held { pid, fd }) }
+    fn alive(&self) -> bool { let mut p = PollFd { fd: self.fd, events: 1, revents: 0 }; unsafe { poll(&mut p, 1, 0) == 0 } }
+    fn parent(&self) -> Option<Held> { let read = || fs::read_to_string(format!("/proc/{}/stat", self.pid)).ok()?.rsplit(") ").next()?.split(' ').nth(1)?.parse::<i32>().ok(); let p = read()?; let h = Held::open(p)?; (self.alive() && read()? == p && p > 0).then_some(h) }
+    /// The program's file: its path, and proof that this path holds that very file for the service too.
+    fn program(&self) -> Result<(String, (u64, u64)), String> {
+        let link = format!("/proc/{}/exe", self.pid);
+        let path = fs::read_link(&link).map_err(|_| "a program it cannot see".to_string())?.to_string_lossy().into_owned();
+        let running = fs::metadata(&link).map_err(|_| "a program it cannot see".to_string())?;
+        if env::var("SECRET_TRIAL").as_deref() != Ok("path-only") && !fs::metadata(&path).is_ok_and(|m| (m.dev(), m.ino()) == (running.dev(), running.ino())) { return Err(format!("another program posing as {path}")); }
+        if !self.alive() { return Err("a program that has already ended".into()); }
+        Ok((path, (running.dev(), running.ino())))
+    }
+}
+
+// ---- the rules
+
+fn at_home(rule: &str) -> String { rule.strip_prefix("~/").map(|r| format!("{}/{r}", regex::escape(HOME))).unwrap_or(rule.into()) }
+fn matches(rule: &str, text: &str) -> bool { regex::Regex::new(&format!("^(?:{})$", at_home(rule))).is_ok_and(|r| r.is_match(text)) }
+fn check_rule(rule: &str, path: bool) -> Result<(), String> {
+    let c: Vec<char> = rule.chars().collect(); let (mut i, mut class) = (0, false);
+    while i < c.len() { match c[i] { '\\' => i += 1, '[' => class = true, ']' => class = false, '.' if !class && !matches!(c.get(i + 1), Some('*' | '+' | '?' | '{')) => return Err(format!("in \"{rule}\" the dot would match any character. Write [.] for a real dot")), _ => {} } i += 1; }
+    if path && !at_home(rule).starts_with('/') { return Err(format!("\"{rule}\" must begin with / or ~/")); }
+    regex::Regex::new(rule).map(|_| ()).map_err(|_| format!("\"{rule}\" is not a usable pattern"))
+}
+fn list<'a>(e: &'a Value, k: &str) -> Vec<&'a str> { e[k].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default() }
+fn rules() -> Result<serde_json::Map<String, Value>, String> {
+    let bad = |m: String| format!("the rules file has a mistake, so nothing is given out: {m}");
+    let text = fs::read_to_string(format!("{STORE}/rules.jsonc")).map_err(|_| bad("it cannot be read".into()))?;
+    let v: Value = serde_json::from_str(&text.lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n")).map_err(|e| bad(e.to_string()))?;
+    let all = v["appPasswords"].as_object().cloned().ok_or_else(|| bad("\"appPasswords\" is missing".into()))?;
+    for e in all.values() { for a in list(e, "apps") { check_rule(a, true).map_err(bad)?; } for s in list(e, "read") { check_rule(s, false).map_err(bad)?; } }
+    Ok(all)
+}
+fn is_name(n: &str) -> bool { !n.is_empty() && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') }
+fn names() -> Vec<String> { let mut v: Vec<String> = fs::read_dir(format!("{STORE}/secrets")).map(|d| d.flatten().filter_map(|f| f.file_name().into_string().ok()).collect()).unwrap_or_default(); v.sort(); v }
+fn value(n: &str) -> Answer { fs::read_to_string(format!("{STORE}/key")).map_err(|_| "the key cannot be read".to_string())?; if !is_name(n) { return Err(format!("\"{n}\" is not a secret name")); } fs::read_to_string(format!("{STORE}/secrets/{n}")).map(|v| v.trim().to_string()).map_err(|_| format!("there is no secret named {n}")) }
+fn proof(p: &str) -> String { Sha256::digest(p.as_bytes()).iter().map(|b| format!("{b:02x}")).collect() }
+
+// ---- the service
+
+fn serve() {
+    let _ = fs::remove_file(SOCK); let l = UnixListener::bind(SOCK).unwrap(); fs::set_permissions(SOCK, fs::Permissions::from_mode(0o666)).unwrap();
+    for s in l.incoming().flatten() { let _ = s.set_read_timeout(Some(Duration::from_secs(2))); let a = answer(&s).map(|v| format!("ok\n{v}")).unwrap_or_else(|e| format!("no\n{e}")); let _ = (&s).write_all(a.as_bytes()); }
+}
+fn answer(s: &UnixStream) -> Answer {
+    let get = |n: i32, len: u32| { let mut v = [0i32; 3]; let mut l = len; (unsafe { getsockopt(s.as_raw_fd(), 1, n, v.as_mut_ptr(), &mut l) } == 0).then_some(v) };
+    let who = get(17, 12).ok_or("no caller")?; let admin = who[1] == 0;
+    let peer = get(77, 4).map(|v| Held { pid: who[0], fd: v[0] }).or_else(|| Held::open(who[0])).ok_or("the caller has already ended")?;
+    let mut r = BufReader::new(s); let mut line = || { let mut t = String::new(); let _ = r.read_line(&mut t); t.trim_end_matches('\n').to_string() };
+    let (verb, a, b) = (line(), line(), line());
+    // Linux shows a program's file only to the same person, so look as that person, then change back.
+    let look = |f: &dyn Fn() -> Result<(String, (u64, u64)), String>| unsafe { setegid(who[2] as u32); seteuid(who[1] as u32); let x = f(); seteuid(0); setegid(0); x };
+    let me = fs::metadata("/proc/self/exe").map(|m| (m.dev(), m.ino())).map_err(|e| e.to_string())?;
+    let program = look(&|| peer.program())?; let is_secret = program.1 == me;
+    match verb.as_str() {
+        "run" => {
+            if !is_secret { return Err(format!("only secret itself may start apps, not {}", program.0)); }
+            // In a private view of the disk, the shell or a library under a listed app can be swapped without touching the app.
+            if env::var("SECRET_TRIAL").as_deref() != Ok("any-view") {
+                let theirs = look(&|| fs::read_link(format!("/proc/{}/ns/mnt", peer.pid)).map(|p| (p.to_string_lossy().into_owned(), (0, 0))).map_err(|_| "it cannot see which view of the disk that program has".to_string()))?.0;
+                let ours = fs::read_link("/proc/self/ns/mnt").map(|p| p.to_string_lossy().into_owned()).map_err(|e| e.to_string())?;
+                if theirs != ours || !peer.alive() { return Err("this program sees its own private view of the disk, so secret cannot be sure what it would start".into()); }
+            }
+            if !fs::metadata(&a).is_ok_and(|m| format!("{}:{}", m.dev(), m.ino()) == b) { return Err(format!("another file is posing as {a}")); }
+            let all = rules()?; let mine: Vec<&Value> = all.values().filter(|e| e["give"] == "environment" && list(e, "apps").iter().any(|p| matches(p, &a))).collect();
+            if mine.is_empty() { return Err(format!("no entry with \"give\": \"environment\" lists {a}")); }
+            names().iter().filter(|n| mine.iter().any(|e| list(e, "read").iter().any(|p| matches(p, n)))).map(|n| value(n).map(|v| format!("{n}={v}"))).collect::<Result<Vec<_>, _>>().map(|v| v.join("\n"))
+        }
+        "get" => {
+            let asker = if is_secret { let p = peer.parent().ok_or("the app that asked has already ended")?; look(&|| p.program())?.0 } else { program.0 };
+            let given = proof(&b); let all = rules()?;
+            let right: Vec<&Value> = all.iter().filter(|(k, _)| fs::read_to_string(format!("{STORE}/app-passwords/{k}")).is_ok_and(|p| p.trim() == given)).map(|x| x.1).collect();
+            if right.is_empty() { return Err("that is not a valid app password".into()); }
+            let allowed: Vec<&&Value> = right.iter().filter(|e| list(e, "apps").iter().any(|p| matches(p, &asker))).collect();
+            if allowed.is_empty() { return Err(format!("this app password may not be used by {asker}")); }
+            if !is_name(&a) || !allowed.iter().any(|e| list(e, "read").iter().any(|p| matches(p, &a))) { return Err(format!("this app password does not open {a}")); }
+            value(&a)
+        }
+        "show" | "set" | "app-password" if !admin => Err("only you as the administrator can do this by hand".into()),
+        "show" => value(&a),
+        "set" => { if !is_name(&a) { return Err(format!("\"{a}\" is not a secret name")); } fs::write(format!("{STORE}/secrets/{a}"), b).map(|_| format!("Saved {a}.")).map_err(|e| e.to_string()) }
+        "app-password" => { if !rules()?.contains_key(&a) { return Err(format!("the rules have no entry named {a}")); } let mut r = [0u8; 32]; fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut r)).map_err(|e| e.to_string())?; let h: String = r.iter().map(|b| format!("{b:02x}")).collect(); let p = format!("secret_app_{h}_{}", &proof(&h)[..6]); fs::write(format!("{STORE}/app-passwords/{a}"), proof(&p)).map_err(|e| e.to_string())?; Ok(p) }
+        "check" => Ok(check(&rules()?)),
+        _ => Err("use run, get, show, set, app-password or check".into()),
+    }
+}
+/// What each entry covers right now, and which listed files the person's own programs could replace.
+fn check(all: &serde_json::Map<String, Value>) -> String {
+    fn walk(d: &str, depth: u8, f: &mut Vec<String>) { if depth == 0 || f.len() > 5000 { return; } for x in fs::read_dir(d).into_iter().flatten().flatten() { let p = x.path().to_string_lossy().into_owned(); match x.file_type() { Ok(t) if t.is_dir() => walk(&p, depth - 1, f), Ok(_) => f.push(p), _ => {} } } }
+    let weak = |p: &str| std::path::Path::new(p).ancestors().any(|a| fs::metadata(a).is_ok_and(|m| m.uid() != 0 || m.mode() & 0o002 != 0 && m.mode() & 0o1000 == 0));
+    let mut o = vec![];
+    for (k, e) in all {
+        o.push(format!("{k}  ({})", if e["give"] == "environment" { "secret starts these apps" } else { "these apps ask" }));
+        for a in list(e, "apps") { let full = at_home(a).replace("\\", ""); let cut = full.find(|c| "[(*+?{|.".contains(c)).unwrap_or(full.len()); let dir = &full[..full[..cut].rfind('/').unwrap_or(0).max(1)]; let mut f = vec![]; walk(dir, 4, &mut f); f.retain(|p| matches(a, p)); f.sort();
+            if f.is_empty() { o.push(format!("  {a}: no such file now")); } for p in f { o.push(format!("  {}{}", p.replacen(HOME, "~", 1), if weak(&p) { "   (your other programs could replace this file)" } else { "" })); } }
+        o.push(format!("  opens: {}", names().into_iter().filter(|n| list(e, "read").iter().any(|p| matches(p, n))).collect::<Vec<_>>().join(", ")));
+    }
+    o.join("\n")
+}
+
+// ---- the command
+
+fn ask(lines: [&str; 3]) -> Result<String, String> {
+    let mut s = UnixStream::connect(SOCK).map_err(|_| "the service cannot be reached, so no secret is given".to_string())?;
+    s.write_all(format!("{}\n{}\n{}\n", lines[0], lines[1], lines[2]).as_bytes()).map_err(|e| e.to_string())?; let mut a = String::new(); s.read_to_string(&mut a).map_err(|e| e.to_string())?;
+    match a.split_once('\n') { Some(("ok", v)) => Ok(v.into()), Some((_, e)) => Err(e.into()), None => Err("the service gave no answer".into()) }
+}
+fn stop(e: String) -> ! { eprintln!("secret: {e}"); exit(1) }
+fn main() {
+    let a: Vec<String> = env::args().skip(1).collect(); let arg = |i: usize| a.get(i).map(String::as_str).unwrap_or("");
+    let input = || { let mut t = String::new(); let _ = std::io::stdin().read_to_string(&mut t); t.trim().to_string() };
+    match arg(0) {
+        "serve" => serve(),
+        "run" => {
+            let typed = arg(1); let found = if typed.contains('/') { Some(typed.into()) } else { env::var("PATH").unwrap_or_default().split(':').map(|d| std::path::Path::new(d).join(typed)).find(|p| p.is_file()) };
+            let path = found.and_then(|p: std::path::PathBuf| fs::canonicalize(p).ok()).unwrap_or_else(|| stop(format!("there is no program {typed}"))); let text = path.to_string_lossy().into_owned();
+            let m = fs::metadata(&path).unwrap(); let got = ask(["run", &text, &format!("{}:{}", m.dev(), m.ino())]).unwrap_or_else(|e| stop(format!("blocked: {e}")));
+            // Not listed means blocked here too: only these variables pass on.
+            let keep = env::vars().filter(|(k, _)| ["USER", "LANG", "TERM", "TZ"].contains(&k.as_str()) || k.starts_with("LC_"));
+            let e = Command::new(&path).args(&a[2..]).env_clear().envs(keep).env("HOME", HOME).env("PATH", "/usr/local/bin:/usr/bin:/bin").envs(got.lines().filter_map(|l| l.split_once('='))).exec(); stop(e.to_string())
+        }
+        "get" => { let p = input(); println!("{}", ask(["get", arg(1), &p]).unwrap_or_else(|e| stop(format!("blocked: {e}")))) }
+        "set" => { let v = input(); println!("{}", ask(["set", arg(1), &v]).unwrap_or_else(|e| stop(e))) }
+        v => println!("{}", ask([v, arg(1), ""]).unwrap_or_else(|e| stop(e))),
+    }
+}

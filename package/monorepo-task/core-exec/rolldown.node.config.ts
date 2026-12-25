@@ -13,7 +13,8 @@ import {
  carries the build that runs before a package's check, because the first is at
  the file's line limit, the third carries the music-player release programs'
  platform table and selection rule, and the fourth carries the toolchain
- bootstrap's names, lock reader and installer, for the same reason. The
+ bootstrap's names, lock reader and installer, for the same reason, and
+ `testing-crate-release.ts` carries the crate publish step programs' readers and rules. The
  image update unit helper is an entry of its own so the daily update's transient
  unit can run it from the built bundle too. The testing seams and command-line
  entries land under `dist/final/node/` as `.mjs`; command-line shebangs remain
@@ -57,6 +58,7 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/prepare-rust-closure-packages.ts',
     './src/testing-music-player-release.ts',
     './src/testing-step-support.ts',
+    './src/testing-crate-release.ts',
     './src/testing-release-step-programs.ts',
     './src/package-test-kinds-testing.ts',
   ],
