@@ -2860,10 +2860,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "monochromatic-speed-comparison-in-turns"
-version = "0.1.0-alpha.1"
-
-[[package]]
 name = "monochromatic-parallel-work-within-a-budget"
 version = "0.1.0-alpha.1"
 dependencies = [
@@ -2873,6 +2869,10 @@ dependencies = [
  "tokio",
  "tracing",
 ]
+
+[[package]]
+name = "monochromatic-speed-comparison-in-turns"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-starting-and-watching-programs"

@@ -86,6 +86,11 @@ class PeakSweepService : Service() {
         withContext(Dispatchers.IO) { FolderIndexSource.mediaStoreMarkOf(appContext, root) }
     }
 
+    /** Registers the library views with the peak cache; tests replace the native call it makes. */
+    internal var registerViews: suspend (Context, List<Track>) -> Unit = { appContext, tracks ->
+        TruePeakGain.registerViews(appContext, tracks)
+    }
+
     /** Publisher of the run in progress, or null before the first start command; touched on the main thread. */
     private var publisher: AnalysisNotificationPublisher? = null
 
@@ -251,6 +256,7 @@ class PeakSweepService : Service() {
             holder = this,
             retryFailed = retryFailed,
             markOf = markOf,
+            registerViews = registerViews,
         ) ?: return false
         retryFailed = false
         /** Chosen folder tree URI text used as the stored look's key, or null without a chosen folder. */

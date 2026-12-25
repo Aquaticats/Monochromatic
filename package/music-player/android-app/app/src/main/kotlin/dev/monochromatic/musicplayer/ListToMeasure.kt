@@ -19,15 +19,6 @@ package dev.monochromatic.musicplayer
 // ```
 import android.content.Context
 
-// What:     `Handler` and `Looper` reach the main thread's message queue.
-// Why:      the finished-walk gate is touched on the main thread alone and is asked from the sweep's thread.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Handler, Looper } from "android/os";
-// ```
-import android.os.Handler
-import android.os.Looper
 
 // What:     `MediaStoreMark` is the media index version and generation pair.
 // Why:      a held list is whole only when a complete look confirmed it at this mark.
@@ -151,7 +142,7 @@ internal fun listToMeasure(held: PackedTracks?, fresh: List<Track>?): List<Track
  * @param chosenKey chosen folder tree URI text, or null without one
  * @param chosenMark media index mark read before the list, or null
  * @param lastLook stored look of the last complete look, or null
- * @param finishedRows rows the app's own finished walk at that mark left; asked on the main thread
+ * @param finishedRows rows the app's own finished walk at that mark left
  * @return whether the held rows are confirmed whole at the mark read now
  */
 internal fun heldListIsWhole(
@@ -159,35 +150,9 @@ internal fun heldListIsWhole(
     chosenKey: String?,
     chosenMark: MediaStoreMark?,
     lastLook: SweepLook?,
-    finishedRows: (String, MediaStoreMark) -> Any? = ::finishedWalkRowsOnMain,
+    finishedRows: (String, MediaStoreMark) -> Any? = FolderWalkGate::finishedRows,
 ): Boolean = held != null && chosenKey != null && chosenMark != null &&
     (lookIsCurrent(lastLook, chosenKey, chosenMark) || finishedRows(chosenKey, chosenMark) === held)
-
-/**
- * Answers the rows the app's own finished walk at [mark] left, asking on the main thread when called elsewhere.
- *
- * In TS you'd write (pseudocode):
- * ```ts
- * const finishedWalkRowsOnMain = (folderKey, mark) =>
- *   onMain ? FolderWalkGate.finishedRows(folderKey, mark)
- *     : runAndWait(post, () => answer = FolderWalkGate.finishedRows(folderKey, mark));
- * ```
- *
- * @param folderKey text of the granted folder tree URI
- * @param mark media index version and generation read now
- */
-internal fun finishedWalkRowsOnMain(folderKey: String, mark: MediaStoreMark): Any? {
-    if (Looper.myLooper() == Looper.getMainLooper()) {
-        return FolderWalkGate.finishedRows(folderKey, mark)
-    }
-    /** Answer the main thread fills in before the wait ends. */
-    var answer: Any? = null
-    runAndWait(
-        post = { work -> Handler(Looper.getMainLooper()).post(work) },
-        work = { answer = FolderWalkGate.finishedRows(folderKey, mark) },
-    )
-    return answer
-}
 
 /**
  * The list a sweep measures: the app's held rows when it holds them, else the walk [walk] answers.

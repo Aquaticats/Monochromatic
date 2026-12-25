@@ -25,6 +25,7 @@
   ],
   "dependencies": {
     "@monochromatic-dev/caught-value-core": "workspace:*",
+    "@monochromatic-dev/download-retry-core": "workspace:*",
     "@monochromatic-dev/shell-argument-core": "workspace:*"
   },
   "devDependencies": {

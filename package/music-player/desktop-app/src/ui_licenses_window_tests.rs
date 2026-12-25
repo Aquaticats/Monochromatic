@@ -852,3 +852,75 @@ fn the_about_rows_rings_follow_their_group_corners_and_the_page_back_ring_is_a_c
 }
 
 //endregion
+
+//region The notice rule's width
+
+/// Reads a length property in pixels from a Slint source file.
+fn px_property(
+    source: &str,
+    name: &str,
+) -> f32 {
+    let line = source
+        .lines()
+        .find(|line| return line.contains(name))
+        .expect("the property is in the source");
+    let value = line
+        .split(name)
+        .nth(1)
+        .expect("the value follows the name")
+        .split(':')
+        .nth(1)
+        .expect("a colon follows the property name")
+        .trim()
+        .split("px")
+        .next()
+        .expect("the value has pixels")
+        .trim();
+    return value.parse::<f32>().expect("the value is a number of pixels");
+}
+
+/// The dividing line of the notice file fits the narrowest Licenses pane,
+/// derived from the UI sources.
+#[test]
+fn the_notice_rule_fits_the_narrowest_licenses_pane() {
+    let _app = fresh_window_at(360.0, 1800.0);
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let window = std::fs::read_to_string(root.join("ui/app_window.slint")).expect("window source");
+    let licenses = std::fs::read_to_string(root.join("ui/licenses.slint")).expect("licenses source");
+    let theme = std::fs::read_to_string(root.join("ui/theme.slint")).expect("theme source");
+    let min_width = px_property(&window, "min-width");
+    let text_inset = px_property(&licenses, "text-inset");
+    let scrollbar_room = px_property(&licenses, "scrollbar-room");
+    let body_small = px_property(&theme, "body-small");
+    let pane_width = min_width - text_inset - scrollbar_room;
+    let script = std::fs::read_to_string(root.join("bin/third-party-notices.mjs")).expect("notices script");
+    let length = script
+        .lines()
+        .find_map(|line| return line.trim().strip_prefix("const RULE_LENGTH = "))
+        .and_then(|rest| return rest.strip_suffix(";"))
+        .and_then(|number| return number.parse::<usize>().ok())
+        .expect("the notices script declares RULE_LENGTH");
+    let rule: String = "=".repeat(length);
+    let mut fonts = i_slint_core::context::with_existing_context(|context| {
+        return context.font_context().borrow().inner.clone();
+    })
+    .expect("the window has a font context");
+    let mut layout_context = i_slint_core::textlayout::sharedparley::parley::LayoutContext::new();
+    let measured = crate::ui_deck_labels::layout_text(
+        &mut fonts,
+        &mut layout_context,
+        &rule,
+        body_small,
+        "Inter Variable",
+        i_slint_core::textlayout::sharedparley::parley::style::FontWeight::NORMAL,
+        0.0,
+    )
+    .full_width();
+    assert!(
+        measured <= pane_width,
+        "the {} character rule measures {measured} px, wider than the {pane_width} px pane at {min_width} px",
+        rule.chars().count()
+    );
+}
+
+//endregion

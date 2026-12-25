@@ -261,14 +261,17 @@ class PeakSweepServiceListTest {
         if (mark != null) {
             build.get().markOf = { _, _ -> mark }
         }
+        build.get().registerViews = { _, _ -> }
         service = build.startCommand(0, 1)
     }
 
-    // Waits until `condition` holds, letting the main looper work meanwhile.
-    private fun await(what: String, condition: () -> Boolean) {
+    // Waits until `condition` holds, letting the main looper work meanwhile; the message names what was missing.
+    private fun await(what: String, missing: () -> String = { "" }, condition: () -> Boolean) {
         val end: Long = System.nanoTime() + TimeUnit.SECONDS.toNanos(PATIENCE_SECONDS)
         while (!condition()) {
-            check(System.nanoTime() < end) { "$what: running=${running.get()} measured=${measured.size}" }
+            check(System.nanoTime() < end) {
+                "$what: running=${running.get()} measured=${measured.size} ${missing()}"
+            }
             shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(5)
         }
@@ -285,7 +288,12 @@ class PeakSweepServiceListTest {
 
     // Waits until the service's pass has returned.
     private fun awaitFinished() {
-        await("the service pass finished") { !SweepTurn.shared.serviceWants && AnalysisControl.activeTotal.value == 0 }
+        await(
+            what = "the service pass finished",
+            missing = {
+                "serviceWants=${SweepTurn.shared.serviceWants} activeTotal=${AnalysisControl.activeTotal.value}"
+            },
+        ) { !SweepTurn.shared.serviceWants && AnalysisControl.activeTotal.value == 0 }
     }
 
     // One row of a media index listing of the chosen folder.

@@ -37,7 +37,7 @@ use super::*;
 use crate::STEP_BOUND;
 
 /// How long a test waits for an answer that should come.
-const PATIENCE: Duration = Duration::from_secs(10);
+pub(super) const PATIENCE: Duration = Duration::from_secs(10);
 /// How long a stalled holder is allowed to hold up a start in the tests that check the bound.
 const STALL_BOUND: Duration = Duration::from_millis(500);
 /// How long the tests of the 100,000-song call allow that one call.
@@ -54,15 +54,15 @@ const CHILD_ROLE: &str = "OPENED_FILES_TEST_CHILD";
 /// What starts every answer line of the child.
 const ANSWER: &str = "ANSWER ";
 /// How many songs the large call carries.
-const MANY_SONGS: usize = 100_000;
+pub(super) const MANY_SONGS: usize = 100_000;
 
 /// A `dbus-daemon` on an abstract socket,
 /// killed on drop.
-struct PrivateBus {
+pub(super) struct PrivateBus {
     /// The daemon process.
     daemon: Child,
     /// The address clients connect to.
-    address: String,
+    pub(super) address: String,
 }
 
 impl Drop for PrivateBus {
@@ -75,7 +75,7 @@ impl Drop for PrivateBus {
 
 /// Starts a `dbus-daemon` on an abstract socket,
 /// which leaves no file behind.
-fn start_bus() -> PrivateBus {
+pub(super) fn start_bus() -> PrivateBus {
     let mut daemon = Command::new("dbus-daemon")
         .args([
             "--session",
@@ -98,7 +98,7 @@ fn start_bus() -> PrivateBus {
 
 /// Expects a start that holds the name,
 /// and hands its holder back.
-fn holding_of(started: Started) -> Holder {
+pub(super) fn holding_of(started: Started) -> Holder {
     return match started {
         Started::Holding(holder) => holder,
         Started::HandedOver => panic!("the name was taken, not free"),

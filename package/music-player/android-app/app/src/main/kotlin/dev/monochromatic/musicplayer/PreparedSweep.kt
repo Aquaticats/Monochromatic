@@ -65,6 +65,15 @@ import kotlinx.coroutines.withContext
 import dev.monochromatic.musicplayer.core.AtPlaces
 import dev.monochromatic.musicplayer.core.FolderWalkResult
 
+// What:     `FolderWalkGate` holds the app's own finished walk and the rows it left.
+// Why:      the preparing asks it directly, beside the stored look, on whichever thread runs.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FolderWalkGate } from "./core/FolderWalkGate";
+// ```
+import dev.monochromatic.musicplayer.core.FolderWalkGate
+
 // What:     `MediaStoreMark` is the media index version and generation pair.
 // Why:      a complete look records it for the background check.
 //
@@ -279,7 +288,7 @@ internal suspend fun prepareSweep(
         withContext(Dispatchers.IO) { FolderIndexSource.mediaStoreMarkOf(appContext, root) }
     },
     readLook: (Context) -> SweepLook? = ::readSweepLook,
-    finishedRows: (String, MediaStoreMark) -> Any? = ::finishedWalkRowsOnMain,
+    finishedRows: (String, MediaStoreMark) -> Any? = FolderWalkGate::finishedRows,
     placeOfFolder: suspend (Context, String) -> MusicFolderPlace = { appContext, folder ->
         MusicFolderMeasuring.answerFor(appContext, folder)
     },

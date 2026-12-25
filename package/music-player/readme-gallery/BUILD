@@ -735,6 +735,7 @@ run_shell_command(
     name="capture.desktop",
     command="exec node src/cli.ts capture \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
+    extra_env_vars=["PATH", "HOME", "E2E_GPU"],
     workdir=".",
     tags=["manual"],
 )

@@ -45,8 +45,8 @@ const RESOLVE_MINUTES = 15;
 const INSTALL_MINUTES = 45;
 
 /**
- Minutes the writing of the Gradle checksum files on a rented machine may take: up to thirty of waiting for room, then the
- run, measured at 494 seconds on 2026-12-25 with nothing prepared.
+ Minutes the writing of the Gradle checksum files on a rented machine may take: at each of two providers up to fifteen of
+ waiting for room and the run, measured at 494 seconds on 2026-12-25 with nothing prepared.
  */
 const RENTED_CHECKSUM_WRITE_MINUTES = 60;
 
