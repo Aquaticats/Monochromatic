@@ -272,8 +272,9 @@ on a KWin 5 it fails saying so.
 `XDG_RUNTIME_DIR` has to be in memory,
 as it is on a desktop:
 the server writes its log there,
-with every Wayland message while it is timed,
-and on a busy disk one such line was seen to wait 124 ms.
+with every Wayland message while it is timed.
+The holding window of this test writes the same kind of log to the disk,
+and one of its lines was seen to wait 124 ms on a busy one.
 
 A link is timed from just before the client's process is started
 until KWin has drawn the window's first picture into its output,
