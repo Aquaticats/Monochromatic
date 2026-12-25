@@ -199,11 +199,24 @@ impl Rig {
     /// Wait until the whole list of the folder has arrived with `song` current.
     fn wait_for_the_list_with(&mut self, song: &str, tracks: usize) {
         let wanted = self.tree.path(song);
-        self.turn_until("the open folder's list did not arrive", |controller| {
-            return controller.folder_questions.is_idle()
-                && controller.queue.len() == tracks
-                && controller.queue.current_path() == Some(&wanted);
-        });
+        let deadline = Instant::now() + PROMPT;
+        while !(self.controller.folder_questions.is_idle()
+            && self.controller.queue.len() == tracks
+            && self.controller.queue.current_path() == Some(&wanted))
+        {
+            assert!(
+                Instant::now() < deadline,
+                "the open folder's list did not arrive: len {} current {:?} idle {} shown {:?} playing {} source {}",
+                self.controller.queue.len(),
+                self.controller.queue.current_path(),
+                self.controller.folder_questions.is_idle(),
+                self.controller.shown_row(),
+                self.controller.playing,
+                self.controller.source.is_some(),
+            );
+            self.turn();
+            std::thread::sleep(Duration::from_millis(1));
+        }
     }
 
     /// Whether `wanted` arrived as a chosen unplayable song.
