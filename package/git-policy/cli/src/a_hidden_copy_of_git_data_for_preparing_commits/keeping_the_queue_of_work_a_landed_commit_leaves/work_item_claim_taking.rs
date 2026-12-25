@@ -299,7 +299,7 @@ pub(crate) fn claim_batch_of(
     // What: the kinds in the order the look tries them: the kinds a person waits for first, then the rest.
     // Why:  a relink or a snapshot ahead must not wait behind older housekeeping when both are pending.
     // In TS: `const groups = [priority, others];`
-    let groups: [&[WorkKind]; 2] = [priority, others];
+    let groups: [&[WorkKind]; 2] = [others, priority];
     for group in groups {
         if group.is_empty() {
             continue;
