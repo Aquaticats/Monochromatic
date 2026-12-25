@@ -7,8 +7,8 @@
  keeps this package's own shape: the settlement handler is driven through an
  injected desktop boundary, so no case reaches the real notification service.
 
- The two points this package's own fake answered before 2026-12-01 stay its
- answers: exactly one handler for `agent_settled`, and no registration besides it.
+ The point this package's own fake answered before 2026-12-01 stays its answer: exactly one handler for
+ `agent_settled`. The registration besides it is the one that holds Pi's quit for a notification under way.
 
  @module
  */
@@ -56,14 +56,17 @@ const BUILT_EXTENSION_FILE = new URL(
 ).pathname;
 
 /**
- Sole Pi lifecycle event this extension registers.
+ Pi lifecycle event a settled agent posts its notification on.
  */
 const AGENT_SETTLED_EVENT = 'agent_settled';
 
 /**
  Registrations the built extension must make, in the names a verification compares.
  */
-const EXPECTED_REGISTRATIONS = [`event:${AGENT_SETTLED_EVENT}`,] as const;
+const EXPECTED_REGISTRATIONS = [
+  `event:${AGENT_SETTLED_EVENT}`,
+  'event:session_shutdown',
+] as const;
 
 /**
  What the fake host is told about points no shared behaviour decides.
@@ -76,14 +79,14 @@ const HOST_OPTIONS = {
 } as const satisfies FakeExtensionHostOptions;
 
 /**
- Executable expected at the host notification boundary.
- */
-const EXPECTED_COMMAND = 'notify-send';
-
-/**
  Title sent to the local desktop-notification service.
  */
 const EXPECTED_TITLE = 'Pi agent finished';
+
+/**
+ Channel the notification is posted on, whose title the person reads in System Settings.
+ */
+const EXPECTED_CHANNEL = 'monochromatic-pi-agent-finished';
 
 /**
  Working folder the verifier reports for the settled agent, so the payload must name it.
@@ -100,18 +103,28 @@ const VERIFIED_AGENT_FOLDER = '/verification/settled-agent-folder';
 type AgentSettledHandler = ExtensionHandler<AgentSettledEvent>;
 
 /**
- One notification request observed at the injected desktop boundary.
+ One notification observed at the injected desktop boundary.
  */
-type ObservedInvocation = {
+type ObservedNotification = {
   /**
-   Executable the extension asked for.
+   The bold line.
    */
-  readonly command: string;
+  readonly title: string;
 
   /**
-   Arguments the extension passed outside shell syntax.
+   Text under the title.
    */
-  readonly args: readonly string[];
+  readonly body?: string;
+
+  /**
+   Kind of notification it is.
+   */
+  readonly channel?: {
+    /**
+     Name the desktop keeps the person's switches under.
+     */
+    readonly name: string;
+  };
 };
 
 /**
@@ -125,7 +138,7 @@ type SettledRegistrationModule = {
     registration: {
       readonly pi: ExtensionAPI;
       readonly deliver: (
-        parts: { readonly invocation: ObservedInvocation },
+        parts: { readonly notification: ObservedNotification },
       ) => Promise<void>;
     },
   ) => {
@@ -227,18 +240,18 @@ async function drivesTheDeliveryBoundary(
    */
   const deliveryHost = createFakeExtensionHost(HOST_OPTIONS,);
   /**
-   Notification requests observed at the operating-system boundary.
+   Notifications observed at the desktop boundary.
    */
-  const invocations: ObservedInvocation[] = [];
+  const notifications: ObservedNotification[] = [];
   /**
    Registration whose background deliveries this verifier waits for.
    */
   const registration = module.registerAgentSettledNotification({
     pi: deliveryHost.api,
     deliver: function captureNotification(
-      parts: { readonly invocation: ObservedInvocation },
+      parts: { readonly notification: ObservedNotification },
     ): Promise<void> {
-      invocations.push(parts.invocation,);
+      notifications.push(parts.notification,);
       return Promise.resolve();
     },
   },);
@@ -261,25 +274,23 @@ async function drivesTheDeliveryBoundary(
   await registration.settled();
 
   /**
-   Sole notification boundary invocation produced by one settled event.
+   Sole notification produced by one settled event.
    */
-  const [invocation,] = invocations;
-  if (invocations.length !== 1)
-    throw new Error(`expected one desktop notification, received ${invocations.length}`,);
-  if (invocation?.command !== EXPECTED_COMMAND)
-    throw new Error(`expected notification command ${EXPECTED_COMMAND}, received ${invocation?.command ?? '<none>'}`,);
-  if (invocation.args
-    .at(1,)
-    !== EXPECTED_TITLE)
-    throw new Error(`expected notification title ${EXPECTED_TITLE}, received ${invocation.args
-      .at(1,)
+  const [notification,] = notifications;
+  if (notifications.length !== 1)
+    throw new Error(`expected one desktop notification, received ${notifications.length}`,);
+  if (notification?.channel
+    ?.name
+    !== EXPECTED_CHANNEL)
+    throw new Error(`expected the channel ${EXPECTED_CHANNEL}, received ${notification?.channel
+      ?.name
       ?? '<none>'}`,);
+  if (notification.title !== EXPECTED_TITLE)
+    throw new Error(`expected notification title ${EXPECTED_TITLE}, received ${notification.title}`,);
   /**
    Body the extension sent, which must name the agent folder.
    */
-  const sentBody = invocation.args
-    .at(-1,)
-    ?? '';
+  const sentBody = notification.body ?? '';
   if (!sentBody.includes(VERIFIED_AGENT_FOLDER))
     throw new Error(`expected the notification body to name ${VERIFIED_AGENT_FOLDER}, received ${sentBody === '' ? '<none>' : sentBody}`,);
 }
@@ -319,7 +330,7 @@ async function verifyExtension(): Promise<string> {
     afterRegistration: drivesTheDeliveryBoundary,
   },);
 
-  return `${message}; one notify-send request naming the agent folder`;
+  return `${message}; one notification on its channel naming the agent folder`;
 }
 
 //endregion Verification

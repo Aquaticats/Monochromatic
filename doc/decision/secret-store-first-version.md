@@ -15,7 +15,8 @@ Any of it can be changed after use.
 
 The first version was finished on 2026-12-25 and has not been used by the owner yet.
 It ran on CachyOS,
-Fedora 43 and Ubuntu 24.04 with made-up keys
+Fedora 43 and 45,
+and Ubuntu 24.04 with made-up keys
 ([what it did there](../planning/the-secret-store-without-sops-evidence/README.md)).
 The first steps for the owner are in
 [`HANDOVER.first-use-on-your-computer.md`](../../package/secret-store/cli/HANDOVER.first-use-on-your-computer.md).
@@ -173,6 +174,36 @@ and a folder that does not belong to the administrator.
   and that AppArmor and SELinux are used where they are there.
 - An app password is made by the command and not chosen by a person.
 
+### Crates whose project moved them
+
+The check of the lockfile refuses `shake@0.1.0`,
+`turboshake@0.7.1`,
+`zeroize_derive@1.5.0` and `rand_pcg@0.10.3`,
+because each names another repository than the release before it.
+The first three come with the encryption and the last with HTTP/3.
+
+They were compared with the Git of their projects on 2026-12-25.
+**Written by Claude**,
+with [the script](../planning/the-secret-store-without-sops-evidence/crates-that-moved-compared-with-git.sh.txt)
+and [its output](../planning/the-secret-store-without-sops-evidence/crates-that-moved-compared-with-git-output.txt):
+
+- Every source file is the same as in Git at the commit that the release was built from.
+  That commit is on the main branch and carries the tag of the release.
+- None has a build script or a line of `unsafe` code.
+- `shake` and `turboshake` belong to RustCrypto,
+  whose maintainer moved them from `RustCrypto/hashes` to `RustCrypto/XOFs` on 2026-05-15.
+  [The commit in the old place](https://github.com/RustCrypto/hashes/pull/872) says so.
+- The name `shake` belonged to another project in 2019.
+  Its only release was withdrawn,
+  and crates.io lists only RustCrypto's maintainers as owners today.
+- `zeroize_derive` stayed in `RustCrypto/utils`.
+  Only the address in its manifest became shorter.
+- `rand_pcg` moved from `rust-random/rand` to `rust-random/rngs`.
+  Its long-time owner published two releases from there before this one.
+
+The exceptions in `rust-catalog.toml` wait for the owner,
+who approved each earlier one.
+
 ### Left for later
 
 - Rules inside a project,
@@ -188,8 +219,7 @@ and a folder that does not belong to the administrator.
   The owner ruled that out as a goal.
 - A thief,
   where `sudo` never asks for a password.
-  On 2026-12-25 that is so on the owner's computer.
-  Any program of the owner can then read the key as the administrator,
+  Any program of the person can then read the key as the administrator,
   and stand-ins only help against accidents.
   The command says so at the installation and in `secret check`.
 - A program misusing a key while it runs on the computer.

@@ -1,0 +1,19 @@
+cd A-FOLDER-FOR-THIS || exit 1; mkdir --parents published repositories
+for r in RustCrypto/XOFs RustCrypto/hashes RustCrypto/utils rust-random/rngs; do n=$(basename $r); [ -d repositories/$n ] || timeout 200 git clone --quiet --filter=blob:none --no-checkout https://github.com/$r repositories/$n 2>&1 | tail --lines=2; done
+one() { # crate version repository commit
+echo "=== $1 $2"; curl --silent --show-error --fail --location --max-time 60 --user-agent "crate-review (generic client)" --output published/$1-$2.crate https://static.crates.io/crates/$1/$1-$2.crate || return
+want=$(grep --after-context 3 "^name = \"$1\"$" THE-FOLDER-OF-THE-SECRET-COMMAND/Cargo.lock | sed --quiet 's/^checksum = "\(.*\)"/\1/p'); have=$(sha256sum published/$1-$2.crate | cut --delimiter=' ' --fields=1); [ "$want" = "$have" ] && echo "checksum: the one in Cargo.lock" || echo "checksum DIFFERS: $want $have"
+mkdir --parents published/$1-$2; tar --extract --gzip --no-same-owner --file published/$1-$2.crate --directory published/$1-$2; P=published/$1-$2/$1-$2
+said=$(sed --quiet 's/.*"sha1": "\(.*\)".*/\1/p' $P/.cargo_vcs_info.json); folder=$(sed --quiet 's/.*"path_in_vcs": "\(.*\)".*/\1/p' $P/.cargo_vcs_info.json); echo "folder in Git: $folder; the file names the attested commit: $([ "$said" = "$4" ] && echo yes || echo "NO $said")"
+G=repositories/$3; B=$(git -C $G symbolic-ref --short refs/remotes/origin/HEAD); git -C $G merge-base --is-ancestor $4 $B && echo "the commit is on $B" || echo "the commit is NOT on $B"; echo "tags there: $(git -C $G tag --points-at $4 | tr '\n' ' ')"
+mkdir --parents published/$1-$2/from-git; git -C $G archive $4 $folder | tar --extract --directory published/$1-$2/from-git; O=published/$1-$2/from-git/$folder
+echo "manifest as written: $(cmp --silent $P/Cargo.toml.orig $O/Cargo.toml && echo same || echo DIFFERENT)"
+echo "differences:"; diff --recursive --brief $P $O | sed 's,published/[^ ]*/from-git,GIT,g; s,published/[^ :]*,CRATE,g'
+echo "build script: $(ls $P/build.rs 2>/dev/null || echo none); unsafe lines: $(grep --recursive --word-regexp unsafe $P/src | wc --lines); lines of code: $(cat $(find $P/src -name '*.rs') | wc --lines)"
+echo "history of the folder:"; git -C $G log --max-count=6 --format='  %cs %an: %s' $4 -- $folder; }
+one shake 0.1.0 XOFs 8f3e56dc4e197b8adbc3d5a9ed109e326d6b159c
+one turboshake 0.7.1 XOFs 8f3e56dc4e197b8adbc3d5a9ed109e326d6b159c
+one zeroize_derive 1.5.0 utils 1ea42bb68f560a2909c856b20aa3c62901f6305c
+one rand_pcg 0.10.3 rngs aeaa3f312f915fdf72f0d43af6a84197b079bf81
+echo "=== what the old home says about the move"; B=$(git -C repositories/hashes symbolic-ref --short refs/remotes/origin/HEAD); git -C repositories/hashes log --max-count=12 --format='%cs %h %an: %s' --extended-regexp --regexp-ignore-case --grep='XOFs|turboshake|shake' $B
+echo "=== first commits of XOFs"; git -C repositories/XOFs log --reverse --format='%cs %an: %s' | head --lines=6; echo compared

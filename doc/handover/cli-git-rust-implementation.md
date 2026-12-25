@@ -433,9 +433,9 @@ Still open:
 - **A release waits for a machine GitHub does not have** (issue 7263):
   repaired on `main`;
   the issue closes when a real release was started again by it.
-- **Who writes and who reviews** changed on 2026-12-23:
-  [Sonnet writes and DeepSeek reviews](../decision/sonnet-writes-and-deepseek-reviews.md),
-  and what Sonnet's runs show is collected in [its record](../agent/how-sonnet-5-6-does-as-a-writer.md).
+- **Who writes and who reviews** changed back on 2026-12-25:
+  [DeepSeek writes and Sonnet reviews](../decision/deepseek-writes-and-sonnet-reviews.md),
+  and what Sonnet's runs as a writer showed is in [its record](../agent/how-sonnet-5-6-does-as-a-writer.md).
 The next guest run of the checkout boot check should be one whole run,
 which also shows the repaired shutdown scene.
 Keep the separate mutation campaign hold and native platform holds.

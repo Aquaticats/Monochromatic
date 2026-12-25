@@ -26,6 +26,10 @@ use serde_json::{
     Value,
 };
 
+/// The recorded crates a replay declares in its made-up repository.
+#[path = "recorded_wrapper_crates/mod.rs"]
+mod recorded_wrapper_crates;
+
 #[path = "gate_checks_wrapper_assembly_support/gate_checks_wrapper_assembly_fixture.rs"]
 mod fixture;
 #[path = "gate_checks_wrapper_assembly_support/gate_checks_wrapper_assembly_normalize.rs"]

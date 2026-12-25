@@ -24,9 +24,124 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward_outcome::query_directory;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward_step_runner::ForwardedGit;
 use crate::the_background_commit_helper::running_one_command_and_cleaning_up_the_worktree_it_made::worktree_copy_settles_one_invocation::run_with_worktree_copy;
+/// Import the question of which source an add copies from.
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_registry::{
+    observe_copy_source,
+    read_registered_roots,
+};
+/// Import the choice of files a source hands over.
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::CopySelection;
+/// Import the count of what a copy would take.
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_amount::amount_a_copy_would_take;
+/// Import the cause a plain add names.
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan::why_a_plain_add_by_its_words;
+/// Import a byte count written in GiB or MiB.
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::settling_clone_checks::size_in_words;
+/// Import the quoting of a path in a line.
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use std::ffi::OsString;
 use std::io::Write;
 use std::path::Path;
+
+/// What:
+///  Say,
+///  before Git runs,
+///  that an add is not made as a clone,
+///  why,
+///  how much of the source's ignored state will be copied after it,
+///  and which form is cloned.
+///  `&mut impl Write` lends the place the line is written to.
+///  Nothing is said for a quiet add,
+///  an add the ladder serves,
+///  a command that copies nothing
+///  and a source whose ignored state is empty.
+/// Why:
+///   A plain add writes every ignored byte of the source anew.
+///  On 2026-12-24 such an add wrote 55.8 GB in 20 minutes before the person ended it (issue 7292),
+///  so the person hears the cause and the amount while nothing has been written yet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sayWhatAPlainAddCopies(invocation: Invocation, args: string[], stderr: Writable): void;
+/// ```
+#[cfg(unix)]
+fn say_what_a_plain_add_copies(
+    invocation: &Invocation,
+    arguments: &[OsString],
+    stderr: &mut impl Write,
+) {
+    if !invocation.creates || invocation.add_plan.is_some() || invocation.quiet {
+        return;
+    }
+    // What: `is_none()` is true when no destination could be read.
+    // Why: no copy is made for such an add, so there is nothing to announce.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (invocation.destination === undefined) return;
+    // ```
+    if invocation.destination.is_none() {
+        return;
+    }
+    // What: `let Ok(Some(..)) = .. else { return; }` takes the observation out of "it worked and there is one".
+    // Why: a failure here is said by the copy itself, which reads the same facts after Git.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const observation = observeCopySource(identity, cwd); if (!observation) return;
+    // ```
+    let Ok(Some(observation)) =
+        observe_copy_source(&invocation.identity, invocation.effective_cwd.as_path())
+    else {
+        return;
+    };
+    let Some(source) = observation.source_root.as_deref() else {
+        return;
+    };
+    // What: the outer `match` takes the list of worktrees or its error, and the inner call counts.
+    // Why: the count leaves nested worktrees out, as the copy does, and needs the list for that.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const counted = amountACopyWouldTake(context, source, readRegisteredRoots(context, observation), selection);
+    // ```
+    let counted = match read_registered_roots(&invocation.context, &observation) {
+        Ok(roots) => amount_a_copy_would_take(
+            &invocation.context,
+            source,
+            roots.as_slice(),
+            &observation.selection,
+        ),
+        Err(error) => Err(error),
+    };
+    // What: `match` picks by the shape of the answer; `Ok(found) if ..` is an arm with a condition.
+    // Why: a source with nothing ignored copies nothing, and a count that failed is said instead of hidden.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (counted.files === 0) return; const amount = `${size(counted.bytes)} (${counted.files} files and links)`;
+    // ```
+    let amount: String = match counted {
+        Ok(found) if found.files == 0 => return,
+        Ok(found) => format!(
+            "{} ({} files and links)",
+            size_in_words(found.bytes),
+            found.files
+        ),
+        Err(error) => format!("an amount that could not be counted ({})", error.0),
+    };
+    let left_out: &str = match observation.selection {
+        CopySelection::MainCheckout => "; nested checkouts, caches and run records are left out",
+        _ => "",
+    };
+    let why: String = why_a_plain_add_by_its_words(arguments, invocation.destination.as_deref());
+    // `let _written` drops the answer of the write: a closed standard error must not stop the add.
+    let _written = writeln!(
+        stderr,
+        "monochromatic-git-policy-cli: this add is not made as a clone, {why}. Git makes it, and then {amount} of ignored files are copied from {} into the new worktree, builds included, because a new worktree is given what its source ignores{left_out}. An add that is cloned reads `git worktree add -b <new-branch> <path> <commit>`, without `--no-checkout` or `--orphan` and with no global option but -C.",
+        quote(source.to_string_lossy().as_ref())
+    );
+}
 
 /// What:
 ///  The settled run:
@@ -71,6 +186,7 @@ pub(super) fn run_settled(
         repair: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::from_arguments(arguments),
     };
     let mut stderr = std::io::stderr();
+    say_what_a_plain_add_copies(&invocation, arguments, &mut stderr);
     // The runner starts Git as a child, so the wrapper is still there to copy once Git returns.
     let mut run_git: ForwardedGit<'_> = ForwardedGit {
         overlay,

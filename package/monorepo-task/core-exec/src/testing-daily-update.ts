@@ -247,9 +247,8 @@ export {
   forkTestComparisons,
 } from './daily-update-fork-test-issues.ts';
 export {
-  NOTIFIER_VARIABLE,
-  notifierEnvironment,
-  notifierProgram,
+  NOTIFICATION_BODY_CHARACTERS,
+  notifyOwner,
   realEffects,
 } from './daily-update-effects.ts';
 export {

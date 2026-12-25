@@ -22,6 +22,8 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
   beamContainerBackend,
+  ContainerRouteFailureError,
+  LXO_THRESHOLD_PERCENT,
   createLocalBeamGcloudBackend,
   type Backend,
   type CreatedMachine,
@@ -32,17 +34,22 @@ import {
 //region Constants
 
 /**
- The machine reading a resource at 61 percent, which is at or above the `LXO`
- threshold and sends a container job past this workstation.
+ A share above the `LXO` threshold, in percent.
+ */
+const OVER_PERCENT = LXO_THRESHOLD_PERCENT + 1;
+
+/**
+ The machine reading a resource above the `LXO` threshold, which sends a
+ container job to every other place before this workstation.
  */
 const OVER_THRESHOLD_READING = {
   atOrAboveThreshold: true,
-  fraction: 0.61,
+  fraction: OVER_PERCENT / 100,
   resource: 'memory',
   source: '/fixture/meminfo',
   status: 'measured' as const,
   total: 100,
-  used: 61,
+  used: OVER_PERCENT,
 };
 
 /**
@@ -148,7 +155,16 @@ const backend = createLocalBeamGcloudBackend({
     gcloud: refuseCalls('gcloud',),
     'gcloud-run': refuseCalls('gcloud-run',),
     libvirt: refuseCalls('libvirt',),
-    podman: refuseCalls('podman',),
+    // Passed over for its load, this workstation is asked after every other place, and here it has no room either.
+    podman: {
+      ...refuseCalls('podman',),
+      create: function create(): Promise<CreatedMachine> {
+        return Promise.reject(new ContainerRouteFailureError({
+          kind: 'capacity',
+          message: 'this workstation had no room for the container either',
+        },),);
+      },
+    },
   },
 },);
 

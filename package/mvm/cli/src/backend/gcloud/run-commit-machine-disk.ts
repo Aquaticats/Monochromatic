@@ -27,8 +27,7 @@ import {
 /**
  What asking one zone for the boot disk came to, when nothing failed.
  */
-export type GcloudCandidateDiskAnswer =
-  | 'made'
+export type GcloudCandidateDiskAnswer = 'made'
   | 'no-room-in-region'
   | 'no-room-in-zone';
 
