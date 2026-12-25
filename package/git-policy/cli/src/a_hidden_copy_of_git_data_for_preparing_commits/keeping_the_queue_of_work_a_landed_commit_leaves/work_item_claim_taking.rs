@@ -291,7 +291,8 @@ pub(crate) fn claim_batch_of(
     limit: usize,
 ) -> Result<ClaimsOfALook, String> {
     let entries: Vec<(String, SystemTime)> = entries_oldest_first(work_dir, PENDING);
-    let claims_pushes: bool = priority.contains(&WorkKind::Push) || others.contains(&WorkKind::Push);
+    let claims_pushes: bool =
+        priority.contains(&WorkKind::Push) || others.contains(&WorkKind::Push);
     let mut claimed: Vec<Claimed> = Vec::new();
     let mut waiting_for_programs: Vec<Reading> = Vec::new();
     // What: the kinds in the order the look tries them: the kinds a person waits for first, then the rest.

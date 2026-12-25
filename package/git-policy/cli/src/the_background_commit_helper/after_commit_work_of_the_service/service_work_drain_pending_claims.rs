@@ -178,7 +178,10 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
     let mut priority_kinds: Vec<WorkKind> = Vec::new();
     let mut other_kinds: Vec<WorkKind> = Vec::new();
     for kind in kinds {
-        if matches!(kind, WorkKind::Push | WorkKind::SnapshotAhead | WorkKind::Relink) {
+        if matches!(
+            kind,
+            WorkKind::Push | WorkKind::SnapshotAhead | WorkKind::Relink
+        ) {
             priority_kinds.push(*kind);
         } else {
             other_kinds.push(*kind);
@@ -250,9 +253,14 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
             // Why:  the drain names them once and asks to be looked at again, leaving them untouched in `pending`.
             // In TS: `if (!claimOthers && otherKinds.length) { ... }`
             if !claim_others && !other_kinds.is_empty() {
-                let still_pending: Vec<String> = pending_ids_of(work_dir.as_path(), other_kinds.as_slice());
+                let still_pending: Vec<String> =
+                    pending_ids_of(work_dir.as_path(), other_kinds.as_slice());
                 if !still_pending.is_empty() {
-                    say_housekeeping_left_for_a_later_round(git_dir, &slice, still_pending.as_slice());
+                    say_housekeeping_left_for_a_later_round(
+                        git_dir,
+                        &slice,
+                        still_pending.as_slice(),
+                    );
                     look_again = Some(LOOK_AGAIN_AFTER_DEFERRING);
                 }
             }

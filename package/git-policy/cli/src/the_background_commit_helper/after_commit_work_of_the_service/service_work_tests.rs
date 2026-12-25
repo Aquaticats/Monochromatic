@@ -5279,7 +5279,11 @@ impl WorkHandlers for SlowHousekeeping {
             let now: usize = self.inside.fetch_add(1, Ordering::SeqCst) + 1;
             self.most.fetch_max(now, Ordering::SeqCst);
             if now == 1
-                && let Some(tell) = self.first_trash.lock().expect("the control's own sender").take()
+                && let Some(tell) = self
+                    .first_trash
+                    .lock()
+                    .expect("the control's own sender")
+                    .take()
             {
                 let _ = tell.send(());
             }
@@ -5294,7 +5298,12 @@ impl WorkHandlers for SlowHousekeeping {
         _item: &'a WorkItem,
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
         return Box::pin(async move {
-            if let Some(tell) = self.relink_began.lock().expect("the control's own sender").take() {
+            if let Some(tell) = self
+                .relink_began
+                .lock()
+                .expect("the control's own sender")
+                .take()
+            {
                 let _ = tell.send(Instant::now());
             }
             return Verdict::Done;
@@ -5370,7 +5379,9 @@ fn a_relink_during_a_hundred_slow_housekeeping_items_begins_within_one_items_bou
         .expect("the process runtime runs the drain");
     });
     assert!(
-        trash_started_rx.recv_timeout(Duration::from_secs(5)).is_ok(),
+        trash_started_rx
+            .recv_timeout(Duration::from_secs(5))
+            .is_ok(),
         "the first slow trash began"
     );
     let claimed_while_running: usize = claimed_ids(&repo).len();
