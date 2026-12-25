@@ -68,6 +68,10 @@ pub struct SyncReport {
     /// then the downloader's own reasons.
     /// Such a tool is not in `failed`.
     pub stayed_behind: Vec<String>,
+    /// The ids of the tools that stayed behind,
+    /// one per tool rather than one per line,
+    /// so the summary counts tools and not the downloader's extra lines.
+    pub stayed_behind_tools: Vec<String>,
     /// Tool id and failure text.
     pub failed: Vec<(String, String)>,
     /// The tools whose own install did not finish,

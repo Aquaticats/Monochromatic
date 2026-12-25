@@ -117,6 +117,7 @@ pub(super) fn report_a_tool_that_was_not_built(
     lines.extend(refusal.lines.iter().skip(1).cloned());
     if stays.is_some() {
         report.stayed_behind.extend(lines);
+        report.stayed_behind_tools.push(id.to_string());
         return;
     }
     report.install_failed.push(id.to_string());

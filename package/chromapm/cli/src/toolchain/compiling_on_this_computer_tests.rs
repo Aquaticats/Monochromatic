@@ -45,8 +45,9 @@ const OPTION: &str = "--compile-on-this-computer";
 
 /// What uv 0.14.0 printed on standard error when a C extension's build ran a compiler stand-in that refused it,
 /// captured on a rented machine on 2026-12-25;
-/// the package and compiler names are the capture's own.
-const UV_REFUSED_A_COMPILER: &str = "error: Failed to build `cextprobe @ file:///home/tester/uv-fence-exp/projects/cext`\n  cause: A build backend failed to determine metadata because it exited with a non-zero exit code.\n  stdout: ...\n  stderr:\n  chromapm refused to start cc: this run starts no compiler unless --compile-on-this-computer is given\n";
+/// the package,
+/// compiler and path names are the capture's own.
+const UV_REFUSED_A_COMPILER: &str = "error: Failed to build `cextprobe @ file:///root/uv-fence-exp-796/projects/cext`\n  cause: The build backend returned an error\n  cause: Call to `setuptools.build_meta.build_wheel` failed (exit status: 1)\n\n         [stdout]\n         running bdist_wheel\n         running build\n         running build_ext\n         building 'cextprobe' extension\n         /root/uv-fence-exp-796/bin/cc -fno-strict-overflow -Wsign-compare -DNDEBUG -g -O2 -Wall -fPIC -I/root/uv-fence-exp-796/cache/builds-v0/.tmpKpOZSZ/include -I/usr/include/python3.12 -c src/mod.c -o build/temp.linux-x86_64-cpython-312/src/mod.o\n\n         [stderr]\n         chromapm refused to start cc: this run starts no compiler unless --compile-on-this-computer is given\n         error: Command '['/root/uv-fence-exp-796/bin/cc', '-fno-strict-overflow', '-Wsign-compare', '-DNDEBUG', '-g', '-O2', '-Wall', '-fPIC', '-I/root/uv-fence-exp-796/cache/builds-v0/.tmpKpOZSZ/include', '-I/usr/include/python3.12', '-c', 'src/mod.c', '-o', 'build/temp.linux-x86_64-cpython-312/src/mod.o']' returned non-zero exit status 127.\n\nhint: Build failures usually indicate a problem with the package or the build environment\n";
 
 /// What cargo-binstall 1.31.0 printed,
 /// captured on this repository's workstation.

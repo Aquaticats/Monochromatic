@@ -2144,14 +2144,47 @@ Without it:
 - A `cargo-git` row and a `go-install` row can only build,
   so nothing is built for them.
   A `cargo-git` version directory that already holds a finished build is still taken as installed.
-- A `uv` row runs `uv tool install` with `--no-build`,
-  so nothing is built from source,
-  whether the tool or a package it depends on has no prebuilt wheel.
-  uv has no way to allow one package,
-  so this also holds back a tool for a pure-Python package that no compiler would be needed for:
-  uv 0.14.0 refuses `serena-agent` 2.1.0 this way,
-  for its dependency `proxy-tools`
-  (a `uv pip install --dry-run --no-build` on 2026-12-25).
+- A `uv` row runs `uv tool install` without `--no-build`,
+  so uv may build a plain Python package that ships only a source distribution.
+  The run gives uv a folder first on `PATH` whose stand-ins for `cc`,
+  `gcc`,
+  `g++`,
+  `c++`,
+  `clang`,
+  `clang++`,
+  `rustc`,
+  `cargo`,
+  `go`,
+  `make`,
+  `cmake`,
+  `ninja` and the other
+  compilers and build tools named in `src/toolchain/the_folder_that_refuses_compilers.rs`
+  each write one line naming the refused program and exit 127,
+  and sets `CC`,
+  `CXX`,
+  `CARGO`,
+  `RUSTC`,
+  `AR`,
+  `LD`,
+  `GO`,
+  `MAKE`,
+  `CMAKE`,
+  `NINJA` and the rest of that
+  module's compiler variables to those stand-ins.
+  uv 0.14.0's isolated build environment inherits the process's own `PATH`
+  (`crates/uv-build-frontend/src/lib.rs` reads `env::var_os(EnvVars::PATH)` into `modified_path` and sets it on the
+  backend with `.env(EnvVars::PATH, modified_path)` in `PythonRunner::run_script`,
+  [uv 0.14.0 source](https://github.com/astral-sh/uv/blob/0.14.0/crates/uv-build-frontend/src/lib.rs)),
+  with uv's temporary virtual environment's `bin` folder ahead of it and the refusal folder next.
+  A build that needs a compiler therefore fails with the stand-in's line naming it,
+  and uv's error carries that line into the stay-behind sentence.
+  Measured with uv 0.14.0 on 2026-12-25:
+  a plain `proxy-tools` 0.1.0 source build finished,
+  a C extension failed with `chromapm refused to start cc`,
+  and a Rust extension failed with `chromapm refused to start cargo`.
+  An absolute path to a compiler inside a package's own build script gets past this folder:
+  that is the limit of this fence,
+  and `--compile-on-this-computer` leaves no fence in the way at all.
 
 A tool that would have to be compiled stays behind:
 
@@ -2164,11 +2197,14 @@ A tool that would have to be compiled stays behind:
   and after it the downloader's own reason lines.
   A download that timed out can look the same as a missing archive,
   and those lines say which it was.
+- The run's summary line counts it in its own slot:
+  `chromapm install: <n> installed, <n> unchanged, <n> failed, <n> stayed behind`.
 - With no installed version the tool the lock names is missing,
   so the run counts it as failed and exits 1,
   saying `<new> was not installed and no other version of <id> is`.
-- `list` reports drift for it,
-  because the installed version is not the locked one.
+- `list` reports drift for it with both versions:
+  `drift   <id>  locked=<new>  observed=<old>`,
+  not `observed=(absent)`.
 
 A CI run is no exception:
 a job that needs a tool built passes the option.
@@ -2225,7 +2261,9 @@ and a row's postinstall commands.
   or a wheel whose SHA-256 the lock records,
   is read back with the `uv tool list` that `list` uses,
   for the same reason
-  (`--no-build` is added unless `--compile-on-this-computer` was given):
+  (without `--compile-on-this-computer` it runs with the compiler refusal folder first on `PATH`
+  and in the compiler variables,
+  see "No compiler starts unless the command asks"):
   a tool that is still absent,
   or listed at another version,
   fails the install with the package,

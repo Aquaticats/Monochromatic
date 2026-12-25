@@ -601,6 +601,10 @@ pub mod links_and_launchers;
 /// and what is reported for such a tool.
 pub mod compiling_on_this_computer;
 
+/// The folder of stand-ins that refuse every compiler a `uv` source build might start,
+/// and the environment that puts it first on `PATH`.
+pub mod the_folder_that_refuses_compilers;
+
 /// The failure of a repository crate whose `cargo binstall` found no usable release archive.
 pub mod binstall_no_archive;
 

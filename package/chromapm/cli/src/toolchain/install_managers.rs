@@ -15,6 +15,9 @@
 //! export function installGoInstall(ctx: Context, tool: LockedTool): void
 //! ```
 
+/// Imports `BTreeMap` from `std::collections`,
+/// the sorted map the child environment is carried in.
+use std::collections::BTreeMap;
 /// Imports `fs` from `std`.
 use std::fs;
 /// Imports `PathBuf` from `std::path`.
@@ -47,6 +50,14 @@ use super::observe::{
 use super::runner::{
     RunOutcome,
     RunRequest,
+};
+/// Imports the folder that refuses compilers,
+/// the environment that puts it first on `PATH`,
+/// and the reader of the refusal lines in `uv`'s error output.
+use super::the_folder_that_refuses_compilers::{
+    refused_compiler_lines,
+    the_environment_that_refuses_compilers,
+    the_folder_that_refuses_compilers,
 };
 
 /// The directories added to the search for the prerequisite tool (`pnpm`,
@@ -170,29 +181,10 @@ pub fn install_pnpm(
 }
 
 /// What:
-/// Whether uv's words say it stopped because `--no-build` forbade building from source.
-/// The hint of uv 0.14.0 says that wheels are required for the package,
-/// because `building from source is disabled`,
-/// and uv leaves the installed version in place.
-/// `&str` is a borrowed text;
-/// `split_whitespace` with `collect` and `join` makes every run of spaces and line ends one space.
-/// Why:
-/// A wrapped line must still match,
-/// and any other failure of uv stays a failure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const uvRefusedToBuild = (stderr: string): boolean =>
-///   stderr.split(/\s+/).join(' ').includes('building from source is disabled');
-/// ```
-fn uv_refused_to_build(stderr: &str) -> bool {
-    let words: Vec<&str> = stderr.split_whitespace().collect();
-    return words.join(" ").contains("building from source is disabled");
-}
-
-/// What:
 /// `uv tool install --force` of a verified wheel (when the plan marks the tool a wheel bootstrap) or of
 ///           `<package>==<locked version>`,
+/// with the folder that refuses compilers first on `PATH` and named in the compiler variables unless this run may
+/// compile,
 /// and then the same `uv tool list` reading that `list` uses.
 /// Why:
 /// Verify the digest of a pinned wheel before giving it to uv.
@@ -201,6 +193,9 @@ fn uv_refused_to_build(stderr: &str) -> bool {
 /// (`doc/troubleshooting/pnpm-symlinked-store-path.md`),
 /// so the route that reads a tool back is the one that fails at `install` instead of at the next `list`,
 /// and `uv` gets the same read for the same reason.
+/// A plain Python package may build from its source distribution,
+/// while a build that reaches a compiler fails on a stand-in that prints the compiler's name,
+/// so the tool stays behind instead of compiling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -221,42 +216,46 @@ pub fn install_uv(
     } else {
         format!("{}=={}", package_name(tool), tool.version)
     };
-    // What: the arguments as a growable list, with `--no-build` in it unless this run may compile.
-    // Why: uv builds a source distribution when a version has no wheel, which can start a C or Rust compiler.
+    // What: the arguments as a growable list, with no `--no-build` because uv may build a plain Python package.
+    // Why: `--no-build` refused more than compiling, holding back a tool whose dependency is plain Python with no wheel.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const args = ['tool', 'install', '--force', ...(mayCompile ? [] : ['--no-build']), whatToInstall];
+    // const args = ['tool', 'install', '--force', whatToInstall];
     // ```
     let may_compile: bool = ctx.scope.compile_on_this_computer;
-    let mut args: Vec<&str> = vec!["tool", "install", "--force"];
+    let args: Vec<&str> = vec!["tool", "install", "--force", &what_to_install];
+    // What: the environment `uv` runs with, with the compiler refusal folder unless this run may compile.
+    // Why: uv's isolated build environment inherits this process's PATH and the variables build tools read,
+    //  so plain Python builds while every compiler a build might start fails with a line naming it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const env = mayCompile ? ctx.pathEnv() : theEnvironmentThatRefusesCompilers(ctx.pathEnv(), theFolderThatRefusesCompilers(ctx.scope.stateDir));
+    // ```
+    let mut env: BTreeMap<String, String> = ctx.path_env();
     if !may_compile {
-        args.push("--no-build");
+        let folder: std::path::PathBuf =
+            the_folder_that_refuses_compilers(&ctx.scope.state_dir)?;
+        env = the_environment_that_refuses_compilers(env, &folder);
     }
-    args.push(&what_to_install);
-    let request: RunRequest = ctx.request(&uv_text, &args);
+    let request: RunRequest = RunRequest::new(&uv_text, &args).with_env(env);
     let outcome: RunOutcome = ctx.run(&request);
     if !outcome.succeeded() {
-        if !may_compile && uv_refused_to_build(&outcome.stderr) {
-            // What: the sentence that says why, then uv's own hint lines.
-            //  `.lines()` splits the text, `filter` keeps the lines the closure says yes to,
-            //  and `map` with `to_string` copies each borrowed line into an owned `String`.
-            // Why: the package with no wheel is often one the tool depends on, and only uv's line names it.
+        let refused: Vec<String> = refused_compiler_lines(&outcome.stderr);
+        if !may_compile && !refused.is_empty() {
+            // What: the stand-in's line naming the refused compiler first, then what uv was doing.
+            // Why: the stay-behind sentence carries its first line after the colon, so that line names the compiler
+            //  a person has to answer for, and the rest follows for a reader who wants uv's side.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const why = [sentence, ...stderr.split('\n').filter((line) => line.includes('Wheels are required for'))];
+            // const why = [...refused, 'uv would have had to build it, or a package it depends on, from source, and no compiler was started'];
             // ```
-            let mut why: Vec<String> = vec![
-                "uv would have had to build it, or a package it depends on, from source, and nothing was built"
+            let mut why: Vec<String> = refused;
+            why.push(
+                "uv would have had to build it, or a package it depends on, from source, and no compiler was started"
                     .to_string(),
-            ];
-            why.extend(
-                outcome
-                    .stderr
-                    .lines()
-                    .filter(|line| return line.contains("Wheels are required for"))
-                    .map(|line| return line.trim().to_string()),
             );
             return Err(would_compile(why));
         }
