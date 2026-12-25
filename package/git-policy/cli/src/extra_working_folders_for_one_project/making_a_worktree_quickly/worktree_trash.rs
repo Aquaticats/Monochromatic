@@ -49,6 +49,17 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::Prune;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_placeholders::worktree_folders;
+/// Import the counts of the walk.
+/// What:
+///     `WalkWork` is this crate's own record of three counts.
+/// Why:
+///     `Pruned` carries them to its caller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { WalkWork } from './worktreeTrashLeaveOutCounts';
+/// ```
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_leave_out_counts::WalkWork;
 use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::fs::File;
@@ -97,19 +108,6 @@ const DIRECTORY_MODES: &[u32] = &[0o040_000, 0o160_000];
 
 /// The mode bits that carry the type of an index entry.
 const TYPE_MASK: u32 = 0o170_000;
-
-/// What the walk did,
-/// so a test and the add's timing record can count it instead of timing it.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct WalkWork {
-    /// How many folders were listed.
-    pub folders_listed: usize,
-    /// How many names those listings held,
-    /// files and folders.
-    pub entries_listed: usize,
-    /// How many folders were asked for their inode number.
-    pub entry_lookups: usize,
-}
 
 /// What the leave-out made and moved,
 /// how many directories it set aside,

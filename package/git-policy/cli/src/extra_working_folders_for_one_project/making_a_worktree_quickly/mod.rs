@@ -276,6 +276,8 @@
 //!   found below the folders that hold worktrees and removed as empty directories.
 //! - `worktree_trash_copied_worktrees.rs`:
 //!   bounded read-only checks before moving the copies in order.
+//! - `worktree_trash_leave_out_counts.rs`:
+//!   what one walk for the leave-out counted.
 //! - `worktree_trash_leave_out_walk.rs`:
 //!   the walk that lists a snapshot's folders several at once and says what to set aside.
 //! - `worktree_trash.rs`:
@@ -305,6 +307,10 @@
 /// The folder a taken worktree folder is kept in when the name it came from is taken,
 /// and the cleanup that must leave it alone.
 pub mod worktree_kept_folders;
+
+/// What one walk for the leave-out counted.
+#[cfg(target_os = "linux")]
+pub mod worktree_trash_leave_out_counts;
 
 /// Bringing added paths' worktree copies to their landed bytes.
 pub mod worktree_completion;

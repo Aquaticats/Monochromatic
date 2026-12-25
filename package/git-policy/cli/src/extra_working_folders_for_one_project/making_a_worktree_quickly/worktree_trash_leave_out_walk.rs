@@ -18,17 +18,17 @@
 /// Import the counts the walk fills.
 /// What:
 ///     `WalkWork` holds how many folders,
-/// names and inode numbers a walk read;
-///     `super::` names the file this one is a part of.
+/// names and inode numbers a walk read.
+///     it is declared in a file of its own.
 /// Why:
 ///     `Pruned` carries them to its caller,
 /// so the type stands beside it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { WalkWork } from './worktreeTrash';
+/// import type { WalkWork } from './worktreeTrashLeaveOutCounts';
 /// ```
-use super::WalkWork;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_leave_out_counts::WalkWork;
 /// Import the marker the leave-out rules need from one folder's listing and its rules.
 /// What:
 ///     `Prune` is this crate's own type naming which leave-out rules apply.
