@@ -122,14 +122,74 @@ pub(super) fn listed_records(
     let resumed: bool = purpose == Reading::Cleanup && resume(folder, &mut entries);
     #[cfg(not(all(target_os = "linux", target_pointer_width = "64")))]
     let _always_the_first_group = purpose;
-    let mut names: Vec<(OsString, u64)> = Vec::new();
+    let group: Group = next_group(folder, &mut entries, limit);
+    #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
+    {
+        // A resumed reading that met the end forgets its position, so another pass starts over.
+        if resumed && group.ended {
+            let _cleared = fremovexattr(folder, NEXT_ENTRY);
+        }
+        if let (Reading::Cleanup, Some(position)) = (purpose, group.next)
+            && !group.ended
+        {
+            let _saved = fsetxattr(
+                folder,
+                NEXT_ENTRY,
+                &position.to_le_bytes(),
+                XattrFlags::empty(),
+            );
+        }
+    }
+    return Some(group.names);
+}
+
+/// What:
+///  One group of entries of a listing:
+///  the regular names with their file numbers,
+///  where the listing stands after them,
+///  and whether it met its end.
+///  `Option<i64>` is `number | undefined`.
+/// Why:
+///  A cleanup saves the position and a sweep of the whole folder stops at the end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Group = { names: [string, bigint][]; next?: bigint; ended: boolean };
+/// ```
+pub(super) struct Group {
+    /// The regular files of the group.
+    pub(super) names: Vec<(OsString, u64)>,
+    /// The kernel's position after the last entry of a full group.
+    pub(super) next: Option<i64>,
+    /// Whether the folder has no entry after these.
+    pub(super) ended: bool,
+}
+
+/// What:
+///  The next `limit` entries of an open listing.
+///  `&mut Dir` lends the listing and lets this function advance it.
+/// Why:
+///  A command's pass reads one group,
+///  and a sweep of the whole folder reads group after group from one listing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const group = nextGroup(folder, entries, limit);
+/// ```
+pub(super) fn next_group(
+    folder: &File,
+    entries: &mut Dir,
+    limit: usize,
+) -> Group {
+    let mut group: Group = Group {
+        names: Vec::new(),
+        next: None,
+        ended: false,
+    };
     let mut remaining: usize = limit;
     while remaining != 0 {
         let Some(Ok(entry)) = entries.read() else {
-            #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
-            if resumed {
-                let _cleared = fremovexattr(folder, NEXT_ENTRY);
-            }
+            group.ended = true;
             break;
         };
         let bytes: &[u8] = entry.file_name().to_bytes();
@@ -138,19 +198,16 @@ pub(super) fn listed_records(
         }
         remaining -= 1;
         if is_regular(folder, &entry) {
-            names.push((OsString::from_vec(bytes.to_vec()), entry.ino()));
+            group
+                .names
+                .push((OsString::from_vec(bytes.to_vec()), entry.ino()));
         }
         #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
-        if remaining == 0 && purpose == Reading::Cleanup {
-            let _saved = fsetxattr(
-                folder,
-                NEXT_ENTRY,
-                &entry.offset().to_le_bytes(),
-                XattrFlags::empty(),
-            );
+        if remaining == 0 {
+            group.next = Some(entry.offset());
         }
     }
-    return Some(names);
+    return group;
 }
 
 /// What:

@@ -22,7 +22,10 @@ import {
   readFile,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 import {
   describe,
   expect,
@@ -1277,6 +1280,13 @@ await describe({
             expect(jsText,).toContain('g++');
             expect(jsText,).toContain('pnpm install --frozen-lockfile',);
             expect(jsText,).toContain('prepared-workspace',);
+            // Without the Android part, nothing else makes the folder the marker is written to.
+            const lines = jsText.split('\n',);
+            const writtenAt = lines.findIndex((line,) => line.endsWith('/prepared-workspace',),);
+            const marker = lines[writtenAt]?.split(' ',).at(-1,) ?? '';
+            const madeAt = lines.indexOf(`  mkdir --parents ${dirname(marker,)}`,);
+            expect(madeAt,).toBeGreaterThan(-1,);
+            expect(writtenAt,).toBeGreaterThan(madeAt,);
           },
         },),
         it({

@@ -18735,6 +18735,79 @@ The [retained records][held-window] show why unknown holders stay.
 
 [held-window]: ../../../doc/troubleshooting/git-lock-record-cleanup-stays-on-the-same-files.md
 
+#### The sweep of the whole folder
+
+A command's pass reads one window,
+so a folder of half a million records needs a thousand passes,
+and each worktree clone copies what has not gone.
+The commit service has time no person waits for,
+and sweeps the folder whole
+(`sweeping_every_holder_record_a_slice_at_a_time.rs`,
+`service_sweeping_lock_holder_records_beside_it.rs`,
+issue 7276).
+It removes what a command's pass would remove,
+a record whose holders are all gone,
+and keeps one whose number stands in a PID file beside a lock of any Git directory of the repository,
+linked worktrees included.
+A serving service of one worktree asks once a minute whether a sweep is due,
+reads 4096 entries,
+rests five seconds and goes on to the end of the folder,
+at idle disk priority.
+The note `<common-git-dir>/cli-git-lock-holders-sweep` says whether one runs or when one ended,
+so one sweep a day serves all services of a repository,
+a note of a running sweep older than ten minutes is taken as a service that ended,
+and a newly written statement of an ended boot makes a sweep due at once.
+The note decides only when a sweep starts,
+never what goes.
+The times are an agent's choice and the owner may veto them.
+
+One sweep lists the folder once,
+and for each record makes one open,
+one reading of it,
+and,
+where it goes,
+one stat and one unlink;
+each slice also walks the Git directories for locks once.
+564,775 records are 138 slices,
+about twelve minutes of pauses besides the reading and removing,
+which was not timed.
+A sweep that removes nothing still opens and reads every record.
+A start of the program does nothing for the sweep;
+a command whose pass reads records opens the file of stated boots once.
+
+#### Boots a person says are over
+
+A record of another machine ID is never proved gone from what a program reads.
+A rule that a record written before this boot began is over was proposed in issue 7276 and is not used:
+a virtual machine saved before a restart of this computer and restored after it,
+and a program of another computer that writes into the folder through a server on this one (NFS,
+SMB,
+SSHFS),
+both run on after the restart,
+with records older than it and no program here able to see them;
+a clock set forward,
+and a copy or restore that keeps times,
+move what a file's time says as well.
+
+So the word comes from a person.
+`<common-git-dir>/cli-git-lock-holder-boots-that-are-over` holds one boot ID a line,
+with or without the kernel's dashes,
+and anything after it on the line is a note.
+A record holder the judgement answers unknown for is gone when its boot is listed
+and is not the boot now running.
+It is read for the wrapper's records only,
+never for the commit service's lock marker.
+A boot ID is drawn at random for one boot and never drawn again,
+so a true statement stays true,
+also in a copy of the repository.
+The service's log names each boot that keeps records,
+with their count and the line to add.
+State a boot only for a computer whose programs from that boot have all ended:
+this computer's earlier boots,
+for instance from before it was set up again.
+This design is an agent's,
+not yet accepted by the owner.
+
 A record outside the window explains no lock of that pass,
 so such a lock keeps the bounded wait and the line it always had,
 which is the same answer a lock no record explains gets.
@@ -18791,10 +18864,11 @@ A lock is abandoned when all of these hold (`src/waiting_your_turn_to_change_git
   (`proved_gone_writer`,
   `holder_state`,
   `src/waits_logs_names_and_checksums_used_everywhere/the_proof_that_says_which_process_holds_a_lock/service_index_identity.rs`).
-  A birth of another boot is gone,
-  because a boot that ends ends every process in it;
-  one record of another boot,
-  namespace or machine is unknown and keeps the lock,
+  A birth of another boot of this machine is gone,
+  because a boot that ends ends every process in it,
+  and so is a birth of any boot a person has stated is over
+  (see "Boots a person says are over");
+  one other record of another namespace or machine is unknown and keeps the lock,
   because a Git of that namespace or machine may be the writer;
 - the file sits on one of this machine's file systems
   (the list `stale_ref_lock_judge_limits.rs` already keeps for reference locks);
@@ -18927,7 +19001,9 @@ and what each does:
   a Git in a container that shares the repository,
   or one on a machine that mounts it over a network file system,
   writes a number and a namespace this process cannot interpret,
-  so nothing is cleared.
+  so nothing is cleared and the record stays,
+  unless a person has stated that its boot is over
+  (see "Boots a person says are over").
 - A lock on a network or user-space file system is kept,
   whatever its record says,
   because a Git on another machine holds it.

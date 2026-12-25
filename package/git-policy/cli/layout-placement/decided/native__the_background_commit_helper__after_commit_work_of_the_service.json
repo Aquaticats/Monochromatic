@@ -1,0 +1,8 @@
+{
+  "native/the_background_commit_helper/after_commit_work_of_the_service/service_sweeping_lock_holder_records_beside_it.rs": {
+    "crate": "cli",
+    "folder": "after_commit_work_of_the_service",
+    "file": "service_sweeping_lock_holder_records_beside_it",
+    "why": "It is work a serving service does beside the commands, which no person waits for."
+  }
+}

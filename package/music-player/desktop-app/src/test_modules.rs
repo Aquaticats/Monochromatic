@@ -63,6 +63,11 @@ mod ui_auto_play_window_tests;
 #[path = "ui_text_size_window_tests.rs"]
 mod ui_text_size_window_tests;
 
+/// A test that every font size in the markup comes from the catalog (D161).
+#[cfg(test)]
+#[path = "ui_font_size_catalog_tests.rs"]
+mod ui_font_size_catalog_tests;
+
 /// What:
 ///     `ui_memory_window_tests` checks the Memory for track levels row and page (D144).
 /// Why:

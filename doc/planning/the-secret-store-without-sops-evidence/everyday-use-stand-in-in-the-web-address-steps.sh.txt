@@ -1,0 +1,2 @@
+S=/home/you/.config/secret; mkdir -p $S/secrets; echo 'exa+REAL/7f3a91' > $S/secrets/EXA_API_KEY; echo h > $S/secrets/HCLOUD_TOKEN; echo g > $S/secrets/GH_TOKEN; bash /box/make-certs.sh > /tmp/certs.txt 2>&1; node /box/services-address.mjs & sleep 0.4
+for g in go-between go-between-address; do node /box/$g.mjs & P=$!; sleep 0.5; echo "$g: $(HTTPS_PROXY=http://127.0.0.1:8899 curl -s 'https://api.exa.ai/data?token=stand-in-for-EXA_API_KEY')"; kill $P; wait $P 2>/dev/null; done

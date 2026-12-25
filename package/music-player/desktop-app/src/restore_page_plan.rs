@@ -10,9 +10,10 @@ use std::path::{
 use crate::looking_for_the_saved_drive::is_the_same_folder;
 /// Imports the cache handle whose actor receives finished-folder reports.
 use crate::peakcache::CacheHandle;
+/// Imports the record of one folder's content.
+use super::folder_read::FolderListing;
 /// Imports the folder listing tools.
 use super::folder_walk::{
-    FolderListing,
     RestWalk,
     collect_tree,
     report_folder_subtree,

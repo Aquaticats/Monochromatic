@@ -31,6 +31,8 @@ import {
 
  @param cwd - Folder the program runs in
 
+ @param input - Text for the program's standard input; the program gets none when it is left out
+
  @throws {@link StepExitError} With the program's status, 127 when it could not be started
 
  @example
@@ -44,11 +46,13 @@ export async function runProgramIntoFileOrEnd(
     args,
     outputFile,
     cwd,
+    input,
   }: {
     readonly file: string;
     readonly args: readonly string[];
     readonly outputFile: string;
     readonly cwd: string;
+    readonly input?: string;
   },
 ): Promise<void> {
   /**
@@ -67,12 +71,21 @@ export async function runProgramIntoFileOrEnd(
     {
       cwd,
       stdio: [
-        'ignore',
+        input === undefined ? 'ignore' : 'pipe',
         handle.fd,
         'inherit',
       ],
     },
   );
+  // A program that exits before it reads its input closes the pipe; its own status is what the step reports.
+  child.stdin
+    ?.on(
+    'error',
+    function ignoreClosedInput() {
+        // Nothing to do: the status below says how the program ended.
+    },
+    )
+    .end(input,);
   /**
    Whether the program ran at all: `once` rejects when it could not be started.
    */

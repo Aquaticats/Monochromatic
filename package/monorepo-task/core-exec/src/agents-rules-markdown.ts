@@ -216,7 +216,7 @@ export function parseDocument({ document, }: { readonly document: RuleDocument; 
     const first = block.lines[0] ?? '';
     if (isRuleHeader(first,)) {
       /**
-       Word and grapheme counts of the rule body.
+       Grapheme count of the rule body.
        */
       const counts = countRuleBody({ lines: block.lines, },);
       rules.push({
@@ -226,7 +226,6 @@ export function parseDocument({ document, }: { readonly document: RuleDocument; 
           0,
           RULE_CODE_LENGTH,
         ),
-        words: counts.words,
         graphemes: counts.graphemes,
       },);
       for (let index = 1; index
