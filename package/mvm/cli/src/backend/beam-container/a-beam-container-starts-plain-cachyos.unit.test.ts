@@ -389,6 +389,32 @@ await describe({
           },),).toBe(false,);
       },
     },),
+    ...([
+      { command: ['create', 'dev-01',], made: 'create', seconds: '900', },
+      { command: ['run', '--', 'true',], made: 'run', seconds: '4500', },
+    ] as const).map(function lifetimeOf({
+      command,
+      made,
+      seconds,
+    },) {
+      return it({
+        name: `gives a container made by ${made} a lifetime of ${seconds} seconds`,
+        fn: async () => {
+          const ran = await runAtBeam({
+            commands: [['--backend', 'beam-container', ...command,],],
+          },);
+          expect(ran.results[0]?.exitCode,).toBe(0,);
+          /**
+           The call that made the container.
+           */
+          const create = ran.calls
+            .find(function isCreate(call,) {
+              return (call[0] === 'container') && (call[1] === 'create');
+            },);
+          expect(create?.[(create.indexOf('--ttl',)) + 1],).toBe(seconds,);
+        },
+      },);
+    },),
     ...['cachyos', 'cachyos-plain',].map(function refusedOnAVirtualMachine(image,) {
       return it({
         name: `refuses --image ${image} on a Beam virtual machine before asking Beam anything`,
