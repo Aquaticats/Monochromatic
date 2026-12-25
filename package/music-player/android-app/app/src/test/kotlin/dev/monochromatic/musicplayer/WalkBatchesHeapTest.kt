@@ -211,8 +211,7 @@ private suspend fun feedWalk(
     show: suspend (List<Track>) -> Unit,
     songs: Int,
     added: Boolean,
-    after: suspend () -> Unit = {},
-) {
+): FolderWalkList {
     /** The walk's rows, handing a batch over as it fills. */
     val walk = FolderWalkList(unit = UNIT, onBatch = { batch -> show(batch) })
     for (song in 0 until songs) {
@@ -226,7 +225,7 @@ private suspend fun feedWalk(
         walk.add(uriOf(song), path, sizeOf(song), millisOf(song), path.substringAfterLast('/'))
     }
     walk.handOverRest()
-    after()
+    return walk
 }
 
 /** The heap the first list of a folder holds while its batches are fed and once it answers. */
@@ -313,10 +312,11 @@ class WalkBatchesHeapTest {
                 walkScope = this,
                 fileList = fileList,
                 walk = { show ->
-                    feedWalk(show, SONGS, added = false) {
-                        fed.complete(Unit)
-                        awaitCancellation()
-                    }
+                    /** The walk that fed every song and stopped for the case to measure. */
+                    val walk: FolderWalkList = feedWalk(show, SONGS, added = false)
+                    fed.complete(Unit)
+                    awaitCancellation()
+                    walk.result(true)
                 },
                 unit = UNIT,
                 onBatch = { _ -> },
@@ -338,7 +338,12 @@ class WalkBatchesHeapTest {
             val got: PackedTracks = requireNotNull(answer.listing.tracks.packedRows())
             /** Bytes a song with the kept list taken as the answer. */
             val end: Long = states.settled("the kept list took the walk's place")
-            assertUnderBar(end, alone + END_OVER_ONE_LIST_BYTES_PER_SONG * SONGS, alone, "the unchanged rescan's answer")
+            assertUnderBar(
+                end,
+                alone + END_OVER_ONE_LIST_BYTES_PER_SONG * SONGS,
+                alone,
+                "the unchanged rescan's answer",
+            )
             assertTrue("the answer came from the kept list", answer.fromFile)
             assertTrue("the answer takes the walk's place", answer.takesPlace)
             assertSame("the unchanged list is the one built at once", listed, got)
@@ -368,10 +373,11 @@ class WalkBatchesHeapTest {
                 walkScope = this,
                 fileList = fileList,
                 walk = { show ->
-                    feedWalk(show, SONGS, added = true) {
-                        fed.complete(Unit)
-                        awaitCancellation()
-                    }
+                    /** The walk that fed every song and stopped for the case to measure. */
+                    val walk: FolderWalkList = feedWalk(show, SONGS, added = true)
+                    fed.complete(Unit)
+                    awaitCancellation()
+                    walk.result(true)
                 },
                 unit = UNIT,
                 onBatch = { _ -> },
