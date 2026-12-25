@@ -217,10 +217,18 @@ await describe({
         // One copy for each file the caller named, and one for the guest metrics
         // file the run report pulls while the machine stands.
         expect(copies,).toHaveLength(pulled.length + 1,);
-        expect(positionOf({
-          calls: run.calls,
-          text: RUN_COMMIT_METRICS_PATH,
-        },),).toBeGreaterThanOrEqual(0,);
+        const stagedCopies = run.calls.filter(function isStage(call,) {
+          return call.includes('mktemp',);
+        },);
+        expect(stagedCopies,).toHaveLength(pulled.length + 1,);
+        for (const name of pulled) {
+          expect(stagedCopies.some(function isNamed(call,) {
+            return call.includes(`${RUN_COMMIT_REPOSITORY_DIR}/${name}`,);
+          },),).toBe(true,);
+        }
+        expect(stagedCopies.filter(function isMetrics(call,) {
+          return call.includes(RUN_COMMIT_METRICS_PATH,);
+        },),).toHaveLength(1,);
         for (const copy of copies) {
           expect(copy,).not.toContain(`:${RUN_COMMIT_REPOSITORY_DIR}`,);
         }
