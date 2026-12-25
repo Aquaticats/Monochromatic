@@ -189,7 +189,10 @@ impl Controller {
         let row: Option<usize> = self
             .queue
             .position_of_path(&song)
-            .or_else(|| return self.folder_questions.rows.iter().position(|shown| return *shown == song));
+            .or_else(|| {
+                let shown = &self.folder_questions.rows;
+                return (0..shown.len()).find(|row| return shown.get(*row) == Some(&song));
+            });
         let Some(found) = row else {
             tracing::info!(path = %song.display(), "the named song is not in the open folder's list");
             return;

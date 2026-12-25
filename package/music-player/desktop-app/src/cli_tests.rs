@@ -137,7 +137,7 @@ fn a_name_that_is_not_utf_8_is_taken_as_it_is() {
     assert_eq!(parsed.paths, vec![PathBuf::from(name)]);
 }
 
-#[test] fn licenses_flag_is_parsed()`. The `--licenses` flag alone.
+// What:     `#[test] fn licenses_flag_is_parsed()`. The `--licenses` flag alone.
 // Why:      `--licenses` is how a user of the single Windows executable reaches the license notices; it must parse
 //           as the flag, open no path and not auto-play.
 #[test]

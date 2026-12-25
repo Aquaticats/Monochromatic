@@ -96,8 +96,8 @@ pub fn drive_of<'a>(folder: &Path, mount_points: &'a [PathBuf]) -> Option<&'a Pa
         if !folder.starts_with(point) {
             continue;
         }
-        // `map_or` gives the first value when there is none yet, else asks the closure `|held| …`.
-        let deeper: bool = drive.map_or(true, |held| return point.components().count() > held.components().count());
+        // `is_none_or` is true when there is none yet, else asks the closure `|held| …`.
+        let deeper: bool = drive.is_none_or(|held| return point.components().count() > held.components().count());
         if deeper {
             drive = Some(point);
         }
