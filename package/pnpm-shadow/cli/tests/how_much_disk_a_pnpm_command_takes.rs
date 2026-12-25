@@ -178,6 +178,8 @@ const MADE_ONCE: u32 = 1;
 /// The pnpm command that resolves or changes nothing,
 /// so the shadow only finds the workspace marker and hands the command to pnpm.
 const PASSED_WORD: &str = "list";
+/// The file in the working folder that the stand-in for `pnpm` looks for the passed word in.
+const SEARCHED_FILE: &str = "haystack";
 
 /// What:
 /// The text of one `--allow`:
@@ -284,12 +286,15 @@ fn a_plain_start_is_looked_up_once_and_the_real_pnpm_started_once() -> io::Resul
     fs::DirBuilder::new().mode(0o700).create(&runtime)?;
     let shadow = shim.join("pnpm");
     symlink(env!("CARGO_BIN_EXE_pnpm-shadow"), &shadow)?;
-    // A copy of the system's own `echo` stands in for `pnpm`, so every look at it stays in the counted folder.
+    // A copy of the system's own `grep` stands in for `pnpm`, so every look at it stays in the counted folder.
+    // `echo` cannot: on Ubuntu 26.04 it is one program with many names, which refuses a name it does not know.
     let real_pnpm = real.join("pnpm");
-    fs::copy("/usr/bin/echo", &real_pnpm)?;
+    fs::copy("/usr/bin/grep", &real_pnpm)?;
     // The marker makes the working folder the root of a pnpm workspace, as every command a person runs here is.
     let workspace = work.join("pnpm-workspace.yaml");
     fs::write(&workspace, "packages: []\n")?;
+    // `grep`, started as `pnpm list haystack`, finds the word in this file and prints its line.
+    fs::write(work.join(SEARCHED_FILE), format!("{PASSED_WORD}\n"))?;
     // What:     `var_os` reads a variable as the system holds it; `split_paths` and `join_paths` take a search path
     //           apart and put one together.
     // Why:      `node` and `strace` are found behind the test's own folders.
@@ -365,7 +370,11 @@ fn a_plain_start_is_looked_up_once_and_the_real_pnpm_started_once() -> io::Resul
     for stated in &allowances {
         counter.arg("--allow").arg(stated);
     }
-    let output = counter.arg("--").arg(&shadow).arg(PASSED_WORD).output()?;
+    let output = counter
+        .arg("--")
+        .arg(&shadow)
+        .args([PASSED_WORD, SEARCHED_FILE])
+        .output()?;
     assert!(
         output.status.success(),
         "{}",
