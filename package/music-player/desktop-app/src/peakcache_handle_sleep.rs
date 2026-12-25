@@ -120,8 +120,13 @@ impl CacheHandle {
         events: crate::peakcache_events::KeystoreNoticeSink,
         release: std::sync::mpsc::Receiver<()>,
     ) -> CacheHandle {
+        // A `Mutex` makes the receiver shareable (`Sync`), which the scripted source's closure needs.
+        let release = std::sync::Mutex::new(release);
         let source = super::super::service::keystore_retry::KeystoreSource::scripted(move || {
-            let _ = release.recv();
+            let Ok(receiver) = release.lock() else {
+                return answer;
+            };
+            let _ = receiver.recv();
             asks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             return answer;
         });
