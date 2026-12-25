@@ -115,7 +115,7 @@ use std::ffi::c_void;
 /// What:
 ///     `AsRawHandle` is a trait giving the raw handle value of an owned Win32 handle.
 /// Why:
-///     `GetProcessTimes` takes the child's process handle after the child ended.
+///     `QueryProcessCycleTime` takes the child's process handle after the child ended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -201,38 +201,44 @@ use std::process::Stdio;
 /// ```
 use std::time::Duration;
 
-/// Import the Windows handle type and the time record.
+/// Import the Windows handle type.
 /// What:
-///     `FILETIME` is a moment or span in hundred-nanosecond units split into two 32-bit halves,
-///     and `HANDLE` is a reference to an operating-system object as a raw pointer.
+///     `HANDLE` is a reference to an operating-system object as a raw pointer.
 /// Why:
-///     `GetProcessTimes` takes the process handle and writes four `FILETIME` records.
+///     `QueryProcessCycleTime` takes the process handle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { FILETIME, HANDLE } from 'win32-api';
+/// import type { HANDLE } from 'win32-api';
 /// ```
-use windows::Win32::Foundation::{
-    FILETIME,
-    HANDLE,
-};
+use windows::Win32::Foundation::HANDLE;
 
-/// Import the Windows call that reads processor time and the console flag.
+/// Import the Windows flag that starts a program without a console window.
 /// What:
-///     `GetProcessTimes` reads when a process was created and exited and how much kernel and user processor time it used.
 ///     `CREATE_NO_WINDOW` is the process-creation flag for a console program with no visible window.
 /// Why:
-///     This is how Windows reports the processor time a finished program used,
-///     and both programs are started without a window.
+///     Both programs are started without a window.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // GetProcessTimes from kernel32; CREATE_NO_WINDOW from Win32 process creation.
+/// // CREATE_NO_WINDOW from Win32 process creation.
 /// ```
-use windows::Win32::System::Threading::{
-    CREATE_NO_WINDOW,
-    GetProcessTimes,
-};
+use windows::Win32::System::Threading::CREATE_NO_WINDOW;
+
+/// Import the Windows call that reads the processor cycles a process used.
+/// What:
+///     `QueryProcessCycleTime` asks Windows for the number of processor clock cycles a process has used.
+///     Windows counts these cycles much more finely than the tick-sized processor times of `GetProcessTimes`,
+///     which read zero or one 15.625 ms tick for a short program.
+/// Why:
+///     This is how Windows reports the processor work a finished program did,
+///     and it tells an empty program's start from the command's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // QueryProcessCycleTime from kernel32.
+/// ```
+use windows::Win32::System::WindowsProgramming::QueryProcessCycleTime;
 
 /// What:
 ///     The word that asks `wfwc` for its help answer.
@@ -329,50 +335,18 @@ const MOST_TIMES_OF_AN_EMPTY_PROGRAM: f64 = 1000.0;
 const MEASUREMENTS: usize = 5;
 
 /// What:
-///     `hundred_nanosecond_ticks` joins the two 32-bit halves of a `FILETIME` into one count.
-///     `u64` is the unsigned 64-bit whole number;
-///     its sibling `u32` holds only one half.
-/// Why:
-///     Windows counts processor time in hundred-nanosecond units,
-///     and adding both halves needs the wider number.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function hundredNanosecondTicks(value: FILETIME): number {
-///   return (value.high * 2 ** 32) + value.low;
-/// }
-/// ```
-fn hundred_nanosecond_ticks(value: FILETIME) -> u64 {
-    // What:     `u64::from(...)` widens the unsigned 32-bit half to 64 bits before the shift.
-    // Why:      A shift of the narrower number would drop the high bits.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const high = Number(value.high);
-    // ```
-    let high: u64 = u64::from(value.dwHighDateTime);
-    // `low` is the low 32 bits of the same count.
-    let low: u64 = u64::from(value.dwLowDateTime);
-    // What:     `<< 32` moves the high half into its place and `|` combines both halves without overlap.
-    // Why:      This is the one 64-bit count Windows reported.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return (high * 2 ** 32) | low;
-    // ```
-    return (high << 32) | low;
-}
-
-/// What:
 ///     `processor_time_of_a_turn` starts one program with these words,
 ///     waits for it to end,
-///     and answers the processor time Windows reports for it.
+///     and answers the processor cycles Windows reports for it.
 ///     `&str` lends a program or word;
 ///     `&[&str]` lends a list of words.
 /// Why:
 ///     The command and the empty program are started exactly alike,
-///     and the time is read from the child's own handle after it ended.
+///     and the cycles are read from the child's own handle after it ended.
 ///     No program is left running because `wait` reaps it before the turn answers.
+///     The shared comparison takes a `Duration`;
+///     putting one cycle in one nanosecond scales both sides alike,
+///     so the ratio is the ratio of processor cycles and the report's milliseconds are millionths of the cycle count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -442,7 +416,7 @@ fn processor_time_of_a_turn(
     // ```
     assert!(status.success(), "{program} ended with {status}");
     // What:     `HANDLE(child.as_raw_handle() as *mut c_void)` wraps the child's raw handle number
-    //           in the type `GetProcessTimes` takes without taking ownership of the handle.
+    //           in the type `QueryProcessCycleTime` takes without taking ownership of the handle.
     // Why:      The standard library keeps the handle open until `child` is dropped after this turn.
     //
     // In TS you'd write (pseudocode):
@@ -450,41 +424,35 @@ fn processor_time_of_a_turn(
     // const handle = child.processHandle;
     // ```
     let process: HANDLE = HANDLE(child.as_raw_handle() as *mut c_void);
-    // What:     `FILETIME::default()` starts a zero time record; `mut` lets the call write into each one.
-    // Why:      `GetProcessTimes` writes the four times through pointers.
+    // What:     `let mut cycles: u64 = 0;` starts a zero processor cycle count, `u64` being the unsigned 64-bit number
+    //           (siblings: `u32`, `i32`) that holds a cycle count, and `mut` lets the call write into it.
+    // Why:      `QueryProcessCycleTime` writes the cycle count through a pointer.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const created = { low: 0, high: 0 }, exited = { low: 0, high: 0 }, kernel = { low: 0, high: 0 }, user = { low: 0, high: 0 };
+    // let cycles = 0;
     // ```
-    let mut created: FILETIME = FILETIME::default();
-    let mut exited: FILETIME = FILETIME::default();
-    let mut kernel: FILETIME = FILETIME::default();
-    let mut user: FILETIME = FILETIME::default();
-    // What:     `GetProcessTimes(process, &mut ..., ...)` asks Windows for the program's times.
-    //           `unsafe` marks the call that writes through four pointers;
+    let mut cycles: u64 = 0;
+    // What:     `QueryProcessCycleTime(process, &mut cycles)` asks Windows for the cycles the ended program used.
+    //           `unsafe` marks the call that writes through the pointer;
     //           `.expect(...)` ends the test when Windows refuses.
-    // Why:      Windows counts both kernel and user processor time in hundred-nanosecond units.
+    // Why:      Windows counts both kernel and user work in these processor cycles at a finer grain than its 15.625 ms ticks.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // getProcessTimes(handle, created, exited, kernel, user);
+    // queryProcessCycleTime(handle, cycles);
     // ```
-    unsafe { GetProcessTimes(process, &mut created, &mut exited, &mut kernel, &mut user) }
-        .expect("read the processor time of the ended program");
-    // What:     Each `FILETIME` becomes a count of hundred-nanosecond ticks; `* 100` turns ticks into nanoseconds.
-    // Why:      `Duration` counts its small part in nanoseconds,
-    //           and the total of kernel and user time is the processor time of the turn.
+    unsafe { QueryProcessCycleTime(process, &mut cycles) }
+        .expect("read the processor cycles of the ended program");
+    // What:     `Duration::from_nanos(cycles)` stores the cycle count in the shared comparison's duration value,
+    //           one cycle in one nanosecond, and the tail expression returns it.
+    // Why:      The comparison reads only ratios and spreads, which are the same in cycles and in scaled durations.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const ticks = hundredNanosecondTicks(kernel) + hundredNanosecondTicks(user);
-    // return ticks * 100;
+    // return cycles;
     // ```
-    let ticks: u64 = hundred_nanosecond_ticks(kernel) + hundred_nanosecond_ticks(user);
-    let nanoseconds: u64 = ticks * 100;
-    // `Duration::from_nanos` builds the span and the tail expression returns it.
-    return Duration::from_nanos(nanoseconds);
+    return Duration::from_nanos(cycles);
 }
 
 /// What:
