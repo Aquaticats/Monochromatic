@@ -2661,6 +2661,32 @@ fn a_build_started_at_once_is_correct_and_the_add_starts_no_clean() {
     remove(&fixture);
 }
 
+/// What:
+///  How many build folders of workspaces stand in a shared build place.
+/// Why:
+///  Cargo names such a folder by a hash in two levels,
+///  the first two characters and then the rest,
+///  so two workspaces can share the first level
+///  and a count of that level alone misses one of them now and then.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const buildFoldersIn = (place) => readdirSync(place).flatMap((start) => readdirSync(join(place, start))).length;
+/// ```
+fn build_folders_in(place: &Path) -> usize {
+    let mut count: usize = 0;
+    // A place that does not stand yet holds no build folder.
+    let Ok(starts) = std::fs::read_dir(place) else {
+        return count;
+    };
+    for start in starts.flatten() {
+        if let Ok(rests) = std::fs::read_dir(start.path()) {
+            count += rests.flatten().count();
+        }
+    }
+    return count;
+}
+
 /// An add on a file-by-file route copies nothing of a Cargo build folder,
 /// the folder is filled from the source by the commit service,
 /// a build started at once is still right,
@@ -2736,9 +2762,8 @@ fn an_add_copies_no_cargo_build_folder_and_keeps_another_target_folder() {
             "{layout}: a build started at once names the worktree's own paths"
         );
         settle_service_work(repo.as_path());
-        let build_folders_before: usize = std::fs::read_dir(fixture.root.join("cargo-build"))
-            .map(|listing| return listing.flatten().count())
-            .unwrap_or(0);
+        let build_folders_before: usize =
+            build_folders_in(fixture.root.join("cargo-build").as_path());
         // A second worktree waits for the commit service's filling before any build.
         let waiting: Observed = add_without_waiting_for_the_after_commit_work(
             &fixture,
@@ -2759,9 +2784,7 @@ fn an_add_copies_no_cargo_build_folder_and_keeps_another_target_folder() {
         );
         settle_service_work(repo.as_path());
         let filled_in_the_end: bool = if external {
-            std::fs::read_dir(fixture.root.join("cargo-build"))
-                .map(|listing| return listing.flatten().count() > build_folders_before)
-                .unwrap_or(false)
+            build_folders_in(fixture.root.join("cargo-build").as_path()) > build_folders_before
         } else {
             filled.join("target/debug").is_dir()
         };
