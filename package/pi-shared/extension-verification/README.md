@@ -36,7 +36,9 @@ hands it a Pi that answers every member the plugins call,
 and calls one handler a number of times,
 and compares that run with a Node that loads an extension registering nothing,
 the two taking turns.
-A plugin that registers no event handler passes `calls: 0` and no event,
+A plugin that registers no event handler,
+or whose only handler reads a model registry the fake host does not stand up,
+passes `calls: 0` and no event,
 so only its load is timed.
 The timed child gets a throwaway `HOME`,
 `TMPDIR` and working folder,
