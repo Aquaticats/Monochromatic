@@ -217,7 +217,7 @@ function* seriesVerdict(maxRatio: number,): SeriesVerdict {
    Measurements of the series above the bound so far.
    */
   const overBound: TwoSizeMeasurement[] = [];
-  for (let remaining = 1; remaining > 0; remaining -= 1) {
+  for (let remaining = MOST_SERIES; remaining > 0; remaining -= 1) {
     /**
      Measurement handed in for this series.
      */
