@@ -302,9 +302,7 @@ impl OpenedDevice {
                     if refusal.busy
                         && let Some(lent) = waiting
                         && let Some(before) = written_before
-                        && lent
-                            .wait
-                            .another_try(lent.slot, refusal.message.as_str())
+                        && lent.wait.another_try(lent.slot, refusal.message.as_str())
                         && self.written_of_the_clone(name, origin_snapshot) == Some(before)
                     {
                         continue;
