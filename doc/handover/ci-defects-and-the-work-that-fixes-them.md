@@ -61,8 +61,12 @@ With a writer:
 - `feat/multi-gradle-builds-switch-to-the-other-library-site-by-themselves`:
   [the owner's answer](../decision/gradle-builds-switch-to-the-other-library-site-by-themselves-and-check-every-library.md),
   and a Gradle cache entry of its own for the Android checks.
-- `feat/monorepo-task-core-exec-push-checks-run-the-browser-tests`:
-  no workflow ran `//:test.browser` until 2026-12-24.
+- `feat/monorepo-task-core-exec-the-browser-job-runs-the-end-to-end-files`:
+  the five end-to-end files of `dom/core` in the browser job,
+  and a deploy of `player-page.yml` that waits for its page's test.
+- `feat/monorepo-task-core-exec-the-root-build-file-is-read-by-its-content`:
+  an edit of the root `BUILD` selects what the changed targets reach,
+  and not every package.
 - `test/multi-typescript-functions-over-large-input-have-growth-tests`:
   a piece of the speed tests.
   The Rust piece and the one for hooks and key presses are done.
