@@ -359,19 +359,19 @@ await describe({
             expect(crateOutcomeOf({
               folder: FIRST,
               answer: {
-                status: 4,
-                stdout: '',
-                stderr: NO_TEST_REPORT,
-              },
-            },).problem,).toBe('cargo nextest ran no test (status 4)',);
-            expect(crateOutcomeOf({
-              folder: FIRST,
-              answer: {
                 status: 0,
                 stdout: '',
                 stderr: NO_TEST_REPORT,
               },
             },).problem,).toBe('cargo nextest ran no test (status 0)',);
+            expect(crateOutcomeOf({
+              folder: FIRST,
+              answer: {
+                status: 4,
+                stdout: '',
+                stderr: NO_TEST_REPORT,
+              },
+            },).problem,).toBe('cargo nextest ran no test (status 4)',);
           },
         },),
         it({
