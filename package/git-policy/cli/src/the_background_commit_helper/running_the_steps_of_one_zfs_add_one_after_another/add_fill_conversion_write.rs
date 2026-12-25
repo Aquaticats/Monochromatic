@@ -116,10 +116,10 @@ pub(super) fn write_the_conversion_paths(
 ) -> Result<usize, String> {
     let read: AttributeFence = fence_the_attributes_however_many_convert(source, context)?;
     let Fence {
-        git_writes,
+        git_writes: fenced,
         carried: _carried,
     }: Fence = decide_the_paths(source, context, read)?;
-    if git_writes.is_empty() {
+    if fenced.is_empty() {
         return Ok(0);
     }
     // What: `WhereTheFillWorks { .. }` builds the value from named fields; `&source.common_dir` lends the path.
@@ -140,7 +140,7 @@ pub(super) fn write_the_conversion_paths(
         git_writes,
         left_unread,
         left_after_hashing,
-    }: Decided = leave_the_large_files_the_clone_holds(context, &places, git_writes);
+    }: Decided = leave_the_large_files_the_clone_holds(context, &places, fenced);
     // What: `&left_unread.to_string()` turns the count into an owned text and lends it.
     // Why:  the record holds texts.
     note("largeFilesLeftUnread", &left_unread.to_string());
