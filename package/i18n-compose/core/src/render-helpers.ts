@@ -272,6 +272,20 @@ export function applyCapitalization(
 }
 
 /**
+ Running joined text and the token a boundary separator is read against.
+ */
+type JoinedTokens = {
+  /**
+   Text built so far.
+   */
+  readonly text: string;
+  /**
+   Last non-empty token for boundary spacing.
+   */
+  readonly previous: string;
+};
+
+/**
  Concatenates tokens with pangu-style boundary spacing, dropping empty entries.
  
  Renderers typically emit a token list per sentence component and then
@@ -293,30 +307,39 @@ export function applyCapitalization(
  */
 export function joinTokens(tokens: readonly string[],): string {
   /**
-   Tokens that render visible content and participate in boundary decisions.
+   Built text and previous token from the linear boundary scan.
    */
-  const presentTokens = tokens.filter(function isPresent(token: string,): boolean {
-    return token !== '';
-  },);
-  /**
-   Per-token segments prefixed with boundary separators after the first token.
-   */
-  const segments = presentTokens.map(function tokenSegment(
-    token: string,
-    tokenIndex: number,
-  ): string {
-    if (tokenIndex === 0)
-      return token;
-    /**
-     Previous non-empty token, required because the current token is not first.
-     */
-    const previousToken = presentTokens.at(tokenIndex - 1,);
-    if (previousToken === undefined)
-      throw new Error('Cannot join token without previous boundary token.',);
-    return `${separatorForBoundary({
-      leftToken: previousToken,
-      rightToken: token,
-    },)}${token}`;
-  },);
-  return segments.join('',);
+  const joined = tokens.reduce<JoinedTokens>(
+    function addToken(
+      state: JoinedTokens,
+      token: string,
+    ): JoinedTokens {
+      if (token === '')
+        return state;
+      if (state.text === '') {
+        return {
+          text: token,
+          previous: token,
+        };
+      }
+      /**
+       Boundary separator between the previous token and this one.
+       */
+      const separator = separatorForBoundary({
+        leftToken: state.previous,
+        rightToken: token,
+      },);
+      return {
+        text: state.text
+          + separator
+          + token,
+        previous: token,
+      };
+    },
+    {
+      text: '',
+      previous: '',
+    },
+  );
+  return joined.text;
 }
