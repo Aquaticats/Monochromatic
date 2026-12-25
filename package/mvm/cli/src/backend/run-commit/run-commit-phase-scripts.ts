@@ -142,7 +142,7 @@ export function runCommitSetupScriptOf({
   return [
     'set -eu',
     `: ${RUN_COMMIT_SETUP_MARKER}`,
-    `trap 'status=$?; if [ "$status" -eq 75 ]; then exit 75; fi; exit ${String(RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS,)}' EXIT`,
+    `trap 'status=$?; if [ "$status" -eq 75 ]; then exit 75; fi; if [ "$status" -ne 0 ]; then exit ${String(RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS,)}; fi' EXIT`,
     `mkdir --parents ${lockDirectory}`,
     `exec 9>${lockPath}`,
     'if ! flock --nonblock 9; then',
