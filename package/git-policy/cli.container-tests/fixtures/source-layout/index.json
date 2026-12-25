@@ -1043,10 +1043,10 @@
     {
       "bytes": 670,
       "path": "cases/repair-live-library-tests/case.json",
-      "sha256": "7fc112175b64b349bdd28073b46d5413711828a830b2d2bf935f87dd9b0a06a7"
+      "sha256": "6eee1c2159a5f301bb8644d0e5c8ffb367d09e3e56f23b8fbfb75c1673c09e45"
     },
     {
-      "bytes": 607,
+      "bytes": 740,
       "path": "cases/repair-live-toolchain-file-placing/case.json",
       "sha256": "13fbe3ba2dc7fc0a15cc0cc5d35a22fe829c15b81a6871a2d78ac8cf04e7c8a2"
     },
