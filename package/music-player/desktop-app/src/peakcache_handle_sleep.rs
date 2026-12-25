@@ -122,9 +122,9 @@ impl CacheHandle {
     ) -> CacheHandle {
         let shared_release = std::sync::Mutex::new(release);
         let source = super::super::service::keystore_retry::KeystoreSource::scripted(move || {
+            asks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             let guard = shared_release.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             let _ = guard.recv();
-            asks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             return answer;
         });
         return handle_over_a_source(path, source, events);
