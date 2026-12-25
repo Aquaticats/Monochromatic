@@ -136,11 +136,8 @@ use super::{
     restore_snapshot,
 };
 use crate::journal_replace::{
-    KeepAs,
-    ReplaceOutcome,
     Seams,
     no_hook,
-    replace_with_seams,
 };
 use crate::test_scratch::scratch;
 
@@ -165,6 +162,7 @@ fn a_manifest_edited_during_the_check_is_left_as_the_person_wrote_it() {
         false,
         &kept_dir(root.path()),
         ".manifest.displaced",
+        None,
     )
     .expect("restore runs");
 
@@ -193,6 +191,7 @@ fn an_unreadable_file_is_not_absent_and_a_manifest_is_never_deleted() {
         false,
         &kept_dir(root.path()),
         ".manifest.displaced",
+        None,
     )
     .expect("restore runs");
     assert!(!restored, "an unreadable manifest was put back");
@@ -207,6 +206,7 @@ fn an_unreadable_file_is_not_absent_and_a_manifest_is_never_deleted() {
         false,
         &kept_dir(root.path()),
         ".manifest.displaced",
+        None,
     )
     .expect("restore runs");
     assert!(!restored_manifest, "a manifest absent before was removed");
@@ -224,6 +224,7 @@ fn an_unreadable_file_is_not_absent_and_a_manifest_is_never_deleted() {
         true,
         &kept_dir(root.path()),
         ".lockfile.displaced",
+        None,
     )
     .expect("restore runs");
     assert!(removed, "a lockfile absent before was not removed");
@@ -246,6 +247,7 @@ fn putting_a_file_back_keeps_its_permissions_and_a_failed_swap_leaves_it_whole()
         false,
         &kept_dir(root.path()),
         ".manifest.displaced",
+        None,
     )
     .expect("restore runs");
     assert!(restored, "the file was not put back");
@@ -271,12 +273,14 @@ fn putting_a_file_back_keeps_its_permissions_and_a_failed_swap_leaves_it_whole()
         sync_file: &ok_sync,
         sync_dir: &ok_sync,
     };
-    let outcome: std::io::Result<ReplaceOutcome> = replace_with_seams(
+    let outcome: Result<bool, String> = restore_snapshot(
         &seam_path,
-        "cargo = 1\n",
-        "old = 1\n",
-        &KeepAs::in_directory(&kept_dir(root.path()), ".manifest.displaced"),
-        &seams,
+        &Snapshot::Present("old = 1\n".to_string()),
+        &Snapshot::Present("cargo = 1\n".to_string()),
+        false,
+        &kept_dir(root.path()),
+        ".manifest.displaced",
+        Some(&seams),
     );
     assert!(
         outcome.is_err(),

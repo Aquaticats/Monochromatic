@@ -1029,6 +1029,7 @@ fn restore_snapshot(
     may_remove: bool,
     keep_dir: &Path,
     suffix: &str,
+    seams: Option<&crate::journal_replace::Seams<'_>>,
 ) -> Result<bool, String> {
     let current: Snapshot = read_snapshot(path);
     if current == *before {
@@ -1057,14 +1058,15 @@ fn restore_snapshot(
         }
         Snapshot::Present(old) => match current {
             Snapshot::Present(now) => {
-                let outcome: crate::journal_replace::ReplaceOutcome =
-                    crate::journal_replace::replace_keeping(
-                        path,
-                        &now,
-                        old,
-                        &crate::journal_replace::KeepAs::in_directory(keep_dir, suffix),
-                    )
-                    .map_err(|error| return error.to_string())?;
+                let keep: crate::journal_replace::KeepAs =
+                    crate::journal_replace::KeepAs::in_directory(keep_dir, suffix);
+                let outcome: crate::journal_replace::ReplaceOutcome = match seams {
+                    Some(named) => {
+                        crate::journal_replace::replace_with_seams(path, &now, old, &keep, named)
+                    }
+                    None => crate::journal_replace::replace_keeping(path, &now, old, &keep),
+                }
+                .map_err(|error| return error.to_string())?;
                 return Ok(matches!(
                     outcome,
                     crate::journal_replace::ReplaceOutcome::Replaced(_)
@@ -1126,6 +1128,7 @@ pub fn restore_and_recheck_manifest_change(
         true,
         &snapshot.keep_dir,
         ".lockfile.displaced",
+        None,
     );
     let outcome: Option<Preflight> = before_cargo(arguments);
     return match outcome {
@@ -1138,6 +1141,7 @@ pub fn restore_and_recheck_manifest_change(
                 true,
                 &snapshot.keep_dir,
                 ".lockfile.displaced",
+                None,
             );
             let names: Vec<String> = snapshot
                 .manifests
@@ -1157,6 +1161,7 @@ pub fn restore_and_recheck_manifest_change(
                 true,
                 &snapshot.keep_dir,
                 ".lockfile.displaced",
+                None,
             );
             let mut left_alone: Vec<String> = Vec::new();
             for ((path, before), after) in snapshot.manifests.iter().zip(post_manifests.iter()) {
@@ -1167,6 +1172,7 @@ pub fn restore_and_recheck_manifest_change(
                     false,
                     &snapshot.keep_dir,
                     ".manifest.displaced",
+                    None,
                 );
                 match restored {
                     Ok(true) => {}
