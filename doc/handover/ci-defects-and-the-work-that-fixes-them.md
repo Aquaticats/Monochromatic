@@ -62,17 +62,16 @@ With a writer:
   a writer makes them hold on GitHub with the check that measures a second time.
 - speed tests for fifteen more commands in TypeScript and six more packages in Rust,
   three writers.
-- `test/multi-the-time-of-the-linter-and-the-scanner-engine-grows-with-the-file`:
-  both grow with the input in all five shapes measured;
-  lands when run 51837392154 is green.
 - `fix/monorepo-task-core-exec-a-hung-lint-ends-with-its-own-package`:
   the Oxlint check gave a package's linter no limit,
   so one that hung took the job and the other packages' results with it
   (28 minutes in run 51832382215).
   It gets 300 s and the same end as the test tasks.
 - `test/pi-shared-extension-verification-every-pi-plugin-loads-within-times-of-an-empty-one`:
-  speed tests for seventeen Pi plugins are written,
-  and their comparison is being made to leave out the time Pi itself takes to load.
+  speed tests for twenty Pi plugins,
+  each held to 2 to 11.5 times an empty plugin with the time of the host's own modules taken off;
+  `openai-fast` and `guardrail` are the slowest.
+  Lands when its last run on GitHub is green.
 - `fix/forbidden-strings-cli-fuzz-a-smoke-run-leaves-the-corpus-as-it-was`:
   the smoke run of the scanner deleted files of its corpus that Pants lists;
   it works on a copy now,
@@ -307,7 +306,7 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **102 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+- **99 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
   counted on 2026-12-25;
   a day before,
   249 had none.
