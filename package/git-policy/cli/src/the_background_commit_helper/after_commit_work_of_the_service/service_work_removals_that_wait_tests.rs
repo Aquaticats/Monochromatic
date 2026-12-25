@@ -651,7 +651,7 @@ fn a_stopped_sweep_stops_at_its_next_worktree_and_the_next_try_looks_at_the_rest
             &sweep,
             table,
             Duration::from_secs(60),
-            None,
+            Some(Arc::clone(&observer)),
         ),
     )
     .expect("the later try runs");
@@ -895,7 +895,7 @@ fn a_relink_begins_while_a_sweep_is_held_and_the_next_sweep_spends_no_try() {
     enqueue(work_directory(merged.common.as_path()).as_path(), &relink)
         .expect("the relink is queued");
     let began: Instant = Instant::now();
-    let _round: Option<Duration> = one_round_with_lease(merged.common.as_path(), &handlers, lease);
+    let _waited: Option<Duration> = one_round_with_lease(merged.common.as_path(), &handlers, lease);
     assert!(
         relinks.lock().expect("the relinks").contains(&relink.id()),
         "the relink began while the sweep's look is held"
@@ -938,7 +938,7 @@ fn a_relink_begins_while_a_sweep_is_held_and_the_next_sweep_spends_no_try() {
     let mut done: bool = false;
     let started: Instant = Instant::now();
     while started.elapsed() < Duration::from_secs(20) {
-        let _round: Option<Duration> =
+        let _again: Option<Duration> =
             one_round_with_lease(merged.common.as_path(), &handlers, lease);
         if state_of(merged.common.as_path(), second_id.as_str()) == DONE {
             done = true;
