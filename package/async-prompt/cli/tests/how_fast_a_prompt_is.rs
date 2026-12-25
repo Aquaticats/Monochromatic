@@ -205,7 +205,7 @@ struct RunningArm {
     until_late_parts: Vec<Duration>,
     /// The disposable home,
     /// removed when this value is dropped.
-    _scratch: ScreenReadingScratch,
+    scratch: ScreenReadingScratch,
 }
 
 /// What:
@@ -383,7 +383,7 @@ fn start(
         round_file,
         until_prompt: Vec::new(),
         until_late_parts: Vec::new(),
-        _scratch: scratch,
+        scratch,
     };
 }
 
@@ -603,6 +603,32 @@ fn the_build_is_as_fast_as_the_last_release(shell: ShellOnScreen) {
     let [last, build, last_again, build_again] = done.as_slice() else {
         panic!("four arms were given");
     };
+    // What:
+    // `.read_dir` lists a folder and `.count()` says how many entries it gave.
+    // Why:
+    // A fish that writes completions in the background takes processors from the prompts being timed,
+    // and the ratios then say nothing about this build.
+    // The fixture keeps fish from it; this fails when that no longer works.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(readdirSync(join(arm.home, 'data/fish/generated_completions'))).toHaveLength(0);
+    // ```
+    if shell == ShellOnScreen::Fish {
+        for arm in &done {
+            let written: usize = fs::read_dir(
+                arm.scratch
+                    .root()
+                    .join("home/data/fish/generated_completions"),
+            )
+            .expect("read the completions folder")
+            .count();
+            assert_eq!(
+                written, 0,
+                "fish wrote completions while its prompts were timed, so the times say nothing"
+            );
+        }
+    }
     // What:
     // `until_prompt` and `until_late_parts` pick one list of an arm; each entry of the array names what it picks.
     // Why:
