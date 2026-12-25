@@ -306,7 +306,10 @@ export function withStoreValues({
   accessPropertiesByDotNotation,
 }: {
   readonly store: Readonly<Record<string, unknown>>;
-  readonly values: readonly (readonly [string, unknown])[];
+  readonly values: readonly (readonly [
+    string,
+    unknown
+  ])[];
   readonly accessPropertiesByDotNotation: boolean;
 },): Record<string, unknown> {
   /**

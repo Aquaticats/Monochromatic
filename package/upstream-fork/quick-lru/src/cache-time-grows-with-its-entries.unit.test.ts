@@ -131,7 +131,8 @@ await describe({
         // The callback makes every rollover walk the old map it drops, so
         // keeping evicted items or walking a growing map here would take the
         // square of the entries.
-        expect(fillCache(keysOfSize(ENTRIES_PER_SLOT * 4,),),).toBeGreaterThan(0,);
+        const evictions = fillCache(keysOfSize(ENTRIES_PER_SLOT * 4,),);
+        expect(evictions,).toBeGreaterThan(0,);
         /**
          Timings of the two sizes.
          */
