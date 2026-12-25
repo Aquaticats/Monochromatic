@@ -124,6 +124,11 @@ fn a_stacked_line_stands_on_the_ones_below_it() {
         drawing.lines[1].band,
         "M0 50.8L50 75.8L100 40.8L100 50.8L50 75.8L0 100.8Z"
     );
+    // The zero line is at 100.8, and the lowest band goes past the edge of the graph below it.
+    assert_eq!(
+        drawing.lines[0].band,
+        "M0 100.8L50 75.8L100 50.8L100 102.8L50 102.8L0 102.8Z"
+    );
 }
 
 #[test]

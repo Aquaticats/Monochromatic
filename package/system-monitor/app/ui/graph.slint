@@ -349,13 +349,18 @@ export component Graph inherits Rectangle {
         }
 
         // Outlines are written in dots of this very size, so nothing is stretched.
-        for line in root.look.is-stacked ? root.look.counted : 0: Path {
-            width: 100%;
-            height: 100%;
-            fit: preserve;
-            commands: Readings.band-outline(root.look.id, line, self.width, self.height, Readings.second);
-            fill: Theme.line-color(line).with-alpha(0.4);
-            stroke-width: 0px;
+        // Cuts off what the renderer draws below the zero line in a very narrow valley.
+        // It only does so because the lowest band goes past this edge, see `BELOW_THE_ZERO_LINE` in `drawing.rs`.
+        Rectangle {
+            clip: true;
+            for line in root.look.is-stacked ? root.look.counted : 0: Path {
+                width: 100%;
+                height: 100%;
+                fit: preserve;
+                commands: Readings.band-outline(root.look.id, line, self.width, self.height, Readings.second);
+                fill: Theme.line-color(line).with-alpha(0.4);
+                stroke-width: 0px;
+            }
         }
         // The first line is drawn last. Where a part of a stack is nothing, its line lies on the one below it,
         // and the colour on top is then the one of the band that is really there.

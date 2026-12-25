@@ -56,6 +56,17 @@ use crate::thinning::{
 };
 
 /// What:
+///     How far the lowest band reaches below the zero line,
+///     where the window cuts it off.
+/// Why:
+///     The renderer smooths the edge of a filled area,
+///     and in a very narrow valley that smoothing reaches several dots past the area's own points.
+///     It forgets the cut for an area whose points all lie inside
+///     (`doc/troubleshooting/femtovg-fill-reaches-past-its-clip.md`),
+///     so the area has to go past it.
+const BELOW_THE_ZERO_LINE: f32 = 2.0;
+
+/// What:
 ///     The size of the drawing and the time it covers.
 ///
 /// In TS you'd write (pseudocode):
@@ -324,6 +335,9 @@ fn draw_stacked(
         sums.push(if point.value.is_nan() { f64::NAN } else { 0.0 });
     }
     let mut lower: Vec<Place> = edge(&points, &sums, history, frame, top);
+    for place in &mut lower {
+        place.down += BELOW_THE_ZERO_LINE;
+    }
     let mut lines: Vec<DrawnLine> = Vec::with_capacity(count);
     for line in 0..count {
         if !shown.lines[line].is_counted {
