@@ -535,8 +535,11 @@ await describe({
         expect(await seenOrEnded(started, made,),).toBe('started',);
         if (started.child.pid === undefined)
           throw new Error('the run never started',);
+        // The run's own process only, as a person's `kill -9` ends it: the supervisor it
+        // started sees its parent gone and ends the ssh group within its watch interval,
+        // where a group SIGKILL leaves that group running and holding the pipes open.
         process.kill(
-          -started.child.pid,
+          started.child.pid,
           'SIGKILL',
         );
         await started.ended;
@@ -569,6 +572,69 @@ await describe({
         const destroyed = await made.mvm(['destroy', shortName,],);
         expect(destroyed.exitCode,).toBe(0,);
         expect(await runningMachinesOf(made,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'a later aws command ends the machine a killed run-commit left and the next one says so once',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf(),
+        },);
+        const started = await startRunCommit(
+          made,
+          [
+            'run-commit',
+            '--location',
+            'us-east-1',
+            '--',
+            'sleep 300',
+          ],
+        );
+        expect(await seenOrEnded(started, made,),).toBe('started',);
+        if (started.child.pid === undefined)
+          throw new Error('the run never started',);
+        process.kill(
+          -started.child.pid,
+          'SIGKILL',
+        );
+        await started.ended;
+        /**
+         The machine the killed run left running.
+         */
+        const running = await runningMachinesOf(made,);
+        expect(running,).toHaveLength(1,);
+        /**
+         Full name of that machine.
+         */
+        const fullName = running[0] ?? '';
+        /**
+         Short name of that machine, without the mvm- prefix.
+         */
+        const shortName = fullName.startsWith('mvm-',)
+          ? fullName.slice('mvm-'.length,)
+          : fullName;
+        /**
+         Command whose detached sweep ends the machine.
+         */
+        const first = await made.mvm(['list',],);
+        expect(first.exitCode,).toBe(0,);
+        await until({
+          holds: async () => (await runningMachinesOf(made,)).length === 0,
+          what: 'the detached sweep to end the machine',
+        },);
+        /**
+         Command that prints the line the worker left.
+         */
+        const printed = await made.mvm(['list',],);
+        expect(printed.exitCode,).toBe(0,);
+        expect(printed.stderr,).toContain(`ended mvm-${shortName} on the aws backend, which a run that ended left behind`,);
+        /**
+         Command after the line was printed once.
+         */
+        const later = await made.mvm(['list',],);
+        expect(later.stderr,).not.toContain(`ended mvm-${shortName}`,);
       },
     },),
 

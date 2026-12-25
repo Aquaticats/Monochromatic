@@ -29,9 +29,9 @@ import {
 import { join, } from 'node:path';
 
 import { CACHE_DIR, } from '../../config.ts';
-import type { BeamTier, } from '../beam/config.ts';
-import { isRecord as isBeamRecord, } from '../beam/records.ts';
-import { runBeam, } from '../beam/runner.ts';
+import type { BeamTier, } from '../beam-configuration.ts';
+import { isRecord as isBeamRecord, } from '../plain-record.ts';
+import { runBeam, } from '../beam-command-runner.ts';
 
 //region Constants
 

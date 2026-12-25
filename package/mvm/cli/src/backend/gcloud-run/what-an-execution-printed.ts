@@ -10,9 +10,9 @@
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
-import { runGcloud, } from '../gcloud/runner.ts';
-import { isRecord, } from '../gcloud/record-fields.ts';
-import { maskGcloudText, } from '../gcloud/masking.ts';
+import { runGcloud, } from '../gcloud-command-runner.ts';
+import { isRecord, } from '../plain-record.ts';
+import { maskGcloudText, } from '../gcloud-command-masking.ts';
 import { gcloudRunJobName, } from './config.ts';
 
 //region Constants

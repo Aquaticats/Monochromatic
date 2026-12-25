@@ -5,7 +5,7 @@
  @module
  */
 
-import { isRecord, } from '../gcloud/record-fields.ts';
+import { isRecord, } from '../plain-record.ts';
 import { NO_PRICE_RATE, } from './price-list-types.ts';
 import type {
   GcloudPriceEntries,

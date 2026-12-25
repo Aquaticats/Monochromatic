@@ -96,12 +96,20 @@ export async function listAwsChainOffers({
        What the offer's region answered.
        */
       const read = byRegion.get(offer.region,);
-      if (offer.market === 'spot')
+      if (offer.market === 'spot') {
+        /**
+         When this region's spot prices were read, when they were.
+         */
+        const readAt = read?.spotPricesReadAt;
         return {
           offer,
-          priceReadOn: today,
-          priceStatus: 'current',
+          priceReadOn: (readAt === undefined)
+            ? today
+            : localDateString(new Date(readAt,),),
+          priceStatus: (read?.spotPricesReason === undefined) ? 'current' : 'stale',
+          ...((read?.spotPricesReason === undefined) ? {} : { priceReason: read.spotPricesReason, }),
         };
+      }
       /**
        The region's on-demand price list answer, when it was read.
        */
