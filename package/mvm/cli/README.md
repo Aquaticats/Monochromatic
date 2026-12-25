@@ -914,9 +914,19 @@ The check first asks the remote for the tips of its branches and tags,
 fetches those tips into the checkout's object store with no branch,
 remote-tracking or tag name written when the commit is none of them,
 and reads reachability from them.
-The guest resets tracked files to that exact commit and deletes untracked non-ignored files,
-but keeps ignored files,
-so ignored dependency and build folders stay in the worktree's template.
+The guest resets tracked files to that exact commit and deletes every other file,
+so a later run starts with the same files as a first one and no test reads what an earlier run built.
+Only folders whose own tool compares them with their sources stay in the worktree's template:
+`node_modules`,
+Cargo's `target`,
+`.pants.d`,
+`.gradle`,
+`.kotlin`,
+and `build` beside a Gradle build file.
+The template is a cache,
+never a place to keep results:
+a run that finds no room in one zone starts fresh in another.
+Bring files back with `--pull`.
 A run without `--name` derives the template name from the canonical path of the worktree:
 the same worktree finds its warm template again and another worktree never does,
 and the name is a twelve-character hash under `wt-` (or the two lowercase letters given with `--prefix`),
@@ -945,6 +955,16 @@ The local libvirt port still saves its template after the command.
 What a run changes outside the checkout is still kept in the template that is
 saved after the command;
 keeping those changes out is a separate task that stays open.
+A kept template holds the run's checkout,
+ignored build output and installed packages,
+and temporary files are not kept:
+when a provider's template is a snapshot of a running machine,
+as on Beam,
+setup makes a fresh empty `/root/mvm-run-commit/tmp` of mode 1777
+and bind-mounts it on `/tmp` before the checkout,
+so a file an earlier run left in `/tmp` is gone
+and the next run sees an empty `/tmp`;
+a provider whose template boots afresh gets an empty `/tmp` from boot.
 A listed template whose disk is gone is replaced in one line and the run makes
 a new one without asking other zones for it.
 The guest command's global Git configuration is an empty file under
@@ -1013,7 +1033,15 @@ it starts detached there with
 its output and exit status kept in files while it runs,
 so a dropped SSH connection reconnects from the last byte the caller read
 instead of ending the command.
-A machine that is gone ends the run with status 121 and a sentence naming it.
+Before a reconnect the machine is looked up again;
+a listing that got no answer is asked again with pauses for a bounded time,
+and the connection keeps trying,
+while only an answer that named no machine,
+or named it stopped or terminated,
+ends the run with status 121 and a sentence naming it.
+A wait in which every listing try stayed without an answer says this computer
+got no answer from gcloud,
+not that the machine is gone.
 [What a dropped connection does to a command](doc/what-a-dropped-connection-does-to-a-command.md)
 names what each backend's source does and why a silent Google Cloud session
 broke off after about twenty minutes before the keep-alive option was added.
@@ -1344,15 +1372,17 @@ It calls the AWS CLI version 2 (`aws`),
 which keeps the sign-in;
 `MVM_AWS_COMMAND` names another command,
 as a JSON array.
-The sign-in is meant to be an IAM Identity Center profile.
-`MVM_AWS_PROFILE` names it,
-and without it the CLI chooses its default:
+It signs in with the profile `mvm`,
+an IAM Identity Center profile that may rent machines and do nothing else;
+`MVM_AWS_PROFILE` names another.
+The CLI's default profile is never used unasked,
+because a person's own sign-in may hold every right of the account:
 
 ```sh
 # package/mvm/cli/README.md
 aws configure sso --profile mvm
 aws sso login --profile mvm
-MVM_AWS_PROFILE=mvm mvm --backend aws sizes --vcpus 4 --memory 8
+mvm --backend aws sizes --vcpus 4 --memory 8
 ```
 
 When nobody is signed in,
@@ -1611,9 +1641,16 @@ reading the quota through `gcloud quotas info describe` and counting running mac
 the one-second destroy listing poll interval and the two-second SSH readiness
 poll interval when they hold positive whole numbers,
 for a slow host or a test that supplies its own waits.
+`MVM_GCLOUD_LIST_TIMEOUT_MS`,
+`MVM_GCLOUD_ANSWER_WAIT_MS` and `MVM_GCLOUD_ANSWER_PAUSE_MS` override the one-minute listing deadline,
+the two-minute bounded wait for an answer and the two-second pause between two tries
+the same way.
 A command on a fresh instance is tried again every two seconds while IAP answers
 `4047: 'Failed to lookup instance'` or `4003: 'failed to connect to backend'`,
 up to 120 seconds;
+a readiness probe that ended without an exit status,
+its deadline having ended it or a signal,
+is tried again the same way inside the time the readiness wait already has;
 the probe's first IAP connection took 31.335 seconds
 ([what the Google Cloud probe measured](doc/what-the-google-cloud-probe-measured.md),
 section `2. Startup`) and a real default `mvm run` on 2026-12-20 waited 31.729
@@ -1623,6 +1660,11 @@ seconds from its first attempt,
 Any other SSH failure ends at once with its own words.
 A failed,
 interrupted or unreadable create removes its instance and any labelled disk it left;
+a create command that gave no answer is answered for by the instance listing:
+a machine the listing names as standing is kept as the created one,
+and only a listing that answered with none standing removes the candidate disk
+and reports the create failed,
+while a listing that never answered says this computer got no answer from gcloud;
 a name-conflict refusal leaves another caller's machine alone.
 A create may name `--delete-after DURATION` to have Google Cloud delete the machine
 whatever happens here,
@@ -1783,6 +1825,16 @@ or its JSON stops in the middle)
 is asked for once more before the listing is given up,
 and a message that quotes `gcloud` shows the beginning,
 the end and the length of a long output.
+An `instances list` or `disks list` that ended without an answer
+(at its deadline,
+by a signal,
+or with JSON that stops in the middle)
+is asked again with pauses until it answers or two minutes pass;
+only an answer that came and named no machine,
+or named it stopped or terminated,
+says a machine is gone,
+and a wait in which every try stayed without an answer says this computer got
+no answer from gcloud instead.
 Under `auto` a zone that does not answer is said,
 and a create goes on unless the name may stand in that zone.
 A listing or create also removes the folders under the vms directory named for

@@ -21,6 +21,8 @@ import {
 import { join, } from 'node:path';
 import { setTimeout as pause, } from 'node:timers/promises';
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
 import { isAncestorCommit, } from './daily-update-check-effects.ts';
 
 /**
@@ -49,10 +51,21 @@ const MACHINE_SIZE = {
 } as const;
 
 /**
- Longest the run waits for room when the account's processors are taken, in seconds. It is under the step's own bound, so
- that a wait ends with a refusal that names it, not with the step being stopped.
+ The providers asked for the machine, in this order: one that has no room, no credit or no answer passes the work on. A
+ job started on a machine that then went away is started again at the next one, since nothing is written here before every
+ file came back.
  */
-const QUOTA_WAIT_SECONDS = '1800';
+export const RENTING_PLACES: readonly string[] = [
+  'gcloud',
+  'beam',
+];
+
+/**
+ Longest one provider is waited for when the account's processors are taken, in seconds. The waits of all providers
+ together are under the step's own bound, so that a wait ends with a refusal that names it, not with the step being
+ stopped.
+ */
+const QUOTA_WAIT_SECONDS = '900';
 
 /**
  How often the pushed commit is looked for, and the pause between two looks. The commit of the toolchain group is pushed
@@ -140,6 +153,45 @@ export function dueBuildsIn(listing: string,): readonly DueBuild[] {
         folder,
       };
     },);
+}
+
+/**
+ Does one piece of work at the first provider that carries it to its end.
+
+ @param log - says in the journal why a provider was passed over
+
+ @param work - the work, given the provider's name
+
+ @throws Error naming every provider's reason when none did it
+
+ @example
+ ```ts
+ await atTheFirstPlaceThatDoesIt({ log, work: async place => { await rentAt(place,); }, },);
+ ```
+ */
+async function atTheFirstPlaceThatDoesIt({
+  log,
+  work,
+}: {
+  readonly log: (message: string,) => void;
+  readonly work: (place: string,) => Promise<void>;
+},): Promise<void> {
+  /**
+   Why each provider asked so far did not do it.
+   */
+  const reasons: string[] = [];
+  for (const place of RENTING_PLACES) {
+    try {
+      // eslint-disable-next-line no-await-in-loop -- the next provider is asked only when this one did not do it
+      await work(place,);
+      return;
+    }
+    catch (error: unknown) {
+      reasons.push(`${place}: ${caughtValueText(error,)}`,);
+      log(`Not done at ${place}: ${caughtValueText(error,)}`,);
+    }
+  }
+  throw new Error(`no provider wrote the Gradle checksum files: ${reasons.join('; ',)}`,);
 }
 
 /**
@@ -359,33 +411,38 @@ export async function writeDueGradleChecksums({
     return name;
   },)
     .join(' and ',)} on a rented machine, from commit ${commit}.`,);
-  await run({
-    program: 'mvm',
-    args: [
-      '--backend',
-      'beam',
-      'run-commit',
-      '--prefix',
-      'dg',
-      '--name',
-      'dg-gradle-checksums',
-      '--vcpus',
-      MACHINE_SIZE.processors,
-      '--memory',
-      MACHINE_SIZE.memoryGibibytes,
-      '--quota-wait-seconds',
-      QUOTA_WAIT_SECONDS,
-      ...builds.flatMap(function pulled({ name, }: DueBuild,): readonly string[] {
-        return [
-          '--pull',
-          `${GUEST_COPIES}/${name}.xml`,
-        ];
-      },),
-      '--',
-      guestLineOf(builds,),
-    ],
-    cwd: checkout,
-    shown: true,
+  await atTheFirstPlaceThatDoesIt({
+    log,
+    async work(place: string,): Promise<void> {
+      await run({
+        program: 'mvm',
+        args: [
+          '--backend',
+          place,
+          'run-commit',
+          '--prefix',
+          'dg',
+          '--name',
+          'dg-gradle-checksums',
+          '--vcpus',
+          MACHINE_SIZE.processors,
+          '--memory',
+          MACHINE_SIZE.memoryGibibytes,
+          '--quota-wait-seconds',
+          QUOTA_WAIT_SECONDS,
+          ...builds.flatMap(function pulled({ name, }: DueBuild,): readonly string[] {
+            return [
+              '--pull',
+              `${GUEST_COPIES}/${name}.xml`,
+            ];
+          },),
+          '--',
+          guestLineOf(builds,),
+        ],
+        cwd: checkout,
+        shown: true,
+      },);
+    },
   },);
   /**
    Every file that came back, read before the first one is written, so a missing one changes nothing.
