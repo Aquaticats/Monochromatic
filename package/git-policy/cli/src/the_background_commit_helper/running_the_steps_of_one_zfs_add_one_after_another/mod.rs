@@ -21,6 +21,8 @@
 //!   the left-out change record of one fill.
 //! - `add_proof_origin_restore_records.rs`:
 //!   the restore change record of one fill.
+//! - `add_proof_clean_removes_record.rs`:
+//!   the record of what the fill's clean removes.
 //! - `add_proof_compare_clone_record.rs`:
 //!   the recovery's compare-clone record and the private slot it names.
 //! - `add_proof_compare_clone_seams.rs`:
@@ -169,8 +171,13 @@
 //!   clear and remove records.
 //! - `unfinished_add_recovery_slots.rs`:
 //!   finding the slots whose records a command meets and naming one by two spellings.
+//! - `unfinished_add_notices.rs`:
+//!   what a command elsewhere says about an unfinished add instead of trying to settle it,
+//!   and the one request of the commit service.
 //! - `unfinished_add_recovery.rs`:
 //!   the scan a wrapper command runs before Git when it meets an unfinished add.
+//! - `unfinished_add_attempts.rs`:
+//!   the commit service's one try to settle each unfinished add.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -207,6 +214,9 @@ pub(crate) mod add_proof_origin_records;
 
 /// The restore change record of one fill.
 pub(crate) mod add_proof_origin_restore_records;
+
+/// The record of what the fill's clean removes.
+pub(crate) mod add_proof_clean_removes_record;
 
 /// The recovery's compare-clone record.
 pub(crate) mod add_proof_compare_clone_record;
@@ -379,6 +389,12 @@ mod unfinished_add_recovery_slots;
 
 /// The scan a wrapper command runs before Git when it meets an unfinished add.
 pub(crate) mod unfinished_add_recovery;
+
+/// What a command elsewhere says about an unfinished add instead of trying to settle it.
+mod unfinished_add_notices;
+
+/// The commit service's one try to settle each unfinished add.
+pub(crate) mod unfinished_add_attempts;
 
 /// The end of one add,
 /// after the fill.

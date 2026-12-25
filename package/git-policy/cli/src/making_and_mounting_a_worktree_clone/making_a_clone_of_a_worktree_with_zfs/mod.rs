@@ -19,9 +19,15 @@
 //! - `add_fill_tree_store.rs`:
 //!   the digest of the mounted clone's tree while the fill writes it,
 //!   its publication and its reading.
+//! - `unfinished_add_record_names.rs`:
+//!   the file names of the records a settle of an unfinished add adds.
 //! - `add_capture_store.rs`:
 //!   where the capture and the proof marker live,
 //!   and how they are published.
+//! - `unfinished_add_attempt_record.rs`:
+//!   who tries to settle an unfinished add,
+//!   what came of it,
+//!   and the word a removal leaves to make a try let go.
 //! - `add_exchange_trash.rs`:
 //!   the trash the exchange keeps the copied administration in,
 //!   and its own manifest.
@@ -95,6 +101,11 @@ pub mod add_capture_store;
 
 /// One descriptor-relative walk of many tracked paths.
 pub mod add_capture_tree;
+/// The record of who tries to settle an unfinished add and what came of it,
+/// and the word that makes a try let go.
+pub(crate) mod unfinished_add_attempt_record;
+/// The file names of those records and of what the fill's clean removes.
+pub(crate) mod unfinished_add_record_names;
 
 /// The pointer's exchange.
 pub mod add_exchange;

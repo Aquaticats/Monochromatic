@@ -490,8 +490,7 @@ fn the_next_command_rolls_back_an_add_stopped_at(
     );
     fixture.select_recovery_program();
     let history_before: String = pool_history(&fixture);
-    let next: Output =
-        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+    let next: Output = fixture.run_the_next_command();
     let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
     assert!(next.status.success(), "{said}");
     assert!(
@@ -580,23 +579,26 @@ fn a_rollback_waits_for_the_mount_a_killed_add_asked_for() {
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
     let _stale_waiting: std::io::Result<()> =
         std::fs::remove_file(release.with_extension("waiting"));
-    let mut next: Command = fixture.add_command_runner();
-    next.args(["status", "--porcelain"])
-        .env(
-            "CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP",
-            "untouched-before-unmount",
-        )
-        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
-    let child: Child = spawn_owned(&mut next).expect("the next command starts");
-    let _held: String =
-        fixture.serve_the_real_handler_until_the_next_hold(&child, release.as_path(), "");
+    let asked: Output =
+        fixture.a_command_that_wakes_the_service("untouched-before-unmount", release.as_path());
+    assert!(
+        asked.status.success(),
+        "{}",
+        String::from_utf8_lossy(asked.stderr.as_slice())
+    );
+    fixture.serve_the_real_handler_until("the held try", &|| {
+        return release.with_extension("waiting").exists();
+    });
     assert!(
         fixture.mounted_at(fixture.slot(name).as_path()),
         "the rollback waited for the mount the add asked for"
     );
     std::fs::write(release.as_path(), b"release\n").expect("the control releases the rollback");
-    fixture.serve_the_real_handler_until_end(&child);
-    let output: Output = output_of_the_started_child(child);
+    fixture.serve_the_real_handler_until("the end of the try", &|| {
+        return fixture.the_try_of(name).contains("state=done");
+    });
+    let output: Output =
+        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(output.status.success(), "{said}");
     assert!(
@@ -892,7 +894,9 @@ fn the_next_command_clears_a_left_comparison(
     if clone_already_gone {
         destroy_the_adds_clone(&fixture, name);
     }
-    let next: Output = run_naming_every_clone(&fixture, &["status", "--porcelain"]);
+    let next: Output = fixture.run_the_next_command_as(&|arm| {
+        return run_naming_every_clone(arm, &["status", "--porcelain"]);
+    });
     let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
     assert!(next.status.success(), "{said}");
     assert!(

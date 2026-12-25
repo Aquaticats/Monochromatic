@@ -19,6 +19,17 @@
 //! ```
 
 use super::add_proof_kept_path::remove_kept_path;
+/// Import the question whether a removal asked this thread to let go.
+/// What:
+///  `give_way_if_asked` answers a refusal when it did.
+/// Why:
+///  A removal a person typed wins over a try to settle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { giveWayIfAsked } from './unfinished_add_attempt_record';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::give_way_if_asked;
 use super::add_proof_compare_clone_removal_cleanup::destroy_the_adds_origin_snapshot;
 use super::add_proof_retry::remove_settle_marker;
 use super::add_proof_objects::TheProofPlace;
@@ -183,6 +194,8 @@ pub(super) fn roll_back_the_unfinished_add(
             )?;
             tree_proved = true;
         }
+        // `?` returns before anything is unmounted or destroyed when a removal asked this try to let go.
+        give_way_if_asked()?;
         if live_clone.is_some() {
             cancel_a_pending_mount(&device, record.clone_dataset.as_str())?;
         }
@@ -217,6 +230,8 @@ pub(super) fn roll_back_the_unfinished_add(
             )?;
             late_checked = true;
         }
+        // The last place a try may let go: after the destroy it finishes.
+        give_way_if_asked()?;
         match device.destroy_the_clone_with_or_without_recorded_identity(
             record.clone_dataset.as_str(),
             recorded_pair,

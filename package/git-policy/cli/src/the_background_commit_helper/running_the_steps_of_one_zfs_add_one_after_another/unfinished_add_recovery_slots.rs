@@ -143,6 +143,24 @@ pub(super) fn names_the_same_slot(
     return left_canonical.is_some() && left_canonical == right_canonical;
 }
 
+/// Whether a typed add or removal is for this record's slot,
+/// so its own route settles the add and prints what it did.
+pub(super) fn a_route_of_its_own_settles(
+    record: &BindingRecord,
+    add_destination: Option<&Path>,
+    removal_destination: Option<&Path>,
+) -> bool {
+    let Some(slot_path) = record.slot_path() else {
+        return false;
+    };
+    for destination in [add_destination, removal_destination].into_iter().flatten() {
+        if names_the_same_slot(destination, slot_path.as_path()) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /// What:
 ///  Every record this command must settle,
 ///  one repository's home at a time.
