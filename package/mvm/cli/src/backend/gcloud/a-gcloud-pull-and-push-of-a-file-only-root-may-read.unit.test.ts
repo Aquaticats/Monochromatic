@@ -223,6 +223,22 @@ function anyCallHolds({
   },);
 }
 
+/**
+ Lines of standard error that warn a temporary folder on the guest was not
+ removed.
+
+ @param stderr - the command's standard error
+
+ @returns the warning lines
+ */
+function cleanupWarningsOf(stderr: string,): readonly string[] {
+  return stderr.split('
+',)
+    .filter(function warns(line,) {
+      return line.includes('was not removed',);
+    },);
+}
+
 await describe({
   name: 'gcloud pull and push of a path only root may enter',
   children: [
@@ -262,6 +278,7 @@ await describe({
           calls,
           text: '\'base64\'',
         },),).toBe(false,);
+        expect(cleanupWarningsOf(result.stderr,),).toEqual([],);
         expect(await readdir(preparedCase.guest.temporary,),).toEqual([],);
       },
     },),
@@ -351,6 +368,7 @@ await describe({
         expect(result.stderr,).toContain('root reads it over SSH',);
         expect(result.stderr,).toContain('scp: Connection closed',);
         expect(result.stderr,).toContain('400 MB',);
+        expect(cleanupWarningsOf(result.stderr,),).toEqual([],);
         expect(await readdir(preparedCase.guest.temporary,),).toEqual([],);
       },
     },),
@@ -393,6 +411,7 @@ await describe({
         expect(result.stderr,).toContain('missing.bin - No such file or directory',);
         expect(result.stderr,).toContain(`${PROJECT.slice(0, 2)}...`,);
         expect(result.stderr,).not.toContain(PROJECT,);
+        expect(cleanupWarningsOf(result.stderr,),).toEqual([],);
         expect(await readdir(preparedCase.guest.temporary,),).toEqual([],);
       },
     },),
@@ -452,6 +471,7 @@ await describe({
           calls,
           text: '\'base64\'',
         },),).toBe(false,);
+        expect(cleanupWarningsOf(result.stderr,),).toEqual([],);
         expect(await readdir(preparedCase.guest.temporary,),).toEqual([],);
       },
     },),
@@ -568,6 +588,7 @@ await describe({
             return line.includes('was not removed',);
           },);
         expect(removalWarnings,).toEqual([],);
+        expect(cleanupWarningsOf(result.stderr,),).toEqual([],);
         expect(await readdir(preparedCase.guest.temporary,),).toEqual([],);
       },
     },),
@@ -617,6 +638,7 @@ await describe({
         expect(result.stderr,).toContain('What stands at that path on the machine:',);
         expect(result.stderr,).toContain(`${PROJECT.slice(0, 2)}...`,);
         expect(result.stderr,).not.toContain(PROJECT,);
+        expect(cleanupWarningsOf(result.stderr,),).toEqual([],);
         expect(await readdir(preparedCase.guest.temporary,),).toEqual([],);
       },
     },),
