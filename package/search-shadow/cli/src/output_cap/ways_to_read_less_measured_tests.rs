@@ -296,7 +296,8 @@ answer the row offers it for"
                 // const said = qualification;
                 // expect(row).toContain(said);
                 // ```
-                let said: &str = qualification.expect("the qualification was checked to be present");
+                let said: &str =
+                    qualification.expect("the qualification was checked to be present");
                 assert!(
                     row.contains(said),
                     "the row of {tool} does not qualify {written} with `{said}`, which is what the run showed: {row}"
@@ -371,7 +372,9 @@ fn the_version_the_table_names_is_the_installed_one() {
             let printed = Command::new(Path::new(program))
                 .arg("--version")
                 .output()
-                .expect("the program the table names must start on the workstation it was measured on");
+                .expect(
+                    "the program the table names must start on the workstation it was measured on",
+                );
             // What:     `String::from_utf8_lossy(&printed.stdout)` reads the tool's standard output as text,
             // `.lines()` walks it line by line, and `.next().unwrap_or("")` takes the first line
             // (`unwrap_or` is the fallback for the absent case, which is the alternative to `expect`),

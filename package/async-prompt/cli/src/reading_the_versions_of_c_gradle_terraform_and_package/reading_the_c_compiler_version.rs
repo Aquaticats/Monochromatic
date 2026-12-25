@@ -360,7 +360,10 @@ pub fn parse_c_compiler_output(stdout: &str) -> Option<CCompilerVersion> {
     // ```ts
     // return { version, compiler };
     // ```
-    return Some(CCompilerVersion { version, compiler });
+    return Some(CCompilerVersion {
+        version,
+        compiler,
+    });
 }
 
 /// What:

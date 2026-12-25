@@ -580,55 +580,55 @@ pub fn run_the_worker(
     // ```
     #[cfg(unix)]
     let (liveness_file, shell_process) = {
-    // What:
-    // The `if` checks that the descriptor number names an entry this process holds before taking ownership of it.
-    // Why:
-    // `File::from_raw_fd` requires a valid open descriptor, and a wrong number must be an ordinary failure.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (!existsSync(`/proc/self/fd/${livenessFd}`)) throw new Error('bad liveness descriptor');
-    // ```
-    if !Path::new(&format!("/proc/self/fd/{liveness_fd}")).exists() {
-        return Err(format!(
-            "the liveness descriptor {liveness_fd} is not open in the worker"
-        ));
-    }
-    // What:
-    // `unsafe { File::from_raw_fd(liveness_fd) }` takes ownership of the open descriptor number.
-    // The `unsafe` is required because giving a number to the standard library promises it is open
-    // and not owned elsewhere; the check above and the worker's command line make that true.
-    // `File` is chosen over `OwnedFd` because its `Read` implementation gives the blocking read directly.
-    // Why:
-    // The liveness reader thread blocks on this file until the pipe closes.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const livenessFile = new FileDescriptor(livenessFd);
-    // ```
-    let liveness_file: File = unsafe { File::from_raw_fd(liveness_fd) };
-    // What:
-    // `fcntl_setfd(&liveness_file, FdFlags::CLOEXEC)` sets the descriptor's close-on-exec flag.
-    // `&liveness_file` lends the file to the call without taking it out.
-    // Why:
-    // Git and tool children started by the worker must not inherit the liveness pipe's read end.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // // Node sets CLOEXEC on descriptors it opens itself.
-    // ```
-    let _close_on_exec_result = fcntl_setfd(&liveness_file, FdFlags::CLOEXEC);
-    // What:
-    // `shell_process` is the fish shell's validated process number, or `None` for a shell that redraws another way.
-    // Why:
-    // The worker signals this process after each result and watches it for its end.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const shellProcess = shellPid === undefined ? undefined : toPid(shellPid);
-    // ```
-    let shell_process: Option<Pid> = shell_pid.and_then(Pid::from_raw);
-    (liveness_file, shell_process)
+        // What:
+        // The `if` checks that the descriptor number names an entry this process holds before taking ownership of it.
+        // Why:
+        // `File::from_raw_fd` requires a valid open descriptor, and a wrong number must be an ordinary failure.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!existsSync(`/proc/self/fd/${livenessFd}`)) throw new Error('bad liveness descriptor');
+        // ```
+        if !Path::new(&format!("/proc/self/fd/{liveness_fd}")).exists() {
+            return Err(format!(
+                "the liveness descriptor {liveness_fd} is not open in the worker"
+            ));
+        }
+        // What:
+        // `unsafe { File::from_raw_fd(liveness_fd) }` takes ownership of the open descriptor number.
+        // The `unsafe` is required because giving a number to the standard library promises it is open
+        // and not owned elsewhere; the check above and the worker's command line make that true.
+        // `File` is chosen over `OwnedFd` because its `Read` implementation gives the blocking read directly.
+        // Why:
+        // The liveness reader thread blocks on this file until the pipe closes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const livenessFile = new FileDescriptor(livenessFd);
+        // ```
+        let liveness_file: File = unsafe { File::from_raw_fd(liveness_fd) };
+        // What:
+        // `fcntl_setfd(&liveness_file, FdFlags::CLOEXEC)` sets the descriptor's close-on-exec flag.
+        // `&liveness_file` lends the file to the call without taking it out.
+        // Why:
+        // Git and tool children started by the worker must not inherit the liveness pipe's read end.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // // Node sets CLOEXEC on descriptors it opens itself.
+        // ```
+        let _close_on_exec_result = fcntl_setfd(&liveness_file, FdFlags::CLOEXEC);
+        // What:
+        // `shell_process` is the fish shell's validated process number, or `None` for a shell that redraws another way.
+        // Why:
+        // The worker signals this process after each result and watches it for its end.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const shellProcess = shellPid === undefined ? undefined : toPid(shellPid);
+        // ```
+        let shell_process: Option<Pid> = shell_pid.and_then(Pid::from_raw);
+        (liveness_file, shell_process)
     };
     // On Unix `liveness_ended` is a shared true/false flag the liveness reader thread sets when it reads a stop byte or the pipe closes.
     // Why:
@@ -974,14 +974,13 @@ pub fn run_the_worker(
     // ```ts
     // let remaining = 0;
     // ```
-    let mut remaining: usize =
-        start_every_slow_segment(
-            &sender,
-            &configuration,
-            &working_folder,
-            &machine,
-            state_folder.as_deref(),
-        );
+    let mut remaining: usize = start_every_slow_segment(
+        &sender,
+        &configuration,
+        &working_folder,
+        &machine,
+        state_folder.as_deref(),
+    );
     // What:
     // `if remaining == 0` checks whether no slow segment was started or all failed to start.
     // Why:
@@ -1023,8 +1022,8 @@ pub fn run_the_worker(
         // const pause = shellProcess === undefined ? undefined : resultsFishHasToDraw.pauseBeforeAskingAgain();
         // ```
         #[cfg(unix)]
-        let pause_before_asking_again: Option<Duration> =
-            shell_process.and_then(|_fish| return results_fish_has_to_draw.pause_before_asking_again());
+        let pause_before_asking_again: Option<Duration> = shell_process
+            .and_then(|_fish| return results_fish_has_to_draw.pause_before_asking_again());
         // No shell on Windows is sent a signal, so its worker always waits for the next event.
         #[cfg(not(unix))]
         let pause_before_asking_again: Option<Duration> = None;

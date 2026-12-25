@@ -106,8 +106,7 @@ pub fn read_the_julia_project_version(working_folder: &Path) -> Option<String> {
     // const fileContents = readACurrentFolderFile(working_folder, 'Project.toml');
     // if (fileContents === undefined) return undefined;
     // ```
-    let file_contents: String =
-        read_a_current_folder_file(working_folder, "Project.toml")?;
+    let file_contents: String = read_a_current_folder_file(working_folder, "Project.toml")?;
     // What:
     // `toml::from_str(&file_contents).ok()?` parses the file into a `Table` or returns `None`.
     // Why:
@@ -219,8 +218,7 @@ pub fn read_the_mix_version(working_folder: &Path) -> Option<String> {
 /// ```ts
 /// const MESON_VERSION_PATTERN = /project\([^())]*,version:'(?<version>[^']+)'[^())]*\)/;
 /// ```
-const MESON_VERSION_PATTERN: &str =
-    r"project\([^())]*,version:'(?P<version>[^']+)'[^())]*\)";
+const MESON_VERSION_PATTERN: &str = r"project\([^())]*,version:'(?P<version>[^']+)'[^())]*\)";
 
 /// What:
 /// Reads the version from `meson.build` in the working folder.
@@ -242,8 +240,7 @@ pub fn read_the_meson_build_version(working_folder: &Path) -> Option<String> {
     // const fileContents = readACurrentFolderFile(working_folder, 'meson.build');
     // if (fileContents === undefined) return undefined;
     // ```
-    let file_contents: String =
-        read_a_current_folder_file(working_folder, "meson.build")?;
+    let file_contents: String = read_a_current_folder_file(working_folder, "meson.build")?;
     // What:
     // `.split_ascii_whitespace().collect::<String>()` splits the text on ASCII whitespace and joins the pieces,
     // removing every such whitespace character.
@@ -254,9 +251,7 @@ pub fn read_the_meson_build_version(working_folder: &Path) -> Option<String> {
     // ```ts
     // const squeezed = fileContents.replace(/\s+/g, '');
     // ```
-    let squeezed: String = file_contents
-        .split_ascii_whitespace()
-        .collect::<String>();
+    let squeezed: String = file_contents.split_ascii_whitespace().collect::<String>();
     // What:
     // `Regex::new(MESON_VERSION_PATTERN).ok()?` compiles the fixed pattern or returns `None`.
     // Why:
@@ -457,8 +452,7 @@ pub fn read_the_rlang_version(working_folder: &Path) -> Option<String> {
     // const fileContents = readACurrentFolderFile(working_folder, 'DESCRIPTION');
     // if (fileContents === undefined) return undefined;
     // ```
-    let file_contents: String =
-        read_a_current_folder_file(working_folder, "DESCRIPTION")?;
+    let file_contents: String = read_a_current_folder_file(working_folder, "DESCRIPTION")?;
     // What:
     // `Regex::new(RLANG_VERSION_PATTERN).ok()?` compiles the fixed pattern or returns `None`.
     // Why:
@@ -525,8 +519,7 @@ pub fn read_the_zig_version(working_folder: &Path) -> Option<String> {
     // const fileContents = readACurrentFolderFile(working_folder, 'build.zig.zon');
     // if (fileContents === undefined) return undefined;
     // ```
-    let file_contents: String =
-        read_a_current_folder_file(working_folder, "build.zig.zon")?;
+    let file_contents: String = read_a_current_folder_file(working_folder, "build.zig.zon")?;
     // What:
     // `Regex::new(ZIG_VERSION_PATTERN).ok()?` compiles the fixed pattern or returns `None`.
     // Why:

@@ -1062,11 +1062,12 @@ impl ScreenReadingScratch {
         // const newPath = withOnlyTheFixturesAsyncPrompt(bin, oldPath, root);
         // environment.set('PATH', newPath);
         // ```
-        let new_path: OsString = a_search_path_without_an_installed_async_prompt::with_only_the_fixtures_async_prompt(
-            &bin,
-            old_path.as_os_str(),
-            &root,
-        );
+        let new_path: OsString =
+            a_search_path_without_an_installed_async_prompt::with_only_the_fixtures_async_prompt(
+                &bin,
+                old_path.as_os_str(),
+                &root,
+            );
         environment.insert(OsString::from("PATH"), new_path);
         // The built program is linked into `bin` so the hook finds it on `PATH`.
         let real_binary: PathBuf = PathBuf::from(env!("CARGO_BIN_EXE_async-prompt"));
