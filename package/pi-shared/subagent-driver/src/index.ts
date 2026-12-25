@@ -49,12 +49,10 @@ export type {
   CommandAnswer,
   CommandEnding,
   CompactionOfPi,
-  CutCall,
   DriverOptions,
   EndedCommand,
   EndReason,
   EventObservation,
-  LastStretch,
   PiExit,
   PiRecord,
   PiRetryGaveUp,
@@ -76,18 +74,6 @@ export {
   DriverOptionsError,
   parseDriverOptions,
 } from './parse-driver-options.ts';
-export {
-  LAST_STRETCH_CEILING_SECONDS,
-  LAST_STRETCH_SHARE_DIVISOR,
-  REPORT_RESERVE_CEILING_SECONDS,
-  REPORT_RESERVE_SHARE_DIVISOR,
-  lastStretchSecondsForWallClock,
-  reportReserveSecondsForWallClock,
-} from './last-stretch-constants.ts';
-export {
-  lastStretchMessageOf,
-  reportAfterCutMessageOf,
-} from './last-stretch-of-a-run.ts';
 export {
   preview,
   textOfParts,

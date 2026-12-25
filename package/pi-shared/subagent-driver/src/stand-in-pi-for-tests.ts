@@ -303,10 +303,8 @@ async function actOnCommand({
     }
     return;
   }
-  if (parsed.type === 'abort') {
-    if (await playLastStretchAbort(parsed,)) {
-      return;
-    }
+  if ((parsed.type === 'abort') && (await playLastStretchAbort(parsed,))) {
+    return;
   }
   if ((parsed.type === 'prompt') || (parsed.type === 'steer')) {
     seen.prompts += 1;

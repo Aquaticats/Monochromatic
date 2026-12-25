@@ -10,16 +10,18 @@
 
 import {
   FEED_PREVIEW_CHARACTERS,
+  MILLISECONDS_PER_SECOND,
 } from './driver-constants.ts';
-import type {
-  CommandAnswer,
-  CutCall,
-} from './driver-types.ts';
+import type { CutCall, } from './driver-types.ts';
 import {
   lastStretchSecondsForWallClock,
   reportReserveSecondsForWallClock,
 } from './last-stretch-constants.ts';
 import { MILLISECONDS_PER_MINUTE, } from './overdue-constants.ts';
+import {
+  outcomeTextOf,
+  takenByPi,
+} from './pi-answer-outcome.ts';
 import { preview, } from './previews-of-pi-messages.ts';
 import type { WatchRequest, } from './watch-request.ts';
 
@@ -54,26 +56,6 @@ export function reportAfterCutMessageOf({ calls, }: { readonly calls: readonly C
   },)
     .join('; ',);
   return `The report reserve was reached, so the tool call that was still open was cut: ${cut}. Write your report now as your last message, starting nothing long and making no tool call.`;
-}
-
-/**
- What the feed says of one message the driver sent: Pi's own word for a refusal, or the bound that ended the wait.
- */
-function outcomeTextOf(answer: CommandAnswer,): unknown {
-  if (answer.ending !== 'answered') {
-    return answer.problem;
-  }
-  return answer.record.error ?? null;
-}
-
-/**
- Tells whether Pi took the message.
- */
-function takenByPi(answer: CommandAnswer,): boolean {
-  if (answer.ending !== 'answered') {
-    return false;
-  }
-  return answer.record.success === true;
 }
 
 /**
@@ -122,15 +104,15 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
    When the steering message is due, or no moment at all for a run whose wall clock cannot reach it.
    */
   const lastStretchAt = (Number.isFinite(wallDeadline,)
-    && ((wallDeadline - (lastStretchSeconds * 1_000)) > watchStartedAt))
-    ? wallDeadline - (lastStretchSeconds * 1_000)
+    && ((wallDeadline - (lastStretchSeconds * MILLISECONDS_PER_SECOND)) > watchStartedAt))
+    ? wallDeadline - (lastStretchSeconds * MILLISECONDS_PER_SECOND)
     : undefined;
   /**
    When the report reserve is due, or no moment at all for a run whose wall clock cannot reach it.
    */
   const reportReserveAt = ((lastStretchAt !== undefined)
-    && ((wallDeadline - (reportReserveSeconds * 1_000)) > watchStartedAt))
-    ? wallDeadline - (reportReserveSeconds * 1_000)
+    && ((wallDeadline - (reportReserveSeconds * MILLISECONDS_PER_SECOND)) > watchStartedAt))
+    ? wallDeadline - (reportReserveSeconds * MILLISECONDS_PER_SECOND)
     : undefined;
   /**
    What the watch has already done, so neither moment fires twice.
@@ -160,24 +142,26 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
     /**
      What Pi answered.
      */
-    const answer = await watch.connection.send({
-      command: {
-        type: 'prompt',
-        message,
-        streamingBehavior: 'steer',
-      },
-      deadline: wallDeadline,
-    },);
-    watch.record.note({
-      kind: 'last_stretch',
-      minutesLeft,
-      success: takenByPi(answer,),
-      error: outcomeTextOf(answer,),
-      preview: preview({
-        value: message,
-        length: FEED_PREVIEW_CHARACTERS.inboxMessage,
-      },),
-    },);
+    const answer = await watch.connection
+      .send({
+        command: {
+          type: 'prompt',
+          message,
+          streamingBehavior: 'steer',
+        },
+        deadline: wallDeadline,
+      },);
+    watch.record
+      .note({
+        kind: 'last_stretch',
+        minutesLeft,
+        success: takenByPi(answer,),
+        error: outcomeTextOf(answer,),
+        preview: preview({
+          value: message,
+          length: FEED_PREVIEW_CHARACTERS.inboxMessage,
+        },),
+      },);
   }
 
   /**
@@ -213,22 +197,25 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
       };
     },);
     watch.record.noteCallsCut(calls,);
-    watch.record.note({
-      kind: 'call_cut',
-      calls,
-    },);
+    watch.record
+      .note({
+        kind: 'call_cut',
+        calls,
+      },);
     /**
      Pi's answer to the abort, which ends the call before the report is asked for.
      */
-    const aborted = await watch.connection.send({
-      command: { type: 'abort', },
-      deadline: wallDeadline,
-    },);
-    watch.record.note({
-      kind: 'call_cut_abort',
-      success: takenByPi(aborted,),
-      error: outcomeTextOf(aborted,),
-    },);
+    const aborted = await watch.connection
+      .send({
+        command: { type: 'abort', },
+        deadline: wallDeadline,
+      },);
+    watch.record
+      .note({
+        kind: 'call_cut_abort',
+        success: takenByPi(aborted,),
+        error: outcomeTextOf(aborted,),
+      },);
     /**
      The message asking for the report after the cut.
      */
@@ -236,29 +223,29 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
     /**
      What Pi answered.
      */
-    const answer = await watch.connection.send({
-      command: {
-        type: 'prompt',
-        message,
-        streamingBehavior: 'steer',
-      },
-      deadline: wallDeadline,
-    },);
-    watch.record.note({
-      kind: 'report_after_cut',
-      success: takenByPi(answer,),
-      error: outcomeTextOf(answer,),
-      preview: preview({
-        value: message,
-        length: FEED_PREVIEW_CHARACTERS.inboxMessage,
-      },),
-    },);
+    const answer = await watch.connection
+      .send({
+        command: {
+          type: 'prompt',
+          message,
+          streamingBehavior: 'steer',
+        },
+        deadline: wallDeadline,
+      },);
+    watch.record
+      .note({
+        kind: 'report_after_cut',
+        success: takenByPi(answer,),
+        error: outcomeTextOf(answer,),
+        preview: preview({
+          value: message,
+          length: FEED_PREVIEW_CHARACTERS.inboxMessage,
+        },),
+      },);
   }
 
   /**
    Does whatever this look is due: the steering message at the last stretch, then the cut at the report reserve.
-
-   @returns once this look's work is done
    */
   async function look(): Promise<void> {
     /**
@@ -270,11 +257,9 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
      */
     const atLastStretch = ((lastStretchAt !== undefined) && (Date.now() >= lastStretchAt)) || atReportReserve;
     if ((!done.steered) && atLastStretch) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- the steering message goes before the cut of the same look, so the prompt after the cut follows it.
       await steer();
     }
     if ((!done.consideredCut) && atReportReserve) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- the abort answers before the report prompt is sent.
       await cutAndAskForTheReport();
     }
   }

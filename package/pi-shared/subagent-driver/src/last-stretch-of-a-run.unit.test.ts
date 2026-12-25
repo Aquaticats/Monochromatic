@@ -75,6 +75,17 @@ async function makeFolder(): Promise<DisposableFolder> {
   };
 }
 
+/**
+ The message text of one command the stand-in logged, or empty text for a command that carries no string message.
+
+ @param command - one command as the stand-in logged it
+
+ @returns the message text, or empty text
+ */
+function messageTextOf(command: Record<string, unknown>,): string {
+  return (typeof command.message === 'string') ? command.message : '';
+}
+
 async function readLines(file: string,): Promise<readonly string[]> {
   try {
     return (await readFile(file, 'utf8',)).split('\n',).filter((line,) => line !== '');
@@ -182,11 +193,10 @@ await describe({
         expect(run.summary.lastStretch?.cutCalls,).toBeUndefined();
         expect(run.summary.reportAfterCallCut,).toBeUndefined();
         const steering = run.sentCommands.find((command,) => {
-          const message = command.message;
-          if (command.type !== 'prompt' || message === undefined) {
+          if (command.type !== 'prompt') {
             return false;
           }
-          const text = String(message,);
+          const text = messageTextOf(command,);
           return text.includes(`${String(expectedMinutes,)} minute`)
             && text.includes('Commit')
             && text.includes('start nothing long')
@@ -222,7 +232,7 @@ await describe({
         expect(run.sentCommands.some((command,) => command.type === 'abort',),).toBe(true,);
         const prompts = run.sentCommands.filter((command,) => command.type === 'prompt',);
         expect(prompts.length,).toBeGreaterThanOrEqual(3,);
-        const reportPrompt = String(prompts[prompts.length - 1]?.message ?? '',);
+        const reportPrompt = messageTextOf(prompts[prompts.length - 1] ?? {},);
         expect(reportPrompt,).toContain('cut');
         expect(reportPrompt,).toContain('bash (cargo build --release)');
         expect(reportPrompt,).toContain('Write your report');
@@ -247,7 +257,7 @@ await describe({
         expect(run.summary.lastStretch?.cutCalls,).toHaveLength(1,);
         expect(run.summary.reportAfterCallCut,).toBe(false,);
         expect(run.sentCommands.some((command,) => command.type === 'abort',),).toBe(true,);
-        expect(run.sentCommands.some((command,) => command.type === 'prompt' && String(command.message,).includes('Write your report'),),).toBe(true,);
+        expect(run.sentCommands.some((command,) => command.type === 'prompt' && messageTextOf(command,).includes('Write your report'),),).toBe(true,);
         expect(run.feed.some((entry,) => entry.kind === 'report_after_cut',),).toBe(true,);
       },
     },),

@@ -18,7 +18,6 @@ import {
   STOP_FILE_NAME,
 } from './driver-constants.ts';
 import type {
-  CommandAnswer,
   EndReason,
   RunProgress,
 } from './driver-types.ts';
@@ -34,6 +33,7 @@ import {
   returnToInbox,
 } from './an-inbox-message-pi-did-not-take.ts';
 import { foundPiRefusedTheMoment, } from './a-busy-answer-of-pi.ts';
+import { outcomeTextOf, takenByPi, } from './pi-answer-outcome.ts';
 import { preview, } from './previews-of-pi-messages.ts';
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
 import {
@@ -172,42 +172,6 @@ async function deliverMessage({
         length: FEED_PREVIEW_CHARACTERS.inboxMessage,
       },),
     },);
-}
-
-/**
- Tells whether Pi took the message.
-
- @param answer - how waiting for Pi's answer ended
-
- @returns whether Pi answered that it took it
- */
-function takenByPi(answer: CommandAnswer,): boolean {
-  if (answer.ending !== 'answered') {
-    return false;
-  }
-  /**
-   Pi's own record, which is what an answered wait carries.
-   */
-  const { record } = answer;
-  return record.success === true;
-}
-
-/**
- What the feed says of a message: Pi's own word for a refusal, or the bound that ended the wait.
-
- @param answer - how waiting for Pi's answer ended
-
- @returns the text, or nothing when nothing failed
- */
-function outcomeTextOf(answer: CommandAnswer,): unknown {
-  if (answer.ending !== 'answered') {
-    return answer.problem;
-  }
-  /**
-   Pi's own record, which is what an answered wait carries.
-   */
-  const { record } = answer;
-  return record.error ?? null;
 }
 
 /**

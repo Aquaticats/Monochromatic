@@ -52,9 +52,14 @@ const LAST_STRETCH_WALL_SHARE = 5;
 const REPORT_RESERVE_WALL_SHARE = LAST_STRETCH_WALL_SHARE * 3;
 
 /**
- The measured wall clocks the default controls cover, in minutes.
+ The shorter measured wall clocks the default controls cover, in minutes.
  */
-const CONTROL_WALL_MINUTES = [10, 30, 60, 240,] as const;
+const CONTROL_WALL_MINUTES = [10, 30, 60,] as const;
+
+/**
+ The longer wall clock the default controls cover, whose stretch and reserve both reach their ceilings: four hours.
+ */
+const SEVERAL_HOURS = 4;
 
 /**
  Reads the error a command line gives.
@@ -205,23 +210,20 @@ await describe({
           ],);
           const expectedStretch = Math.min(wallSeconds / LAST_STRETCH_WALL_SHARE, LAST_STRETCH_CEILING_SECONDS,);
           const expectedReserve = Math.min(wallSeconds / REPORT_RESERVE_WALL_SHARE, REPORT_RESERVE_CEILING_SECONDS,);
-          if (minutes < CONTROL_WALL_MINUTES.at(-1)) {
-            expect(parsed.lastStretchSeconds,).toBe(wallSeconds / LAST_STRETCH_WALL_SHARE,);
-            expect(parsed.reportReserveSeconds,).toBe(wallSeconds / REPORT_RESERVE_WALL_SHARE,);
-          }
+          expect(parsed.lastStretchSeconds,).toBe(wallSeconds / LAST_STRETCH_WALL_SHARE,);
+          expect(parsed.reportReserveSeconds,).toBe(wallSeconds / REPORT_RESERVE_WALL_SHARE,);
           expect(parsed.lastStretchSeconds,).toBe(expectedStretch,);
           expect(parsed.reportReserveSeconds,).toBe(expectedReserve,);
-          expect(parsed.lastStretchSeconds,).toBeGreaterThan(parsed.reportReserveSeconds,);
+          expect(Number(parsed.lastStretchSeconds),).toBeGreaterThan(Number(parsed.reportReserveSeconds),);
         }
         // The longer run reaches both measured ceilings: 901 s for the stretch and 300 s for the reserve.
-        expect(parseDriverOptions([
+        const longWallSeconds = SEVERAL_HOURS * SECONDS_PER_MINUTE * SECONDS_PER_MINUTE;
+        const long = parseDriverOptions([
           ...REQUIRED.filter((option,) => !option.startsWith('--wall-seconds',)),
-          `--wall-seconds=${String(CONTROL_WALL_MINUTES.at(-1) * SECONDS_PER_MINUTE,)}`,
-        ],).lastStretchSeconds,).toBe(LAST_STRETCH_CEILING_SECONDS,);
-        expect(parseDriverOptions([
-          ...REQUIRED.filter((option,) => !option.startsWith('--wall-seconds',)),
-          `--wall-seconds=${String(CONTROL_WALL_MINUTES.at(-1) * SECONDS_PER_MINUTE,)}`,
-        ],).reportReserveSeconds,).toBe(REPORT_RESERVE_CEILING_SECONDS,);
+          `--wall-seconds=${String(longWallSeconds,)}`,
+        ],);
+        expect(long.lastStretchSeconds,).toBe(LAST_STRETCH_CEILING_SECONDS,);
+        expect(long.reportReserveSeconds,).toBe(REPORT_RESERVE_CEILING_SECONDS,);
         for (const value of ['0', '-1', 'soon', 'Infinity',]) {
           expect(errorOf([...COMPLETE, `--last-stretch-seconds=${value}`,],),).toContain('must be a number above zero',);
           expect(errorOf([...COMPLETE, `--report-reserve-seconds=${value}`,],),).toContain('must be a number above zero',);
