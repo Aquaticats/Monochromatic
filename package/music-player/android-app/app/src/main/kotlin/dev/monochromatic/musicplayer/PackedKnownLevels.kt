@@ -9,68 +9,114 @@
 // ```
 package dev.monochromatic.musicplayer
 
-// What:     `BYTE_BITS` and `BYTE_MASK` read a Kotlin `Byte` as an unsigned number from 0 to 255.
-// Why:      hashing UTF-8 bytes must not treat their high bit as a minus sign.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const BYTE_MASK = 0xff;
-// ```
+/**
+ * What:     `BYTE_MASK` reads a Kotlin `Byte` as an unsigned number from 0 to 255.
+ * Why:      hashing UTF-8 bytes must not treat their high bit as a minus sign.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const BYTE_MASK = 0xff;
+ * ```
+ */
 private const val BYTE_MASK: Int = 0xFF
 
-// What:     `TABLE_GROWTH` is the share of the table that may be filled before it is made larger.
-// Why:      open addressing slows down near a full table and the load factor keeps chains short.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const FOUR_SLOTS = 4;
-// ```
+/**
+ * What:     `HASH_MULTIPLIER` is the multiplier of the running byte hash.
+ * Why:      it gives each byte position a different weight so nearby keys spread their slots.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const HASH_MULTIPLIER = 31;
+ * ```
+ */
+private const val HASH_MULTIPLIER: Int = 31
+
+/**
+ * What:     `HASH_SHIFT` is the number of high hash bits mixed into the low ones.
+ * Why:      the table uses the low bits as a slot, so mixing spreads short keys' low-bit patterns.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const HASH_SHIFT = 16;
+ * ```
+ */
+private const val HASH_SHIFT: Int = 16
+
+/**
+ * What:     `FOUR_SLOTS` is the multiplier of the three-quarter load limit's numerator.
+ * Why:      one multiplication checks whether the next insert would fill three quarters.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const FOUR_SLOTS = 4;
+ * ```
+ */
 private const val FOUR_SLOTS: Int = 4
 
-// What:     `TABLE_SHARE` is the denominator of the three-quarter load limit.
-// Why:      one multiplication checks whether the next insert would fill three quarters.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const THREE_QUARTERS = 3;
-// ```
+/**
+ * What:     `TABLE_SHARE` is the numerator of the three-quarter load limit.
+ * Why:      open addressing slows down near a full table and the limit keeps chains short.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const TABLE_SHARE = 3;
+ * ```
+ */
 private const val TABLE_SHARE: Int = 3
 
-// What:     `FIRST_TABLE` is the table's first size in slots.
-// Why:      a power of two lets a slot be the hash's low bits without a division.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const FIRST_TABLE = 16;
-// ```
+/**
+ * What:     `FIRST_TABLE` is the table's first size in slots.
+ * Why:      a power of two lets a slot be the hash's low bits without a division.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const FIRST_TABLE = 16;
+ * ```
+ */
 private const val FIRST_TABLE: Int = 16
 
-// What:     `FIRST_ENTRIES` is the first number of value slots kept.
-// Why:      a small start keeps an empty map small and the arrays double when they fill.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const FIRST_ENTRIES = 64;
-// ```
+/**
+ * What:     `FIRST_ENTRIES` is the first number of value slots kept.
+ * Why:      a small start keeps an empty map small and the arrays double when they fill.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const FIRST_ENTRIES = 64;
+ * ```
+ */
 private const val FIRST_ENTRIES: Int = 64
 
-// What:     `KEY_BLOCK_BYTES` is the size of each block of key bytes.
-// Why:      keys lie in a few large blocks, so a million keys do not make a million strings or byte arrays.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const KEY_BLOCK_BYTES = 1 << 16;
-// ```
-private const val KEY_BLOCK_BYTES: Int = 1 shl 16
+/**
+ * What:     `KEY_BLOCK_BYTES` is the size of each block of key bytes.
+ * Why:      keys lie in a few large blocks, so a million keys do not make a million strings or byte arrays.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const KEY_BLOCK_BYTES = 1 << 16;
+ * ```
+ */
+private const val KEY_BLOCK_BYTES: Int = 1 shl HASH_SHIFT
 
-// What:     `NONE_SLOT` and `TOMBSTONE` are the values the slot table uses besides an entry number plus one.
-// Why:      `0` means never used, `-1` means a removed entry still ends a probe chain.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const NONE_SLOT = 0; const TOMBSTONE = -1;
-// ```
+/**
+ * What:     `NONE_SLOT` marks a slot table position that was never used.
+ * Why:      the table stores an entry number plus one, so zero means no entry.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const NONE_SLOT = 0;
+ * ```
+ */
 private const val NONE_SLOT: Int = 0
+
+/**
+ * What:     `TOMBSTONE` marks a slot table position whose entry was removed.
+ * Why:      a removed entry still ends a probe chain until a later insert reuses its place.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const TOMBSTONE = -1;
+ * ```
+ */
 private const val TOMBSTONE: Int = -1
 
 /**
@@ -311,16 +357,16 @@ internal class PackedKnownLevels {
         /** Running hash. */
         var hash = 1
         for (at in 0 until length) {
-            hash = hash * 31 + (scratch[at].toInt() and BYTE_MASK)
+            hash = hash * HASH_MULTIPLIER + (scratch[at].toInt() and BYTE_MASK)
         }
-        // What:     `ushr 16` moves the high bits down and `xor` mixes them in.
+        // What:     `ushr HASH_SHIFT` moves the high bits down and `xor` mixes them in.
         // Why:      spreads short keys' low-bit patterns over the whole slot index.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // return (hash ^ (hash >>> 16)) | 0;
         // ```
-        return hash xor (hash ushr 16)
+        return hash xor (hash ushr HASH_SHIFT)
     }
 
     // What:     `probe` walks the table from the hash's slot until it finds the key or an empty slot.
