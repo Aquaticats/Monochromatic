@@ -106,6 +106,7 @@ fn a_git_build_that_failed_is_absent() {
     rig.lock
         .tools
         .retain(|tool| return tool.declaration.id == "cargo:fd-find");
+    rig.scope.compile_on_this_computer = true;
     rig.lock.tools[0].declaration.route = Route::CargoGit;
     rig.lock.tools[0].declaration.request =
         Request::parse("git:https://git.example/repo@ref:abc123").expect("parses");
@@ -172,6 +173,7 @@ fn a_go_tool_go_could_not_install_is_absent() {
     rig.lock
         .tools
         .retain(|tool| return tool.declaration.id == "cargo:fd-find");
+    rig.scope.compile_on_this_computer = true;
     rig.lock.tools[0].declaration.route = Route::GoInstall;
     rig.lock.tools[0].declaration.request =
         Request::parse("go:example.com/fd@latest").expect("parses");
@@ -255,6 +257,7 @@ fn a_git_build_that_finished_is_installed() {
     rig.lock
         .tools
         .retain(|tool| return tool.declaration.id == "cargo:fd-find");
+    rig.scope.compile_on_this_computer = true;
     rig.lock.tools[0].declaration.route = Route::CargoGit;
     rig.lock.tools[0].declaration.request =
         Request::parse("git:https://git.example/repo@ref:abc123").expect("parses");
