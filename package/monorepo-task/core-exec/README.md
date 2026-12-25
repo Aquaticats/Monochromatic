@@ -2236,6 +2236,102 @@ A package is built as far as its TypeScript files import built output,
 with each imported workspace package built before the one that imports it,
 read the same way as for the Oxlint check.
 
+### The Rust lint check
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-24,
+no review by another vendor has read it.
+
+`rust-lint` runs the rustfmt check and the Clippy targets of every Rust crate a push can have changed,
+in its own job,
+`rust-lint`,
+which needs only `quick`.
+Each matrix leg is one shard;
+`ci-push-checks-rust-lint-shards.ts` sizes the shards from each crate's measured time
+(`ci-push-checks-rust-lint-times.data.ts`) and gives each shard its crates longest first.
+`ci-push-checks-rust-lint-job-run.ts` runs one crate after another:
+`cargo fetch --locked`,
+then each target through Pants.
+
+#### What it lints
+
+No list names the crates.
+Every folder under `package/` that holds a `Cargo.toml` is a crate of the check,
+the fuzz and bench sidecars too,
+except a test's own crate (a path with `tests` or `fixtures` in it)
+and `package/music-player/android-app/rust`,
+whose `lint.clippy` the `music-player-android-app` check runs with the Android NDK.
+
+A crate's targets are read from its own `BUILD` file:
+
+- `format.rust.check`,
+  where the crate declares it.
+  A crate that was not formatted when this check was added declares none,
+  so its formatting is not checked.
+- `lint.clippy`,
+  or `lint.types` where the crate has no `lint.clippy` and the steps of `lint.types` run `cargo clippy`.
+- `lint.clippy.windows`,
+  where the crate declares it.
+
+A crate is red,
+named in an error annotation and in the run's last lines,
+when a target ends with a status,
+when Pants says it ran nothing,
+when its dependencies cannot be fetched with `--locked`,
+and when it declares no target that runs Clippy.
+
+#### What a push selects
+
+- A crate whose sources,
+  `Cargo.toml` or `Cargo.lock` changed,
+  and every crate that depends on it.
+- A crate whose `BUILD` file,
+  `clippy.toml`,
+  `rustfmt.toml`,
+  toolchain file,
+  `.cargo/config.toml` or `.slint` files changed,
+  that crate alone.
+- Every crate the record names red.
+- Every crate when a change reaches them all:
+  the root `.cargo/config.toml`,
+  `clippy.toml` or `rustfmt.toml`,
+  the `rust` or `zig` row of `chromapm.lock.json`,
+  the setup actions the job uses
+  and the job's own programs
+  (`ci-push-checks-rust-lint-inputs.data.ts`).
+
+A change to the workflow or to another program of this package selects nothing,
+by the same reasoning the Android app check narrows its inputs with:
+it cannot change a crate,
+and the daily run lints every crate whatever changed.
+
+The crates are reached as the closure rule check reaches them
+(`ci-push-checks-rust-crates.ts`).
+The two checks keep separate records,
+so a crate that is red for Clippy is not checked again by the closure rule until something it reads changes.
+
+#### The record
+
+The record step's name carries the red crate folders,
+as the package tests check's does.
+A record store that cannot be read fails the check without running it.
+
+A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it did not start as red.
+
+#### What a crate needs of the runner
+
+- Ubuntu packages,
+  from `RUST_UBUNTU_PACKAGES` of `src/rust-ubuntu-packages.ts`,
+  which the closure rule job reads too.
+- The locked toolchain as rustup's default,
+  because Pants runs a task without `RUSTUP_TOOLCHAIN`,
+  and the compiler targets the crate's Clippy commands name after `--target`,
+  such as `x86_64-pc-windows-gnu`.
+  `ci-push-checks-rust-lint-job-toolchain.ts` does both.
+- Zig,
+  which `package/terminal/app` builds its terminal library with.
+
 ### The closure rule check
 
 Status:
@@ -3097,8 +3193,8 @@ What it reads is the union of three things:
   The list is `ROOT_CONFIGURATION_FILES` in `src/ci-push-checks-catalogue.data.ts`.
   A check whose job costs too much to start on every one of those names its own patterns in their place
   (`sharedInputs`),
-  which `music-player-android-app` alone does
-  (see "The Android app check").
+  which `music-player-android-app` and `rust-lint` do
+  (see "The Android app check" and "The Rust lint check").
 
 `src/ci-push-checks-catalogue-coverage.unit.test.ts` holds the catalogue to the repository:
 a pattern written without a wildcard names a tracked file,
@@ -3108,8 +3204,9 @@ each with its reason.
   The checks that look at packages one by one apply them in their own selection,
   because they never read `reads`:
   `oxlint-packages` and `closure-rust` look at every package on such a change,
-  and `package-tests` reads the workflows,
-  the actions and the two lock files more closely (see "The package tests check").
+  `package-tests` reads the workflows,
+  the actions and the two lock files more closely (see "The package tests check"),
+  and `rust-lint` reads its own shared inputs (see "The Rust lint check").
 
 Every replaced workflow's own `paths:` list is kept path by path,
 and `src/ci-push-checks-workflow-paths.unit.test.ts` reads those lists out of the workflows and requires each entry to select its check.
