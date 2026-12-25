@@ -227,6 +227,12 @@ pub(crate) fn apply_update(
             }
             project(app);
         }
+        Update::OpenedSongs(opened) => {
+            write_screen().set_opened_songs(*opened);
+        }
+        Update::OpenedFolderWritable { folder, writable } => {
+            write_screen().opened_folder_writable.insert(folder.clone(), *writable);
+        }
         // The Search index takes scan batches on the engine thread (main.rs); the window has nothing to draw for them.
         Update::ScanBatch {
             ..

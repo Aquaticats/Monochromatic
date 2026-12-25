@@ -136,6 +136,27 @@ pub(crate) fn display_names_below(
 }
 
 /// What:
+///     `song_file_name` is the shown path of one opened song:
+///     its last path component,
+///     or the whole path when it has none.
+/// Why:
+///     a virtual folder shows each opened song by its file name,
+///     because the songs share no folder to be relative to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const songFileName = (path: string): string => path.split('/').at(-1) || path;
+/// ```
+pub(crate) fn song_file_name(path: &Path) -> String {
+    // `match` takes the file name when the path has one, `None` otherwise.
+    return match path.file_name() {
+        // `to_string_lossy().into_owned()` turns the name into owned text, replacing bytes that are not UTF-8.
+        Some(name) => name.to_string_lossy().into_owned(),
+        None => path.to_string_lossy().into_owned(),
+    };
+}
+
+/// What:
 ///     `display_name_below` builds the name of one track:
 ///     the parts of `path` after the first `prefix_len` ones,
 ///     joined with "/".
