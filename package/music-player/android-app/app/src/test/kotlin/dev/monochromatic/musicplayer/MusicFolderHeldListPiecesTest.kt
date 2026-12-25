@@ -195,6 +195,28 @@ private fun scramble(bytes: ByteArray): ByteArray = ByteArray(bytes.size) { inde
 /** Undoes [scramble]. */
 private fun unscramble(bytes: ByteArray): ByteArray = ByteArray(bytes.size) { index -> (bytes[index] - 1).toByte() }
 
+/** Appends [value] as [width] decimal digits, padding with zeroes on the left. */
+private fun appendPadded(builder: StringBuilder, value: Int, width: Int) {
+    /** Place value of the leftmost digit. */
+    var divisor: Int = 1
+    /** Digits placed so far. */
+    var placed: Int = 1
+    while (placed < width) {
+        divisor *= 10
+        placed += 1
+    }
+    /** Digits of [value] still to place. */
+    var left: Int = value
+    while (divisor > 0) {
+        // `digit` is this place's decimal digit, from 0 to 9.
+        /** This place's decimal digit. */
+        val digit: Int = left / divisor
+        builder.append(('0' + digit))
+        left -= digit * divisor
+        divisor /= 10
+    }
+}
+
 /** The invented rows of one folder, by document id and path. */
 private fun rowsUnder(folder: String, count: Int): List<Pair<String, String>> {
     /** The folder parsed as a tree address. */
@@ -212,9 +234,20 @@ private class SyntheticRows(private val count: Int, private val folder: String) 
 
     override val size: Int get() = count
 
-    override fun get(index: Int): Pair<String, String> =
-        DocumentsContract.buildDocumentUriUsingTree(tree, "document-%08d".format(index)).toString() to
-            "Artist %04d/Album %02d/Song %08d.flac".format(index / 120, index / 12 % 10, index)
+    override fun get(index: Int): Pair<String, String> {
+        /** Builds this row's document id without a formatter's temporary objects. */
+        val id = StringBuilder("document-")
+        appendPadded(id, index, 8)
+        /** Builds this row's display path. */
+        val path = StringBuilder("Artist ")
+        appendPadded(path, index / 120, 4)
+        path.append("/Album ")
+        appendPadded(path, index / 12 % 10, 2)
+        path.append("/Song ")
+        appendPadded(path, index, 8)
+        path.append(".flac")
+        return DocumentsContract.buildDocumentUriUsingTree(tree, id.toString()).toString() to path.toString()
+    }
 }
 
 /** Splits one written file into its sealed pieces, asserting the framing fits. */
