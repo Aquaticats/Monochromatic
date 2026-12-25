@@ -40,8 +40,6 @@ use std::time::Instant;
 /// ```
 use zbus::Connection;
 
-/// Imports the bound on a wait that the caller chooses.
-use crate::linux::dbus_step_bound::within;
 /// What:
 ///     `DBUS_STEP_BOUND` is the longest one step on the bus may take,
 ///     a length of time.
@@ -54,16 +52,18 @@ use crate::linux::dbus_step_bound::within;
 /// ```
 use crate::linux::dbus_step_bound::DBUS_STEP_BOUND;
 /// What:
-///     `NOTIFICATIONS_PATH` is the address of the notification server's object inside its program,
-///     a fixed text.
+///     `step` runs one bus call and waits for it on this thread,
+///     for a bounded time.
 /// Why:
-///     The object there is the one that says who a program is.
+///     A server that never answers the question must not hold the app's thread for ever.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { NOTIFICATIONS_PATH } from './freedesktop';
+/// import { step } from './dbus_step_bound';
 /// ```
-use crate::linux::freedesktop::NOTIFICATIONS_PATH;
+use crate::linux::dbus_step_bound::step;
+/// Imports the bound on a wait that the caller chooses.
+use crate::linux::dbus_step_bound::within;
 /// What:
 ///     `NOTIFICATIONS_INTERFACE` is the name of the set of methods that object offers,
 ///     a fixed text.
@@ -76,16 +76,16 @@ use crate::linux::freedesktop::NOTIFICATIONS_PATH;
 /// ```
 use crate::linux::freedesktop::NOTIFICATIONS_INTERFACE;
 /// What:
-///     `step` runs one bus call and waits for it on this thread,
-///     for a bounded time.
+///     `NOTIFICATIONS_PATH` is the address of the notification server's object inside its program,
+///     a fixed text.
 /// Why:
-///     A server that never answers the question must not hold the app's thread for ever.
+///     The object there is the one that says who a program is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { step } from './dbus_step_bound';
+/// import { NOTIFICATIONS_PATH } from './freedesktop';
 /// ```
-use crate::linux::dbus_step_bound::step;
+use crate::linux::freedesktop::NOTIFICATIONS_PATH;
 
 /// What:
 ///     `Abilities` is the part of the server's list of capabilities that changes what is sent.

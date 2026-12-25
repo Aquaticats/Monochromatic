@@ -23,15 +23,12 @@ use zbus::{
     Proxy,
 };
 
-/// Imports the hints that go with a `Notify` call.
-use crate::linux::hints_of_a_notify_call::hints;
+/// Imports the sorting of a bus error into the reason a caller can act on.
+use crate::linux::bus_errors::explain;
 /// Imports where channels are kept.
 use crate::linux::channel_folders::ChannelFolders;
 /// Imports what creates a channel before its notification.
 use crate::linux::creating_a_channel::create_channel;
-/// Imports what is remembered of the server of one connection,
-/// which also gives a body the form that server has to get.
-use crate::linux::what_the_server_can_do::ServerAnswer;
 /// Imports the time-bounded step that stops a bus call from blocking its thread for ever.
 use crate::linux::dbus_step_bound::step;
 /// Imports the service's names,
@@ -44,14 +41,18 @@ use crate::linux::freedesktop::{
     NOTIFICATIONS_PATH,
     owner_of,
 };
-/// Imports the sorting of a bus error into the reason a caller can act on.
-use crate::linux::bus_errors::explain;
-/// Imports the reason a notification could not be had.
-use crate::what_every_system_shares::notification_error::NotificationError;
-/// Imports the one warning of a poster.
-use crate::what_every_system_shares::one_warning::OneWarning;
-/// Imports what a press calls.
-use crate::what_every_system_shares::press::OnPress;
+/// Imports the hints that go with a `Notify` call.
+use crate::linux::hints_of_a_notify_call::hints;
+/// Imports the thread that reads the signals of a subscription.
+use crate::linux::signal_listener::{
+    spawn_listener_on_stream,
+    subscriber_stream,
+};
+/// Imports what is remembered of the server of one connection,
+/// which also gives a body the form that server has to get.
+use crate::linux::what_the_server_can_do::ServerAnswer;
+/// Imports what hears a click on a notification itself.
+use crate::what_every_system_shares::body_clicks;
 /// Imports what the app says of itself and of one notification.
 use crate::what_every_system_shares::notice::{
     AfterPress,
@@ -60,13 +61,12 @@ use crate::what_every_system_shares::notice::{
     Notice,
     Permission,
 };
-/// Imports what hears a click on a notification itself.
-use crate::what_every_system_shares::body_clicks;
-/// Imports the thread that reads the signals of a subscription.
-use crate::linux::signal_listener::{
-    spawn_listener_on_stream,
-    subscriber_stream,
-};
+/// Imports the reason a notification could not be had.
+use crate::what_every_system_shares::notification_error::NotificationError;
+/// Imports the one warning of a poster.
+use crate::what_every_system_shares::one_warning::OneWarning;
+/// Imports what a press calls.
+use crate::what_every_system_shares::press::OnPress;
 
 /// The action the specification calls when a notification itself is clicked;
 /// no server draws a button for it.
@@ -191,7 +191,10 @@ impl Poster {
     /// The same poster creating its channels in `folders`,
     /// which a test passes so that nothing it does touches the person's files.
     #[cfg(any(test, feature = "recording-server"))]
-    pub fn with_channel_folders(mut self, folders: ChannelFolders) -> Poster {
+    pub fn with_channel_folders(
+        mut self,
+        folders: ChannelFolders,
+    ) -> Poster {
         // `mut self` takes the poster to change it and hands it back.
         self.folders = Some(folders);
         return self;
@@ -201,7 +204,10 @@ impl Poster {
     /// which is what an app passes outside its tests.
     pub fn session(identity: AppIdentity) -> Poster {
         // `Box::new` puts the function on the heap so it fits the `Connect` type.
-        return Poster::on_bus(identity, Box::new(crate::linux::dbus_step_bound::connect_session));
+        return Poster::on_bus(
+            identity,
+            Box::new(crate::linux::dbus_step_bound::connect_session),
+        );
     }
 
     /// Whether the person lets the app notify them:
@@ -396,17 +402,30 @@ impl Poster {
             let number = Arc::clone(&shown.id);
             // Without a callback no button was offered, so none is one of ours.
             let keys: Vec<String> = match call {
-                Some(_) => notice.buttons.iter().map(|button| return button.key.clone()).collect(),
+                Some(_) => notice
+                    .buttons
+                    .iter()
+                    .map(|button| return button.key.clone())
+                    .collect(),
                 None => Vec::new(),
             };
             // `move |signal|` is a closure that takes what it uses with it.
             let started = spawn_listener_on_stream(stream, Backend::Notification, move |signal| {
-                return heard(signal, &owner, number.load(Ordering::SeqCst), &keys, call.as_ref(), stays);
+                return heard(
+                    signal,
+                    &owner,
+                    number.load(Ordering::SeqCst),
+                    &keys,
+                    call.as_ref(),
+                    stays,
+                );
             });
             match started {
                 Ok(handle) => shown.listener = Some(handle),
                 // `Err` is the failure case: the notification is up and its buttons go unheard.
-                Err(error) => tracing::debug!(%error, "the notification's button listener could not start"),
+                Err(error) => {
+                    tracing::debug!(%error, "the notification's button listener could not start")
+                }
             }
         }
         return Ok(());

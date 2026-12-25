@@ -14,12 +14,24 @@
 //! `places_by_hash`,
 //! `folders`.
 
-/// The table that finds a place by its key's hash.
-mod places_by_hash;
 /// The folders' parts of the paths,
 /// each kept once.
 mod folders;
+/// The table that finds a place by its key's hash.
+mod places_by_hash;
 
+/// Import the folders' parts of the paths,
+/// each kept once.
+/// What:
+///     `Folders` adds a folder's part and finds a known one by its bytes.
+/// Why:
+///     Files of one folder share that folder's bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Folders } from "./folders";
+/// ```
+use self::folders::Folders;
 /// Import the table that finds a place by its key's hash and the trait that lends a place's hash.
 /// What:
 ///     `PlacesByHash` holds places only,
@@ -38,18 +50,6 @@ use self::places_by_hash::{
     HashOfPlace,
     PlacesByHash,
 };
-/// Import the folders' parts of the paths,
-/// each kept once.
-/// What:
-///     `Folders` adds a folder's part and finds a known one by its bytes.
-/// Why:
-///     Files of one folder share that folder's bytes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Folders } from "./folders";
-/// ```
-use self::folders::Folders;
 /// Import the standard library's randomly seeded hasher factory.
 /// What:
 ///     `RandomState` makes hashers seeded differently in each process,
@@ -117,7 +117,8 @@ fn narrow(value: usize) -> u32 {
     // ```ts
     // if (value > 0xffffffff) throw new Error(...); return value;
     // ```
-    return u32::try_from(value).expect("the paths of one list stay below 32 bits of places and name bytes");
+    return u32::try_from(value)
+        .expect("the paths of one list stay below 32 bits of places and name bytes");
 }
 
 /// The bytes a span names in a block.
@@ -140,7 +141,10 @@ fn added(
     block: &mut Vec<u8>,
     bytes: &[u8],
 ) -> Span {
-    let span: Span = Span { start: narrow(block.len()), length: narrow(bytes.len()) };
+    let span: Span = Span {
+        start: narrow(block.len()),
+        length: narrow(bytes.len()),
+    };
     // Copies the bytes onto the end of the block.
     block.extend_from_slice(bytes);
     return span;
@@ -192,13 +196,20 @@ impl Names {
         };
         if too_long {
             // The first block grows as it fills, so a short list takes little; the next ones are made whole.
-            let room: usize = if self.blocks.is_empty() { 0 } else { NAME_BLOCK };
+            let room: usize = if self.blocks.is_empty() {
+                0
+            } else {
+                NAME_BLOCK
+            };
             self.blocks.push(Vec::with_capacity(room));
         }
         let number: usize = self.blocks.len() - 1;
         // `&mut` lends the last block for writing.
         let block: &mut Vec<u8> = &mut self.blocks[number];
-        let span: Span = Span { start: narrow(number * NAME_BLOCK + block.len()), length: narrow(name.len()) };
+        let span: Span = Span {
+            start: narrow(number * NAME_BLOCK + block.len()),
+            length: narrow(name.len()),
+        };
         block.extend_from_slice(name);
         return span;
     }
@@ -338,7 +349,11 @@ impl<V> HashOfPlace for HashOfValues<'_, V> {
         at: u32,
     ) -> u64 {
         let slot: &Slot<V> = &self.chunks[at as usize / CHUNK][at as usize % CHUNK];
-        return hash_of_parts(self.seeds, self.folders.part(slot.folder), self.names.bytes(slot.name));
+        return hash_of_parts(
+            self.seeds,
+            self.folders.part(slot.folder),
+            self.names.bytes(slot.name),
+        );
     }
 }
 
@@ -621,7 +636,11 @@ impl<V: Copy> ValuesByPath<V> {
             self.chunks.push(Vec::new());
         }
         let place: u32 = narrow(self.count);
-        self.chunks[self.count / CHUNK].push(Slot { value, folder: folder_place, name: name_span });
+        self.chunks[self.count / CHUNK].push(Slot {
+            value,
+            folder: folder_place,
+            name: name_span,
+        });
         self.count += 1;
         // What:     Name the fields apart, as in `Folders::place_of`.
         // Why:      The table is changed while `keys` lends the slots and names, which Rust allows only field by field.
@@ -631,8 +650,20 @@ impl<V: Copy> ValuesByPath<V> {
         // const { seeds, chunks, folders, names, byPath } = this;
         // byPath.insert(place, hash, new HashOfValues(seeds, chunks, folders, names));
         // ```
-        let ValuesByPath { seeds, chunks, folders, names, by_path, .. } = self;
-        let keys: HashOfValues<'_, V> = HashOfValues { seeds, chunks, folders, names };
+        let ValuesByPath {
+            seeds,
+            chunks,
+            folders,
+            names,
+            by_path,
+            ..
+        } = self;
+        let keys: HashOfValues<'_, V> = HashOfValues {
+            seeds,
+            chunks,
+            folders,
+            names,
+        };
         by_path.insert(place, hash, &keys);
         return false;
     }
@@ -657,7 +688,14 @@ impl<V: Copy> ValuesByPath<V> {
         let last: usize = self.count - 1;
         let (folder, name) = cut(path);
         let hash: u64 = hash_of_parts(&self.seeds, folder, name);
-        let ValuesByPath { seeds, chunks, folders, names, by_path, .. } = self;
+        let ValuesByPath {
+            seeds,
+            chunks,
+            folders,
+            names,
+            by_path,
+            ..
+        } = self;
         // What:     `HashOfValues { .. }` lends the fields that hold each path;
         //           `&keys` lends it to the table for the whole removal.
         // Why:      The table asks the owner for the hash of every place it moves.
@@ -667,7 +705,12 @@ impl<V: Copy> ValuesByPath<V> {
         // const keys = new HashOfValues(seeds, chunks, folders, names);
         // byPath.remove(place, hash, keys);
         // ```
-        let keys: HashOfValues<'_, V> = HashOfValues { seeds, chunks, folders, names };
+        let keys: HashOfValues<'_, V> = HashOfValues {
+            seeds,
+            chunks,
+            folders,
+            names,
+        };
         by_path.remove(narrow(place), hash, &keys);
         if place != last {
             let moved_hash: u64 = keys.hash_of_place(narrow(last));

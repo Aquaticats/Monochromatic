@@ -43,8 +43,14 @@ fn waiting_state() -> KeystoreNoticeDecider {
     let mut decider = KeystoreNoticeDecider::new();
     let zero = Duration::ZERO;
     decider.observe(KeystoreNoticeEvent::FolderOpened, zero);
-    decider.observe(KeystoreNoticeEvent::KeystoreAnswered(Answer::NeedsYou), zero);
-    decider.observe(KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting), zero);
+    decider.observe(
+        KeystoreNoticeEvent::KeystoreAnswered(Answer::NeedsYou),
+        zero,
+    );
+    decider.observe(
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting),
+        zero,
+    );
     return decider;
 }
 
@@ -96,8 +102,14 @@ fn waiting_notice_needs_all_conditions() {
 
     let mut answered_lost = KeystoreNoticeDecider::new();
     answered_lost.observe(KeystoreNoticeEvent::FolderOpened, Duration::ZERO);
-    answered_lost.observe(KeystoreNoticeEvent::KeystoreAnswered(Answer::Lost), Duration::ZERO);
-    answered_lost.observe(KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting), Duration::ZERO);
+    answered_lost.observe(
+        KeystoreNoticeEvent::KeystoreAnswered(Answer::Lost),
+        Duration::ZERO,
+    );
+    answered_lost.observe(
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting),
+        Duration::ZERO,
+    );
     assert!(!answered_lost.decide(at_delay).waiting_for_keyring);
 
     let mut unlocked_by_lock = waiting_state();
@@ -105,16 +117,28 @@ fn waiting_notice_needs_all_conditions() {
     assert!(!unlocked_by_lock.decide(at_delay).waiting_for_keyring);
 
     let mut rows_measuring = waiting_state();
-    rows_measuring.observe(KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Measuring), Duration::ZERO);
+    rows_measuring.observe(
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Measuring),
+        Duration::ZERO,
+    );
     assert!(!rows_measuring.decide(at_delay).waiting_for_keyring);
 
     let mut rows_measured = waiting_state();
-    rows_measured.observe(KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Measured), Duration::ZERO);
+    rows_measured.observe(
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Measured),
+        Duration::ZERO,
+    );
     assert!(!rows_measured.decide(at_delay).waiting_for_keyring);
 
     let mut no_folder = KeystoreNoticeDecider::new();
-    no_folder.observe(KeystoreNoticeEvent::KeystoreAnswered(Answer::NeedsYou), Duration::ZERO);
-    no_folder.observe(KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting), Duration::ZERO);
+    no_folder.observe(
+        KeystoreNoticeEvent::KeystoreAnswered(Answer::NeedsYou),
+        Duration::ZERO,
+    );
+    no_folder.observe(
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting),
+        Duration::ZERO,
+    );
     assert!(!no_folder.decide(at_delay).waiting_for_keyring);
 }
 
@@ -141,7 +165,11 @@ fn waiting_notice_goes_when_secret_opens() {
     assert!(!cleared_event.waiting_for_keyring);
 
     let mut by_keystore = waiting_state();
-    assert!(by_keystore.decide(KEYSTORE_NOTICE_DELAY).waiting_for_keyring);
+    assert!(
+        by_keystore
+            .decide(KEYSTORE_NOTICE_DELAY)
+            .waiting_for_keyring
+    );
     let cleared_keystore = by_keystore.observe(
         KeystoreNoticeEvent::KeystoreAnswered(Answer::Opened([7_u8; 32])),
         KEYSTORE_NOTICE_DELAY,
@@ -205,7 +233,10 @@ fn measuring_again_shows_at_the_two_second_boundary() {
         },
         zero,
     );
-    decider.observe(KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Measuring), zero);
+    decider.observe(
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Measuring),
+        zero,
+    );
     let just_before = KEYSTORE_NOTICE_DELAY - Duration::from_millis(1);
     let before_decision = decider.decide(just_before);
     assert!(!before_decision.measuring_again);
@@ -227,7 +258,10 @@ fn measuring_again_shows_at_the_two_second_boundary() {
         },
         later,
     );
-    decider.observe(KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Measuring), later);
+    decider.observe(
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Measuring),
+        later,
+    );
     let later_delay = later + KEYSTORE_NOTICE_DELAY;
     assert!(!decider.decide(later_delay).measuring_again);
 }
@@ -258,7 +292,10 @@ fn measuring_again_needs_older_generation_and_measuring_rows() {
         },
         Duration::ZERO,
     );
-    first_generation.observe(KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Measuring), Duration::ZERO);
+    first_generation.observe(
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Measuring),
+        Duration::ZERO,
+    );
     assert!(!first_generation.decide(at_delay).measuring_again);
 
     let mut waiting_rows = KeystoreNoticeDecider::new();
@@ -268,7 +305,10 @@ fn measuring_again_needs_older_generation_and_measuring_rows() {
         },
         Duration::ZERO,
     );
-    waiting_rows.observe(KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting), Duration::ZERO);
+    waiting_rows.observe(
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting),
+        Duration::ZERO,
+    );
     assert!(!waiting_rows.decide(at_delay).measuring_again);
 
     let mut measured_early = KeystoreNoticeDecider::new();
@@ -278,8 +318,14 @@ fn measuring_again_needs_older_generation_and_measuring_rows() {
         },
         Duration::ZERO,
     );
-    measured_early.observe(KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Measuring), Duration::ZERO);
-    measured_early.observe(KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Measured), Duration::ZERO);
+    measured_early.observe(
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Measuring),
+        Duration::ZERO,
+    );
+    measured_early.observe(
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Measured),
+        Duration::ZERO,
+    );
     assert!(!measured_early.decide(at_delay).measuring_again);
 }
 
@@ -314,17 +360,33 @@ fn last_track_notice_shows_and_goes_by_its_conditions() {
 
     let mut plain_open = KeystoreNoticeDecider::new();
     plain_open.observe(KeystoreNoticeEvent::FolderOpened, zero);
-    assert!(!plain_open.observe(KeystoreNoticeEvent::FirstAlbumListed, zero).last_track_not_reopened);
+    assert!(
+        !plain_open
+            .observe(KeystoreNoticeEvent::FirstAlbumListed, zero)
+            .last_track_not_reopened
+    );
 
     let mut opened_before = KeystoreNoticeDecider::new();
     opened_before.observe(KeystoreNoticeEvent::LaunchFolderReopened, zero);
     opened_before.observe(KeystoreNoticeEvent::LockOpened, zero);
-    assert!(!opened_before.observe(KeystoreNoticeEvent::FirstAlbumListed, zero).last_track_not_reopened);
+    assert!(
+        !opened_before
+            .observe(KeystoreNoticeEvent::FirstAlbumListed, zero)
+            .last_track_not_reopened
+    );
 
     let mut opened_later = KeystoreNoticeDecider::new();
     opened_later.observe(KeystoreNoticeEvent::LaunchFolderReopened, zero);
-    assert!(opened_later.observe(KeystoreNoticeEvent::FirstAlbumListed, zero).last_track_not_reopened);
-    assert!(opened_later.observe(KeystoreNoticeEvent::SecretOpened, Duration::from_secs(1)).last_track_not_reopened);
+    assert!(
+        opened_later
+            .observe(KeystoreNoticeEvent::FirstAlbumListed, zero)
+            .last_track_not_reopened
+    );
+    assert!(
+        opened_later
+            .observe(KeystoreNoticeEvent::SecretOpened, Duration::from_secs(1))
+            .last_track_not_reopened
+    );
 }
 
 /// A caller that saw the sealed track stay away is believed,
@@ -336,12 +398,24 @@ fn last_track_notice_shows_for_a_track_reported_as_staying_sealed() {
     let mut launched = KeystoreNoticeDecider::new();
     launched.observe(KeystoreNoticeEvent::LaunchFolderReopened, zero);
     launched.observe(KeystoreNoticeEvent::SecretOpened, zero);
-    assert!(launched.observe(KeystoreNoticeEvent::LastTrackStayedSealed, zero).last_track_not_reopened);
-    assert!(!launched.observe(KeystoreNoticeEvent::TrackPicked, zero).last_track_not_reopened);
+    assert!(
+        launched
+            .observe(KeystoreNoticeEvent::LastTrackStayedSealed, zero)
+            .last_track_not_reopened
+    );
+    assert!(
+        !launched
+            .observe(KeystoreNoticeEvent::TrackPicked, zero)
+            .last_track_not_reopened
+    );
 
     let mut plain_open = KeystoreNoticeDecider::new();
     plain_open.observe(KeystoreNoticeEvent::FolderOpened, zero);
-    assert!(!plain_open.observe(KeystoreNoticeEvent::LastTrackStayedSealed, zero).last_track_not_reopened);
+    assert!(
+        !plain_open
+            .observe(KeystoreNoticeEvent::LastTrackStayedSealed, zero)
+            .last_track_not_reopened
+    );
 }
 
 /// The settings-only no-keyring notice shows on `Unreachable` and goes when a keystore answers.
@@ -414,9 +488,15 @@ fn no_keyring_notice_shows_on_unreachable_and_goes_when_answered() {
 fn ask_is_granted_once_without_the_notice_delay() {
     let mut decider = KeystoreNoticeDecider::new();
     decider.observe(KeystoreNoticeEvent::FolderOpened, Duration::ZERO);
-    let needs_you = decider.observe(KeystoreNoticeEvent::KeystoreAnswered(Answer::NeedsYou), Duration::ZERO);
+    let needs_you = decider.observe(
+        KeystoreNoticeEvent::KeystoreAnswered(Answer::NeedsYou),
+        Duration::ZERO,
+    );
     assert!(!needs_you.may_ask_unlock);
-    let first_ask = decider.observe(KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting), Duration::ZERO);
+    let first_ask = decider.observe(
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting),
+        Duration::ZERO,
+    );
     assert!(first_ask.may_ask_unlock);
     assert!(!first_ask.waiting_for_keyring);
     let second_ask = decider.decide(Duration::ZERO);
@@ -447,19 +527,37 @@ fn ask_needs_all_conditions() {
 
     let mut not_needing = KeystoreNoticeDecider::new();
     not_needing.observe(KeystoreNoticeEvent::FolderOpened, zero);
-    not_needing.observe(KeystoreNoticeEvent::KeystoreAnswered(Answer::Unreachable), zero);
-    not_needing.observe(KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting), zero);
+    not_needing.observe(
+        KeystoreNoticeEvent::KeystoreAnswered(Answer::Unreachable),
+        zero,
+    );
+    not_needing.observe(
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting),
+        zero,
+    );
     assert!(!not_needing.decide(zero).may_ask_unlock);
 
     let mut measuring = KeystoreNoticeDecider::new();
     measuring.observe(KeystoreNoticeEvent::FolderOpened, zero);
-    measuring.observe(KeystoreNoticeEvent::KeystoreAnswered(Answer::NeedsYou), zero);
-    let measuring_decision = measuring.observe(KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Measuring), zero);
+    measuring.observe(
+        KeystoreNoticeEvent::KeystoreAnswered(Answer::NeedsYou),
+        zero,
+    );
+    let measuring_decision = measuring.observe(
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Measuring),
+        zero,
+    );
     assert!(!measuring_decision.may_ask_unlock);
 
     let mut no_folder = KeystoreNoticeDecider::new();
-    no_folder.observe(KeystoreNoticeEvent::KeystoreAnswered(Answer::NeedsYou), zero);
-    let no_folder_decision = no_folder.observe(KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting), zero);
+    no_folder.observe(
+        KeystoreNoticeEvent::KeystoreAnswered(Answer::NeedsYou),
+        zero,
+    );
+    let no_folder_decision = no_folder.observe(
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting),
+        zero,
+    );
     assert!(!no_folder_decision.may_ask_unlock);
 }
 
@@ -483,13 +581,22 @@ fn dismissed_prompt_forbids_ask_for_the_launch() {
     let zero = Duration::ZERO;
     let mut decider = KeystoreNoticeDecider::new();
     decider.observe(KeystoreNoticeEvent::FolderOpened, zero);
-    decider.observe(KeystoreNoticeEvent::KeystoreAnswered(Answer::NeedsYou), zero);
+    decider.observe(
+        KeystoreNoticeEvent::KeystoreAnswered(Answer::NeedsYou),
+        zero,
+    );
     decider.observe(KeystoreNoticeEvent::PromptDismissed, zero);
-    let after_dismiss = decider.observe(KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting), zero);
+    let after_dismiss = decider.observe(
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting),
+        zero,
+    );
     assert!(!after_dismiss.may_ask_unlock);
     let second_folder = Duration::from_secs(5);
     decider.observe(KeystoreNoticeEvent::FolderOpened, second_folder);
-    let second_waiting = decider.observe(KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting), second_folder);
+    let second_waiting = decider.observe(
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting),
+        second_folder,
+    );
     assert!(!second_waiting.may_ask_unlock);
 }
 
@@ -514,11 +621,20 @@ fn granted_ask_is_not_granted_again_this_launch() {
     let zero = Duration::ZERO;
     let mut decider = KeystoreNoticeDecider::new();
     decider.observe(KeystoreNoticeEvent::FolderOpened, zero);
-    decider.observe(KeystoreNoticeEvent::KeystoreAnswered(Answer::NeedsYou), zero);
-    let first_grant = decider.observe(KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting), zero);
+    decider.observe(
+        KeystoreNoticeEvent::KeystoreAnswered(Answer::NeedsYou),
+        zero,
+    );
+    let first_grant = decider.observe(
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting),
+        zero,
+    );
     assert!(first_grant.may_ask_unlock);
     let later = Duration::from_secs(5);
     decider.observe(KeystoreNoticeEvent::FolderOpened, later);
-    let second_grant = decider.observe(KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting), later);
+    let second_grant = decider.observe(
+        KeystoreNoticeEvent::RowsChanged(KeystoreScreenRows::Waiting),
+        later,
+    );
     assert!(!second_grant.may_ask_unlock);
 }

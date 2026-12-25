@@ -1,11 +1,7 @@
 //! Streaming sorted lookups with bucket spilling for a segment store (behind `service`).
 
-/// Import the store type and cursor type this module extends.
-use super::{
-    Cursor,
-    ENTRY_LEN,
-    Store,
-};
+/// Import the positioned read helper.
+use super::read_exact_at;
 /// Import segment helpers for record ids and chunk crypto.
 use super::segment_format::{
     chunk_nonce,
@@ -14,8 +10,12 @@ use super::segment_format::{
     rec_id,
     records_per_chunk,
 };
-/// Import the positioned read helper.
-use super::read_exact_at;
+/// Import the store type and cursor type this module extends.
+use super::{
+    Cursor,
+    ENTRY_LEN,
+    Store,
+};
 
 /// Import filesystem helpers for bucket files.
 use std::fs;
@@ -57,7 +57,9 @@ impl Store {
         if carried.is_none() && (pairs.len() as u64) * 3 < in_range {
             for (id, tag) in pairs {
                 let tag_copy = *tag;
-                self.get_until(array, *id, &mut out, &mut |recs| return done(tag_copy, recs))?;
+                self.get_until(array, *id, &mut out, &mut |recs| {
+                    return done(tag_copy, recs);
+                })?;
                 on_result(tag_copy, &out);
             }
             return Ok(());
@@ -129,7 +131,9 @@ impl Store {
                         }
                     }
                     let row_count = cursor.buf.len() / rec_len;
-                    while cursor.pos < row_count && rec_id(&cursor.buf[cursor.pos * rec_len..]) < current_id {
+                    while cursor.pos < row_count
+                        && rec_id(&cursor.buf[cursor.pos * rec_len..]) < current_id
+                    {
                         cursor.pos += 1;
                     }
                     if cursor.pos == row_count {
@@ -196,7 +200,8 @@ impl Store {
                     hi = mid;
                 }
             }
-            chunk_idx = chunk_idx * records_per_chunk(ENTRY_LEN) as u64 + lo.saturating_sub(1) as u64;
+            chunk_idx =
+                chunk_idx * records_per_chunk(ENTRY_LEN) as u64 + lo.saturating_sub(1) as u64;
         }
         return Ok(chunk_idx);
     }
@@ -223,7 +228,9 @@ impl Store {
         if self.stats.last_end.get(&(seg_id, array as u8, 0)) != Some(&off) {
             self.stats.seeks += 1;
         }
-        self.stats.last_end.insert((seg_id, array as u8, 0), off + buf.len() as u64);
+        self.stats
+            .last_end
+            .insert((seg_id, array as u8, 0), off + buf.len() as u64);
         decrypt_chunk_in_place(
             &self.segs[seg_index].cipher,
             chunk_nonce(self.cfg.family, array, 0, chunk_idx),
@@ -273,5 +280,4 @@ impl Store {
         }
         return Ok(result);
     }
-
 }

@@ -14,6 +14,11 @@
 //! class Events { async next(): Promise<Event | undefined>; push(e); close(); end(); }
 //! ```
 
+/// The exception Kotlin caught and the provider's error shape.
+use crate::music_folder_cache_folders::{
+    CaughtException,
+    ProviderFailure,
+};
 /// The first-in-first-out list the answers wait in;
 /// TS would use an array with `shift`.
 use std::collections::VecDeque;
@@ -27,19 +32,14 @@ use std::sync::{
     MutexGuard,
     PoisonError,
 };
+/// The saved place shape.
+use truepeak_core::appended_records::ListeningState;
 /// The launch entry shape.
 use truepeak_core::facts_of_a_library::LaunchEntry;
 /// The level shape,
 /// which only the tests' copy of the opening's levels names.
 #[cfg(test)]
 use truepeak_core::facts_of_a_library::Level;
-/// The saved place shape.
-use truepeak_core::appended_records::ListeningState;
-/// The exception Kotlin caught and the provider's error shape.
-use crate::music_folder_cache_folders::{
-    CaughtException,
-    ProviderFailure,
-};
 
 /// What the opened library holds,
 /// with paths below the opened folder.
@@ -270,7 +270,10 @@ impl Events {
     }
 
     /// Add one answer and wake the reader.
-    pub(crate) fn push(&self, event: Event) {
+    pub(crate) fn push(
+        &self,
+        event: Event,
+    ) {
         self.lock().waiting.push_back(event);
         self.changed.notify_all();
     }
@@ -308,7 +311,10 @@ impl Events {
                 return None;
             }
             // What:     `wait` releases the lock while sleeping and takes it again after a signal.
-            queue = self.changed.wait(queue).unwrap_or_else(PoisonError::into_inner);
+            queue = self
+                .changed
+                .wait(queue)
+                .unwrap_or_else(PoisonError::into_inner);
         }
     }
 
@@ -333,7 +339,10 @@ impl Events {
     pub(crate) fn wait_until_ended(&self) {
         let mut queue: MutexGuard<'_, Queue> = self.lock();
         while !queue.ended {
-            queue = self.changed.wait(queue).unwrap_or_else(PoisonError::into_inner);
+            queue = self
+                .changed
+                .wait(queue)
+                .unwrap_or_else(PoisonError::into_inner);
         }
     }
 

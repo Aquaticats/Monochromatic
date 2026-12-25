@@ -266,7 +266,11 @@ mod engine_worker_failures;
 /// ```ts
 /// import { failLoad } from "./engine_worker_failures";
 /// ```
-use engine_worker_failures::{fail_load, forget_read_failure, note_read_failure};
+use engine_worker_failures::{
+    fail_load,
+    forget_read_failure,
+    note_read_failure,
+};
 
 /// What:
 ///  `use crate::engine_worker_gain_order::{apply_late_gain, perform_load};` brings in the
@@ -792,7 +796,9 @@ pub(crate) fn worker_run<O: AudioOutput>(
                 // ```ts
                 // if (cmd.kind === "load") handleLoad(state, control, cmd.file, cmd.startingGain);
                 // ```
-                Ok(Command::Load(file, starting_gain)) => handle_load_boxed(&mut state, &control, file, starting_gain),
+                Ok(Command::Load(file, starting_gain)) => {
+                    handle_load_boxed(&mut state, &control, file, starting_gain)
+                }
                 // What:     `Ok(Command::SetNormalizationGain(gain)) => apply_late_gain(control.as_ref(), gain)`.
                 //           Matches the gain variant inside `Ok`, binds the `f32` gain, and applies it on the
                 //           worker thread so it stays ordered behind the load it belongs to. `as_ref()` borrows
@@ -980,7 +986,9 @@ fn handle_load_boxed<O: AudioOutput>(
     // ```
     perform_load(&mut output, starting_gain);
     // Kotlin shows the new track's name only now, when the published seconds are this load's.
-    control.handled_load.store(state.loads_handled, Ordering::Release);
+    control
+        .handled_load
+        .store(state.loads_handled, Ordering::Release);
 }
 
 /// The same load for whatever the decoder can read from,
@@ -1351,40 +1359,51 @@ fn open_output<O: AudioOutput>(
     //   renderBlock(ring.consumer, out, callbackControl, callbackChannels, callbackGain);
     // });
     // ```
-    let stream = state.output.open(rate, channels, Arc::clone(&flag), move |out: &mut [f32]| {
-        // What:     `render_block(&mut cons, out, &callback_control, callback_channels, &mut callback_gain);`
-        //           lends each captured value and the block to the function that fills it.
-        // Why:      All that sounds is decided in one place the host tests run.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // renderBlock(cons, out, callbackControl, callbackChannels, callbackGain);
-        // ```
-        // What:     `out.fill(0.0); return;` writes silence over the block and leaves the closure,
-        //           when a later load than this output's has been asked for.
-        // Why:      The play wish now belongs to that later track.
-        //           One atomic read: the audio thread neither locks nor allocates.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (Atomics.load(callbackControl.loadsRequested, 0) > streamLoad) return out.fill(0);
-        // ```
-        if callback_control.loads_requested.load(Ordering::Acquire) > stream_load {
-            out.fill(0.0);
-            return;
-        }
-        // What:     `if let Some(cons) = ring.consumer.as_mut()` runs the body when the read end is there,
-        //           which it is for as long as this function lives.
-        // Why:      The record gives the read end home only when the function is destroyed.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (ring.consumer) renderBlock(ring.consumer, ...);
-        // ```
-        if let Some(cons) = ring.consumer.as_mut() {
-            render_block(cons, out, &callback_control, callback_channels, &mut callback_gain);
-        }
-    })?;
+    let stream = state.output.open(
+        rate,
+        channels,
+        Arc::clone(&flag),
+        move |out: &mut [f32]| {
+            // What:     `render_block(&mut cons, out, &callback_control, callback_channels, &mut callback_gain);`
+            //           lends each captured value and the block to the function that fills it.
+            // Why:      All that sounds is decided in one place the host tests run.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // renderBlock(cons, out, callbackControl, callbackChannels, callbackGain);
+            // ```
+            // What:     `out.fill(0.0); return;` writes silence over the block and leaves the closure,
+            //           when a later load than this output's has been asked for.
+            // Why:      The play wish now belongs to that later track.
+            //           One atomic read: the audio thread neither locks nor allocates.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (Atomics.load(callbackControl.loadsRequested, 0) > streamLoad) return out.fill(0);
+            // ```
+            if callback_control.loads_requested.load(Ordering::Acquire) > stream_load {
+                out.fill(0.0);
+                return;
+            }
+            // What:     `if let Some(cons) = ring.consumer.as_mut()` runs the body when the read end is there,
+            //           which it is for as long as this function lives.
+            // Why:      The record gives the read end home only when the function is destroyed.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (ring.consumer) renderBlock(ring.consumer, ...);
+            // ```
+            if let Some(cons) = ring.consumer.as_mut() {
+                render_block(
+                    cons,
+                    out,
+                    &callback_control,
+                    callback_channels,
+                    &mut callback_gain,
+                );
+            }
+        },
+    )?;
     state.stream = Some(stream);
     state.lost = Some(flag);
     return Ok(());

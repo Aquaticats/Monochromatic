@@ -1,21 +1,6 @@
 //! How many bytes one write adds to the drive.
 
 /// What:
-///     The record type,
-///     its encoder and the length of a new file's start.
-/// Why:
-///     The size of a write is the size of its encoded records.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { HEADER_LEN, encodeFrame, type AppendedRecord } from "../appendedRecords";
-/// ```
-use crate::appended_records::{
-    HEADER_LEN,
-    Record,
-    encode_frame,
-};
-/// What:
 ///     The file position of the own file.
 /// Why:
 ///     It says whether the file is written anew.
@@ -35,6 +20,21 @@ use super::opening::OwnFileSlot;
 /// import type { WritePlan } from "./writing";
 /// ```
 use super::writing::WritePlan;
+/// What:
+///     The record type,
+///     its encoder and the length of a new file's start.
+/// Why:
+///     The size of a write is the size of its encoded records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { HEADER_LEN, encodeFrame, type AppendedRecord } from "../appendedRecords";
+/// ```
+use crate::appended_records::{
+    HEADER_LEN,
+    Record,
+    encode_frame,
+};
 
 /// What:
 /// `fn planned_bytes(plan: &WritePlan<'_>, slot: &OwnFileSlot) -> u64` counts the bytes this write adds to the drive.
@@ -53,7 +53,11 @@ pub(super) fn planned_bytes(
     plan: &WritePlan<'_>,
     slot: &OwnFileSlot,
 ) -> u64 {
-    let anew: bool = !slot.exists || slot.force_rewrite || slot.takes_no_additions || plan.rewrite_due || plan.append.is_empty();
+    let anew: bool = !slot.exists
+        || slot.force_rewrite
+        || slot.takes_no_additions
+        || plan.rewrite_due
+        || plan.append.is_empty();
     // Reading `plan.all` collects the list, which only a write anew needs.
     let records: &[Record] = if anew { &plan.all } else { plan.append };
     let header: u64 = if anew { HEADER_LEN as u64 } else { 0 };

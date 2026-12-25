@@ -7,6 +7,17 @@
 //! Why:
 //! the JNI entry module stays under the file line limit while the event wire shape lives in one place.
 
+/// Import the worker's event shape.
+use crate::music_folder_library_events::{
+    Event,
+    OpenSummary,
+    Problem,
+};
+/// Import the global reference an exception travels in.
+use jni::objects::{
+    Global,
+    JThrowable,
+};
 /// Import the JNI environment,
 /// value wrappers and signature macros.
 use jni::{
@@ -19,21 +30,10 @@ use jni::{
         JObjectArray,
     },
 };
-/// Import the worker's event shape.
-use crate::music_folder_library_events::{
-    Event,
-    OpenSummary,
-    Problem,
-};
-/// Import the row shape.
-use truepeak_core::facts_of_a_library::LaunchEntry;
-/// Import the global reference an exception travels in.
-use jni::objects::{
-    Global,
-    JThrowable,
-};
 /// Import the decision kind used by levels.
 use truepeak_core::DecisionKind;
+/// Import the row shape.
+use truepeak_core::facts_of_a_library::LaunchEntry;
 
 /// Map a decision kind into its wire byte so Kotlin can rank levels.
 pub(super) fn kind_code(kind: DecisionKind) -> u8 {
@@ -119,7 +119,12 @@ fn set_strings<'local>(
     values: &[String],
 ) -> jni::errors::Result<()> {
     let array = build_string_array(env, values)?;
-    env.set_field(object, field, jni_sig!("[Ljava/lang/String;"), JValue::Object(&array))?;
+    env.set_field(
+        object,
+        field,
+        jni_sig!("[Ljava/lang/String;"),
+        JValue::Object(&array),
+    )?;
     return Ok(());
 }
 
@@ -169,16 +174,36 @@ fn set_rows<'local, 'rows>(
     }
     let peak_array = env.new_float_array(peaks.len())?;
     peak_array.set_region(env, 0, &peaks)?;
-    env.set_field(object, jni_str!("peaks"), jni_sig!("[F"), JValue::Object(&peak_array))?;
+    env.set_field(
+        object,
+        jni_str!("peaks"),
+        jni_sig!("[F"),
+        JValue::Object(&peak_array),
+    )?;
     let duration_array = env.new_double_array(durations.len())?;
     duration_array.set_region(env, 0, &durations)?;
-    env.set_field(object, jni_str!("durations"), jni_sig!("[D"), JValue::Object(&duration_array))?;
+    env.set_field(
+        object,
+        jni_str!("durations"),
+        jni_sig!("[D"),
+        JValue::Object(&duration_array),
+    )?;
     let size_array = env.new_long_array(sizes.len())?;
     size_array.set_region(env, 0, &sizes)?;
-    env.set_field(object, jni_str!("sizes"), jni_sig!("[J"), JValue::Object(&size_array))?;
+    env.set_field(
+        object,
+        jni_str!("sizes"),
+        jni_sig!("[J"),
+        JValue::Object(&size_array),
+    )?;
     let time_array = env.new_long_array(times.len())?;
     time_array.set_region(env, 0, &times)?;
-    env.set_field(object, jni_str!("timesNanos"), jni_sig!("[J"), JValue::Object(&time_array))?;
+    env.set_field(
+        object,
+        jni_str!("timesNanos"),
+        jni_sig!("[J"),
+        JValue::Object(&time_array),
+    )?;
     return set_level_arrays(env, object, &paths, &gains, &kinds);
 }
 
@@ -188,8 +213,18 @@ fn set_problem<'local>(
     object: &JObject<'local>,
     problem: &Problem,
 ) -> jni::errors::Result<()> {
-    env.set_field(object, jni_str!("errorCode"), jni_sig!("I"), JValue::Int(problem.code))?;
-    env.set_field(object, jni_str!("errno"), jni_sig!("I"), JValue::Int(problem.errno))?;
+    env.set_field(
+        object,
+        jni_str!("errorCode"),
+        jni_sig!("I"),
+        JValue::Int(problem.code),
+    )?;
+    env.set_field(
+        object,
+        jni_str!("errno"),
+        jni_sig!("I"),
+        JValue::Int(problem.errno),
+    )?;
     env.set_field(
         object,
         jni_str!("earlierWriteWorked"),
@@ -227,12 +262,32 @@ fn set_opened<'local>(
     summary: &OpenSummary,
 ) -> jni::errors::Result<()> {
     set_rows(env, object, &summary.launch_list)?;
-    env.set_field(object, jni_str!("moreFollows"), jni_sig!("Z"), JValue::Bool(summary.more_follows))?;
-    env.set_field(object, jni_str!("damagedStart"), jni_sig!("Z"), JValue::Bool(summary.damaged_start))?;
-    env.set_field(object, jni_str!("newerFormat"), jni_sig!("Z"), JValue::Bool(summary.newer_format))?;
+    env.set_field(
+        object,
+        jni_str!("moreFollows"),
+        jni_sig!("Z"),
+        JValue::Bool(summary.more_follows),
+    )?;
+    env.set_field(
+        object,
+        jni_str!("damagedStart"),
+        jni_sig!("Z"),
+        JValue::Bool(summary.damaged_start),
+    )?;
+    env.set_field(
+        object,
+        jni_str!("newerFormat"),
+        jni_sig!("Z"),
+        JValue::Bool(summary.newer_format),
+    )?;
     if let Some(place) = &summary.last_place {
         let path = env.new_string(String::from_utf8_lossy(&place.path))?;
-        env.set_field(object, jni_str!("lastPath"), jni_sig!("Ljava/lang/String;"), JValue::Object(&path))?;
+        env.set_field(
+            object,
+            jni_str!("lastPath"),
+            jni_sig!("Ljava/lang/String;"),
+            JValue::Object(&path),
+        )?;
         env.set_field(
             object,
             jni_str!("lastPositionSeconds"),
@@ -256,7 +311,9 @@ pub(crate) fn event_result_object<'local>(
     env: &mut Env<'local>,
     event: Event,
 ) -> jni::errors::Result<JObject<'local>> {
-    let class = env.find_class(jni_str!("dev/monochromatic/musicplayer/MusicFolderEventResult"))?;
+    let class = env.find_class(jni_str!(
+        "dev/monochromatic/musicplayer/MusicFolderEventResult"
+    ))?;
     let object = env.new_object(&class, jni_sig!("()V"), &[])?;
     match event {
         Event::Opened(opened) => {
@@ -283,10 +340,30 @@ pub(crate) fn event_result_object<'local>(
         Event::Reported(report) => {
             env.set_field(&object, jni_str!("kind"), jni_sig!("I"), JValue::Int(2))?;
             set_rows(env, &object, &report.rows)?;
-            env.set_field(&object, jni_str!("moreFollows"), jni_sig!("Z"), JValue::Bool(report.more_follows))?;
-            env.set_field(&object, jni_str!("looked"), jni_sig!("Z"), JValue::Bool(report.looked))?;
-            set_strings(env, &object, jni_str!("changedPaths"), &texts(report.changed.iter()))?;
-            set_strings(env, &object, jni_str!("keptPaths"), &texts(report.kept.iter()))?;
+            env.set_field(
+                &object,
+                jni_str!("moreFollows"),
+                jni_sig!("Z"),
+                JValue::Bool(report.more_follows),
+            )?;
+            env.set_field(
+                &object,
+                jni_str!("looked"),
+                jni_sig!("Z"),
+                JValue::Bool(report.looked),
+            )?;
+            set_strings(
+                env,
+                &object,
+                jni_str!("changedPaths"),
+                &texts(report.changed.iter()),
+            )?;
+            set_strings(
+                env,
+                &object,
+                jni_str!("keptPaths"),
+                &texts(report.kept.iter()),
+            )?;
             env.set_field(
                 &object,
                 jni_str!("written"),

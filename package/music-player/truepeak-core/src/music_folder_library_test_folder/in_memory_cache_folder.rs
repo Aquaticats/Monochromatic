@@ -384,7 +384,13 @@ impl InMemoryCache {
         // ```ts
         // this.state.faults.push(fault);
         // ```
-        self.state.lock().expect("cache state").faults.lock().expect("faults").push(fault);
+        self.state
+            .lock()
+            .expect("cache state")
+            .faults
+            .lock()
+            .expect("faults")
+            .push(fault);
     }
 
     /// What:
@@ -540,7 +546,14 @@ impl InMemoryCache {
 
     /// The steps noted since the start.
     pub(crate) fn journal(&self) -> Vec<Step> {
-        return self.state.lock().expect("cache state").journal.lock().expect("journal").clone();
+        return self
+            .state
+            .lock()
+            .expect("cache state")
+            .journal
+            .lock()
+            .expect("journal")
+            .clone();
     }
 
     /// What:
@@ -812,7 +825,11 @@ impl CacheFolder for InMemoryCache {
         // ```ts
         // guard.faults.maybe("openRead");
         // ```
-        guard.faults.lock().expect("faults").maybe(Fault::OpenRead)?;
+        guard
+            .faults
+            .lock()
+            .expect("faults")
+            .maybe(Fault::OpenRead)?;
         // What:     Look the file up by name and clone its shared handle, or answer not-found early.
         // Why:      the opened handle shares the stored file with the folder.
         //
@@ -821,7 +838,10 @@ impl CacheFolder for InMemoryCache {
         // const file = guard.files.get(name)?.clone(); if (file === undefined) throw notFound;
         // ```
         let Some(file) = guard.files.get(name).cloned() else {
-            return Err(io::Error::new(io::ErrorKind::NotFound, "no such in-memory file"));
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "no such in-memory file",
+            ));
         };
         // What:     Record the opened name as lossy text in the read list.
         // Why:      a test asserts which files the library opened for reading.
@@ -888,10 +908,17 @@ impl CacheFolder for InMemoryCache {
         // ```ts
         // guard.faults.maybe("openAppend");
         // ```
-        guard.faults.lock().expect("faults").maybe(Fault::OpenAppend)?;
+        guard
+            .faults
+            .lock()
+            .expect("faults")
+            .maybe(Fault::OpenAppend)?;
         // rclone's mount with its defaults refuses to open an existing file for writing into it.
         if guard.takes_no_additions {
-            return Err(io::Error::new(io::ErrorKind::PermissionDenied, "files take no additions"));
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "files take no additions",
+            ));
         }
         // What:     Look the file up by name and clone its shared handle, or answer not-found early.
         // Why:      the opened handle shares the stored file with the folder.
@@ -901,7 +928,10 @@ impl CacheFolder for InMemoryCache {
         // const file = guard.files.get(name)?.clone(); if (file === undefined) throw notFound;
         // ```
         let Some(file) = guard.files.get(name).cloned() else {
-            return Err(io::Error::new(io::ErrorKind::NotFound, "no such in-memory file"));
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "no such in-memory file",
+            ));
         };
         guard.counts.open_appends.fetch_add(1, Ordering::SeqCst);
         // What:     Build a handle over the stored file with the shared clock and fault queue, marked as not new.
@@ -977,7 +1007,11 @@ impl CacheFolder for InMemoryCache {
         // ```ts
         // guard.faults.maybe("createTemp");
         // ```
-        guard.faults.lock().expect("faults").maybe(Fault::CreateTemp)?;
+        guard
+            .faults
+            .lock()
+            .expect("faults")
+            .maybe(Fault::CreateTemp)?;
         // What:     Take the next temporary number and advance the counter.
         // Why:      each temporary name is distinct so no earlier one is overwritten.
         //
@@ -1002,7 +1036,11 @@ impl CacheFolder for InMemoryCache {
         // ```ts
         // const tempName = `.${String(finalName)}.${tempIndex}.tmp`;
         // ```
-        let temp_name: OsString = OsString::from(format!(".{}.{}.tmp", final_name.to_string_lossy(), temp_index));
+        let temp_name: OsString = OsString::from(format!(
+            ".{}.{}.tmp",
+            final_name.to_string_lossy(),
+            temp_index
+        ));
         // What:     Refuse when a file with the temporary name already exists.
         // Why:      the temporary name must be fresh so its bytes start empty.
         //
@@ -1064,7 +1102,10 @@ impl CacheFolder for InMemoryCache {
         let id = guard.next_id;
         guard.next_id += 1;
         if guard.note_steps {
-            guard.journal.lock().expect("journal").push(Step::Created { name: temp_name.clone(), file: id });
+            guard.journal.lock().expect("journal").push(Step::Created {
+                name: temp_name.clone(),
+                file: id,
+            });
         }
         let temp_file = Arc::new(Mutex::new(StoredFile {
             id,
@@ -1086,7 +1127,11 @@ impl CacheFolder for InMemoryCache {
         // ```ts
         // guard.faults.maybe("writeNew");
         // ```
-        guard.faults.lock().expect("faults").maybe(Fault::WriteNew)?;
+        guard
+            .faults
+            .lock()
+            .expect("faults")
+            .maybe(Fault::WriteNew)?;
         // What:     Build a handle over the temporary file marked as new.
         // Why:      a new handle fires the read-back and sync-new faults.
         //
@@ -1144,7 +1189,11 @@ impl CacheFolder for InMemoryCache {
         // ```ts
         // guard.faults.maybe("renameNew");
         // ```
-        guard.faults.lock().expect("faults").maybe(Fault::RenameNew)?;
+        guard
+            .faults
+            .lock()
+            .expect("faults")
+            .maybe(Fault::RenameNew)?;
         // What:     Refuse when a file with the final name already exists.
         // Why:      the rename must land on a name nobody uses.
         //
@@ -1175,9 +1224,14 @@ impl CacheFolder for InMemoryCache {
         guard.files.insert(final_name.to_os_string(), file);
         if guard.note_steps {
             let mut journal = guard.journal.lock().expect("journal");
-            journal.push(Step::Renamed { from: temp_name.clone(), to: final_name.to_os_string() });
+            journal.push(Step::Renamed {
+                from: temp_name.clone(),
+                to: final_name.to_os_string(),
+            });
             // As `DesktopCacheFolder` does: the folder is forced after a facts file is renamed.
-            if parse_file_name(final_name).is_some_and(|parsed| return parsed.kind == FileKind::Facts) {
+            if parse_file_name(final_name)
+                .is_some_and(|parsed| return parsed.kind == FileKind::Facts)
+            {
                 journal.push(Step::FolderForced);
             }
         }
@@ -1188,7 +1242,11 @@ impl CacheFolder for InMemoryCache {
         // ```ts
         // guard.faults.maybe("afterRename");
         // ```
-        guard.faults.lock().expect("faults").maybe(Fault::AfterRename)?;
+        guard
+            .faults
+            .lock()
+            .expect("faults")
+            .maybe(Fault::AfterRename)?;
         // What:     `Ok(())` reports the new file is in place. Tail expression.
         // Why:      the library reads the file back next.
         //
@@ -1238,7 +1296,10 @@ impl CacheFolder for InMemoryCache {
         // if (!guard.files.delete(name)) throw notFound;
         // ```
         if guard.files.remove(name).is_none() {
-            return Err(io::Error::new(io::ErrorKind::NotFound, "no such in-memory file"));
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "no such in-memory file",
+            ));
         }
         // What:     Count this successful deletion by one.
         // Why:      a test asserts whether a rewrite deleted the older file.
@@ -1249,7 +1310,9 @@ impl CacheFolder for InMemoryCache {
         // ```
         guard.deletes += 1;
         if guard.note_steps {
-            guard.journal.lock().expect("journal").push(Step::Deleted { name: name.to_os_string() });
+            guard.journal.lock().expect("journal").push(Step::Deleted {
+                name: name.to_os_string(),
+            });
         }
         // What:     `Ok(())` reports the file is gone. Tail expression.
         // Why:      the library can go on with its next step.

@@ -1,18 +1,19 @@
 //! Applying one look at the opened folder.
 
-/// Import the public look shapes.
+/// Import the library facts holder and bare fact builder.
 /// What:
-///     `FolderLook` is the look input and `LookReport` is the answer.
+///     `LibraryFacts` owns the map and counters,
+///     and `bare_fact` starts an unmeasured fact.
 /// Why:
-///     The entry point consumes one and returns the other.
+///     The look mutates the facts and reports records to append.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { FolderLook, LookReport } from "./types";
+/// import { LibraryFacts, bareFact } from "./library";
 /// ```
-use super::types::{
-    FolderLook,
-    LookReport,
+use super::library::{
+    LibraryFacts,
+    bare_fact,
 };
 /// Import the observed file and chosen-candidate recognition helpers.
 /// What:
@@ -37,32 +38,17 @@ use super::recognition::{
     matches_same_path,
     path_in_folder,
 };
-/// Import the library facts holder and bare fact builder.
+/// Import the compact store of the facts.
 /// What:
-///     `LibraryFacts` owns the map and counters,
-///     and `bare_fact` starts an unmeasured fact.
+///     `FactStore` finds a fact's place by its path and reads it there.
 /// Why:
-///     The look mutates the facts and reports records to append.
+///     Planning asks it about each observed file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { LibraryFacts, bareFact } from "./library";
+/// import type { FactStore } from "./store";
 /// ```
-use super::library::{
-    LibraryFacts,
-    bare_fact,
-};
-/// Import the fact record type.
-/// What:
-///     `TrackFact` is the fact stored per path and returned to append.
-/// Why:
-///     Plans carry one new or updated fact until the map is free to mutate.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { TrackFact } from "../appended_records/types";
-/// ```
-use crate::appended_records::TrackFact;
+use super::store::FactStore;
 /// Import the observed file type.
 /// What:
 ///     `ObservedFile` carries path,
@@ -76,17 +62,31 @@ use crate::appended_records::TrackFact;
 /// import type { ObservedFile } from "./types";
 /// ```
 use super::types::ObservedFile;
-/// Import the compact store of the facts.
+/// Import the public look shapes.
 /// What:
-///     `FactStore` finds a fact's place by its path and reads it there.
+///     `FolderLook` is the look input and `LookReport` is the answer.
 /// Why:
-///     Planning asks it about each observed file.
+///     The entry point consumes one and returns the other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { FactStore } from "./store";
+/// import type { FolderLook, LookReport } from "./types";
 /// ```
-use super::store::FactStore;
+use super::types::{
+    FolderLook,
+    LookReport,
+};
+/// Import the fact record type.
+/// What:
+///     `TrackFact` is the fact stored per path and returned to append.
+/// Why:
+///     Plans carry one new or updated fact until the map is free to mutate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { TrackFact } from "../appended_records/types";
+/// ```
+use crate::appended_records::TrackFact;
 /// Import the set type for observed paths.
 /// What:
 ///     `HashSet` remembers which paths the look saw.
@@ -260,7 +260,13 @@ pub(super) fn apply_look(
     // ```
     let mut plans: Vec<PlannedFile> = Vec::with_capacity(observed.len());
     for (file, place) in observed.iter().zip(&found_places) {
-        plans.push(plan_file(&library.facts, &index, file, *place, library.current_identity));
+        plans.push(plan_file(
+            &library.facts,
+            &index,
+            file,
+            *place,
+            library.current_identity,
+        ));
     }
     // Frees the index before the facts change.
     drop(index);

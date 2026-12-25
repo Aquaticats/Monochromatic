@@ -6,10 +6,10 @@ use super::{
     Listed,
     Track,
 };
-/// Import key derivation helpers.
-use crate::cache_derive;
 /// Import Opus format classification for lock rebuilds.
 use crate::cache_content::Format;
+/// Import key derivation helpers.
+use crate::cache_derive;
 /// Import time and Opus lock helpers.
 use crate::cache_locks;
 /// Import record encoding and decoding helpers.
@@ -26,14 +26,9 @@ use std::io;
 
 /// Import the random helper.
 use super::rand_u64;
-/// Import the folder grouping helpers and sealed units writer.
-use super::units::{
-    groups,
-    pass_through,
-    unit_key,
-    read_units,
-    write_units,
-};
+/// Import the places a test stops a renewal at.
+#[cfg(test)]
+use super::unit_folders::StopAfter;
 /// Import what the table keeps for a unit and how a unit is recognized.
 use super::unit_folders::{
     UnitEntry,
@@ -41,9 +36,14 @@ use super::unit_folders::{
     listing_digest,
     same_unit,
 };
-/// Import the places a test stops a renewal at.
-#[cfg(test)]
-use super::unit_folders::StopAfter;
+/// Import the folder grouping helpers and sealed units writer.
+use super::units::{
+    groups,
+    pass_through,
+    read_units,
+    unit_key,
+    write_units,
+};
 
 /// Record queueing and lock rebuilds for one cache generation.
 impl Cache {
@@ -60,8 +60,13 @@ impl Cache {
         let parent = file.folder.last().map_or("", String::as_str);
         let name_in = cache_derive::name_input(file.size, parent, &file.name);
         let name_val = cache_record::content_value(content);
-        self.unsaved_name
-            .extend(cache_record::encode(Kind::Name, &lib, &name_in, &name_val, 0));
+        self.unsaved_name.extend(cache_record::encode(
+            Kind::Name,
+            &lib,
+            &name_in,
+            &name_val,
+            0,
+        ));
         let found = self.lookup_measurements(&[Some(content)])?[0];
         if found.is_some() {
             self.put_stat(file, cluster[index], content, found);
@@ -87,9 +92,19 @@ impl Cache {
         let stored = StoredDecision::Present(decision);
         let input = cache_derive::measure_input(content, self.identity);
         let val = stored.to_bytes();
-        self.unsaved_measure
-            .extend(cache_record::encode(Kind::Measure, &lib, &input, &val, version));
-        self.put_stat(&view[index], cluster[index], content, Some((version, stored)));
+        self.unsaved_measure.extend(cache_record::encode(
+            Kind::Measure,
+            &lib,
+            &input,
+            &val,
+            version,
+        ));
+        self.put_stat(
+            &view[index],
+            cluster[index],
+            content,
+            Some((version, stored)),
+        );
     }
 
     /// Queue a `Forgotten` tombstone so subsequent lookups treat the track as unmeasured.
@@ -105,9 +120,19 @@ impl Cache {
         let stored = StoredDecision::Forgotten;
         let input = cache_derive::measure_input(content, self.identity);
         let val = stored.to_bytes();
-        self.unsaved_measure
-            .extend(cache_record::encode(Kind::Measure, &lib, &input, &val, next_version));
-        self.put_stat(&view[index], cluster[index], content, Some((next_version, stored)));
+        self.unsaved_measure.extend(cache_record::encode(
+            Kind::Measure,
+            &lib,
+            &input,
+            &val,
+            next_version,
+        ));
+        self.put_stat(
+            &view[index],
+            cluster[index],
+            content,
+            Some((next_version, stored)),
+        );
     }
 
     /// Queue a `Name` record directly (used when copying across generations without duplicates).
@@ -134,7 +159,10 @@ impl Cache {
             None => return Ok(Some(0)),
             Some((ver, _)) if ver < u16::MAX => return Ok(Some(ver + 1)),
             Some((ver, _)) => {
-                tracing::warn!(ver, "measurement version exhausted; refusing keystream reuse");
+                tracing::warn!(
+                    ver,
+                    "measurement version exhausted; refusing keystream reuse"
+                );
                 return Ok(None);
             }
         }
@@ -220,7 +248,9 @@ impl Cache {
         let any_fresh = fresh.iter().any(|is_fresh| return *is_fresh);
         // `get` answers the entry or nothing; `is_none_or` is "nothing, or the test holds".
         let changed = any_fresh
-            || units.get(&uk).is_none_or(|entry| return entry.digest != digest);
+            || units
+                .get(&uk)
+                .is_none_or(|entry| return entry.digest != digest);
         if !changed && earlier.is_empty() {
             self.units = Some(units);
             return Ok(0);
@@ -260,7 +290,11 @@ impl Cache {
                         let file = &view[*idx];
                         return cache_locks::Member {
                             size: file.size,
-                            digest: cache_locks::member_digest(file.size, file.mtime_ns, file.btime_ns),
+                            digest: cache_locks::member_digest(
+                                file.size,
+                                file.mtime_ns,
+                                file.btime_ns,
+                            ),
                         };
                     })
                     .collect();
@@ -316,7 +350,8 @@ impl Cache {
         // locks over the whole unit, without writing every folder's again.
         let full = existing_count == 0
             || !units.contains_key(&uk)
-            || existing_count + (records_bytes.len() / cache_locks::REC_LEN) as u64 > 2 * fresh_total;
+            || existing_count + (records_bytes.len() / cache_locks::REC_LEN) as u64
+                > 2 * fresh_total;
         if full {
             records_bytes = build_records(false);
         }
@@ -334,11 +369,14 @@ impl Cache {
         for key in &earlier {
             units.remove(key);
         }
-        units.insert(uk, UnitEntry {
-            dir_id,
-            digest,
-            sketch,
-        });
+        units.insert(
+            uk,
+            UnitEntry {
+                dir_id,
+                digest,
+                sketch,
+            },
+        );
         write_units(&self.root, &lib, &units)?;
         #[cfg(test)]
         if self.stop_after == Some(StopAfter::Tabled) {

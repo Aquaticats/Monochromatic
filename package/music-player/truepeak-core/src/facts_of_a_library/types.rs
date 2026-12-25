@@ -1,5 +1,16 @@
 //! Public data shapes for the in-memory facts of one library.
 
+/// Import the record content type the module stores and returns.
+/// What:
+///     `TrackFact` is the plain fact about one track file that the appended-record file stores.
+/// Why:
+///     The facts of a library are a map of these values and the records to write are these values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { TrackFact } from "../appended_records/types";
+/// ```
+use crate::appended_records::TrackFact;
 /// Import the decision kind that tells a whole measurement from an estimate.
 /// What:
 ///     `DecisionKind` is the shared three-way tag for `ShortFullScan`,
@@ -13,17 +24,6 @@
 /// import type { DecisionKind } from "../decision";
 /// ```
 use crate::decision::DecisionKind;
-/// Import the record content type the module stores and returns.
-/// What:
-///     `TrackFact` is the plain fact about one track file that the appended-record file stores.
-/// Why:
-///     The facts of a library are a map of these values and the records to write are these values.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { TrackFact } from "../appended_records/types";
-/// ```
-use crate::appended_records::TrackFact;
 
 /// One measured level of a track.
 /// What:

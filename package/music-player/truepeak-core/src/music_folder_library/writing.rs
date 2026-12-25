@@ -4,20 +4,53 @@
 //! rewrite,
 //! and failures.
 
+/// Import the count of bytes one write adds.
+use super::bytes_of_a_write::planned_bytes;
+/// Import the slot and filename helpers.
+use super::opening::{
+    OwnFileSlot,
+    name_of,
+};
+/// Import the check that the file on disk is still this copy's own.
+use super::ownership::{
+    failure,
+    read_position,
+    verify_owner,
+};
+/// What:
+/// imports `` so writing can reach the shared types and helpers it names.
+use super::rewrite_files::{
+    delete_older,
+    next_unused_number,
+};
+/// Import the note helpers and position verdict.
+use super::state::{
+    PositionNote,
+    current_note_key,
+    encode_note,
+    pending_note_key,
+    read_last_record,
+};
+/// Import the two folder traits and the failure shape.
+use super::traits::{
+    AppFolder,
+    CacheFolder,
+};
+/// What:
+/// imports `super::types::WriteFailure` so writing can reach the shared types and helpers it names.
+use super::types::WriteFailure;
 /// Import the frame encoding and writer entry points.
 use crate::appended_records::{
+    FileKind,
     HEADER_LEN,
     Record,
     append_records,
     encode_frame,
+    verify_read_back,
     write_new_file,
     write_new_file_unforced,
     write_new_file_without_reading_it_back,
-    verify_read_back,
-    FileKind,
 };
-/// Import the I/O result type and error kind.
-use std::io;
 /// What:
 ///     `LazyCell<T, F>` is a box for a value made by the function `F` the first time someone reads it,
 ///     and kept from then on (its sibling `OnceCell` is filled from outside,
@@ -33,41 +66,8 @@ use std::io;
 use std::cell::LazyCell;
 /// Import the borrowed and owned file-name types.
 use std::ffi::OsString;
-/// Import the two folder traits and the failure shape.
-use super::traits::{
-    AppFolder,
-    CacheFolder,
-};
-/// What:
-/// imports `super::types::WriteFailure` so writing can reach the shared types and helpers it names.
-use super::types::WriteFailure;
-/// Import the note helpers and position verdict.
-use super::state::{
-    PositionNote,
-    current_note_key,
-    encode_note,
-    pending_note_key,
-    read_last_record,
-};
-/// Import the check that the file on disk is still this copy's own.
-use super::ownership::{
-    failure,
-    read_position,
-    verify_owner,
-};
-/// Import the count of bytes one write adds.
-use super::bytes_of_a_write::planned_bytes;
-/// Import the slot and filename helpers.
-use super::opening::{
-    OwnFileSlot,
-    name_of,
-};
-/// What:
-/// imports `` so writing can reach the shared types and helpers it names.
-use super::rewrite_files::{
-    delete_older,
-    next_unused_number,
-};
+/// Import the I/O result type and error kind.
+use std::io;
 
 /// What:
 /// `WritePlan` says which records to append and which complete set to write anew.
@@ -134,7 +134,15 @@ pub(crate) fn perform_write(
     // ```
     let checked_after_closing: bool = slot.takes_no_additions;
     let mut folder_refused: bool = false;
-    let first = write_one_file(folder, app, slot, plan, earlier_write_worked, checked_after_closing, &mut folder_refused);
+    let first = write_one_file(
+        folder,
+        app,
+        slot,
+        plan,
+        earlier_write_worked,
+        checked_after_closing,
+        &mut folder_refused,
+    );
     // What:     `let Err(..) = first else` keeps going only when the write failed.
     // Why:      A success is the answer.
     //
@@ -145,7 +153,8 @@ pub(crate) fn perform_write(
     let Err(mut failed) = first else {
         return first;
     };
-    if folder_refused && !checked_after_closing && says_the_operation_is_not_possible(&failed.error) {
+    if folder_refused && !checked_after_closing && says_the_operation_is_not_possible(&failed.error)
+    {
         // What:     Read the note of the intended position before the second try replaces it.
         //           `.ok().flatten()` turns "could not read" into "there is none".
         // Why:      Where the second try fails too, only this note says what a half-added file may hold,
@@ -157,7 +166,15 @@ pub(crate) fn perform_write(
         // ```
         let pending_key: String = pending_note_key(slot.kind);
         let intended: Option<Vec<u8>> = app.read_note(&pending_key).ok().flatten();
-        match write_one_file(folder, app, slot, plan, earlier_write_worked, true, &mut folder_refused) {
+        match write_one_file(
+            folder,
+            app,
+            slot,
+            plan,
+            earlier_write_worked,
+            true,
+            &mut folder_refused,
+        ) {
             Ok(outcome) => {
                 tracing::info!(error = ?failed.error, "the folder takes no additions; the file is written anew from now on");
                 slot.takes_no_additions = true;
@@ -202,8 +219,10 @@ fn says_the_operation_is_not_possible(error: &io::Error) -> bool {
     // ```ts
     // return ["PermissionDenied", "Unsupported"].includes(error.kind) || [1, 5, 29].includes(error.errno);
     // ```
-    return matches!(error.kind(), io::ErrorKind::PermissionDenied | io::ErrorKind::Unsupported)
-        || matches!(error.raw_os_error(), Some(1 | 5 | 29));
+    return matches!(
+        error.kind(),
+        io::ErrorKind::PermissionDenied | io::ErrorKind::Unsupported
+    ) || matches!(error.raw_os_error(), Some(1 | 5 | 29));
 }
 
 /// Record the written position and drop the note of the intended one.
@@ -246,7 +265,10 @@ fn write_one_file(
     let current_key: String = current_note_key(slot.kind);
     if !use_new {
         let Some(current_name) = slot.current_name.clone() else {
-            return Err(failure(io::Error::new(io::ErrorKind::NotFound, "own cache file has no name"), earlier_write_worked));
+            return Err(failure(
+                io::Error::new(io::ErrorKind::NotFound, "own cache file has no name"),
+                earlier_write_worked,
+            ));
         };
         let base_position: PositionNote = match base {
             Some(position) => position,
@@ -255,12 +277,19 @@ fn write_one_file(
                 last_record: slot.last_record.clone(),
             },
         };
-        let frames: Result<Vec<Vec<u8>>, io::Error> = plan.append.iter().map(|record| return encode_frame(record)).collect();
+        let frames: Result<Vec<Vec<u8>>, io::Error> = plan
+            .append
+            .iter()
+            .map(|record| return encode_frame(record))
+            .collect();
         let encoded_frames = match frames {
             Ok(encoded) => encoded,
             Err(error) => return Err(failure(error, earlier_write_worked)),
         };
-        let added: u64 = encoded_frames.iter().map(|frame| return frame.len() as u64).sum();
+        let added: u64 = encoded_frames
+            .iter()
+            .map(|frame| return frame.len() as u64)
+            .sum();
         let target_length: u64 = base_position.length + added;
         let target_last: Vec<u8> = match encoded_frames.last() {
             Some(frame) => frame.clone(),
@@ -356,11 +385,15 @@ fn write_one_file(
         // if (checkedAfterClosing) { writeNewFileWithoutReadingItBack(file, all, kind === "facts"); return; }
         // ```
         if checked_after_closing {
-            return write_new_file_without_reading_it_back(file, &plan.all, kind == FileKind::Facts)
-                .map_err(|error| {
-                    closure_error = Some(error);
-                    return io::Error::other("write failed");
-                });
+            return write_new_file_without_reading_it_back(
+                file,
+                &plan.all,
+                kind == FileKind::Facts,
+            )
+            .map_err(|error| {
+                closure_error = Some(error);
+                return io::Error::other("write failed");
+            });
         }
         if let Err(error) = writer(file, &plan.all) {
             closure_error = Some(error);
@@ -388,7 +421,10 @@ fn write_one_file(
             .and_then(|file| return verify_read_back(file.as_ref(), &plan.all))
     {
         if let Err(left) = folder.delete(final_name.as_os_str()) {
-            tracing::warn!(?left, "could not delete a new cache file that did not read back");
+            tracing::warn!(
+                ?left,
+                "could not delete a new cache file that did not read back"
+            );
         }
         return Err(failure(error, earlier_write_worked));
     }
@@ -396,7 +432,15 @@ fn write_one_file(
         Some(pair) => pair,
         None => match read_position(folder, final_name.as_os_str()) {
             Ok(Some(position)) => (position.length, position.last_record),
-            Ok(None) => return Err(failure(io::Error::new(io::ErrorKind::NotFound, "new cache file vanished after rename"), earlier_write_worked)),
+            Ok(None) => {
+                return Err(failure(
+                    io::Error::new(
+                        io::ErrorKind::NotFound,
+                        "new cache file vanished after rename",
+                    ),
+                    earlier_write_worked,
+                ));
+            }
             Err(error) => return Err(failure(error, earlier_write_worked)),
         },
     };

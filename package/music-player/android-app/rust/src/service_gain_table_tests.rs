@@ -10,6 +10,14 @@
 
 /// Import the actor state and its queue types from the parent module.
 use super::*;
+/// Import the compact startable message and the service handle.
+use crate::service::{
+    StartableRequest,
+    TruePeakService,
+};
+/// Import the actor construction identity and the view payload type.
+use crate::service_run::android_identity;
+use crate::service_views::ViewPayload;
 /// Import the filesystem helpers that create and remove the test's scratch folder.
 use std::fs;
 /// Import the path types for the scratch folder and cache roots.
@@ -26,22 +34,14 @@ use std::time::{
     Duration,
     Instant,
 };
-/// Import the compact startable message and the service handle.
-use crate::service::{
-    StartableRequest,
-    TruePeakService,
-};
-/// Import the actor construction identity and the view payload type.
-use crate::service_run::android_identity;
-use crate::service_views::ViewPayload;
 /// Import the shared cache and gain-table types used by the fixtures.
 use truepeak_core::{
     Decision,
     DecisionKind,
     GainsOfTracksHeldInMemory,
     KeystoreAnswer,
-    PrivacyCacheListed,
     PrivacyCacheLibrary,
+    PrivacyCacheListed,
     cache_budget,
     cache_flow::Opened,
     track_gain_key,
@@ -273,8 +273,9 @@ fn open_actor_with_cap(
     // const library = PrivacyCacheLibrary.open(cacheRoot, identity, cap, transient);
     // const table = GainsOfTracksHeldInMemory.new(cacheBudget.split(cap).gainTable);
     // ```
-    let library: PrivacyCacheLibrary = PrivacyCacheLibrary::open(cache_root, android_identity(), cap, transient)
-        .expect("privacy cache library reopens");
+    let library: PrivacyCacheLibrary =
+        PrivacyCacheLibrary::open(cache_root, android_identity(), cap, transient)
+            .expect("privacy cache library reopens");
     let gain_table: GainsOfTracksHeldInMemory =
         GainsOfTracksHeldInMemory::new(cache_budget::split(cap).gain_table);
     // What:     Build actor state with the explicit cap and transient budget recorded.
@@ -357,7 +358,10 @@ fn startable_request(
 fn fill_until_done(actor: &mut ActorState) {
     let mut steps: usize = 0;
     while actor.has_pending_gain_fill() {
-        assert!(steps < MAX_FILL_STEPS, "the table fill did not finish within the bound");
+        assert!(
+            steps < MAX_FILL_STEPS,
+            "the table fill did not finish within the bound"
+        );
         actor.run_gain_table_step();
         steps += 1;
     }
@@ -367,7 +371,10 @@ fn fill_until_done(actor: &mut ActorState) {
 fn preload_until_done(actor: &mut ActorState) {
     let mut steps: usize = 0;
     while actor.gain_table_fill.preload_due && actor.has_pending_gain_fill() {
-        assert!(steps < MAX_FILL_STEPS, "the preload did not finish within the bound");
+        assert!(
+            steps < MAX_FILL_STEPS,
+            "the preload did not finish within the bound"
+        );
         actor.run_gain_table_step();
         steps += 1;
     }
@@ -449,8 +456,14 @@ fn the_gain_table_fills_after_unlock_in_priority_order_and_in_slices_with_a_page
         vec![fixture.uris[visible_page_track].clone()],
         vec![fixture.uris[visible_search_track].clone()],
     ));
-    assert!(actor.gain_table_fill.preload_due, "the first screen schedules preload");
-    assert!(actor.has_pending_gain_fill(), "the table fill has work after unlock");
+    assert!(
+        actor.gain_table_fill.preload_due,
+        "the first screen schedules preload"
+    );
+    assert!(
+        actor.has_pending_gain_fill(),
+        "the table fill has work after unlock"
+    );
 
     actor.run_gain_table_step();
     assert_eq!(
@@ -458,7 +471,10 @@ fn the_gain_table_fills_after_unlock_in_priority_order_and_in_slices_with_a_page
         Some(gain_for(0)),
         "the saved track fills in the first idle slice"
     );
-    assert!(table_gain(&actor, &fixture, 1).is_none(), "the playing page waits for the next slice");
+    assert!(
+        table_gain(&actor, &fixture, 1).is_none(),
+        "the playing page waits for the next slice"
+    );
 
     actor.run_gain_table_step();
     for track in 0..slice {
@@ -482,7 +498,10 @@ fn the_gain_table_fills_after_unlock_in_priority_order_and_in_slices_with_a_page
             .all(|(track, decision)| return *decision == Some(decision_for(track))),
         "the page read returns before the next fill slice"
     );
-    assert!(actor.has_pending_gain_fill(), "the page read did not consume the remaining fill slices");
+    assert!(
+        actor.has_pending_gain_fill(),
+        "the page read did not consume the remaining fill slices"
+    );
 
     actor.run_gain_table_step();
     assert_eq!(
@@ -490,7 +509,10 @@ fn the_gain_table_fills_after_unlock_in_priority_order_and_in_slices_with_a_page
         Some(gain_for(visible_page_track)),
         "the visible open-page row fills before the rest of its page"
     );
-    assert!(table_gain(&actor, &fixture, slice).is_none(), "the open page still waits");
+    assert!(
+        table_gain(&actor, &fixture, slice).is_none(),
+        "the open page still waits"
+    );
 
     actor.run_gain_table_step();
     for track in slice..slice + 4 {
@@ -518,8 +540,10 @@ fn the_gain_table_fills_after_unlock_in_priority_order_and_in_slices_with_a_page
 
     preload_until_done(&mut actor);
     for track in 0..total {
-        let expected = if track < slice || (slice..slice + 4).contains(&track)
-            || track == visible_page_track || track == visible_search_track
+        let expected = if track < slice
+            || (slice..slice + 4).contains(&track)
+            || track == visible_page_track
+            || track == visible_search_track
         {
             Some(gain_for(track))
         } else {
@@ -556,7 +580,10 @@ fn the_gain_table_fills_after_unlock_in_priority_order_and_in_slices_with_a_page
             "the finished table holds every measured track; track {track}"
         );
     }
-    assert!(actor.gain_table_fill.logged, "the fill logged once the pass ended");
+    assert!(
+        actor.gain_table_fill.logged,
+        "the fill logged once the pass ended"
+    );
 }
 
 /// A locked cache leaves the gain table empty and never records a track as unmeasured.
@@ -579,8 +606,15 @@ fn a_locked_cache_leaves_the_gain_table_empty() {
     for _ in 0..3 {
         actor.run_gain_table_step();
     }
-    assert!(!actor.has_pending_gain_fill(), "a locked cache schedules no fill work");
-    assert_eq!(actor.gain_table.entry_count(), 0, "the locked table stays empty");
+    assert!(
+        !actor.has_pending_gain_fill(),
+        "a locked cache schedules no fill work"
+    );
+    assert_eq!(
+        actor.gain_table.entry_count(),
+        0,
+        "the locked table stays empty"
+    );
     for track in 0..fixture.uris.len() {
         assert_eq!(
             table_gain(&actor, &fixture, track),
@@ -725,7 +759,10 @@ fn a_save_schedules_another_preload_slice() {
         Vec::new(),
     ));
     fill_until_done(&mut actor);
-    assert!(!actor.gain_table_fill.preload_due, "the first preload pass finished");
+    assert!(
+        !actor.gain_table_fill.preload_due,
+        "the first preload pass finished"
+    );
     let before = fill_counts(&actor);
     actor.put(Write {
         unit: UNIT.to_owned(),
@@ -740,11 +777,20 @@ fn a_save_schedules_another_preload_slice() {
         applied: None,
     });
     actor.flush();
-    assert!(actor.gain_table_fill.preload_due, "a save makes the next idle step preload again");
+    assert!(
+        actor.gain_table_fill.preload_due,
+        "a save makes the next idle step preload again"
+    );
     preload_until_done(&mut actor);
-    assert!(!actor.gain_table_fill.preload_due, "the post-save preload pass ended");
+    assert!(
+        !actor.gain_table_fill.preload_due,
+        "the post-save preload pass ended"
+    );
     let after = count_delta(before, fill_counts(&actor));
-    assert!(after.preloads > 0, "the save's preload called the library again");
+    assert!(
+        after.preloads > 0,
+        "the save's preload called the library again"
+    );
 }
 
 /// A full table stops reading the rest of the library,
@@ -798,7 +844,10 @@ fn a_full_gain_table_stops_reading_the_library_but_still_takes_startable_tracks(
         },
         "a full table reads nothing for the rest of the library; counts={after:?}"
     );
-    assert!(!actor.has_pending_gain_fill(), "no rest-of-library fill work remains");
+    assert!(
+        !actor.has_pending_gain_fill(),
+        "no rest-of-library fill work remains"
+    );
 
     let next_startable: usize = slice + 2;
     actor.set_startable_request(startable_request(
@@ -808,7 +857,10 @@ fn a_full_gain_table_stops_reading_the_library_but_still_takes_startable_tracks(
         Vec::new(),
         Vec::new(),
     ));
-    assert!(actor.has_pending_gain_fill(), "a new startable address schedules fill work");
+    assert!(
+        actor.has_pending_gain_fill(),
+        "a new startable address schedules fill work"
+    );
     actor.run_gain_table_step();
     assert_eq!(
         table_gain(&actor, &fixture, next_startable),
@@ -839,7 +891,10 @@ fn the_at_once_answer_returns_the_gain_while_the_actor_is_held_busy() {
     ));
     let deadline: Instant = Instant::now() + Duration::from_secs(FILL_WAIT_SECONDS);
     while service.gain_of_track(&uri).is_none() {
-        assert!(Instant::now() < deadline, "the service did not fill the table in time");
+        assert!(
+            Instant::now() < deadline,
+            "the service did not fill the table in time"
+        );
         thread::sleep(Duration::from_millis(POLL_MILLIS));
     }
     assert_eq!(service.gain_of_track(&uri), Some(expected));
@@ -855,7 +910,11 @@ fn the_at_once_answer_returns_the_gain_while_the_actor_is_held_busy() {
         let answer = answer_rx.recv_timeout(Duration::from_secs(ANSWER_WAIT_SECONDS));
         drop(release);
         match answer {
-            Ok(got) => assert_eq!(got, Some(expected), "the held actor still answers from the table"),
+            Ok(got) => assert_eq!(
+                got,
+                Some(expected),
+                "the held actor still answers from the table"
+            ),
             Err(_) => panic!("the table answer waited for the held actor"),
         }
     });
@@ -882,7 +941,10 @@ fn a_startable_message_names_pages_and_does_not_relookup_a_filled_page_or_restar
     let before = fill_counts(&actor);
 
     actor.set_startable_request(first_request.clone());
-    assert!(!actor.has_pending_gain_fill(), "the repeated message schedules no work");
+    assert!(
+        !actor.has_pending_gain_fill(),
+        "the repeated message schedules no work"
+    );
     actor.run_gain_table_step();
     let repeated = count_delta(before, fill_counts(&actor));
     assert_eq!(
@@ -894,7 +956,10 @@ fn a_startable_message_names_pages_and_does_not_relookup_a_filled_page_or_restar
         },
         "a page already in the table is not looked up again and preload does not restart; counts={repeated:?}"
     );
-    assert!(!actor.gain_table_fill.preload_due, "the second message did not schedule preload");
+    assert!(
+        !actor.gain_table_fill.preload_due,
+        "the second message did not schedule preload"
+    );
 }
 
 /// A changed visible row looks up only that row and never schedules preload.
@@ -913,7 +978,10 @@ fn a_changed_visible_row_looks_up_only_that_row_before_the_library_walk() {
         Vec::new(),
     ));
     preload_until_done(&mut actor);
-    assert!(actor.gain_table_fill.preload_ran, "the first screen's preload finished");
+    assert!(
+        actor.gain_table_fill.preload_ran,
+        "the first screen's preload finished"
+    );
     assert!(
         table_gain(&actor, &fixture, slice + 1).is_none(),
         "the rest-of-library track is not held yet"
@@ -926,15 +994,24 @@ fn a_changed_visible_row_looks_up_only_that_row_before_the_library_walk() {
         Vec::new(),
         vec![fixture.uris[slice + 1].clone()],
     ));
-    assert!(actor.has_pending_gain_fill(), "a new visible row schedules its one lookup");
+    assert!(
+        actor.has_pending_gain_fill(),
+        "a new visible row schedules its one lookup"
+    );
     actor.run_gain_table_step();
     let next = count_delta(before, fill_counts(&actor));
     assert_eq!(
         next.visited, 1,
         "only the new visible row is visited, not the page or library; counts={next:?}"
     );
-    assert_eq!(next.looked_up, 1, "only the new visible row is looked up; counts={next:?}");
-    assert_eq!(next.preloads, 0, "a changed visible row does not schedule preload");
+    assert_eq!(
+        next.looked_up, 1,
+        "only the new visible row is looked up; counts={next:?}"
+    );
+    assert_eq!(
+        next.preloads, 0,
+        "a changed visible row does not schedule preload"
+    );
     assert_eq!(
         table_gain(&actor, &fixture, slice + 1),
         Some(gain_for(slice + 1)),
@@ -960,11 +1037,17 @@ fn one_library_slice_visits_bounded_rows_and_walks_again_only_after_listing_chan
         Vec::new(),
     ));
     fill_until_done(&mut actor);
-    assert!(actor.gain_table_fill.library_walk_done, "the library walk finished");
+    assert!(
+        actor.gain_table_fill.library_walk_done,
+        "the library walk finished"
+    );
 
     let done_before = fill_counts(&actor);
     assert!(actor.register_view(payload_of(&fixture)));
-    assert!(!actor.has_pending_gain_fill(), "an unchanged listing does not restart the walk");
+    assert!(
+        !actor.has_pending_gain_fill(),
+        "an unchanged listing does not restart the walk"
+    );
     actor.run_gain_table_step();
     let unchanged = count_delta(done_before, fill_counts(&actor));
     assert_eq!(
@@ -990,7 +1073,10 @@ fn one_library_slice_visits_bounded_rows_and_walks_again_only_after_listing_chan
     added_uris.push("content://test/audio/track-added".to_owned());
     added_pages.push(REST_PAGE.to_owned());
     assert!(actor.register_view(payload_rows(added_listed, added_uris, added_pages)));
-    assert!(actor.has_pending_gain_fill(), "a changed listing restarts the walk");
+    assert!(
+        actor.has_pending_gain_fill(),
+        "a changed listing restarts the walk"
+    );
     let changed_before = fill_counts(&actor);
     actor.run_gain_table_step();
     let changed = count_delta(changed_before, fill_counts(&actor));
@@ -1009,10 +1095,23 @@ fn one_library_slice_visits_bounded_rows_and_walks_again_only_after_listing_chan
     fill_until_done(&mut actor);
 
     actor.note_cache_locked();
-    assert_eq!(actor.gain_table.entry_count(), 0, "a lock empties the table");
-    assert!(!actor.has_pending_gain_fill(), "a locked cache schedules no fill work");
-    assert!(actor.ensure_unlocked(Some(UNIT), &[]), "the cache unlocks again");
-    assert!(actor.has_pending_gain_fill(), "a lock in between restarts the fill");
+    assert_eq!(
+        actor.gain_table.entry_count(),
+        0,
+        "a lock empties the table"
+    );
+    assert!(
+        !actor.has_pending_gain_fill(),
+        "a locked cache schedules no fill work"
+    );
+    assert!(
+        actor.ensure_unlocked(Some(UNIT), &[]),
+        "the cache unlocks again"
+    );
+    assert!(
+        actor.has_pending_gain_fill(),
+        "a lock in between restarts the fill"
+    );
     fill_until_done(&mut actor);
     assert_eq!(
         actor.gain_table.entry_count(),
@@ -1030,10 +1129,19 @@ fn a_preload_io_error_keeps_held_gains_walks_the_library_and_retries_at_next_sav
     let fixture = prepare_store(&scratch, "preload-error", 4);
     let mut actor = open_actor(&fixture.cache_root, KeystoreAnswer::Opened(SECRET));
     assert!(actor.register_view(payload_of(&fixture)));
-    actor.gain_table.record(track_gain_key(&fixture.uris[0]), gain_for(0));
-    assert_eq!(table_gain(&actor, &fixture, 0), Some(gain_for(0)), "the saved track is held");
+    actor
+        .gain_table
+        .record(track_gain_key(&fixture.uris[0]), gain_for(0));
+    assert_eq!(
+        table_gain(&actor, &fixture, 0),
+        Some(gain_for(0)),
+        "the saved track is held"
+    );
     actor.note_first_screen();
-    assert!(actor.gain_table_fill.preload_due, "the first screen schedules preload");
+    assert!(
+        actor.gain_table_fill.preload_due,
+        "the first screen schedules preload"
+    );
 
     let files: Vec<PathBuf> = files_under(&fixture.cache_root);
     let mut saved_bytes: Vec<(PathBuf, Vec<u8>)> = Vec::new();
@@ -1048,7 +1156,10 @@ fn a_preload_io_error_keeps_held_gains_walks_the_library_and_retries_at_next_sav
         Some(gain_for(0)),
         "the preload I/O error keeps the held gain"
     );
-    assert!(actor.preload_calls >= 1, "the preload ran and reported the I/O error");
+    assert!(
+        actor.preload_calls >= 1,
+        "the preload ran and reported the I/O error"
+    );
     assert!(
         !actor.gain_table_fill.preload_due,
         "the failed preload waits for the next save rather than retrying every idle step"
@@ -1088,11 +1199,17 @@ fn a_preload_io_error_keeps_held_gains_walks_the_library_and_retries_at_next_sav
         applied: None,
     });
     actor.flush();
-    assert!(actor.gain_table_fill.preload_due, "a save retries the preload");
+    assert!(
+        actor.gain_table_fill.preload_due,
+        "a save retries the preload"
+    );
     let before_retry = fill_counts(&actor);
     preload_until_done(&mut actor);
     let retried = count_delta(before_retry, fill_counts(&actor));
-    assert!(retried.preloads >= 1, "the save's idle step calls preload again");
+    assert!(
+        retried.preloads >= 1,
+        "the save's idle step calls preload again"
+    );
     assert_eq!(
         table_gain(&actor, &fixture, 0),
         Some(gain_for(0)),
@@ -1194,7 +1311,10 @@ fn a_scroll_on_the_same_page_builds_no_startable_keys_again() {
         vec![fixture.uris[slice + 5].clone()],
     ));
     let built_before_scroll: usize = actor.startable_keys_built;
-    assert!(built_before_scroll > 0, "the first message derives startable keys");
+    assert!(
+        built_before_scroll > 0,
+        "the first message derives startable keys"
+    );
     // What:     Scroll the same open page by sending a different visible row with the same pages.
     // Why:      On-screen rows belong to the open page's preference, so no page row is hashed again.
     //
@@ -1330,10 +1450,8 @@ fn a_lower_memory_limit_evicts_gain_table_entries_at_once() {
     // const fixture = prepareStore(scratch, "lower-limit", oneMbCapacity + 8);
     // ```
     let one_mb_cap: usize = cache_budget::chosen_cap(1);
-    let one_mb_entries: usize = GainsOfTracksHeldInMemory::new(
-        cache_budget::split(one_mb_cap).gain_table,
-    )
-    .entry_capacity();
+    let one_mb_entries: usize =
+        GainsOfTracksHeldInMemory::new(cache_budget::split(one_mb_cap).gain_table).entry_capacity();
     let total: usize = one_mb_entries + 8;
     let scratch = Scratch::new("lower-limit");
     let fixture = prepare_store(&scratch, "lower-limit", total);
@@ -1355,7 +1473,11 @@ fn a_lower_memory_limit_evicts_gain_table_entries_at_once() {
         Vec::new(),
     ));
     fill_until_done(&mut actor);
-    assert_eq!(actor.gain_table.entry_count(), total, "the larger table holds every track");
+    assert_eq!(
+        actor.gain_table.entry_count(),
+        total,
+        "the larger table holds every track"
+    );
     // What:     Apply the one-MB chosen limit to the open actor.
     // Why:      The table's bound shrinks below its entry count and one snapshot evicts the excess.
     //
@@ -1364,7 +1486,10 @@ fn a_lower_memory_limit_evicts_gain_table_entries_at_once() {
     // actor.setMemoryLimit(1);
     // ```
     actor.set_memory_limit(Some(1));
-    assert_eq!(actor.memory_cap, one_mb_cap, "the actor records the chosen cap");
+    assert_eq!(
+        actor.memory_cap, one_mb_cap,
+        "the actor records the chosen cap"
+    );
     assert!(
         actor.memory_transient >= one_mb_cap / 4,
         "the transient budget follows the chosen cap's quarter-cap floor"
@@ -1409,13 +1534,7 @@ fn a_higher_memory_limit_preloads_again_and_walks_the_library_again_when_the_tab
     );
     assert!(actor.register_view(payload_of(&fixture)));
     actor.replace_gain_table_for_test(SMALL_TABLE_ENTRIES);
-    actor.set_startable_request(startable_request(
-        None,
-        None,
-        None,
-        Vec::new(),
-        Vec::new(),
-    ));
+    actor.set_startable_request(startable_request(None, None, None, Vec::new(), Vec::new()));
     // What:     Run the first preload pass and the library walk until the small table is full.
     // Why:      The higher limit must revisit rows the old bound skipped and preload again.
     //
@@ -1443,7 +1562,10 @@ fn a_higher_memory_limit_preloads_again_and_walks_the_library_again_when_the_tab
     // ```
     let two_mb_cap: usize = cache_budget::chosen_cap(2);
     actor.set_memory_limit(Some(2));
-    assert_eq!(actor.memory_cap, two_mb_cap, "the actor records the higher cap");
+    assert_eq!(
+        actor.memory_cap, two_mb_cap,
+        "the actor records the higher cap"
+    );
     assert!(
         actor.gain_table_fill.preload_due,
         "a higher limit schedules preload again at idle"
@@ -1551,11 +1673,13 @@ fn automatic_again_sets_the_device_cap_and_table_share() {
     // ```
     actor.set_memory_limit(None);
     let automatic_cap: usize = cache_budget::automatic_cap();
-    let automatic_capacity: usize = GainsOfTracksHeldInMemory::new(
-        cache_budget::split(automatic_cap).gain_table,
-    )
-    .entry_capacity();
-    assert_eq!(actor.memory_cap, automatic_cap, "Automatic restores the device cap");
+    let automatic_capacity: usize =
+        GainsOfTracksHeldInMemory::new(cache_budget::split(automatic_cap).gain_table)
+            .entry_capacity();
+    assert_eq!(
+        actor.memory_cap, automatic_cap,
+        "Automatic restores the device cap"
+    );
     assert!(
         actor.memory_transient >= automatic_cap / 4,
         "Automatic restores the transient budget for the device cap's quarter floor"
@@ -1573,7 +1697,10 @@ fn a_memory_limit_on_a_locked_cache_keeps_the_limit_for_unlock() {
     let scratch = Scratch::new("locked-limit");
     let fixture = prepare_store(&scratch, "locked-limit", 4);
     let mut actor = open_actor(&fixture.cache_root, KeystoreAnswer::NeedsYou);
-    assert!(!actor.register_view(payload_of(&fixture)), "the cache stays locked");
+    assert!(
+        !actor.register_view(payload_of(&fixture)),
+        "the cache stays locked"
+    );
     actor.set_startable_request(startable_request(
         Some(fixture.uris[0].clone()),
         Some(PLAYING_PAGE),
@@ -1590,18 +1717,26 @@ fn a_memory_limit_on_a_locked_cache_keeps_the_limit_for_unlock() {
     // ```
     actor.set_memory_limit(Some(1));
     let one_mb_cap: usize = cache_budget::chosen_cap(1);
-    let one_mb_entries: usize = GainsOfTracksHeldInMemory::new(
-        cache_budget::split(one_mb_cap).gain_table,
-    )
-    .entry_capacity();
-    assert_eq!(actor.memory_cap, one_mb_cap, "the chosen cap is held while locked");
+    let one_mb_entries: usize =
+        GainsOfTracksHeldInMemory::new(cache_budget::split(one_mb_cap).gain_table).entry_capacity();
+    assert_eq!(
+        actor.memory_cap, one_mb_cap,
+        "the chosen cap is held while locked"
+    );
     assert_eq!(
         actor.gain_table.entry_capacity(),
         one_mb_entries,
         "the table bound is held while locked"
     );
-    assert_eq!(actor.gain_table.entry_count(), 0, "the locked table stays empty");
-    assert!(!actor.has_pending_gain_fill(), "a locked cache schedules no fill after a limit change");
+    assert_eq!(
+        actor.gain_table.entry_count(),
+        0,
+        "the locked table stays empty"
+    );
+    assert!(
+        !actor.has_pending_gain_fill(),
+        "a locked cache schedules no fill after a limit change"
+    );
     // What:     Supply the opened keystore answer and unlock the cache after the limit change.
     // Why:      The unlock must keep the chosen cap and table bound instead of restoring the old ones.
     //
@@ -1612,7 +1747,10 @@ fn a_memory_limit_on_a_locked_cache_keeps_the_limit_for_unlock() {
     // actor.setStartableRequest(...); fillUntilDone(actor);
     // ```
     actor.keystore = KeystoreAnswer::Opened(SECRET);
-    assert!(actor.ensure_unlocked(Some(UNIT), &[]), "the locked cache unlocks with the held limit");
+    assert!(
+        actor.ensure_unlocked(Some(UNIT), &[]),
+        "the locked cache unlocks with the held limit"
+    );
     assert_eq!(
         actor
             .library
@@ -1677,8 +1815,7 @@ fn re_registering_a_view_drops_a_row_moved_to_another_page_without_copying_rows(
         "an unchanged row keeps its gain across the direct old/new comparison"
     );
     assert_eq!(
-        actor.view_rows_copied,
-        0,
+        actor.view_rows_copied, 0,
         "re-registering compares the old view in the map without copying its rows"
     );
     assert!(
@@ -1723,12 +1860,22 @@ fn a_failed_save_during_a_memory_limit_change_still_holds_the_limit() {
         .unsaved_bytes()
         <= new_unsaved
     {
-        assert!(queued < MAX_FILL_STEPS, "the fixture queues enough unsaved bytes");
+        assert!(
+            queued < MAX_FILL_STEPS,
+            "the fixture queues enough unsaved bytes"
+        );
         actor
             .library
             .as_mut()
             .expect("library open")
-            .put_measurement(&view, &clusters, 0, fixture.content_ids[0], decision_for(0), 0);
+            .put_measurement(
+                &view,
+                &clusters,
+                0,
+                fixture.content_ids[0],
+                decision_for(0),
+                0,
+            );
         queued += 1;
     }
     // What:     Remove the working generation's folder so the save during the cap change fails.
@@ -1750,11 +1897,12 @@ fn a_failed_save_during_a_memory_limit_change_still_holds_the_limit() {
         actor.memory_limit_save_failures > failures_before,
         "the failed save during the cap change is reported"
     );
-    let one_mb_entries: usize = GainsOfTracksHeldInMemory::new(
-        cache_budget::split(new_cap).gain_table,
-    )
-    .entry_capacity();
-    assert_eq!(actor.memory_cap, new_cap, "the chosen limit holds after a failed save");
+    let one_mb_entries: usize =
+        GainsOfTracksHeldInMemory::new(cache_budget::split(new_cap).gain_table).entry_capacity();
+    assert_eq!(
+        actor.memory_cap, new_cap,
+        "the chosen limit holds after a failed save"
+    );
     assert_eq!(
         actor.gain_table.entry_capacity(),
         one_mb_entries,
@@ -1784,10 +1932,8 @@ fn a_one_megabyte_limit_fills_and_answers_lookups() {
         Vec::new(),
     ));
     fill_until_done(&mut actor);
-    let one_mb_entries: usize = GainsOfTracksHeldInMemory::new(
-        cache_budget::split(one_mb_cap).gain_table,
-    )
-    .entry_capacity();
+    let one_mb_entries: usize =
+        GainsOfTracksHeldInMemory::new(cache_budget::split(one_mb_cap).gain_table).entry_capacity();
     assert_eq!(
         actor.gain_table.entry_capacity(),
         one_mb_entries,
@@ -1850,13 +1996,15 @@ fn a_memory_limit_message_returns_at_once_while_the_actor_is_busy() {
     // const expected = GainsOfTracksHeldInMemory.new(split(chosenCap(1)).gainTable).entryCapacity();
     // while (service.gainTableCapacityForTest() !== expected) sleep(5ms);
     // ```
-    let expected_capacity: usize = GainsOfTracksHeldInMemory::new(
-        cache_budget::split(cache_budget::chosen_cap(1)).gain_table,
-    )
-    .entry_capacity();
+    let expected_capacity: usize =
+        GainsOfTracksHeldInMemory::new(cache_budget::split(cache_budget::chosen_cap(1)).gain_table)
+            .entry_capacity();
     let deadline: Instant = Instant::now() + Duration::from_secs(FILL_WAIT_SECONDS);
     while service.gain_table_capacity_for_test() != expected_capacity {
-        assert!(Instant::now() < deadline, "the actor applied the queued limit in time");
+        assert!(
+            Instant::now() < deadline,
+            "the actor applied the queued limit in time"
+        );
         thread::sleep(Duration::from_millis(POLL_MILLIS));
     }
     assert_eq!(service.gain_table_capacity_for_test(), expected_capacity);
@@ -1885,10 +2033,8 @@ fn a_limit_given_before_the_service_exists_is_used_from_its_first_cache_opening(
         one_mb_cap,
         "the service opens the cache library with the pending cap"
     );
-    let expected_capacity: usize = GainsOfTracksHeldInMemory::new(
-        cache_budget::split(one_mb_cap).gain_table,
-    )
-    .entry_capacity();
+    let expected_capacity: usize =
+        GainsOfTracksHeldInMemory::new(cache_budget::split(one_mb_cap).gain_table).entry_capacity();
     assert_eq!(
         service.gain_table_capacity_for_test(),
         expected_capacity,
@@ -1906,10 +2052,22 @@ fn memory_limit_helpers_map_whole_megabytes_and_answer_device_sizes() {
     // ```ts
     // expect(limitMegabytesFromJint(0)).toBeUndefined(); expect(limitMegabytesFromJint(1)).toBe(1);
     // ```
-    assert_eq!(crate::service_memory_limit::limit_megabytes_from_jint(0), None);
-    assert_eq!(crate::service_memory_limit::limit_megabytes_from_jint(-5), None);
-    assert_eq!(crate::service_memory_limit::limit_megabytes_from_jint(1), Some(1));
-    assert_eq!(crate::service_memory_limit::limit_megabytes_from_jint(250), Some(250));
+    assert_eq!(
+        crate::service_memory_limit::limit_megabytes_from_jint(0),
+        None
+    );
+    assert_eq!(
+        crate::service_memory_limit::limit_megabytes_from_jint(-5),
+        None
+    );
+    assert_eq!(
+        crate::service_memory_limit::limit_megabytes_from_jint(1),
+        Some(1)
+    );
+    assert_eq!(
+        crate::service_memory_limit::limit_megabytes_from_jint(250),
+        Some(250)
+    );
     // What:     Check a chosen MB resolves to its cap and transient budget.
     // Why:      The limit message and service opening must use the same shared conversion.
     //
@@ -1936,9 +2094,18 @@ fn memory_limit_helpers_map_whole_megabytes_and_answer_device_sizes() {
     let (automatic_mb, largest_mb): (usize, usize) =
         crate::service_memory_limit::memory_limit_sizes_megabytes();
     assert_eq!(automatic_mb, cache_budget::automatic_cap() / one_megabyte);
-    assert_eq!(largest_mb, cache_budget::largest_chosen_cap() / one_megabyte);
-    assert!(automatic_mb >= 1, "the automatic size is at least one whole MB");
-    assert!(largest_mb >= automatic_mb, "the largest choice is at least the automatic size");
+    assert_eq!(
+        largest_mb,
+        cache_budget::largest_chosen_cap() / one_megabyte
+    );
+    assert!(
+        automatic_mb >= 1,
+        "the automatic size is at least one whole MB"
+    );
+    assert!(
+        largest_mb >= automatic_mb,
+        "the largest choice is at least the automatic size"
+    );
 }
 
 /// Music-folder levels rank with private decisions whether the cache fills before or after them.
@@ -2041,7 +2208,11 @@ fn a_changed_music_folder_level_leaves_the_table_and_ranking() {
     assert_eq!(actor.gain_table_reader.gain(key), Some(0.66));
     actor.forget_music_folder_levels(std::slice::from_ref(&fixture.uris[0]));
     assert_eq!(actor.gain_table_reader.gain(key), None);
-    assert!(!actor.gain_ranking.keeps_missing_decision(&actor.gain_table, key));
+    assert!(
+        !actor
+            .gain_ranking
+            .keeps_missing_decision(&actor.gain_table, key)
+    );
     actor.note_cache_locked();
     assert_eq!(
         actor.gain_table_reader.gain(key),

@@ -9,6 +9,15 @@
 //! a folder's time locks can open the cache while the library is still listed,
 //! and the listing must never wait for the cache actor or read a music file.
 
+/// Import the JNI helper that runs a fallible body inside the borrowed environment.
+use crate::jni_call::{
+    JniBody,
+    run_with_env,
+};
+/// Import the service handle shared reference helper.
+use crate::service::service_ref;
+/// Import the shared listed row builder.
+use crate::service_jni_support::listed_entry;
 /// Import JNI environment and array wrapper types for reading the reported arrays.
 use jni::{
     Env,
@@ -24,15 +33,6 @@ use jni::{
         jlong,
     },
 };
-/// Import the JNI helper that runs a fallible body inside the borrowed environment.
-use crate::jni_call::{
-    JniBody,
-    run_with_env,
-};
-/// Import the service handle shared reference helper.
-use crate::service::service_ref;
-/// Import the shared listed row builder.
-use crate::service_jni_support::listed_entry;
 /// Import the shared cache listing type.
 use truepeak_core::PrivacyCacheListed;
 
@@ -61,7 +61,9 @@ struct ReadFolderBody<'a, 'local> {
 }
 
 /// Convert the JNI folder arguments into the folder name and listed rows.
-impl<'local> JniBody<'local, Option<(String, Vec<PrivacyCacheListed>)>> for ReadFolderBody<'_, 'local> {
+impl<'local> JniBody<'local, Option<(String, Vec<PrivacyCacheListed>)>>
+    for ReadFolderBody<'_, 'local>
+{
     /// Read every array and build one listed row per reported file.
     fn run(
         self,
@@ -92,7 +94,9 @@ impl<'local> JniBody<'local, Option<(String, Vec<PrivacyCacheListed>)>> for Read
 
 /// Hand one finished folder's files to the cache actor for an early time-lock attempt.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeReportFolderFiles<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeReportFolderFiles<
+    'local,
+>(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,
@@ -121,7 +125,8 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeRep
         sizes: &sizes,
         mtimes: &mtimes,
     };
-    let Some(Some((folder_name, files))) = run_with_env(&mut env, "nativeReportFolderFiles", body) else {
+    let Some(Some((folder_name, files))) = run_with_env(&mut env, "nativeReportFolderFiles", body)
+    else {
         tracing::warn!("could not read finished folder files for early lock attempt");
         return false;
     };

@@ -236,7 +236,6 @@ impl TableSnapshot {
     }
 }
 
-
 /// What:
 ///     `key_is_startable` reports whether `key` appears in the sorted startable-key list.
 /// Why:
@@ -395,7 +394,10 @@ pub(super) fn replace_gain_in_part(
             // ```ts
             // entries.push({ key, gain });
             // ```
-            entries.push(GainEntry { tagged_key: key, gain });
+            entries.push(GainEntry {
+                tagged_key: key,
+                gain,
+            });
         } else {
             // What:     Copy the old borrowed entry by value into the new buffer.
             //           `*entry` dereferences the shared reference to copy the `GainEntry`, which is `Copy`.
@@ -723,7 +725,10 @@ pub(super) fn insert_entry(
         // ```ts
         // const entries = [{ key, gain }];
         // ```
-        let entries: [GainEntry; 1] = [GainEntry { tagged_key: key, gain }];
+        let entries: [GainEntry; 1] = [GainEntry {
+            tagged_key: key,
+            gain,
+        }];
         // What:     Push a part built from that array converted to a growable `Vec`.
         // Why:      The table now has its first sorted part.
         //
@@ -873,7 +878,10 @@ pub(super) fn insert_entry(
     // ```ts
     // entries.push({ key, gain });
     // ```
-    entries.push(GainEntry { tagged_key: key, gain });
+    entries.push(GainEntry {
+        tagged_key: key,
+        gain,
+    });
     // What:     Copy the old entries after the insertion position into the new buffer.
     // Why:      Sorted order is preserved after the new key.
     //
@@ -1117,7 +1125,11 @@ pub(super) fn rebalance_underfilled_part(
     // ```ts
     // const neighborIndex = index + 1 < parts.length ? index + 1 : index - 1;
     // ```
-    let neighbor_index: usize = if index + 1 < parts.len() { index + 1 } else { index - 1 };
+    let neighbor_index: usize = if index + 1 < parts.len() {
+        index + 1
+    } else {
+        index - 1
+    };
     // What:     Order the two indexes so the left part comes first in key order.
     // Why:      The combined sorted entries must preserve part order.
     //
@@ -1125,7 +1137,11 @@ pub(super) fn rebalance_underfilled_part(
     // ```ts
     // const leftIndex = Math.min(index, neighborIndex), rightIndex = Math.max(index, neighborIndex);
     // ```
-    let left_index: usize = if index < neighbor_index { index } else { neighbor_index };
+    let left_index: usize = if index < neighbor_index {
+        index
+    } else {
+        neighbor_index
+    };
     // What:     Name the right part's index in sorted order.
     // Why:      Concatenating left then right keeps the combined entries sorted.
     //
@@ -1133,7 +1149,11 @@ pub(super) fn rebalance_underfilled_part(
     // ```ts
     // const rightIndex = Math.max(index, neighborIndex);
     // ```
-    let right_index: usize = if index < neighbor_index { neighbor_index } else { index };
+    let right_index: usize = if index < neighbor_index {
+        neighbor_index
+    } else {
+        index
+    };
     // What:     Allocate one buffer sized for both parts' entries together.
     // Why:      The rebalance copies only these two neighboring parts.
     //
@@ -1141,9 +1161,8 @@ pub(super) fn rebalance_underfilled_part(
     // ```ts
     // const combined = [];
     // ```
-    let mut combined: Vec<GainEntry> = Vec::with_capacity(
-        parts[left_index].entries.len() + parts[right_index].entries.len(),
-    );
+    let mut combined: Vec<GainEntry> =
+        Vec::with_capacity(parts[left_index].entries.len() + parts[right_index].entries.len());
     // What:     Append the left part's entries first.
     // Why:      Left keys sort before right keys.
     //
