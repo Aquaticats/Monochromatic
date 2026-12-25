@@ -3310,7 +3310,7 @@ fn an_ordinary_commit_touches_no_file_on_disk() {
         let out: Observed = run_commit(
             &fixture,
             repo.as_path(),
-            &["commit", "--quiet", "--message=patch"],
+            &["commit", "--no-only", "--quiet", "--message=patch"],
         );
         assert_eq!(out.code, Some(0), "{}", text(&out.stderr));
         assert_eq!(std::fs::read(repo.join("a.txt")).expect("file"), b"old\n");
