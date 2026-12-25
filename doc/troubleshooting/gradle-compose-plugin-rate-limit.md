@@ -100,6 +100,23 @@ Inspect the resource failures before treating the summary as a bad version.
 
 ## Verified workarounds
 
+### The builds switch library sites by themselves
+
+The Android app and the Kotlin linter apply
+[`package/gradle/switch-library-sites`](../../package/gradle/switch-library-sites/README.md):
+Maven Central's content is asked of Google's copy first and of Maven Central second,
+for plugin markers,
+`buildscript` blocks,
+libraries and their files.
+A refusal by one is served by the other,
+within one run.
+It does not cover the plugin portal,
+Google's own repository or the Gradle distribution.
+Why Gradle's own setting is not enough:
+[a refused file is not taken from another repository](gradle-does-not-take-a-file-from-another-repository-when-one-refuses-it.md).
+
+### Rerunning the job
+
 Rerunning the failed jobs of 49976778274 succeeded while retaining the completed desktop jobs.
 For an affected run with intact artifacts use the [release runbook](../runbook/release-the-music-player.md).
 
@@ -152,7 +169,8 @@ What it costs:
   so they come from the mirror or another repository.
 - The downloads depend on a mirror that Maven Central's operator does not run.
 
-The GitHub job of the Android app does not use it.
+The GitHub job of the Android app does not write this init script:
+the builds apply the switching script from their settings files.
 
 ## What does not work
 

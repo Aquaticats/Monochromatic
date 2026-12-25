@@ -23,14 +23,16 @@ import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
 import {
-  BUILDS,
   gradleProgramOf,
   run,
+} from './gradle-of-a-build.ts';
+import {
+  BUILDS,
   SCRIPT,
   siteArgumentsOf,
-  standInLibraries,
   writeStandInBuild,
 } from './stand-in-gradle-build.ts';
+import { standInLibraries, } from './stand-in-libraries.ts';
 import {
   type SiteBehaviour,
   startStandInSite,
@@ -214,7 +216,7 @@ async function stageFor(build: string,) {
     /**
      Stops the daemon and the sites and removes the folder.
      */
-    async close(): Promise<void> {
+    async [Symbol.asyncDispose](): Promise<void> {
       await run({
         file: program,
         args: ['--stop',],
@@ -311,7 +313,7 @@ function casesOf({
               .address} ${TURNS}`,);
             expect(new Set(stage.first
               .requests(),).size,).toBeLessThan(new Set(stage.second
-              .requests(),).size,);
+                .requests(),).size,);
           },
         },);
       },),
@@ -457,27 +459,28 @@ function casesOf({
 }
 
 /**
+ Puts every stage away when the file is done, however its cases ended.
+ */
+await using stages = new AsyncDisposableStack();
+
+/**
  One stage for each build's Gradle.
  */
-const stages = await Promise.all(
+const staged = await Promise.all(
   Object.entries(BUILDS,)
-    .map(async function staged([name, build,]: readonly [string, string],) {
+    .map(async function stageOne([name, build,]: readonly [
+      string,
+      string
+    ],) {
       return {
         name,
-        stage: await stageFor(build,),
+        stage: stages.use(await stageFor(build,),),
       };
     },),
 );
 
-try {
-  await describe({
-    name: '',
-    concurrency: 1,
-    children: stages.map(casesOf,),
-  },);
-}
-finally {
-  await Promise.all(stages.map(async function put({ stage, },): Promise<void> {
-    await stage.close();
-  },),);
-}
+await describe({
+  name: '',
+  concurrency: 1,
+  children: staged.map(casesOf,),
+},);

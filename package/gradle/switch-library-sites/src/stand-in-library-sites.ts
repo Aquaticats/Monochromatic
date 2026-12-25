@@ -24,13 +24,13 @@ import {
  */
 export type SiteBehaviour =
   | 'serves'
-  | 'refuses 429'
-  | 'refuses 500'
-  | 'refuses files'
-  | 'refuses after two'
-  | 'closes'
-  | 'hangs'
-  | 'breaks off';
+    | 'refuses 429'
+    | 'refuses 500'
+    | 'refuses files'
+    | 'refuses after two'
+    | 'closes'
+    | 'hangs'
+    | 'breaks off';
 
 /**
  One stand-in repository that is listening.
@@ -53,6 +53,11 @@ export type StandInSite = {
    */
   readonly close: () => Promise<void>;
 };
+
+/**
+ The status of a file that is served.
+ */
+const SERVED = 200;
 
 /**
  The status a site that refuses for having been asked too much answers.
@@ -118,23 +123,23 @@ function treatmentOf({
 
  @param treatment - what the behaviour makes of this request
 
- @param file - content of the file asked for, when the site has it
+ @param files - what the site holds, by path
 
  @example
  ```ts
- answer({ request, response, treatment: 'serve', file, });
+ answer({ request, response, treatment: 'serve', files, });
  ```
  */
 function answer({
   request,
   response,
   treatment,
-  file,
+  files,
 }: {
   readonly request: IncomingMessage;
   readonly response: ServerResponse;
   readonly treatment: ReturnType<typeof treatmentOf>;
-  readonly file: Buffer | undefined;
+  readonly files: ReadonlyMap<string, Buffer>;
 },): void {
   if (treatment === 'hang') return;
   if (treatment === 'close') {
@@ -142,18 +147,22 @@ function answer({
       .destroy();
     return;
   }
-  if (typeof treatment === 'number') {
+  if ((typeof treatment) === 'number') {
     response.writeHead(treatment,);
     response.end();
     return;
   }
+  /**
+   Content of the file asked for, when the site has it.
+   */
+  const file = files.get(request.url ?? '/',);
   if (file === undefined) {
     response.writeHead(NOT_FOUND,);
     response.end();
     return;
   }
   response.writeHead(
-    200,
+    SERVED,
     { 'content-length': file.length, },
   );
   if (request.method === 'HEAD') {
@@ -230,7 +239,7 @@ export async function startStandInSite({
       request,
       response,
       treatment,
-      file: files.get(path,),
+      files,
     },);
   },);
   server.listen(
