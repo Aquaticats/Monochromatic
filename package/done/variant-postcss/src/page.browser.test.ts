@@ -13,7 +13,6 @@
 
 import {
   spawn,
-  type ChildProcessByStdio,
 } from 'node:child_process';
 import {
   once,
@@ -22,12 +21,6 @@ import {
   join,
 } from 'node:path';
 import process from 'node:process';
-import {
-  createInterface,
-} from 'node:readline';
-import type {
-  Readable,
-} from 'node:stream';
 
 import {
   expect,
@@ -36,6 +29,9 @@ import {
   test as base,
   type TestInfo,
 } from '@playwright/test';
+import {
+  addressPrintedAfter,
+} from '@monochromatic-dev/test-harness-core/ts/address-a-server-prints.ts';
 import {
   textContrastAgainstItsBackground,
 } from '@monochromatic-dev/test-harness-core/ts/text-contrast-against-its-background.ts';
@@ -51,11 +47,6 @@ const APP_DIR = join(process.cwd(), 'package', 'done', 'variant-postcss',);
  Loopback address that refuses at once, so title autofill fails without an inference server.
  */
 const UNREACHABLE_COMPLETIONS_URL = 'http://127.0.0.1:9/v1/chat/completions';
-
-/**
- Words the server prints before its own address.
- */
-const LISTENING = 'Listening on ';
 
 /**
  Longest one server may live, so a test that never tears it down leaves no process behind.
@@ -81,33 +72,6 @@ const PHONE_VIEWPORT = { width: 390, height: 844, };
 
 //region Server and page fixtures
 
-/**
- Reads the server's standard output until it names the port it listens on.
-
- @param server - started server whose output is piped
-
- @returns port the operating system gave the server
-
- @throws Error when the server's output ends before it names a port
- */
-async function portItListensOn(server: ChildProcessByStdio<null, Readable, Readable>,): Promise<string> {
-  const printed: string[] = [];
-  let port = '';
-  for await (const line of createInterface({ input: server.stdout, },)) {
-    printed.push(line,);
-    const at = line.indexOf(LISTENING,);
-    if (at !== -1) {
-      port = new URL(line.slice(at + LISTENING.length,),).port;
-      break;
-    }
-  }
-  if (port === '')
-    throw new Error(`the server ended before it listened:\n${printed.join('\n',)}`,);
-  // Keep draining: a full pipe would stop the server in the middle of a request.
-  server.stdout.resume();
-  return port;
-}
-
 const test = base.extend<{
   readonly address: string;
   readonly nothingWentWrong: undefined;
@@ -129,7 +93,8 @@ const test = base.extend<{
     },);
     const exited = once(server, 'exit',);
     try {
-      await use(`http://127.0.0.1:${await portItListensOn(server,)}`,);
+      const { port, } = await addressPrintedAfter({ output: server.stdout, words: 'Listening on ', },);
+      await use(`http://127.0.0.1:${port}`,);
     }
     finally {
       server.kill('SIGKILL',);
@@ -167,6 +132,15 @@ const test = base.extend<{
 },);
 
 //endregion Server and page fixtures
+
+/**
+ Time one case may take, browser and server start included. At a load average near 110 on 30 processors,
+ with disk reads stalling every task a third of the time, the first case of a Firefox or WebKit worker took
+ 13 to 21 seconds, and in one run WebKit passed Playwright's 30 seconds before it had a page.
+ */
+const CASE_TIMEOUT_MS = 90_000;
+
+test.describe.configure({ timeout: CASE_TIMEOUT_MS, },);
 
 //region Page helpers
 
