@@ -15,6 +15,7 @@ import { fileURLToPath, } from 'node:url';
 
 import {
   answerServedRequest,
+  NO_SERVED_FOLDER,
   servedFromFolderFor,
   type RequestPrefixServedFromFolder,
 } from './serve-page-requests-from-folders.ts';
@@ -121,7 +122,7 @@ function isInsideBuiltFiles({
   if (servedFromFolderFor({
     url,
     servedFolders,
-  },) !== undefined) return true;
+  },) !== NO_SERVED_FOLDER) return true;
   if (!URL.canParse(url,)) return false;
   /**
    Parsed URL, known to be valid after {@link URL.canParse}.
@@ -218,7 +219,7 @@ export async function blockRequestsOutsideABuiltPage({
         url,
         servedFolders,
       },);
-      if (servedFolder !== undefined) {
+      if (servedFolder !== NO_SERVED_FOLDER) {
         await answerServedRequest({
           route,
           url,

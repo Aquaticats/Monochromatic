@@ -139,7 +139,9 @@ function currentAnswerInPage({
       ?? 0;
   }
   return {
-    inkedAlphas: inkedPoints.map(alphaAt,),
+    inkedAlphas: inkedPoints.map(function alphaOf(point,): number {
+      return alphaAt(point,);
+    },),
     blankAlpha: alphaAt(blankPoint,),
   };
 }
@@ -220,7 +222,9 @@ async function answerFirstUse(page: Page,): Promise<void> {
        What the canvas currently shows.
        */
       const current: ExpectedAnswer = {
-        inkedAlphas: inkedPoints.map(alphaAt,),
+        inkedAlphas: inkedPoints.map(function alphaOf(point,): number {
+          return alphaAt(point,);
+        },),
         blankAlpha: alphaAt(blankPoint,),
       };
       return JSON.stringify(current,) === JSON.stringify(expected,);

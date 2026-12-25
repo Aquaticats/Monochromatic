@@ -81,8 +81,9 @@ A built page that reads a fixed remote address names it in `servedFolders`,
 a list of `urlPrefix`,
 `folder` and `contentType` entries,
 so its requests under those prefixes are answered from disk with no request on the network.
+A served request whose path would leave its folder is answered with a forbidden status and one whose file is missing
+with a not-found status.
 Any other remote request,
-one whose path would leave its served folder,
 any request outside the built folder,
 and anything outside the inline `data:` and `blob:` URLs a self-contained page carries
 or the empty page's own folder

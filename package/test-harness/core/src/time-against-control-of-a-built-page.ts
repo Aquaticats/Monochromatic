@@ -2,9 +2,9 @@
  Times a built web page from navigation until a person's first use is answered, against an empty page in the same
  browser, and fails when the page takes too much of it.
 
- The page is loaded from its built files, so nothing goes over the network: every request outside the built folder,
- the inline `data:` and `blob:` URLs a self-contained page may carry, and any folder named to answer a request prefix
- is blocked and fails the test.
+ The page is loaded from its built files, so nothing goes over the network: a folder named in `servedFolders` answers
+ requests under its URL prefix from disk, and every other request outside the built folder and the inline `data:` and
+ `blob:` URLs a self-contained page may carry is blocked and fails the test.
 
  The count is Chromium's own `TaskDuration` from `Performance.getMetrics`: processor time of the page's main thread,
  including parsing, script, style and layout, reported by the browser rather than the clock. It ignores the page's

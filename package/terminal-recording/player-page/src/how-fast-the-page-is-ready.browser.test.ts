@@ -2,9 +2,9 @@
  How fast the built terminal recording player page answers a person's first recording link against an empty page in
  the same headless Chromium.
 
- The page is ready for a person when it has drawn and the recording a link names shows its first frame without
- starting playback. Chromium's own main-thread task time is compared, timed in turns against an empty page; the
- recording is served from a disposable folder and any request outside the built files fails the test.
+ The page is ready for a person when it has drawn and pressing Play recording shows the first frame of the recording
+ the link names. Chromium's own main-thread task time is compared, timed in turns against an empty page; the recording
+ is served from a disposable folder and any request outside the built files fails the test.
 
  @module
  */
@@ -157,6 +157,8 @@ function visibleTerminalTextInPage(terminalSelector: string,): string {
  ```
  */
 async function answerFirstUse(page: Page,): Promise<void> {
+  await page.locator('#start',)
+    .click();
   await page.waitForFunction(
     function showsFirstFrame({
       terminalSelector,
@@ -216,7 +218,7 @@ test('answers its first input within a bounded multiple of an empty page', async
     'utf8',
   );
   await expectBuiltPageWithinTimesOfAnEmptyOne({
-    what: 'the player page showing its first frame',
+    what: 'the player page showing its first frame after Play',
     browserType: chromium,
     pageUrl: PAGE_URL,
     answerFirstUse,

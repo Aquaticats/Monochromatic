@@ -41,6 +41,16 @@ const PLAIN_TEXT = 'text/plain; charset=utf-8';
  */
 const loggerForServedFolders = tagged({ tag: 'serve-page-requests-from-folders', },);
 
+/**
+ Sentinel returned when no served folder prefix matches a requested URL.
+ */
+export const NO_SERVED_FOLDER: unique symbol = Symbol('requested URL matches no served folder prefix',);
+
+/**
+ Sentinel returned when a served request's path would leave its folder.
+ */
+const REQUEST_LEAVES_FOLDER: unique symbol = Symbol('requested URL path leaves its served folder',);
+
 //endregion Constants
 
 //region Shapes
@@ -76,11 +86,11 @@ export type RequestPrefixServedFromFolder = {
 
  @param servedFolders - folders answering request prefixes
 
- @returns the matching folder entry, or undefined when no prefix matches
+ @returns the matching folder entry, or {@link NO_SERVED_FOLDER} when no prefix matches
 
  @example
  ```ts
- servedFromFolderFor({ url: 'https://example.test/readme/a.cast', servedFolders: [] }); // undefined
+ servedFromFolderFor({ url: 'https://example.test/readme/a.cast', servedFolders: [] }); // NO_SERVED_FOLDER
  ```
  */
 export function servedFromFolderFor({
@@ -89,20 +99,21 @@ export function servedFromFolderFor({
 }: {
   readonly url: string;
   readonly servedFolders: readonly RequestPrefixServedFromFolder[];
-},): RequestPrefixServedFromFolder | undefined {
+},): RequestPrefixServedFromFolder | typeof NO_SERVED_FOLDER {
   return servedFolders.find(function prefixMatches(servedFolder,): boolean {
     return url.startsWith(servedFolder.urlPrefix,);
-  },);
+  },)
+    ?? NO_SERVED_FOLDER;
 }
 
 /**
- Path inside a served folder for one URL, or undefined when the URL would leave that folder.
+ Path inside a served folder for one URL, or {@link REQUEST_LEAVES_FOLDER} when the URL would leave that folder.
 
  @param url - requested URL
 
  @param servedFolder - folder entry whose prefix matches the URL
 
- @returns absolute path of the file to read, or undefined when the path escapes the folder
+ @returns absolute path of the file to read, or {@link REQUEST_LEAVES_FOLDER} when the path escapes the folder
  */
 function servedFilePathOf({
   url,
@@ -110,7 +121,7 @@ function servedFilePathOf({
 }: {
   readonly url: string;
   readonly servedFolder: RequestPrefixServedFromFolder;
-},): string | undefined {
+},): string | typeof REQUEST_LEAVES_FOLDER {
   /**
    URL path after the matched prefix, before any query or fragment.
    */
@@ -137,7 +148,7 @@ function servedFilePathOf({
   );
   if ((filePath !== servedFolder.folder)
     && (!filePath.startsWith(`${servedFolder.folder}${sep}`,))) {
-    return undefined;
+    return REQUEST_LEAVES_FOLDER;
   }
   return filePath;
 }
@@ -177,7 +188,7 @@ export async function answerServedRequest({
     url,
     servedFolder,
   },);
-  if (filePath === undefined) {
+  if (filePath === REQUEST_LEAVES_FOLDER) {
     loggerForServedFolders.error(`request ${url} leaves served folder ${servedFolder.folder}`,);
     await route.fulfill({
       status: HTTP_FORBIDDEN,
