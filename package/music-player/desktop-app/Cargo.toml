@@ -112,6 +112,8 @@ symphonia = { workspace = true, features = ["all"] }
 # Path dependencies like truepeak-core: unpublished in-repo crates with their own empty [workspace].
 monochromatic-fs-id = { path = "../../fs-id/core-rust", version = "=0.1.0" }
 monochromatic-mounted-volumes = { path = "../../mounted-volumes/core-rust", version = "=0.1.0" }
+# The rule for the folder that songs named from outside are opened as (D171).
+monochromatic-common-folder = { path = "../../common-folder/core-rust", version = "=0.1.0" }
 monochromatic-file-read-ahead = { path = "../../file-read-ahead/core-rust", version = "=0.1.0" }
 # The watcher of the Source Root (package/debounced-folder-watch/core-rust): a burst of changes is one report.
 monochromatic-debounced-folder-watch = { path = "../../debounced-folder-watch/core-rust", version = "=0.1.0" }

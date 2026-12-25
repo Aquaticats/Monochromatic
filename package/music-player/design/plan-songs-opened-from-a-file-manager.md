@@ -5,7 +5,8 @@ Not approved and not final.
 **Written by Claude** wherever it chooses;
 the owner answered the question about the next start (2026-12-24T22:43:01-05:00,
 D171) and has seen nothing else of it.
-No product code exists for it yet.
+Steps 1 and 2 are built (see "What happens today"),
+the others are not.
 
 ## What it rests on
 
@@ -23,37 +24,34 @@ No product code exists for it yet.
   what was run on Windows is under "Ways for Windows to know the player".
 - Android rests on its documents and on the source of Android's own Files app.
   No phone or emulator was run.
-- What the player does today was read from the code and not run.
+- What the desktop player does today is covered by its tests.
 
 ## What happens today
 
 ### Desktop
 
-- [`cli.rs`](../desktop-app/src/cli.rs) takes one optional path.
-  A second song ends the program with "unexpected argument".
-- [`main.rs`](../desktop-app/src/main.rs) sends `Command::OpenPath` with `play: cli.start_playing`.
-  "Auto-play on select" is not asked,
-  which D171 says to change.
-- `Controller::open_path` in
-  [`controller_waiting_for_the_folder.rs`](../desktop-app/src/controller_waiting_for_the_folder.rs)
-  asks the drive on a thread of its own.
-  `open_target` turns a file into its parent folder and the selected file.
-- A drive that does not answer:
-  the window says after two seconds that the folder is away,
-  under the name of the named file,
-  and the look repeats every three seconds.
-  A path that does not exist is waited for the same way.
-- A folder that answers goes to `start_open_root_with_cache`,
-  which leaves the open folder,
-  starts a new library worker and walks again.
-  Nothing compares the new root with the open one,
-  so **a song of the folder that is open already stops playback and reads everything again**.
-- `OpenPath` does not call `keep_a_chosen_folder`,
-  as `Command::OpenRoot` does.
-  The folder reaches the session file only at a later write.
-- The selected file is played from its start;
-  `--start-playing` alone decides whether it plays.
-  A file that is not in the walked list leaves nothing selected.
+Steps 1 and 2 of this plan are built,
+for every desktop system alike.
+
+- [`cli.rs`](../desktop-app/src/cli.rs) takes any number of paths.
+- [`named_paths.rs`](../desktop-app/src/named_paths.rs) asks about them on a thread for each drive
+  and gives one folder and one song,
+  by the rule of [`common-folder`](../../common-folder/core-rust/README.md).
+- [`controller_visit.rs`](../desktop-app/src/controller_visit.rs) opens that folder as a visit,
+  or selects the song where the folder is open already.
+- Songs on different drives open the first one's folder,
+  and the others are left out,
+  until step 3.
+- Once one named path has answered,
+  the other drives are waited for until a second and a half have passed since the start of the look.
+  A spun-down disk can take longer and is then left out.
+  Step 3 has to keep such songs.
+- While the list of the open folder is still on its way,
+  a second opening of that folder takes over its song.
+  A song that the walk has not found yet,
+  named while another song is current,
+  is passed over;
+  step 4 meets this case.
 - No second copy is looked for:
   each launch is a player of its own.
 - The desktop entries
@@ -63,6 +61,27 @@ No product code exists for it yet.
   the native one is copied by the person.
   [`Info.plist`](../desktop-app/macos/Info.plist) declares no document types,
   and nothing registers the player on Windows as an opener.
+
+How a visit is kept (**Written by Claude**,
+open to a veto):
+
+- The session takes no folder,
+  track or position from a visit,
+  whether it is saved by the player,
+  by a change of track,
+  or by a quit that the engine does not answer.
+- The drive remembered for the chosen folder stays the one remembered.
+- The chosen folder itself,
+  or a song whose folder it is,
+  is no visit:
+  nothing tells the two apart for the person,
+  and the folder's own record would bring back the newer place anyway.
+- A visit to a folder below the chosen one,
+  or above it,
+  can write its newer place into the record that the chosen folder reads.
+  The session notes such a visit,
+  and the next opening of the chosen folder takes the session's place over that record.
+  A newer place that another computer wrote into the record meanwhile is passed over that one time.
 
 ### Android
 
@@ -489,13 +508,7 @@ Everything that works on the queue needs no change.
   it is opened,
   as D171 says,
   and the remembered folder stays the one the person chose.
-  What that does,
-  read from the code and not measured:
-  the walk lists hidden folders too,
-  so the whole home folder is walked,
-  its songs are measured,
-  a watcher stands on it,
-  and the hidden `.monochromatic-music-player` folder is written into it.
+  What that costs is under "What opening a home folder costs".
   The same hidden folder appears in any folder a song is opened from.
 - On Android the opened folder is the deepest folder below the granted tree that holds them,
   found from the document ids.
@@ -505,6 +518,64 @@ Everything that works on the queue needs no change.
 - A mix of folders and songs on the command line:
   a folder counts as itself in the common folder;
   one folder alone is opened as today.
+
+## What opening a home folder costs
+
+Measured on 2026-12-25 on a rented guest with 7 processors and 16 GB,
+release build without link-time optimization,
+one run of each.
+The home folder is invented:
+303,520 files in some 30,500 folders,
+most of them small files in hidden folders and projects,
+with 2,020 songs of 12 KB each.
+Two songs are named,
+one in `Downloads` and one in `Music`,
+so the home folder is opened.
+The storages are those of [`imitated-storage`](../../imitated-storage/core/README.md):
+the guest's own disk,
+and a hard disk that is the computer's only one.
+The songs are tiny,
+so measuring a real library takes far longer than here.
+
+- Guest's own disk,
+  first visit:
+  the song is selected after 4.5 s,
+  which is when the walk ends;
+  every level is known after 7.6 s.
+  Second visit:
+  0.06 s and 1.0 s.
+- Hard disk,
+  first visit:
+  the window names the folder after 0.1 s,
+  the song is selected after **280 s**,
+  every level is known after 316 s.
+  Second visit:
+  0.25 s and 1.0 s.
+- The watcher takes **30,508 watches**,
+  one for each folder,
+  out of the person's limit for all programs
+  (129,235 on the guest where this was counted).
+  It was counted on the guest's own disk;
+  the time to set them on a hard disk was not measured.
+- The hidden `.monochromatic-music-player` folder written into the home folder holds 380 KB after the quit.
+- The quit takes under 0.1 s.
+
+Suggested,
+and not built (**Written by Claude**),
+best first:
+
+1. Load the named song as soon as its folder is opened,
+   without waiting for the walk.
+   The path has answered already.
+   This takes the 280 s away from what the person waits for,
+   here and in every large folder visited for the first time.
+2. For the home folder or a drive's root opened from outside,
+   leave hidden folders out of the walk and the watcher,
+   unless a named song lies in one.
+   How much of the 280 s and of the watches that saves depends on the home folder and was not measured.
+3. Leave the record folder as it is:
+   it is small,
+   and it is why the second visit is fast.
 
 ## Ways for Windows to know the player
 
@@ -891,14 +962,16 @@ D154 asks for it.
 
 Each is one run.
 
-1. The `common-folder` crate with its table of cases:
+1. **Built.**
+   The `common-folder` crate with its table of cases:
    one song,
    nested folders,
    a shared first part of a name that is not a folder,
    two mount points,
    the home folder,
    the root.
-2. Desktop:
+2. **Built.**
+   Desktop:
    several paths,
    the common folder,
    "Auto-play on select" for `OpenPath`,
