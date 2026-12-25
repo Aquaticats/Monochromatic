@@ -28,24 +28,9 @@
 // initializer as one that could be `const`.
 #![allow(clippy::missing_const_for_thread_local, reason = "the initializer already is const")]
 
-/// The package that reads a file ahead;
-/// its `Drive` is a file read at a place.
-use monochromatic_file_read_ahead::{
-    Drive,
-    Stamp,
-};
-/// The decoder's view of where bytes come from:
-/// something to read and seek in.
-use symphonia::core::io::MediaSource;
 /// A value of its own for every thread,
 /// like a variable local to one web worker.
 use std::cell::Cell;
-/// Rust's reading and seeking interfaces.
-use std::io::{
-    Read,
-    Seek,
-    SeekFrom,
-};
 /// `Arc` is a shared owner,
 /// `Condvar` lets a thread sleep until another wakes it,
 /// `Mutex` lets one thread at a time touch a value,
@@ -178,14 +163,33 @@ impl Asking {
         &self,
         number: u64,
     ) -> bool {
-        // What:     `is_some_and` is true for the holder only when the closure accepts its number.
+        // What:     `if let Some(holder)` reaches the holder when one stands.
         // Why:      a late end of a stolen turn must not touch the new holder.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return this.measuring?.number === number;
+        // return this.measuring !== undefined && this.measuring.number === number;
         // ```
-        return self.measuring.as_ref().is_some_and(|holder| return holder.number == number);
+        if let Some(holder) = self.measuring.as_ref() {
+            return holder.number == number;
+        }
+        return false;
+    }
+
+    /// Whether the turn may be taken at `now`:
+    /// no reader holds it,
+    /// or its holder may already let go.
+    fn may_take(
+        &self,
+        now: Instant,
+        stalled_after: Duration,
+        moment: Duration,
+    ) -> bool {
+        let left = self.time_left(now, stalled_after, moment);
+        return match left {
+            None => true,
+            Some(left) => left.is_zero(),
+        };
     }
 }
 
@@ -217,7 +221,12 @@ pub(crate) struct Turn {
 }
 
 /// The one order of the app's process.
-static SHARED: LazyLock<Arc<ReadingTurns>> = LazyLock::new(|| return Arc::new(ReadingTurns::new(STALLED_AFTER)));
+static SHARED: LazyLock<Arc<ReadingTurns>> = LazyLock::new(shared_order);
+
+/// Makes the one order of the app's process on first use.
+fn shared_order() -> Arc<ReadingTurns> {
+    return Arc::new(ReadingTurns::new(STALLED_AFTER));
+}
 
 /// Making,
 /// raising and taking turns.
@@ -257,16 +266,14 @@ impl ReadingTurns {
             // const now = performance.now();
             // ```
             let now = Instant::now();
-            // What:     `time_left(...).is_none_or(...)` is true when nobody holds the turn or the holder may let go.
+            // What:     `may_take` is true when nobody holds the turn or the holder may let go.
             // Why:      only when nothing is heard and the turn is free may it be taken.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const free = asking.timeLeft(now, stalledAfter, moment);
-            // if (asking.heard === 0 && (free === undefined || free === 0)) break;
+            // if (asking.heard === 0 && asking.mayTake(now, stalledAfter, moment)) break;
             // ```
-            let free = asking.time_left(now, self.stalled_after, MOMENT_WITHOUT_ASKING);
-            if asking.heard == 0 && free.is_none_or(|left| return left.is_zero()) {
+            if asking.heard == 0 && asking.may_take(now, self.stalled_after, MOMENT_WITHOUT_ASKING) {
                 break;
             }
             asking = self.wait_for_change(asking, now);
@@ -328,14 +335,17 @@ impl ReadingTurns {
     ) {
         let mut asking = self.asking.lock().unwrap_or_else(PoisonError::into_inner);
         loop {
-            // What:     `is_some_and` checks that a held turn still is the current holder's number.
+            // What:     `match` checks that a held turn still is the current holder's number.
             // Why:      a reader whose turn was taken while it paused must ask for a new one.
             //
             // In TS you'd write (pseudocode):
             // ```ts
             // const mine = held !== undefined && asking.holds(held.number);
             // ```
-            let mine = held.as_ref().is_some_and(|turn| return asking.holds(turn.number));
+            let mine = match held.as_ref() {
+                Some(turn) => asking.holds(turn.number),
+                None => false,
+            };
             if !mine {
                 // What:     `if let Some(old) = held.take()` takes a stale turn out to drop it.
                 // Why:      dropping it needs no lock of ours, and a stale one frees nothing.
@@ -380,8 +390,8 @@ impl ReadingTurns {
                 asking = self.asking.lock().unwrap_or_else(PoisonError::into_inner);
                 continue;
             }
-            let free = asking.time_left(now, self.stalled_after, MOMENT_WITHOUT_ASKING);
-            if asking.heard == 0 && free.is_none_or(|left| return left.is_zero()) {
+            let free = asking.may_take(now, self.stalled_after, MOMENT_WITHOUT_ASKING);
+            if asking.heard == 0 && free {
                 asking.last_number += 1;
                 let number = asking.last_number;
                 asking.measuring = Some(Holder {
@@ -505,90 +515,9 @@ pub(crate) fn turns_of_this_thread() -> Option<Arc<ReadingTurns>> {
 }
 
 /// A file whose reads take a turn first and keep it while the reader keeps asking.
-pub(crate) struct TakingTurns<F> {
-    /// The file that is read.
-    file: F,
-    /// The turns its reads take.
-    turns: Arc<ReadingTurns>,
-    /// The turn this reader holds between its reads.
-    held: Option<Turn>,
-}
-
-/// Making one.
-impl<F> TakingTurns<F> {
-    /// `file`,
-    /// read in `turns`,
-    /// with no turn held yet.
-    pub(crate) fn new(file: F, turns: Arc<ReadingTurns>) -> Self {
-        return Self {
-            file,
-            turns,
-            held: None,
-        };
-    }
-}
-
-/// The reading of a file that a decoder reads directly.
-impl<F: Read> Read for TakingTurns<F> {
-    /// One read of the file,
-    /// in a turn.
-    fn read(
-        &mut self,
-        into: &mut [u8],
-    ) -> std::io::Result<usize> {
-        self.turns.begin_read(&mut self.held);
-        let result = self.file.read(into);
-        self.turns.end_read(&self.held);
-        return result;
-    }
-}
-
-/// Seeking asks the drive for nothing,
-/// so it takes no turn.
-impl<F: Seek> Seek for TakingTurns<F> {
-    /// Moves the place.
-    fn seek(
-        &mut self,
-        to: SeekFrom,
-    ) -> std::io::Result<u64> {
-        return self.file.seek(to);
-    }
-}
-
-/// What the decoder asks of a stream beyond reading and seeking.
-impl<F: MediaSource> MediaSource for TakingTurns<F> {
-    /// Whether the file can be jumped in.
-    fn is_seekable(&self) -> bool {
-        return self.file.is_seekable();
-    }
-
-    /// The file's length.
-    fn byte_len(&self) -> Option<u64> {
-        return self.file.byte_len();
-    }
-}
-
-/// The reading of a file that is read ahead into memory.
-impl<F: Drive> Drive for TakingTurns<F> {
-    /// The file's size and time of change,
-    /// which is not a read of its bytes.
-    fn stamp(&mut self) -> std::io::Result<Stamp> {
-        return self.file.stamp();
-    }
-
-    /// One read at a place,
-    /// in a turn.
-    fn read_at(
-        &mut self,
-        offset: u64,
-        into: &mut [u8],
-    ) -> std::io::Result<usize> {
-        self.turns.begin_read(&mut self.held);
-        let result = self.file.read_at(offset, into);
-        self.turns.end_read(&self.held);
-        return result;
-    }
-}
+#[path = "measuring_reads_taking_turns.rs"]
+mod taking_turns;
+pub(crate) use taking_turns::TakingTurns;
 
 /// Tests on an imitated slow drive.
 #[cfg(test)]

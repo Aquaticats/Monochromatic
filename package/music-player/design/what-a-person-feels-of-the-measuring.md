@@ -265,12 +265,12 @@ ten-second windows:
    and at most one measuring read ran while the playing song was read
    (`music_asked_for_in_the_middle_waits_behind_one_piece_at_most`).
    A hanging reader,
-   one that ends early and one whose memory is full
-   let the others go on and keep their songs' pieces together.
+   one that ends early and one whose memory is full:
+   each lets the others go on and keeps its song's pieces together.
    **Written by Claude**,
    from the crate's tests on a rented machine on 2026-12-25;
    no phone figures are given.
-   The tests are
+   The tests in that file are:
    `pieces_of_one_song_follow_each_other_with_four_readers`,
    `the_card_costs_no_more_with_four_readers_than_with_one_after`,
    `a_fast_drive_with_a_decoder_that_needs_time_keeps_four_readers_as_fast_as_before`,
@@ -345,10 +345,9 @@ the figures ask for no change.
   when its song is whole,
   or when it ends or fails
   (`measuring_reads_take_turns.rs::TakingTurns`).
-  The turns and the song's kept pieces are held by
-  `measuring_reads_take_turns_tests.rs`
-  with `a_song_waits_behind_one_measuring_read_at_most_with_one_reader_and_with_several`
-  and by `measuring_reads_keep_the_drive_tests.rs`.
+  `measuring_reads_take_turns_tests.rs` holds the turns,
+  with `a_song_waits_behind_one_measuring_read_at_most_with_one_reader_and_with_several`.
+  `measuring_reads_keep_the_drive_tests.rs` holds the kept pieces.
   The foreground service's reads take no turns
   (`ChargingSweepThreads.kt::letChargingReadsGiveWay` names only `ChargingSweepThread`).
 
