@@ -282,6 +282,12 @@ const FIRST_COMMAND = [
 ].join('; ',);
 
 /**
+ Shortest a try to reach a new machine is given, also when the wait is almost
+ over, so that a try is not ended before it could connect.
+ */
+const SHORTEST_TRY_MS = 30_000;
+
+/**
  Waits until a new machine answers over its session and says its end timer runs.
 
  @param instanceId - the machine
@@ -334,7 +340,7 @@ export async function reachAwsMachine({
       ],
       deadlineMs: Math.max(
         deadline - Date.now(),
-        CONNECT_TIMEOUT_SECONDS,
+        SHORTEST_TRY_MS,
       ),
       region,
       tool: 'ssh',

@@ -927,6 +927,15 @@ export async function awsCreate({
         zone,
       };
       await writeAwsRecord(progress.record,);
+      /**
+       The machine's type, market, zone, price and end, in one line.
+       */
+      const sizeLine = `${offer.name} ${offer.market} in ${(zone === '') ? region : zone} (${String(offer.vcpus,)} vCPUs, ${String(offer.memoryGiB,)} GiB), ${
+        (offer.usdPerHour === undefined)
+          ? 'no price read for it'
+          : `${String(offer.usdPerHour,)} USD per hour by the price read at this create`
+      }, set to end itself at ${endsAt}`;
+      l.info(`made ${VM_PREFIX}${name} as ${sizeLine}`,);
       l.info(readyLine({
         backend: 'aws',
         cloud: 'AWS',
@@ -938,11 +947,7 @@ export async function awsCreate({
       return {
         provider: 'aws',
         providerName: `${VM_PREFIX}${name}`,
-        sizeLine: `${offer.name} ${offer.market} in ${(zone === '') ? region : zone} (${String(offer.vcpus,)} vCPUs, ${String(offer.memoryGiB,)} GiB), ${
-          (offer.usdPerHour === undefined)
-            ? 'no price read for it'
-            : `${String(offer.usdPerHour,)} USD per hour by the price read at this create`
-        }, set to end itself at ${endsAt}`,
+        sizeLine,
         zone,
       };
     }
