@@ -531,6 +531,24 @@ pub enum Command {
         playback_mode: PlaybackMode,
     },
     /// What:
+    ///      `OpenNamedWithSavedSettings { ... }` the songs a later start handed to the running player.
+    /// Why:
+    ///       On macOS the open arrives on the window's thread,
+    ///  so the engine reads the running player's saved settings itself instead of the callback reading the session file.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "openNamedWithSavedSettings"; paths: string[]; startPlaying: boolean }
+    /// ```
+    OpenNamedWithSavedSettings {
+        /// What was named,
+        /// in the order it was named.
+        paths: Vec<std::path::PathBuf>,
+        /// Whether the later start passed `--start-playing`,
+        /// which plays in any case.
+        start_playing: bool,
+    },
+    /// What:
     ///      `Quit` a fieldless variant.
     /// Why:
     ///       Shut the engine thread down.

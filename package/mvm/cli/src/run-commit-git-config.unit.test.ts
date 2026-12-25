@@ -51,6 +51,7 @@ await describe({
         );
         const setup = runCommitSetupScriptOf({
           gitConfigPath: configPath,
+          home: fixture.root,
           repositoryDir: repository,
           source: {
             commit: fixture.commit,
@@ -59,6 +60,7 @@ await describe({
         },);
         const command = runCommitCommandScriptOf({
           gitConfigPath: configPath,
+          home: fixture.root,
           repositoryDir: repository,
           words: ['git config --global test.key value; test -c /dev/null',],
         },);
@@ -110,6 +112,7 @@ await describe({
         );
         const setup = runCommitSetupScriptOf({
           gitConfigPath: configPath,
+          home: fixture.root,
           repositoryDir: repository,
           source: {
             commit: fixture.commit,
@@ -156,6 +159,7 @@ await describe({
         );
         const setup = runCommitSetupScriptOf({
           gitConfigPath: configPath,
+          home: fixture.root,
           repositoryDir: repository,
           source: {
             commit: fixture.commit,
@@ -210,6 +214,7 @@ await describe({
         ).trim();
         const secondSetup = runCommitSetupScriptOf({
           gitConfigPath: configPath,
+          home: fixture.root,
           repositoryDir: repository,
           source: {
             commit: secondCommit,

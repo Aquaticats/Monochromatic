@@ -5,8 +5,8 @@
 //! A later start with songs or a folder sends them to that holder and ends before it opens a window,
 //! a cache or a sound output;
 //! a later start without songs asks that holder to come forward and ends.
-//! The running player receives the files as `Command::OpenNamed`,
-//! with its own saved auto-play setting and playback mode,
+//! The running player receives the files as `Command::OpenNamedWithSavedSettings`,
+//! whose engine reads the player's own saved auto-play setting and playback mode,
 //! and brings its window forward or asks for attention.
 //! It gives the bus name up as the first step of its quit.
 
@@ -64,7 +64,7 @@ use monochromatic_opened_files::{
 ///     `Command` is everything the engine can be asked;
 ///     its `OpenNamed` variant carries named songs and the saved settings.
 /// Why:
-///     A delivered open becomes `Command::OpenNamed` on the running player's engine.
+///     A delivered open becomes `Command::OpenNamedWithSavedSettings` on the running player's engine.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -82,17 +82,6 @@ use music_player::command::Command;
 /// import { CommandSender } from 'music-player/engine';
 /// ```
 use music_player::engine::CommandSender;
-/// Import the saved session record.
-/// What:
-///     `Session` holds the saved playback mode and Auto-play on select setting.
-/// Why:
-///     A handed-over visit takes the running player's saved settings.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Session } from 'music-player/session';
-/// ```
-use music_player::session::Session;
 
 /// Import Slint's weak window handle.
 /// What:
@@ -201,7 +190,8 @@ pub(crate) fn hand_over_at_start(
 ///     including those that arrived before the engine existed.
 /// Why:
 ///     The running player takes the files as a visit,
-///     with its own saved Auto-play on select setting and playback mode,
+///     whose settings the engine reads on its own thread,
+///     so the callback reads no file when macOS calls it on the window's thread,
 ///     and brings its window forward for files and for an activation.
 ///
 /// In TS you'd write (pseudocode):
@@ -209,14 +199,7 @@ pub(crate) fn hand_over_at_start(
 /// const deliverOpensTo = (holder: Holder, sender: CommandSender): void => {
 ///   holder.deliverTo((opened) => {
 ///     if (opened.paths.length === 0) return;
-///     const session = Session.load();
-///     sender.send({
-///       kind: 'openNamed',
-///       paths: opened.paths,
-///       startPlaying: opened.startPlaying,
-///       autoPlay: session.autoPlayOnSelect,
-///       playbackMode: session.playbackMode,
-///     });
+///     sender.send({ kind: 'openNamedWithSavedSettings', paths: opened.paths, startPlaying: opened.startPlaying });
 ///   });
 /// };
 /// ```
@@ -295,22 +278,14 @@ pub(crate) fn deliver_opens_to(
             files = opened.paths.len(),
             "the running player took songs from a later start"
         );
-        // What:     `Session::load()` reads the running player's saved settings.
-        // Why:      The visit uses the running player's mode and auto-play setting, not the later start's.
+        // What:     `sender.send(visit_command(opened))` queues the visit on the engine thread and wakes it.
+        // Why:      The engine reads the saved settings itself, so the window's thread reads no session file.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const session = Session.load();
+        // sender.send(visitCommand(opened));
         // ```
-        let session: Session = Session::load();
-        // What:     `sender.send(visit_command(opened, &session))` queues the visit on the engine thread and wakes it.
-        // Why:      The controller treats it as any named visit.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // sender.send(visitCommand(opened, session));
-        // ```
-        sender.send(visit_command(opened, &session));
+        sender.send(visit_command(opened));
     });
 }
 
@@ -342,39 +317,31 @@ pub(crate) fn listen_for_files_opened_in_finder() {
 
 /// What:
 ///     `visit_command` turns one received open into the player's named visit,
-///     with the running player's `session` settings.
-///     `&Session` is a borrowed session record.
+///     whose settings the engine reads from the running player's session.
 /// Why:
 ///     The mapping is one place,
 ///     so a test checks the visit without a bus.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const visitCommand = (opened: Opened, session: Session): Command => ({
-///   kind: 'openNamed',
+/// const visitCommand = (opened: Opened): Command => ({
+///   kind: 'openNamedWithSavedSettings',
 ///   paths: opened.paths,
 ///   startPlaying: opened.startPlaying,
-///   autoPlay: session.autoPlayOnSelect,
-///   playbackMode: session.playbackMode,
 /// });
 /// ```
-pub(crate) fn visit_command(
-    opened: Opened,
-    session: &Session,
-) -> Command {
-    // What:     `Command::OpenNamed { .. }` carries the paths, the later start's `--start-playing`
-    //           flag, and the running player's saved settings.
-    // Why:      The visit plays when the later start asked for it or when Auto-play on select says so.
+pub(crate) fn visit_command(opened: Opened) -> Command {
+    // What:     `Command::OpenNamedWithSavedSettings` carries the paths and the later start's
+    //           `--start-playing` flag for the engine to open.
+    // Why:      The engine reads the running player's saved settings on its own thread.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { kind: 'openNamed', paths: opened.paths, startPlaying: opened.startPlaying, autoPlay: session.autoPlayOnSelect, playbackMode: session.playbackMode };
+    // return { kind: 'openNamedWithSavedSettings', paths: opened.paths, startPlaying: opened.startPlaying };
     // ```
-    return Command::OpenNamed {
+    return Command::OpenNamedWithSavedSettings {
         paths: opened.paths,
         start_playing: opened.start_playing,
-        auto_play: session.auto_play_on_select,
-        playback_mode: session.playback_mode,
     };
 }
 
