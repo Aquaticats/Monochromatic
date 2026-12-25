@@ -16,7 +16,6 @@ use std::time::Duration;
 
 /// How long the drive in memory takes for each question.
 const A_QUESTION_TAKES: Duration = Duration::from_millis(10);
-static SLEPT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 /// What the drive in memory counts while it is asked.
 #[derive(Default)]
@@ -51,9 +50,7 @@ impl AsksFolders for DriveInMemory {
             counted.most_at_once = counted.most_at_once.max(counted.in_flight);
             counted.longest + 1
         };
-        let asked_at = std::time::Instant::now();
         std::thread::sleep(A_QUESTION_TAKES);
-        SLEPT.fetch_add(u64::try_from(asked_at.elapsed().as_micros()).unwrap_or(0), Ordering::Relaxed);
         {
             let mut counted = self.counted.lock().expect("the counts are not poisoned");
             counted.longest = counted.longest.max(chain);
@@ -426,14 +423,7 @@ fn rows_in_walk_order(drive: &DriveInMemory) -> Vec<PathBuf> {
 fn walk_a_tree(wide: &[usize]) {
     let drive: Arc<DriveInMemory> = drive_of(wide);
     let mut listener = OnTheDriveInMemory(Arc::clone(&drive));
-    let began = std::time::Instant::now();
-    eprintln!("TRACE start wide={wide:?}");
     let found: Vec<PathBuf> = scan_streaming(Path::new("/in-memory"), usize::MAX, &mut listener);
-    let took = began.elapsed();
-    {
-        let c = drive.counted.lock().expect("ok");
-        eprintln!("TRACE walk wide={wide:?} ms={} longest={} folders={} most_at_once={} mean_question_us={}", took.as_millis(), c.longest, drive.folders.len(), c.most_at_once, SLEPT.load(Ordering::Relaxed) / c.asked.max(1) as u64);
-    }
     assert_eq!(found, rows_in_walk_order(&drive), "the list keeps its order");
     let counted = drive.counted.lock().expect("the counts are not poisoned");
     let folders: usize = drive.folders.len();

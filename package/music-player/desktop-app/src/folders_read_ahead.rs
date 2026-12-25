@@ -13,7 +13,9 @@
 //!     and a drive that only waits answers many questions in the time of one.
 //!     The walk itself is unchanged,
 //!     so the list keeps its order and no row that is shown moves.
-//!     How many are asked at once is found as for measuring (`measure/how_many_readers.rs`):
+//!     How many are asked at once is found by trying,
+//!     as for measuring,
+//!     with the rules for rates that jump (`ReaderCount::for_rates_that_jump` in `measure/how_many_readers.rs`):
 //!     a hard disk that gets slower when it jumps is left at one.
 
 /// Import the count of what is open on the drive,
@@ -194,11 +196,6 @@ pub(crate) use how::HowFoldersAreAsked;
 /// the bench's library of 41 folders is read before the search passes 16,
 /// and threads that only wait cost little.
 pub(crate) const MOST_FOLDERS_AT_ONCE: usize = 32;
-
-static THROWN: [std::sync::atomic::AtomicUsize; 3] = [const { std::sync::atomic::AtomicUsize::new(0) }; 3];
-
-static SUM_OUT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-static SUM_US: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 /// How long a rate is taken over at least.
 const WINDOW: Duration = Duration::from_millis(200);
@@ -423,13 +420,7 @@ impl Shared {
         let mut questions = self.lock();
         let allowed: usize = questions.count.allowed();
         let was_full: bool = questions.in_flight.len() >= allowed;
-        let now_out: usize = questions.in_flight.values().filter(|a| a.elapsed() <= self.how.silent_after).count();
-        if let Some(asked) = questions.in_flight.remove(&folder)
-            && asked.elapsed() <= self.how.silent_after
-        {
-            SUM_OUT.fetch_add(now_out, Ordering::Relaxed);
-            SUM_US.fetch_add(usize::try_from(asked.elapsed().as_micros()).unwrap_or(0), Ordering::Relaxed);
-        }
+        questions.in_flight.remove(&folder);
         // `if let Some(..) = &read.folder` looks into an answer that could list the folder.
         if let Some(listing) = &read.folder {
             // `.iter().enumerate()` gives each subfolder with its number.
@@ -454,8 +445,6 @@ impl Shared {
 
     /// Begin a new rate.
     fn new_window(&self, questions: &mut Questions) {
-        SUM_OUT.store(0, Ordering::Relaxed);
-        SUM_US.store(0, Ordering::Relaxed);
         questions.window_start = Instant::now();
         questions.answers = 0;
         questions.raised_before = self.how.heard.times_raised();
@@ -467,8 +456,6 @@ impl Shared {
     fn judge_rate(&self, questions: &mut Questions, was_full: bool) {
         // A rate with idle askers says nothing about the drive.
         if !was_full {
-            let kind: usize = if questions.waiting.is_empty() { 0 } else if questions.askers < questions.count.allowed() { 1 } else { 2 };
-            THROWN[kind].fetch_add(1, Ordering::Relaxed);
             self.new_window(questions);
             return;
         }
@@ -480,15 +467,9 @@ impl Shared {
         }
         let undisturbed: bool = !self.how.heard.is_raised() && self.how.heard.times_raised() == questions.raised_before;
         if undisturbed {
-            let waited = questions.answers as f64 / elapsed.as_secs_f64();
-            let by_latency = SUM_OUT.load(Ordering::Relaxed) as f64 / (SUM_US.load(Ordering::Relaxed).max(1) as f64 / 1e6);
-            let rate: f64 = waited;
-            eprintln!("TRACE est wall={waited:.1} latency={by_latency:.1}");
-            let before: String = questions.count.trace();
+            // `as f64` turns the whole number into a floating one.
+            let rate: f64 = questions.answers as f64 / elapsed.as_secs_f64();
             let next: usize = questions.count.next(rate);
-            eprintln!("TRACE win id={:p} heard={} ms={} answers={} rate={:.0} [{}] -> [{}] next={} askers={} inflight={} waiting={} thrown(empty,fewaskers,other)={},{},{}",
-                self, questions.folders.len(), elapsed.as_millis(), questions.answers, rate, before, questions.count.trace(), next, questions.askers, questions.in_flight.len(), questions.waiting.len(),
-                THROWN[0].swap(0, Ordering::Relaxed), THROWN[1].swap(0, Ordering::Relaxed), THROWN[2].swap(0, Ordering::Relaxed));
             tracing::debug!(at_once = next, rate, "folders asked at once");
         }
         self.new_window(questions);
@@ -571,7 +552,7 @@ impl FoldersReadAhead {
             folders: HashMap::new(),
             wanted: None,
             in_flight: HashMap::new(),
-            count: if std::env::var("MP_ARM").is_ok_and(|a| a != "mended") { ReaderCount::new(MOST_FOLDERS_AT_ONCE) } else { ReaderCount::for_rates_that_jump(MOST_FOLDERS_AT_ONCE) },
+            count: ReaderCount::for_rates_that_jump(MOST_FOLDERS_AT_ONCE),
             window_start: Instant::now(),
             answers: 0,
             raised_before: 0,

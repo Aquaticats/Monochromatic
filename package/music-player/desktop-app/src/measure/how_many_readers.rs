@@ -90,19 +90,25 @@ impl ReaderCount {
     pub(crate) fn new(most: usize) -> ReaderCount {
         // What:     a record literal; `most.max(1)` is at least one.
         // Why:      Without any reader nothing would ever be measured.
-        let fixed: usize = std::env::var("MP_ARM").ok().and_then(|a| return a.strip_prefix("fixed")?.parse().ok()).filter(|_| return most == 32).unwrap_or(0);
         return ReaderCount {
             most: most.max(1),
-            kept: fixed.max(1),
+            kept: 1,
             rate: 0.0,
             trial: Trial::Kept,
             doubling: true,
-            rest: if fixed > 0 { u32::MAX } else { 0 },
+            rest: 0,
             rates_jump: false,
             up_next: true,
         };
     }
 
+    /// As `new`,
+    /// for readers whose rate differs much from one window to the next with the same number of them,
+    /// as the walk's askers of folders do:
+    /// a window holds two to six answers for each asker.
+    /// More readers are then tried by doubling every time,
+    /// the rate to beat follows the newest window only in part,
+    /// and only a fall to half takes a reader away.
     pub(crate) fn for_rates_that_jump(most: usize) -> ReaderCount {
         // What:     `..ReaderCount::new(most)` takes every other field from that record.
         // Why:      Only how the rates are compared differs.
@@ -112,15 +118,6 @@ impl ReaderCount {
         // return { ...newReaderCount(most), ratesJump: true };
         // ```
         return ReaderCount { rates_jump: true, ..ReaderCount::new(most) };
-    }
-
-    pub(crate) fn trace(&self) -> String {
-        let trial: String = match self.trial {
-            Trial::Kept => "kept".to_string(),
-            Trial::More(n) => format!("more{n}"),
-            Trial::Fewer(n) => format!("fewer{n}"),
-        };
-        return format!("k={} r={:.0} {trial} dbl={} rest={}", self.kept, self.rate, self.doubling, self.rest);
     }
 
     /// Readers allowed in the window that runs now.
