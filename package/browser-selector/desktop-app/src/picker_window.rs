@@ -211,7 +211,7 @@ pub fn content_for_with_choices(
     current_folder: &Path,
     choices: Arc<Vec<Choice>>,
 ) -> Content {
-    return content_with_choices(arguments, current_folder, &mut || return choices);
+    return content_with_choices(arguments, current_folder, &mut || return Arc::clone(&choices));
 }
 
 /// What:
