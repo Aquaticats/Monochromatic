@@ -116,6 +116,18 @@ export type RunCommitPort = {
    */
   readonly templateBeforeCommand?: boolean;
   /**
+   Whether a run saves its state only over a template that stood before it.
+   The run then saves none before the command either, and does not take a save
+   that was left out for a template that stands.
+   */
+  readonly keepsNoNewTemplate?: boolean;
+  /**
+   Whether a machine made from the worktree template restores a snapshot of a
+   running machine without booting, so its temporary folder is not emptied by
+   boot and this run must give the command a fresh folder instead.
+   */
+  readonly templateIsSnapshotOfRunningMachine?: boolean;
+  /**
    Whether createTemplate stages the template and destroyMachine publishes it
    only when templateSaved is true; a staged template never becomes visible
    from an interrupted or connection-lost run.

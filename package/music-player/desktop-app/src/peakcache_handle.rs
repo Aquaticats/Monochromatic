@@ -95,7 +95,6 @@ impl CacheHandle {
         let memory_limit_mb = crate::session::Session::load_memory_limit();
         let (read_tx, write_tx, gains) = service::spawn_with_events(
             super::cache_root(),
-            true,
             None,
             events,
             memory_limit_mb,
@@ -126,7 +125,7 @@ impl CacheHandle {
     #[cfg(test)]
     pub(crate) fn open_at(path: PathBuf) -> CacheHandle {
         let clock: RetryClock = RetryClock::production();
-        let (read_tx, write_tx, gains) = service::spawn(Some(path), false, Some([0xA5_u8; 32]), None);
+        let (read_tx, write_tx, gains) = service::spawn(Some(path), Some([0xA5_u8; 32]), None);
         // What:     Build the handle over the spawned actor's senders.
         // Why:      the handle needs both senders before it can ask the worker for the test secret.
         //
@@ -174,7 +173,7 @@ impl CacheHandle {
         events: crate::peakcache_events::KeystoreNoticeSink,
     ) -> CacheHandle {
         let clock: RetryClock = RetryClock::production();
-        let (read_tx, write_tx, gains) = service::spawn_with_events(Some(path), false, Some(answer), events, None);
+        let (read_tx, write_tx, gains) = service::spawn_with_events(Some(path), Some(answer), events, None);
         return CacheHandle {
             read_tx,
             write_tx,
@@ -189,7 +188,7 @@ impl CacheHandle {
     #[cfg(test)]
     pub(crate) fn open_degraded() -> CacheHandle {
         let clock: RetryClock = RetryClock::production();
-        let (read_tx, write_tx, gains) = service::spawn(None, false, None, None);
+        let (read_tx, write_tx, gains) = service::spawn(None, None, None);
         return CacheHandle {
             read_tx,
             write_tx,

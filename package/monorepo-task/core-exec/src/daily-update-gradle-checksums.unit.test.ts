@@ -24,6 +24,7 @@ import {
   dueBuildsIn,
   guestLineOf,
   type ProgramRequest,
+  RENTING_PLACES,
   writeDueGradleChecksums,
 } from '../dist/final/node/testing.mjs';
 
@@ -78,7 +79,7 @@ function checksumFileOf(
 
  @param broughtBack - the builds whose files the machine brings back
 
- @param machineFails - whether the machine's run ends with a failure
+ @param failingPlaces - providers at which the machine's run ends with a failure
 
  @param tips - what each look at the remote's `main` answers, the last one for every later look
 
@@ -87,12 +88,12 @@ function checksumFileOf(
 async function night({
   due,
   broughtBack = [],
-  machineFails = false,
+  failingPlaces = [],
   tips = [HEAD,],
 }: {
   readonly due: readonly string[];
   readonly broughtBack?: readonly string[];
-  readonly machineFails?: boolean;
+  readonly failingPlaces?: readonly string[];
   readonly tips?: readonly string[];
 },) {
   await using repository = await usingTempDirectory({ prefix: 'gradle-checksums-', },);
@@ -135,7 +136,7 @@ async function night({
     if (first === 'clone')
       await mkdir(request.args.at(-1,) ?? '', { recursive: true, },);
     if (request.program === 'mvm') {
-      if (machineFails) throw new Error('the build failed on the machine',);
+      if (failingPlaces.some(place => request.args.includes(place,))) throw new Error('the build failed on the machine',);
       await Promise.all(broughtBack.map(async function bringBack(name,): Promise<void> {
         await writeFile(join(request.cwd, `${name}.xml`,), `written for ${name}`,);
       },),);
@@ -220,9 +221,26 @@ await describe({
     it({
       name: 'changes no file when the run on the machine fails',
       fn: async () => {
-        const result = await night({ due: [KOTLIN,], machineFails: true, },);
+        const result = await night({ due: [KOTLIN,], failingPlaces: RENTING_PLACES, },);
         expect(result.outcome.status,).toBe('rejected',);
         expect(result.texts,).toEqual([OLD_TEXT, OLD_TEXT,],);
+        expect(result.asked.filter(request => request.program === 'mvm').length,).toBe(RENTING_PLACES.length,);
+      },
+    },),
+    it({
+      name: 'goes on at the next provider when the first one does not do it, and says so',
+      fn: async () => {
+        const [first = '', second = '',] = RENTING_PLACES;
+        const result = await night({ due: [KOTLIN,], broughtBack: ['kotlinLinter',], failingPlaces: [first,], },);
+        expect(result.outcome.status,).toBe('fulfilled',);
+        expect(result.texts,).toEqual(['written for kotlinLinter', OLD_TEXT,],);
+        /**
+         The provider each call named, in order.
+         */
+        const places = result.asked.filter(request => request.program === 'mvm')
+          .map(request => request.args[request.args.indexOf('--backend',) + 1]);
+        expect(places,).toEqual([first, second,],);
+        expect(result.told.join('\n',),).toContain(`Not done at ${first}: the build failed on the machine`,);
       },
     },),
     it({

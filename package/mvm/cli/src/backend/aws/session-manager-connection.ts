@@ -131,10 +131,8 @@ export function awsProxyCommand(region: string,): string {
       PORT_WORD,
       '--region',
       region,
-      ...((profile === '') ? [] : [
-        '--profile',
-        profile,
-      ]),
+      '--profile',
+      profile,
     ].map(function escapedForSsh(word,) {
       return ((word === HOST_WORD) || (word === PORT_WORD))
         ? word

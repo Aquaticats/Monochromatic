@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T11:26-05:00.
+as of 2026-12-25T12:50-05:00.
 
 With a writer:
 
@@ -60,21 +60,33 @@ With a writer:
   Three are mended;
   `no-arrow-function` on nested arrows stays a known red.
   The tests are being changed to time Oxlint itself instead of a copy of its lookups.
-- speed tests for the forked libraries and thirteen small ones.
+- `test/multi-the-time-of-each-small-library-grows-with-its-work`:
+  growth tests for eight small libraries and three mends;
+  they went over their bound when they ran beside each other,
+  and wait for the check that measures a second time.
+- speed tests for twelve commands in TypeScript,
+  five in Rust,
+  our own linter and the engine of the scanner,
+  each group with a writer.
 - `test/pi-shared-extension-verification-every-pi-plugin-loads-within-times-of-an-empty-one`:
   speed tests for seventeen Pi plugins are written,
   and their comparison is being made to leave out the time Pi itself takes to load.
 - `perf/monorepo-task-core-exec-the-two-slowest-test-files-no-longer-hold-up-the-suite`:
-  one file takes 218 of the 250 seconds of the suite of `core-exec`.
-- `perf/monorepo-task-core-exec-the-tests-fetch-the-history-of-main-alone`:
-  its job fetches 3,351 branches first,
-  in a step of 76 to 110 s.
+  the two slowest test files of `core-exec` take 16 and 45 s for 144 and 107,
+  no job fetches 3,387 branches for tests that read no history any more,
+  and the Windows cleanup of the music player no longer starts 56 searches at once,
+  which made its step red now and then.
+  Its run on GitHub decides.
 - `fix/multi-the-last-three-downloads-try-again-after-a-lost-connection`.
 - the fuzz runs no job starts,
   every night
   (`ci/multi-the-fuzz-runs-no-job-starts-run-every-night`):
-  the check stands and was shown green and red;
-  the whole set is being measured.
+  its first whole run (51808412880) had 25 of 28 tasks green when seven of its eight machines had ended.
+  The fuzzing found nothing;
+  three tasks are red for themselves:
+  the scanner's run deletes files Pants lists (with a writer),
+  the Git wrapper's instrumented build is killed for memory (told to its session),
+  and a planted control of our linter looks for a line that has moved.
 - `ci/push-checks-the-eight-cargo-shadow-tests-that-need-the-io-controller-run`:
   eight tests of `cargo-shadow/cli` run nowhere in CI,
   and the check that leaves them out is green.
