@@ -18,6 +18,7 @@
 import {
   desktopHosts,
   type DesktopHost,
+  embedsDesktopNotices,
   PLATFORMS,
   type Platform,
   platformsOf,
@@ -27,7 +28,9 @@ import {
   RELEASE_JOBS,
   type ReleaseJob,
 } from './music-player-release-jobs.ts';
+import { PLATFORM_INPUTS, } from './music-player-release-platform-inputs.ts';
 
+export { PLATFORM_INPUTS, } from './music-player-release-platform-inputs.ts';
 export {
   RELEASE_JOBS,
   type ReleaseJob,
@@ -112,68 +115,6 @@ export const SHARED_INPUTS: readonly SharedInput[] = [
     reason: 'the release programs and task tooling every job runs',
   },
 ];
-
-/**
- The Rust path dependencies shared by every player binary.
- */
-const PLAYER_LIBRARIES = [
-  'package/file-read-ahead/core-rust/',
-  'package/music-player/paired-text/',
-  'package/music-player/search-core/',
-  'package/music-player/sound-output-recovery/',
-  'package/music-player/truepeak-core/',
-] as const;
-
-/**
- Paths the glibc desktop builds and the Windows tests read.
- */
-const DESKTOP_INPUTS: readonly string[] = [
-  'package/music-player/desktop-app/',
-  'package/debounced-folder-watch/core-rust/',
-  'package/drive-answer/core-rust/',
-  'package/desktop-notification/core-rust/',
-  'package/drive-unmount-notice/core-rust/',
-  'package/fs-id/core-rust/',
-  'package/media-controls/core-rust/',
-  'package/mounted-volumes/core-rust/',
-  'package/trash-and-put-back/core-rust/',
-  ...PLAYER_LIBRARIES,
-];
-
-/**
- Paths the Alpine platforms read: the desktop program, the shared core, and the nested compositor its container test
- starts the program inside.
- */
-const ALPINE_INPUTS: readonly string[] = [
-  ...DESKTOP_INPUTS,
-  'package/nested-wayland-session/',
-];
-
-/**
- Paths the Android build reads.
- */
-const ANDROID_INPUTS: readonly string[] = [
-  'package/music-player/android-app/',
-  ...PLAYER_LIBRARIES,
-];
-
-/**
- The path prefixes whose change each platform's build or test reads.
-
- A selection is the caller's to make, so a change here does not add a platform to it: it is reported as a platform the
- change reaches that the run does not build.
- */
-export const PLATFORM_INPUTS: Readonly<Record<string, readonly string[]>> = {
-  'linux-x64': DESKTOP_INPUTS,
-  'linux-arm64': DESKTOP_INPUTS,
-  'macos-arm64': DESKTOP_INPUTS,
-  'windows-x64': DESKTOP_INPUTS,
-  'windows-x64-gnu': DESKTOP_INPUTS,
-  'windows-arm64': DESKTOP_INPUTS,
-  'linux-musl-x64': ALPINE_INPUTS,
-  'linux-musl-arm64': ALPINE_INPUTS,
-  android: ANDROID_INPUTS,
-};
 
 //endregion What a change touches
 
@@ -359,6 +300,10 @@ export type ReleasePlan = {
    Every file the release of this selection holds.
    */
   readonly releaseFiles: readonly string[];
+  /**
+   Whether the detect job writes the desktop notices, which every job that builds the desktop program embeds.
+   */
+  readonly desktopNotices: boolean;
 };
 
 /**
@@ -596,6 +541,9 @@ export function decide(
     releaseFiles: releaseFilesOf({
       platforms: chosen,
       version,
+    },),
+    desktopNotices: chosen.some(function embeds(platform: Platform,): boolean {
+      return embedsDesktopNotices(platform,);
     },),
   };
 }

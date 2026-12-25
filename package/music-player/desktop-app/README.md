@@ -470,6 +470,12 @@ One crate is patched while it builds:
 [zbus and older D-Bus proxies](../../../doc/troubleshooting/zbus-6-inside-a-flatpak-with-xdg-dbus-proxy-before-0-1-6.md).
 The runtime and SDK go into `target/flatpak/installation` (about 5.5 GB),
 not into the person's own installation.
+The release workflow's job `build-flatpak` builds the released file with this task's script,
+runs the package's tests on the Flatpak runtime
+and starts the built file before it uploads it
+([what it checks](../../../doc/runbook/release-the-music-player.md#dry-run)).
+It passes `--keep-build-dirs`,
+which keeps the folder the player was built in for those tests.
 The manifest and what each permission is for:
 [`flatpak/dev.monochromatic.musicplayer.yml`](flatpak/dev.monochromatic.musicplayer.yml).
 What the sandbox changes:
