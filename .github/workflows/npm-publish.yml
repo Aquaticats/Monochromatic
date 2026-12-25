@@ -27,7 +27,7 @@ jobs:
   pack:
     runs-on: ubuntu-latest
     # The longest of the 4 newest passed runs took 1.1 minutes on 2026-12-24, before this job ran every test of the
-    # package. With them, one hosted runner ran these steps up to the upload for both packages of the choice in 4.5
+    # package. With them, one hosted runner ran these steps up to the upload for logger/core and fs-path/core in 4.5
     # minutes on 2026-12-24 (run 51698223989 of a proof workflow).
     timeout-minutes: 15
     permissions:
@@ -40,7 +40,8 @@ jobs:
           persist-credentials: false
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
-      - run: pants --no-pantsd export-codegen "//package/$NPM_PACKAGE:build"
+      # A package with no build target publishes its sources as they are, so there is nothing to build.
+      - run: node package/monorepo-task/core-exec/src/npm-publish-build.ts
       - run: pnpm --filter "./package/$NPM_PACKAGE" pack --pack-destination "$NPM_PACK_DIR"
         env:
           NPM_PACK_DIR: ${{ runner.temp }}/npm-pack
@@ -51,8 +52,8 @@ jobs:
         env:
           NPM_PACK_DIR: ${{ runner.temp }}/npm-pack
       # Every test target the package and its .fuzz and .conformance siblings declare, and their browser tests, with the
-      # package's built files replaced by the ones in the tarball and compared again after every task. Nothing is
-      # uploaded unless all of them pass.
+      # package's built files replaced by the ones in the tarball and compared again after every task; for a package with
+      # no build, every file of the tarball is compared with the folder's. Nothing is uploaded unless all of them pass.
       - name: Test the packed package
         run: node package/monorepo-task/core-exec/src/test-packed-npm-package.ts
         env:

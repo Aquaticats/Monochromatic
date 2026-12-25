@@ -1,6 +1,7 @@
 /**
  The packed file of an npm package and the folder it came from: finding the one tarball, unpacking it, putting its built
- files where the tests load them, and telling whether those files are still the packed ones.
+ files where the tests load them, and telling whether the files that publish are still the ones the folder holds, for a
+ package with a build and for one whose sources pack as they are.
 
  Imports only `node:` modules and sibling files that do.
 
@@ -19,6 +20,25 @@ import {
 } from 'node:path';
 
 import { pathFacts, } from './github-actions-step-support.ts';
+
+/**
+ The manifest of a package, which `pnpm pack` rewrites and the pack job's tarball inspection and smoke test check.
+ */
+const MANIFEST_FILE = 'package.json';
+
+/**
+ The license `pnpm pack` copies from the workspace's root into the tarball of a package that holds none of that name.
+ */
+const LICENSE_FILE = 'LICENSE';
+
+/**
+ The files `pnpm pack` puts in a tarball whatever the manifest's `files` says.
+ */
+const FILES_EVERY_TARBALL_MAY_HOLD: readonly string[] = [
+  MANIFEST_FILE,
+  LICENSE_FILE,
+  'README.md',
+];
 
 //region Reading folders
 
@@ -340,3 +360,79 @@ export async function builtDifferences(
 }
 
 //endregion The packed file
+
+//region The packed sources of a package without a build
+
+/**
+ Which files of the tarball of a package without a build are not the folder's: other bytes, or not there. Every file but the
+ manifest is compared, and the license `pnpm pack` took from the repository's root, which is where this runs, is held against
+ that one.
+
+ @param unpacked - The unpacked `package` folder
+
+ @param folder - The package folder
+
+ @returns One line per file that differs, none when the folder holds exactly the packed bytes
+
+ @throws {@link Error} When the tarball holds nothing that is the package's own
+
+ @example
+ ```ts
+ const differences = await sourceDifferences({ unpacked, folder: 'package/a/b', });
+ ```
+ */
+export async function sourceDifferences(
+  {
+    unpacked,
+    folder,
+  }: {
+    readonly unpacked: string;
+    readonly folder: string;
+  },
+): Promise<readonly string[]> {
+  /**
+   Every file of the tarball.
+   */
+  const packedFiles = await filesUnder({ folder: unpacked, },);
+  if (packedFiles.every(function isAlwaysThere(file: string,): boolean {
+    return FILES_EVERY_TARBALL_MAY_HOLD.includes(file,);
+  },))
+    throw new Error('The tarball holds no file of the package beside its manifest, license and README, so nothing here can show that the tests ran against what is published.',);
+  /**
+   What each file says of itself.
+   */
+  const lines = await Promise.all(packedFiles.filter(function isNotTheManifest(file: string,): boolean {
+    return file !== MANIFEST_FILE;
+  },)
+    .map(async function compare(file: string,): Promise<string> {
+      /**
+       Where the folder holds the file.
+       */
+      const own = join(
+        folder,
+        file,
+      );
+      /**
+       Whether the folder holds it.
+       */
+      const { isFile, } = await pathFacts(own,);
+      if ((!isFile) && (file !== LICENSE_FILE))
+        return `${file} is gone`;
+      /**
+       Bytes of the packed file and of the one it came from.
+       */
+      const [packedBytes, sourceBytes,] = await Promise.all([
+        readFile(join(
+          unpacked,
+          file,
+        ),),
+        readFile(isFile ? own : LICENSE_FILE,),
+      ],);
+      return packedBytes.equals(sourceBytes,) ? '' : `${file} differs from the tarball's`;
+    },),);
+  return lines.filter(function isDifference(line: string,): boolean {
+    return line !== '';
+  },);
+}
+
+//endregion The packed sources of a package without a build
