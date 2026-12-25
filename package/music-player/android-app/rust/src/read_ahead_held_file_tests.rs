@@ -109,8 +109,7 @@ fn synthetic_flac(payload_sizes: &[usize]) -> Vec<u8> {
     return buf;
 }
 
-/// A drive over a real file that counts bytes and serializes with the estimate
-/// through one imitated slow storage.
+/// A drive over a real file that counts bytes and serializes with the estimate through one imitated slow storage.
 struct SharedSlow {
     /// One read at a time,
     /// as a slow card answers.

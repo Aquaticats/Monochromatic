@@ -209,7 +209,7 @@ ten-second windows:
    (`read_ahead_held_file.rs`),
    and a second open of the same unchanged file reads those bytes
    for the probe inputs
-   (`service_jni_support.rs::probe_inputs_from_fd`)
+   (`service_jni_support.rs::probe_inputs_from_fd`),
    and for the measuring openers
    (`decode.rs::open_borrowed_fd`,
    `open_borrowed_fd_for_measuring`).

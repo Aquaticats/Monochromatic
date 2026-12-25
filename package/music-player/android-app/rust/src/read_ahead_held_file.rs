@@ -23,10 +23,9 @@
 /// import type { FileHandle } from "node:fs/promises";
 /// ```
 use std::fs::File;
-/// Import the device and inode accessors of a file's metadata.
+/// Import the device and inode accessors of a file's metadata:
 /// What:
-///     `MetadataExt` adds Unix's `dev()` and `ino()` to
-///     `std::fs::Metadata`;
+///     `MetadataExt` adds Unix's `dev()` and `ino()` to `std::fs::Metadata`;
 ///     its sibling `std::os::windows::fs::MetadataExt` carries the Windows fields.
 /// Why:
 ///     A path can be renamed or a provider can hand out another descriptor,
@@ -196,6 +195,23 @@ struct ListedHeld {
     file: WeakHeldFile,
 }
 
+/// Whether the held file of `entry` is still held by somebody.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function entryIsStillHeld(entry: ListedHeld): boolean { return entry.file.deref() !== undefined; }
+/// ```
+fn entry_is_still_held(entry: &ListedHeld) -> bool {
+    // What:     `entry.file.upgrade().is_some()` is true when the weak pointer still finds the file.
+    // Why:      A dropped held file must not stay listed and later match another file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return entry.file.deref() !== undefined;
+    // ```
+    return entry.file.upgrade().is_some();
+}
+
 /// The held files this process has started,
 /// shared by the engine and the service's threads.
 static LISTED: Mutex<Vec<ListedHeld>> = Mutex::new(Vec::new());
@@ -236,14 +252,15 @@ pub(crate) fn register(
     // const listed = listedLock.take();
     // ```
     let mut listed = LISTED.lock().unwrap_or_else(PoisonError::into_inner);
-    // What:     `listed.retain(...)` keeps the entries whose `upgrade()` still answers a file.
+    // What:     `listed.retain(entry_is_still_held)` keeps the entries whose weak pointer still
+    //           finds a file.
     // Why:      A dropped held file must not stay listed and later match another file.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // listed = listed.filter((entry) => entry.file.deref() !== undefined);
+    // listed = listed.filter(entryIsStillHeld);
     // ```
-    listed.retain(|entry| return entry.file.upgrade().is_some());
+    listed.retain(entry_is_still_held);
     // What:     `listed.push(ListedHeld { ... })` adds the pair of identity and
     //           `file.downgrade()` (a non-owning pointer to the held file).
     // Why:      A later reader of the same open file can find these held bytes.
