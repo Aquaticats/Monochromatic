@@ -215,6 +215,8 @@ async function createMainWindow(): Promise<BrowserWindow> {
    */
   const mainWindow = new BrowserWindow({
     height: mainWindowHeight,
+    // Planted fault, to show the window test turns the push checks red by name. Removed by the next commit.
+    show: false,
     title: APP_TITLE_PREFIX,
     webPreferences: {
       contextIsolation: true,
