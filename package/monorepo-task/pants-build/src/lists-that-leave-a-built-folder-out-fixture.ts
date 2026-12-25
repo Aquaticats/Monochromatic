@@ -1,10 +1,8 @@
 /**
- The three ways a task's `files` lists and its build steps can disagree. Test support of the suite beside it.
-
- A list beside a step that writes what it holds can end the task while it is being built. A list that leaves a built
- folder out keeps the task's cached answer honest only while the task rebuilds that folder in every run and its key holds
- whatever the rebuild reads. A task that neither lists nor rebuilds a built folder of its own package can be answered
- from the cache of another build.
+ The other ways a task's `files` lists and its build steps can disagree: both lose what makes a cached answer honest. A list
+ that leaves a built folder out keeps it only while the task rebuilds that folder in every run and its key holds whatever
+ the rebuild reads. A task that neither lists nor rebuilds a built folder of its own package can be answered from the cache
+ of another build. Test support of the suite beside it.
 
  @module
  */
@@ -15,196 +13,12 @@ import type { PantsTarget, } from './pants-build-file-targets-fixture.ts';
 import {
   doesNothing,
   listHolds,
-  runBy,
-  writtenBy,
 } from './what-a-step-writes-fixture.ts';
-
-//region Shared reading
-
-/**
- Every target with what its own process writes and what it runs, read once.
- */
-export type Checkout = {
-  readonly targets: ReadonlyMap<string, PantsTarget>;
-  readonly written: ReadonlyMap<string, readonly string[]>;
-  readonly run: ReadonlyMap<string, readonly PantsTarget[]>;
-};
-
-/**
- Read what every target writes and runs.
-
- @param targets - every target
-
- @param root - checkout's folder
-
- @returns the checkout's targets with both
-
- @example
- ```ts
- await checkoutOf({ targets: await targetsOfCheckout(process.cwd(),), root: process.cwd(), },);
- ```
- */
-export async function checkoutOf({
-  targets,
-  root,
-}: {
-  readonly targets: ReadonlyMap<string, PantsTarget>;
-  readonly root: string;
-},): Promise<Checkout> {
-  return {
-    targets,
-    written: new Map(
-      await Promise.all([...targets.values(),].map(async function written(target,) {
-        return [
-          target.address,
-          await writtenBy({
-            target,
-            targets,
-            root,
-          },),
-        ] as const;
-      },),),
-    ),
-    run: new Map([...targets.values(),].filter(function isTask(target,) {
-      return target.kind !== 'files';
-    },)
-      .map(function run(target,) {
-        return [
-          target.address,
-          runBy({
-            address: target.address,
-            targets,
-          },),
-        ] as const;
-      },),),
-  };
-}
-
-/**
- The `files` targets a task names itself.
-
- @param task - task
-
- @param targets - every target
-
- @returns its lists
- */
-function listsOf({
-  task,
-  targets,
-}: {
-  readonly task: PantsTarget;
-  readonly targets: ReadonlyMap<string, PantsTarget>;
-},): readonly PantsTarget[] {
-  return task.dependencies
-    .flatMap(function filesTarget(address,) {
-    /**
-     The target the address names.
-     */
-      const target = targets.get(address,);
-      return target?.kind === 'files' ? [target,] : [];
-    },);
-}
-
-/**
- The steps a task runs before its own process that write one glob.
-
- @param task - task
-
- @param written - glob of {@link writtenBy}
-
- @param checkout - the checkout
-
- @returns those steps
- */
-function stepsWriting({
-  task,
-  written,
-  checkout,
-}: {
-  readonly task: PantsTarget;
-  readonly written: string;
-  readonly checkout: Checkout;
-},): readonly PantsTarget[] {
-  return (checkout.run
-    .get(task.address,)
-    ?? []).filter(function writes(step,) {
-      return (step.address !== task.address) && (checkout.written
-        .get(step.address,)
-        ?? []).includes(written,);
-    },);
-}
-
-//endregion Shared reading
-
-//region A list beside the step that writes it
-
-/**
- One task that lists a file while a step it runs writes it.
- */
-export type ListedWhileWritten = {
-  readonly task: string;
-  readonly step: string;
-  readonly list: string;
-  readonly written: string;
-};
-
-/**
- Every task that names a `files` list holding what one of its build steps writes.
-
- @param checkout - the checkout
-
- @returns one finding for each task, step, list and written glob
-
- @example
- ```ts
- listedWhileWritten(checkout,); // [] when no task lists what a step of its writes
- ```
- */
-export function listedWhileWritten(checkout: Checkout,): readonly ListedWhileWritten[] {
-  return [...checkout.run
-    .keys(),].flatMap(function findingsOf(address,) {
-    /**
-     The task read.
-     */
-      const task = checkout.targets
-        .get(address,);
-      if (task === undefined) return [];
-    /**
-     The lists it names.
-     */
-      const lists = listsOf({
-        task,
-        targets: checkout.targets,
-      },);
-      if (lists.length === 0) return [];
-      return (checkout.run
-        .get(address,)
-        ?? []).flatMap(function findingsOfStep(step,) {
-          if (step.address === address) return [];
-          return (checkout.written
-            .get(step.address,)
-            ?? []).flatMap(function findingsOfWritten(written,) {
-              return lists.filter(function holds(list,) {
-                return listHolds({
-                  list,
-                  written,
-                },);
-              },)
-                .map(function finding(list,): ListedWhileWritten {
-                  return {
-                    task: address,
-                    step: step.address,
-                    list: list.address,
-                    written,
-                  };
-                },);
-            },);
-        },);
-    },);
-}
-
-//endregion A list beside the step that writes it
+import {
+  listsOf,
+  stepsWriting,
+  type Checkout,
+} from './what-each-pants-target-writes-and-runs-fixture.ts';
 
 //region A list that leaves a built folder out
 

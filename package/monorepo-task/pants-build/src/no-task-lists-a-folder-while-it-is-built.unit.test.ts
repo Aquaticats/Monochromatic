@@ -27,14 +27,16 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
+import { listedWhileWritten, } from './lists-named-beside-the-step-that-writes-them-fixture.ts';
+import {
+  leftOutWithoutARebuild,
+  neitherListedNorRebuilt,
+} from './lists-that-leave-a-built-folder-out-fixture.ts';
 import { targetsOfCheckout, } from './pants-build-file-targets-fixture.ts';
 import {
   checkoutOf,
-  leftOutWithoutARebuild,
-  listedWhileWritten,
-  neitherListedNorRebuilt,
   type Checkout,
-} from './where-a-list-and-a-build-step-disagree-fixture.ts';
+} from './what-each-pants-target-writes-and-runs-fixture.ts';
 
 //region Fixtures
 
@@ -330,6 +332,27 @@ await describe({
               step: 'package/a/b:build.js.node',
               list: 'package/a/b:build_outputs',
               written: 'package/a/b/dist/final/node/**',
+              within: 'package/a/b:_step_1',
+            },],);
+          },
+        },),
+        it({
+          name: 'names a list whose build step another step of the same task runs',
+          fn: async () => {
+            /**
+             The listing step builds nothing; the step above it runs the build beside it.
+             */
+            const checkout = await readFixture([
+              nodeBuild({},),
+              orderingStep({ name: '_step_0', dependencies: [':build_outputs',], },),
+              orderingStep({ name: '_step_1', dependencies: [':_step_0', ':build.js.node',], },),
+            ],);
+            expect(listedWhileWritten(checkout,),).toStrictEqual([{
+              task: 'package/a/b:_step_0',
+              step: 'package/a/b:build.js.node',
+              list: 'package/a/b:build_outputs',
+              written: 'package/a/b/dist/final/node/**',
+              within: 'package/a/b:_step_1',
             },],);
           },
         },),
