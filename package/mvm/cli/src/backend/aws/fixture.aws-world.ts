@@ -126,6 +126,12 @@ export type MachineWorld = {
  The scenario a case writes.
  */
 export type AwsWorld = {
+  /**
+   Folder standing for an AWS guest's files, for the cases that run commands
+   in a pretend guest (`../gcloud/fixture.gcloud-guest-files.ts`); absent runs
+   them on this computer as the stand-in always did.
+   */
+  readonly guestFolder?: string;
   readonly regions: Readonly<Record<string, WorldRegion>>;
   /**
    How every call fails when the sign-in is missing or has ended.

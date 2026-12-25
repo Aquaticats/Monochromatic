@@ -47,10 +47,6 @@ as of 2026-12-25T11:26-05:00.
 
 With a writer:
 
-- `fix/multi-small-causes-that-keep-the-push-check-of-main-red`:
-  the small causes of the red `main` that no other session has,
-  in nine packages;
-  their tests run on GitHub.
 - `build/multi-a-test-task-builds-what-its-tests-read`:
   112 of 140 packages whose unit tests read their own built files do not build them first,
   so outside CI a test can judge an older build and be green or red for it.
@@ -58,10 +54,15 @@ With a writer:
   and `refactor/file-enforcer-core-rust-the-shell-path-kind-under-the-length-limit`.
 - `fix/test-harness-core-expect-the-growth-check-measures-again-before-it-fails`:
   the TypeScript sibling of the Rust growth check.
-- speed tests for the DSH plugins,
-  four lint plugins,
-  the forked libraries and thirteen small ones;
-  those of the Pi plugins are written,
+- `test/multi-the-time-of-a-lint-rule-grows-with-the-file`:
+  growth tests for four lint plugins,
+  which found four rules that read the whole file again for every statement.
+  Three are mended;
+  `no-arrow-function` on nested arrows stays a known red.
+  The tests are being changed to time Oxlint itself instead of a copy of its lookups.
+- speed tests for the forked libraries and thirteen small ones.
+- `test/pi-shared-extension-verification-every-pi-plugin-loads-within-times-of-an-empty-one`:
+  speed tests for seventeen Pi plugins are written,
   and their comparison is being made to leave out the time Pi itself takes to load.
 - `perf/monorepo-task-core-exec-the-two-slowest-test-files-no-longer-hold-up-the-suite`:
   one file takes 218 of the 250 seconds of the suite of `core-exec`.
@@ -123,17 +124,18 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
     for four crates of the secret store whose publisher or repository changed
     (reviewed;
     the exceptions wait for the owner);
-  - fifteen findings of the repository's linter in Rust files,
+  - findings of the repository's linter in Rust files,
     most of them files over 300 lines of code:
     those of `cargo-shadow` and `file-enforcer` have a writer here,
     those of `chromapm` and the Git wrapper are with the session that owns them,
-    those of the music player with its own;
+    those of the music player and of `opened-files` are mended on `main` since 2026-12-25T12:01-05:00;
   - the tests of `mvm/cli`,
     stopped after 1,200 seconds,
-    the ledger of container starts and two lines of Oxlint,
-    all three with the session that owns `mvm`;
+    and twelve of its cases that fail,
+    all with the session that owns `mvm`
+    (the ledger of container starts and two lines of Oxlint are mended on `main` since 2026-12-25T11:43-05:00);
   - small causes in seven packages,
-    mended on `fix/multi-small-causes-that-keep-the-push-check-of-main-red`.
+    mended on `main` since 2026-12-25T12:01-05:00.
 - **A whole push run of `main` takes 60 minutes**
   (51794405876 and 51801349578)
   where the three before took 77 to 80.
@@ -311,15 +313,6 @@ Found by a review on 2026-12-24 and confirmed at the source.
   `git-policy-cli` 0.6.1-alpha.143,
   published from its own release branch).
   No crate has gone to crates.io from such a branch yet.
-- **The music player cannot be released today**:
-  one test of the app fails on macOS
-  (run 51723983874,
-  `folders_read_ahead_tests.rs`),
-  and every other platform passed in that dry run.
-  With the session that owns the app.
-- **The pnpr registry gets every package version after a build alone**
-  (`package/config/pnpr/src/publish-planned-package.ts`).
-  In work.
 - **The two product releases publish only after the push checks passed their suites**
   ([the decision](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
   Still open:
@@ -329,7 +322,11 @@ Found by a review on 2026-12-24 and confirmed at the source.
   `test.release` and Android device tests,
   or any test on ARM64 Linux with glibc,
   though both releases ship ARM64 Linux files.
-  No real release has passed the gate yet.
+  When no run has tested the commit,
+  the release has it tested.
+  Dry runs of both showed it,
+  one proven and one refused;
+  no real release has passed the gate yet.
 - **No single dry run of the music player has passed on every platform at one commit.**
   The test that failed on macOS is mended:
   a dry run of macOS alone passed all 2,374 tests on 2026-12-25 (run 51770634398);
@@ -345,14 +342,9 @@ Found by a review on 2026-12-24 and confirmed at the source.
   65 of them were the push checks,
   which tested nearly every package,
   and 12 a wait for a machine.
-- **A release of the IDE or the music player publishes only when the push checks passed its commit**,
-  since 2026-12-25T10:37-05:00
-  ([how, and what nobody runs](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
-  When no run has tested the commit,
-  the release has it tested.
-  Dry runs of both showed it,
-  one proven and one refused;
-  no real release has.
+  On 2026-12-25 at 12:22 it held `mvm/cli` back for its red tests,
+  and with it a package that depends on it,
+  and named the reason and the commit (run 51820875334).
 - **On Windows,
   Node is checked against a list from the server it came from**,
   because the lock file records no Windows archive.

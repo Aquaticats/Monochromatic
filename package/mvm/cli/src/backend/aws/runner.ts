@@ -87,10 +87,8 @@ async function printedByAws({
     return await runProviderCommand({
       args: [
         ...args,
-        ...((profile === '') ? [] : [
-          '--profile',
-          profile,
-        ]),
+        '--profile',
+        profile,
         '--region',
         region,
         '--output',

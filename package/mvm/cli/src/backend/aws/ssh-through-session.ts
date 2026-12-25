@@ -20,7 +20,11 @@ import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import type { ExecResult, } from '../../exec.ts';
 import type { ExitedCommand, } from '../../spawn.ts';
-import { AWS_ACCOUNT_REGION, } from './config.ts';
+import {
+  AWS_ACCOUNT_REGION,
+  awsProfile,
+} from './config.ts';
+import { profileWords, } from './failure.ts';
 import {
   NO_AWS_RECORD,
   readAwsRecord,
@@ -159,8 +163,13 @@ export async function reachAwsMachine({
  @returns its id and region
 
  @throws Error when no machine, or more than one, holds the name
+
+ @example
+ ```ts
+ const target = await awsTargetOf('dev-01');
+ ```
  */
-async function targetOf(name: string,): Promise<{
+export async function awsTargetOf(name: string,): Promise<{
   readonly instanceId: string;
   readonly region: string;
 }> {
@@ -243,7 +252,7 @@ async function refuseAFailedConnection({
   throw new Error(
     (standing.length === 0)
       ? `no AWS machine named ${name} stands in ${region} any more: a spot machine can be taken back, and every machine ends at its time; run mvm --backend aws destroy ${name} to forget it, or mvm --backend aws create ${name} to make a new one`
-      : `could not reach ${name} over Session Manager: ${connectionWords(answer.stderr,)}; check the sign-in with \`aws sso login\` and run the command again`,
+      : `could not reach ${name} over Session Manager: ${connectionWords(answer.stderr,)}; check the sign-in with \`aws sso login${profileWords(awsProfile(),)}\` and run the command again`,
   );
 }
 
@@ -291,7 +300,7 @@ export async function awsExec({
   const {
     instanceId,
     region,
-  } = await targetOf(name,);
+  } = await awsTargetOf(name,);
   /**
    What `ssh` answered.
    */
@@ -346,7 +355,7 @@ async function copy({
   const {
     instanceId,
     region,
-  } = await targetOf(name,);
+  } = await awsTargetOf(name,);
   /**
    What `scp` answered.
    */
