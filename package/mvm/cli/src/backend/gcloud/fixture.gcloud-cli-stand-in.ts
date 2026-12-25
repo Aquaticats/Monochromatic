@@ -2470,6 +2470,7 @@ async function computeScp({
   if ((world.guestFolder !== undefined) && source.includes(':',)) {
     await answerStandInGuestCopy({
       destination,
+      folder: world.guestFolder,
       source,
     },);
     return;

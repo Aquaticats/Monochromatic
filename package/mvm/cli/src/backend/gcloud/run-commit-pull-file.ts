@@ -33,7 +33,7 @@ import { gcloudExec, } from './ssh.ts';
  */
 const l = tagged({ tag: 'mvm', },);
 
-//region Guest words -- the shell lines the machine runs
+//region Guest words: the shell lines the machine runs
 
 /**
  Makes a folder only the login account may enter, has root copy the named file
@@ -356,8 +356,7 @@ export async function gcloudPullRunCommitFile({
           stands,
           'Check that the command writes a file at this path (a relative --pull path starts at the checkout root), then run it again.',
         ].join('\n',),
-        // The caught error itself may name the project, so only its masked words travel on.
-        { cause: new Error(secondWhy,), },
+        { cause: second, },
       );
     }
   }

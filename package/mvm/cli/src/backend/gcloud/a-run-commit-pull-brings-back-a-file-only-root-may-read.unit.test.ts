@@ -244,11 +244,12 @@ await describe({
     it({
       name: 'says what stands at the path after both ways, before the machine is destroyed',
       fn: async () => {
-        await using run = await pulledFrom({ pull: ['nothing.txt',], },);
+        await using run = await pulledFrom({ pull: ['nothing at all.txt',], },);
         expect(run.result.exitCode,).toBe(1,);
         expect(run.result.stderr,).toContain('failed in both ways',);
         expect(run.result.stderr,).toContain('What stands at that path on the machine:',);
-        expect(run.result.stderr,).toContain('nothing.txt - No such file or directory',);
+        // The words of `namei`, which prints them for the last step of the path.
+        expect(run.result.stderr,).toContain('nothing at all.txt - No such file or directory',);
         const copiedByRoot = positionOf({
           calls: run.calls,
           text: 'mktemp',
@@ -351,6 +352,11 @@ await describe({
             run.work,
             name,
           ),)).equals(EVERY_BYTE,),).toBe(true,);
+          // Each case takes the way it names: the second is asked only when `scp` fails.
+          expect(positionOf({
+            calls: run.calls,
+            text: '\'base64\'',
+          },) === -1,).toBe(way === 'scp',);
           expect(await readdir(run.guest.temporary,),).toEqual([],);
         },
       },);

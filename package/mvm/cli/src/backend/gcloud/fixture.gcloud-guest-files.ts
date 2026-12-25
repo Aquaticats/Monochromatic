@@ -91,6 +91,42 @@ function sudoScriptOf(folder: string,): string {
 }
 
 /**
+ A command line with the guest's `/root` read as the pretend guest's own folder.
+ Only a quoted word that begins there is a path of the guest's. A word that
+ begins with the pretend guest's folder, which may itself lie below this host's
+ `/root`, stays as it is.
+
+ @param command - line the guest was asked to run
+
+ @param folder - folder holding the guest
+
+ @returns the line this host runs
+ */
+function onThisHost({
+  command,
+  folder,
+}: {
+  readonly command: string;
+  readonly folder: string;
+},): string {
+  /**
+   Start of a quoted word that already names a place in the pretend guest.
+   */
+  const own = `'${folder}/`;
+  return command.split(own,)
+    .map(function guestPathsMoved(part,) {
+      return part.replaceAll(
+        `'${GUEST_ROOT_PREFIX}`,
+        `'${join(
+          folder,
+          'root',
+        )}/`,
+      );
+    },)
+    .join(own,);
+}
+
+/**
  Makes a guest holding the named files below a folder of its `/root`.
 
  @param folder - folder to make the guest in
@@ -167,10 +203,14 @@ export async function prepareStandInGuest({
       { mode: 0o755, },
     ),
     ...Object.entries(programs,)
-      .map(async function install([
-        name,
-        lines,
-      ],): Promise<void> {
+      .map(async function install(entry: readonly [string, string],): Promise<void> {
+        /**
+         Name and shell lines of the program.
+         */
+        const [
+          name,
+          lines,
+        ] = entry;
         await writeFile(
           join(
             dirname(sudo,),
@@ -194,10 +234,14 @@ export async function prepareStandInGuest({
         );
       },),
     ...Object.entries(links,)
-      .map(async function link([
-        name,
-        target,
-      ],): Promise<void> {
+      .map(async function link(entry: readonly [string, string],): Promise<void> {
+        /**
+         Name and target of the link.
+         */
+        const [
+          name,
+          target,
+        ] = entry;
         await symlink(
           target,
           join(
@@ -264,13 +308,10 @@ export async function answerStandInGuestCommand({
     '/bin/sh',
     [
       '-c',
-      command.replaceAll(
-        GUEST_ROOT_PREFIX,
-        `${join(
-          folder,
-          'root',
-        )}/`,
-      ),
+      onThisHost({
+        command,
+        folder,
+      },),
     ],
     {
       cwd: temporary,
@@ -309,17 +350,21 @@ export async function answerStandInGuestCommand({
 
  @param destination - host path the file is written to
 
+ @param folder - folder holding the guest
+
  @example
  ```ts
- await answerStandInGuestCopy({ source: 'ubuntu@mvm-dev:/tmp/a', destination: '/tmp/b' });
+ await answerStandInGuestCopy({ source: 'ubuntu@mvm-dev:/tmp/a', destination: '/tmp/b', folder });
  ```
  */
 export async function answerStandInGuestCopy({
   source,
   destination,
+  folder,
 }: {
   readonly source: string;
   readonly destination: string;
+  readonly folder: string;
 },): Promise<void> {
   /**
    Path asked for, after the colon that ends the machine's name.
@@ -329,7 +374,7 @@ export async function answerStandInGuestCopy({
    What `scp` says of a path it cannot stat.
    */
   const refusal = `scp: ${guestPath}: No such file or directory\n`;
-  if (guestPath.startsWith(GUEST_ROOT_PREFIX,)) {
+  if (guestPath.startsWith(GUEST_ROOT_PREFIX,) && (!guestPath.startsWith(`${folder}/`,))) {
     process.stderr
       .write(refusal,);
     process.exitCode = 1;
