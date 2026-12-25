@@ -15,18 +15,16 @@ import { fetchLockedPackage, } from './cargo-fetch-locked-package.ts';
 import type { PackageTestOutcome, } from './ci-push-checks-package-tests-run.ts';
 import {
   legNeedsOf,
+  stepsNeededBy,
+  type NeededStep,
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
 import {
   redReasonOf,
-  runTestTask,
+  runNeededStep,
   type PackageTestRun,
 } from './ci-push-checks-package-tests-task.ts';
-import {
-  CRATE_TEST_PREREQUISITES,
-  CRATE_TEST_RUNNER_NEEDS,
-  type CrateTestPrerequisite,
-} from './ci-push-checks-rust-tests-runner-needs.data.ts';
+import { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
 import {
   crateFailingLinesOf,
   crateRedReasonOf,
@@ -65,10 +63,10 @@ export type CrateFetcher = (request: {
 },) => Promise<ProgramResult>;
 
 /**
- Runs one task that has to run before a crate's tests.
+ Meets one step a crate's tests need before they start.
  */
-export type TaskRunner = (request: {
-  readonly task: string;
+export type NeededStepRunner = (request: {
+  readonly step: NeededStep;
   readonly cwd: string;
 },) => Promise<PackageTestRun>;
 
@@ -132,6 +130,23 @@ export function crateLegNeedsOf({
     folders,
     needs,
   },);
+  // The job's steps meet a user manager, repository tools, Ubuntu packages and the steps before a crate's tests. A need
+  // of another kind would be passed over, so it is refused.
+  /**
+   The tools of the lock and the Rust components the needs name, none of which the job's steps install.
+   */
+  const unmetNames = [
+    ...testNeeds.lockedTools,
+    ...testNeeds.rustComponents,
+  ];
+  /**
+   Whether any need of the leg is one the job does not meet.
+   */
+  const unmet = testNeeds.userNamespaces || testNeeds.history
+    || (unmetNames.length > 0);
+  if (unmet) {
+    throw new Error(`the Rust tests check meets no such runner need yet: ${JSON.stringify(testNeeds,)}`,);
+  }
   return {
     userManager: testNeeds.userManager,
     tools: [...new Set([
@@ -178,45 +193,47 @@ async function fetchCrate({
 //region Testing the crates of one shard
 
 /**
- The first task that has to run before one crate's tests and failed, or nothing when each of them ended well.
+ The first step one crate needs before its tests that failed, or nothing when each of them ended well.
 
  @param folder - the crate folder
 
  @param cwd - the checkout root
 
- @param prerequisites - the tasks that run before a crate's tests
+ @param needs - the needs data
 
- @param runBefore - runs one such task
+ @param runNeeded - meets one step, once a run however many crates need it
 
- @returns why the tests cannot run, and what the task printed, or nothing
+ @returns why the tests cannot run, and what the step printed, or nothing
 
  @example
  ```ts
- await failedPrerequisiteOf({ folder: 'package/file-enforcer/cli', cwd: process.cwd(), prerequisites, runBefore });
+ await failedStepOf({ folder: 'package/file-enforcer/cli', cwd: process.cwd(), needs, runNeeded });
  ```
  */
-async function failedPrerequisiteOf({
+async function failedStepOf({
   folder,
   cwd,
-  prerequisites,
-  runBefore,
+  needs,
+  runNeeded,
 }: {
   readonly folder: string;
   readonly cwd: string;
-  readonly prerequisites: readonly CrateTestPrerequisite[];
-  readonly runBefore: TaskRunner;
+  readonly needs: readonly PackageRunnerNeed[];
+  readonly runNeeded: NeededStepRunner;
 },): Promise<Absence<{
   readonly reason: string;
   readonly output: string;
 }>> {
   /* oxlint-disable eslint/no-await-in-loop -- a task may build what the next one uses, so they run in order. */
-  for (const prerequisite of prerequisites) {
-    if (prerequisite.folder !== folder) continue;
+  for (const step of stepsNeededBy({
+    folder,
+    needs,
+  },)) {
     /**
-     What the task left.
+     What the step left.
      */
-    const run = await runBefore({
-      task: prerequisite.task,
+    const run = await runNeeded({
+      step,
       cwd,
     },);
     /**
@@ -224,10 +241,7 @@ async function failedPrerequisiteOf({
      */
     const reason = redReasonOf({ run, },);
     if (reason !== '') return present({
-      reason: `${prerequisite.task}, which its tests need, failed: ${reason.replace(
-        'its test task',
-        'the task',
-      )}`,
+      reason: `${step.target}, which its tests need, failed: ${reason}`,
       output: run.output,
     },);
   }
@@ -244,9 +258,9 @@ async function failedPrerequisiteOf({
 
  @param fetch - fetches the crate's dependencies
 
- @param prerequisites - the tasks that run before a crate's tests
+ @param needs - the needs data
 
- @param runBefore - runs one such task
+ @param runNeeded - meets one step the crate's tests need
 
  @param runTest - runs its test task
 
@@ -256,23 +270,23 @@ async function failedPrerequisiteOf({
 
  @example
  ```ts
- await outcomeOfCrate({ folder: 'package/a/core-rust', cwd: process.cwd(), fetch: fetchCrate, prerequisites: [], runBefore: runTestTask, runTest: runCrateTest, print: say });
+ await outcomeOfCrate({ folder: 'package/a/core-rust', cwd: process.cwd(), fetch: fetchCrate, needs: [], runNeeded: runNeededStep, runTest: runCrateTest, print: say });
  ```
  */
 async function outcomeOfCrate({
   folder,
   cwd,
   fetch,
-  prerequisites,
-  runBefore,
+  needs,
+  runNeeded,
   runTest,
   print,
 }: {
   readonly folder: string;
   readonly cwd: string;
   readonly fetch: CrateFetcher;
-  readonly prerequisites: readonly CrateTestPrerequisite[];
-  readonly runBefore: TaskRunner;
+  readonly needs: readonly PackageRunnerNeed[];
+  readonly runNeeded: NeededStepRunner;
   readonly runTest: CrateTestRunner;
   readonly print: (line: string,) => void;
 },): Promise<Omit<PackageTestOutcome, 'milliseconds'>> {
@@ -294,13 +308,13 @@ async function outcomeOfCrate({
     };
   }
   /**
-   The task before the tests that failed, when one did.
+   The step before the tests that failed, when one did.
    */
-  const before = await failedPrerequisiteOf({
+  const before = await failedStepOf({
     folder,
     cwd,
-    prerequisites,
-    runBefore,
+    needs,
+    runNeeded,
   },);
   if (before.present) return {
     folder,
@@ -342,9 +356,9 @@ async function outcomeOfCrate({
 
  @param fetch - fetches one crate's dependencies
 
- @param prerequisites - the tasks that run before a crate's tests
+ @param needs - the needs data
 
- @param runBefore - runs one such task
+ @param runNeeded - meets one step a crate's tests need
 
  @param runTest - runs one crate's test task
 
@@ -365,8 +379,8 @@ export async function testCrates({
   deadline = Number.POSITIVE_INFINITY,
   now = Date.now,
   fetch = fetchCrate,
-  prerequisites = CRATE_TEST_PREREQUISITES,
-  runBefore = runTestTask,
+  needs = CRATE_TEST_RUNNER_NEEDS,
+  runNeeded = runNeededStep,
   runTest = runCrateTest,
   print = say,
   printError = sayOnStandardError,
@@ -376,8 +390,8 @@ export async function testCrates({
   readonly deadline?: number;
   readonly now?: () => number;
   readonly fetch?: CrateFetcher;
-  readonly prerequisites?: readonly CrateTestPrerequisite[];
-  readonly runBefore?: TaskRunner;
+  readonly needs?: readonly PackageRunnerNeed[];
+  readonly runNeeded?: NeededStepRunner;
   readonly runTest?: CrateTestRunner;
   readonly print?: (line: string,) => void;
   readonly printError?: (line: string,) => void;
@@ -386,6 +400,52 @@ export async function testCrates({
    What became of each crate.
    */
   const outcomes: PackageTestOutcome[] = [];
+  /**
+   The steps already met, so a step two crates need runs once.
+   */
+  const met = new Map<string, Promise<PackageTestRun>>();
+  /**
+   Meets one step, or answers with what meeting it left before.
+
+   @param request - the step and the checkout root
+
+   @returns what it left
+
+   @example
+   ```ts
+   await runOnce({ step: { kind: 'task', target: '//package/a/core:build' }, cwd: process.cwd() });
+   ```
+   */
+  function runOnce(request: {
+    readonly step: NeededStep;
+    readonly cwd: string;
+  },): Promise<PackageTestRun> {
+    /**
+     The step's kind and target, which name it.
+     */
+    const {
+      kind,
+      target,
+    } = request.step;
+    /**
+     What names the step.
+     */
+    const key = `${kind}:${target}`;
+    /**
+     The run an earlier crate asked for.
+     */
+    const held = met.get(key,);
+    if (held !== undefined) return held;
+    /**
+     This step's own run.
+     */
+    const run = runNeeded(request,);
+    met.set(
+      key,
+      run,
+    );
+    return run;
+  }
   /* oxlint-disable eslint/no-await-in-loop -- the crates share the runner's processors and disk, so they are tested one after another. */
   for (const [at, folder,] of folders.entries()) {
     if (now() >= deadline) {
@@ -415,8 +475,8 @@ export async function testCrates({
       folder,
       cwd,
       fetch,
-      prerequisites,
-      runBefore,
+      needs,
+      runNeeded: runOnce,
       runTest,
       print,
     },);

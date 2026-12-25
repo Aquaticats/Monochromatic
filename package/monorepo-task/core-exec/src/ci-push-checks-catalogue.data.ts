@@ -444,6 +444,19 @@ const QUICK_CHECKS: readonly PushCheck[] = [
   },
   ...DRIFT_CHECKS,
   {
+    // Every package is judged, so a change anywhere under `package/` starts it: a new package is what it exists for.
+    // It reads the root `BUILD` and the list of excused packages too, which are shared inputs.
+    id: 'package-test-kinds',
+    title: 'check that every package has the tests its kind needs',
+    tier: 'quick',
+    platform: 'linux',
+    job: 'quick',
+    marker: `${MARKER_MASTHEAD}-package-test-kinds-v1`,
+    reads: ['package/',],
+    wholeTree: false,
+    alwaysRun: false,
+  },
+  {
     id: 'catalog-specifiers',
     title: 'check every tracked manifest against the catalog policy',
     tier: 'quick',
@@ -842,6 +855,8 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   'package/monorepo-task/core-exec/src/github-actions-step-support*',
   'package/monorepo-task/core-exec/src/repo-tools-setup*',
   'package/monorepo-task/core-exec/src/pants-task-invocation.ts',
+  // The unit test runner reads the list of excused packages through this.
+  'package/monorepo-task/core-exec/src/package-test-kinds-excuses.ts',
   'package/monorepo-task/core-exec/src/processor-allowance.ts',
   'package/monorepo-task/core-exec/src/root-unit-test-discovery.ts',
   'package/monorepo-task/core-exec/src/rust-closure-preparation-repository.ts',

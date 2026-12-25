@@ -1,0 +1,31 @@
+degraded
+● dbus-broker.service             loaded failed failed D-Bus System Message Bus
+● systemd-firstboot.service       loaded failed failed Initial Setup
+● systemd-homed.service           loaded failed failed Home Area Manager
+● systemd-resolved.service        loaded failed failed Network Name Resolution
+● dbus.socket                     loaded failed failed D-Bus System Message Bus Socket
+systemd 262 (262.2-1-arch)
+/usr/sbin/run0
+ls: cannot access '/usr/lib/polkit-1/polkitd': No such file or directory
+the listed app asks the service
+   -> exa-REAL-7f3a91
+the same, with no_new_privs
+   -> exa-REAL-7f3a91
+a program that is not listed
+   -> blocked for /usr/bin/bash
+reading the key
+   -> cat: /var/lib/secret/key: Permission denied
+always running, 40 asks
+   -> exa-REAL-7f3a91
+middle 4.0 ms, slowest 97.6 ms over 40
+started for each request, 40 asks
+   -> exa-REAL-7f3a91
+middle 36.9 ms, slowest 111.5 ms over 40
+run0, as you, nobody at the keyboard
+   -> Failed to connect to system scope bus via local transport: Connection refused
+run0, with no_new_privs
+   -> Failed to connect to system scope bus via local transport: Connection refused
+Failed to connect to system scope bus via local transport: Connection refused
+run0 as administrator exits 1
+FAILED FAILED ms: run0 as administrator, middle and slowest of 11
+stopped 0

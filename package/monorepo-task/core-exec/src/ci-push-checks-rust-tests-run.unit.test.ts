@@ -176,12 +176,12 @@ await describe({
              */
             const asked: string[] = [];
             /**
-             A task that has to run before the first crate's tests.
+             What the first crate needs before its tests.
              */
-            const prerequisites = [
+            const needs = [
               {
                 folder: 'package/a/core-rust',
-                task: '//package/c/core:build',
+                needs: ['task://package/c/core:build',],
                 reason: 'fixture',
               },
             ];
@@ -209,9 +209,9 @@ await describe({
                   output: PASSING,
                 };
               },
-              prerequisites,
-              runBefore: async function runBefore({ task, },) {
-                asked.push(`before ${task}`,);
+              needs,
+              runNeeded: async function runNeeded({ step, },) {
+                asked.push(`before ${step.target}`,);
                 return {
                   status: 0,
                   output: '',
@@ -244,13 +244,20 @@ await describe({
           },
         },),
         it({
-          name: 'is red for a crate whose earlier task failed, and runs no test of it',
+          name: 'is red for each crate whose earlier task failed, runs that task once and runs no test of them',
           fn: async () => {
             /**
-             What became of a crate whose earlier task failed.
+             The tasks asked for.
+             */
+            const built: string[] = [];
+            /**
+             What became of two crates that need one task, which fails.
              */
             const outcomes = await testCrates({
-              folders: ['package/a/core-rust',],
+              folders: [
+                'package/a/core-rust',
+                'package/b/core-rust',
+              ],
               cwd: '/nowhere',
               fetch: async function fetch() {
                 return {
@@ -259,14 +266,18 @@ await describe({
                   stderr: '',
                 };
               },
-              prerequisites: [
-                {
-                  folder: 'package/a/core-rust',
-                  task: '//package/c/core:build',
+              needs: [
+                'package/a/core-rust',
+                'package/b/core-rust',
+              ].map(function needOfCrate(folder,) {
+                return {
+                  folder,
+                  needs: ['task://package/c/core:build',],
                   reason: 'fixture',
-                },
-              ],
-              runBefore: async function runBefore() {
+                };
+              },),
+              runNeeded: async function runNeeded({ step, },) {
+                built.push(step.target,);
                 return {
                   status: 101,
                   output: 'error: could not compile',
@@ -278,9 +289,15 @@ await describe({
               print: function quiet() {},
               printError: function quiet() {},
             },);
-            expect(outcomes[0]?.verdict,).toBe('failed',);
+            expect(built,).toEqual(['//package/c/core:build',],);
+            expect(outcomes.map(function verdictOf(outcome,) {
+              return outcome.verdict;
+            },),).toEqual([
+              'failed',
+              'failed',
+            ],);
             expect(outcomes[0]?.reason,)
-              .toBe('//package/c/core:build, which its tests need, failed: the task ended with exit status 101',);
+              .toBe('//package/c/core:build, which its tests need, failed: its test task ended with exit status 101',);
           },
         },),
         it({

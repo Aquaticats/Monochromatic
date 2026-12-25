@@ -19,10 +19,8 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  addressesRunBy,
   CHECK_CATALOGUE,
   CRATE_TEST_EXEMPTIONS,
-  CRATE_TEST_PREREQUISITES,
   CRATE_TEST_RUNNER_NEEDS,
   decideRustTestsCheck,
   foldersTestedByOtherChecks,
@@ -31,6 +29,9 @@ import {
   rustTestsShardFoldersOf,
   rustTestsShardMatrixOf,
   selectTestedCrates,
+  stepsNeededBy,
+  targetsReaderOf,
+  targetsRunBy,
   testedCratesOf,
   type TestableCrates,
 } from '../dist/final/node/ci-push-checks-rust-tests-testing.mjs';
@@ -64,7 +65,7 @@ const HEAD = 'b'.repeat(40,);
  */
 function target({
   name,
-  dependencies = [':sources',],
+  dependencies = [],
   kind = 'adhoc_tool',
 }: {
   readonly name: string;
@@ -117,10 +118,7 @@ const FIXTURE_BUILDS: ReadonlyMap<string, string> = new Map([
     'package/a/cli',
     target({
       name: 'test',
-      dependencies: [
-        ':sources',
-        '//package/e/core:build',
-      ],
+      dependencies: ['//package/e/core:build',],
       kind: 'run_shell_command',
     },),
   ],
@@ -151,7 +149,7 @@ const FIXTURE_BUILDS: ReadonlyMap<string, string> = new Map([
   ],
   [
     'package/e/core',
-    target({ name: 'test', },),
+    target({ name: 'test', },) + target({ name: 'build', },),
   ],
 ],);
 
@@ -437,12 +435,19 @@ await describe({
         it({
           name: 'leaves a crate to the check whose task runs its test target through dependencies, only when that check is started by the crate folder',
           fn: async () => {
-            expect([...addressesRunBy({
+            /**
+             The fixture tree's targets.
+             */
+            const targetsOf = targetsReaderOf({
+              buildFiles: FIXTURE_BUILDS,
+              rootBuildText: '',
+            },);
+            expect([...targetsRunBy({
               task: '//package/b/runner:test:unit',
-              buildFiles: FIXTURE_BUILDS,
-            },),],).toContain('//package/c/core-rust:test',);
+              targetsOf,
+            },),],).toContain('package/c/core-rust:test',);
             expect([...foldersTestedByOtherChecks({
-              buildFiles: FIXTURE_BUILDS,
+              targetsOf,
               otherChecks: [RUNNER_CHECK,],
             },),],).toEqual(['package/b/core-rust',],);
             expect(FIXTURE.leftOut,).toEqual(new Set(['package/b/core-rust',],),);
@@ -507,19 +512,21 @@ await describe({
         it({
           name: 'name crates the check tests, and tasks that exist',
           fn: async () => {
-            for (const need of [
-              ...CRATE_TEST_RUNNER_NEEDS,
-              ...CRATE_TEST_PREREQUISITES,
-            ]) expect(TESTABLE.tested
-              .has(need.folder,),).toBe(true,);
-            for (const prerequisite of CRATE_TEST_PREREQUISITES) {
-              /**
-               The task's folder and target name.
-               */
-              const [folder, targetName,] = prerequisite.task
-                .slice('//'.length,)
-                .split(':',);
-              expect(BUILD_FILES.get(folder ?? '',),).toContain(`\n    name="${targetName ?? ''}",\n`,);
+            for (const need of CRATE_TEST_RUNNER_NEEDS) {
+              expect(TESTABLE.tested
+                .has(need.folder,),).toBe(true,);
+              for (const step of stepsNeededBy({
+                folder: need.folder,
+                needs: [need,],
+              },)) {
+                /**
+                 The task's folder and target name.
+                 */
+                const [folder, targetName,] = step.target
+                  .slice('//'.length,)
+                  .split(':',);
+                expect(BUILD_FILES.get(folder ?? '',),).toContain(`\n    name="${targetName ?? ''}",\n`,);
+              }
             }
           },
         },),

@@ -12,10 +12,14 @@
 import {
   failingLinesOf,
   redReasonOf,
-  runTestTask,
+  runStreamed,
   type PackageTestRun,
 } from './ci-push-checks-package-tests-task.ts';
 import { crateTestTaskOf, } from './ci-push-checks-rust-tests-targets.ts';
+import {
+  PANTS_PROGRAM,
+  pantsExportCodegenArgsOf,
+} from './pants-task-invocation.ts';
 
 //region Constants
 
@@ -232,8 +236,9 @@ export async function runCrateTest({
   readonly folder: string;
   readonly cwd: string;
 },): Promise<PackageTestRun> {
-  return await runTestTask({
-    task: crateTestTaskOf({ folder, },),
+  return await runStreamed({
+    file: PANTS_PROGRAM,
+    args: pantsExportCodegenArgsOf({ task: crateTestTaskOf({ folder, },), },),
     cwd,
   },);
 }

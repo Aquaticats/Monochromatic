@@ -300,6 +300,12 @@ jobs:
       check-unit-toml-edit-core-carry: ${{ steps.plan.outputs.check-unit-toml-edit-core-carry }}
       check-unit-toml-edit-core-fail: ${{ steps.plan.outputs.check-unit-toml-edit-core-fail }}
       check-unit-toml-edit-core-reason: ${{ steps.plan.outputs.check-unit-toml-edit-core-reason }}
+      check-package-test-kinds-runs: ${{ steps.plan.outputs.check-package-test-kinds-runs }}
+      check-package-test-kinds-since: ${{ steps.plan.outputs.check-package-test-kinds-since }}
+      check-package-test-kinds-record: ${{ steps.plan.outputs.check-package-test-kinds-record }}
+      check-package-test-kinds-carry: ${{ steps.plan.outputs.check-package-test-kinds-carry }}
+      check-package-test-kinds-fail: ${{ steps.plan.outputs.check-package-test-kinds-fail }}
+      check-package-test-kinds-reason: ${{ steps.plan.outputs.check-package-test-kinds-reason }}
       check-plugin-bundles-runs: ${{ steps.plan.outputs.check-plugin-bundles-runs }}
       check-plugin-bundles-since: ${{ steps.plan.outputs.check-plugin-bundles-since }}
       check-plugin-bundles-record: ${{ steps.plan.outputs.check-plugin-bundles-record }}
@@ -320,6 +326,7 @@ jobs:
       pnpr-config-drift-outcome: ${{ steps.pnpr-config-drift.outcome }}
       toolchain-lock-drift-outcome: ${{ steps.toolchain-lock-drift.outcome }}
       unit-container-limit-core-outcome: ${{ steps.unit-container-limit-core.outcome }}
+      package-test-kinds-outcome: ${{ steps.package-test-kinds.outcome }}
       plugin-bundles-outcome: ${{ steps.plugin-bundles.outcome }}
     steps:
       - name: Check out this commit
@@ -410,6 +417,9 @@ jobs:
       - name: record closure-rust ci-push-checks-closure-rust-v2 ${{ steps.plan.outputs.check-closure-rust-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-closure-rust-carry != '' }}
         run: echo closure-rust carried forward its last pass at this commit
+      - name: record package-test-kinds ci-push-checks-package-test-kinds-v1 ${{ steps.plan.outputs.check-package-test-kinds-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-package-test-kinds-carry != '' }}
+        run: echo package-test-kinds carried forward its last pass at this commit
       - name: record plugin-bundles ci-push-checks-plugin-bundles-v1 ${{ steps.plan.outputs.check-plugin-bundles-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-plugin-bundles-carry != '' }}
         run: echo plugin-bundles carried forward its last pass at this commit
@@ -528,6 +538,14 @@ jobs:
       - name: record lint ci-push-checks-static-changed-v4
         if: ${{ !cancelled() && steps.plan.outputs.check-lint-record == 'on-success' && steps.lint.outcome == 'success' }}
         run: echo The changed static files passed the repository linter at this commit
+      - name: Check that every package has the tests its kind needs
+        id: package-test-kinds
+        if: ${{ !cancelled() && steps.plan.outputs.check-package-test-kinds-runs == 'true' }}
+        continue-on-error: true
+        run: node package/monorepo-task/core-exec/src/package-test-kinds.ts
+      - name: record package-test-kinds ci-push-checks-package-test-kinds-v1
+        if: ${{ !cancelled() && steps.plan.outputs.check-package-test-kinds-record == 'on-success' && steps.package-test-kinds.outcome == 'success' }}
+        run: echo Every package has the tests its kind needs at this commit
       - name: Prepare the pnpm dependencies and the gitignored local outputs
         run: pants --no-pantsd export-codegen //:prepare.pnpm
       - name: Local file drift
@@ -671,6 +689,11 @@ jobs:
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: file-enforcer ${{ steps.needs.outputs.tools }}
+      - name: Install the locked Rust toolchain for the packages that need it
+        if: ${{ steps.needs.outputs.rust != '' }}
+        uses: ./.github/actions/rust-toolchain-setup
+        with:
+          components: ${{ steps.needs.outputs.rust }}
       - name: Prepare the pnpm dependencies and the gitignored local outputs
         run: pants --no-pantsd export-codegen //:prepare.pnpm
       - name: Build and test the packages this push selected
@@ -690,35 +713,6 @@ jobs:
       - name: End this shard red when a package is red
         if: ${{ !cancelled() && steps.package-tests.outcome == 'failure' }}
         run: exit 1
-# TEMPORARY, removed after one run: how long a step name the jobs API gives back whole.
-      - name: probe write long values
-        id: probe
-        if: ${{ !cancelled() && matrix.shard == 1 }}
-        run: node -e "const fs=require('node:fs'); for (const n of [500, 1000, 2000, 4000, 8000, 16000, 32000, 65000]) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'l' + n + '=' + 'x'.repeat(n - 1) + 'Z\n')"
-      - name: probe 500 ${{ steps.probe.outputs.l500 }}
-        if: ${{ !cancelled() && matrix.shard == 1 }}
-        run: echo probe
-      - name: probe 1000 ${{ steps.probe.outputs.l1000 }}
-        if: ${{ !cancelled() && matrix.shard == 1 }}
-        run: echo probe
-      - name: probe 2000 ${{ steps.probe.outputs.l2000 }}
-        if: ${{ !cancelled() && matrix.shard == 1 }}
-        run: echo probe
-      - name: probe 4000 ${{ steps.probe.outputs.l4000 }}
-        if: ${{ !cancelled() && matrix.shard == 1 }}
-        run: echo probe
-      - name: probe 8000 ${{ steps.probe.outputs.l8000 }}
-        if: ${{ !cancelled() && matrix.shard == 1 }}
-        run: echo probe
-      - name: probe 16000 ${{ steps.probe.outputs.l16000 }}
-        if: ${{ !cancelled() && matrix.shard == 1 }}
-        run: echo probe
-      - name: probe 32000 ${{ steps.probe.outputs.l32000 }}
-        if: ${{ !cancelled() && matrix.shard == 1 }}
-        run: echo probe
-      - name: probe 65000 ${{ steps.probe.outputs.l65000 }}
-        if: ${{ !cancelled() && matrix.shard == 1 }}
-        run: echo probe
   closure-rust:
     name: closure rule check (${{ matrix.shard }}/${{ matrix.shards }})
     needs: quick

@@ -1,0 +1,37 @@
+rustc 1.100.1 (20ddd0171 2026-11-25) (Alpine Linux Rust 1.100.1-r0)
+ask
+secret
+serve
+web-search
+web-search-program
+Alpine Linux v3.25; first process would be: /bin/busybox; run0: none; sudo: none; doas: none
+== program with the group right
+the listed app
+   -> exa-REAL-7f3a91
+reading the key
+   -> cat: can't open '/home/you/.config/secret/protected/key': Permission denied
+a program that is not listed
+   -> secret: blocked. This app password may not be used by /bin/busybox.
+the listed app, no new rights allowed
+   -> secret: this program was started in a way that takes away the right to read the key
+40 asks
+   -> exa-REAL-7f3a91
+middle 2.3 ms, slowest 4.8 ms over 40
+== service, started without systemd
+the listed app
+   -> exa-REAL-7f3a91
+a program that is not listed
+   -> blocked for /bin/busybox
+the listed app, no new rights allowed
+   -> exa-REAL-7f3a91
+40 asks
+   -> exa-REAL-7f3a91
+middle 0.9 ms, slowest 1.5 ms over 40
+== what a shell script looks like here
+a script's program file
+   -> /bin/busybox
+== approving as administrator, with whatever is there
+Approved.
+approving as you
+   -> secret: only sudo can approve rules
+exit 0

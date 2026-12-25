@@ -11,15 +11,23 @@
  @module
  */
 
-import { declaredInputsOf, } from './ci-push-checks-package-tests-declared-inputs.ts';
 import {
-  executionDependenciesOf,
-  namedTargetLinesOf,
-  testTargetOfLines,
-  type PackageTestTarget,
-  type TestablePackages,
+  addressOf,
+  closureInputsOf,
+  targetsIn,
+  type BuildTarget,
+} from './ci-push-checks-build-targets.ts';
+import {
+  inputsBeyondSharedBlockOf,
+  rootDeclarationsOf,
+  type RootDeclarations,
+} from './ci-push-checks-package-tests-declared-inputs.ts';
+import type {
+  PackageTestTarget,
+  TestablePackages,
 } from './ci-push-checks-package-tests-targets.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
+import { isPackageFolder, } from './ci-push-checks-per-package-record-state.ts';
 import {
   NOTHING_FOUND,
   present,
@@ -34,11 +42,6 @@ import { pantsTargetAddressOf, } from './pants-task-invocation.ts';
  The name of a crate's test target in a generated `BUILD` file.
  */
 export const CRATE_TEST_TARGET_NAME = 'test';
-
-/**
- What a package folder's address starts with.
- */
-const PACKAGE_ADDRESS_PREFIX = '//package/';
 
 //endregion Constants
 
@@ -93,90 +96,100 @@ export function crateTestTaskOf({ folder, }: { readonly folder: string; },): str
 //region What another check runs
 
 /**
- The package folder and target name one address names, or nothing for an address outside the packages.
-
- @param address - a target address, as `//package/a/core:test`
-
- @returns the folder and target name, or nothing
-
- @example
- ```ts
- partsOfAddress('//package/a/core:test'); // present({ folder: 'package/a/core', targetName: 'test' })
- ```
- */
-function partsOfAddress(address: string,): Absence<{
-  readonly folder: string;
-  readonly targetName: string;
-}> {
-  if (!address.startsWith(PACKAGE_ADDRESS_PREFIX,)) return NOTHING_FOUND;
-  /**
-   Where the folder ends and the target name begins.
-   */
-  const colonAt = address.indexOf(':',);
-  if (colonAt === (-1)) return NOTHING_FOUND;
-  return present({
-    folder: address.slice(
-      2,
-      colonAt,
-    ),
-    targetName: address.slice(colonAt + 1,),
-  },);
-}
-
-/**
- Every target address one task runs: its own, and through its execution dependencies the addresses those run.
-
- @param task - a task reference, as `//package/a/core:test:unit`
+ Reads each folder's targets once, however many tasks run after them.
 
  @param buildFiles - each package folder's `BUILD` text
 
- @returns every address the task runs, itself included
+ @param rootBuildText - the root `BUILD` file's text
+
+ @returns the targets of one folder's `BUILD` file, the root's under the empty folder
 
  @example
  ```ts
- addressesRunBy({ task: '//package/a/core:test:unit', buildFiles });
+ targetsReaderOf({ buildFiles, rootBuildText: '' })('package/a/core');
  ```
  */
-export function addressesRunBy({
-  task,
+export function targetsReaderOf({
   buildFiles,
+  rootBuildText,
+}: {
+  readonly buildFiles: ReadonlyMap<string, string>;
+  readonly rootBuildText: string;
+},): (folder: string,) => ReadonlyMap<string, BuildTarget> {
+  /**
+   The folders read so far.
+   */
+  const parsed = new Map<string, ReadonlyMap<string, BuildTarget>>();
+  return function targetsOf(folder: string,): ReadonlyMap<string, BuildTarget> {
+    /**
+     The targets an earlier read of this folder gave.
+     */
+    const held = parsed.get(folder,);
+    if (held !== undefined) return held;
+    /**
+     This folder's targets.
+     */
+    const targets = targetsIn(folder === '' ? rootBuildText : buildFiles.get(folder,) ?? '',);
+    parsed.set(
+      folder,
+      targets,
+    );
+    return targets;
+  };
+}
+
+/**
+ Every target one task runs, as `folder:name`: its own, and through its execution dependencies the ones those run.
+
+ @param task - a task reference, as `//package/a/core:test:unit`
+
+ @param targetsOf - reads the targets of one folder's `BUILD` file
+
+ @returns every target the task runs, itself included
+
+ @example
+ ```ts
+ targetsRunBy({ task: '//package/a/core:test:unit', targetsOf });
+ ```
+ */
+export function targetsRunBy({
+  task,
+  targetsOf,
 }: {
   readonly task: string;
-  readonly buildFiles: ReadonlyMap<string, string>;
+  readonly targetsOf: (folder: string,) => ReadonlyMap<string, BuildTarget>;
 },): ReadonlySet<string> {
   /**
-   The addresses reached so far.
+   The targets reached so far.
    */
   const reached = new Set<string>();
   /**
-   The addresses still to follow.
+   The targets still to follow.
    */
-  const stack = [pantsTargetAddressOf({ task, },),];
-  while (stack.length > 0) {
+  const pending = [addressOf({
+    from: '',
+    address: pantsTargetAddressOf({ task, },),
+  },),];
+  while (pending.length > 0) {
     /**
-     The address at the top of the stack.
+     The next target to follow.
      */
-    const address = stack.pop() ?? '';
-    if (reached.has(address,)) continue;
-    reached.add(address,);
+    const next = pending.pop();
+    if (next === undefined) break;
     /**
-     The folder and target the address names, when it names a package's.
+     The target's full name, which is how it is remembered as followed.
      */
-    const parts = partsOfAddress(address,);
-    if (!parts.present) continue;
-    /**
-     The target's own lines, when the folder's `BUILD` declares it.
-     */
-    const target = namedTargetLinesOf({
-      buildText: buildFiles.get(parts.value
-        .folder,) ?? '',
-      targetName: parts.value
-        .targetName,
-    },);
-    if (!target.present) continue;
-    for (const dependency of executionDependenciesOf({ target: target.value, },)) {
-      stack.push(dependency.startsWith(':',) ? `//${parts.value
-        .folder}${dependency}` : dependency,);
+    const key = `${next.folder}:${next.name}`;
+    if (reached.has(key,)) continue;
+    reached.add(key,);
+    for (const dependency of targetsOf(next.folder,)
+      .get(next.name,)
+      ?.dependencies
+      ?? []) {
+      pending.push(addressOf({
+        from: next.folder,
+        address: dependency,
+      },),);
     }
   }
   return reached;
@@ -210,10 +223,10 @@ function isStartedByFolder({
 }
 
 /**
- The crate folders whose test target another check runs and is started for: the check's task runs the address, and a
- change in the crate's folder starts that check.
+ The crate folders whose test target another check runs and is started for: the check's task runs the target, and a change
+ in the crate's folder starts that check.
 
- @param buildFiles - each package folder's `BUILD` text
+ @param targetsOf - reads the targets of one folder's `BUILD` file
 
  @param otherChecks - the catalogue's other checks
 
@@ -221,14 +234,14 @@ function isStartedByFolder({
 
  @example
  ```ts
- foldersTestedByOtherChecks({ buildFiles, otherChecks: CHECK_CATALOGUE });
+ foldersTestedByOtherChecks({ targetsOf, otherChecks: CHECK_CATALOGUE });
  ```
  */
 export function foldersTestedByOtherChecks({
-  buildFiles,
+  targetsOf,
   otherChecks,
 }: {
-  readonly buildFiles: ReadonlyMap<string, string>;
+  readonly targetsOf: (folder: string,) => ReadonlyMap<string, BuildTarget>;
   readonly otherChecks: readonly PushCheck[];
 },): ReadonlySet<string> {
   /**
@@ -237,23 +250,25 @@ export function foldersTestedByOtherChecks({
   const folders = new Set<string>();
   for (const check of otherChecks) {
     if (check.task === undefined) continue;
-    for (const address of addressesRunBy({
+    for (const key of targetsRunBy({
       task: check.task,
-      buildFiles,
+      targetsOf,
     },)) {
       /**
-       The folder and target the address names.
+       The folder and target name of one target the task runs.
        */
-      const parts = partsOfAddress(address,);
-      if ((!parts.present) || (parts.value
-        .targetName
-        !== CRATE_TEST_TARGET_NAME)) continue;
+      const {
+        folder,
+        name,
+      } = addressOf({
+        from: '',
+        address: `//${key}`,
+      },);
+      if (name !== CRATE_TEST_TARGET_NAME) continue;
       if (isStartedByFolder({
         check,
-        folder: parts.value
-          .folder,
-      },)) folders.add(parts.value
-        .folder,);
+        folder,
+      },)) folders.add(folder,);
     }
   }
   return folders;
@@ -264,43 +279,68 @@ export function foldersTestedByOtherChecks({
 //region The tested crates
 
 /**
- The test target of one crate, or nothing when its `BUILD` file declares none.
+ The test target of one crate, or nothing when its `BUILD` file declares none: the package folders whose tasks run first
+ and the paths outside its own folder that it, or a task it runs after, declares it reads.
 
  @param folder - the crate's package folder
 
- @param buildFiles - each package folder's `BUILD` text
+ @param targetsOf - reads the targets of one folder's `BUILD` file
 
- @param rootBuildText - the root `BUILD` file's text
+ @param declared - what the root `BUILD` declares
 
  @returns the target, or nothing
 
  @example
  ```ts
- crateTargetOf({ folder: 'package/a/core-rust', buildFiles, rootBuildText: '' });
+ crateTargetOf({ folder: 'package/a/core-rust', targetsOf, declared });
  ```
  */
 function crateTargetOf({
   folder,
-  buildFiles,
-  rootBuildText,
+  targetsOf,
+  declared,
 }: {
   readonly folder: string;
-  readonly buildFiles: ReadonlyMap<string, string>;
-  readonly rootBuildText: string;
+  readonly targetsOf: (folder: string,) => ReadonlyMap<string, BuildTarget>;
+  readonly declared: RootDeclarations;
 },): Absence<PackageTestTarget> {
   /**
-   The crate's own test target lines.
+   The crate's own test target.
    */
-  const target = namedTargetLinesOf({
-    buildText: buildFiles.get(folder,) ?? '',
-    targetName: CRATE_TEST_TARGET_NAME,
-  },);
-  if (!target.present) return NOTHING_FOUND;
-  return present(testTargetOfLines({
+  const target = targetsOf(folder,)
+    .get(CRATE_TEST_TARGET_NAME,);
+  if (target === undefined) return NOTHING_FOUND;
+  /**
+   The folders of the other packages whose tasks the target runs first.
+   */
+  const dependencyFolders = target.dependencies
+    .map(function folderOfDependency(address: string,): string {
+      return addressOf({
+        from: folder,
+        address,
+      },)
+        .folder;
+    },)
+    .filter(function isOtherPackage(named: string,): boolean {
+      return (named !== folder) && isPackageFolder(named,);
+    },);
+  return present({
     folder,
-    target: target.value,
-    declared: declaredInputsOf({ rootBuildText, },),
-  },),);
+    taskDependencyFolders: [...new Set(dependencyFolders,),],
+    outsideReads: inputsBeyondSharedBlockOf({
+      folder,
+      invalidationSources: closureInputsOf({
+        starts: [
+          {
+            folder,
+            name: CRATE_TEST_TARGET_NAME,
+          },
+        ],
+        targetsOf,
+      },),
+      declared,
+    },),
+  },);
 }
 
 /**
@@ -342,6 +382,17 @@ export function testedCratesOf({
   readonly exemptions: readonly CrateTestExemption[];
 },): TestableCrates {
   /**
+   Each `BUILD` file's targets, read once.
+   */
+  const targetsOf = targetsReaderOf({
+    buildFiles,
+    rootBuildText,
+  },);
+  /**
+   What the root `BUILD` declares.
+   */
+  const declared = rootDeclarationsOf({ rootBuildText, },);
+  /**
    The test addresses the named entries leave out.
    */
   const named = new Set(exemptions.map(function addressOfEntry(entry: CrateTestExemption,): string {
@@ -351,7 +402,7 @@ export function testedCratesOf({
    The crates another check tests.
    */
   const testedElsewhere = foldersTestedByOtherChecks({
-    buildFiles,
+    targetsOf,
     otherChecks,
   },);
   /**
@@ -377,8 +428,8 @@ export function testedCratesOf({
      */
     const target = crateTargetOf({
       folder,
-      buildFiles,
-      rootBuildText,
+      targetsOf,
+      declared,
     },);
     if (target.present) tested.set(
       folder,

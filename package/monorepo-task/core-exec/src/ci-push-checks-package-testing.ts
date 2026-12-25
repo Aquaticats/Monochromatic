@@ -19,8 +19,10 @@ export {
   type PackageNeedsReader,
 } from './ci-push-checks-package-tests-builds.ts';
 export {
+  boundedLinesWriter,
   failingLinesOf,
   redReasonOf,
+  runStreamed,
   type PackageTestRun,
   type PackageTestRunner,
 } from './ci-push-checks-package-tests-task.ts';
@@ -54,15 +56,26 @@ export {
 } from './ci-push-checks-package-tests-targets.ts';
 export {
   legNeedsOf,
+  stepsNeededBy,
   type LegNeeds,
+  type NeededStep,
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
-export { PACKAGE_TEST_RUNNER_NEEDS, } from './ci-push-checks-tested-package-runner-needs.data.ts';
+export {
+  ownBuildsOf,
+  type OwnBuildTarget,
+  type PackageOwnBuild,
+} from './ci-push-checks-package-tests-builds.ts';
+export {
+  PACKAGE_TEST_OWN_BUILDS,
+  PACKAGE_TEST_RUNNER_NEEDS,
+} from './ci-push-checks-tested-package-runner-needs.data.ts';
 export { PACKAGE_TEST_EXEMPTIONS, } from './ci-push-checks-tested-package-exemptions.data.ts';
 export {
   DEFAULT_TESTED_PACKAGE_MILLISECONDS,
   TESTED_PACKAGE_MILLISECONDS,
 } from './ci-push-checks-tested-package-times.data.ts';
+export { OTHER_CHECKS_TASKS, } from './ci-push-checks-plan-package-inputs.ts';
 export {
   lockImpactOf,
   type LockImpact,

@@ -1,10 +1,10 @@
 /**
  What a crate's tests need of the runner beyond the Ubuntu packages its compile needs, which `rust-ubuntu-packages.ts`
- holds, and the tasks that have to run before them. Each line names its crate and why.
+ holds, one line for each crate with its reason.
 
  A need is `user-manager`, a lingering systemd user manager for the job's account, `tool:<name>`, a tool the
- repository-tools step installs from `chromapm.lock.json`, or `apt:<package>`, an Ubuntu package. A crate is also tested
- again when a tool it names moves in the lock.
+ repository-tools step installs from `chromapm.lock.json`, `apt:<package>`, an Ubuntu package, or `task:<address>`, a
+ Pants task the step runs before the crate's tests. A crate is also tested again when a tool it names moves in the lock.
 
  @module
  */
@@ -39,8 +39,9 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'apt:libdrm-dev',
       'apt:libwayland-dev',
       'apt:libxkbcommon-dev',
+      'task://package/nested-wayland-session/cli:build.debug',
     ],
-    reason: 'its tests run under the notification recorder, a program of package/nested-wayland-session/cli that starts a dbus-daemon',
+    reason: 'its tests run under the notification recorder, a program of package/nested-wayland-session/cli that starts a dbus-daemon and that its test task does not build',
   },
   {
     folder: 'package/file-enforcer/core-rust',
@@ -84,34 +85,5 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/zfs/request-to-openzfs-kernel-device',
     needs: ['tool:cargo-shadow',],
     reason: 'its test task builds the gate image through a task of package/git-policy/cli that runs cargo-shadow',
-  },
-];
-
-/**
- A task that has to run before one crate's tests, because they use what it builds and their own target does not say so.
- */
-export type CrateTestPrerequisite = {
-  /**
-   The crate folder.
-   */
-  readonly folder: string;
-  /**
-   The task reference.
-   */
-  readonly task: string;
-  /**
-   What the crate's tests take from it.
-   */
-  readonly reason: string;
-};
-
-/**
- The tasks that run before a crate's tests.
- */
-export const CRATE_TEST_PREREQUISITES: readonly CrateTestPrerequisite[] = [
-  {
-    folder: 'package/file-enforcer/cli',
-    task: '//package/nested-wayland-session/cli:build.debug',
-    reason: 'its tests run under the notification recorder that task builds',
   },
 ];

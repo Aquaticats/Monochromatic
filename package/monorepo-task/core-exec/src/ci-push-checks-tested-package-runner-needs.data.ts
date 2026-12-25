@@ -1,12 +1,26 @@
 /**
- What a package's tests need of the runner before they start, one line for each package with its reason.
+ What a package's tests need of the runner before they start, one line for each package with its reason, and the packages
+ the check does not build the way their own `build` target would.
 
- `user-manager` is a lingering systemd user manager for the job's account, `tool:<name>` a tool the repository-tools step
- installs from `chromapm.lock.json`, and `apt:<package>` an Ubuntu package.
+ A need is one of:
+
+ - `user-manager`: a lingering systemd user manager for the job's account
+ - `user-namespaces`: unprivileged user namespaces, which Ubuntu's AppArmor setting restricts
+ - `history`: the repository's whole history and a local `main` branch
+ - `tool:<name>`: a tool `.github/actions/repo-tools-setup` installs
+ - `locked:<id>`: another tool of `chromapm.lock.json`, installed with `chromapm`
+ - `rust:<component>`: the locked Rust toolchain with that component
+ - `apt:<package>`: an Ubuntu package
+ - `task:<address>`: a Pants task run before the package's tests
+ - `image:<reference>`: a container image pulled with Podman before the package's tests; a registry's refusal is the
+   package's red, not a skip
+
+ Each entry rests on a line a run of the check printed without it, the first being run 51682254846.
 
  @module
  */
 
+import type { PackageOwnBuild, } from './ci-push-checks-package-tests-builds.ts';
 import type { PackageRunnerNeed, } from './ci-push-checks-package-tests-runner-needs.ts';
 
 /**
@@ -14,13 +28,36 @@ import type { PackageRunnerNeed, } from './ci-push-checks-package-tests-runner-n
  */
 export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   {
+    folder: 'package/monorepo-task/core-exec',
+    needs: [
+      'history',
+      'locked:dprint',
+      'rust:rustfmt',
+      'task://package/forbidden-strings/cli:build',
+      'task://package/terminal-recording/recorder:build',
+    ],
+    reason: 'its tests replay past commits of main, format with dprint and the locked rustfmt, run the built scanner, and judge the built command of terminal-recorder',
+  },
+  {
+    folder: 'package/music-player/readme-gallery',
+    needs: ['tool:monochromatic-lint',],
+    reason: 'its tests wrap a caption document with monochromatic-lint',
+  },
+  {
     folder: 'package/pi-shared/subagent-driver',
     needs: [
       'user-manager',
+      'user-namespaces',
+      'image:docker.io/library/node:26-slim',
       'tool:age',
       'tool:sops',
     ],
-    reason: 'its tests ask the user manager about the units and scopes a run starts, and its test target runs age and sops',
+    reason: 'its tests ask the user manager about the units and scopes a run starts, give a run a mount namespace of its own, start a container of an image no test pulls, and its test target runs age and sops',
+  },
+  {
+    folder: 'package/pnpm-override/shim-proper-lockfile',
+    needs: ['user-namespaces',],
+    reason: 'its tests start a lock holder in a PID namespace of its own with unshare',
   },
   {
     folder: 'package/rgffplay/cli',
@@ -30,5 +67,50 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'apt:xdg-user-dirs',
     ],
     reason: 'its test target runs ffplay, rg and xdg-user-dir',
+  },
+  {
+    folder: 'package/runtime-error/bun',
+    needs: ['locked:bun',],
+    reason: 'its test target runs bun',
+  },
+  {
+    folder: 'package/search-fetch/core',
+    needs: [
+      'tool:age',
+      'tool:sops',
+    ],
+    reason: 'its tests read and write a sops-encrypted configuration',
+  },
+  {
+    folder: 'package/wg/cli-quicker',
+    needs: ['task://package/logger/core:build',],
+    reason: 'its start notice test starts a child that imports the built logger by a URL no scan of imports sees',
+  },
+  {
+    folder: 'package/vmsync/cli',
+    needs: ['apt:qemu-utils',],
+    reason: 'its tests make disk images with qemu-img',
+  },
+];
+
+/**
+ The packages whose own `build` target the check does not run before their tests. Every other package that declares one is
+ built by it first, as its `buildAndTest` target does.
+ */
+export const PACKAGE_TEST_OWN_BUILDS: readonly PackageOwnBuild[] = [
+  {
+    folder: 'package/music-player/design',
+    build: 'none',
+    reason: 'its build target checks accepted design captures, which no unit test reads',
+  },
+  {
+    folder: 'package/ssg/aquati.cat',
+    build: 'build.js',
+    reason: 'its build target renders the whole site and asks GitHub for commit history, which needs a token',
+  },
+  {
+    folder: 'package/config/pnpr',
+    build: 'build.js',
+    reason: 'its build target also builds a container image, which its unit tests do not read',
   },
 ];

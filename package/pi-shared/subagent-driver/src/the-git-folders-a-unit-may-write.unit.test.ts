@@ -21,6 +21,8 @@ import {
   describe,
   expect,
   it,
+  type NeedProbe,
+  testWithItsNeeds,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   ENTRIES_A_RUN_NEVER_WRITES,
@@ -37,6 +39,10 @@ import {
   type ThrowawayGitFolder,
   makeThrowawayGitFolder,
 } from './throwaway-git-folder-fixture.ts';
+import {
+  USER_MANAGER_ABSENT_VARIABLE,
+  howToGoOnWithoutAnAbsentNeed,
+} from './fail-or-skip-a-test-whose-need-is-absent-fixture.ts';
 
 /**
  `execFile` with a promise result, typed through Node's own adapter contract.
@@ -367,14 +373,14 @@ async function expectWhatTheUnitMayWrite({
 /**
  Asks this machine's manager whether it answers at all.
 
- @returns what it said when it does not answer, or nothing when it does
+ @returns the lack of a manager when it does not answer, or nothing when it does
 
  @example
  ```ts
- const { reason, } = await noManagerReason();
+ const { lack, } = await probeTheManager();
  ```
  */
-async function noManagerReason(): Promise<{ readonly reason?: string }> {
+async function probeTheManager(): Promise<NeedProbe> {
   try {
     await execFileAsync('systemd-run', [
       '--user',
@@ -395,7 +401,12 @@ async function noManagerReason(): Promise<{ readonly reason?: string }> {
     return {};
   }
   catch (error) {
-    return { reason: `no user manager answered ${String(error,)}`, };
+    return {
+      lack: {
+        reason: `no systemd user manager answered systemd-run --user: ${String(error,)}`,
+        variable: USER_MANAGER_ABSENT_VARIABLE,
+      },
+    };
   }
 }
 
@@ -486,9 +497,9 @@ async function inAUnitOfTheRun({
 }
 
 /**
- Why every manager test is skipped when this machine's manager does not answer, asked once for the whole file.
+ Whether this machine's manager answers, which every manager test needs, asked once for the whole file.
  */
-const { reason: NO_MANAGER_REASON, } = await noManagerReason();
+const MANAGER = await probeTheManager();
 
 await describe({
   name: '',
@@ -691,11 +702,7 @@ await describe({
         },),
         it({
           name: 'lets a run commit in a worktree of a bare repository, whose Git directory is the checkout and so cannot be read-only',
-          fn: async () => {
-            if (NO_MANAGER_REASON !== undefined) {
-              console.log(`[fileSystemOfARun] a commit in a bare repository: skipped: ${NO_MANAGER_REASON}`,);
-              return;
-            }
+          ...testWithItsNeeds({ ...MANAGER, howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
             await using folder = await makeFolder();
             /**
              A repository with one commit, cloned bare, so a worktree of it can be made.
@@ -760,15 +767,11 @@ await describe({
               folder: bare,
               words: ['log', '--format=%s', '-1', 'agent-branch',],
             },),).toBe('a commit the run keeps',);
-          },
+          }, },),
         },),
         it({
           name: 'refuses every write to an entry of the shared Git directory a run never writes, in a real unit, while its own worktree Git directory takes one',
-          fn: async () => {
-            if (NO_MANAGER_REASON !== undefined) {
-              console.log(`[fileSystemOfARun] the shared Git directory entries at a real unit: skipped: ${NO_MANAGER_REASON}`,);
-              return;
-            }
+          ...testWithItsNeeds({ ...MANAGER, howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
             await using folder = await makeFolder();
             /**
              A checkout with a commit, the run's worktree, and another worktree playing a second run's.
@@ -863,7 +866,7 @@ await describe({
               return (answer !== 'written') && (!answer.startsWith('refused:'));
             },),).toEqual([],);
             expect(await gitIn({ folder: checkout, words: ['log', '--format=%s', '-1',], },),).toBe('base',);
-          },
+          }, },),
         },),
         it({
           name: 'asks Git for each Git directory on its own, so a checkout whose path holds a newline or ends in a space is still named',
@@ -910,11 +913,7 @@ await describe({
         },),
         it({
           name: 'refuses a run that works in the checkout itself every write to its Git data, and still lets an author commit in a worktree of it',
-          fn: async () => {
-            if (NO_MANAGER_REASON !== undefined) {
-              console.log(`[fileSystemOfARun] the two modes at a real unit: skipped: ${NO_MANAGER_REASON}`,);
-              return;
-            }
+          ...testWithItsNeeds({ ...MANAGER, howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
             await using folder = await makeFolder();
             /**
              A checkout with two commits on `main`, so a run that moves `main` can be seen doing it.
@@ -1032,7 +1031,7 @@ await describe({
             // file in `refs/heads`, so the folder holding that ref is writable in this mode and the read-only mode is where a
             // checkout's refs are out of a run's reach.
             expect(await gitIn({ folder: checkout, words: ['rev-parse', '--show-toplevel',], },),).toBe(checkout,);
-          },
+          }, },),
         },),
       ],
     },),

@@ -11,7 +11,7 @@
 
  Assignment of a file to a package uses the nearest ancestor folder holding a
  `BUILD` file, so package scope is read from the committed task definitions.
- Exemptions come from `unit_test_exempt_packages.json` at the repository root.
+ Exemptions come from the `own-tests` entries of `unit_test_exempt_packages.json` at the repository root.
 
  @module
  */
@@ -60,6 +60,10 @@ import {
 } from 'node:path';
 
 import {
+  EXCUSE_LIST,
+  ownTestsExcuseOf,
+} from './package-test-kinds-excuses.ts';
+import {
   availableProcessors,
 } from './processor-allowance.ts';
 
@@ -72,11 +76,6 @@ const ROOT_MARKER = 'pants.toml';
  File whose presence marks a package root for a test file's working directory.
  */
 const PACKAGE_MARKER = 'BUILD';
-
-/**
- Exemption declaration for packages that truly hold no unit test file.
- */
-const EXEMPTION_LIST = 'unit_test_exempt_packages.json';
 
 /**
  Share of a process limit a test-file worker plan may use.
@@ -589,28 +588,21 @@ async function main(): Promise<void> {
     /**
      Value used by this step.
      */
-    const exemptionListPath = join(root, EXEMPTION_LIST,);
-    /**
-     Value used by this step.
-     */
-    const unitTestExemptPackages = new Map(Object.entries(
-      JSON.parse(readFileSync(exemptionListPath, 'utf8',),) as Record<string, string>,
-    ),);
-    /**
-     Value used by this step.
-     */
-    const exemptReason = unitTestExemptPackages.get(packagePath,);
+    const exemptReason = ownTestsExcuseOf({
+      text: readFileSync(join(root, EXCUSE_LIST,), 'utf8',),
+      folder: packagePath,
+    },);
     if (discovered.discovered === 0) {
-      if (exemptReason === undefined) {
+      if (exemptReason === '') {
         throw new Error(
-          `${taskLabel}: found no *.unit.test.ts file under ${packagePath === '' ? 'the monorepo root' : packagePath}, so it would report success without running a test; add a *.unit.test.ts file to the package, or, when the package truly has none, add its path and the reason to ${EXEMPTION_LIST} in the repository root (an entry whose package gains a file fails and says to remove the entry).`,
+          `${taskLabel}: found no *.unit.test.ts file under ${packagePath === '' ? 'the monorepo root' : packagePath}, so it would report success without running a test; add a *.unit.test.ts file to the package, or, when the package truly has none, add "own-tests" with the reason under its path in ${EXCUSE_LIST} in the repository root (an entry whose package gains a file fails and says to remove the entry).`,
         );
       }
-      console.error(`${taskLabel} runs no file: ${packagePath} is exempt in ${EXEMPTION_LIST} because ${exemptReason}`,);
+      console.error(`${taskLabel} runs no file: ${packagePath} is exempt in ${EXCUSE_LIST} because ${exemptReason}`,);
     }
-    else if (exemptReason !== undefined) {
+    else if (exemptReason !== '') {
       throw new Error(
-        `${taskLabel} found ${String(discovered.discovered,)} *.unit.test.ts file(s) under ${packagePath}, so its ${EXEMPTION_LIST} entry no longer applies: remove the entry so those files run.`,
+        `${taskLabel} found ${String(discovered.discovered,)} *.unit.test.ts file(s) under ${packagePath}, so its ${EXCUSE_LIST} "own-tests" entry no longer applies: remove the entry so those files run.`,
       );
     }
     else if (files.length === 0) {

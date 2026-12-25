@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/css-core-edit",
   "description": "Byte-preserving CSS read, edit, and write utility. Free-function API over an immutable CssEditState; stylesheet-structure CST over the @csstools/css-tokenizer spec tokenizer, with comments and formatting as first-class token data.",
   "type": "module",
-  "version": "0.0.76",
+  "version": "0.0.77",
   "private": true,
   "module": "dist/final/neutral/index.mjs",
   "exports": {

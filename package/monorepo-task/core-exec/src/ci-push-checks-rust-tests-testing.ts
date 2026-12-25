@@ -22,18 +22,17 @@ export {
   crateLegNeedsOf,
   testCrates,
 } from './ci-push-checks-rust-tests-run.ts';
-export {
-  CRATE_TEST_PREREQUISITES,
-  CRATE_TEST_RUNNER_NEEDS,
-} from './ci-push-checks-rust-tests-runner-needs.data.ts';
+export { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
+export { stepsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';
 export {
   rustTestsShardFoldersOf,
   rustTestsShardMatrixOf,
 } from './ci-push-checks-rust-tests-shards.ts';
 export {
-  addressesRunBy,
   crateTestTaskOf,
   foldersTestedByOtherChecks,
+  targetsReaderOf,
+  targetsRunBy,
   testedCratesOf,
   type TestableCrates,
 } from './ci-push-checks-rust-tests-targets.ts';
