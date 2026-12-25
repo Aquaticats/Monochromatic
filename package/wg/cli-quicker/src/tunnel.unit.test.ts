@@ -216,6 +216,7 @@ async function upAndDownAtOnce(): Promise<{
       ['sysctl', SUCCEEDING_PROGRAM,],
       ['systemd-cat', SUCCEEDING_PROGRAM,],
       ['busctl', SUCCEEDING_PROGRAM,],
+      ['sh', SUCCEEDING_PROGRAM,],
     ] as const).map(async ([name, text,],) => {
       const path = join(bin, name,);
       await writeFile(path, text,);
@@ -334,6 +335,7 @@ async function upWithStandIns({ mode, }: { readonly mode: 'make-and-fail' | 'alr
       ['sysctl', SUCCEEDING_PROGRAM,],
       ['systemd-cat', SUCCEEDING_PROGRAM,],
       ['busctl', SUCCEEDING_PROGRAM,],
+      ['sh', SUCCEEDING_PROGRAM,],
     ] as const).map(async ([name, text,]) => {
       const path = join(bin, name,);
       await writeFile(path, text,);
