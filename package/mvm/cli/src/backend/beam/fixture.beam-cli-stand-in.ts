@@ -1106,6 +1106,22 @@ function execWordsOf(args: readonly string[],): {
 }
 
 /**
+ Whether a scenario scripted this setup phase's answer.
+
+ @param world - scenario's world
+ @param command - guest command words
+
+ @returns whether one scripted reply answers this setup phase
+ */
+function setupReplyScripted(world: StandInWorld, command: readonly string[],): boolean {
+  if (world.execContainsReplies === undefined)
+    return false;
+  return world.execContainsReplies.some(function matchesSetup(entry,) {
+    return (command[2] ?? '').includes(entry.contains,);
+  },);
+}
+
+/**
  Runs the stand-in's `vm exec`.
 
  @param args - words after `vm exec`
@@ -1194,14 +1210,7 @@ async function vmExec({
       return;
     }
   }
-  /**
-   Whether a scenario scripted this setup phase's answer.
-   */
-  const setupHasReplies = (world.execContainsReplies !== undefined)
-    && (world.execContainsReplies.some(function matchesSetup(entry,) {
-      return (command[2] ?? '').includes(entry.contains,);
-    },));
-  if (((command[2] ?? '').includes('mvm-run-commit-setup-phase',)) && (!setupHasReplies)) {
+  if (((command[2] ?? '').includes('mvm-run-commit-setup-phase',)) && (!setupReplyScripted(world, command,))) {
     if (asJson)
       answerJson({
         status: 0,
