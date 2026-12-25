@@ -2050,7 +2050,8 @@ and no further:
 
 - the record store reads the run list first,
   as the record contract says,
-  and hands the moment of the oldest run it may read to `deepenHistoryTo`;
+  and hands the moment of the oldest run its jobs reads can reach to `deepenHistoryTo`,
+  and the moment of the oldest run listed only when the reading goes further back;
 - that function runs one
   `git fetch --no-tags --prune --shallow-since=<the oldest run less a day> origin +refs/heads/main:refs/remotes/origin/main`,
   and only when `git rev-parse --is-shallow-repository` says the checkout holds less than the whole history.
@@ -4077,7 +4078,8 @@ because the ledger it tests reads every tracked file.
   which `CI_PUSH_CHECKS_RUNS` lowers for a test.
   A check whose last pass is older than those nineteen and that no newer run carries is read as never passed.
   Each jobs read lists one page of a hundred jobs.
-- The checkout is deepened to the oldest run the page holds
+- The checkout is deepened to the oldest run the jobs reads reach when each listed run counts,
+  further only to the oldest run listed when the reading goes past it,
   and again to the oldest carried pass it falls back to,
   which a shallow checkout does not hold;
   the plan's own step still fetches `main` once.

@@ -875,8 +875,13 @@ await describe({
             await fixture.answer('jobs-80.json', jobsAnswerOf({
               jobs: [[{ name: 'record build-logger-core ci-push-checks-task-v1', conclusion: 'success', },],],
             },),);
+            // The older run also passed build-logger-core: the two lists are read as one, newest first, so the newer
+            // run's pass is the one that counts.
             await fixture.answer('jobs-81.json', jobsAnswerOf({
-              jobs: [[{ name: 'record unit-p-map ci-push-checks-task-v1', conclusion: 'success', },],],
+              jobs: [[
+                { name: 'record build-logger-core ci-push-checks-task-v1', conclusion: 'success', },
+                { name: 'record unit-p-map ci-push-checks-task-v1', conclusion: 'success', },
+              ],],
             },),);
             const run = await runPlan({
               fixture,

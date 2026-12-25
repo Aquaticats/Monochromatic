@@ -1,13 +1,14 @@
 /**
- The record store: for each check, the newest push run on `main` whose head is an ancestor of this head and whose job
- holds a successful `record <id> <marker>` step.
+ The record store: for each check, the newest finished push run on `main` whose head is an ancestor of this head and whose
+ job holds a successful `record <id> <marker>` step.
 
  Nothing here writes: the store is the Actions API's own answer about past runs, read with `actions: read`. A commit
- status or a tag could forge a required check, and the watermark decision rejects both, so the two reads this module
- makes are the whole store.
+ status or a tag could forge a required check, and the watermark decision rejects both, so the reads this module makes
+ are the whole store.
 
- The one thing the store asks the caller to change is the checkout's history: the oldest run it may read names how far
- back the fetched history must reach, and `deepenHistoryTo` is called with that moment before any ancestry is asked.
+ The one thing the store asks the caller to change is the checkout's history: the oldest run the jobs reads can reach
+ names how far back the fetched history must reach, and `deepenHistoryTo` is called with that moment before any
+ ancestry is asked, and again only when the reading goes further back.
  A run whose head the fetched history cannot reach is counted and named in the line the run's log carries, never dropped
  in silence.
 
@@ -264,16 +265,29 @@ export async function readRecordsOf({
   const reading: {
     counted: number;
     reached: Absence<Date>;
+    deepenedTo: number;
   } = {
     counted: 0,
     reached: NOTHING_FOUND,
+    deepenedTo: Number.NEGATIVE_INFINITY,
   };
   /**
-   The oldest run this read may ask about, which is how far back the history has to reach.
+   The oldest run listed.
    */
   const oldest = mayRead.at(-1,);
-  if ((deepenHistoryTo !== undefined) && (oldest !== undefined)) {
-    note.deepening = await deepenHistoryTo(oldest.createdAt,);
+  /**
+   The oldest run the jobs reads reach when every listed run from the newest on counts against them. The history is
+   deepened that far, and to the oldest run listed only when the reading goes past it: a page of finished runs reaches
+   days back, far past the runs a plan usually reads.
+   */
+  const reachable = mayRead.at(Math.min(
+    ancestorReadLimit,
+    mayRead.length,
+  ) - 1,);
+  if ((deepenHistoryTo !== undefined) && (reachable !== undefined)) {
+    note.deepening = await deepenHistoryTo(reachable.createdAt,);
+    reading.deepenedTo = reachable.createdAt
+      .getTime();
   }
   /* oxlint-disable eslint/no-await-in-loop -- the runs are read newest first and the loop stops as soon as every check has a record, so reading several runs at once would spend API calls the ordering exists to avoid. */
   for (const run of mayRead) {
@@ -281,6 +295,14 @@ export async function readRecordsOf({
     if (reading.counted >= ancestorReadLimit) break;
     reading.reached = present(run.createdAt,);
     if (run.id === ownRunId) continue;
+    if ((deepenHistoryTo !== undefined) && (oldest !== undefined)
+      && (run.createdAt
+        .getTime()
+        < reading.deepenedTo)) {
+      note.deepening = await deepenHistoryTo(oldest.createdAt,);
+      reading.deepenedTo = oldest.createdAt
+        .getTime();
+    }
     /**
      What this run's head is to this head, which is what makes its record count for this head.
      */
@@ -359,28 +381,15 @@ export async function readRecordsOf({
   },);
   if (fallenBack.length > 0) {
     /**
-     The oldest moment among the carried passes, when any names one, so one deepening reaches every commit they name.
+     The oldest moment the carried passes name, so one deepening reaches every commit they name.
      */
-    let deepest = oldest?.createdAt;
-    for (const carried of fallenBack) {
-      /**
-       The carried marks of this check.
-       */
-      const [
-        ,
-        mark,
-      ] = carried;
-      if ((mark.passedAt !== undefined) && ((deepest === undefined) || (mark.passedAt
-        .getTime()
-        < deepest.getTime()))) {
-        deepest = mark.passedAt;
-      }
-    }
-    if ((deepenHistoryTo !== undefined) && (deepest !== undefined)
-      && (deepest.getTime() < (oldest?.createdAt
-        .getTime()
-        ?? deepest.getTime()))) {
-      note.deepening = await deepenHistoryTo(deepest,);
+    const deepest = Math.min(...fallenBack.map(function momentOf([, mark,],): number {
+      return mark.passedAt
+        ?.getTime()
+        ?? Number.POSITIVE_INFINITY;
+    },),);
+    if ((deepenHistoryTo !== undefined) && (deepest < reading.deepenedTo)) {
+      note.deepening = await deepenHistoryTo(new Date(deepest,),);
     }
     /**
      What each distinct carried commit is to this head, asked once so several checks carrying one commit cost one read.
