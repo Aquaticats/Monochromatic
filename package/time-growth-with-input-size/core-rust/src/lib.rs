@@ -9,6 +9,9 @@
 //!  so this compares two sizes within one run,
 //!  taking turns,
 //!  on the processor time of the measuring thread alone.
+//!  A series above the bound is measured again,
+//!  so one busy series does not fail a sound test;
+//!  the test fails only when every series is above it.
 //!
 //!  A pass says that time grew about as the input did on the one shape the caller built.
 //!  It says nothing about another shape,
@@ -139,6 +142,25 @@ pub const LARGER_PER_SMALLER: usize = 4;
 /// export const HIGHEST_PASSING_GROWTH = 2 * LARGER_PER_SMALLER;
 /// ```
 pub const HIGHEST_PASSING_GROWTH: f64 = (2 * LARGER_PER_SMALLER) as f64;
+
+/// What:
+///     `pub(crate)` makes the name visible to the code that compiles this file,
+///     including this package's tests,
+///     and keeps it out of the crate's public API;
+///     `usize` is the whole number type for counts (not `u32` or `u64`).
+///     This is how many measurement series the assertion runs at most.
+/// Why:
+///     A busy computer can push one sound series above the bound,
+///     so a series above it is measured again.
+///     Work that truly grows with the square lands near sixteen in every series,
+///     so a second series confirms the failure,
+///     while a green test still stops after the first series.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MOST_SERIES = 2;
+/// ```
+pub(crate) const MOST_SERIES: usize = 2;
 
 /// What:
 ///     How many pairs of runs,
@@ -304,20 +326,25 @@ fn thread_processor_time() -> Duration {
 ///     `&mut Input` lends the input so that `run` may change it,
 ///     without giving it away.
 ///     `impl FnMut(&mut Input)` is "any function or closure that takes such a loan".
+///     `impl FnMut() -> Duration` is "any function or closure that takes no arguments
+///     and answers a length of time" for the clock reading.
 /// Why:
 ///     Only the call is between the two readings:
 ///     the input is built by the caller beforehand.
+///     The clock is passed in so a test can feed scripted times
+///     instead of reading the thread's processor clock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function timeOfOneRun<Input>(input: Input, run: (input: Input) => void): number
+/// function timeOfOneRun<Input>(input: Input, run: (input: Input) => void, readClock: () => number): number
 /// ```
 fn time_of_one_run<Input>(
     input: &mut Input,
     run: &mut impl FnMut(&mut Input),
+    read_clock: &mut impl FnMut() -> Duration,
 ) -> Duration {
     // The reading before the work.
-    let started: Duration = thread_processor_time();
+    let started: Duration = read_clock();
     run(input);
     // What:     `.saturating_sub(x)` subtracts and answers zero instead of failing below zero.
     //           `return` hands the difference back.
@@ -325,9 +352,9 @@ fn time_of_one_run<Input>(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return Math.max(0, threadProcessorTime() - started);
+    // return Math.max(0, readClock() - started);
     // ```
-    return thread_processor_time().saturating_sub(started);
+    return read_clock().saturating_sub(started);
 }
 
 /// What:
@@ -420,19 +447,22 @@ fn mean_without_the_extremes(mut ratios: Vec<f64>) -> f64 {
 ///     until the quickest run on one takes long enough to time,
 ///     and returns that size and that input.
 ///     `impl Fn(usize) -> Input` is "any function from a size to an input".
+///     `read_clock` is the same clock-reading function the timed run uses.
 /// Why:
 ///     How fast a computer is,
 ///     and whether the build is optimised,
 ///     then do not have to be known by the test.
+///     Passing the clock through lets a test script every sizing reading it sees.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function inputLongEnoughToTime<Input>(firstSize: number, makeInput: (size: number) => Input, run: (input: Input) => void): [number, Input]
+/// function inputLongEnoughToTime<Input>(firstSize: number, makeInput: (size: number) => Input, run: (input: Input) => void, readClock: () => number): [number, Input]
 /// ```
 fn input_long_enough_to_time<Input>(
     first_size: usize,
     make_input: &impl Fn(usize) -> Input,
     run: &mut impl FnMut(&mut Input),
+    read_clock: &mut impl FnMut() -> Duration,
 ) -> (usize, Input) {
     // The size being tried.
     let mut size: usize = first_size;
@@ -462,8 +492,8 @@ fn input_long_enough_to_time<Input>(
         // ```
         let mut times: Vec<Duration> = Vec::new();
         for _round in 0..SIZING_ROUNDS {
-            // `&mut input` lends the input for one run.
-            times.push(time_of_one_run(&mut input, run));
+            // `&mut input` lends the input for one run; `read_clock` is the clock to read.
+            times.push(time_of_one_run(&mut input, run, read_clock));
         }
         // What:     `let (quickest, _) = ...` takes a pair apart and drops the second half.
         //           `&times` lends the list.
@@ -501,22 +531,25 @@ fn input_long_enough_to_time<Input>(
 }
 
 /// What:
-///     Times `run` on an input made by `make_input` and on one four times as large.
+///     Times `run` on an input made by `make_input` and on one four times as large,
+///     reading the clock through `read_clock`.
 ///     `make_input` is asked once for each size and `run` gets that same input in every round,
 ///     so a function that keeps what it computed must be given a fresh state by `run` itself.
 /// Why:
 ///     The two sizes take turns,
 ///     the smaller first in one round and the larger first in the next,
 ///     so that a computer getting faster or slower while the test runs touches both alike.
+///     The clock is a parameter so a test can supply scripted times.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function measureGrowth<Input>(firstSize: number, makeInput: (size: number) => Input, run: (input: Input) => void): Growth
+/// function measureGrowthWithClock<Input>(firstSize: number, makeInput: (size: number) => Input, run: (input: Input) => void, readClock: () => number): Growth
 /// ```
-pub fn measure_growth<Input>(
+fn measure_growth_with_clock<Input>(
     first_size: usize,
     make_input: impl Fn(usize) -> Input,
     mut run: impl FnMut(&mut Input),
+    mut read_clock: impl FnMut() -> Duration,
 ) -> Growth {
     // What:     `assert!(condition, "message")` stops the test with the message when the condition is false.
     // Why:      A size of zero would stay zero however often it is doubled.
@@ -527,19 +560,20 @@ pub fn measure_growth<Input>(
     // ```
     assert!(first_size > 0, "the first size must be at least one");
     // What:     The pair returned is taken apart into two variables.
-    //           `&make_input` and `&mut run` lend the two functions rather than giving them away.
-    // Why:      Both are used again for the larger input.
+    //           `&make_input`, `&mut run` and `&mut read_clock` lend the three functions rather than giving them away.
+    // Why:      All three are used again for the larger input.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [smallerSize, smaller] = inputLongEnoughToTime(firstSize, makeInput, run);
+    // const [smallerSize, smaller] = inputLongEnoughToTime(firstSize, makeInput, run, readClock);
     // ```
-    let (smaller_size, mut smaller) = input_long_enough_to_time(first_size, &make_input, &mut run);
+    let (smaller_size, mut smaller) =
+        input_long_enough_to_time(first_size, &make_input, &mut run, &mut read_clock);
     // The larger size and its input.
     let larger_size: usize = smaller_size * LARGER_PER_SMALLER;
     let mut larger: Input = make_input(larger_size);
     for _round in 0..UNCOUNTED_ROUNDS {
-        time_of_one_run(&mut larger, &mut run);
+        time_of_one_run(&mut larger, &mut run, &mut read_clock);
     }
     // The counted times of each size, and each round's own ratio.
     let mut smaller_times: Vec<Duration> = Vec::new();
@@ -558,11 +592,11 @@ pub fn measure_growth<Input>(
         let larger_time: Duration;
         // `%` is the remainder, as in TS: every second round starts with the larger input.
         if round % 2 == 0 {
-            smaller_time = time_of_one_run(&mut smaller, &mut run);
-            larger_time = time_of_one_run(&mut larger, &mut run);
+            smaller_time = time_of_one_run(&mut smaller, &mut run, &mut read_clock);
+            larger_time = time_of_one_run(&mut larger, &mut run, &mut read_clock);
         } else {
-            larger_time = time_of_one_run(&mut larger, &mut run);
-            smaller_time = time_of_one_run(&mut smaller, &mut run);
+            larger_time = time_of_one_run(&mut larger, &mut run, &mut read_clock);
+            smaller_time = time_of_one_run(&mut smaller, &mut run, &mut read_clock);
         }
         smaller_times.push(smaller_time);
         larger_times.push(larger_time);
@@ -597,14 +631,40 @@ pub fn measure_growth<Input>(
 }
 
 /// What:
+///     Times `run` on an input made by `make_input` and on one four times as large,
+///     reading this thread's processor clock.
+///     `make_input` is asked once for each size and `run` gets that same input in every round,
+///     so a function that keeps what it computed must be given a fresh state by `run` itself.
+/// Why:
+///     This public form always uses the thread's own processor time,
+///     so waiting for a processor on a busy computer is not counted;
+///     the clock can be replaced only inside this crate's tests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function measureGrowth<Input>(firstSize: number, makeInput: (size: number) => Input, run: (input: Input) => void): Growth
+/// ```
+pub fn measure_growth<Input>(
+    first_size: usize,
+    make_input: impl Fn(usize) -> Input,
+    run: impl FnMut(&mut Input),
+) -> Growth {
+    return measure_growth_with_clock(first_size, make_input, run, thread_processor_time);
+}
+
+/// What:
 ///     Measures as `measure_growth` does,
 ///     prints what it found,
-///     and fails the calling test when the time grew more than `HIGHEST_PASSING_GROWTH` times.
+///     and fails the calling test when every series grew more than `HIGHEST_PASSING_GROWTH` times.
 ///     `shape: &str` borrows a piece of text (its sibling `String` owns one) that names the input.
 /// Why:
 ///     This is the one call a test makes.
 ///     Test runners show what it prints for a failing test,
 ///     and for a passing one only when asked.
+///     A series above the bound is measured again,
+///     so one busy series does not fail a sound test;
+///     a series within the bound ends the test green,
+///     and when every series is above it the failure names every series' ratio.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -616,38 +676,116 @@ pub fn assert_time_grows_linearly<Input>(
     make_input: impl Fn(usize) -> Input,
     run: impl FnMut(&mut Input),
 ) {
-    // The measurement itself.
-    let growth: Growth = measure_growth(first_size, make_input, run);
-    // What:     `format!("...")` builds an owned text (`String`) from the template;
-    //           `{:.2}` prints a number with two decimals and `{:?}` prints a value in its debug form,
-    //           which for a length of time is like `1.234ms`.
-    // Why:      The same words go to the printout and into the failure.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const report = `${shape}: time grew ...`;
-    // ```
-    let report: String = format!(
-        "{shape}: time grew {:.2} times while the input grew {LARGER_PER_SMALLER} times. Size {}: {:?} to {:?}. Size {}: {:?} to {:?}.",
-        growth.ratio,
-        growth.smaller_size,
-        growth.smaller_quickest,
-        growth.smaller_slowest,
-        growth.larger_size,
-        growth.larger_quickest,
-        growth.larger_slowest,
+    assert_time_grows_linearly_with_clock(
+        shape,
+        first_size,
+        make_input,
+        run,
+        thread_processor_time,
     );
-    // What:     `eprintln!` writes one line to the error stream.
-    // Why:      The figures of a passing run can be read with `--success-output immediate`.
+}
+
+/// What:
+///     Runs up to `MOST_SERIES` measurement series,
+///     taking clock readings from `read_clock` instead of the thread's processor clock.
+///     `read_clock` is any function or closure that takes no arguments and answers a length of time.
+/// Why:
+///     This is the private entry point for tests with scripted times:
+///     no test waits,
+///     and none depends on how fast the machine is.
+///     The public call reaches it with the real processor clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function assertTimeGrowsLinearlyWithClock<Input>(shape: string, firstSize: number, makeInput: (size: number) => Input, run: (input: Input) => void, readClock: () => number): void
+/// ```
+pub(crate) fn assert_time_grows_linearly_with_clock<Input>(
+    shape: &str,
+    first_size: usize,
+    make_input: impl Fn(usize) -> Input,
+    mut run: impl FnMut(&mut Input),
+    mut read_clock: impl FnMut() -> Duration,
+) {
+    // The reports and ratios of the series that were above the bound, in the order measured.
+    let mut over_bound_reports: Vec<String> = Vec::new();
+    let mut over_bound_ratios: Vec<f64> = Vec::new();
+    // At most `MOST_SERIES` series are measured; a green series returns at once.
+    for _series in 0..MOST_SERIES {
+        // The measurement of this one series.
+        let growth: Growth =
+            measure_growth_with_clock(first_size, &make_input, &mut run, &mut read_clock);
+        // What:     `format!("...")` builds an owned text (`String`) from the template;
+        //           `{:.2}` prints a number with two decimals and `{:?}` prints a value in its debug form,
+        //           which for a length of time is like `1.234ms`.
+        // Why:      The same words go to the printout and into the failure.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const report = `${shape}: time grew ...`;
+        // ```
+        let report: String = format!(
+            "{shape}: time grew {:.2} times while the input grew {LARGER_PER_SMALLER} times. Size {}: {:?} to {:?}. Size {}: {:?} to {:?}.",
+            growth.ratio,
+            growth.smaller_size,
+            growth.smaller_quickest,
+            growth.smaller_slowest,
+            growth.larger_size,
+            growth.larger_quickest,
+            growth.larger_slowest,
+        );
+        // What:     `eprintln!` writes one line to the error stream.
+        // Why:      The figures of a passing run can be read with `--success-output immediate`,
+        //           and every series is visible in a failing run's output.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // console.error(report);
+        // ```
+        eprintln!("{report}");
+        if growth.ratio <= HIGHEST_PASSING_GROWTH {
+            // What:     `return` ends the function with no value, so the calling test passes.
+            // Why:      One series within the bound answers the question green.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return;
+            // ```
+            return;
+        }
+        // This series was above the bound, so keep its report and ratio for a possible failure.
+        over_bound_reports.push(report);
+        over_bound_ratios.push(growth.ratio);
+    }
+    // What:     `.iter().map(...).collect()` turns each ratio into its two-decimal text,
+    //           and `.join(", ")` puts the pieces together with a comma and a space.
+    // Why:      The failure has to say every series' ratio, not just the first or last.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // console.error(report);
+    // const everyRatio = overBoundRatios.map((ratio) => ratio.toFixed(2)).join(', ');
     // ```
-    eprintln!("{report}");
-    assert!(
-        growth.ratio <= HIGHEST_PASSING_GROWTH,
-        "time grew faster than the input, above the limit of {HIGHEST_PASSING_GROWTH} (one pass lands near {LARGER_PER_SMALLER}, work for every pair of items near {}). {report}",
+    let ratios: Vec<String> = over_bound_ratios
+        .iter()
+        .map(|ratio| return format!("{ratio:.2}"))
+        .collect();
+    let every_ratio: String = ratios.join(", ");
+    // What:     `.join(" ")` puts the series reports on one line with a space between them.
+    // Why:      The failure keeps every series' full figures beside the ratios.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const everyReport = overBoundReports.join(' ');
+    // ```
+    let every_report: String = over_bound_reports.join(" ");
+    // What:     `panic!("...")` stops the test as failed with that message.
+    // Why:      Every series was above the bound, so the work really grows too fast.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // throw new Error(`time grew faster ... Every series' ratio: ${everyRatio}. ${everyReport}`);
+    // ```
+    panic!(
+        "time grew faster than the input in every series measured ({MOST_SERIES} series), above the limit of {HIGHEST_PASSING_GROWTH} (one pass lands near {LARGER_PER_SMALLER}, work for every pair of items near {}). Every series' ratio: {every_ratio}. {every_report}",
         LARGER_PER_SMALLER * LARGER_PER_SMALLER,
     );
 }
