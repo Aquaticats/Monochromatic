@@ -378,6 +378,10 @@ export function systemGitPathLinesOf(system: DevToolsSystem,): readonly string[]
  Lines that take the recipe's `/usr/bin/git` link and local diversion back
  before the recipe replaces its tools, restoring Ubuntu's own Git.
 
+ Ubuntu's own file is no link, so while the diversion stands any link at that
+ name is one that was put there in its place, whatever it points at. It goes
+ first: `dpkg-divert` refuses to put the diverted file back over another one.
+
  @param system - system whose `/usr/bin/git` is restored
 
  @returns shell lines
@@ -391,10 +395,8 @@ export function systemGitCleanupLinesOf(system: DevToolsSystem,): readonly strin
   if (system === 'cachyos')
     return [];
   return [
-    'if test -L /usr/bin/git && test "$(readlink /usr/bin/git)" = /usr/local/bin/git; then',
-    '  rm --force /usr/bin/git',
-    'fi',
     'if test "$(dpkg-divert --local --listpackage /usr/bin/git)" = LOCAL; then',
+    '  if test -L /usr/bin/git; then rm --force /usr/bin/git; fi',
     '  dpkg-divert --local --rename --remove /usr/bin/git',
     'fi',
   ];

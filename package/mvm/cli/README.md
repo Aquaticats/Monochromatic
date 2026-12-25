@@ -4452,10 +4452,8 @@ then diverts and links again;
 a run with the digest already written in the marker changes nothing.
 Pacman has no diversion,
 and CachyOS needs none:
-its `git` package is as new as the recipe's pinned Git,
-2.56.1-2 on the workstation and 2.98.0 in the plain CachyOS container image,
-both checked on 2026-12-25,
-so `/usr/bin/git` already is that Git and the recipe leaves it alone.
+its `git` package is at least as new as the recipe's pinned Git,
+so the recipe leaves `/usr/bin/git` alone there.
 Rust's toolchain is shared in `/opt/mvm-dev-tools/rustup`,
 while each account keeps its own Cargo folder in `$HOME/.cargo`.
 

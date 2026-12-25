@@ -310,15 +310,14 @@ await describe({
          First line of the cleanup that restores Ubuntu's own Git.
          */
         const cleanup = lines.indexOf(
-          'if test -L /usr/bin/git && test "$(readlink /usr/bin/git)" = /usr/local/bin/git; then',
+          'if test "$(dpkg-divert --local --listpackage /usr/bin/git)" = LOCAL; then',
         );
         expect(cleanup,).toBeGreaterThan(-1,);
         expect(cleanup,).toBeLessThan(check,);
-        expect(lines.slice(cleanup, cleanup + 6,),).toEqual([
-          'if test -L /usr/bin/git && test "$(readlink /usr/bin/git)" = /usr/local/bin/git; then',
-          '  rm --force /usr/bin/git',
-          'fi',
+        // The link goes before the diversion, whatever it points at: dpkg-divert puts nothing back over another file.
+        expect(lines.slice(cleanup, cleanup + 4,),).toEqual([
           'if test "$(dpkg-divert --local --listpackage /usr/bin/git)" = LOCAL; then',
+          '  if test -L /usr/bin/git; then rm --force /usr/bin/git; fi',
           '  dpkg-divert --local --rename --remove /usr/bin/git',
           'fi',
         ],);
