@@ -102,10 +102,6 @@ const {
 } = parseCliPaths({ argv: processArguments, },);
 l.debug(`reading allowed input from ${allowedPath}`,);
 l.debug(`reading disallowed input from ${disallowedPath}`,);
-await readFile(
-  allowedPath,
-  'utf8',
-);
 /**
  Complete allowed and disallowed file texts read concurrently.
  */
