@@ -14,7 +14,6 @@ import { join, } from 'node:path';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
@@ -44,7 +43,6 @@ import {
 } from '../../fixture.cli-harness.ts';
 import { CLAIM_DELAY_ENV, } from '../../fixture.fake-systemd-run.ts';
 import {
-  WAIT_CASE_TIMEOUT_MS,
   waitForSystemdRunCalls,
 } from '../../fixture.wait-for-systemd-run-calls.ts';
 import {
@@ -59,6 +57,7 @@ import {
   fixtureCloudRunPriceListRead,
   fixtureGcloudPriceListRead,
 } from '../price-lists/fixture.price-lists.ts';
+import { it, } from '../../fixture.test-limits.ts';
 
 //region Fixtures
 
@@ -363,7 +362,6 @@ await describe({
         expect((await readBeamWorld({ state, },)).machines['mvm-dev']?.template,).toBe(newest.name,);
         expect(await systemdRunCalls(sandbox,),).toEqual([],);
       },
-      timeout: 30_000,
     },),
     it({
       name: 'boots the plain image with one line and starts a detached bake when no template is stored',
@@ -422,7 +420,6 @@ await describe({
           return argument.startsWith('--setenv=MVM_BEAM_BAKE_ROOT=',);
         },),).toBe(true,);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'removes an expired dev-tools template met while listing, leaves a worktree template, and bakes',
@@ -486,7 +483,6 @@ await describe({
           unitName: BEAM_BAKE_UNIT,
         },),).toContain('bake-stored-image',);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'treats a template made exactly one lifetime before now as expired',
@@ -558,7 +554,6 @@ await describe({
           unitName: BEAM_BAKE_UNIT,
         },),).toContain('bake-stored-image',);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'retries on the plain image and starts a bake when the stored template is refused',
@@ -617,7 +612,6 @@ await describe({
           unitName: BEAM_BAKE_UNIT,
         },),).toContain('bake-stored-image',);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'boots the plain image with no listing read and no bake for --image ubuntu-plain',
@@ -677,7 +671,6 @@ await describe({
         expect(createCall,).not.toContain('--image',);
         expect(await systemdRunCalls(sandbox,),).toEqual([],);
       },
-      timeout: 30_000,
     },),
     it({
       name: 'boots a named image with no listing read and no bake',
@@ -742,7 +735,6 @@ await describe({
         expect(createCall,).not.toContain('--template',);
         expect(await systemdRunCalls(sandbox,),).toEqual([],);
       },
-      timeout: 30_000,
     },),
     it({
       name: 'uses the newest fresh stored template for an ephemeral run',
@@ -800,7 +792,6 @@ await describe({
         expect(createCall,).toContain(fresh.name,);
         expect(await systemdRunCalls(sandbox,),).toEqual([],);
       },
-      timeout: 30_000,
     },),
     it({
       name: 'uses the newest fresh stored template when the virtual provider makes a Beam offer',
@@ -977,7 +968,6 @@ await describe({
         expect(createCall,).toContain('--template',);
         expect(createCall,).toContain(fresh.name,);
       },
-      timeout: 30_000,
     },),
     it({
       name: 'leftovers names fresh dev-tools and worktree templates with their ages, and update removes expired ones',
@@ -1074,7 +1064,6 @@ await describe({
         const world = await readBeamWorld({ state, },);
         expect(Object.keys(world.templates ?? {},).toSorted(),).toEqual([fresh.name, worktreeName,].toSorted(),);
       },
-      timeout: 30_000,
     },),
     it({
       name: 'update ends with an error when the stored templates could not be listed, after its other work',
@@ -1103,7 +1092,6 @@ await describe({
         expect(result.stderr,).toContain('an expired one may still stand',);
         expect(result.stdout,).toContain('Beam manages images server-side',);
       },
-      timeout: 30_000,
     },),
     it({
       name: 'remove-image removes a dev-tools template and refuses a worktree template',
@@ -1161,7 +1149,6 @@ await describe({
         expect(removed.stdout,).toContain(`removed the Beam dev-tools template ${fresh.name}`,);
         expect(Object.keys((await readBeamWorld({ state, },)).templates ?? {},),).toEqual([worktreeName,],);
       },
-      timeout: 30_000,
     },),
     it({
       name: 'names every planted template with the mvm dev-tools prefix and every worktree template without it',

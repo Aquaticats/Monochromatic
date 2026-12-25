@@ -72,6 +72,7 @@
     "@types/node": "catalog:"
   },
   "dependencies": {
+    "@monochromatic-dev/desktop-notification-core": "workspace:*",
     "@monochromatic-dev/mvm-guest-name": "workspace:*",
     "@monochromatic-dev/cachyos-image-core": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",
@@ -90,7 +91,7 @@
     "@optique/run": "catalog:",
     "type-fest": "catalog:"
   },
-  "version": "0.0.262",
+  "version": "0.0.271",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

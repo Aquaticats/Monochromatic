@@ -83,6 +83,17 @@ function stripBetweenDelims(
    Cursor that advances monotonically past each emitted or stripped span.
    */
   let cursorIndex = 0;
+  /**
+   The next closing delimiter and the next disallowed text, each kept until the
+   walk passes it, so a far one is searched for once and not again for every
+   opening before it, which would take the square of the text. The walk only
+   goes forward, so a position at or after where a search would start is what
+   that search would find.
+   */
+  const next = {
+    close: -1,
+    disallowed: -1,
+  };
 
   for (
     let openIndex = text.indexOf(
@@ -99,24 +110,32 @@ function stripBetweenDelims(
      Search start for matching close delimiter after the entire opener.
      */
     const closeSearchStart = openIndex + openDelim.length;
-    /**
-     Index of closing delimiter, or `-1` when opener is unmatched.
-     */
-    const closeIndex = text.indexOf(
-      closeDelim,
-      closeSearchStart,
-    );
-    if (closeIndex === (-1))
+    if (next.close < closeSearchStart) {
+      next.close = text.indexOf(
+        closeDelim,
+        closeSearchStart,
+      );
+    }
+    // No closing delimiter after this opener means none after any later one.
+    if (next.close === (-1))
       break;
-
     /**
-     Span between delimiters, exclusive of both delimiters.
+     Index of this opener's closing delimiter.
      */
-    const inside = text.slice(
-      closeSearchStart,
-      closeIndex,
-    );
-    if ((disallowedInside !== undefined) && inside.includes(disallowedInside,)) {
+    const closeIndex = next.close;
+
+    if ((disallowedInside !== undefined) && (next.disallowed < closeSearchStart)) {
+      /**
+       Where the disallowed text next stands, if anywhere.
+       */
+      const found = text.indexOf(
+        disallowedInside,
+        closeSearchStart,
+      );
+      next.disallowed = found === (-1) ? Number.POSITIVE_INFINITY : found;
+    }
+    // The span holds the disallowed text when its next occurrence ends before the closer.
+    if ((disallowedInside !== undefined) && ((next.disallowed + disallowedInside.length) <= closeIndex)) {
       parts.push(text.slice(
         cursorIndex,
         closeSearchStart,

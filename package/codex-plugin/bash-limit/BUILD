@@ -115,6 +115,22 @@ adhoc_tool(
     log_output=True,
 )
 
+# task //package/codex-plugin/bash-limit:format:rust:check
+# Workspace: Cargo reads the package in the checkout; it changes no file
+adhoc_tool(
+    name="format.rust.check",
+    runnable="//:cargo",
+    args=["fmt", "--check"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
 # task //package/codex-plugin/bash-limit:test
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
@@ -126,7 +142,7 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "README.md", "package.json", "src/**", "systemd/**", "tests/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts", "../../../.agents/skills/testing-practices/SKILL.md", "../../../AGENTS.md", "../../../doc/decision/codex-shell-worker-limits.md", "../../../doc/handover/pi-auto-mode-current-frontier.md", "../../../doc/planning/codex-shell-worker-budget.md", "../../../doc/troubleshooting/codex-background-commands.md", "../../../doc/troubleshooting/codex-hook-exit-127-missing-bash-limit.md", "../../../doc/troubleshooting/codex-shell-worker-limits.md"],
+    workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "README.md", "package.json", "src/**", "systemd/**", "tests/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts", "../../../.agents/skills/testing-practices/SKILL.md", "../../../AGENTS.md", "../../../doc/decision/codex-shell-worker-limits.md", "../../../doc/handover/pi-auto-mode-current-frontier.md", "../../../doc/planning/codex-shell-worker-budget.md", "../../../doc/troubleshooting/codex-background-commands.md", "../../../doc/troubleshooting/codex-hook-exit-127-missing-bash-limit.md", "../../../doc/troubleshooting/codex-shell-worker-limits.md", "../../logger/core/src/**", "../../test-harness/core-expect/src/disk-work.ts", "../../test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts", "../../test-harness/core/src/count-disk-work-in-a-trace.ts", "../../test-harness/core/src/count-disk-work-of-a-run.ts", "../../test-harness/core/src/disk-work-of-system-calls.data.ts", "../../test-harness/core/src/expect-disk-work-of-a-run.ts", "../../test-harness/core/src/read-one-line-of-strace.ts", "../../test-harness/core/src/scratch-root.ts"],
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
     timeout=900,
     log_output=True,

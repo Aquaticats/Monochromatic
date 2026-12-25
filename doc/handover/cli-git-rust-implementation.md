@@ -193,40 +193,19 @@ Still open:
   whatever its brief names:
   one wrote into the collection branch's worktree on 2026-12-24.
   A brief therefore opens with the folder that is the writer's own.
-- **Release `0.6.1-alpha.143` of the wrapper is being made** since 2026-12-24T21:23-05:00.
-  All of its contents are on `main`:
-  - lock records of a boot that is over go (issue 7276);
-  - an ordinary worktree add sets folders aside several at once:
-    41 s was its median over 63 adds of 2026-12-24,
-    15 of them for that step;
-  - a new worktree gets only the finished libraries it can use,
-    47,392 blocks instead of 1,967,003;
-  - a landed worktree whose copied ignored files nobody touched goes
-    ([issue 7282](https://github.com/Aquaticats/Monochromatic/issues/7282)):
-    10 of 17 kept ones are held by that alone;
-  - a Git object that is not there yet is looked for again
-    ([issue 7280](https://github.com/Aquaticats/Monochromatic/issues/7280)).
-
-  The whole ZFS suite passed on a machine of its own (83 of 83),
-  and two reviews on DeepSeek found nothing that stops the release:
-  what they found is one task for the release after it.
-  The gate `rg-r25` ended early on a crate its fixed list did not name;
-  `rg-r26` runs since 22:07 (unit `gate-rg-r26-b-6360`,
-  answer in `keep/gate-28.txt` of the session's scratch).
-  The unit `release-143-b-6360` releases by itself when the gate is green in every part,
-  no suite ran fewer tests than in `rg-r24`,
-  and `main` holds the tested source (`keep/rel-143.txt`).
-  Until it is released this session merges no wrapper code into `main`;
-  others land what they have
-  ([no hold](../decision/no-commit-hold-between-a-release-dispatch-and-its-publication.md)),
-  and when that changes the wrapper's crates the gate runs again.
-  After it is installed:
-  - list the locks with a PID file below `.git` and `.git/worktrees`,
-    then add the old boot's ID,
-    which the commit service then names in its log,
-    to `cli-git-lock-holder-boots-that-are-over` in the common Git directory,
-    and see the 563,968 records go;
-  - see the 10 landed worktrees go;
+- **Release `0.6.1-alpha.143` of the wrapper** is installed since 2026-12-25T00:38-05:00,
+  root's handler too.
+  It was published from a branch at its own release commit,
+  because other wrapper code landed on `main` while its publish job waited for a machine at GitHub
+  (run 51730315635).
+  Its repairs still have to meet their real case here:
+  - add the old boot's ID to `cli-git-lock-holder-boots-that-are-over` in the common Git directory,
+    after no lock with a PID file stands below `.git` and `.git/worktrees`,
+    and see some 564,000 records go (issue 7276);
+  - see the landed worktrees with untouched copied files go
+    ([issue 7282](https://github.com/Aquaticats/Monochromatic/issues/7282));
+  - see a Git object looked for again
+    ([issue 7280](https://github.com/Aquaticats/Monochromatic/issues/7280));
   - measure the pool's write cycles again
     ([page](../../package/git-policy/cli/doc/what-makes-a-write-cycle-of-the-pool-take-half-a-minute.md)):
     they stretched to 49 s,
@@ -234,7 +213,21 @@ Still open:
     50 of 563 commits spent more than ten seconds writing the prepared index
     (`index_before_lock_ms` in the service's journal,
     44 minutes in all);
-  - read `notes.leaveOutWalkMs` and `leaveOutMoveMs` of real adds;
+  - an ordinary add did not become faster:
+    171 s at the median of the first eleven,
+    147 over the 124 comparable ones with `alpha.142`,
+    at less load.
+    Setting folders aside fell from 47 to 15 s;
+    the Git steps ask the same as before and took longer.
+    [What each step costs and five ways to spend less](../../package/git-policy/cli/doc/what-the-steps-of-a-worktree-add-cost-after-alpha-143.md).
+    Two are being written:
+    1,845 LFS images are no longer written again (about 30 s),
+    and Git is asked once for the untracked files (about 11 s).
+    Next in the same files:
+    the size read of `git ls-tree` starts early (about 10 s).
+    Not taken up:
+    the package repair after the add has returned,
+    because an agent builds as soon as the add ends;
   - count how often the source of a filling is stale:
     after a lock update or a change of the profile the first build compiles nearly everything,
     filtered or not;
@@ -247,54 +240,89 @@ Still open:
   without its Podman part and with the working `cargo fetch` of issue 7213,
   is installed since 21:10.
   Issues 7277 and 7213 close when both have been seen in use.
-- **For the release after it** (writers' ids in `keep/sonnet-writers.txt` of the session's scratch):
-  - an add that starts again asks the pool what was written instead of walking every entry (issue 7264,
-    `perf/git-policy-cli-a-restarted-add-reads-change-times-side-by-side`):
-    finished,
-    read by the session and not merged.
+- **Release `0.6.1-alpha.144` is being prepared** (writers' ids in `keep/sonnet-writers.txt` of the session's scratch).
+  Ten repairs are read by the session and joined in the gate's tree
+  (`perf/git-policy-cli-test-helpers-carry-no-debug-information-of-what-they-use`),
+  not on `main` yet;
+  the gate runs on that tree once its local check is green,
+  then the tree goes to `main`:
+  - an add that starts again asks the pool what was written instead of walking every entry (issue 7264).
     It takes effect only with the ZFS permission `diff` on the clone container for this account,
-    which the owner decides;
+    which the owner decides
+    ([question](questions-for-the-owner.md));
   - a merge judges a dead empty `index.lock` as a commit does
     ([issue 7289](https://github.com/Aquaticats/Monochromatic/issues/7289));
   - a saved merge whose target moved is made again
-    ([issue 7290](https://github.com/Aquaticats/Monochromatic/issues/7290)):
-    a dead lock held up `main` from 21:26 to 21:30 on 2026-12-24,
-    and at least one merge saved meanwhile did not land;
-  - `doctor` says first what needs a person
+    ([issue 7290](https://github.com/Aquaticats/Monochromatic/issues/7290));
+  - `doctor` says first what needs a person,
+    57 lines in place of 884
     ([issue 7281](https://github.com/Aquaticats/Monochromatic/issues/7281));
-  - a cut-off worktree add is not tried again by every command
-    ([issue 7291](https://github.com/Aquaticats/Monochromatic/issues/7291)):
-    one stood from 19:10 to 22:04 on 2026-12-24 and held single commands for more than 90 s.
-    Its branch starts at the one of issue 7264;
   - every option of a `git worktree add` is read
-    ([issue 7292](https://github.com/Aquaticats/Monochromatic/issues/7292)):
-    `--no-track` made an add copy 55.8 GB byte by byte;
-  - the gate finds its crates in the manifests
-    (`fix/git-policy-cli-container-tests-the-gate-finds-its-crates-in-the-manifests`);
-  - what the two reviews found:
-    a pack that arrives in the clock tick of a recorded change,
-    an unreadable pack index that ends the whole listing,
-    and one bound for the locks of all worktrees together.
+    ([issue 7292](https://github.com/Aquaticats/Monochromatic/issues/7292));
+  - what the two reviews of `alpha.143` found,
+    in two parts;
+  - one leftover worktree registration holds up no other removal
+    ([issue 7294](https://github.com/Aquaticats/Monochromatic/issues/7294)).
+    The owner,
+    2026-12-24:
+    "even if there is a leftover worktree record,
+    it should still not block everything."
+    The folder `.claude/worktrees/feat-git-policy-cli-run-the-rust-concurrent-commit-suite` still stands,
+    with nothing in it that Git or the copy of 2026-12-22 does not hold;
+  - the gate reads its crates from the manifests,
+    and one red check of it stops no other.
+
+  It also holds the stricter scanner of issue 7295,
+  which refuses a rule file with a line that swallows the next.
+  42 of 82 worktrees carry such a file on 2026-12-25.
+  Before the release it has to be shown that merging `main` works from such a worktree,
+  and the refusal has to name that way.
+- **Being written for the release after it**:
+  - a cut-off worktree add is not tried again by every command
+    ([issue 7291](https://github.com/Aquaticats/Monochromatic/issues/7291));
+  - a fetch that would make the shared repository shallow is refused
+    ([issue 7298](https://github.com/Aquaticats/Monochromatic/issues/7298));
+  - Git typed in the folder of a worktree add still at work is refused,
+    because it acts on a copy that is thrown away
+    ([issue 7300](https://github.com/Aquaticats/Monochromatic/issues/7300));
+  - an add that starts again waits for a copy that is busy for a moment
+    ([issue 7301](https://github.com/Aquaticats/Monochromatic/issues/7301)).
+- **`mvm`**:
+  - landing together:
+    a `run-commit` goes on to Beam when Google is full
+    ([issue 7297](https://github.com/Aquaticats/Monochromatic/issues/7297)),
+    and a machine made for one command gets an end the provider enforces
+    ([issue 7296](https://github.com/Aquaticats/Monochromatic/issues/7296));
+  - **AWS joins `mvm`**:
+    the owner answered the design's questions on 2026-12-25
+    ([design,
+    answers and rounds](../planning/mvm-aws-backend-what-it-needs-and-what-the-owner-decides.md)).
+    Round 1 starts after that landing.
+    Its file of permissions is what the owner's steps for the sign-in are written from;
+    the session tries first how much of the setup `aws` does after one `aws login`;
+  - three more start with it:
+    the server for Claude Code loads a backend at its first use,
+    a test file that hangs is ended and named
+    (GitHub run 51727000959),
+    and the shared Gradle switch of libraries is used.
 - **A release that publishes the commit the gate tested**,
   whatever `main` holds meanwhile,
   is written by the session "CI setup coverage and rule enforcement"
   (`feat/crate-release-cli-a-release-publishes-the-commit-that-was-tested`).
-  This session keeps its own comparison until that command is on `main`.
-- **Being written beside it**,
-  needed by no release:
-  - the tests of `mvm` hold on a busy computer (`test/mvm-cli-tests-hold-on-a-busy-computer`):
-    four landings of 2026-12-24 met a test that only the speed of the computer decided;
-  - the tests of the Pi driver pass on a GitHub machine
-    (`test/pi-shared-subagent-driver-the-tests-pass-on-a-github-runner`);
-  - issues 7004,
-    7010,
-    7134 and 7159 are closed on evidence of real use;
-    6996 was met again by the service's sweep of landed worktrees on 2026-12-24;
-    7019,
+  Until that command is on `main` this session does the same by hand:
+  a branch at the release commit,
+  and `cargo-publish.yml` started on it.
+- **Open beside it**:
+  - the tests of the Pi driver are on `main` and wait for the job on GitHub to link Node and name the missing wrapper;
+  - the `advisor` tool reviews the wrong conversation for a subagent that asks from a script
+    ([issue 7293](https://github.com/Aquaticats/Monochromatic/issues/7293)),
+    nobody on it;
+  - 7019,
     7155,
     7191,
     7243,
-    6556 and 7213 have not been met since their repair.
+    6556 and 7213 have not been met since their repair;
+    6996 was met again on 2026-12-24.
 
   The four answers the owner gave on 2026-12-24 stand in
   [their record](../decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md).
@@ -834,11 +862,9 @@ and each stays in force until the owner changes it.
 - At 2026-12-10T11:49:04-05:00 the owner declared the split finished.
   The [split handover][split-result] records the passing tree check and the decision.
   Questions held in [the owner list](questions-for-the-owner.md) stay there until the owner opens the review.
-- Use local resources first.
-  Once any local resource is at 60% or more,
-  and for work that cannot run here,
-  use `beam`,
-  on spot capacity and on on-demand capacity when spot is unavailable.
+- Where work runs follows `AGENTS.md` rule `LXO`.
+  Rented work goes to spot capacity first,
+  and to on-demand capacity when spot is unavailable.
   Use guests only when required and install verified prebuilt archives.
   The [compute and release decisions][compute] distinguish today's policy from previous providers.
 - For new managed ZFS worktrees use fresh slot names.

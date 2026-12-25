@@ -443,16 +443,24 @@ export async function runTheGuestRecipe({
 }
 
 /**
- The bounds every scenario names, which are shorter than the shipped ones so a wait costs milliseconds.
+ The bounds every scenario names, which are shorter than the shipped ones so a wait costs seconds rather than minutes.
 
- Half a second is longer than the stand-in's create takes when a scenario does not set a sleep, and the removal's own
- bounds are long enough to answer rather than to wait.
+ Each is many times what one start of the stand-in takes, which is a Node program's start: 80 to 355 ms were measured on
+ a machine whose load average was twice its processor count. A bound near that kills a create that works, or ends the
+ listing reads before the listing has answered, whenever the machine is busy, as a shared runner with these checks side
+ by side is.
  */
 export const SHORT_BOUNDS: CreateBounds = {
-  createMs: 300,
+  createMs: 5_000,
   removalMs: 5_000,
-  listingMs: 300,
+  listingMs: 5_000,
   pollMs: 50,
 };
+
+/**
+ The `create-sleep-ms` control of a scenario whose create has to be killed: far past the create bound, and never waited
+ out, because the kill ends the stand-in.
+ */
+export const SLEEP_PAST_THE_CREATE_BOUND = '60000';
 
 //endregion One scenario

@@ -331,11 +331,7 @@ fn default_resolution_tolerates_an_absent_local_appendix() {
         "SHARED_APPENDIX_NEEDLE_LONG\n",
     )
     .expect("write shared appendix");
-    fs::write(
-        dir.join("target.txt"),
-        "SHARED_APPENDIX_NEEDLE_LONG\n",
-    )
-    .expect("write target");
+    fs::write(dir.join("target.txt"), "SHARED_APPENDIX_NEEDLE_LONG\n").expect("write target");
     let output = Command::configured(BIN)
         .current_dir(&dir)
         .env_remove("FORBIDDEN_STRINGS_RULES")

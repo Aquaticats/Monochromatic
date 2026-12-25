@@ -664,14 +664,7 @@ impl PwshHookScratch {
         let bin: PathBuf = root.join("bin");
         let work: PathBuf = root.join("work").join(WORK_FOLDER_NAME);
         // `for folder in [...]` creates each fixture folder and its parents.
-        for folder in [
-            &home,
-            &runtime,
-            &config_home,
-            &state_home,
-            &bin,
-            &work,
-        ] {
+        for folder in [&home, &runtime, &config_home, &state_home, &bin, &work] {
             fs::create_dir_all(folder).expect("make pwsh hook fixture folder");
         }
         // The runtime folder is private like `$XDG_RUNTIME_DIR`.
@@ -725,11 +718,12 @@ impl PwshHookScratch {
         // const newPath = withOnlyTheFixturesAsyncPrompt(bin, oldPath, root);
         // environment.set('PATH', newPath);
         // ```
-        let new_path: OsString = a_search_path_without_an_installed_async_prompt::with_only_the_fixtures_async_prompt(
-            &bin,
-            old_path.as_os_str(),
-            &root,
-        );
+        let new_path: OsString =
+            a_search_path_without_an_installed_async_prompt::with_only_the_fixtures_async_prompt(
+                &bin,
+                old_path.as_os_str(),
+                &root,
+            );
         environment.insert(OsString::from("PATH"), new_path);
         // What: `.output()` starts `pwsh --version` and collects its status and streams.
         // Why: a passing test log then shows which PowerShell actually started instead of only the test name.
@@ -828,9 +822,7 @@ impl PwshHookScratch {
         fs::set_permissions(&slow_path, fs::Permissions::from_mode(EXECUTABLE_MODE))
             .expect("make slow stand-in executable");
         // The fixture writes the slow segment configuration under its config folder.
-        let config_folder: PathBuf = config_home
-            .join("monochromatic-dev")
-            .join("async-prompt");
+        let config_folder: PathBuf = config_home.join("monochromatic-dev").join("async-prompt");
         fs::create_dir_all(&config_folder).expect("make async-prompt config folder");
         fs::write(config_folder.join("prompt.jsonc"), SLOW_CONFIGURATION)
             .expect("write slow segment configuration");
@@ -1046,9 +1038,8 @@ impl PwshHookScratch {
     /// ```
     pub fn wrap_with_argument_log(&self) {
         let real: String = format!("'{}'", self.real_binary.display());
-        let body: String = format!(
-            "printf '%s\\n' \"$*\" >> \"$ASYNC_PROMPT_TEST_CALL_LOG\"\nexec {real} \"$@\""
-        );
+        let body: String =
+            format!("printf '%s\\n' \"$*\" >> \"$ASYNC_PROMPT_TEST_CALL_LOG\"\nexec {real} \"$@\"");
         self.replace_async_prompt_with_script(&body);
     }
 
@@ -1177,7 +1168,8 @@ impl PwshHookScratch {
         tcsetwinsize(&master, winsize).expect("set pseudo-terminal size");
         let master_file: std::fs::File = std::fs::File::from(master);
         let master_writer: std::fs::File = master_file.try_clone().expect("clone pty master");
-        let reply_writer: std::fs::File = master_file.try_clone().expect("clone pty master replies");
+        let reply_writer: std::fs::File =
+            master_file.try_clone().expect("clone pty master replies");
         let slave_in: std::fs::File =
             std::fs::File::from(slave.try_clone().expect("clone pty slave for stdin"));
         let slave_out: std::fs::File =
@@ -1519,8 +1511,7 @@ impl TerminalResponder {
             b'n' if parameters == "6" => {
                 replies.extend_from_slice(format!("\x1b[{};{}R", self.row, self.col).as_bytes());
             }
-            _ => {
-            }
+            _ => {}
         }
     }
 }

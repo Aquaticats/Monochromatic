@@ -501,6 +501,10 @@ export type MemoryReading = Readonly<{
 export type NotifyDesktop = (notification: Readonly<{
   title: string;
   body: string;
+  /**
+   Kind of notification the person can switch apart from the others; absent for one that has no switches of its own.
+   */
+  channel?: string;
 }>) => void;
 
 /**

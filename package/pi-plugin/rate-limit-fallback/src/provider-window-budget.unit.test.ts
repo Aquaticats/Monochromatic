@@ -572,7 +572,8 @@ await describe({
         // The two passes of the round this request reaches read the clock either side of that instant: the
         // pass that asks finds the last member held, and one millisecond for each member later the pass
         // that reports finds it free. Both are moves of this case's own clock, so no case waits it out.
-        clock.skip((windowEndsAt - EARLY_WAIT_MS - (WRITER_TARGETS.length * CLOCK_MS_PER_MEMBER_RESOLVED)) - clock.now(),);
+        // The pool also asks the registry for `openference-free`, which comes first and is not held there.
+        clock.skip((windowEndsAt - EARLY_WAIT_MS - ((WRITER_TARGETS.length + 1) * CLOCK_MS_PER_MEMBER_RESOLVED)) - clock.now(),);
         policy.retry.maxRetries = ONE_WINDOW_TRIES;
         /**
          Asks this fixture had recorded before the request under test started.

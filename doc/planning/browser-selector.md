@@ -196,8 +196,8 @@ All runs used hidden sessions while other work loaded the machine.
 - The picker built from `main` took 192 to 1096 ms over 7 launches alternated with those.
 - Slint's cold start is slow because it waits for system font discovery:
   see [the Slint cold start record](../troubleshooting/slint-cold-start-waits-for-system-font-discovery.md).
-  With one supplied font a fresh Slint process took 42 to 410 ms,
-  still over budget.
+  With one supplied font a fresh Slint process took 19 to 148 ms (median 48 ms) over 10 launches,
+  against 99 to 479 ms (median 236 ms) with the system fonts.
 - A Slint process that was already running opened windows in a hidden KWin with a cache folder of its own.
   KWin reported 37 of 38 windows shown within 20 ms of the request (median 6.4 ms,
   slowest 27.4 ms).
@@ -205,6 +205,10 @@ All runs used hidden sessions while other work loaded the machine.
   The machine was quieter then:
   the picker waited 0.3 ms at the median for a processor,
   against 49 ms in an earlier run.
+  Later the same evening,
+  with a load average of 85 on 30 processors,
+  it was 30 of 39 (median 11.8 ms,
+  slowest 40.4 ms).
   **The budget is not shown to hold under heavy load.**
 - Three earlier runs are withdrawn as evidence about KWin
   (30 of 31,
@@ -241,6 +245,10 @@ All runs used hidden sessions while other work loaded the machine.
   as `bazel run` leaves starting the program to its client.
   The browser then does not belong to the server,
   so stopping the server never closes it.
+- How a server is started (through the service manager where there is one,
+  plainly where there is none,
+  then waiting until it answers) is one call of the library `starting-and-watching-programs`.
+  The Git wrapper starts its commit service through the same call.
 - The server keeps the client's file in memory,
   so that starting the client does not wait for the disk.
 - **Other systems**:

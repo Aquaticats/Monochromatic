@@ -745,7 +745,7 @@ fn every_listed_exception_still_matches_code() {
 /// so a rule that stopped matching would fail here.
 #[test]
 fn each_rule_fires_on_its_own_forbidden_text() {
-    let samples: [(&str, &str); 8] = [
+    let samples: &[(&str, &str)] = &[
         (
             "thread-start",
             "let started = std::thread::Builder::new().spawn(move || work());",
@@ -765,6 +765,10 @@ fn each_rule_fires_on_its_own_forbidden_text() {
             "let answered = replies.recv_timeout(ceiling);",
         ),
         (
+            "blocking-library-start-on-a-task",
+            "let ended = start_and_wait_until_it_answers(&background, wait, server);",
+        ),
+        (
             "plain-tokio-fs",
             "let metadata = tokio::fs::metadata(path).await;",
         ),
@@ -773,7 +777,7 @@ fn each_rule_fires_on_its_own_forbidden_text() {
             "let value = tokio::task::block_in_place(|| read_it());",
         ),
     ];
-    for (id, sample) in samples {
+    for &(id, sample) in samples {
         let rule: &Rule = RULES
             .iter()
             .find(|candidate| {

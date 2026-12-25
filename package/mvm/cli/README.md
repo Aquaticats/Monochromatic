@@ -179,6 +179,8 @@ and guest agent.
    standing filesystem between executions and refuses file push and pull;
    the refusal names every offer passed over and suggests `--needs-vm` when the
    job needs a virtual machine;
+   when the providers are full it waits for whichever has room first
+   ([A full provider](#a-full-provider-and-run-commit));
    it records the provider that ran the ephemeral machine and names it in the
    answer.
    `--needs-vm` keeps a `run-commit` job on virtual machines.
@@ -1072,6 +1074,8 @@ with automatic termination possibly taking up to 30 seconds longer.
 The option's name holds no number and no unit;
 every other backend refuses it,
 saying its provider has no such setting.
+The machines of `run` and `run-commit` get an end without it
+(see [A machine made for one command has an end](#a-machine-made-for-one-command-has-an-end)).
 The default image family is `ubuntu-2404-lts-amd64` in `ubuntu-os-cloud`,
 with a 50 GiB boot disk,
 the size a guest on this host gets too,
@@ -1337,6 +1341,7 @@ missing files and an absent `nvidia-smi` count as not available and unreadable
 ones as unknown,
 and neither alone sends work away.
 
+For `create`,
 Beam offers are called with `quotaWaitSeconds: 0` under the virtual provider,
 so a capacity refusal,
 an account vCPU quota refusal,
@@ -1347,6 +1352,9 @@ a name-taken or malformed-config refusal stops the chain.
 Google Cloud offers receive the caller's `--quota-wait-seconds`,
 and zero when the caller names none,
 so a full quota moves to the next priced offer there too.
+For `run-commit` every offer is asked with a quota wait of zero,
+and what a quota refusal does is described under
+[A full provider](#a-full-provider-and-run-commit).
 For `run-commit` the kind filter keeps a container job on container offers:
 this workstation's Podman while `LXO` admits it,
 then Beam's container sandbox,
@@ -1363,6 +1371,7 @@ Every answer names the chosen offer's price,
 region and price-list read date,
 and a stale or unreadable price list is named as a fallback.
 When this workstation and every Beam and Google Cloud offer refuse for capacity or full quota,
+for a `create` or a `run-commit`,
 the provider sends one desktop notification through `notify-send`
 and writes the refusal line into the record,
 including that AWS joins the lineup when the three are all full
@@ -1386,6 +1395,41 @@ then the unread listing of another provider is a warning.
 The round's tests use stand-ins for all three providers and a disposable record
 folder;
 no test creates a real machine.
+
+### A full provider and run-commit
+
+A `run-commit` asks the offers in price order,
+each with a quota wait of zero,
+so no provider is waited for while another has room.
+
+- A Beam account quota refusal leaves every other Beam tier out,
+  and a Google Cloud project quota refusal leaves every other Google Cloud offer out.
+- A Google Cloud quota of one machine family in one region leaves out the other offers
+  of that family,
+  region and provisioning model,
+  and puts Google Cloud's remaining offers behind the other providers'.
+- When no offer made a machine and at least one was refused for a quota,
+  the cloud offers are asked again,
+  after `MVM_GCLOUD_QUOTA_RETRY_MS` or `MVM_BEAM_QUOTA_RETRY_MS` (the shorter;
+  one second by default),
+  until one has room.
+  This workstation is not asked again.
+- `--quota-wait-seconds` bounds that whole wait,
+  and `--quota-wait-seconds 0` ends the run after one pass.
+  Without it the run waits until it receives `SIGINT` or `SIGTERM`.
+- The refusal names every provider asked,
+  with its refusal,
+  and every one passed over,
+  with the reason.
+- The first pass on which this workstation,
+  Beam and Google Cloud are all full
+  sends the owner's notification,
+  once for the run.
+  A container job has no Google Cloud port,
+  so it never sends it.
+
+`create` does not wait for room in this way:
+it walks its offers once and refuses when none made a machine.
 
 ### Named images under the virtual provider
 
@@ -3455,6 +3499,79 @@ and the sentence on standard error is what says a machine may stand beside it.
 A command that itself exits `3` therefore ends its run the same way a machine that may still stand does,
 so the status alone does not settle which of the two a run met:
 the sentence on standard error is what does.
+
+### A machine made for one command has an end
+
+`run` and `run-commit` destroy their machine when the command ends.
+A maker that dies without its teardown
+(`SIGKILL`,
+a service manager's stop that does not wait long enough,
+the out-of-memory killer,
+a power loss)
+leaves the machine to whatever the provider does by itself.
+
+- **Google Cloud** (`gcloud`,
+   and `local-beam-gcloud` when it takes Google Cloud):
+   every machine `run` and `run-commit` make carries `--max-run-duration=24h`
+   with `--instance-termination-action=DELETE`,
+   so Google Cloud deletes it a day after it starts,
+   and `list` shows `gone at <time>`.
+   `MVM_GCLOUD_ONE_COMMAND_DELETE_AFTER` names another end,
+   as the duration Google Cloud's flag takes:
+   `3d` for a job longer than a day,
+   `30m` for one its caller bounds.
+   Compute Engine cannot move the end of a running machine
+   (`gcloud compute instances set-scheduling` is for a stopped one),
+   so the end is set once and far off:
+   mvm itself ends a command after one hour,
+   jobs of two hours are ordinary here,
+   and a forgotten machine of the default size in Montreal costs at most about
+   0.71 USD on spot and 4.05 USD on standard until then
+   (rates read on 2026-12-19).
+   The day is counted from when the machine starts running,
+   so a wait for quota before it takes nothing from it.
+   A `run`'s boot disk goes with its machine.
+   A `run-commit`'s disk stays,
+   and bills as a disk,
+   as the worktree's template or as a leftover that the next run of the worktree
+   or `remove-template` removes.
+   On 2026-12-25 an `e2-micro` spot machine that a `run-commit` with
+   `MVM_GCLOUD_ONE_COMMAND_DELETE_AFTER=8m` made was left by killing `mvm` while
+   its command ran:
+   Google Cloud deleted it eight minutes after it started
+   (`compute.instances.deferredDelete`),
+   and its disk stayed.
+- **Beam machines** (`beam`):
+   every create carries `--ttl` 900 with `--idle-action pause`
+   (see [The Beam backend](#the-beam-backend)),
+   so an abandoned machine pauses once idle and costs no compute.
+   Beam's setting does not delete it.
+- **Beam containers** (`beam-container`):
+   Beam's `--ttl` is the sandbox's lifetime.
+   One made for `run` or `run-commit` lives 4500 seconds,
+   the hour one command may take and fifteen minutes more;
+   one made by `create` lives 900 seconds.
+   That a lifetime ends a container while a command runs in it rests on
+   [Beam's sandbox page](https://docs.beam.cloud/v2/sandbox/configuration),
+   read on 2026-12-24 about the SDK's same setting;
+   neither lifetime was tried on a real container for this.
+- **Google Cloud Run** (`gcloud-run`) makes a job,
+   not a machine,
+   and mvm sets no end on it.
+- **Hetzner Cloud** and **OVHcloud** offer no such setting:
+   no field of the request that creates a server or an instance ends it later
+   (their API descriptions read on 2026-12-24).
+   A machine a killed `run` left there stands and bills until `destroy` ends it.
+- **libvirt** and **Podman** run on this computer,
+   and mvm sets no end on them.
+
+On Google Cloud,
+a `run-commit` also removes the machine that a killed `run-commit` of the same
+worktree and computer left,
+before it makes its own:
+its lock on the worktree shows that run is gone,
+and the machine carries that run's name and this computer's mark.
+No other command looks for abandoned machines.
 
 ## Available images
 

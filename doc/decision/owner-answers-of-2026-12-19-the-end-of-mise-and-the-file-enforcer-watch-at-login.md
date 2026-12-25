@@ -451,6 +451,10 @@ then Google Cloud.
 Leaving the local machine follows the standing rule `LXO` in `AGENTS.md`:
 local resources first,
 external ones once 60% or more of any one resource is in use or the work cannot run locally.
+(Since 2026-12-25 the line is 50%,
+and the rule names the busy disk among the resources:
+"Change the 60% rule to 50% and make it explicitly spell out disk (as in `busy`) too."
+The same night it also came to send out work that would push a resource here over 75%.)
 
 ### The design's questions, answered at about 18:40
 
@@ -756,6 +760,25 @@ How AWS works in mvm (credentials,
 regions,
 machine kinds) is not decided;
 it is designed and put to the owner when that refusal first comes.
+
+That refusal came on 2026-12-24 at about 23:20-05:00,
+for a machine of eight processors:
+this workstation's processor was at 99 per cent (line:
+60),
+Google Cloud refused for its limit of 32 processors,
+all 32 of them in use,
+and Beam's machines held 28 of the account's 30.
+Nobody was told by `mvm`,
+because only a `create` sends the notification and this was a `run-commit`
+(being mended with [issue 7297](https://github.com/Aquaticats/Monochromatic/issues/7297)).
+The owner asked at 23:35 whether the bar is met.
+The design was put to the owner on 2026-12-25 and answered the same night
+([design and answers](../planning/mvm-aws-backend-what-it-needs-and-what-the-owner-decides.md)):
+sign-in through IAM Identity Center,
+the limit "Take what AWS reports,
+no matter how high/low.",
+`mvm` makes and keeps the free standing things,
+and a standing yes for paid runs with the bounds of the one for Google Cloud.
 
 ## Btrfs and ZFS run on Beam
 

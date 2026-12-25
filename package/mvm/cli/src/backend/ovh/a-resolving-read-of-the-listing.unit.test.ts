@@ -25,7 +25,6 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -50,6 +49,7 @@ import {
   STAND_IN_PROJECT,
   withEnv,
 } from './fixture.ovh-api-stand-in.ts';
+import { it, } from '../../fixture.test-limits.ts';
 
 //region Constants
 

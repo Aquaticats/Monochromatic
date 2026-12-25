@@ -622,9 +622,11 @@ fn one_prompt_gets_one_private_folder_of_its_own() {
     // `.runtime()` makes a private stand-in for `$XDG_RUNTIME_DIR` and returns its path.
     let runtime: PathBuf = fixture.runtime();
     // `ResultsFolder::create_in` makes the first prompt's folder under that runtime folder.
-    let first: ResultsFolder = ResultsFolder::create_in(&runtime).expect("make first results folder");
+    let first: ResultsFolder =
+        ResultsFolder::create_in(&runtime).expect("make first results folder");
     // A second call makes another prompt's folder in the same runtime folder.
-    let second: ResultsFolder = ResultsFolder::create_in(&runtime).expect("make second results folder");
+    let second: ResultsFolder =
+        ResultsFolder::create_in(&runtime).expect("make second results folder");
     assert_ne!(first.path(), second.path());
     // Both folders sit directly under the runtime folder.
     assert_eq!(first.path().parent(), Some(runtime.as_path()));
@@ -660,7 +662,12 @@ fn one_prompt_gets_one_private_folder_of_its_own() {
     drop(first);
     drop(second);
     // `fs::read_dir` lists what is left in the runtime folder; nothing should remain.
-    assert!(fs::read_dir(&runtime).expect("list runtime folder").next().is_none());
+    assert!(
+        fs::read_dir(&runtime)
+            .expect("list runtime folder")
+            .next()
+            .is_none()
+    );
 }
 
 /// What:
@@ -786,8 +793,7 @@ fn hostile_segment_names_stay_inside_the_folder_and_come_back() {
     // `DisposableFolder::new` makes this test's scratch folder.
     let fixture: DisposableFolder = DisposableFolder::new("hostile-names");
     let runtime: PathBuf = fixture.runtime();
-    let folder: ResultsFolder =
-        ResultsFolder::create_in(&runtime).expect("make results folder");
+    let folder: ResultsFolder = ResultsFolder::create_in(&runtime).expect("make results folder");
     let long_name: String = "é".repeat(LONG_NAME_REPEAT);
     // The pairs are this test's hostile segment names and the result text each must keep whole.
     let cases: [(&str, &str); 8] = [
@@ -827,7 +833,11 @@ fn hostile_segment_names_stay_inside_the_folder_and_come_back() {
     let results = folder.read_results();
     assert_eq!(results.len(), cases.len());
     for (name, text) in cases {
-        assert_eq!(results.get(name).map(String::as_str), Some(text), "{name:?}");
+        assert_eq!(
+            results.get(name).map(String::as_str),
+            Some(text),
+            "{name:?}"
+        );
     }
     // The runtime folder holds only this prompt's folder; no result escaped beside it.
     let runtime_entries: Vec<PathBuf> = fs::read_dir(&runtime)
@@ -837,7 +847,10 @@ fn hostile_segment_names_stay_inside_the_folder_and_come_back() {
         })
         .collect();
     assert_eq!(runtime_entries.len(), 1);
-    assert_eq!(runtime_entries.first().map(PathBuf::as_path), Some(folder.path()));
+    assert_eq!(
+        runtime_entries.first().map(PathBuf::as_path),
+        Some(folder.path())
+    );
     // One result file is readable and writable only by its owner.
     let short_parts: Vec<String> = encoded_file_name_parts("..");
     let short_relative: PathBuf = result_relative_path(&short_parts);
@@ -1035,13 +1048,20 @@ fn writers_and_a_reader_work_at_once() {
 #[test]
 fn an_unusable_runtime_folder_makes_no_folder() {
     // `OsStr::new` borrows a fixed text as an operating system text for the pure builder.
-    assert_eq!(runtime_directory_from(OperatingSystem::Unix, None, None), None);
+    assert_eq!(
+        runtime_directory_from(OperatingSystem::Unix, None, None),
+        None
+    );
     assert_eq!(
         runtime_directory_from(OperatingSystem::Unix, Some(OsStr::new("")), None),
         None
     );
     assert_eq!(
-        runtime_directory_from(OperatingSystem::Unix, Some(OsStr::new("relative-runtime")), None),
+        runtime_directory_from(
+            OperatingSystem::Unix,
+            Some(OsStr::new("relative-runtime")),
+            None
+        ),
         None
     );
     let absolute_runtime: PathBuf = PathBuf::from("/run/user/example");
@@ -1093,11 +1113,7 @@ fn windows_runtime_directory_prefers_an_absolute_xdg_runtime_folder() {
         Some(xdg.clone())
     );
     assert_eq!(
-        runtime_directory_from(
-            OperatingSystem::Windows,
-            Some(xdg.as_os_str()),
-            None
-        ),
+        runtime_directory_from(OperatingSystem::Windows, Some(xdg.as_os_str()), None),
         Some(xdg)
     );
 }
@@ -1220,7 +1236,8 @@ fn a_failed_removal_is_reported() {
     // `DisposableFolder::new` makes this test's scratch folder.
     let fixture: DisposableFolder = DisposableFolder::new("removal-failure");
     let runtime: PathBuf = fixture.runtime();
-    let mut folder: ResultsFolder = ResultsFolder::create_in(&runtime).expect("make results folder");
+    let mut folder: ResultsFolder =
+        ResultsFolder::create_in(&runtime).expect("make results folder");
     let folder_path: PathBuf = folder.path().to_path_buf();
     folder
         .write_result("segment", "kept until removal")
@@ -1269,7 +1286,12 @@ fn results_folder_creates_itself_from_the_process_environment() {
         "set child failed: {}",
         String::from_utf8_lossy(&set_output.stderr)
     );
-    assert!(fs::read_dir(&runtime).expect("list runtime folder").next().is_none());
+    assert!(
+        fs::read_dir(&runtime)
+            .expect("list runtime folder")
+            .next()
+            .is_none()
+    );
     // The unset case makes no folder and reports a failure.
     let unset_output: Output = run_child_test(CHILD_RUNTIME_UNSET, None);
     assert!(
@@ -1309,9 +1331,8 @@ fn child_process_environment_case() {
     match marker.as_str() {
         CHILD_RUNTIME_SET => {
             // `env::var_os("XDG_RUNTIME_DIR")` reads the runtime folder value handed to this child.
-            let runtime: PathBuf = PathBuf::from(
-                env::var_os("XDG_RUNTIME_DIR").expect("child has a runtime folder"),
-            );
+            let runtime: PathBuf =
+                PathBuf::from(env::var_os("XDG_RUNTIME_DIR").expect("child has a runtime folder"));
             let mut folder: ResultsFolder = ResultsFolder::create().expect("create results folder");
             // The folder sits directly under the runtime folder from the environment.
             assert_eq!(folder.path().parent(), Some(runtime.as_path()));

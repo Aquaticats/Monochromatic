@@ -188,6 +188,8 @@ internal class MusicFolderHeldListFiles(
                 val count: Int = input.readInt()
                 /** The pairs as packed rows, so that no string of one outlives its read. */
                 val rows = PackedTracksBuilder()
+                // The walk files its rows under the folder's address; knowing it, the rows take them in place.
+                rows.knowsUnit(folder)
                 repeat(count) {
                     /** Document id, written first. */
                     val id: String = input.readUTF()

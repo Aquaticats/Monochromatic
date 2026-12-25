@@ -30,10 +30,10 @@ use std::path::{
     PathBuf,
 };
 
-/// Local package records on Debian-family systems and Alpine.
-mod package_lists;
 /// Finding the package manager a root holds and whether its system tree is mutable.
 mod finding_the_package_manager;
+/// Local package records on Debian-family systems and Alpine.
+mod package_lists;
 
 /// Re-exports the package manager enum,
 /// the check that a root's system tree is writable,
