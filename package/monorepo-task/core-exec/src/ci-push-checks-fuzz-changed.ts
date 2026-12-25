@@ -23,7 +23,7 @@ import {
   runFuzzTasks,
 } from './ci-push-checks-fuzz-run.ts';
 import { fuzzTasksShardTasksOf, } from './ci-push-checks-fuzz-shards.ts';
-import type { ContainerTaskOutcome, } from './ci-push-checks-container-tests-run.ts';
+import type { ContainerTaskOutcome, } from './ci-push-checks-container-tests-summary.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import {
   publishRedState,

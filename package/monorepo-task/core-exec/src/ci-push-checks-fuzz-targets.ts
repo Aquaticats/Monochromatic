@@ -369,10 +369,14 @@ export function fuzzTaskNamesOf({
        */
       const address = `//${folder}:${name}`;
       if ((!isFuzzTaskCandidateName(name,)) || notThisChecks.has(address,)) return false;
-      return ownBodiesOf({
+      /**
+       The targets that do the task's own work, none for a wrapper of other tasks.
+       */
+      const bodies = ownBodiesOf({
         targets,
         name,
-      },).length > 0;
+      },);
+      return bodies.length > 0;
     },)
     .toSorted(function byName(
       left: string,

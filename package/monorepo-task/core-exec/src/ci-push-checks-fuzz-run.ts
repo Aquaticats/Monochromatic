@@ -8,10 +8,13 @@
  */
 
 import {
-  containerSummaryLinesOf,
   runContainerTasks,
-  type ContainerTaskOutcome,
+  type ContainerTaskRunner,
 } from './ci-push-checks-container-tests-run.ts';
+import {
+  containerSummaryLinesOf,
+  type ContainerTaskOutcome,
+} from './ci-push-checks-container-tests-summary.ts';
 import { FUZZ_TASK_NEEDS, } from './ci-push-checks-fuzz.data.ts';
 import {
   failingLinesOf,
@@ -19,7 +22,6 @@ import {
 } from './ci-push-checks-package-tests-task.ts';
 import { withoutColorCodes, } from './ci-push-checks-rust-tests-task.ts';
 import type { ContainerTestNeed, } from './ci-push-checks-container-tests.data.ts';
-import type { ContainerTaskRunner, } from './ci-push-checks-container-tests-run.ts';
 
 //region Constants
 
@@ -74,7 +76,9 @@ const FUZZ_FAILING_LINE_MARK_TIERS: readonly (readonly string[])[] = [
 export function fuzzFailingLinesOf({ output, }: { readonly output: string; },): readonly string[] {
   return failingLinesOf({
     output: output.split('\n',)
-      .map(withoutColorCodes,)
+      .map(function stripColorCodes(line: string,): string {
+        return withoutColorCodes(line,);
+      },)
       .join('\n',),
     tiers: FUZZ_FAILING_LINE_MARK_TIERS,
   },);

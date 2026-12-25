@@ -26,16 +26,17 @@ import {
 } from './ci-push-checks-container-tests-needs.ts';
 import { folderOfTask, } from './ci-push-checks-container-tests-targets.ts';
 import {
-  failingLinesOf,
+  containerFailingLinesOf,
+  type ContainerTaskOutcome,
+  type FailingLinesReader,
+} from './ci-push-checks-container-tests-summary.ts';
+import {
   redReasonOf,
   runNeededStep,
   runStreamed,
   type PackageTestRun,
 } from './ci-push-checks-package-tests-task.ts';
-import {
-  crateFailingLinesOf,
-  testsRunOf,
-} from './ci-push-checks-rust-tests-task.ts';
+import { testsRunOf, } from './ci-push-checks-rust-tests-task.ts';
 import {
   runProgram,
   say,
@@ -76,32 +77,6 @@ const BYTES_PER_GIBIBYTE = 1_073_741_824;
 //endregion Constants
 
 //region What a job runs
-
-/**
- What became of one task.
- */
-export type ContainerTaskOutcome = {
-  /**
-   The task's Pants address.
-   */
-  readonly address: string;
-  /**
-   Whether it passed, failed or was not started.
-   */
-  readonly verdict: 'passed' | 'failed' | 'not-looked-at';
-  /**
-   Why it is red, or an empty string.
-   */
-  readonly reason: string;
-  /**
-   The lines of its output that say what failed.
-   */
-  readonly failingLines: readonly string[];
-  /**
-   How long it and what it alone needed took.
-   */
-  readonly milliseconds: number;
-};
 
 /**
  Runs one Pants task and answers what it left.
@@ -329,43 +304,6 @@ export function containerRedReasonOf({ run, }: { readonly run: PackageTestRun; }
 }
 
 /**
- The lines of one red run that say what failed: what Cargo and nextest say first, and what any test says when they are
- silent.
-
- @param output - everything the run printed
-
- @param tiers - the words that mark such a line, the surest first
-
- @returns the lines
-
- @example
- ```ts
- containerFailingLinesOf({ output: 'Error: no such image' }); // ['Error: no such image']
- ```
- */
-export function containerFailingLinesOf({
-  output,
-  tiers,
-}: {
-  readonly output: string;
-  readonly tiers?: readonly (readonly string[])[];
-},): readonly string[] {
-  /**
-   What Cargo and nextest say.
-   */
-  const rust = crateFailingLinesOf({ output, },);
-  return rust.length > 0 ? rust : failingLinesOf({
-    output,
-    ...(tiers === undefined ? {} : { tiers, }),
-  },);
-}
-
-/**
- Reads the lines of one red run that say what failed.
- */
-export type FailingLinesReader = (request: { readonly output: string; },) => readonly string[];
-
-/**
  Runs each task of one job, one after another, each after what it needs. A need and a task run once however often they are
  asked for, so a task that another needs is not run again.
 
@@ -557,47 +495,6 @@ export async function runContainerTasks({
   }
   /* oxlint-enable eslint/no-await-in-loop */
   return outcomes;
-}
-
-/**
- The job's last lines: how many tasks passed, and each red one with why and the lines that say what failed.
-
- @param outcomes - what became of each task
-
- @param subject - what the summary calls one task, as `container task`
-
- @returns the lines
-
- @example
- ```ts
- containerSummaryLinesOf({ outcomes: [] }); // ['0 container task(s) passed, 0 red']
- ```
- */
-export function containerSummaryLinesOf({
-  outcomes,
-  subject = 'container task',
-}: {
-  readonly outcomes: readonly ContainerTaskOutcome[];
-  readonly subject?: string;
-},): readonly string[] {
-  /**
-   The tasks that are red.
-   */
-  const red = outcomes.filter(function isRed(outcome: ContainerTaskOutcome,): boolean {
-    return outcome.verdict !== 'passed';
-  },);
-  return [
-    `${String(outcomes.length - red.length,)} ${subject}(s) passed, ${String(red.length,)} red`,
-    ...red.flatMap(function linesOf(outcome: ContainerTaskOutcome,): readonly string[] {
-      return [
-        `red ${outcome.address}: ${outcome.reason}`,
-        ...outcome.failingLines
-          .map(function indented(line: string,): string {
-            return `    ${line}`;
-          },),
-      ];
-    },),
-  ];
 }
 
 //endregion Running the tasks of one job

@@ -56,6 +56,7 @@ export const FUZZ_TASKS_SHARED_INPUT_PATTERNS: readonly string[] = [
   'package/cachyos-image/core/src/',
   'package/container-limit/core/src/disk-weight*',
   'package/container-limit/core/src/index.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-container-tests-summary.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-fuzz-changed.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-fuzz-check.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-fuzz-run.ts',

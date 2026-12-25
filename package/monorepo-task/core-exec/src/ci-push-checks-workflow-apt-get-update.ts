@@ -70,7 +70,17 @@ export function plainAptGetUpdatesIn(text: string,): readonly string[] {
        The words of the line.
        */
       const words = line.split(' ',);
-      return (!line.startsWith('#',)) && words.includes('apt-get',) && words.includes('update',);
+      /**
+       Whether the line names apt-get at all.
+       */
+      const hasAptGet = words.includes('apt-get',);
+      /**
+       Whether the line names update at all.
+       */
+      const hasUpdate = words.includes('update',);
+      return (!line.startsWith('#',))
+        && hasAptGet
+        && hasUpdate;
     },);
 }
 

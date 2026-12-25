@@ -30,9 +30,10 @@ import {
 } from './ci-push-checks-rust-tests-targets.ts';
 import {
   noContainerTasks,
-  noFuzzTasks,
   nothingTestable,
   nothingToRead,
+} from './ci-push-checks-plan-defaults.ts';
+import {
   packagePlannerOf,
   unnamedDecisionOf,
 } from './ci-push-checks-plan-packages.ts';
@@ -274,7 +275,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       .keys()
       ?? [],
     containerTasks: input.testableContainerTasks ?? noContainerTasks(),
-    fuzzTasks: input.testableFuzzTasks ?? noFuzzTasks(),
+    fuzzTasks: input.testableFuzzTasks ?? { tested: new Map(), },
   },);
   requireNameablePackages({
     namedPackages,
@@ -320,7 +321,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       ...(input.lintedFolders === undefined ? {} : { lintedFolders: input.lintedFolders, }),
       crates: input.testableCrates ?? noTestableCrates(),
       containerTasks: input.testableContainerTasks ?? noContainerTasks(),
-      fuzzTasks: input.testableFuzzTasks ?? noFuzzTasks(),
+      fuzzTasks: input.testableFuzzTasks ?? { tested: new Map(), },
       isNamed: named.has(check.id,),
       headCommit: input.headCommit,
       textAt: input.textAt ?? nothingToRead,

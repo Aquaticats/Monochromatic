@@ -107,68 +107,6 @@ export function unnamedDecisionOf(check: PushCheck,): CheckDecision {
 }
 
 /**
- Nothing to test, for a plan that was given no test targets.
-
- @returns no target and no folder
-
- @example
- ```ts
- nothingTestable();
- ```
- */
-export function nothingTestable(): TestablePackages {
-  return {
-    tested: new Map(),
-    leftOut: new Set(),
-    present: new Set(),
-    sharedInputs: [],
-    jobFiles: [],
-  };
-}
-
-/**
- No container task, for a plan that was given none.
-
- @returns no task
-
- @example
- ```ts
- noContainerTasks();
- ```
- */
-export function noContainerTasks(): TestableContainerTasks {
-  return { tested: new Map(), };
-}
-
-/**
- No fuzz task, for a plan that was given none.
-
- @returns no task
-
- @example
- ```ts
- noFuzzTasks();
- ```
- */
-export function noFuzzTasks(): TestableFuzzTasks {
-  return { tested: new Map(), };
-}
-
-/**
- Reads no file, for a plan that was given no reader.
-
- @returns an empty text
-
- @example
- ```ts
- await nothingToRead();
- ```
- */
-export function nothingToRead(): Promise<string> {
-  return Promise.resolve('',);
-}
-
-/**
  The matrix of a check whose job runs its packages one after another, which is one shard whatever the list holds.
 
  @returns the matrix
