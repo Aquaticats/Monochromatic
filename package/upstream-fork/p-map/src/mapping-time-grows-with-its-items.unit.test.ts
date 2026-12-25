@@ -21,7 +21,6 @@ import {
 
 import {
   pMap,
-  pMapStop,
 } from '../dist/final/neutral/index.mjs';
 
 //region Bound
@@ -33,10 +32,16 @@ import {
 const MAX_GROWTH_PER_DOUBLING = 3;
 
 /**
- Items the mapper may run at once in the waiting-task shape, so later items
- wait for an earlier task to finish.
+ Items the mapper may run at once in the bounded shape, so later items wait
+ for an earlier task to finish.
  */
 const CONCURRENCY = 4;
+
+/**
+ Concurrency bound that lets every task wait together, each holding its own
+ promise until it settles.
+ */
+const UNBOUNDED_CONCURRENCY = Number.POSITIVE_INFINITY;
 
 //endregion Bound
 
@@ -145,7 +150,7 @@ await describe({
     },),
 
     it({
-      name: 'stops at the first item after many tasks wait in time that grows with the items',
+      name: 'maps many tasks waiting together in time that grows with their number',
       fn: async () => {
         /**
          Items, by size.
@@ -159,25 +164,24 @@ await describe({
           );
         },);
         /**
-         Timings of the two sizes. A mapper that stops at the first item leaves
-         the tasks already pulled waiting for their slot or already running;
-         settling must not walk them again for every finished task.
+         Timings of the two sizes. Every task starts at once and waits on its
+         own promise while the others are still pending.
          */
         const measurement = await expectLinearTimeGrowthAsync({
           grow: itemsOfSize,
           run: (items,) =>
             pMap({
               iterable: items,
-              mapper: function stop(value: number,): number | typeof pMapStop {
-                return value === 0 ? pMapStop : value;
+              mapper: async function identity(value: number,): Promise<number> {
+                return value;
               },
-              options: { concurrency: CONCURRENCY, },
+              options: { concurrency: UNBOUNDED_CONCURRENCY, },
             },),
           size: 10_000,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
-          shape: 'stop with waiting tasks',
+          shape: 'tasks waiting together',
           measurement,
         },);
       },
