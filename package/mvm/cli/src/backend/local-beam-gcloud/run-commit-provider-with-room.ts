@@ -30,6 +30,7 @@ import {
   quotaReachOf,
   WORKSTATION_PROVIDERS,
   type ProviderRefusalKind,
+  refusalsNotAboutRoom,
 } from './run-commit-quota-refusals.ts';
 
 //region One pass
@@ -189,6 +190,20 @@ async function askOffers({
       },);
       if ((reach === 'none') && (!attempt.port
         .isRecoverableCreateFailure(error,))) {
+        /**
+         This workstation, when it stands last for its load: it has not been asked
+         yet, and takes what no other place takes.
+         */
+        const here = WORKSTATION_PROVIDERS.has(attempt.provider,)
+          ? []
+          : rest.filter(function onThisWorkstation(other,) {
+            return WORKSTATION_PROVIDERS.has(other.provider,);
+          },);
+        if (here.length > 0) {
+          report(`the ${attempt.provider} create did not take ${fullName}: ${reason}; no dearer machine is asked`,);
+          state.queue = here;
+          continue;
+        }
         return {
           ended: true,
           kinds,
@@ -342,6 +357,13 @@ export async function attemptWithRoom({
         created,
         templatePresent,
       } = pass.made;
+      /**
+       Refusals of other places that are not about room, such as a bad
+       configuration, which the person is told of when the job runs here.
+       */
+      const notAboutRoom = WORKSTATION_PROVIDERS.has(attempt.provider,) ? refusalsNotAboutRoom(pass,) : [];
+      if (notAboutRoom.length > 0)
+        rl.info(`a cloud refused for a reason that is not room: ${notAboutRoom.join('; ',)}`,);
       return {
         ...attempt,
         port: {

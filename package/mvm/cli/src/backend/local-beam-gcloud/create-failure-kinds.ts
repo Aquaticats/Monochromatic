@@ -63,6 +63,24 @@ export function isCapacityKind(kind: OfferFailureKind,): boolean {
 }
 
 /**
+ Whether one cloud offer's refusal is about something other than room, such as a
+ bad configuration, which the person should hear of.
+
+ @param kind - failure kind of one offer
+
+ @returns whether it is neither a capacity, quota nor shared-size refusal
+
+ @example
+ ```ts
+ isNotAboutRoom('request'); // true
+ isNotAboutRoom('capacity'); // false
+ ```
+ */
+export function isNotAboutRoom(kind: OfferFailureKind,): boolean {
+  return (!isCapacityKind(kind,)) && (kind !== 'shared-size');
+}
+
+/**
  Whether one cloud offer's refusal may move the create to the next price up.
 
  @param kind - failure kind of one offer
