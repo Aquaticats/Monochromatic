@@ -28,13 +28,6 @@ use crate::measure_git_support::{
     read_text,
     string_value,
 };
-/// The measure loop and preparation seam under replay.
-use git_policy_cli_bench::measure_git_measure::{
-    PrepareFuture,
-    PrepareSample,
-    ScenarioSetting,
-    measure,
-};
 /// The scenario report types deserialized from the corpus.
 use git_policy_cli_bench::latency_scenario_report::{
     ScenarioKind,
@@ -42,6 +35,13 @@ use git_policy_cli_bench::latency_scenario_report::{
 };
 /// The fixture repository builder.
 use git_policy_cli_bench::measure_git_git::repository;
+/// The measure loop and preparation seam under replay.
+use git_policy_cli_bench::measure_git_measure::{
+    PrepareFuture,
+    PrepareSample,
+    ScenarioSetting,
+    measure,
+};
 /// File-system paths for disposable fixtures.
 use std::path::Path;
 /// Shared ownership of settings and event logs.
@@ -92,7 +92,9 @@ impl PrepareSample for LoggingPrepare {
         // ```
         let directory_name: String = directory
             .file_name()
-            .map(|name| { return name.to_string_lossy().into_owned(); })
+            .map(|name| {
+                return name.to_string_lossy().into_owned();
+            })
             .unwrap_or_default();
         // What: Push the preparation event in call order.
         // Why:  the event log pins the exact ordering.
@@ -112,7 +114,9 @@ impl PrepareSample for LoggingPrepare {
         // ```ts
         // return Promise.resolve();
         // ```
-        return Box::pin(async { return Ok(()); });
+        return Box::pin(async {
+            return Ok(());
+        });
     }
 }
 
@@ -185,8 +189,12 @@ async fn measure_matches_captured_cases() {
         std::fs::create_dir_all(root.join("tools")).expect("tools dir exists");
         std::fs::create_dir_all(root.join("bin")).expect("bin dir exists");
         crate::measure_git_support::link_helper(root.join("bin").as_path(), "git");
-        let direct_repository = repository(root.as_path(), "direct-repo").await.expect("direct repo");
-        let wrapped_repository = repository(root.as_path(), "wrapped-repo").await.expect("wrapped repo");
+        let direct_repository = repository(root.as_path(), "direct-repo")
+            .await
+            .expect("direct repo");
+        let wrapped_repository = repository(root.as_path(), "wrapped-repo")
+            .await
+            .expect("wrapped repo");
         // What: Choose the command and stand-in configuration for this captured case.
         // Why:  each case exercises one captured scenario shape.
         //
@@ -215,8 +223,7 @@ async fn measure_matches_captured_cases() {
                     "{\"failOnCall\":2,\"failStatus\":7,\"failStderr\":\"wrapped no\\n\"}",
                 )
                 .expect("fail config exists");
-                command_arguments =
-                    vec![String::from("status"), String::from("--porcelain")];
+                command_arguments = vec![String::from("status"), String::from("--porcelain")];
                 trace_directory = None;
                 runtime = None;
                 cold = false;
@@ -246,8 +253,7 @@ async fn measure_matches_captured_cases() {
             }
             "measure-prepare-and-runtime" => {
                 runtime = Some(root.join("runtime-directory"));
-                command_arguments =
-                    vec![String::from("status"), String::from("--porcelain")];
+                command_arguments = vec![String::from("status"), String::from("--porcelain")];
                 trace_directory = None;
                 cold = false;
                 prepare = Some(Arc::new(LoggingPrepare {
@@ -267,7 +273,9 @@ async fn measure_matches_captured_cases() {
         let setting = ScenarioSetting {
             name: name.clone(),
             prepare,
-            command: Arc::new(move |_sample: i64| { return shared_arguments.clone(); }),
+            command: Arc::new(move |_sample: i64| {
+                return shared_arguments.clone();
+            }),
             kind,
             samples,
             root: root.clone(),
@@ -281,8 +289,7 @@ async fn measure_matches_captured_cases() {
         let clock = clock_for_case(input, samples);
         let measured = measure(&setting, &clock).await.expect("measure completes");
         let expected = expected_value(case);
-        let expected_measurement: ScenarioMeasurement =
-            from_json(field(expected, "measurement"));
+        let expected_measurement: ScenarioMeasurement = from_json(field(expected, "measurement"));
         assert_eq!(measured, expected_measurement, "{}", case_name);
         // What: Combine preparation events with stand-in git events in order.
         // Why:  preparation runs before each git invocation.

@@ -424,6 +424,7 @@ await describe({
         await using fixture = await createStepFixture();
         const target = 'x86_64-pc-windows-msvc';
         const exe = await prepareWindowsApp(fixture.checkout, target,);
+        await writeFile(join(fixture.checkout, 'package/music-player/desktop-app/fixture/song.flac',), 'a song',);
         await fixture.writeProgram({
           name: 'cygpath',
           source: recorder('cygpath', 'console.log("WIN(" + process.argv[3] + ")");'),
@@ -449,8 +450,10 @@ await describe({
           `WIN(${exe})`,
           'music-player 1.2.3',
           `WIN(${fixture.runnerTemp})`,
-          `WIN(${join(fixture.checkout, 'package/music-player/desktop-app/fixture',)})`,
+          `WIN(${join(fixture.runnerTemp, 'music-player-fixture-copy',)})`,
         ],);
+        // The player leaves its cache folder where it is pointed, so it must be a copy and hold the songs.
+        expect(await readFile(join(fixture.runnerTemp, 'music-player-fixture-copy/song.flac',), 'utf8',),).toBe('a song',);
         const colors = calls[1] as readonly string[];
         expect((colors[0] ?? '').endsWith('music-player-windows-tests-console-colors-startup-failure.py',),).toBe(true,);
         expect(colors.slice(1,),).toEqual([

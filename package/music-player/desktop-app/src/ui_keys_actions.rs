@@ -57,6 +57,7 @@ pub(crate) fn run(
     return match action {
         ShortcutAction::Owner | ShortcutAction::Unbound => false,
         ShortcutAction::IgnoreRepeat => true,
+        ShortcutAction::Undo => run_undo(window),
         ShortcutAction::Toggle
         | ShortcutAction::Previous
         | ShortcutAction::Next
@@ -110,6 +111,27 @@ pub(crate) fn run(
             run_search_action(window, host, action)
         }
     };
+}
+
+/// What:
+/// `run_undo` runs the action of the `Undo` message on the screen;
+/// returns false when no such message is left.
+/// Why:
+/// D163:
+/// the chord does exactly what the button does,
+/// so it goes through the button's own function,
+/// and a message that went while the key came down leaves nothing to do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runUndo(win: AppWindow): boolean { const id = offeredUndo(); if (id) runFeedbackAction(win, id); return id !== null; }
+/// ```
+fn run_undo(window: &AppWindow) -> bool {
+    let Some(id) = crate::ui_overlays::offered_undo() else {
+        return false;
+    };
+    crate::ui_overlays::run_feedback_action(window, &id);
+    return true;
 }
 
 /// What:

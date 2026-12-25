@@ -173,7 +173,8 @@ async fn timed_matches_captured_cases() {
             let recorded: Vec<String> =
                 serde_json::from_str(recorded_text.as_str()).expect("trace arguments are JSON");
             let root_text: String = root.to_string_lossy().into_owned();
-            let normalized: Vec<String> = normalize_list(&recorded, &[(root_text.as_str(), "<root>")]);
+            let normalized: Vec<String> =
+                normalize_list(&recorded, &[(root_text.as_str(), "<root>")]);
             let expected_trace: Vec<String> =
                 from_json(field(expected_value(case), "traceArguments"));
             assert_eq!(normalized, expected_trace, "{}", case_id(case));
@@ -225,7 +226,10 @@ async fn setup_failure_matches_captured_case() {
             .await
             .expect_err("setup reports the failing Git command");
         let root_text: String = root.to_string_lossy().into_owned();
-        let message: String = normalize_text(error.to_string().as_str(), &[(root_text.as_str(), "<root>")]);
+        let message: String = normalize_text(
+            error.to_string().as_str(),
+            &[(root_text.as_str(), "<root>")],
+        );
         let (expected_name, expected_message) = expected_error(case);
         assert_eq!(error.name(), expected_name, "{}", case_id(case));
         assert_eq!(message, expected_message, "{}", case_id(case));
@@ -287,12 +291,15 @@ async fn repository_matches_captured_case() {
         let tracked_names: Vec<String> = listed
             .stdout
             .split('\0')
-            .filter(|entry| { return !entry.is_empty(); })
+            .filter(|entry| {
+                return !entry.is_empty();
+            })
             .map(String::from)
             .collect::<Vec<String>>();
         let expected_names: Vec<String> = from_json(field(expected, "trackedNames"));
         assert_eq!(tracked_names, expected_names, "{}", case_id(case));
-        let expected_contents: BTreeMap<String, String> = from_json(field(expected, "trackedContents"));
+        let expected_contents: BTreeMap<String, String> =
+            from_json(field(expected, "trackedContents"));
         // What: `actual_contents` reads every tracked file from the new repository.
         // Why:  the captured map pins each file's bytes.
         //
@@ -399,10 +406,7 @@ async fn enable_ssh_signing_matches_captured_case() {
             let root_text: String = root.to_string_lossy().into_owned();
             let normalized: String =
                 normalize_text(outcome.stdout.trim(), &[(root_text.as_str(), "<root>")]);
-            configs.push(vec![
-                String::from(setting_name),
-                normalized,
-            ]);
+            configs.push(vec![String::from(setting_name), normalized]);
         }
         let expected_items = array_items(expected_value(case));
         assert_eq!(configs.len(), expected_items.len(), "{}", case_id(case));

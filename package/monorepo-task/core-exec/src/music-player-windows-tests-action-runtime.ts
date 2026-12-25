@@ -5,7 +5,10 @@
  @module
  */
 
-import { readFile, } from 'node:fs/promises';
+import {
+  cp,
+  readFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -236,6 +239,9 @@ export async function runPowerShellVersionChecks(): Promise<void> {
  Runs the missing-standard-handle checks against a real Windows console, the "Run the binary with missing standard
  handles against a real console" step.
 
+ The player opens a folder of music there and leaves its cache folder in it, so it gets a copy: the checkout's own
+ `fixture` folder is what the tests after this step read.
+
  @throws {@link StepExitError} With the failing command's status
 
  @example
@@ -252,6 +258,21 @@ export async function runMissingStandardHandlesChecks(): Promise<void> {
    The runner temporary folder.
    */
   const runnerTemp = requiredEnvironment('RUNNER_TEMP',);
+  /**
+   The copy of the fixture folder the player opens.
+   */
+  const music = join(
+    runnerTemp,
+    'music-player-fixture-copy',
+  );
+  await cp(
+    join(
+      APP_FOLDER,
+      'fixture',
+    ),
+    music,
+    { recursive: true, },
+  );
   await programOrEnd({
     file: 'python',
     args: [
@@ -262,10 +283,7 @@ export async function runMissingStandardHandlesChecks(): Promise<void> {
       await debugExecutableWindowsPath(target,),
       await expectedVersionLine(),
       await windowsPath(runnerTemp,),
-      await windowsPath(join(
-        APP_FOLDER,
-        'fixture',
-      ),),
+      await windowsPath(music,),
     ],
     cwd: APP_FOLDER,
   },);

@@ -69,11 +69,8 @@ fn civil_from_days(days: i64) -> (i64, u32, u32) {
     // ```ts
     // const yoe = Math.floor((doe - Math.floor(doe / 1460) + Math.floor(doe / 36524) - Math.floor(doe / 146096)) / 365);
     // ```
-    let year_of_era: i64 = (day_of_era
-        - day_of_era / 1_460
-        + day_of_era / 36_524
-        - day_of_era / 146_096)
-        / 365;
+    let year_of_era: i64 =
+        (day_of_era - day_of_era / 1_460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
     // What: Add the era years to obtain the civil year.
     // Why:
     //  the 400-year cycle counts from year zero.
@@ -90,8 +87,7 @@ fn civil_from_days(days: i64) -> (i64, u32, u32) {
     // ```ts
     // const doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100));
     // ```
-    let day_of_year: i64 =
-        day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let day_of_year: i64 = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
     // What: Compute the shifted month index, where March is zero.
     // Why:  a 153-day five-month cycle maps each month to a fixed length.
     //

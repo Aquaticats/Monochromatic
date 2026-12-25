@@ -164,6 +164,19 @@ Three things were there that no test machine had:
   They cannot be opened.
 - Decisions about programs and folders that were uninstalled or moved long ago.
 
+The build that searches only what changed took the place of that one on the same PC on 2026-12-24.
+It took 2 seconds and kept all 67 decisions and all 1994 rules.
+Before,
+the service had used 30473 s of processor time in 74143 s,
+41 percent of one core.
+After,
+it used 8.6 s in 420 s,
+2 percent,
+with 28 to 30 MB of memory.
+In four of those seven minutes it used less than 0.25 s each;
+the rest is the first search after the start and the full check every five minutes,
+which took 3.4 s for 58 folders.
+
 ## What Windows does
 
 - `BootId` under
