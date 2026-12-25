@@ -874,7 +874,7 @@ fn two_commands_that_read_one_saved_merge_together_land_it_once() {
 #[test]
 fn two_commands_make_one_saved_merge_again_once() {
     let fixture: Fixture = fixture("merge-held-lock-made-again-together");
-    let repo: PathBuf = super::merge_isolation::diverged(&fixture, "repo");
+    let repo: PathBuf = diverged(&fixture, "repo");
     let _saved: SavedMerge = save_behind_a_held_lock(&fixture, repo.as_path());
     release_held_lock(repo.as_path());
     std::fs::write(repo.join("moved.txt"), b"moved\n").expect("the other session's file");

@@ -182,7 +182,7 @@ fn save_behind_a_held_lock(
     fixture: &Fixture,
     repo: &Path,
 ) -> String {
-    std::fs::write(repo.join(".git/index.lock"), b"").expect("an empty index.lock");
+    std::fs::write(repo.join(".git/index.lock"), b"an index").expect("a held index.lock");
     let text: String = said(fixture, repo, &["merge", "--no-ff", "--no-edit", "feature"]);
     assert_eq!(records_of(repo).len(), 1, "the merge is saved: {text}");
     return text;
@@ -717,7 +717,7 @@ fn a_saved_merge_made_again_is_pushed_once_and_swept_after() {
         assert_eq!(observed.code, Some(0), "{arguments:?} exits 0: {text}");
         return text;
     };
-    std::fs::write(repo.join(".git/index.lock"), b"").expect("an empty index.lock");
+    std::fs::write(repo.join(".git/index.lock"), b"an index").expect("a held index.lock");
     run(&["merge", "--no-ff", "--no-edit", "feature"]);
     settle_service_work(repo.as_path());
     release_held_lock(repo.as_path());
