@@ -235,7 +235,7 @@ pub(crate) fn look_again() {
 /// ```ts
 /// type Keeper = { privatePages: PrivatePages; filePages: HeldFilePages; reportedPrivateFailure: boolean; reportedFileScanFailure: boolean };
 /// ```
-struct Keeper {
+pub(crate) struct Keeper {
     /// The server's own private pages and their locked addresses.
     private_pages: PrivatePages,
     /// The helpers and the file pages they hold.
@@ -265,7 +265,7 @@ impl Keeper {
     /// ```ts
     /// static new(thisProgram: string): Keeper;
     /// ```
-    fn new(this_program: PathBuf) -> Self {
+    pub(crate) fn new(this_program: PathBuf) -> Self {
         // `HeldFilePages::new(&this_program)` builds the file keeper; `&` lends the path.
         let file_pages = HeldFilePages::new(&this_program);
         // `PrivatePages::new()` builds the private keeper with nothing locked.
@@ -318,7 +318,7 @@ impl Keeper {
     /// ```ts
     /// afterWindowClosed(): void;
     /// ```
-    fn after_window_closed(&mut self) {
+    pub(crate) fn after_window_closed(&mut self) {
         // `Instant::now()` starts the pass's clock.
         let started = Instant::now();
         // What:     `match self.private_pages.lock_present_private_pages()` takes `Ok(outcome)` for the pass's

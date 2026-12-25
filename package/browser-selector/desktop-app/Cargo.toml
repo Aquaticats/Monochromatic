@@ -25,6 +25,11 @@ path = "src/picker_server.rs"
 name = "monochromatic-browser-selector-file-pages-holder"
 path = "src/file_pages_holder.rs"
 
+# The test-only probe and stand-in helper of tests/server_memory_locking; it is not installed.
+[[bin]]
+name = "monochromatic-browser-selector-server-memory-probe"
+path = "tests/server_memory_locking/probe.rs"
+
 [dependencies]
 anyhow = { workspace = true }
 browser-selector-shared-by-client-and-server = { version = "=0.1.0", path = "../shared-by-client-and-server" }

@@ -1,0 +1,1314 @@
+//! A test-only program for the tests in this folder.
+//! Started with `--private-pages-on-main-thread`,
+//! it runs the server's private-page locking on its main thread,
+//! fills the lock limit and uses one mebibyte more stack.
+//! Started with `--reused-address-scenario`,
+//! it locks a mapping,
+//! unmaps it,
+//! maps another page at the same address and locks again.
+//! Started with `--held-pages-scenario <folder> <mode>`,
+//! it runs the file-page keeper against a stand-in helper in that folder.
+//! Started with `--keeper-log-scenario <folder>`,
+//! it runs the keeper several times and counts the summary lines of each pass.
+//! Started with no arguments as a file named `monochromatic-browser-selector-file-pages-holder`,
+//! it is a stand-in helper that speaks the helper's pipe protocol.
+//! The stand-in answers are written here,
+//! not produced by the real helper program.
+
+#![allow(
+    dead_code,
+    reason = "this test program includes the server's whole memory modules and uses part of each"
+)]
+
+/// Reading this process's mappings and present pages.
+/// What:
+///     `mapped_pages` reads `/proc/self/maps` and `/proc/self/pagemap`.
+/// Why:
+///     The private pages module needs the same page discovery as the server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as mappedPages from '../../src/mapped_pages_on_linux.ts';
+/// ```
+#[path = "../../src/mapped_pages_on_linux.rs"]
+mod mapped_pages;
+/// Locking the server's own private pages.
+/// What:
+///     `server_private_pages` holds `PrivatePages`,
+/// the code this test exercises.
+/// Why:
+///     The server itself only declares these modules in its own program file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as serverPrivatePages from '../../src/server_private_pages_on_linux.ts';
+/// ```
+#[path = "../../src/server_private_pages_on_linux.rs"]
+mod server_private_pages;
+/// The client program's file name.
+/// What:
+///     `client_file_kept_in_memory` holds the constant the held-pages module imports.
+/// Why:
+///     The held-pages module is written as part of the server program and looks for its sibling module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as clientFile from '../../src/client_file_kept_in_memory_on_linux.ts';
+/// ```
+#[path = "../../src/client_file_kept_in_memory_on_linux.rs"]
+mod client_file_kept_in_memory;
+/// Holding the server's file pages through helper programs.
+/// What:
+///     `held_file_pages` holds `HeldFilePages`,
+/// the code the stand-in helper tests.
+/// Why:
+///     This program starts it against the stand-in helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as heldFilePages from '../../src/held_file_pages_on_linux.ts';
+/// ```
+#[path = "../../src/held_file_pages_on_linux.rs"]
+mod held_file_pages;
+/// The keeper that runs after each window closes.
+/// What:
+///     `server_pages_kept_in_memory` holds `Keeper` and the summary line's words.
+/// Why:
+///     This program counts the lines its passes write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as keptPages from '../../src/server_pages_kept_in_memory_on_linux.rs';
+/// ```
+#[path = "../../src/server_pages_kept_in_memory_on_linux.rs"]
+mod server_pages_kept_in_memory;
+
+/// The request and answer conversation of the helper protocol.
+/// What:
+///     `read_request` reads the server's request,
+///     `write_answers` sends the stand-in's answers,
+///     `FileRangeAnswer` and `HoldingOutcome` build one answer.
+/// Why:
+///     The stand-in helper speaks the same protocol the real helper speaks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readRequest, writeAnswers } from '@monochromatic-dev/browser-selector-shared/file-pages-asked-of-a-helper';
+/// ```
+use browser_selector_shared_by_client_and_server::file_pages_asked_of_a_helper::{
+    FileRangeAnswer,
+    HoldingOutcome,
+    read_request,
+    write_answers,
+};
+/// The server's line writer.
+/// What:
+///     `write_line` writes one line to standard error without ending the program if it fails.
+/// Why:
+///     The stand-in helper reports a broken pipe through the same writer the server uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeLine } from '@monochromatic-dev/browser-selector-shared/lines';
+/// ```
+use browser_selector_shared_by_client_and_server::lines_written_to_standard_error::write_line;
+/// The page size of this processor.
+/// What:
+///     `page_size` answers one page's byte length.
+/// Why:
+///     The mappings and stack probe are measured in whole pages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No Node equivalent: `os.constants` has no page size.
+/// ```
+use rustix::param::page_size;
+/// A process exit code.
+/// What:
+///     `ExitCode` is 0 for success and 1 for failure.
+/// Why:
+///     The tests read whether a probe or stand-in helper succeeded.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `process.exitCode`.
+/// ```
+use std::process::ExitCode;
+/// An open file.
+/// What:
+///     `File` owns an open file and closes it on drop.
+/// Why:
+///     The keeper log scenario writes the log to a file and reads it back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openSync } from 'node:fs';
+/// ```
+use std::fs::File;
+/// Opening a file with chosen options.
+/// What:
+///     `OpenOptions` describes how to create or open a file.
+/// Why:
+///     The keeper log is truncated before the scenario starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openSync } from 'node:fs';
+/// ```
+use std::fs::OpenOptions;
+/// The standard library's input and output and its failure type.
+/// What:
+///     `io` carries `stdin`,
+/// `stdout`,
+/// `stderr` and `Error`;
+///     `Write` gives `write_all` and `flush`.
+/// Why:
+///     The stand-in helper reads and writes pipes,
+///     and the marker between passes is written to standard error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `process.stdin`, `process.stdout`, `process.stderr`.
+/// ```
+use std::io::{
+    self,
+    Write,
+};
+/// A borrowed path.
+/// What:
+///     `Path` is a path someone else owns.
+/// Why:
+///     The scenarios receive their folder as a path argument.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a `string`.
+/// ```
+use std::path::Path;
+/// The file descriptor of an open file.
+/// What:
+///     `AsRawFd` gives the kernel's number for an open file.
+/// Why:
+///     The keeper log scenario points standard error at the log file with `dup2`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openSync } from 'node:fs';
+/// ```
+use std::os::fd::AsRawFd;
+/// The private-page keeper.
+/// What:
+///     `PrivatePages` locks this process's present private pages.
+/// Why:
+///     The main-thread probe and the reused-address scenario run that locking.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PrivatePages } from '../../src/server_private_pages_on_linux.ts';
+/// ```
+use crate::server_private_pages::PrivatePages;
+/// The file-page keeper.
+/// What:
+///     `HeldFilePages` scans present file pages and asks helpers to hold them.
+/// Why:
+///     The held-pages scenario runs it against the stand-in helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { HeldFilePages } from '../../src/held_file_pages_on_linux.ts';
+/// ```
+use crate::held_file_pages::HeldFilePages;
+/// The keeper and its summary words.
+/// What:
+///     `Keeper` runs a pass and writes its summary line;
+///     `KEEPING_THE_PAGES` is the text the tests count.
+/// Why:
+///     The keeper-log scenario counts those lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Keeper, KEEPING_THE_PAGES } from '../../src/server_pages_kept_in_memory_on_linux.ts';
+/// ```
+use crate::server_pages_kept_in_memory::{
+    KEEPING_THE_PAGES,
+    Keeper,
+};
+
+/// What:
+///     One mebibyte in bytes.
+/// Why:
+///     The main-thread probe uses one mebibyte more stack than it did while locking.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ONE_MEBIBYTE = 1048576;
+/// ```
+const ONE_MEBIBYTE: usize = 1_048_576;
+
+/// What:
+///     One stack frame's byte array in the main-thread probe.
+/// Why:
+///     Whole frames of one page each make the probe touch every page it grows into.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STACK_FRAME_BYTES = 4096;
+/// ```
+const STACK_FRAME_BYTES: usize = 4096;
+
+/// What:
+///     A lock limit large enough for this small probe's private pages.
+/// Why:
+///     The probe needs the pass to reach the stack before it lowers the limit to what is locked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LARGE_LOCK_LIMIT_BYTES = 67108864;
+/// ```
+const LARGE_LOCK_LIMIT_BYTES: u64 = 64 * 1024 * 1024;
+
+/// What:
+///     The uid of the conventional unprivileged account.
+/// Why:
+///     Root's capability bypasses `RLIMIT_MEMLOCK`,
+///     so the probe leaves root before locking.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const UNPRIVILEGED_UID = 65534;
+/// ```
+const UNPRIVILEGED_UID: libc::uid_t = 65534;
+
+/// What:
+///     A low address that no program mapping of a PIE build uses.
+/// Why:
+///     The reused-address mapping sorts first,
+///     so a tight lock limit reaches it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LOW_UNUSED_MAPPING_ADDRESS = 0x10000000;
+/// ```
+const LOW_UNUSED_MAPPING_ADDRESS: u64 = 0x1000_0000;
+
+/// What:
+///     How many mapped files the held-pages scenario makes.
+/// Why:
+///     More than one range shows whether a helper refusing one range leaves the others held.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MAPPED_RANGE_FILES = 3;
+/// ```
+const MAPPED_RANGE_FILES: usize = 3;
+
+/// What:
+///     How many keeper passes the log scenario runs.
+/// Why:
+///     The keeper's own allocations may add a page after the first pass,
+///     so several passes show a later quiet one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const KEEPER_PASSES = 8;
+/// ```
+const KEEPER_PASSES: usize = 8;
+
+/// What:
+///     The operating system starts this function.
+///     `-> ExitCode` is the status the program ends with.
+/// Why:
+///     The scenarios run as separate processes so a segmentation fault or a hang stays inside them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function main(): 0 | 1;
+/// ```
+fn main() -> ExitCode {
+    // What:     `std::env::args().skip(1).collect()` skips the program name and collects the arguments.
+    // Why:      The first argument chooses the scenario and the next ones name its folder and mode.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const args = process.argv.slice(2);
+    // ```
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    // What:     `match` on the first argument's text takes the chosen scenario or the stand-in helper when none.
+    // Why:      One program serves the tests' probe modes and the copied stand-in helper.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let result;
+    // switch (args[0]) { case undefined: result = runStandInHelper(); break; ... }
+    // ```
+    let result: Result<(), String> = match arguments.first().map(String::as_str) {
+        None => run_stand_in_helper(),
+        Some("--private-pages-on-main-thread") => run_private_pages_on_main_thread(),
+        Some("--reused-address-scenario") => run_reused_address_scenario(),
+        Some("--held-pages-scenario") => {
+            // What:     `arguments.get(1)` and `arguments.get(2)` take the folder and mode, or fail.
+            // Why:      The held-pages scenario needs both arguments.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const folder = args[1]; const mode = args[2]; if (!folder || !mode) return fail('...');
+            // ```
+            let Some(folder) = arguments.get(1) else {
+                return fail("--held-pages-scenario needs a folder");
+            };
+            let Some(mode) = arguments.get(2) else {
+                return fail("--held-pages-scenario needs a mode");
+            };
+            run_held_pages_scenario(Path::new(folder), mode)
+        }
+        Some("--keeper-log-scenario") => {
+            // `let Some(folder) = arguments.get(1)` takes the log scenario's folder or fails.
+            let Some(folder) = arguments.get(1) else {
+                return fail("--keeper-log-scenario needs a folder");
+            };
+            run_keeper_log_scenario(Path::new(folder))
+        }
+        Some(other) => {
+            // What:     `format!` builds the refusal text naming the unknown argument.
+            // Why:      A mistyped test argument must fail and say what was wrong.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return fail(`unknown argument ${other}`);
+            // ```
+            return fail(&format!("unknown argument {other}"));
+        }
+    };
+    // What:     `match result` turns success into status 0 and a failure into one printed line and status 1.
+    // Why:      The tests read the status and keep the reason on failure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (result instanceof Error) { console.error(result.message); return 1; } return 0;
+    // ```
+    return match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(message) => {
+            write_line(&format!("server memory probe: {message}"));
+            ExitCode::FAILURE
+        }
+    };
+}
+
+/// What:
+///     Writes one failure line mentioning the stand-in helper's role and answers failure.
+///     `message` is the text to write.
+/// Why:
+///     Bad test arguments fail the process and leave a readable line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fail(message: string): 1 { console.error(message); return 1; }
+/// ```
+fn fail(message: &str) -> ExitCode {
+    write_line(&format!("server memory probe: {message}"));
+    return ExitCode::FAILURE;
+}
+
+/// What:
+///     The stand-in helper's pipe loop.
+///     It reads requests,
+///     answers each range as the mode file beside this program says,
+///     and ends when the pipe closes.
+/// Why:
+///     The tests control the helper's answers without the real helper's locking.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runStandInHelper(): void;
+/// ```
+fn run_stand_in_helper() -> Result<(), String> {
+    // What:     `std::env::current_exe()` names this copied program; `.parent()` gives its folder.
+    // Why:      The test writes the mode file beside the copied program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const exe = fs.realpathSync('/proc/self/exe'); const folder = path.dirname(exe);
+    // ```
+    let executable = std::env::current_exe().map_err(|error| return format!("the program's path could not be read: {error}"))?;
+    let Some(folder) = executable.parent() else {
+        return Err(String::from("the program's path has no folder"));
+    };
+    // What:     `std::fs::read_to_string(folder.join(...))` reads the chosen mode, and `.trim().to_owned()` copies it.
+    // Why:      The parent test chooses refusal or acceptance without passing arguments or environment.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mode = fs.readFileSync(path.join(folder, 'stand-in-helper-mode'), 'utf8').trim();
+    // ```
+    let mode = std::fs::read_to_string(folder.join("stand-in-helper-mode"))
+        .map_err(|error| return format!("the stand-in helper's mode file could not be read: {error}"))?
+        .trim()
+        .to_owned();
+    // What:     `io::stdin().lock()` claims standard input for reading; `io::stdout().lock()` claims standard output.
+    // Why:      The server writes requests on standard input and reads answers on standard output.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reader = process.stdin; const writer = process.stdout;
+    // ```
+    let stdin = io::stdin();
+    let mut reader = stdin.lock();
+    let stdout = io::stdout();
+    let mut writer = stdout.lock();
+    // What:     `Option<(u64, u64, u64, u64)>` remembers the one range a refuse-one helper refuses.
+    // Why:      The same range is refused on every request, while other ranges are accepted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let refusedKey: [number, number, number, number] | undefined = undefined;
+    // ```
+    let mut refused_key: Option<(u64, u64, u64, u64)> = None;
+    // What:     `loop { ... }` repeats until `read_request` reports a closed pipe.
+    // Why:      One stand-in helper answers every pass the keeper makes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (;;) { ... }
+    // ```
+    loop {
+        // What:     `read_request(&mut reader)` reads one request, `Ok(None)` for the pipe's end, or a failure.
+        //           `&mut` lends the reader to change.
+        // Why:      The server's request ends when the pipe's writing end closes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const request = readRequest(reader); if (request === undefined) return;
+        // ```
+        let request = match read_request(&mut reader) {
+            Ok(Some(ranges)) => ranges,
+            Ok(None) => return Ok(()),
+            Err(error) => return Err(format!("the stand-in helper could not read a request: {error}")),
+        };
+        // What:     `Vec::with_capacity(request.len())` reserves one answer for each requested range.
+        // Why:      The server expects answers in the request's order.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const answers: FileRangeAnswer[] = [];
+        // ```
+        let mut answers: Vec<FileRangeAnswer> = Vec::with_capacity(request.len());
+        // `for range in request` visits each range by value.
+        for range in request {
+            // What:     The tuple of device, inode, offset and length names one range across requests.
+            // Why:      A refuse-one helper refuses the same range when the server asks it again.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const key = [range.device, range.inode, range.offset, range.length];
+            // ```
+            let range_key = (range.device, range.inode, range.offset, range.length);
+            // What:     `match mode.as_str()` chooses whether to refuse this range.
+            // Why:      The tests need one helper refusing every range and one refusing a single range.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // let refuse; switch (mode) { case 'accept-all': refuse = false; break; case 'refuse-all': refuse = true; break; case 'refuse-one': refuse = refusedKey === undefined ? (refusedKey = key, true) : refusedKey.every((v, i) => v === key[i]); break; }
+            // ```
+            let refuse = match mode.as_str() {
+                "accept-all" => false,
+                "refuse-all" => true,
+                "refuse-one" => match refused_key {
+                    Some(key) => key == range_key,
+                    None => {
+                        refused_key = Some(range_key);
+                        true
+                    }
+                },
+                other => return Err(format!("the stand-in helper's mode {other:?} is unknown")),
+            };
+            // What:     `if refuse` builds a refusal answer; the other branch builds an acceptance answer.
+            // Why:      The server sees the stand-in's answer exactly as it sees a real helper's answer.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // answers.push(refuse ? { heldBytes: 0, outcome: 'held-less-lock-refused', reason: 'the stand-in helper refuses this range' } : { heldBytes: range.length, outcome: 'held-all', reason: '' });
+            // ```
+            if refuse {
+                answers.push(FileRangeAnswer {
+                    held_bytes: 0,
+                    outcome: HoldingOutcome::HeldLessLockRefused,
+                    reason: String::from("the stand-in helper refuses this range"),
+                });
+            } else {
+                answers.push(FileRangeAnswer {
+                    held_bytes: range.length,
+                    outcome: HoldingOutcome::HeldAll,
+                    reason: String::new(),
+                });
+            }
+        }
+        // What:     `write_answers(&mut writer, &answers)?` writes one answer for each range and `flush()?` sends it.
+        // Why:      The server waits for the answers before it continues.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // writeAnswers(writer, answers); writer.flush();
+        // ```
+        write_answers(&mut writer, &answers)
+            .map_err(|error| return format!("the stand-in helper could not write answers: {error}"))?;
+        writer
+            .flush()
+            .map_err(|error| return format!("the stand-in helper could not flush answers: {error}"))?;
+    }
+}
+
+/// What:
+///     Runs the private-page locking on the main thread,
+///     lowers the lock limit to what it locked,
+///     and uses one mebibyte more stack.
+/// Why:
+///     A locked stack cannot grow past a full lock limit;
+///     leaving its lowest page unlocked lets it grow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runPrivatePagesOnMainThread(): void;
+/// ```
+fn run_private_pages_on_main_thread() -> Result<(), String> {
+    // What:     `libc::geteuid()` asks for the effective user number; root's `CAP_IPC_LOCK` bypasses `RLIMIT_MEMLOCK`.
+    // Why:      The probe drops root so the kernel enforces the lowered lock limit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (process.geteuid() === 0) process.setuid(65534);
+    // ```
+    let effective_uid = unsafe { libc::geteuid() };
+    if effective_uid == 0 {
+        // What:     `unsafe { libc::setuid(UNPRIVILEGED_UID) }` changes the process to the unprivileged user;
+        //           a nonzero answer is the system's failure.
+        // Why:      Without capabilities, the lock limit stops the lock pass and the stack growth.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const answer = setuid(65534); if (answer !== 0) throw new Error('setuid failed');
+        // ```
+        let answered = unsafe { libc::setuid(UNPRIVILEGED_UID) };
+        if answered != 0 {
+            let error = io::Error::last_os_error();
+            return Err(format!("the probe could not leave root: {error}"));
+        }
+    }
+    // What:     `let mut limit = libc::rlimit { rlim_cur: 0, rlim_max: 0 };` is the record `getrlimit` fills.
+    // Why:      The probe needs the hard limit before it chooses the pass's soft limit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const limit = { soft: 0, hard: 0 }; getrlimit(RLIMIT_MEMLOCK, limit);
+    // ```
+    let mut limit = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    // What:     `unsafe { libc::getrlimit(libc::RLIMIT_MEMLOCK, &mut limit) }` asks the kernel for the lock limit.
+    // Why:      A failure leaves no usable limit, and the hard limit bounds the soft limit.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = getrlimit(RLIMIT_MEMLOCK, limit); if (answer !== 0) throw new Error('getrlimit failed');
+    // ```
+    let answered = unsafe { libc::getrlimit(libc::RLIMIT_MEMLOCK, &mut limit) };
+    if answered != 0 {
+        let error = io::Error::last_os_error();
+        return Err(format!("the probe could not read its lock limit: {error}"));
+    }
+    // What:     The initial soft limit is `LARGE_LOCK_LIMIT_BYTES`, capped by a finite hard limit.
+    // Why:      The pass must reach the stack before the probe fills the limit to what the pass locked.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const initial = limit.hard === Infinity ? LARGE_LOCK_LIMIT_BYTES : Math.min(limit.hard, LARGE_LOCK_LIMIT_BYTES);
+    // ```
+    let initial_limit = if limit.rlim_max == libc::RLIM_INFINITY {
+        LARGE_LOCK_LIMIT_BYTES
+    } else {
+        std::cmp::min(limit.rlim_max as u64, LARGE_LOCK_LIMIT_BYTES)
+    };
+    set_soft_lock_limit(initial_limit, limit.rlim_max)?;
+    // `let mut pages = PrivatePages::new();` builds the private-page keeper for this process.
+    let mut pages = PrivatePages::new();
+    // What:     `pages.lock_present_private_pages()` locks this process's present private pages;
+    //           `?`-like `map_err` turns a `/proc` failure into the probe's failure text.
+    // Why:      The probe's bug needs the pass to lock the main thread's stack.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const outcome = pages.lockPresentPrivatePages();
+    // ```
+    let outcome = pages
+        .lock_present_private_pages()
+        .map_err(|error| return format!("the private pages could not be locked: {error}"))?;
+    // What:     `if let Some(reason) = outcome.shortfall` fails if the chosen initial limit could not lock them all.
+    // Why:      A pass that stopped before the stack would make the probe prove nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (outcome.shortfall !== undefined) throw new Error(`the initial lock limit was too small: ${outcome.shortfall}`);
+    // ```
+    if let Some(reason) = outcome.shortfall {
+        return Err(format!("the probe's lock limit was too small: {reason}"));
+    }
+    // What:     `read_locked_bytes()?` is the bytes this process locks now, from `VmLck` in `/proc/self/status`.
+    // Why:      Lowering the soft limit to exactly this fills the limit at what the pass locked.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const locked = readLockedBytes();
+    // ```
+    let locked_bytes = read_locked_bytes()?;
+    set_soft_lock_limit(locked_bytes, limit.rlim_max)?;
+    // What:     `use_one_mebibyte_more_stack()` runs the recursion that touches one mebibyte more stack.
+    // Why:      Without the fix the stack is locked and the kernel refuses to grow it, ending the process with SIGSEGV.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useOneMebibyteMoreStack();
+    // ```
+    let _checksum = use_one_mebibyte_more_stack(ONE_MEBIBYTE / STACK_FRAME_BYTES);
+    return Ok(());
+}
+
+/// What:
+///     Sets this process's soft `RLIMIT_MEMLOCK` to `soft_bytes`,
+///     keeping `hard`.
+///     `soft_bytes` and `hard` are the new limit's two numbers.
+/// Why:
+///     The probe runs its pass under a large limit and then fills the limit at what was locked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setSoftLockLimit(softBytes: number, hard: number): void;
+/// ```
+fn set_soft_lock_limit(
+    soft_bytes: u64,
+    hard: libc::rlim_t,
+) -> Result<(), String> {
+    // What:     `libc::rlimit { rlim_cur: soft_bytes as libc::rlim_t, rlim_max: hard }` is the new limit record.
+    // Why:      `setrlimit` replaces the soft and hard limits from this record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const limit = { soft: softBytes, hard };
+    // ```
+    let limit = libc::rlimit {
+        rlim_cur: soft_bytes as libc::rlim_t,
+        rlim_max: hard,
+    };
+    // What:     `unsafe { libc::setrlimit(libc::RLIMIT_MEMLOCK, &limit) }` applies the record; a nonzero answer is a failure.
+    // Why:      The kernel must enforce the exact limit the probe asks for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = setrlimit(RLIMIT_MEMLOCK, limit); if (answer !== 0) throw new Error('setrlimit failed');
+    // ```
+    let answered = unsafe { libc::setrlimit(libc::RLIMIT_MEMLOCK, &limit) };
+    if answered != 0 {
+        let error = io::Error::last_os_error();
+        return Err(format!("the probe could not set its lock limit to {soft_bytes} bytes: {error}"));
+    }
+    return Ok(());
+}
+
+/// What:
+///     Reads `VmLck` from `/proc/self/status`,
+///     in bytes.
+/// Why:
+///     The kernel's own count is the amount it will let the probe lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readLockedBytes(): number;
+/// ```
+fn read_locked_bytes() -> Result<u64, String> {
+    // What:     `std::fs::read_to_string("/proc/self/status")` reads the process's status text.
+    // Why:      `VmLck` names the bytes the kernel reports as locked.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = fs.readFileSync('/proc/self/status', 'utf8');
+    // ```
+    let text = std::fs::read_to_string("/proc/self/status")
+        .map_err(|error| return format!("the probe could not read its status: {error}"))?;
+    // `for line in text.lines()` visits each status line.
+    for line in text.lines() {
+        // What:     `let Some(rest) = line.strip_prefix("VmLck:") else { continue; };` takes the locked-memory line.
+        // Why:      Only that line carries the locked byte count.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!line.startsWith('VmLck:')) continue; const rest = line.slice(6);
+        // ```
+        let Some(rest) = line.strip_prefix("VmLck:") else {
+            continue;
+        };
+        // What:     `rest.split_whitespace().next()` takes the number's text; `.parse::<u64>()` reads it;
+        //           `.map_err(...)` turns a bad number into the probe's failure text.
+        // Why:      The line reads `VmLck: 1234 kB`, and the kernel reports kilobytes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const kilobytes = Number(rest.trim().split(/\s+/)[0]);
+        // ```
+        let Some(number_text) = rest.split_whitespace().next() else {
+            return Err(String::from("the status file's VmLck line has no number"));
+        };
+        let kilobytes = number_text
+            .parse::<u64>()
+            .map_err(|error| return format!("the status file's VmLck number is not a number: {error}"))?;
+        return Ok(kilobytes * 1024);
+    }
+    return Err(String::from("the status file has no VmLck line"));
+}
+
+/// What:
+///     Uses about one mebibyte more of the main thread's stack in recursive frames.
+///     `depth` counts the frames still to use.
+/// Why:
+///     The kernel refuses to grow a fully locked stack,
+///     so this ends an unfixed process with SIGSEGV.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function useOneMebibyteMoreStack(depth: number): number;
+/// ```
+#[inline(never)]
+fn use_one_mebibyte_more_stack(depth: usize) -> u8 {
+    // What:     `let mut frame = [0_u8; STACK_FRAME_BYTES];` puts one page on this stack frame.
+    // Why:      Each recursive call moves the stack pointer down another page.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const frame = new Uint8Array(4096);
+    // ```
+    let mut frame = [0_u8; STACK_FRAME_BYTES];
+    // What:     `let offset = depth % STACK_FRAME_BYTES;` picks one byte of the frame to write.
+    // Why:      Writing into the frame makes the kernel map the new stack page.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const offset = depth % 4096;
+    // ```
+    let offset = depth % STACK_FRAME_BYTES;
+    // `frame[offset] = (depth % 251) as u8;` writes a byte that depends on the frame's depth.
+    frame[offset] = (depth % 251) as u8;
+    // What:     `std::hint::black_box(frame[offset])` keeps the compiler from removing the store and frame.
+    // Why:      An optimized build must not turn the recursion into a loop that uses no stack.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const value = blackBox(frame[offset]);
+    // ```
+    let value = std::hint::black_box(frame[offset]);
+    // What:     `if depth == 0 { return value; }` ends the recursion.
+    // Why:      The last call must unwind without recursing below zero.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (depth === 0) return value;
+    // ```
+    if depth == 0 {
+        return value;
+    }
+    // What:     `value ^ use_one_mebibyte_more_stack(depth - 1)` returns a value that depends on the recursion.
+    // Why:      The XOR after the call prevents tail-call optimization from reusing one frame.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return value ^ useOneMebibyteMoreStack(depth - 1);
+    // ```
+    return value ^ use_one_mebibyte_more_stack(depth - 1);
+}
+
+/// What:
+///     Maps one anonymous page,
+///     locks it,
+///     unmaps it,
+///     maps another at the same address,
+///     touches it,
+///     locks again,
+///     and prints the `Locked:` kilobytes `/proc/self/smaps` reports for that mapping.
+/// Why:
+///     An address remembered as locked hides a new page mapped at the same address from the next pass.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runReusedAddressScenario(): void;
+/// ```
+fn run_reused_address_scenario() -> Result<(), String> {
+    // `let page = page_size() as usize;` is one page's byte length for `mmap`.
+    let page = page_size() as usize;
+    // What:     `libc::MAP_PRIVATE | libc::MAP_ANONYMOUS | libc::MAP_FIXED_NOREPLACE` asks for an anonymous private page
+    //           at a chosen address only if it is free; `PROT_READ | PROT_WRITE` allows touching it.
+    // Why:      The mapping sorts before the heap and libraries, so even a tight lock limit reaches it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const flags = MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE;
+    // ```
+    let map_flags = libc::MAP_PRIVATE | libc::MAP_ANONYMOUS | libc::MAP_FIXED_NOREPLACE;
+    let protections = libc::PROT_READ | libc::PROT_WRITE;
+    // What:     `unsafe { libc::mmap(address as *mut c_void, page, protections, map_flags, -1, 0) }` maps the page.
+    // Why:      The scenario needs a known address to reuse.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const address = mmap(LOW_UNUSED_MAPPING_ADDRESS, page, PROT_READ | PROT_WRITE, flags, -1, 0);
+    // ```
+    let first = unsafe {
+        libc::mmap(
+            LOW_UNUSED_MAPPING_ADDRESS as *mut libc::c_void,
+            page,
+            protections,
+            map_flags,
+            -1,
+            0,
+        )
+    };
+    if first == libc::MAP_FAILED {
+        let error = io::Error::last_os_error();
+        return Err(format!("the reused-address page could not be mapped: {error}"));
+    }
+    // `let address = first as u64;` views the mapping's address as a number.
+    let address = first as u64;
+    touch_page(address);
+    // `let mut pages = PrivatePages::new();` builds the private-page keeper.
+    let mut pages = PrivatePages::new();
+    // What:     `pages.lock_present_private_pages()` runs the first pass and holds the page at `address`.
+    // Why:      The old keeper remembered this address and skipped it in the next pass.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // pages.lockPresentPrivatePages();
+    // ```
+    pages
+        .lock_present_private_pages()
+        .map_err(|error| return format!("the first private-pages pass failed: {error}"))?;
+    // What:     `unsafe { libc::munmap(first, page) }` removes the first mapping; a nonzero answer is a failure.
+    // Why:      The next mapping takes the same address with a new unlocked page.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (munmap(address, page) !== 0) throw new Error('munmap failed');
+    // ```
+    let unmapped = unsafe { libc::munmap(first, page) };
+    if unmapped != 0 {
+        let error = io::Error::last_os_error();
+        return Err(format!("the first reused-address page could not be unmapped: {error}"));
+    }
+    // What:     `libc::MAP_FIXED` maps the new page at the exact address just freed.
+    // Why:      The test requires the same address, not a free one the kernel picks.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const second = mmap(address, page, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
+    // ```
+    let second = unsafe {
+        libc::mmap(
+            address as *mut libc::c_void,
+            page,
+            protections,
+            libc::MAP_PRIVATE | libc::MAP_ANONYMOUS | libc::MAP_FIXED,
+            -1,
+            0,
+        )
+    };
+    if second == libc::MAP_FAILED {
+        let error = io::Error::last_os_error();
+        return Err(format!("the second reused-address page could not be mapped: {error}"));
+    }
+    touch_page(address);
+    pages
+        .lock_present_private_pages()
+        .map_err(|error| return format!("the second private-pages pass failed: {error}"))?;
+    // What:     `locked_kilobytes_of_mapping(address, address + page)?` reads `Locked:` from `/proc/self/smaps`.
+    // Why:      The kernel's own report shows whether the new page at the reused address is locked.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const locked = lockedKilobytesOfMapping(address, address + page);
+    // ```
+    let locked_kilobytes = locked_kilobytes_of_mapping(address, address + page as u64)?;
+    println!("locked_kb={locked_kilobytes}");
+    // What:     `unsafe { libc::munmap(second, page) }` removes the mapping before the process ends.
+    // Why:      The scenario cleans up its own mapping.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // munmap(second, page);
+    // ```
+    let _ = unsafe { libc::munmap(second, page) };
+    return Ok(());
+}
+
+/// What:
+///     Writes one byte to the page at `address`.
+///     `address` is the mapping's numeric address.
+/// Why:
+///     Touching the page makes it present in `/proc/self/pagemap` so the pass sees it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function touchPage(address: number): void { new DataView(buffer).setUint8(address, 1); }
+/// ```
+fn touch_page(address: u64) {
+    // What:     `unsafe { std::ptr::write_volatile(address as *mut u8, 1_u8) }` stores one byte at the raw address.
+    // Why:      A volatile store cannot be removed and makes the kernel map the page.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeVolatile(address, 1);
+    // ```
+    unsafe {
+        std::ptr::write_volatile(address as *mut u8, 1_u8);
+    }
+}
+
+/// What:
+///     Reads the `Locked:` kilobytes of the mapping `start..end` from `/proc/self/smaps`.
+///     `start` and `end` are the mapping's byte addresses.
+/// Why:
+///     The reused-address test judges the kernel's own report of that mapping.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lockedKilobytesOfMapping(start: number, end: number): number;
+/// ```
+fn locked_kilobytes_of_mapping(
+    start: u64,
+    end: u64,
+) -> Result<u64, String> {
+    // What:     `std::fs::read_to_string("/proc/self/smaps")` reads the process's detailed mappings.
+    // Why:      Each mapping's section carries its `Locked:` line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = fs.readFileSync('/proc/self/smaps', 'utf8');
+    // ```
+    let text = std::fs::read_to_string("/proc/self/smaps")
+        .map_err(|error| return format!("the mappings could not be read: {error}"))?;
+    // What:     `format!("{start:x}-{end:x} ")` is the header prefix smaps writes for this mapping.
+    // Why:      Only that section answers for the chosen mapping.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const header = `${start.toString(16)}-${end.toString(16)} `;
+    // ```
+    let header = format!("{start:x}-{end:x} ");
+    // `let mut inside = false;` records whether the chosen mapping's section has begun.
+    let mut inside = false;
+    // `for line in text.lines()` visits each line of smaps.
+    for line in text.lines() {
+        // What:     `if !inside && line.starts_with(&header)` starts the chosen section;
+        //           `else if inside` looks only inside it.
+        // Why:      Another mapping's `Locked:` line must not be read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!inside) { if (line.startsWith(header)) inside = true; continue; } ...
+        // ```
+        if !inside {
+            if line.starts_with(&header) {
+                inside = true;
+            }
+            continue;
+        }
+        // What:     `let Some(rest) = line.strip_prefix("Locked:") else { continue; };` takes the section's locked line.
+        // Why:      The line reads `Locked: 4 kB`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!line.startsWith('Locked:')) continue; const rest = line.slice(7);
+        // ```
+        let Some(rest) = line.strip_prefix("Locked:") else {
+            continue;
+        };
+        // What:     `rest.split_whitespace().next()` takes the number's text; `.parse::<u64>()` reads it.
+        // Why:      The value is in kilobytes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return Number(rest.trim().split(/\s+/)[0]);
+        // ```
+        let Some(number_text) = rest.split_whitespace().next() else {
+            return Err(String::from("the mapping's Locked line has no number"));
+        };
+        let kilobytes = number_text
+            .parse::<u64>()
+            .map_err(|error| return format!("the mapping's Locked number is not a number: {error}"))?;
+        return Ok(kilobytes);
+    }
+    return Err(String::from("the smaps file has no section for the chosen mapping"));
+}
+
+/// What:
+///     Maps several one-page files,
+///     runs the file-page keeper against the stand-in helper twice,
+///     prints each pass's numbers and writes a marker to standard error between the passes.
+///     `folder` holds the copied stand-in helper and receives the mapped files;
+///     `mode` chooses the stand-in's answers.
+/// Why:
+///     The tests check that a refusing helper does not loop and that held ranges stay held.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runHeldPagesScenario(folder: Path, mode: string): void;
+/// ```
+fn run_held_pages_scenario(
+    folder: &Path,
+    mode: &str,
+) -> Result<(), String> {
+    // What:     `std::fs::write(folder.join("stand-in-helper-mode"), mode)` tells the copied stand-in helper how to answer.
+    // Why:      The server starts the helper with an empty environment and no arguments.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fs.writeFileSync(path.join(folder, 'stand-in-helper-mode'), mode);
+    // ```
+    std::fs::write(folder.join("stand-in-helper-mode"), mode)
+        .map_err(|error| return format!("the stand-in helper's mode file could not be written: {error}"))?;
+    // What:     `let page = page_size() as usize;` is one page's byte length.
+    // Why:      Each mapped file holds exactly one page so its range is easy to see.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const page = pageSizeBytes();
+    // ```
+    let page = page_size() as usize;
+    // What:     `Vec<(*mut libc::c_void, usize)>` keeps every mapping alive until the passes finish.
+    // Why:      Removing a mapping would make its file pages absent from the scan.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mappings: [number, number][] = [];
+    // ```
+    let mut mappings: Vec<(*mut libc::c_void, usize)> = Vec::new();
+    // `for index in 0..MAPPED_RANGE_FILES` makes several mapped files.
+    for index in 0..MAPPED_RANGE_FILES {
+        // What:     `folder.join(format!("mapped-range-{index}"))` names one fixture file.
+        // Why:      Each file adds a separate range to the keeper's scan.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const file_path = path.join(folder, `mapped-range-${index}`);
+        // ```
+        let file_path = folder.join(format!("mapped-range-{index}"));
+        // `vec![index as u8 + 1; page]` makes one page of non-zero bytes.
+        std::fs::write(&file_path, vec![index as u8 + 1; page])
+            .map_err(|error| return format!("a mapped fixture file could not be written: {error}"))?;
+        // `File::open(&file_path)?` opens the fixture read-only for mapping.
+        let file = File::open(&file_path)
+            .map_err(|error| return format!("a mapped fixture file could not be opened: {error}"))?;
+        // What:     `unsafe { libc::mmap(null_mut(), page, PROT_READ, MAP_SHARED, &file? ...) }` maps the file shared and read-only.
+        //           `libc::mmap` takes a file descriptor number, so `file.as_raw_fd()` is passed.
+        // Why:      A read-only shared file mapping is what the keeper asks helpers to hold.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const address = mmap(0, page, PROT_READ, MAP_SHARED, fd, 0);
+        // ```
+        let mapped = unsafe {
+            libc::mmap(
+                std::ptr::null_mut(),
+                page,
+                libc::PROT_READ,
+                libc::MAP_SHARED,
+                file.as_raw_fd(),
+                0,
+            )
+        };
+        if mapped == libc::MAP_FAILED {
+            let error = io::Error::last_os_error();
+            return Err(format!("a mapped fixture file could not be mapped: {error}"));
+        }
+        // What:     `unsafe { std::ptr::read_volatile(mapped as *const u8) }` touches the file's first page.
+        // Why:      Touching makes the page present in the pagemap, so the scan includes it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // readVolatile(address);
+        // ```
+        let _byte = unsafe { std::ptr::read_volatile(mapped as *const u8) };
+        mappings.push((mapped, page));
+    }
+    // What:     `folder.join("monochromatic-browser-selector-server")` names a server program path beside the helper copy.
+    // Why:      The keeper finds the helper program by replacing the server program's file name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const server_path = path.join(folder, 'monochromatic-browser-selector-server');
+    // ```
+    let server_path = folder.join("monochromatic-browser-selector-server");
+    // `let mut keeper = HeldFilePages::new(&server_path);` builds the file-page keeper for that path.
+    let mut keeper = HeldFilePages::new(&server_path);
+    // `let first = keeper.hold_new_pages().map_err(...)?;` runs the first pass.
+    let first = keeper
+        .hold_new_pages()
+        .map_err(|error| return format!("the first held-pages pass failed: {error}"))?;
+    println!(
+        "first new={} total={} helpers={}",
+        first.newly_held_bytes, first.total_held_bytes, first.helper_count
+    );
+    // What:     `io::stderr().lock().write_all(b"probe-marker-between-passes\n")` writes a marker the parent test splits on.
+    // Why:      It separates the two passes' log lines in the captured standard error.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // process.stderr.write('probe-marker-between-passes\n');
+    // ```
+    let mut stderr = io::stderr().lock();
+    stderr
+        .write_all(b"probe-marker-between-passes\n")
+        .map_err(|error| return format!("the marker could not be written: {error}"))?;
+    stderr
+        .flush()
+        .map_err(|error| return format!("the marker could not be flushed: {error}"))?;
+    drop(stderr);
+    // `let second = keeper.hold_new_pages().map_err(...)?;` runs the second pass.
+    let second = keeper
+        .hold_new_pages()
+        .map_err(|error| return format!("the second held-pages pass failed: {error}"))?;
+    println!(
+        "second new={} total={} helpers={}",
+        second.newly_held_bytes, second.total_held_bytes, second.helper_count
+    );
+    // What:     `drop(keeper)` drops the keeper, which drops and kills its helpers.
+    // Why:      The stand-in helper ends before the scenario process returns.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // keeper.close();
+    // ```
+    drop(keeper);
+    // What:     `for (address, length) in mappings` removes every fixture mapping.
+    // Why:      The scenario cleans up the mappings it made.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [address, length] of mappings) munmap(address, length);
+    // ```
+    for (address, length) in mappings {
+        let _ = unsafe { libc::munmap(address, length) };
+    }
+    return Ok(());
+}
+
+/// What:
+///     Runs the keeper several times with its standard error pointed at a log file,
+///     counts the summary lines each pass adds,
+///     and prints the counts.
+///     `folder` holds the copied accept-all stand-in helper and receives the log file.
+/// Why:
+///     A pass that held nothing new and lost nothing must not grow the in-memory log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runKeeperLogScenario(folder: Path): void;
+/// ```
+fn run_keeper_log_scenario(folder: &Path) -> Result<(), String> {
+    // `std::fs::write(folder.join("stand-in-helper-mode"), "accept-all")` makes the stand-in accept every range.
+    std::fs::write(folder.join("stand-in-helper-mode"), "accept-all")
+        .map_err(|error| return format!("the stand-in helper's mode file could not be written: {error}"))?;
+    // What:     `folder.join("keeper-log.txt")` is the file standard error is pointed at.
+    // Why:      The parent test counts summary lines from the counts this scenario prints.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const log_path = path.join(folder, 'keeper-log.txt');
+    // ```
+    let log_path = folder.join("keeper-log.txt");
+    // What:     `OpenOptions::new().create(true).truncate(true).write(true).open(&log_path)` makes a fresh log file.
+    // Why:      The scenario reads only this run's lines.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const file = fs.openSync(logPath, 'w+');
+    // ```
+    let log_file = OpenOptions::new()
+        .create(true)
+        .truncate(true)
+        .write(true)
+        .open(&log_path)
+        .map_err(|error| return format!("the keeper log could not be opened: {error}"))?;
+    // What:     `unsafe { libc::dup2(log_file.as_raw_fd(), 2) }` points the process's standard error at the log file.
+    // Why:      `write_line` writes to standard error, so its lines land in the log.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // dup2(file.fd, 2);
+    // ```
+    let duplicated = unsafe { libc::dup2(log_file.as_raw_fd(), 2) };
+    if duplicated < 0 {
+        let error = io::Error::last_os_error();
+        return Err(format!("standard error could not be pointed at the keeper log: {error}"));
+    }
+    // `folder.join("monochromatic-browser-selector-server")` names the server path beside the helper copy.
+    let server_path = folder.join("monochromatic-browser-selector-server");
+    // `let mut keeper = Keeper::new(server_path);` builds the keeper for that path.
+    let mut keeper = Keeper::new(server_path);
+    // What:     `Vec<usize>` collects the number of summary lines each pass added.
+    // Why:      The parent test checks that a later pass adds none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const counts: number[] = [];
+    // ```
+    let mut counts: Vec<usize> = Vec::new();
+    // `for _pass in 0..KEEPER_PASSES` runs the keeper several times.
+    for _pass in 0..KEEPER_PASSES {
+        // What:     `std::fs::metadata(&log_path)?.len()` is the log's byte length before this pass.
+        // Why:      Only lines added by this pass are counted.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const before = fs.statSync(logPath).size;
+        // ```
+        let before = std::fs::metadata(&log_path)
+            .map_err(|error| return format!("the keeper log's size could not be read: {error}"))?
+            .len();
+        keeper.after_window_closed();
+        // `let text = std::fs::read(&log_path).map_err(...)?;` reads the log after the pass.
+        let text = std::fs::read(&log_path)
+            .map_err(|error| return format!("the keeper log could not be read: {error}"))?;
+        // What:     `let added = &text[before as usize..];` is the bytes this pass wrote.
+        // Why:      Counting summary lines in this slice gives this pass's count.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const added = text.subarray(Number(before));
+        // ```
+        let added = &text[before as usize..];
+        // What:     `String::from_utf8_lossy(added).lines().filter(|line| line.contains(KEEPING_THE_PAGES)).count()`
+        //           counts the summary lines.
+        // Why:      The summary line carries the keeper's words `KEEPING_THE_PAGES`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // counts.push(new TextDecoder().decode(added).split('\n').filter((line) => line.includes(KEEPING_THE_PAGES)).length);
+        // ```
+        let summary_count = String::from_utf8_lossy(added)
+            .lines()
+            .filter(|line| return line.contains(KEEPING_THE_PAGES))
+            .count();
+        counts.push(summary_count);
+    }
+    // `drop(keeper)` drops the keeper and kills its stand-in helpers.
+    drop(keeper);
+    // What:     `counts.iter().map(|count| count.to_string()).collect::<Vec<String>>().join(" ")` builds the printed list.
+    // Why:      The parent test reads the per-pass counts from standard output.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // console.log(`summary_counts=${counts.join(' ')}`);
+    // ```
+    let count_texts: Vec<String> = counts
+        .iter()
+        .map(|count| return count.to_string())
+        .collect();
+    println!("summary_counts={}", count_texts.join(" "));
+    return Ok(());
+}
