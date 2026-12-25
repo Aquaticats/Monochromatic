@@ -6,16 +6,23 @@
  @module
  */
 
-import { registerHooks, } from 'node:module';
+import {
+  registerHooks,
+  type LoadFnOutput,
+} from 'node:module';
 
 registerHooks({
-  load(url, context, nextLoad,) {
+  load: function load(
+    url: string,
+    _context: object,
+    nextLoad: (url: string,) => LoadFnOutput,
+  ): LoadFnOutput {
     if (url.startsWith('file:',)) {
-      process.stderr.write(`MVM-LOADED-MODULE ${url}\n`,);
+      process.stderr
+        .write(
+        `MVM-LOADED-MODULE ${url}\n`,
+      );
     }
-    return nextLoad(
-      url,
-      context,
-    );
+    return nextLoad(url,);
   },
 },);
