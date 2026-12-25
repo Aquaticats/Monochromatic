@@ -163,14 +163,24 @@ for a comparison with a control run.
 `readingEachFileOnce` is the bound of a job that reads each file it needs once,
 whole,
 taken from the files on the drive after the run.
+`allowedToStartAScript` is what starting a script by its first line takes of the script on the system at hand,
+from a control that does nothing:
+the `env` of Ubuntu 26.04 opens a script before the program it names does.
 A test that cannot import this package,
 as the test of a Rust crate cannot,
 runs `src/count-disk-work-for-a-test-in-another-language.ts` with Node from its source,
 which counts and judges by the same code.
+A program that stands in front of another also starts that one and looks at more than its inputs:
+`--starts <file name>` allows one program of that name to be started,
+and requires it,
+and `--allow <json>` allows more of a named kind of work for a path or for a folder and all below it.
 
 The bound comes from the input the test gave the program
 (a file read once costs one open and no more bytes than it holds),
 never from a number typed in.
+What a program in front of another does beyond that,
+its test states one thing at a time,
+each with its reason.
 
 It needs Linux and `strace`,
 and fails when it cannot count:

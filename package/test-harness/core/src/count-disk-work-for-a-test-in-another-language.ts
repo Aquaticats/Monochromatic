@@ -25,10 +25,17 @@ import {
   type WorkAllowed,
 } from '@monochromatic-dev/test-harness-core-expect/ts/disk-work.ts';
 import { realpath, } from 'node:fs/promises';
-import { resolve, } from 'node:path';
+import {
+  basename,
+  resolve,
+} from 'node:path';
 import { text, } from 'node:stream/consumers';
 import { parseArgs, } from 'node:util';
 
+import {
+  allowanceOfText,
+  allowedWith,
+} from './allowances-beside-the-once-rule.ts';
 import { countDiskWork, } from './count-disk-work-of-a-run.ts';
 import { readingEachFileOnce, } from './expect-disk-work-of-a-run.ts';
 
@@ -51,6 +58,14 @@ const {
       multiple: true,
     },
     'may-miss': {
+      type: 'string',
+      multiple: true,
+    },
+    starts: {
+      type: 'string',
+      multiple: true,
+    },
+    allow: {
       type: 'string',
       multiple: true,
     },
@@ -102,6 +117,15 @@ const mayMiss = new Set((values['may-miss']
   },),);
 
 /**
+ What the test allows beside reading each file once.
+ */
+const allowances = (values.allow
+  ?? [])
+  .map(function read(given: string,) {
+    return allowanceOfText(given,);
+  },);
+
+/**
  What one path may see.
 
  @param path - path the run touched
@@ -123,13 +147,17 @@ async function limitOf(path: string,): Promise<[
   const once = await readingEachFileOnce(path,);
   return [
     path,
-    mayMiss.has(path,)
-      ? {
-        stats: 1,
-        ...once,
-        failedOpens: 1,
-      }
-      : once,
+    allowedWith({
+      path,
+      once: mayMiss.has(path,)
+        ? {
+          stats: 1,
+          ...once,
+          failedOpens: 1,
+        }
+        : once,
+      allowances,
+    },),
   ];
 }
 
@@ -162,11 +190,26 @@ const mustOpen = await Promise.all(named.map(async function asTheKernelNames(pat
   return await realpath(path,);
 },),);
 
+/**
+ File names of the programs the test says the program starts.
+ */
+const starts = values.starts
+  ?? [];
+
 expectDiskWorkWithin({
   what,
-  work: counted,
+  work: {
+    paths: counted.paths,
+    // A program in front of another may start it under a path made for this one start,
+    // so a started program the test names by its file name is judged by that name; any other keeps its whole path.
+    programs: counted.programs
+      .map(function asNamed(program: string,): string {
+        return starts.includes(basename(program,),) ? basename(program,) : program;
+      },),
+  },
   allowed: function allowedOf(path: string,): WorkAllowed {
     return limits.get(path,) ?? {};
   },
   mustOpen,
+  programs: starts,
 },);
