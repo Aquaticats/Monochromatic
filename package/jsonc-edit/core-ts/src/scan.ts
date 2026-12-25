@@ -322,23 +322,6 @@ export type CommentScan = {
 };
 
 /**
- Reports whether an `indexOf` result found a match, dropping the -1 sentinel.
- 
- @param offset - Candidate offset from `indexOf`.
- 
- @returns Whether that offset exists in the searched source.
- 
- @example
- ```ts
- ['// a\r\n', '// b'].map((source) => source.indexOf('\r')).filter(isFoundOffset);
- // => [2]
- ```
- */
-function isFoundOffset(offset: number): boolean {
-  return offset !== (-1);
-}
-
-/**
  Scans a `//` line comment starting at the first slash. The body runs to the
  next line feed, carriage return, or end of input; the terminator itself is not
  consumed.
@@ -363,35 +346,24 @@ export function scanLineComment({
   readonly index: number;
 },): CommentScan {
   /**
-   Offset of the next line feed, or -1 when none follows.
+   Offset of the comment body's end: the first line feed or carriage return, or
+   end of input. The terminator itself is left for whitespace scanning. A bare
+   CR is a line ending in JSONC source, so a comment must not swallow the rest
+   of the document on classic Mac or mixed line endings. Scanning forward once
+   stops at the comment's own terminator instead of reading the whole rest of
+   the document for a terminator a short comment does not have.
    */
-  const lineFeed = source.indexOf(
-    '\n',
-    index,
-  );
-  /**
-   Offset of the next carriage return, or -1 when none follows. A bare CR is a
-   line ending in JSONC source, so a comment must not swallow the rest of the
-   document on classic Mac or mixed line endings.
-   */
-  const carriageReturn = source.indexOf(
-    '\r',
-    index,
-  );
-  /**
-   Offsets of line endings that actually follow the comment start.
-   */
-  const terminators = [
-    lineFeed,
-    carriageReturn,
-  ].filter(isFoundOffset,);
-  /**
-   Offset of the comment body's end: the earliest line ending, or end of input.
-   The terminator itself is left for whitespace scanning.
-   */
-  const end = (terminators.length === 0)
-    ? source.length
-    : Math.min(...terminators,);
+  let end = source.length;
+  for (let cursor = index + 2; cursor < source.length; cursor += 1) {
+    /**
+     Character under the cursor.
+     */
+    const char = source[cursor];
+    if ((char === '\n') || (char === '\r')) {
+      end = cursor;
+      break;
+    }
+  }
   return {
     text: source.slice(
       index + 2,

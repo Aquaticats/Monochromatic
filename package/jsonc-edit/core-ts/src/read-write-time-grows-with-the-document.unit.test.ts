@@ -36,6 +36,17 @@ import {
  */
 const MAX_GROWTH_PER_DOUBLING = 3;
 
+/**
+ Padding characters every string value carries, so parsing a document of few
+ keys still clears the clock floor and copies each value once per key.
+ */
+const VALUE_PADDING_LENGTH = 64;
+
+/**
+ Repeating padding prefix every value carries.
+ */
+const VALUE_PADDING = 'x'.repeat(VALUE_PADDING_LENGTH,);
+
 //endregion Bound
 
 /**
@@ -71,9 +82,9 @@ function configurationFile({
   const entries = Array.from(
     { length: keys, },
     function entryAt(_unused, index,) {
-      return `${'// what this key is for\n'.repeat(commentLines,)}  "key${String(index,)}": ${
-        String(index,)
-      }`;
+      return `${'// what this key is for\n'.repeat(commentLines,)}  "key${String(index,)}": "${
+        VALUE_PADDING
+      }${String(index,)}"`;
     },
   ).join(',\n',);
   return `{\n${entries}\n}\n`;
@@ -227,7 +238,7 @@ await describe({
              Document with its first value replaced.
              */
             const next = jsoncSet({
-              edit,
+              state: edit,
               path: ['key0',],
               value: keys,
             },);
