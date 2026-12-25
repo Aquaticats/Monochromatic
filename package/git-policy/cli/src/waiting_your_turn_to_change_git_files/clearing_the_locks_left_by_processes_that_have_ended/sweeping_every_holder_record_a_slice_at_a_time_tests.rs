@@ -758,6 +758,25 @@ fn a_held_note_is_left_alone_however_old_its_words_are() {
     remove(root.as_path());
 }
 
+/// A sweep that goes lets its hold go,
+/// though another handle still has the note open,
+/// as a child program has for the moment before it has started.
+#[test]
+fn a_sweep_that_goes_lets_its_hold_go_though_the_note_is_still_open() {
+    let root: PathBuf = fixture("holder-sweep-hold-let-go");
+    let common: &Path = root.as_path();
+    let _record: PathBuf = plant(common, "one", UNGIVEN_PID, elsewhere(OTHER_BOOT).as_str());
+    let running: WholeFolderSweep = WholeFolderSweep::begin(common).expect("a folder to sweep");
+    let still_open: std::fs::File = running.hold.try_clone().expect("a second handle");
+    drop(running);
+    assert!(
+        WholeFolderSweep::begin(common).is_some(),
+        "the hold stayed with a handle that sweeps nothing"
+    );
+    drop(still_open);
+    remove(root.as_path());
+}
+
 /// A note that cannot be held,
 /// here a folder at its name,
 /// starts no sweep,
