@@ -20,6 +20,7 @@ import {
 import {
   maskBeamText,
   parseBeamJson,
+  QUOTED_END_CHARACTERS,
   runBeam,
 } from '../../../dist/final/node/index.mjs';
 import {
@@ -52,7 +53,7 @@ const REAL_OUTPUT_TOO_LARGE_REFUSAL =
 /**
  Long filler that no message may quote whole.
  */
-const LONG_FILLER = 'a'.repeat(20_000,);
+const LONG_FILLER = 'a'.repeat(QUOTED_END_CHARACTERS * 10,);
 
 /**
  Sets one environment variable for the duration of a `using` scope, restoring it
@@ -112,6 +113,22 @@ await describe({
             expect(masked.length,).toBeLessThan(text.length,);
           },
         },),
+        it({
+          name: 'counts bytes left out rather than characters',
+          fn: () => {
+            /**
+             Long text of three times the two ends quoted, each character two bytes.
+             */
+            const text = 'é'.repeat(QUOTED_END_CHARACTERS * 3,);
+            /**
+             What the message quotes.
+             */
+            const masked = maskBeamText(text,);
+            expect(masked,).toContain(
+              `[... ${String(QUOTED_END_CHARACTERS * 2,)} of ${String(QUOTED_END_CHARACTERS * 6,)} bytes left out ...]`,
+            );
+          },
+        },),
       ],
     },),
     describe({
@@ -146,7 +163,7 @@ await describe({
             expect(message,).toContain('START',);
             expect(message,).toContain('FINISH',);
             expect(message,).toContain('left out',);
-            expect(message.length,).toBeLessThan(4_000,);
+            expect(message.length,).toBeLessThan(QUOTED_END_CHARACTERS * 4,);
           },
         },),
       ],
@@ -199,7 +216,7 @@ await describe({
             expect(result.stderr,).toContain('--pull',);
             expect(result.stderr,).toContain('LAST WORDS',);
             expect(result.stderr,).toContain('left out',);
-            expect(result.stderr.length,).toBeLessThan(6_000,);
+            expect(result.stderr.length,).toBeLessThan(QUOTED_END_CHARACTERS * 8,);
           },
         },),
       ],

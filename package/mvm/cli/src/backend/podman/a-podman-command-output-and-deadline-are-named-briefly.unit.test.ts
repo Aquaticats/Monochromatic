@@ -15,7 +15,10 @@ import {
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { runPodman, } from '../../../dist/final/node/index.mjs';
+import {
+  QUOTED_END_CHARACTERS,
+  runPodman,
+} from '../../../dist/final/node/index.mjs';
 import {
   createSandbox,
   runCli,
@@ -31,7 +34,7 @@ import {
 /**
  Long filler that no message may quote whole.
  */
-const LONG_FILLER = 'a'.repeat(20_000,);
+const LONG_FILLER = 'a'.repeat(QUOTED_END_CHARACTERS * 10,);
 
 /**
  Sets one environment variable for the duration of a `using` scope, restoring it
@@ -110,7 +113,7 @@ await describe({
             expect(result.stderr,).toContain('START',);
             expect(result.stderr,).toContain('FINISH',);
             expect(result.stderr,).toContain('left out',);
-            expect(result.stderr.length,).toBeLessThan(4_000,);
+            expect(result.stderr.length,).toBeLessThan(QUOTED_END_CHARACTERS * 4,);
           },
         },),
       ],
