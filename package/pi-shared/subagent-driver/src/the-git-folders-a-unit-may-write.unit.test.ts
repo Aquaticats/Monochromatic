@@ -21,6 +21,8 @@ import {
   describe,
   expect,
   it,
+  type NeedProbe,
+  testWithItsNeeds,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   ENTRIES_A_RUN_NEVER_WRITES,
@@ -39,8 +41,7 @@ import {
 } from './throwaway-git-folder-fixture.ts';
 import {
   USER_MANAGER_ABSENT_VARIABLE,
-  type NeedProbe,
-  testWithItsNeeds,
+  howToGoOnWithoutAnAbsentNeed,
 } from './fail-or-skip-a-test-whose-need-is-absent-fixture.ts';
 
 /**
@@ -701,7 +702,7 @@ await describe({
         },),
         it({
           name: 'lets a run commit in a worktree of a bare repository, whose Git directory is the checkout and so cannot be read-only',
-          ...testWithItsNeeds({ ...MANAGER, fn: async () => {
+          ...testWithItsNeeds({ ...MANAGER, howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
             await using folder = await makeFolder();
             /**
              A repository with one commit, cloned bare, so a worktree of it can be made.
@@ -770,7 +771,7 @@ await describe({
         },),
         it({
           name: 'refuses every write to an entry of the shared Git directory a run never writes, in a real unit, while its own worktree Git directory takes one',
-          ...testWithItsNeeds({ ...MANAGER, fn: async () => {
+          ...testWithItsNeeds({ ...MANAGER, howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
             await using folder = await makeFolder();
             /**
              A checkout with a commit, the run's worktree, and another worktree playing a second run's.
@@ -912,7 +913,7 @@ await describe({
         },),
         it({
           name: 'refuses a run that works in the checkout itself every write to its Git data, and still lets an author commit in a worktree of it',
-          ...testWithItsNeeds({ ...MANAGER, fn: async () => {
+          ...testWithItsNeeds({ ...MANAGER, howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
             await using folder = await makeFolder();
             /**
              A checkout with two commits on `main`, so a run that moves `main` can be seen doing it.

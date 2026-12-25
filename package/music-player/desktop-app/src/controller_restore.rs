@@ -280,7 +280,8 @@ impl Controller {
                 first_index,
                 names,
                 paths,
-            } => self.on_restore_batch(id, first_index, names, paths),
+                walk_waits,
+            } => self.on_restore_batch(id, first_index, names, paths, walk_waits),
             RestoreEvent::WalkDone {
                 id,
                 list,

@@ -51,9 +51,9 @@ each with one writer and its own worktree under `.claude/worktrees/ci-*`:
 - `feat/monorepo-task-core-exec-push-checks-test-every-changed-package`:
   `test.unit` of every TypeScript package.
 - `refactor/cargo-publish-every-crate-shares-the-same-jobs`,
-  `refactor/music-player-release-steps-are-tested-programs`,
-  `refactor/pants-setup-steps-are-tested-programs`:
+  `refactor/music-player-release-steps-are-tested-programs`:
   shell into tested programs.
+  The first is finished and lands with one more test.
 - `feat/monorepo-task-core-exec-push-checks-test-every-changed-rust-crate`,
   `feat/monorepo-task-core-exec-push-checks-lint-every-changed-rust-crate`,
   `feat/monorepo-task-core-exec-push-checks-test-the-windows-firewall-on-windows`:
@@ -63,12 +63,17 @@ each with one writer and its own worktree under `.claude/worktrees/ci-*`:
 - `test/multi-two-window-programs-are-started-by-a-test`:
   the terminal and the file manager.
   No job runs their `test.wayland` tasks yet.
-- Worktrees `ci-pnpr-tests-before-publish`,
-  `ci-a-red-check-says-what-failed` and `ci-growth-tests-for-two-readers`:
-  what their names say.
-- `docs/handover-slint-apps-are-tested-in-our-nested-wayland-session`:
-  the guide for testing Slint apps.
-
+- `feat/config-pnpr-a-package-is-tested-before-it-is-published`:
+  finished,
+  and waits for the TypeScript branch,
+  whose table of what a package's tests need of the runner it should use:
+  without it eleven packages would be held back.
+  Before it lands,
+  the tests move to a job without the publishing token,
+  for the reason the owner gave when the website's jobs were split:
+  no credential beside code that does not need it.
+  Written by Claude;
+  the owner has not been asked about this one.
 - `feat/monorepo-task-core-exec-push-checks-type-check-every-changed-package`:
   `lint.types` of every TypeScript package.
 - `feat/linter-kotlin-tests-run-on-every-change`:
@@ -76,22 +81,25 @@ each with one writer and its own worktree under `.claude/worktrees/ci-*`:
 - `feat/monorepo-task-core-exec-a-pants-command-that-would-run-nothing-is-refused`:
   [the owner's decision](../decision/a-pants-command-that-would-run-nothing-is-refused.md).
 
-Briefed and waiting for one of the sixteen places for writers:
-
 - `feat/ssg-aquati.cat-is-tested-before-it-is-published`.
 - `feat/monorepo-task-core-exec-npm-packages-are-tested-before-they-are-published`,
   which also takes the inline scripts of `cache-prune.yml` and `kotlin-linter-publish.yml`.
 - `test/multi-every-command-is-started-by-a-test`.
 - `test/multi-three-web-packages-are-tested-in-a-browser`.
+- `feat/test-harness-core-every-passing-file-names-its-test-count`:
+  the owner's answer of 2026-12-24,
+  "Line,
+  and the runner checks it (Recommended)".
 
 Being investigated:
-what fills the Gradle cache of the Android tests,
-and why CodeQL loses its machine on the Rust crates.
+why CodeQL loses its machine on the Rust crates.
 
 Next,
 not begun:
 tests before a crate is published
 (after `cargo-publish.yml` has landed),
+a Gradle cache entry of its own for the Android checks
+(after the Kotlin linter's push checks have landed),
 a job that runs the `test.wayland` tasks
 (after the Rust tests have landed),
 and the Flatpak in the music player's release files
@@ -105,21 +113,16 @@ and none for a commit that is no longer the head.
 
 ## Main is red and does not say why
 
-- **The container start sites test is red on `main`.**
-  Seven files that start containers are missing from its list and one shows no limits,
-  all in `package/git-policy/cli.container-tests` and `package/podman/lean`.
-  It is a push check,
-  so `main` stays red until it passes.
-  In work by the session that owns the files.
-- **The `cargo-shadow` suite was red although all its tests passed**:
-  the task's clean-up crashed on a folder a test had closed.
-  Fixed on `main` on 2026-12-24T18:16-05:00;
-  waiting for a run that shows it.
-- **Most red runs name no failing step.**
-  Of the 34 red push runs between 2026-12-23T22:20Z and 2026-12-24T21:46Z,
-  21 show only the last job red,
-  because the checks run with `continue-on-error`.
-  In work.
+- **No finished run on `main` shows these repairs yet**,
+  all of 2026-12-24:
+  the container start sites test,
+  the clean-up of the `cargo-shadow` suite,
+  the Android device tests,
+  and jobs that turn red and name the check that failed.
+- **`unit-pi-shared-subagent-driver` is red on `main`**
+  since its tests fail when a user manager,
+  Podman or a container image is absent instead of passing.
+  The TypeScript branch gives the runner what they need.
 - **Four of 38 finished push runs passed** in that window (360 more were replaced while waiting,
   which is intended:
   [push runs on main finish](../planning/push-runs-on-main-finish.md)).
@@ -149,10 +152,13 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   Saved with the rest,
   the Gradle cache entry is about 1.2 GB,
   against the 650 MB that [the caching decision](../decision/ci-caching.md) allows for one.
-  To measure:
-  what fills it,
-  and what the downloads cost;
-  then the owner decides.
+  [Measured](../audit/gradle-downloads-of-the-android-checks-what-fills-them-2026-12-24.md):
+  what only the checks need is 727 MB,
+  151 MB of it a second Gradle distribution for the Kotlin linter's build.
+  Without that,
+  an entry of its own is 576 MB and fits the rule.
+  To build,
+  after the Kotlin linter's push checks have landed.
   Issue 1024.
 - **The Kotlin linter's tests run before a publish and not on a push.**
   Open.
@@ -186,7 +192,6 @@ so each gap is confirmed before a test is written.
   `package-test-kinds.ts` in the push checks now fails a package that lacks a test its kind needs.
   The gaps it found are the entries of `unit_test_exempt_packages.json` that say "open gap":
   eleven commands and three web packages are briefed,
-  `wfwc` and `wfwc-svc` were offered to the session that owns them,
   and nobody has `monochromatic-file-manager-qt`
   and the two commands of `package/pi-shared/subagent-driver` yet.
 - **249 packages have no speed test** (rule `HFM` in `AGENTS.md`).
@@ -219,11 +224,6 @@ so each gap is confirmed before a test is written.
   `npm-release.yml` keeps its token because it pushes.
   17 are in `cargo-publish.yml`,
   in work.
-- **Seven High findings of zizmor in `pants-setup`**,
-  the action nearly every job starts with:
-  five writes to `GITHUB_PATH`,
-  two expressions inside a script.
-  In work.
 - **No workflow runs zizmor**,
   though it is in the lock file.
   In work.
@@ -244,11 +244,10 @@ so each gap is confirmed before a test is written.
   The small ones and `ide-release.yml` have limits now,
   sized from measured runs;
   the rest in work.
-- **111 shell steps are over two lines**
+- **104 shell steps are over two lines**
   ([the limit](../planning/workflow-shell-line-limit.md)):
   86 in `cargo-publish.yml`,
   17 in `music-player-release.yml`,
-  7 in `pants-setup`,
   1 in `kotlin-linter-publish.yml`.
   In work,
   except the last.
@@ -257,9 +256,9 @@ so each gap is confirmed before a test is written.
   `cache-prune.yml`,
   `kotlin-linter-publish.yml`,
   `pnpr-publish.yml`,
-  `site-publish.yml`,
-  `pants-setup`.
-  Open.
+  `site-publish.yml`.
+  In work,
+  except `pnpr-publish.yml`.
 - **`cargo-publish.yml` repeats its jobs for each of 19 crates**:
   57 jobs in 4,352 lines.
   In work.
@@ -299,9 +298,10 @@ Found by a review on 2026-12-24 and confirmed at the source.
   In work.
 - **The archives of `forbidden-strings` and `monochromatic-lint` are never started or inspected** before their release.
   In work.
-- **Node and pnpm are installed without a checksum in every job**,
-  though the lock file holds one.
-  In work.
+- **On Windows,
+  Node is checked against a list from the server it came from**,
+  because the lock file records no Windows archive.
+  Open.
 - **`async-prompt-speed.yml` starts a downloaded release** without checking its attestation.
   Open.
 
@@ -330,8 +330,11 @@ and names each one it left out.
   Their top suite has an empty name,
   as the README of `package/test-harness/core` advises,
   so a pass looks like a run that never started.
-  Rule `TRV` in `AGENTS.md` asks for the names of the tests in the output.
-  The owner is asked.
+  In work.
+- **A second run of the Kotlin linter's tests runs none**:
+  Gradle calls them up to date and the task ends with success.
+  In work,
+  with its push checks.
 
 - **`pants export-codegen` on a `run_shell_command` target does nothing and exits 0.**
   `//package/monorepo-task/core-exec:lint.oxlint` is one:
