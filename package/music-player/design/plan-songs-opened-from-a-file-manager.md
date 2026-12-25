@@ -3,7 +3,8 @@
 How D171 in [`decisions.md`](decisions.md) is built.
 Not approved and not final.
 **Written by Claude** wherever it chooses;
-the owner has seen none of it.
+the owner answered the question about the next start (2026-12-24T22:43:01-05:00,
+D171) and has seen nothing else of it.
 No product code exists for it yet.
 
 ## What it rests on
@@ -420,7 +421,12 @@ Everything that works on the queue needs no change.
   the portal's host path).
 - **Search and shuffle** work on the queue as they are.
 - **Trash:**
-  see "Open for the owner".
+  offered only where Undo can put the song back,
+  so for ordinary files on several drives,
+  and not for songs that are only lent (D171).
+  A lent song's trash entry would hold the lent path,
+  which is gone after logout,
+  and Android has no trash for a lent document.
 - **Refresh:**
   ask each song again whether it is there,
   drop those that are not.
@@ -438,9 +444,9 @@ Everything that works on the queue needs no change.
   opened songs must give it the provider's display name,
   or one file gets as many records as it has addresses.
 - **Next start:**
-  the last real folder.
-  The session keeps it untouched while a virtual folder shows,
-  and no place inside the virtual folder is saved.
+  the folder the person chose,
+  as after every opening from outside (D171).
+  The session keeps it and its place untouched meanwhile.
 - **Do not apply:**
   folder pages and letter pages,
   the notice that a folder can only be read,
@@ -481,7 +487,7 @@ Everything that works on the queue needs no change.
 - **The home folder or a whole drive** (songs in `Downloads` and `Music` give the home folder):
   it is opened,
   as D171 says,
-  and replaces the remembered folder like any chosen one.
+  and the remembered folder stays the one the person chose.
   What that does,
   read from the code and not measured:
   the walk lists hidden folders too,
@@ -538,7 +544,9 @@ Each is one run.
    the common folder,
    "Auto-play on select" for `OpenPath`,
    no second read of the open folder,
-   the chosen folder saved at once,
+   the person's own folder and place kept in the session
+   (what comes from outside is a visit,
+   D171),
    a dead drive among several.
    Tests in `cli_tests` and the controller's,
    each branch;
@@ -643,46 +651,6 @@ where the window cannot be brought to the front,
 a click in the menu shows nothing,
 so the trial in step 4 comes before this is asked.
 
-### Trash in a virtual folder
-
-1. **Only where the songs are ordinary files** (desktop,
-   different drives).
-   "Move to trash" works as anywhere.
-   Flatpak's lent songs and Android do not offer it.
-2. **Nowhere in a virtual folder.**
-   One rule,
-   and a person cannot clear a song they just heard.
-3. **Wherever the system allows.**
-   Flatpak could move a lent song away,
-   but the trash would hold the lent path,
-   which is gone after logout,
-   so putting it back would fail;
-   Android grants writing only on a single `VIEW`,
-   and has no trash for a lent document,
-   only deletion.
-
-Ranking:
-1 > 2 > 3,
-because 1 keeps trash wherever putting back works,
-which 2 gives up without gaining safety,
-and 3 can lose a song for good.
-
-### The next start after songs from different drives
-
-Here the system takes nothing back,
-so D171's sentence about that does not decide it.
-
-1. **The last real folder.**
-   As on Android and the Flatpak,
-   and nothing new is stored.
-2. **The same songs again.**
-   The session file keeps their paths,
-   sealed like the selected song.
-
-Ranking:
-1 > 2,
-because one rule holds on every system and a list from drives that may be unplugged mostly opens half empty.
-
 ### Who registers the player on Windows
 
 macOS reads the bundle and the Flatpak its export.
@@ -710,3 +678,13 @@ Ranking:
 1 > 2 > 3,
 because D171 wants opening from a file manager to work,
 which 2 gives only to who finds the switch and 3 only to who runs a second thing and never moves the program.
+
+Before this is asked,
+a fourth way is to be looked at together with the name the media panel lacks
+([the plan of the media controls](plan-the-media-controls-of-the-desktop.md#open-for-the-owner)):
+a Windows package (MSIX) declares the name,
+the icon and the file types in one manifest,
+and Windows takes all of it away when it is removed.
+What it costs (signing,
+what a package may not do,
+how a person gets it) is not known here yet.
