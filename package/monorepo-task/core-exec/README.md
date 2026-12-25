@@ -1720,8 +1720,11 @@ and ends with status 1 when there is one.
   [at most 32,767 characters in one environment variable](https://learn.microsoft.com/en-us/windows/win32/procthread/environment-variables),
   and the whole plan's JSON was already longer than that in a run of 2026-12-24.
 - Each failed check is one error annotation,
-  which the run's summary page lists under the job's name,
-  with the commands that run it again at the repository root:
+  which the run's summary page lists under the job's name.
+  GitHub annotates
+  [at most ten errors of one step](https://docs.github.com/en/rest/checks/runs#create-a-check-run),
+  so the step's last line names every failed check of the job.
+- An annotation carries the commands that run its check again at the repository root:
   the commands of the tasks that failed,
   which a task-list step publishes;
   the task of a fast-subset check;
