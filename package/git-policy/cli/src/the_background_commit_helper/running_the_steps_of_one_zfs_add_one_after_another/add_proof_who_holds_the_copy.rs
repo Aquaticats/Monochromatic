@@ -171,7 +171,8 @@ fn the_namespaces_that_keep_a_mount(
         if scan.own_namespace.as_deref() == Some(holder.namespace()) {
             continue;
         }
-        let Some(pid): Option<u32> = the_process_number_of_a_scan_task(holder.task.as_path()) else {
+        let Some(pid): Option<u32> = the_process_number_of_a_scan_task(holder.task.as_path())
+        else {
             continue;
         };
         holders.push(the_process_words_for_a_process_number(
