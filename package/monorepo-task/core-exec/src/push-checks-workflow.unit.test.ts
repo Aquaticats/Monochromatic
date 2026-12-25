@@ -87,8 +87,8 @@ const GATE_RUN = 'node package/monorepo-task/core-exec/src/ci-push-checks-job-ga
 /**
  The checks whose command for a person is not the line their step runs: the scan and the manifest policy are run through
  the installed Git wrapper, since their steps read the runner's variables and a secret, the Kotlin linter's tests are
- run through their task, since their step writes the run's summary page, the Oxlint, closure rule and package tests
- checks are run one named package at a time, and the Windows firewall tests are run one crate at a time, since their
+ run through their task, since their step writes the run's summary page, the Oxlint, closure rule, package tests and browser
+ tests checks are run one named package at a time, and the Windows firewall tests are run one crate at a time, since their
  step switches the runner's firewall on.
  */
 const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
@@ -98,6 +98,7 @@ const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'oxlint-packages',
   'closure-rust',
   'package-tests',
+  'browser-tests',
   'rust-lint',
   'windows-firewall-tests',
 ]);
@@ -967,41 +968,46 @@ await describe({
             },),).not.toContain('oxlint-packages',);
           },
         },),
-        it({
-          name: 'stops a package tests leg from starting packages well before the job\'s own limit, so its record step still runs',
-          fn: async () => {
-            /**
-             The package tests job.
-             */
-            const job = jobOf({ id: 'package-tests', },);
-            /**
-             The minutes after which the runner ends the job, its record step unrun.
-             */
-            const jobLimit = Number(valueOfKey({
-              lines: jobHeaderOf({ job, },),
-              key: 'timeout-minutes',
-            },),);
-            /**
-             The step that builds and tests the packages.
-             */
-            const step = stepsOf({ job, },)
-              .find(function isTests(candidate: WorkflowStep,): boolean {
-                return (candidate.fields.get('id',) ?? '') === 'package-tests';
-              },);
-            /**
-             The line that gives the program its start limit.
-             */
-            const limitLine = (step?.lines ?? []).find(function namesLimit(line: string,): boolean {
-              return line.includes('START_LIMIT_MINUTES:',);
-            },) ?? '';
-            /**
-             The minutes after which the program starts no further package.
-             */
-            const startLimit = Number(limitLine.slice(limitLine.indexOf("'",) + 1, limitLine.lastIndexOf("'",),),);
-            expect(startLimit,).toBeGreaterThan(0,);
-            // A package's build, type check and tests are three Pants processes with a time limit of fifteen minutes each.
-            expect(jobLimit - startLimit,).toBeGreaterThanOrEqual(3 * 15,);
-          },
+        ...[
+          'package-tests',
+          'browser-tests',
+        ].map(function startLimitOfJob(id: string,) {
+          return it({
+            name: `stops a ${id} leg from starting packages well before the job's own limit, so its record step still runs`,
+            fn: async () => {
+              /**
+               The job.
+               */
+              const job = jobOf({ id, },);
+              /**
+               The minutes after which the runner ends the job, its record step unrun.
+               */
+              const jobLimit = Number(valueOfKey({
+                lines: jobHeaderOf({ job, },),
+                key: 'timeout-minutes',
+              },),);
+              /**
+               The step that runs the packages.
+               */
+              const step = stepsOf({ job, },)
+                .find(function isCheckStep(candidate: WorkflowStep,): boolean {
+                  return (candidate.fields.get('id',) ?? '') === id;
+                },);
+              /**
+               The line that gives the program its start limit.
+               */
+              const limitLine = (step?.lines ?? []).find(function namesLimit(line: string,): boolean {
+                return line.includes('START_LIMIT_MINUTES:',);
+              },) ?? '';
+              /**
+               The minutes after which the program starts no further package.
+               */
+              const startLimit = Number(limitLine.slice(limitLine.indexOf("'",) + 1, limitLine.lastIndexOf("'",),),);
+              expect(startLimit,).toBeGreaterThan(0,);
+              // A package's builds and tests are three Pants processes with a time limit of fifteen minutes each.
+              expect(jobLimit - startLimit,).toBeGreaterThanOrEqual(3 * 15,);
+            },
+          },);
         },),
         it({
           name: 'runs the closure rule check in its own job with the Rust toolchain, the Dylint tools and the system libraries, and feeds the library list through an environment variable',
@@ -1169,7 +1175,7 @@ await describe({
                 const guard = record.step.fields.get('if',) ?? '';
                 expect(guard,).toContain(`check-${check.id}-runs == 'true'`,);
                 if ((check.id === 'oxlint-packages') || (check.id === 'closure-rust') || (check.id === 'package-tests')
-                  || (check.id === 'rust-lint') || (check.id === 'windows-firewall-tests')) {
+                  || (check.id === 'browser-tests') || (check.id === 'rust-lint') || (check.id === 'windows-firewall-tests')) {
                   // The record steps of the per-package checks record the packages that passed even when another
                   // package is red, so they run whenever the check's step wrote its state rather than only on a green
                   // outcome.

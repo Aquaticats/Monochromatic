@@ -653,6 +653,7 @@ await describe({
             // The quick job is read outside this list, under `QUICK_RESULT`, because its checks report through `PLAN`
             // and only its own conclusion tells the comparison that a step of that job failed.
             expect(allJobs(),).toStrictEqual([
+              'browser-tests',
               'closure-rust',
               'fs-id-macos',
               'fs-id-windows',
