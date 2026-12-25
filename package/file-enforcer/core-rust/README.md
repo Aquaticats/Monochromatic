@@ -378,7 +378,8 @@ A socket path over 100 bytes fails with `socket-path-too-long`.
   `shutdown` stops the server.
 - All runs execute one at a time under one lock.
 - The server exits after its idle time with no connection,
-  when its worktree root disappears or is replaced,
+  when its worktree root disappears or is replaced (its identity is checked once a second,
+  not on every wake of the accept loop),
   and after a handshake mismatch.
 - `watch` watches every path the last run read (files,
   listed directories,

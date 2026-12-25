@@ -188,15 +188,39 @@ export function gcloudOptionsOfAttempts({
       /**
        Hourly rate of this model from the attempt's price row, when present.
        */
-      const priceUsdPerHour = (candidateModel === 'SPOT')
+      const machineUsdPerHour = (candidateModel === 'SPOT')
         ? attempt.priceRow
           ?.spotUsdPerHour
         : attempt.priceRow
           ?.standardUsdPerHour;
+      /**
+       Hourly rate of the attempt's graphics card for this model, when one is
+       attached and the price list carries its rate.
+       */
+      const graphicsCardUsdPerHour = attempt.graphicsCard === undefined
+        ? undefined
+        : ((candidateModel === 'SPOT')
+          ? attempt.graphicsCard
+            .spotUsdPerHour
+          : attempt.graphicsCard
+            .standardUsdPerHour);
+      /**
+       Hourly rate of the whole offer: machine plus any card, absent when either
+       part is unpriced.
+       */
+      const priceUsdPerHour = ((machineUsdPerHour === undefined)
+        || ((attempt.graphicsCard !== undefined) && (graphicsCardUsdPerHour === undefined)))
+        ? undefined
+        : machineUsdPerHour + (attempt.graphicsCard === undefined
+          ? 0
+          : (graphicsCardUsdPerHour ?? 0)
+            * attempt.graphicsCard
+              .count);
       entries.push({
         option: {
           attempt,
           model: candidateModel,
+          ...((graphicsCardUsdPerHour === undefined) ? {} : { graphicsCardUsdPerHour, }),
           ...((priceUsdPerHour === undefined) ? {} : { priceUsdPerHour, }),
         },
         order: entries.length,
@@ -402,6 +426,7 @@ export async function chooseGcloudCreatePlan({
         attempts: attemptsThatMeetTheNeeds({
           attempts,
           needs,
+          prices,
         },),
         ...((model === undefined) ? {} : { model, }),
       },),
@@ -428,6 +453,7 @@ export async function chooseGcloudCreatePlan({
           zones,
         },),
         needs,
+        prices,
       },),
       ...((model === undefined) ? {} : { model, }),
     },),

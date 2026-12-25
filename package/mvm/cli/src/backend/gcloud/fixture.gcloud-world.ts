@@ -41,6 +41,10 @@ export type WorldInstance = {
   readonly image?: string;
   readonly terminationTimestamp?: string;
   readonly halted?: boolean;
+  readonly accelerators?: readonly {
+    readonly acceleratorType: string;
+    readonly acceleratorCount?: number;
+  }[];
 };
 
 /**
@@ -184,6 +188,12 @@ export type GcloudWorld = {
   readonly holdBefore?: string;
   readonly signalledOnce?: string;
   readonly attachedDiskNames?: readonly string[];
+  readonly acceleratorTypes?: readonly string[];
+  readonly graphicsCardQuotas?: readonly {
+    readonly acceleratorType: string;
+    readonly limit: number;
+    readonly region: string;
+  }[];
   readonly snapshotDeleteFails?: string;
   readonly snapshotFails?: string;
   readonly snapshots?: readonly { readonly name: string }[];
