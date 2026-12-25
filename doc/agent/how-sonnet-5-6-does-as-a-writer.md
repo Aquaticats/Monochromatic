@@ -8062,3 +8062,30 @@ which did the same for the container tests.
 - **Rounds:**
   one,
   and one more for the linter.
+
+### The daily update builds and tests elsewhere, 2026-12-25
+
+- **Asked:**
+  the daily update never compiles on this computer;
+  GitHub's checks or a rented machine do it.
+- **Time:**
+  175 minutes;
+  585,932 tokens.
+- **Done:**
+  the builds and tests of our own packages,
+  and the checksums of the Gradle libraries.
+  It said itself what still compiles here:
+  the images of `mvm`,
+  a new version of `node-pty`,
+  and tools without a finished download.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  one of its speed tests was red on a faster machine,
+  because the measured work ended under a millisecond.
+  The fault lay in the shared measuring tool,
+  which now raises such a size by itself.
+- **Rounds:**
+  one;
+  the landing took two tries,
+  because the session's own check left out a build step.
