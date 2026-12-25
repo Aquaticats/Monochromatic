@@ -212,16 +212,12 @@ export async function endEverythingOf(pid: number,): Promise<void> {
   }
   signalIfThere({
     target: -pid,
-    signal: 'SIGSTOP',
+    signal: 'SIGKILL',
   },);
   /**
    Processes that left the group, found while their parents still stand.
    */
   const below = await descendantsOf(pid,);
-  signalIfThere({
-    target: -pid,
-    signal: 'SIGKILL',
-  },);
   for (const descendant of below) {
     signalIfThere({
       target: descendant,
