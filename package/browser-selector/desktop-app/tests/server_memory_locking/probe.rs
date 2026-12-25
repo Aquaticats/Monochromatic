@@ -593,6 +593,19 @@ fn run_private_pages_on_main_thread() -> Result<(), String> {
             let error = io::Error::last_os_error();
             return Err(format!("the probe could not leave root: {error}"));
         }
+        // What:     `unsafe { libc::prctl(libc::PR_SET_DUMPABLE, 1, 0, 0, 0) }` makes this process dumpable again
+        //           after changing its user; a failure is returned.
+        // Why:      Linux hands `/proc/self` to root while a process is not dumpable, hiding its pagemap.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (prctl(PR_SET_DUMPABLE, 1, 0, 0, 0) !== 0) throw new Error('prctl failed');
+        // ```
+        let dumpable = unsafe { libc::prctl(libc::PR_SET_DUMPABLE, 1, 0, 0, 0) };
+        if dumpable != 0 {
+            let error = io::Error::last_os_error();
+            return Err(format!("the probe could not mark itself dumpable: {error}"));
+        }
     }
     // What:     `let mut limit = libc::rlimit { rlim_cur: 0, rlim_max: 0 };` is the record `getrlimit` fills.
     // Why:      The probe needs the hard limit before it chooses the pass's soft limit.
