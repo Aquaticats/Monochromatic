@@ -340,6 +340,46 @@ The limit counts for each process,
 and the pages of a file are shared by every process that maps it:
 several processes that each lock a part of the files can hold all of them.
 
+### Another process locks the server's files
+
+Measured by Claude on 2026-12-25 at commit `2b3812ef`,
+on a rented machine of the same kind and kernel,
+with the script of this page and one addition:
+processes of an ordinary user,
+each within its own 8 MiB,
+locked every page the server had present in file mappings it cannot write.
+There were three trials for each case,
+in turns.
+The numbers are the server's major faults for the second window,
+after `memory.reclaim` had taken everything it could:
+
+- nothing held:
+  358,
+  366 and 371;
+- only the private memory held,
+  with `memory.swap.max` at 0:
+  186 in each;
+- only the files held by the other processes:
+  166,
+  169 and 180,
+  for about 920 kB of private memory,
+  272 kB of written pages of the program file and 72 kB of written pages of libraries;
+- both held:
+  0 in each.
+
+Three processes locked between 20,779,008 and 21,327,872 bytes,
+in about 160 ranges,
+and none was refused.
+The client's file was among them,
+which the server holds by itself.
+With both held the server still read about 242 kB for the window with ordinary reads,
+which cause no page fault:
+the measurement did not say of which files.
+
+So a page of a file that another process locked stays in memory for the server too,
+and the limit for each process does not stop that.
+The server's own written pages need its own lock.
+
 ### memory.swap.max of 0 on the server's own scope
 
 Tried on the server under test for three trials.
@@ -1542,4 +1582,135 @@ def main():
 
 if __name__ == "__main__":
     main()
+```
+
+The addition for the section "Another process locks the server's files".
+Its cases are `reclaim`,
+`held`,
+`held_swapmax0` and `swapmax0`;
+the two whose names begin with `held` call `hold_files` before the memory is taken,
+and `release_files` when the trial ends.
+
+```python
+# package/browser-selector/desktop-app/doc/measure_waiting_server.py
+HOLDER_LIMIT = 8 * 1024 * 1024
+
+
+def present_file_ranges(pid):
+    """Page ranges the server has present in file mappings it cannot write, without shared memory."""
+    ranges = []
+    skipped = {}
+    with open(f"/proc/{pid}/maps") as maps, open(f"/proc/{pid}/pagemap", "rb", buffering=0) as pagemap:
+        for line in maps:
+            fields = line.rstrip("\n").split(None, 5)
+            path = fields[5] if len(fields) == 6 else ""
+            if not path.startswith("/") or fields[4] == "0":
+                continue
+            if "w" in fields[1] or path.startswith("/memfd:") or path.startswith("/dev/") or path.endswith(" (deleted)"):
+                skipped[path] = skipped.get(path, 0) + 1
+                continue
+            start, end = (int(part, 16) for part in fields[0].split("-"))
+            offset = int(fields[2], 16)
+            pagemap.seek(start // PAGE_SIZE * 8)
+            count = (end - start) // PAGE_SIZE
+            entries = pagemap.read(count * 8)
+            run = None
+            for index in range(len(entries) // 8):
+                entry = int.from_bytes(entries[index * 8:index * 8 + 8], "little")
+                if entry >> 63 & 1 and entry >> 61 & 1:
+                    if run is None:
+                        run = index
+                elif run is not None:
+                    ranges.append((path, offset + run * PAGE_SIZE, (index - run) * PAGE_SIZE))
+                    run = None
+            if run is not None:
+                ranges.append((path, offset + run * PAGE_SIZE, (len(entries) // 8 - run) * PAGE_SIZE))
+    return ranges, skipped
+
+
+def hold_files(pid):
+    """Locks those pages in processes of an ordinary user, each within 8 MiB, as a helper of the server would."""
+    ranges, skipped = present_file_ranges(pid)
+    parts = [[]]
+    room = HOLDER_LIMIT
+    for path, offset, length in ranges:
+        while length > 0:
+            if room == 0:
+                parts.append([])
+                room = HOLDER_LIMIT
+            taken = min(room, length)
+            parts[-1].append((path, offset, taken))
+            offset += taken
+            length -= taken
+            room -= taken
+    fds = {path: os.open(path, os.O_RDONLY) for path in {part[0] for part in ranges}}
+    children = []
+    for part in parts:
+        go_read, go_write = os.pipe()
+        answer_read, answer_write = os.pipe()
+        child = os.fork()
+        if child == 0:
+            try:
+                os.close(go_write)
+                os.close(answer_read)
+                for _, other_go, other_answer in children:
+                    os.close(other_go)
+                    os.close(other_answer)
+                libc = ctypes.CDLL("libc.so.6", use_errno=True)
+                libc.mmap.restype = ctypes.c_void_p
+                libc.mmap.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_long]
+                libc.mlock.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+                resource.setrlimit(resource.RLIMIT_MEMLOCK, (HOLDER_LIMIT, HOLDER_LIMIT))
+                os.setgroups([])
+                os.setgid(65534)
+                os.setuid(65534)
+                locked = 0
+                failed = []
+                for path, offset, length in part:
+                    address = libc.mmap(None, length, 1, 1, fds[path], offset)
+                    if address is None or address == ctypes.c_void_p(-1).value:
+                        failed.append(["mmap", path, length, ctypes.get_errno()])
+                    elif libc.mlock(address, length) != 0:
+                        failed.append(["mlock", path, length, ctypes.get_errno()])
+                    else:
+                        locked += length
+                os.write(answer_write, json.dumps({"locked": locked, "ranges": len(part), "failed": failed[:5], "failures": len(failed)}).encode())
+                os.close(answer_write)
+                os.read(go_read, 1)
+            finally:
+                os._exit(0)
+        os.close(go_read)
+        os.close(answer_write)
+        children.append((child, go_write, answer_read))
+    answers = []
+    for child, _, answer_read in children:
+        answer = b""
+        while True:
+            piece = os.read(answer_read, 65536)
+            if not piece:
+                break
+            answer += piece
+        answers.append(json.loads(answer) if answer else {"locked": 0, "failed": ["no answer"]})
+    by_file = {}
+    for path, _, length in ranges:
+        by_file[path] = by_file.get(path, 0) + length
+    for fd in fds.values():
+        os.close(fd)
+    report = {
+        "processes": len(children),
+        "locked": sum(answer["locked"] for answer in answers),
+        "wanted": sum(by_file.values()),
+        "ranges": len(ranges),
+        "answers": answers,
+        "by_file": dict(sorted(by_file.items(), key=lambda item: -item[1])[:12]),
+        "skipped": skipped,
+    }
+    return {"children": children, "report": report}
+
+
+def release_files(holders):
+    for child, go_write, answer_read in holders["children"]:
+        os.close(go_write)
+        os.close(answer_read)
+        os.waitpid(child, 0)
 ```
