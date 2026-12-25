@@ -109,39 +109,40 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work and what blocks it
 
 Task numbers are the session's task list.
-Task 200 is finished:
-file-enforcer `0.1.4-alpha.13` landed in `0f08ca03586`
-and `chromapm.lock.json` names it.
+The **release branch** is `perf/git-policy-cli-test-helpers-carry-no-debug-information-of-what-they-use`:
+everything the next wrapper release carries joins it first.
+The items hold the state of 2026-12-25 10:25.
 
 ### Git wrapper and its gate
 
 - **Release and install `0.6.1-alpha.145`** (task 198).
-  Branch `perf/git-policy-cli-test-helpers-carry-no-debug-information-of-what-they-use`
-  (`f5a170a8bba`) has joined `main`,
-  #147,
-  #315 relink,
-  #146,
-  #186,
-  #155 and #188.
-  The suite at 07:34 had 15,123 of 15,446 green;
-  11 were newly red (8 large-file tests and the leftover folder,
-  upkeep twice,
-  one line of a delivered push).
+  Joined into the release branch:
+  tasks 133,
+  135,
+  146,
+  147,
+  155,
+  156,
+  157,
+  158,
+  163,
+  168,
+  176,
+  186,
+  188 and 95.
+  The whole suite over them runs since 10:20;
+  its predecessor had 15,437 green and 48 red,
+  42 of those red on every bare rented machine
+  and six mended since.
   Still to join:
-  #133,
-  #179,
-  #184 and #185,
-  #187,
-  #189,
-  #145,
-  #168 and five refusals of forbidden-strings.
+  tasks 179,
+  189 and 205,
+  and five refusals of forbidden-strings.
   Then the gate,
-  the ZFS suite,
+  the ZFS guest suite,
   `//package/git-policy/cli:native.release` with `--commit`,
   and install for the account and root.
 - **Mend what the reviews of alpha.143 found** (task 134).
-  PKS `f50f53fb289` and SWP `34d52cc9015` are done and read;
-  land after alpha.143.
   Left:
   the command's own pass still shares 8,192 entries over its roots;
   short object names still fail on an unreadable index beside good ones;
@@ -175,26 +176,23 @@ and `chromapm.lock.json` names it.
   The gate makes about a dozen before its first stage;
   the next gate shows what that saves.
 - **Say that a push runs when another waits for it** (task 95).
-  Run `a-waiting-push-says-what-it-waits-for` since 09:26 on
-  `fix/git-policy-cli-a-push-that-waits-for-another-says-so`.
-  Then read and join the test-helpers branch.
+  Joined into the release branch.
+  Done when it was seen in real use after the release.
 - **Compare a landed worktree where its work went on to** (task 96) on
   `fix/git-policy-cli-a-landed-worktree-is-compared-where-its-work-went-on-to`.
 - **Let a saved merge land on a moved branch** (task 133,
   issue 7290).
-  Branch `fix/git-policy-cli-a-saved-merge-lands-the-commit-that-was-typed`
-  (`ad2859b8ca7`,
-  does not build yet);
-  run `a-saved-merge-builds-and-forgets-nothing` since 09:16.
-  Then read and join the test-helpers branch.
+  Joined into the release branch;
+  two of its three red proofs stand and the third runs again with a repaired test.
+  Close the issue after real use of the release.
 - **Keep a large merge from losing to small commits** (task 179).
-  Branch `fix/git-policy-cli-a-merge-leaves-no-markers-in-files-nobody-edited` (`a6f772d0634`);
-  run `a-commit-writes-no-file-its-last-round` since 08:56.
-  Then join the test-helpers branch.
+  Branch `fix/git-policy-cli-a-merge-leaves-no-markers-in-files-nobody-edited`;
+  run `a-commit-writes-no-file-compiled-and-green` since 09:46.
+  Then read and join the release branch.
 - **Stop a cut-off add from slowing every command** (task 135,
   issue 7291).
-  Branch `fix/git-policy-cli-a-cut-off-add-is-not-tried-again-by-every-command` (`fd327d9d143`)
-  is green and handed to `four-finished-repairs-become-one-branch`.
+  Joined into the release branch;
+  done with the release.
 - **Refuse Git in a worktree still being made** (task 146,
   issue 7300 family),
   **let a restarted add wait for a busy copy** (task 147,
@@ -205,19 +203,21 @@ and `chromapm.lock.json` names it.
   red proofs stand;
   all done with the release.
 - **Keep the service log small and name no ref list** (task 188,
-  issue 7320),
-  on `fix/git-policy-cli-the-service-log-stays-small`,
-  is green and joins the test-helpers branch.
+  issue 7320).
+  Joined into the release branch;
+  done with the release.
 - **Let a push look only at its own large files** (task 189,
   issue 7321).
-  Branch `fix/git-policy-cli-a-push-asks-only-for-its-own-large-files` (`cad45d4a413`);
+  Branch `fix/git-policy-cli-a-push-asks-only-for-its-own-large-files`;
   24 of 925 real pushes since alpha.144 ran out of the three seconds and paid up to 135 s.
-  Run `a-push-scan-blocks-nobody-and-is-measured` since 09:10.
-  Then join the test-helpers branch and correct issue 7321 with the numbers.
+  Run `a-push-scan-proven-on-its-last-commit` since 10:06.
+  Then read,
+  join the release branch
+  and correct issue 7321 with the numbers of the release's push log.
 - **Let a fetched commit hold no landed worktree** (task 205).
-  Run `a-fetched-commit-holds-no-worktree` since 09:07 on
+  Run `a-fetched-commit-filter-and-proof` since 09:53 on
   `fix/git-policy-cli-a-fetched-commit-holds-no-landed-worktree`.
-  Then read and join the test-helpers branch.
+  Then read and join the release branch.
   After the release,
   the worktree of `test/pi-shared-subagent-driver-the-tests-pass-on-a-github-runner` goes.
 - **Sweep the lock records with one service only** (task 159).
@@ -235,7 +235,6 @@ and `chromapm.lock.json` names it.
   system changes and `/tmp` must not.
   Smallest step to weigh first:
   a run gets an empty `/tmp` of its own.
-  Decided after task 161 has landed.
 - **Take the next zone when one has no disk room** (task 175,
   issue 7312).
   On `main`;
@@ -250,7 +249,8 @@ and `chromapm.lock.json` names it.
   while `mvm`'s tools put 2.56.1 in `/usr/local/bin`.
   The dev tools recipe must make `/usr/bin/git` the new one,
   with a control.
-  Waits only for the branch of task 164.
+  Run `the-new-git-stands-at-usr-bin-git` since 10:11 on
+  `feat/mvm-cli-the-new-git-stands-where-programs-look-for-it`.
 - **A restarted worktree add that takes seconds for real** (task 97,
   issue 7264).
   Branch `fix/git-policy-cli-an-add-that-starts-again-compares-nothing-it-need-not`
@@ -326,34 +326,24 @@ and `chromapm.lock.json` names it.
   three planning pages still describe the 100 ms bound.
 - **Set a refused worktree clone aside at once** (task 168,
   issue 7310).
-  Branch `fix/git-policy-cli-a-clone-that-is-given-up-is-set-aside-and-not-waited-for` (`47a3f25d24c`);
-  nine conflicts with the test-helpers branch;
-  run `the-refused-clone-meets-the-next-release` since 09:26.
-  Then read,
-  join and run the guest suite before the release.
+  Joined into the release branch;
+  the ZFS guest suite runs before the release.
 - **Keep a changed index from refusing the worktree copy** (task 213).
   An add records the live index and file facts,
   then takes the snapshot;
-  a write in between makes the proof refuse twice,
-  and the add copies 56,000 files one by one.
-  Investigation `why-a-changed-index-refuses-the-copy` on Pi since 09:39 (reads only).
-  Then decide the repair;
-  build it after task 168 has joined;
-  release 145 only if small.
+  a write in between makes the proof refuse.
+  On 2026-12-25 until 09:45,
+  24 of 158 adds were refused once and five of them twice,
+  which cost 14 to 22 minutes each.
+  The repair reads the facts from the snapshot,
+  which changes the owner's choice of 2026-11-22:
+  it waits for the first entry of [questions for the owner][owner-questions].
 - **Let old lock records of Git commands go** (task 113,
   issue 7276).
   Boot `e044d6c2...` was named as over on 2026-12-25 at 01:1x:
   2,999 of 3,000 sampled records are of it,
   and no record of it is newer.
   See the records go and measure an add before and after.
-- **Look for a missing Git object a second time** (task 124,
-  issue 7280)
-  and **let landed worktrees with untouched copied files go** (task 128,
-  issue 7282).
-  Both are on `main` since 2026-12-24 21:37.
-  Left:
-  see each in real use after alpha.143 is installed,
-  then close.
 - **Two small leftovers of issue 7138:**
   an add whose restore made or removed a folder is always kept,
   and the wait for a slot record takes 30 seconds when the root store cannot be read.
@@ -404,21 +394,16 @@ and `chromapm.lock.json` names it.
 ### chromapm and the toolchain
 
 - **Let chromapm install a program from a `.deb`** (task 183).
-  Branch `feat/chromapm-cli-installs-a-program-from-a-deb`;
-  landing `chromapm-deb-route` since 09:38.
-  Then release `0.3.0-alpha.16`,
-  move the lock,
+  On `main` since 2026-12-25 09:52;
+  the release `0.3.0-alpha.16` is being built.
+  Then move the lock,
   install,
   and only then the plan row with `update -- session-manager-plugin`.
 - **Let the daily update build and test elsewhere** (task 164).
-  Must be on `main` before the daily update of 2026-12-26 00:37:39.
-  Branch `feat/monorepo-task-core-exec-the-daily-update-compiles-nothing-on-this-computer`;
-  run `compiled-programs-linter-and-readme` since 09:07.
-  Then read,
-  land,
-  one real Podman image here with a look for compilers,
-  before tonight.
-  Task 204 follows it.
+  On `main` since 2026-12-25 10:07.
+  A real Podman image build with a look for compilers runs here;
+  then the libvirt templates in the same way,
+  and the log of the daily update of 2026-12-26 00:37:39.
 - **Daily update failures (issues 7118 and 7119).**
   Both repairs are on `main` since 2026-12-20.
   Issue 7118 closes after a night shows a failed step as an issue with a failing status.
@@ -429,51 +414,32 @@ and `chromapm.lock.json` names it.
   Not decided:
   what a move of the TypeScript compiler or of a linter selects.
 - **Let mvm fit the processors to each job** (task 181).
-  The report is on `main` since 2026-12-25 08:18:33.
-  Left:
-  see it once in a real run;
-  memory must follow processors for a compile,
-  and a compiler killed for memory must be said;
-  use the records to pick the cheapest size so far.
+  The report is on `main` and was seen in real runs.
+  Run `memory-follows-the-processors` since 10:14:
+  a compile gets memory for its processors,
+  and a compiler killed for memory is said.
+  Then a job started again takes the size that cost least so far.
 
 ### `mvm`
 
-- **Replace a run-commit template whose disk is gone** (task 161).
-  Branch `fix/mvm-cli-a-machine-made-for-one-command-has-an-end` (`736b1c51d3a`).
-  Landing stopped because a killed run on the kept template is red and six linter findings stand.
-  Run `a-killed-warm-run-is-cleaned-up` since 09:22;
-  then land,
-  then tasks 177 and 191.
-- **Keep no Beam template from a failed setup** (task 162)
-  and **give a run-commit command a Git configuration it can write** (task 190).
-  Both are on the same branch with task 161;
-  run `a-kept-template-stays-warm-and-whole` since 06:40,
-  then land.
 - **Keep fewer kept disks at Google and end overdue ones** (task 177).
-  Branch `fix/mvm-cli-kept-disks-at-google-go-when-their-day-is-over` (`73dc254ca99`).
-  WAITS for task 161 (same files).
-  Then:
-  merge `main`;
-  show the expired disk's removal for real;
-  make `MVM_GCLOUD_KEPT_DISK_LIFETIME_MS` reach only disks of the typed prefix;
-  repeat the red proof for the spared attached disk;
-  linter,
-  tests,
-  README.
+  Branch `fix/mvm-cli-kept-disks-at-google-go-when-their-day-is-over`;
+  run `google-kept-disks-on-top-of-main` since 10:13.
+  Then read and land.
 - **Run a commit on a machine at Amazon** (task 207).
-  Run `a-commit-runs-at-amazon` since 08:53 on `feat/mvm-cli-a-commit-runs-on-a-machine-at-amazon`.
+  Run `a-commit-at-amazon-on-top-of-main` since 10:10 on `feat/mvm-cli-a-commit-runs-on-a-machine-at-amazon`.
+  Then read,
+  land and one real run,
+  which needs `session-manager-plugin` from task 183.
   Afterwards the kept template image,
   then Amazon in `auto`.
   The [AWS design and what the account reported][aws-plan] stands in the plan.
 - **Offer Android emulators on a rented graphics card** (task 169).
-  Branch `feat/mvm-cli-a-machine-with-a-graphics-card` (`dacc6997d81`);
-  landing since 09:33.
-  Then one real run from `main` (card and `/dev/kvm` together needs an `n1` with a T4).
-  Open:
-  N1 machines have no price,
-  so an emulator machine is chosen without one.
-  An Android emulator works at Google on a Tesla T4 with KVM;
-  a second trial with two at once runs.
+  On `main` since 2026-12-25 10:02,
+  with the price of N1 machines since 10:19.
+  Left:
+  one real run with card and `/dev/kvm` together,
+  which waits until the account's only card is free.
 - **Build machines on the Windows computer** (task 170).
   The four trials worked;
   the design stands in [the plan][windows-mac-plan]
