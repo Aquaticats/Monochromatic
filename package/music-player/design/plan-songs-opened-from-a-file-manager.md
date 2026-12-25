@@ -579,6 +579,13 @@ open to a veto):
    The path has answered already.
    This takes the 280 s away from what the person waits for,
    here and in every large folder visited for the first time.
+   On a rented four-processor guest on 2026-12-25,
+   the test `a_named_song_is_loaded_within_the_press_bar_while_the_walk_is_held`
+   loaded the named song in 4.8 ms while the walk was held by its gate
+   (debug test build,
+   not the imitated hard disk above;
+   **Written by Claude**,
+   open to a veto).
 
 Suggested,
 and not built (**Written by Claude**),
