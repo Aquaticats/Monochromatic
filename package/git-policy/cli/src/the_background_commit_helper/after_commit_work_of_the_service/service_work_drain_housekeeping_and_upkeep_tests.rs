@@ -28,3 +28,32 @@ fn a_hundred_deferred_items_take_a_count_and_five_names() {
         "the hundredth name is left to the count"
     );
 }
+
+/// What:
+///  The same items left are said once although each round spent other milliseconds,
+///  and said again when other items are left.
+/// Why:
+///  The line names what the round spent,
+///  so a comparison of whole lines never found two that were equal and the journal got one at every look.
+#[test]
+fn the_same_items_left_are_said_once_whatever_the_round_spent() {
+    let work_dir: &Path = Path::new("/a-work-directory-only-this-test-names");
+    let git_dir: &Path = Path::new("/repo/.git");
+    let both: Vec<String> = ["maintenance-one".to_owned(), "maintenance-two".to_owned()].to_vec();
+    let first: String = housekeeping_left_line(both.as_slice(), git_dir, 501, 500);
+    let later: String = housekeeping_left_line(both.as_slice(), git_dir, 502, 500);
+    assert_ne!(first, later, "the lines differ in what the round spent");
+    let items: String = both.join(" ");
+    assert!(
+        say_the_left_line_once(work_dir, items.as_str(), first.as_str()),
+        "the first look says it"
+    );
+    assert!(
+        !say_the_left_line_once(work_dir, items.as_str(), later.as_str()),
+        "the same items are not said again"
+    );
+    assert!(
+        say_the_left_line_once(work_dir, "maintenance-two", later.as_str()),
+        "other items are said"
+    );
+}

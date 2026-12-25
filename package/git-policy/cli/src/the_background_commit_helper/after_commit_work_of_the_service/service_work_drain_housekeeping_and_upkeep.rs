@@ -175,13 +175,13 @@ pub(super) async fn upkeep_the_held_items_awaiting<H: WorkHandlers + Sync + ?Siz
 const HOUSEKEEPING_NAMES_NAMED: usize = 5;
 
 /// What:
-///  The last line said for each work directory of a deferring round.
+///  The items last said to be left for each work directory of a deferring round.
 /// Why:
 ///  Lock kept:
 ///  one process can serve more than one work directory and tests run several rounds at once,
 ///  so the map that
-///  remembers each work directory's last line is read and written under one short lock that covers only the map lookup
-///  and insert;
+///  remembers each work directory's last items is read and written under one short lock that covers only the map
+///  insert;
 ///  the line is logged outside it.
 ///  The same deferral is said once while nothing changed,
 ///  so a look that finds the same slice spent and the same items left does not repeat a line nobody needs again.
@@ -231,33 +231,43 @@ pub(super) fn housekeeping_left_line(
 }
 
 /// What:
-///  Says the line for this work directory unless it is the same line it said last,
-///  and remembers it.
+///  Says the line for this work directory unless the same items were left when it said one last,
+///  remembers the items,
+///  and answers whether it said the line.
 /// Why:
-///   The same line is not said again while nothing changed.
+///  The line is not said again while nothing changed.
+///  The items decide and not the line,
+///  because the line also names the milliseconds a round spent,
+///  which differ from round to round.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function sayLeftOnce(workDir: string, line: string) { if (last.get(workDir) === line) return; last.set(workDir, line); log(line); }
+/// function sayLeftOnce(workDir: string, items: string, line: string): boolean {
+///   const previous = last.get(workDir);
+///   last.set(workDir, items);
+///   if (previous === items) return false;
+///   log(line);
+///   return true;
+/// }
 /// ```
 fn say_the_left_line_once(
     work_dir: &Path,
+    items: &str,
     line: &str,
-) {
+) -> bool {
     let last: &Mutex<BTreeMap<PathBuf, String>> =
         LAST_HOUSEKEEPING_LEFT_LINE.get_or_init(|| return Mutex::new(BTreeMap::new()));
-    let mut said: std::sync::MutexGuard<'_, BTreeMap<PathBuf, String>> = match last.lock() {
-        Ok(held) => held,
-        Err(poisoned) => poisoned.into_inner(),
+    let previous: Option<String> = match last.lock() {
+        Ok(mut held) => held.insert(work_dir.to_path_buf(), items.to_owned()),
+        Err(poisoned) => poisoned
+            .into_inner()
+            .insert(work_dir.to_path_buf(), items.to_owned()),
     };
-    if said
-        .get(work_dir)
-        .is_some_and(|previous| return previous == line)
-    {
-        return;
+    if previous.as_deref() == Some(items) {
+        return false;
     }
-    said.insert(work_dir.to_path_buf(), line.to_owned());
     log(line);
+    return true;
 }
 
 /// What:
@@ -287,7 +297,7 @@ pub(super) async fn leave_housekeeping_for_a_later_round(
         slice.spent_ms(),
         slice.bound().as_millis(),
     );
-    say_the_left_line_once(work_dir, line.as_str());
+    say_the_left_line_once(work_dir, names.join(" ").as_str(), line.as_str());
     // What this round set aside as not this service's goes back too, before the claims are given up.
     let Some(rest) = hand_back_the_unjudged(held, work_dir).await else {
         return;
