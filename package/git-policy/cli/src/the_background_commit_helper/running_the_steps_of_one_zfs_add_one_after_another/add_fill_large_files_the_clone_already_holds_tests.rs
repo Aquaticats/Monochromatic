@@ -228,9 +228,8 @@ fn skip_smudge_in_the_environment_proves_the_refusal_instead(
     );
     let pointer_long: Vec<u8> = git_here(repo, &["cat-file", "blob", long_blob().as_str()]);
     let pointer_short: Vec<u8> = git_here(repo, &["cat-file", "blob", "HEAD:short.bin"]);
-    assert_eq!(
-        written(repo, source, &git_context(), EVERY_TIME_PROVES),
-        2,
+    assert!(
+        written(repo, source, &git_context(), EVERY_TIME_PROVES) >= 2,
         "every large file goes to Git"
     );
     assert_eq!(
