@@ -507,8 +507,8 @@ impl HeldClientFile {
             )
         }
         .map_err(|error| {
-            let error: io::Error = error.into();
-            return describing("the client file could not be mapped", error);
+            let converted: io::Error = error.into();
+            return describing("the client file could not be mapped", converted);
         })?;
         // What:     `rustix::mm::mlock(mapping, length)` locks every page of the mapping into memory;
         //           the call is unsafe because it takes the raw `mapping` address, which was checked by `mmap`.
@@ -537,10 +537,10 @@ impl HeldClientFile {
             // ```ts
             // throw new Error(`the client file could not be locked in memory: ${error.message}`);
             // ```
-            let error: io::Error = error.into();
+            let converted: io::Error = error.into();
             return Err(describing(
                 "the client file could not be locked in memory",
-                error,
+                converted,
             ));
         }
         // What:     `drop(file)` closes the open file now; the mapping keeps the file's pages alive without it.
@@ -940,8 +940,8 @@ impl ClientFileKeeper {
                 Ok(event) => event,
                 Err(error) if error == Errno::INTR => continue,
                 Err(error) => {
-                    let error: io::Error = error.into();
-                    return Err(error);
+                    let converted: io::Error = error.into();
+                    return Err(converted);
                 }
             };
             // What:     `event.file_name()` is the changed name as an `Option` of C string,
