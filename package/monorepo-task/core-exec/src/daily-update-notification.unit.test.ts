@@ -97,9 +97,9 @@ const { recordingService, } = process.platform === 'linux'
  */
 type Told = {
   /**
-   Exit status of the process.
+   How the process ended, as `exit 0` or the name of a signal.
    */
-  readonly exitCode: number | null;
+  readonly ending: string;
   /**
    What it wrote to standard output.
    */
@@ -184,7 +184,7 @@ async function tell({
     ),
   ],);
   return {
-    exitCode: child.exitCode,
+    ending: child.signalCode ?? `exit ${String(child.exitCode,)}`,
     output,
     journal,
   };
@@ -257,7 +257,7 @@ await describe({
           address: desktop.address,
           folder: folder.path,
         },);
-        expect(ended.exitCode,).toBe(0,);
+        expect(ended.ending,).toBe('exit 0',);
         expect(ended.journal,).toContain(`${TITLE}\n${BODY}\n`,);
         expect(ended.journal,).not.toContain(NOT_SHOWN,);
         expect((await desktop.calls()).map(function whatArrived(call,) {
@@ -345,7 +345,7 @@ await describe({
         expect(outcome.journal,).toContain(NOT_SHOWN,);
         expect(outcome.journal,).toContain('refused on purpose',);
         expect(outcome.output,).toBe('went on\n',);
-        expect(outcome.exitCode,).toBe(0,);
+        expect(outcome.ending,).toBe('exit 0',);
       },
     },),
     it({
@@ -369,7 +369,7 @@ await describe({
         expect(outcome.journal,).toContain(NOT_SHOWN,);
         expect(outcome.journal,).toContain('no answer in time',);
         expect(outcome.output,).toBe('went on\n',);
-        expect(outcome.exitCode,).toBe(0,);
+        expect(outcome.ending,).toBe('exit 0',);
       },
     },),
     it({
@@ -391,7 +391,7 @@ await describe({
         expect(outcome.journal,).toContain('/nonexistent/desktop-notification-library.so cannot be opened',);
         expect(outcome.calls,).toEqual([],);
         expect(outcome.output,).toBe('went on\n',);
-        expect(outcome.exitCode,).toBe(0,);
+        expect(outcome.ending,).toBe('exit 0',);
       },
     },),
   ],
