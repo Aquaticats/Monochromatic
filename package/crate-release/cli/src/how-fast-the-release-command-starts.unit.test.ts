@@ -74,9 +74,9 @@ const ANSWER_LINES = 8;
  Most processor time the command may take, as a multiple of an empty Node program, timed in turns.
 
  One and a half times the highest measured ratio, rounded up to a half.
- Measured 2026-12-25 on a rented Google Cloud n4-highcpu-4 (4 vCPUs, 8 GiB, Node 26.15.1), five runs of five turns each: 9.09 to 10.01.
+ Measured 2026-12-25 on a rented Google Cloud n4-highcpu-4 (4 vCPUs, 8 GiB, Node 26.15.1), five runs of five turns each after the command stopped loading type-guard-core: 8.01 to 8.84.
  */
-const MOST_TIMES_EMPTY_NODE = 15.5;
+const MOST_TIMES_EMPTY_NODE = 13.5;
 
 await describe({
   name: 'how fast the crate-release command starts',
