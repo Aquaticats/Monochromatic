@@ -2617,7 +2617,10 @@ The Windows code of these crates compiles and runs in no other job.
 - Every crate when the job itself changed:
   Cargo's configuration,
   a composite action the job uses,
-  a program one of its steps runs or a module that program imports,
+  a program one of its steps runs or a module that program imports
+  (the last step of the job,
+  which only reports what the test step ended as,
+  is left out),
   the job's own lines of `push-checks.yml` (comments aside),
   or the Rust toolchain or cargo-nextest version of `chromapm.lock.json`.
   A change to the rest of the workflow or of the lock selects nothing.
@@ -2665,6 +2668,9 @@ are not run.
 Before the tests the step switches the runner's firewall on with `Set-NetFirewallProfile -All -Enabled True`
 and prints its state before and after,
 because Windows with the firewall off refuses nothing and two tests expect a refused connection.
+The step also removes `PSModulePath` from the environment it hands on,
+so that the Windows PowerShell a test starts can load its modules
+(`doc/troubleshooting/windows-powershell-started-through-another-program-from-pwsh-cannot-load-its-modules.md`).
 The tests of `firewall_windows::fast_removal_tests` print how long Windows needed also when they pass.
 A crate is green only when nextest ended with status 0 and its summary line says that tests ran.
 A red crate is named in an error annotation with the tests that did not pass.
