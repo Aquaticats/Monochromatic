@@ -744,7 +744,7 @@ fn processor_time_of_ended_program(command: &mut Command) -> Duration {
     // ```ts
     // const child = command.stdio('ignore').spawn();
     // ```
-    let child = command
+    let mut child = command
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
@@ -795,6 +795,14 @@ fn processor_time_of_ended_program(command: &mut Command) -> Duration {
     let succeeded = libc::WIFEXITED(status) && libc::WEXITSTATUS(status) == 0;
     // `assert!` ends the test when the program did not succeed.
     assert!(succeeded, "the compositor ended with status {status}");
+    // What:     `child.wait()` tells the standard library the program was reaped; `wait4` already reaped it.
+    // Why:      A spawned child dropped unwaited is the `zombie_processes` lint.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // child.wait();
+    // ```
+    let _ = child.wait();
     // What:     `ru_utime` and `ru_stime` are the user and kernel processor time as seconds and microseconds;
     //           the casts read them as the unsigned 64-bit `u64` of `Duration`, its narrower sibling being `u32`.
     // Why:      The comparison takes a `Duration`.

@@ -229,7 +229,8 @@ fn sealed_command(
     // ```ts
     // return spawnBuilder('/usr/bin/bwrap', [...seal, program, ...args], { env: {} });
     // ```
-    return Command::new("/usr/bin/bwrap")
+    let mut command = Command::new("/usr/bin/bwrap");
+    command
         .env_clear()
         .args([
             "--unshare-user",
@@ -256,6 +257,14 @@ fn sealed_command(
         .arg("--")
         .arg(program)
         .args(arguments);
+    // What:     `command` is the built command the caller starts.
+    // Why:      The calls above lend the command, so the owned value is returned here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return command;
+    // ```
+    return command;
 }
 
 /// What:
@@ -807,7 +816,7 @@ mod how_fast_listing_targets_is {
         // ```ts
         // const child = sealedCommand(sample, program, arguments).stdio('ignore').spawn();
         // ```
-        let child = sealed_command(sample, program, arguments)
+        let mut child = sealed_command(sample, program, arguments)
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .spawn()
@@ -858,6 +867,14 @@ mod how_fast_listing_targets_is {
         let succeeded = libc::WIFEXITED(status) && libc::WEXITSTATUS(status) == 0;
         // `assert!` ends the test with the program's name when it did not succeed.
         assert!(succeeded, "{program} ended with status {status}");
+        // What:     `child.wait()` tells the standard library the program was reaped; `wait4` already reaped it.
+        // Why:      A spawned child dropped unwaited is the `zombie_processes` lint.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // child.wait();
+        // ```
+        let _ = child.wait();
         // What:     `ru_utime` and `ru_stime` are the user and kernel processor time as seconds and microseconds;
         //           the casts read them as the unsigned 64-bit `u64` of `Duration`, its narrower sibling being `u32`.
         // Why:      The comparison takes a `Duration`.

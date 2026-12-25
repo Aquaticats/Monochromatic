@@ -1133,7 +1133,7 @@ mod how_fast_a_first_question_is {
         // ```ts
         // const child = command.spawn();
         // ```
-        let child = command.spawn().expect("start the program");
+        let mut child = command.spawn().expect("start the program");
         // What:     `i32::try_from(child.id())` narrows the process number to the signed 32-bit number `wait4` takes;
         //           `i32` is signed, its siblings being the unsigned `u32` and the wider `i64`.
         // Why:      `wait4` takes the number as a C integer.
@@ -1180,6 +1180,14 @@ mod how_fast_a_first_question_is {
         let succeeded = libc::WIFEXITED(status) && libc::WEXITSTATUS(status) == 0;
         // `assert!` ends the test with the program's name when it did not succeed.
         assert!(succeeded, "{program} ended with status {status}");
+        // What:     `child.wait()` tells the standard library the program was reaped; `wait4` already reaped it.
+        // Why:      A spawned child dropped unwaited is the `zombie_processes` lint.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // child.wait();
+        // ```
+        let _ = child.wait();
         // What:     `ru_utime` and `ru_stime` are the user and kernel processor time as seconds and microseconds;
         //           the casts read them as the unsigned 64-bit `u64` of `Duration`, its narrower sibling being `u32`.
         // Why:      The comparison takes a `Duration`.
