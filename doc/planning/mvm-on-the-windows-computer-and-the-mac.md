@@ -2,7 +2,7 @@
 
 **Written by Claude**,
 2026-12-25,
-first version,
+second version,
 a proposal.
 The owner has answered which computers,
 which programs and which guests
@@ -11,6 +11,8 @@ nobody has accepted this design yet.
 What was tried,
 with commands and times,
 stands in [the evidence](mvm-on-the-windows-computer-and-the-mac-evidence.md).
+A reader of another vendor (DeepSeek) went through the first version the same night;
+"What the first version had wrong" names what it found.
 
 ## What it is for
 
@@ -37,7 +39,6 @@ And two more computers when this one and the clouds are full.
 - **What holds for every provider:**
   only what `mvm` made is ever ended;
   a machine goes as soon as it is idle;
-  a deadline ends it even when this computer is off;
   containers before machines where a container can do the job.
 
 ## A host
@@ -59,41 +60,89 @@ no address stands anywhere in `mvm`.
   Without the file the three backends refuse with a line that shows how to write it.
 - One SSH connection stays open for a while and carries the next calls,
   as for machines at Google.
-- The host is asked for its free memory and its load before a machine is made there.
-  A machine that would take more than half of what is free is refused with the numbers.
+  When it breaks,
+  the guest's command goes on;
+  `mvm` says so and never takes the broken connection for the command's result.
+
+### One maker at a time
+
+- A host is held while a machine is made on it,
+  so two agents who ask together do not both get the last memory.
+- What counts is memory that programs could have:
+  free,
+  plus what the system would give back.
+  Free memory alone is nearly nothing on a healthy Mac.
+- A machine that would take more than half of that is refused,
+  with the numbers.
+
+### Whose machine it is
+
+- **Before** a machine is made,
+  `mvm` writes down on the host that it is about to make it,
+  with the identity it will have.
+  A connection that breaks in the middle leaves a note with half a machine,
+  not a machine nobody knows.
+- The next `create` of that name clears up after such a note first.
+- `leftovers` names what lies in `mvm`'s own folder without a note,
+  and ends nothing.
+- Everything else on the host is somebody's:
+  never listed,
+  never counted,
+  never ended,
+  whatever its name.
+- `destroy --all` ends what this checkout made,
+  not what another agent made there.
+
+### Its end
+
+- A timer **on the host** ends a machine at its deadline,
+  so this computer may be off.
+- On the Windows computer that is a scheduled task,
+  made with the machine and gone with it.
+  It also runs on battery,
+  and catches up when the computer slept through the moment.
+- On the Mac the program that runs the machine watches its own clock.
+- A restart of the host ends every machine on it.
+  `list` then says so,
+  instead of showing nothing.
 
 ## Machines on the Windows computer
 
 ### Windows Sandbox
 
 The quickest single Windows machine:
-one at a time,
-gone without a trace.
+one at a time.
 
 - **Make:**
-  a scheduled task in the signed-in session starts `winapp` and is removed again;
-  the window is minimized as soon as it appears.
-  `winapp` has to lie in a folder from which the firewall lets programs connect;
-  [from any other it waits a minute and fails](../troubleshooting/winapp-target-sandbox-stops-after-sixty-seconds-when-the-host-firewall-blocks-it.md),
-  and an install through `winget` does not put it into one.
-  Which folder is one of the owner's questions.
+  a scheduled task in the signed-in session starts the sandbox with `wsb start` under an identity `mvm` chose,
+  and every `winapp` call names that identity (`--expect-sandbox`).
+  Without it `winapp` takes over whatever sandbox is open,
+  also one the owner opened,
+  and changes it.
+- **A sandbox that is open already** is somebody's:
+  `create` says that the place is taken and touches nothing.
 - **Commands,
   both streams,
   exit code,
   files both ways,
   a picture of the screen:**
-  `winapp target exec`,
-  `push`,
-  `pull`,
-  `screenshot`.
-  Each took under a second once the sandbox stood,
-  the picture two.
+  `winapp`.
+  The first call takes about 19 seconds,
+  later ones under a second,
+  a picture two.
+- `winapp` opens a window and has no option against it;
+  `mvm` minimizes it at once.
 - **Network off:**
-  a sandbox started with `wsb` and a configuration;
-  `winapp` then cannot reach it,
-  so commands go through `wsb exec` and a shared folder.
-- **A sandbox that is open already** is somebody's:
-  `create` says that the place is taken and touches nothing.
+  `winapp` cannot reach such a sandbox.
+  `wsb` alone gives exit codes and files,
+  no streams and no picture;
+  `mvm` says that before it makes one.
+- **End:**
+  the sandbox,
+  the helper programs it left on the host,
+  the shared folders and `winapp`'s own folder.
+- It needs somebody signed in.
+  A locked screen is still to be tried.
 
 ### Hyper-V
 
@@ -103,72 +152,97 @@ and for Linux.
 
 - **Bases:**
   one finished disk for each system,
-  made once and never started again.
-  A machine is a child disk on top of it:
-  about a second to make,
+  write-protected and never started again:
+  a change to it would destroy every machine on top.
+  A machine is a child disk,
+  made in one to four seconds;
   Linux answers after 8 seconds,
   Windows after 33.
+  Microsoft documents several children of one base;
+  the trial had one,
+  so two at once is the first thing to be tried.
+- **Test Windows has a clock.**
+  The Windows here is Microsoft's evaluation edition,
+  for testing:
+  it wants to be activated over the network within 10 days and works for 180.
+  After that it shuts itself down every hour,
+  and a copy inherits the clock.
+  So the base keeps the date it was made,
+  `create` renews one older than 30 days,
+  and refuses one that has run out.
 - **Windows inside:**
   PowerShell Direct,
   which goes through Hyper-V itself and works with the network off.
 - **Linux inside:**
-  SSH.
-  The firewall there keeps the SSH programs from reaching the machines,
-  so the way in is one of the owner's questions.
+  SSH through a small relay in PowerShell on the host,
+  as in the trial.
+  `hvc ssh`,
+  Microsoft's way without a network,
+  does not work with the Ubuntu we use unless the base is prepared for it;
+  it can replace the relay later.
 - **Picture of the screen:**
   Hyper-V's own thumbnail,
   which works from the first second of an installation.
-- **Whose machine it is:**
-  a mark in the machine's notes and a file with its identity,
-  both needed.
-  A machine without them is never listed,
-  counted or ended,
-  whatever its name.
-- **Its end:**
-  a scheduled task on that computer,
-  made with the machine and gone with it,
-  ends the machine at its deadline.
-  In the trial it did so after the connection had closed.
+  For a Linux machine without a screen it is still to be tried.
 
 ## Machines on the Mac
 
-Apple's virtualization has no program of its own,
-and UTM's commands need a permission given at the screen,
-somebody signed in,
-and put copies on the internal disk.
-So a small program of ours (about 300 lines of Swift,
-signed on the Mac itself) calls Apple's framework,
-and does only what UTM cannot do unattended:
+UTM's own commands can start,
+stop and delete a machine,
+but making one by script needs a permission given at the screen,
+its copies land on the internal disk,
+and one unanswered question at the screen stopped every UTM command in the trial.
+So a small program of ours drives what UTM is built from:
+Apple's framework,
+and for Windows UTM's QEMU.
+It does what is needed unattended:
 make,
 install,
 copy,
 start,
 end at the deadline.
 
-- **The machine's folder has UTM's form.**
-  UTM can open the same machine when a person wants to see its window.
-  Whether UTM accepts the folder for macOS is still to be shown:
-  its scripting hung in the trial.
 - **Everything lies on the external drive,**
   below one folder of `mvm`.
+  When the drive is not there,
+  `mvm` says so and makes nothing on the internal disk.
+- **One starter:**
+  the program holds a machine's folder while it runs,
+  and refuses a second start.
+  UTM is not given the same folder:
+  two programs on one disk destroy it.
+- **To look at a machine,**
+  the program opens a window of its own when somebody is signed in.
+  That is also the way to a picture of a macOS screen,
+  which does not exist without a window.
 - **Linux:**
-  a cloud image and SSH.
+  a cloud image and SSH;
+  nobody has to be signed in.
 - **macOS:**
-  Apple's installer (24 GB,
-  19 minutes to load) is removed once the base stands;
-  the base takes 27 GB;
-  a copy takes a fiftieth of a second and gets an identity of its own.
-  No click was needed.
-  Apple allows two macOS machines at once.
+  the installer (24 GB) takes 19 minutes to load and 8 to install,
+  and is removed once the base stands;
+  the base takes 27 GB.
+  A copy takes a fiftieth of a second,
+  and then gets an identity of its own.
+  No click was needed,
+  but somebody was signed in;
+  whether it works without is not known.
+  Apple allows two macOS machines at once,
+  for testing and development.
 - **Windows for Arm:**
-  QEMU,
-  as UTM uses it.
-  Its trial still runs.
-- **One machine at a time:**
-  16 GB of memory leave no room for a second one beside the owner's work.
-- **Picture of the screen:**
-  not for macOS without a window;
-  `mvm` says so instead of returning a black picture.
+  works with UTM's QEMU;
+  its trial is being finished.
+- **One machine at a time,**
+  because 16 GB of memory are shared with the owner's work.
+
+## Passwords and keys
+
+- Each base gets a password and a key of its own,
+  made on the host and readable by the owner's account alone.
+  The fixed password in `mvm`'s installation files for local Windows guests is not used here:
+  it is public.
+- Machines made from a base get a new key;
+  `mvm` holds it here beside the keys of the other providers.
 
 ## What it does not do
 
@@ -178,9 +252,10 @@ end at the deadline.
   and restarts nothing.
 - On the Windows computer it brings `winapp` and nothing else;
   on the Mac its small program.
-- `run-commit` comes last:
-  for Linux and macOS guests the script of today fits,
-  Windows needs one of its own.
+- `run-commit` comes last,
+  and needs work for each system:
+  the script of today uses programs macOS does not have,
+  and tools built for another processor than the Mac's.
 
 ## What the owner decides
 
@@ -191,20 +266,28 @@ so by price alone every job would go there first.
 They are also the computers the owner works on.
 
 - **A:
-  only for what nobody else offers** (macOS,
+  for what nobody else offers (macOS,
   a Windows screen,
-  Arm).
+  Arm),
+  and for the rest only when this computer and every cloud are full.**
   For it:
-  they stay quiet unless they are needed.
+  they stay quiet as long as there is another place,
+  and no job fails for want of one.
   Against it:
-  they idle while a cloud is paid for a Linux job.
+  on a full night they do get work.
 - **B:
+  only for what nobody else offers.**
+  For it:
+  quieter still.
+  Against it:
+  on a full night jobs wait while two computers idle.
+- **C:
   only when a call names them.**
   For it:
   nothing ever starts there by itself.
   Against it:
   a job for macOS fails until somebody names the Mac.
-- **C:
+- **D:
   like any other place,
   at price zero.**
   For it:
@@ -213,100 +296,80 @@ They are also the computers the owner works on.
   dozens of agents would fill a laptop and a Mac with 16 GB.
 
 Ranking:
-A > B > C,
-because A finds the only place for a macOS job by itself,
-which B does not,
-and B still keeps the computers usable for their owner,
-which C does not.
+A > B > C > D,
+because A uses them exactly when nothing else is left while B lets jobs wait,
+B finds the only place for a macOS job by itself which C does not,
+and C still keeps the computers usable for their owner which D does not.
 
-### From which folder `winapp` may connect on the Windows computer
+### What `winapp` may do at the firewall of the Windows computer
 
-The firewall there refuses every program that lies in a folder nobody has allowed.
-`winapp` talks to its sandbox over the network,
-so it needs an allowed one.
+The firewall there refuses every program nobody has allowed.
+`winapp` talks to its sandbox over the network.
+From a folder that is not allowed
+[it waits a minute and fails](../troubleshooting/winapp-target-sandbox-stops-after-sixty-seconds-when-the-host-firewall-blocks-it.md),
+and an install through `winget` does not help.
 
 - **A:
-  the owner allows one folder of `mvm`'s** (one `wfwc allow`),
-  and `mvm` keeps `winapp` there.
+  the owner allows this one program** (`wfwc allow` with its path in `mvm`'s folder).
   For it:
-  the permission says what it is for.
+  nothing else gets a permission.
+  Against it:
+  one command by hand.
+- **B:
+  the owner allows `mvm`'s folder there.**
+  For it:
+  later helpers of `mvm` would be covered.
   Against it:
   whatever lies in that folder may connect anywhere.
-- **B:
+- **C:
   `mvm` puts `winapp` into a folder that is allowed already.**
   For it:
   no change at the firewall;
   the trial worked so.
   Against it:
   it uses a permission that was given for something else.
-- **C:
+- **D:
   without `winapp`:**
-  `wsb` and a small helper of ours in a shared folder.
+  `wsb` and a helper of ours in a shared folder.
   For it:
   no connection at all.
   Against it:
-  commands,
-  streams,
-  files and pictures have to be built anew,
+  streams and pictures have to be built anew,
   and the owner asked for `winapp`.
 
 Ranking:
-A > B > C,
-because A asks for exactly what is needed while B borrows it,
-and B still gives the tool the owner chose,
-which C does not.
-
-### How `mvm` reaches Linux machines under Hyper-V
-
-- **A:
-  around the firewall,
-  without a change.**
-  First to be tried:
-  `hvc ssh`,
-  which comes with Windows and goes through Hyper-V instead of the network.
-  If it does not work,
-  a small relay in PowerShell,
-  which worked in the trial.
-  Against it:
-  one more part that can fail.
-- **B:
-  the owner allows `ssh.exe` and `sshd-session.exe` to connect out.**
-  For it:
-  plain SSH,
-  nothing of ours in between.
-  Against it:
-  these programs may then connect anywhere,
-  for everybody who uses them.
-
-Ranking:
-A > B,
-because it needs nothing from the owner and opens nothing.
+A > B > C > D,
+because A opens the least,
+B at least says what it is for while C borrows,
+and C still gives the tool the owner chose which D does not.
 
 ### Whether UTM or our small program makes the machines on the Mac
 
 - **A:
-  our program makes and runs them;
-  UTM opens them when somebody wants to look.**
+  our program drives Apple's framework and UTM's QEMU.**
   For it:
   no click,
-  nobody has to be signed in,
-  nothing on the internal disk.
+  nothing on the internal disk,
+  one place that knows which machine runs.
   Against it:
-  about 300 lines of Swift that are ours to keep.
+  a few hundred lines of Swift that are ours to keep.
 - **B:
-  UTM does all it can.**
+  UTM does all it can,
+  our program the rest.**
   For it:
-  less of our own.
+  less of our own;
+  machines show up in UTM's window.
   Against it:
-  a permission at the screen,
-  a session that must stay signed in,
-  copies on the internal disk,
-  and one unanswered dialog stops every machine,
+  a permission at the screen for making machines,
+  copies on the internal disk that must be moved,
+  two programs that both start machines,
+  and one unanswered dialog stops everything,
   as it did in the trial.
 
 Ranking:
 A > B,
-because in the trial A made a macOS machine from nothing while B waited for a click.
+because in the trial A made a macOS machine from nothing while B stood still for hours behind one dialog.
+What A gives up is that UTM's window shows the machines.
 
 ## The order of the work
 
@@ -316,32 +379,64 @@ with tests against stand-ins for the host's programs and one real run:
 1.  Hosts:
     the file,
     the kept connection,
-    `list` and `leftovers` by mark,
-    the refusal when memory is short.
+    the note before a machine,
+    the hold while one is made,
+    `list` and `leftovers`.
 2.  Hyper-V with Windows machines:
-    base,
-    child,
+    two children of one base first,
+    then base,
     commands,
     files,
-    picture,
-    deadline.
-3.  Hyper-V with Linux machines:
-    the way in,
-    then the same.
-4.  Windows Sandbox.
-5.  The Mac's program:
-    Linux first.
-6.  The Mac:
-    macOS.
+    picture.
+3.  The end by a timer on the Windows computer,
+    slept-through and on battery.
+4.  Hyper-V with Linux machines through the relay.
+5.  Windows Sandbox,
+    with a sandbox of somebody else open beside it.
+6.  The Mac's program:
+    Linux first,
+    with the lock against a second start.
 7.  The Mac:
+    macOS.
+8.  The Mac:
     Windows for Arm.
-8.  Development tools in the bases,
-    then `run-commit`.
-9.  `auto` knows the hosts,
+9.  Development tools in the bases,
+    then `run-commit` for each system.
+10. `auto` knows the hosts,
     as the owner decides.
+
+## Still to be tried
+
+- Two machines on one base at once.
+- Hyper-V's picture of a Linux machine without a screen.
+- The sandbox behind a locked screen.
+- macOS machines with nobody signed in.
+- A deadline that falls into the computer's sleep.
+
+## What the first version had wrong
+
+- It promised that an open sandbox of the owner is left alone,
+  while `winapp` takes one over unless told which it may use.
+- It did not know that the evaluation edition runs out.
+- It said that UTM can open a machine our program also runs.
+- It let a machine whose making was cut off belong to nobody,
+  for ever.
+- It counted only free memory,
+  and let two agents count the same.
+- It put `hvc ssh` first,
+  which does not work with our Ubuntu as it is.
+- It said that nobody has to be signed in at the Mac,
+  which was shown for Linux only.
+- It said that today's `run-commit` fits macOS and the Mac's Linux.
+- Two questions to the owner lacked their best option:
+  spilling over when all is full,
+  and a permission for the one program.
 
 ## Rounds
 
-- 2026-12-25,
+- 2026-12-25 04:19,
   first version,
   after eight trials.
+- 2026-12-25 04:40,
+  second version,
+  after the reading by DeepSeek.
