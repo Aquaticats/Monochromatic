@@ -1749,6 +1749,77 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The Flatpak with media keys and drives in real desktops, 2026-12-25
+
+- **Asked:**
+  to try the player's Flatpak in GNOME and Plasma with the system's media keys and panels,
+  and to let it hear that the drive of the opened folder is being ejected.
+- **Time:**
+  six hours and five minutes in two parts,
+  much of it waiting for a guest and for rented machines,
+  ended by itself.
+- **Done:**
+  found in the guest that the permission alone did nothing,
+  because a folder from the file dialog lies below the document portal,
+  asked the portal for the real path,
+  showed the eject with and without the mend and the permission,
+  and wrote down what each desktop does.
+- **Report against diff:**
+  held.
+  It named that the last build seen in the guest is older than the last change of the code.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A message that came late and a sentence nobody understood, 2026-12-25
+
+- **Asked:**
+  to mend an Android test that had failed once on GitHub,
+  and to say in plain words why a folder cannot be shown.
+- **Time:**
+  25 minutes,
+  ended by itself.
+- **Done:**
+  made the message come early and late on purpose,
+  so the one failure of GitHub came back with the same numbers,
+  and saw behind it a fault of the app:
+  an old error could appear over a new attempt.
+- **Report against diff:**
+  held.
+- **Found by the session:**
+  one sentence,
+  reworded by the session.
+- **Rounds:**
+  one.
+
+### The desktop pauses when headphones are pulled out, 2026-12-25
+
+- **Asked:**
+  to pause the desktop player when the output that plays is pulled out,
+  as the owner decided,
+  on every system,
+  without a sound from the speakers.
+- **Time:**
+  five hours and 25 minutes in two parts,
+  ended by itself.
+- **Done:**
+  found what tells a pulled plug from a changed output in PipeWire's own reports,
+  put the decision into the shared package where it needs no sound card to be tested,
+  counted the samples that reached the second output before and after,
+  and removed each rule to see its test fail.
+- **Report against diff:**
+  held.
+  It named what was never tried:
+  real headphones,
+  and Windows and macOS beyond compiling.
+- **Found by the session:**
+  two slips in the text,
+  the Mac not compiled,
+  and the whole suite not run after the last rewrites.
+- **Rounds:**
+  two.
+
 ### The even headline break moved into the shared text package, 2026-12-25
 
 - **Asked:**
