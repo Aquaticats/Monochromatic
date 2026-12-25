@@ -10,6 +10,8 @@
  @module
  */
 
+import { randomUUID, } from 'node:crypto';
+
 import {
   GUEST_METRICS_SAMPLE_SECONDS,
   metricsShellEpilogue,
@@ -28,7 +30,8 @@ export { GUEST_METRICS_SAMPLE_SECONDS, } from './guest-metrics-shell.ts';
 export const RUN_COMMIT_METRICS_PATH = '/root/.mvm-run-metrics';
 
 /**
- Guest path the `run-commit` wrapper writes the command-start mark to.
+ Base guest path the `run-commit` wrapper derives its per-run command-start
+ mark from, adding a token so two scripts on one machine keep their own.
  */
 export const RUN_COMMIT_MARK_PATH = '/root/.mvm-run-command-start';
 
@@ -39,7 +42,8 @@ export const RUN_COMMIT_MARK_PATH = '/root/.mvm-run-command-start';
 export const RUN_METRICS_MARK_ENV = 'MVM_RUN_METRICS_MARK';
 
 /**
- Guest path the `run-commit` wrapper writes the checkout-complete mark to.
+ Base guest path the `run-commit` wrapper derives its per-run checkout-complete
+ mark from, adding a token so two scripts on one machine keep their own.
  */
 export const RUN_COMMIT_CHECKOUT_MARK_PATH = '/root/.mvm-run-checkout';
 
@@ -73,11 +77,11 @@ const MILLISECONDS_PER_SECOND = 1_000;
 /**
  Wraps the `run-commit` guest script with the measurement preamble and epilogue.
 
- @param checkoutMarkPath - guest path the script writes its checkout-complete mark to
+ @param checkoutMarkPath - base guest path the script derives its per-run checkout-complete mark from
 
- @param markPath - guest path the script writes its command-start mark to
+ @param markPath - base guest path the script derives its per-run command-start mark from
 
- @param metricsPath - guest path the script writes its metrics to
+ @param metricsPath - guest path the script publishes its metrics to
 
  @param script - base guest script without measurement
 
@@ -99,14 +103,27 @@ export function runCommitGuestScript({
   readonly metricsPath?: string;
   readonly script: string;
 },): string {
+  /**
+   Token keeping this wrapper's working files apart from another script's on
+   the same machine, while the final metrics file keeps its shared path.
+   */
+  const runToken = randomUUID();
+  /**
+   Checkout mark path unique to this wrapper invocation.
+   */
+  const uniqueCheckoutMarkPath = `${checkoutMarkPath}.${runToken}`;
+  /**
+   Command-start mark path unique to this wrapper invocation.
+   */
+  const uniqueMarkPath = `${markPath}.${runToken}`;
   return [
     ...metricsShellPreamble({
-      checkoutMarkPath: posixQuotedWord(checkoutMarkPath,),
-      markPath: posixQuotedWord(markPath,),
+      checkoutMarkPath: posixQuotedWord(uniqueCheckoutMarkPath,),
+      markPath: posixQuotedWord(uniqueMarkPath,),
       metricsPath: posixQuotedWord(metricsPath,),
     },),
-    `export ${RUN_METRICS_CHECKOUT_ENV}=${posixQuotedWord(checkoutMarkPath,)}`,
-    `export ${RUN_METRICS_MARK_ENV}=${posixQuotedWord(markPath,)}`,
+    `export ${RUN_METRICS_CHECKOUT_ENV}=${posixQuotedWord(uniqueCheckoutMarkPath,)}`,
+    `export ${RUN_METRICS_MARK_ENV}=${posixQuotedWord(uniqueMarkPath,)}`,
     `sh -c ${posixQuotedWord(script,)}`,
     'mvm_metrics_status=$?',
     ...metricsShellEpilogue('$mvm_metrics_status',),
@@ -119,7 +136,7 @@ export function runCommitGuestScript({
  Builds one word for `run` that measures an inline shell command without
  changing its shell, output or status.
 
- @param commandLine - the shell line the guest's shell reads
+ @param commandLine - the shell line the guest's shell reads, without either metrics variable
 
  @returns the wrapper as one shell word
 
@@ -129,10 +146,15 @@ export function runCommitGuestScript({
  ```
  */
 export function runOneShotGuestScript(commandLine: string,): string {
+  /**
+   Token keeping this wrapper's working files apart from another script's on
+   the same machine, while the final metrics file keeps its shared path.
+   */
+  const runToken = randomUUID();
   return [
     ...metricsShellPreamble({
-      checkoutMarkPath: `"\${HOME:-/tmp}/.mvm-run-checkout"`,
-      markPath: `"\${HOME:-/tmp}/.mvm-run-command-start"`,
+      checkoutMarkPath: `"\${HOME:-/tmp}/.mvm-run-checkout.${runToken}"`,
+      markPath: `"\${HOME:-/tmp}/.mvm-run-command-start.${runToken}"`,
       metricsPath: `"\${HOME:-/tmp}/.mvm-run-metrics"`,
     },),
     'mvm_metrics_finish() {',
@@ -143,6 +165,7 @@ export function runOneShotGuestScript(commandLine: string,): string {
     '}',
     'trap \'mvm_metrics_finish $?\' EXIT',
     'mvm_metrics_uptime 2>/dev/null > "$mvm_metrics_mark_file" || true',
+    `unset ${RUN_METRICS_MARK_ENV} ${RUN_METRICS_CHECKOUT_ENV}`,
     commandLine,
     '',
   ].join('\n',);

@@ -54,7 +54,10 @@ fn a_program_of_the_session_finds_its_display_and_kwin_grants_permissions() {
     // ```
     let program = kwin
         .command("/bin/sh")
-        .args(["-c", "test -S \"$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY\" && test \"$HOME\" = \"$PWD\""])
+        .args([
+            "-c",
+            "test -S \"$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY\" && test \"$HOME\" = \"$PWD\"",
+        ])
         .spawn()
         .expect("start a shell in the session");
     let status = ended_in_time(program, "the shell");

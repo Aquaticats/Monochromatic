@@ -265,11 +265,16 @@ dependencies = [
  "libc",
  "monochromatic-installing-a-user-unit",
  "monochromatic-old-leftover-removal",
+ "monochromatic-speed-comparison-in-turns",
  "monochromatic-starting-and-watching-programs",
  "rustix",
  "serde_json",
  "tempfile",
 ]
+
+[[package]]
+name = "monochromatic-speed-comparison-in-turns"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-starting-and-watching-programs"

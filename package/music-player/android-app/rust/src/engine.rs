@@ -873,9 +873,9 @@ pub struct Engine {
     /// or nothing before the first load.
     /// `Option<PathBuf>` is `string | null` for a path.
     source_path: Option<std::path::PathBuf>,
-    /// The loaded track as it is being read into memory,
-    /// to ask whether it is there whole.
-    held: Option<monochromatic_file_read_ahead::HeldFile>,
+    /// The track that plays and the one that can come next,
+    /// each read into memory ahead of its decoder.
+    read_ahead: crate::read_ahead::ReadAhead,
     /// What:
     ///      `tx: Sender<Command>`.
     ///  The SEND end of the command channel.
@@ -939,6 +939,21 @@ pub struct Engine {
     /// playIntent: boolean;
     /// ```
     play_intent: bool,
+}
+
+/// What became of a request to play the next track from the bytes held for it.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum NextLoad {
+    /// The held bytes became the playing track.
+    Loaded,
+    /// No whole held track waits for that token,
+    /// so the caller opens the file itself.
+    NotHeld,
+    /// The held track cannot start,
+    /// as a file that is not audio.
+    Unplayable,
+    /// The worker is gone.
+    WorkerGone,
 }
 
 /// What:
@@ -1076,7 +1091,7 @@ impl Engine {
         // ```
         return Ok(Engine {
             source_path: None,
-            held: None,
+            read_ahead: crate::read_ahead::ReadAhead::default(),
             tx,
             worker: Some(worker),
             control,
@@ -1085,9 +1100,10 @@ impl Engine {
     }
 
     /// What:
-    ///      `pub fn load(&mut self, fd: RawFd, play: bool, starting_gain: f32) -> Result<(), PlayerError>`.
+    ///      `pub(crate) fn load_with_token(&mut self, token: u64, fd: RawFd, play: bool, starting_gain: f32) -> Result<(), PlayerError>`.
     ///           `&mut self` is a MUTABLE BORROW of the engine (this method may change its fields,
     ///  here `play_intent`).
+    ///  `token: u64` is the number the caller knows the track by;
     ///  `fd: RawFd` is the raw OS file-descriptor integer Kotlin passed over JNI;
     ///  `play: bool` says whether to start playing;
     ///  `starting_gain: f32` is the gain the new track begins at (32-bit float,
@@ -1108,8 +1124,11 @@ impl Engine {
     /// ```ts
     /// load(fd: number, play: boolean, startingGain: number): void { /* throws PlayerError on worker-gone */ }
     /// ```
-    pub fn load(
+    /// Loads the track at `fd` under `token`,
+    /// so the bytes held for that track ahead can become the playing ones.
+    pub(crate) fn load_with_token(
         &mut self,
+        token: u64,
         fd: RawFd,
         play: bool,
         starting_gain: f32,
@@ -1191,8 +1210,17 @@ impl Engine {
         // }
         // ```
         // Read ahead from here on: a file that is in memory whole is closed.
-        let (held, source) = crate::read_ahead::hold(file, crate::read_ahead::room_bytes());
-        self.held = Some(held);
+        let length = file.metadata().ok().map(|found| return found.len());
+        // What:     `self.read_ahead.play_file(token, file, length)` hands the open file to the
+        //           read-ahead list, which keeps its identity beside it.
+        // Why:      A second open of the same file finds these held bytes instead of reading the
+        //           drive again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const source = this.readAhead.playFile(token, file, length);
+        // ```
+        let source = self.read_ahead.play_file(token, file, length);
         self.tx
             .send(Command::Load(Box::new(source), starting_gain))
             .map_err(PlayerError::engine_worker_gone)?;
@@ -1221,13 +1249,162 @@ impl Engine {
     ) -> bool {
         // `as_deref` lends the path out of the option; `is_some_and` asks only when there is one.
         // A track that is in memory whole needs no file any more.
-        if self.held.as_ref().is_some_and(monochromatic_file_read_ahead::HeldFile::is_whole) {
+        if self.read_ahead.playing_is_whole() {
             return false;
         }
         return self
             .source_path
             .as_deref()
             .is_some_and(|path| return crate::files_on_a_leaving_volume::is_on_volume(path, folder));
+    }
+
+    /// Takes the file of the track that can come next,
+    /// read ahead once the playing file is whole.
+    /// Answers whether the next track is held;
+    /// a file refused for want of room is let go.
+    pub(crate) fn hold_next_file(
+        &mut self,
+        token: u64,
+        file: std::fs::File,
+    ) -> bool {
+        let length = file.metadata().ok().map(|found| return found.len());
+        // What:     `self.read_ahead.hold_next_file(token, file, length)` lists the next held file
+        //           under the open file's identity.
+        // Why:      The estimate of the next track finds its held bytes too.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.readAhead.holdNextFile(token, file, length);
+        // ```
+        return self.read_ahead.hold_next_file(token, file, length);
+    }
+
+    /// [`Engine::load_with_token`] over a drive a test gives,
+    /// with the open file's identity when the test has one.
+    #[cfg(test)]
+    pub(crate) fn load_drive_with_token(
+        &mut self,
+        token: u64,
+        drive: Box<dyn monochromatic_file_read_ahead::Drive>,
+        length: Option<u64>,
+        play: bool,
+        starting_gain: f32,
+        identity: Option<crate::read_ahead_held_file::FileIdentity>,
+    ) -> Result<(), PlayerError> {
+        self.source_path = None;
+        self.play_intent = play;
+        self.control.loads_requested.fetch_add(1, Ordering::Release);
+        self.control.playing.store(play, Ordering::Release);
+        let source = self.read_ahead.play_drive_with_identity(token, drive, length, identity);
+        self.tx
+            .send(Command::Load(Box::new(source), starting_gain))
+            .map_err(PlayerError::engine_worker_gone)?;
+        return Ok(());
+    }
+
+    /// [`Engine::hold_next_file`] over any drive,
+    /// for a test that imitates a slow or hanging storage.
+    #[cfg(test)]
+    pub(crate) fn hold_next_drive(
+        &mut self,
+        token: u64,
+        drive: Box<dyn monochromatic_file_read_ahead::Drive>,
+        length: Option<u64>,
+    ) -> bool {
+        return self.read_ahead.hold_next(token, drive, length);
+    }
+
+    /// Lets the file of the next track go.
+    pub(crate) fn forget_next(&mut self) {
+        self.read_ahead.forget_next();
+    }
+
+    /// Lets the next track go when its bytes are not whole in memory;
+    /// a whole next track holds no file and stays.
+    /// Answers whether a whole next track remains held.
+    pub(crate) fn let_go_of_unfinished_next(&mut self) -> bool {
+        return self.read_ahead.let_go_of_unfinished_next();
+    }
+
+    /// Whether all of the next track the caller holds under `token` is in memory.
+    pub(crate) fn next_is_whole(
+        &self,
+        token: u64,
+    ) -> bool {
+        return self.read_ahead.whole_next_file(token).is_some();
+    }
+
+    /// Plays the next track from the whole bytes held for `token`,
+    /// without opening or reading its file.
+    pub(crate) fn load_next(
+        &mut self,
+        token: u64,
+        play: bool,
+        starting_gain: f32,
+    ) -> NextLoad {
+        let Some(held_next) = self.read_ahead.whole_next_file(token) else {
+            return NextLoad::NotHeld;
+        };
+        // A file that cannot start must not take the playing place, as a descriptor open checks today.
+        if !crate::opening_probe::can_start_held(&held_next) {
+            return NextLoad::Unplayable;
+        }
+        let Some(source) = self.read_ahead.play_held_next(token) else {
+            return NextLoad::NotHeld;
+        };
+        // All of it is in memory, so the playing track needs no file of its own.
+        self.source_path = None;
+        self.play_intent = play;
+        self.control.loads_requested.fetch_add(1, Ordering::Release);
+        self.control.playing.store(play, Ordering::Release);
+        if self.tx.send(Command::Load(Box::new(source), starting_gain)).is_err() {
+            return NextLoad::WorkerGone;
+        }
+        return NextLoad::Loaded;
+    }
+
+    /// Plays the track that plays now again from its first byte,
+    /// from the bytes already held for it,
+    /// or answers nothing when they are not there to play again.
+    pub(crate) fn play_again(
+        &mut self,
+        play: bool,
+        starting_gain: f32,
+    ) -> Option<Result<(), PlayerError>> {
+        let source = self.read_ahead.play_again()?;
+        self.play_intent = play;
+        self.control.loads_requested.fetch_add(1, Ordering::Release);
+        self.control.playing.store(play, Ordering::Release);
+        let sent = self
+            .tx
+            .send(Command::Load(Box::new(source), starting_gain))
+            .map_err(PlayerError::engine_worker_gone);
+        return Some(sent);
+    }
+
+    /// Whether every byte of the playing file is in memory.
+    pub(crate) fn playing_is_whole(&self) -> bool {
+        return self.read_ahead.playing_is_whole();
+    }
+
+    /// Fixes the room for a test,
+    /// so that what fits and what does not is the same on every machine.
+    #[cfg(test)]
+    pub(crate) fn set_room_for_tests(
+        &mut self,
+        room: usize,
+    ) {
+        self.read_ahead.set_room(room);
+    }
+
+    /// The playing and the next held file,
+    /// each with its token,
+    /// for tests.
+    #[cfg(test)]
+    pub(crate) fn held(
+        &self,
+    ) -> [Option<(u64, monochromatic_file_read_ahead::HeldFile)>; 2] {
+        return self.read_ahead.held();
     }
 
     /// What:

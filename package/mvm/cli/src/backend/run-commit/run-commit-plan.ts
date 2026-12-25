@@ -9,6 +9,8 @@
  @module
  */
 
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
 import { runCommitScriptOf, } from './commit-checkout.ts';
 import {
   RUN_COMMIT_FRESH_TEMPORARY_FOLDER,
@@ -30,8 +32,14 @@ import {
 } from './run-commit-results.ts';
 import { runCommitPreparationScriptOf, } from './run-commit-toolchain.ts';
 import { runCommitNeedsOf, } from './run-commit-work-needs.ts';
+import { linesOfToolsLeftOut, } from './tools-left-out-of-a-run.ts';
 import { readToolchainPins, } from './toolchain-pins.ts';
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
+
+/**
+ Logger root of the mvm run-commit plan.
+ */
+const l = tagged({ tag: 'mvm', },);
 
 //region Shapes
 
@@ -170,6 +178,13 @@ export async function prepareRunCommitPlan({
     root,
     words: args.words,
   },);
+  for (const line of linesOfToolsLeftOut(needs,)) {
+    tagged({
+      l,
+      tag: prepareRunCommitPlan.name,
+    },)
+      .info(line,);
+  }
   /**
    Prepared toolchain lines, or none when the command needs no toolchain.
    */

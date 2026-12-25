@@ -274,7 +274,9 @@ pub(super) fn report_known_facts(
 pub(super) fn report_peeked_pages(
     job: &SweepJob,
     known: &mut HashSet<PathBuf>,
-) {
+) -> bool {
+    // False once any page lookup found the cache closed or not yet opened by the keystore answer.
+    let mut all_available: bool = true;
     // What:     Build the fallback single-page indices when a test job carries no page grouping.
     // Why:      A job with empty `pages` treats all its tracks as one page so the lookup path stays the same.
     //
@@ -330,6 +332,7 @@ pub(super) fn report_peeked_pages(
         // const screenLookup = job.cache.lookupPageWithFit(screenPaths);
         // ```
         let screen_lookup = job.cache.lookup_page_with_fit(screen_paths);
+        all_available = all_available && screen_lookup.available;
         // What:     Report the screen rows and record which are exact.
         // Why:      The window gets its cached peaks and lengths from the page's single read.
         //
@@ -352,6 +355,8 @@ pub(super) fn report_peeked_pages(
         // ```
         let rest_paths: &[PathBuf] = &page_paths[screen_len..];
         let rest_lookup = job.cache.lookup_page_with_fit(rest_paths);
+        all_available = all_available && rest_lookup.available;
         report_decisions(job, rest_paths, &rest_lookup.decisions, known);
     }
+    return all_available;
 }

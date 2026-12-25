@@ -149,6 +149,7 @@ await describe({
               'machine',
               'gitconfig',
             ),
+            home: fixture.root,
             repositoryDir: repository,
             source: {
               commit: fixture.commit,
@@ -156,6 +157,7 @@ await describe({
             },
           },)
           : runCommitScriptOf({
+            home: fixture.root,
             repositoryDir: repository,
             source: {
               commit: fixture.commit,

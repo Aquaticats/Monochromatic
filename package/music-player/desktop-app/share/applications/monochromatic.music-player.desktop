@@ -6,6 +6,7 @@ GenericName=Music Player
 Comment=Minimal Wayland + PipeWire music player
 Categories=AudioVideo;Audio;Player;
 Exec=music-player %F
+DBusActivatable=true
 Icon=music-player
 Terminal=false
 StartupNotify=true

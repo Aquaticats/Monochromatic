@@ -26,7 +26,8 @@ use search_core::track_entries::track_title_for;
 /// Imports the menu actions and the list of them for a track.
 use music_player::track_menu::{
     TrackMenuAction,
-    track_menu_actions_for,
+    track_menu_actions_for_lent_song,
+    track_menu_actions_offering,
 };
 /// Imports the component handle that reaches the window.
 use slint::ComponentHandle;
@@ -42,8 +43,7 @@ use crate::ui_host::Host;
 /// Imports the pure menu texts and rows.
 use crate::ui_menu_model::{
     copied_text,
-    human_size,
-    menu_items,
+    menu_items_for_actions,
     moved_to_trash_text,
     shown_in_file_manager_text,
 };
@@ -65,6 +65,33 @@ use crate::{
     AppWindow,
     TrackMenuItem,
 };
+
+/// Whether the trash entry is offered for the track at `path`.
+/// What:
+///     in an opened-songs list it reads the answer the drive's thread gave for the song's folder,
+///     offering the entry until that answer says no;
+/// in an ordinary folder it always offers the entry.
+/// Why:
+///     the window thread never asks the disk,
+/// so a silent share cannot hold the window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function offeredTrashFor(path: string): boolean {
+///   const s = readScreen();
+///   return s.openedSongs ? (s.openedFolderWritable.get(dirname(path)) ?? true) : true;
+/// }
+/// ```
+fn offered_trash_for(path: &Path) -> bool {
+    let state = read_screen();
+    if !state.opened_songs {
+        return true;
+    }
+    let Some(folder) = path.parent() else {
+        return true;
+    };
+    return state.opened_folder_writable.get(folder).copied().unwrap_or(true);
+}
 
 /// What:
 /// `menu_dismissed` clears the menu highlight when the menu closes without an action.
@@ -100,7 +127,7 @@ pub(crate) fn wire(
     app.on_menu_select(move |position| {
         if let Some(window) = select_weak.upgrade() {
             let chosen = match usize::try_from(position) {
-                Ok(at) => track_menu_actions_for().get(at).copied(),
+                Ok(at) => read_screen().menu_actions.get(at).copied(),
                 Err(_error) => None,
             };
             if let Some(action) = chosen {
@@ -153,8 +180,10 @@ fn fill_menu(
     };
     // The size when the drive has it at once; a later answer fills its row by itself.
     let size = crate::ui_menu_size::ask(window, &path);
+    let actions = actions_offered_for(&path);
+    write_screen().menu_actions = actions.to_vec();
     let mut rows: Vec<TrackMenuItem> = Vec::new();
-    for row in menu_items(size.as_deref(), crate::ui_keys::platform()) {
+    for row in menu_items_for_actions(size.as_deref(), crate::ui_keys::platform(), actions) {
         rows.push(TrackMenuItem {
             label: row.label.as_str().into(),
             label_before: row.label_before.as_str().into(),
@@ -170,6 +199,45 @@ fn fill_menu(
     window.set_menu_title(track_title_for(&name).as_str().into());
     window.set_menu_items(model_of(rows));
     tracing::debug!("track menu filled");
+}
+
+/// Whether `path` is a song the document portal lent the player.
+/// Why:
+/// a lent song has no host folder to show and nothing may be written beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isLentTarget = (path: string): boolean => hasLentSong([path], process.env.XDG_RUNTIME_DIR);
+/// ```
+pub(crate) fn is_lent_target(path: &Path) -> bool {
+    let runtime_dir = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from);
+    let owned = path.to_path_buf();
+    return music_player::named_paths::has_lent_song(
+        std::slice::from_ref(&owned),
+        runtime_dir.as_deref(),
+    );
+}
+
+/// The menu actions offered for the track at `path`:
+/// a lent song has neither the file manager nor the trash,
+/// and a song whose folder may not be written has no trash.
+/// Why:
+/// one place decides it;
+/// the open menu keeps the answer in `menu_actions`,
+/// which its rows,
+/// its keys and a click read,
+/// and a shortcut without a menu asks here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const actionsOfferedFor = (path: string): readonly TrackMenuAction[] =>
+///   isLentTarget(path) ? trackMenuActionsForLentSong() : trackMenuActionsOffering(offeredTrashFor(path));
+/// ```
+pub(crate) fn actions_offered_for(path: &Path) -> &'static [TrackMenuAction] {
+    if is_lent_target(path) {
+        return track_menu_actions_for_lent_song();
+    }
+    return track_menu_actions_offering(offered_trash_for(path));
 }
 
 /// What:
@@ -259,10 +327,14 @@ pub(crate) fn run_action_with(
         show_error(window, "The track is no longer in the library.");
         return;
     };
+    if !actions_offered_for(&path).contains(&action) {
+        tracing::info!(path = %path.display(), ?action, "the action is not offered for this song");
+        return;
+    }
     match action {
         TrackMenuAction::Play => crate::ui_wire::play_row_now(host, index, &path),
         TrackMenuAction::ShuffleFromHere => shuffle_from_here(host, index, &path),
-        TrackMenuAction::Details => show_details(window, &name, &path),
+        TrackMenuAction::Details => crate::ui_file_details::show_details(window, &name, &path),
         TrackMenuAction::ShowInFileManager => match effects.show_in_file_manager(&path) {
             Ok(()) => show_notice(window, &shown_in_file_manager_text(&file_name_of(&name))),
             Err(error) => show_file_error(window, &error),
@@ -277,141 +349,6 @@ pub(crate) fn run_action_with(
         // The trash is asked on its own thread, and the message comes with its answer.
         TrackMenuAction::MoveToTrash => crate::ui_trash::ask_to_move(window, &name, &path),
     }
-}
-
-/// What:
-/// Fill in the measure of the inspected track,
-/// including later analysis results.
-/// Why:
-/// Measurements arrive by path even when playback or the queue moves elsewhere.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function refreshDetails(window: Window) { window.details.update(measures.get(detailsTarget.path)); }
-/// ```
-pub(crate) fn refresh_details(window: &AppWindow) {
-    if !window.get_details_open() {
-        return;
-    }
-    let state = read_screen();
-    // Borrow the path the menu captured without copying the library or the file name.
-    let Some(path) = state.details_target.as_deref() else {
-        return;
-    };
-    // Leave any length read from the header in place until a measured one arrives.
-    let Some(measure) = state.measures.get(path) else {
-        return;
-    };
-    let mut details = window.get_file_details();
-    // Render the duration with the same clock as playback.
-    if let Some(seconds) = measure.duration_secs {
-        details.duration = crate::format_time(seconds).into();
-    }
-    // Keep the distinction between sampled estimates and exact true peaks.
-    if let Some(peak) = measure.peak_dbtp {
-        let value = music_player::track_measure::format_peak_dbtp(peak);
-        details.peak = if measure.peak_exact {
-            value.into()
-        } else {
-            format!("{value} (sampled)").into()
-        };
-    }
-    window.set_file_details(details);
-}
-
-/// What:
-/// Open on the requested row immediately and read its header away from the window thread.
-/// Why:
-/// A slow file must leave Close responsive and a late reply must never replace another file's facts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const target = { path }; showDetails(name, target);
-/// const header = await readHeader(path);
-/// if (isOpen && currentTarget === target) fillIn(header);
-/// ```
-fn show_details(
-    window: &AppWindow,
-    name: &str,
-    path: &Path,
-) {
-    // The shared path is the identity of this opening, independent of the row's position.
-    let target = std::sync::Arc::<Path>::from(path);
-    // Keep one reference on the screen and move the other to the reader.
-    write_screen().details_target = Some(std::sync::Arc::clone(&target));
-    // Keep every folder, including the filesystem root.
-    let folder = path.parent().unwrap_or(path).display().to_string();
-    // Named placeholders keep the rows stable while a read or the peak analysis is pending.
-    window.set_file_details(crate::FileDetails {
-        name: file_name_of(name).into(),
-        folder: folder.into(),
-        size: "Reading…".into(),
-        duration: "Unknown".into(),
-        sample_rate: "Reading…".into(),
-        channels: "Reading…".into(),
-        peak: "Not measured yet".into(),
-    });
-    window.set_details_open(true);
-    refresh_details(window);
-    tracing::info!("file details shown");
-
-    // A weak reference lets the window close before the read finishes.
-    let weak = window.as_weak();
-    // What: Move the target and window reference to a worker, returning only plain data.
-    // Why: Even asking for the size can block on a remote folder.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // worker.read(target).then(result => window?.show(result));
-    // ```
-    std::thread::spawn(move || {
-        // A missing file still has a location the user may need.
-        let size = match std::fs::metadata(&target) {
-            Ok(meta) => human_size(meta.len()),
-            Err(error) => {
-                tracing::debug!(%error, "file details size unavailable");
-                "Unknown".to_owned()
-            }
-        };
-        // An unreadable header leaves each field independently unknown.
-        let header = music_player::duration_probe::probe_audio_header(&target).unwrap_or_default();
-        // Post back to the window thread where it is safe to change Slint properties.
-        let posted = weak.upgrade_in_event_loop(move |app| {
-            // Compare the opening itself, so even reopening a replaced file rejects its previous read.
-            let current = read_screen().details_target.clone();
-            // Closed details have no target, so nothing waits for this read any more.
-            let is_the_same_opening = match &current {
-                Some(active) => std::sync::Arc::ptr_eq(active, &target),
-                None => false,
-            };
-            if !app.get_details_open() || !is_the_same_opening {
-                return;
-            }
-            let mut details = app.get_file_details();
-            details.size = size.into();
-            // Measured lengths take precedence over a container estimate.
-            if let Some(seconds) = header.duration_secs {
-                details.duration = crate::format_time(seconds).into();
-            }
-            // Give the rate its unit only when the header reported one.
-            details.sample_rate = match header.sample_rate {
-                Some(rate) => format!("{rate} Hz").into(),
-                None => "Unknown".into(),
-            };
-            // Report the original count, including multichannel files.
-            details.channels = match header.channels {
-                Some(count) => count.to_string().into(),
-                None => "Unknown".into(),
-            };
-            app.set_file_details(details);
-            refresh_details(&app);
-            tracing::debug!("file details header read");
-        });
-        // The window can have closed during the read.
-        if let Err(error) = posted {
-            tracing::debug!(%error, "file details window closed before the header arrived");
-        }
-    });
 }
 
 /// What:
@@ -462,7 +399,8 @@ fn shuffle_from_here(
 /// keeping the file name with its extension.
 /// Why:
 /// Copy filename copies the file name,
-/// not the folder path.
-fn file_name_of(display_path: &str) -> String {
+/// not the folder path,
+/// and the file details dialog shows it as the track's name.
+pub(super) fn file_name_of(display_path: &str) -> String {
     return search_core::display_path::last_segment(display_path).to_string();
 }

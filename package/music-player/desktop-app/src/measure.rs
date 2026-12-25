@@ -140,6 +140,23 @@ use self::thread_idle_priority::lower_current_thread_to_idle;
 /// ```ts
 /// import { Claim } from './measure/tracks_taken_by_sweeps';
 /// ```
+/// Waiting for one sweep's workers to end (`src/measure/waiting_for_the_workers_to_end.rs`).
+mod waiting_for_the_workers_to_end;
+/// Import the event that counts one ended worker and the wait for them.
+/// What:
+///     `Finished` sends once when dropped;
+///     `wait_for_workers` watches those events and the stalled readers.
+/// Why:
+///     the coordinator keeps them out of its own file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Finished, waitForWorkers } from "./measure/waiting_for_the_workers_to_end";
+/// ```
+use self::waiting_for_the_workers_to_end::{
+    Finished,
+    wait_for_workers,
+};
 /// Measuring one taken track (`src/measure/one_track.rs`).
 mod one_track;
 /// Import the step a worker does for one track.
@@ -223,6 +240,9 @@ struct SweepShared {
     on_measured: Option<crate::sweep_report::MeasureNotify>,
     /// Whether levels belong in the private cache because the music folder cannot be written.
     private_levels: Arc<AtomicBool>,
+    /// Whether the page peek found the cache not open,
+    /// so a worker asks the cache again before measuring.
+    cache_unavailable: bool,
 }
 
 /// What:
@@ -260,6 +280,7 @@ fn run_sweep(job: SweepJob) {
     // ```
     let use_private: bool = job.private_levels.load(Ordering::Acquire);
     let mut known: HashSet<PathBuf> = HashSet::new();
+    let mut cache_unavailable: bool = false;
     page_peek::note_known_levels(&job, &mut known);
     // A refresh sweep (D113) leaves the rows as they are; only what it newly measures or fails is reported.
     if !job.quiet {
@@ -271,7 +292,7 @@ fn run_sweep(job: SweepJob) {
         // reportPeekedPages(job, known);
         // ```
         if use_private {
-            page_peek::report_peeked_pages(&job, &mut known);
+            cache_unavailable = !page_peek::report_peeked_pages(&job, &mut known);
         } else {
             page_peek::report_known_facts(&job, &job.tracks, &mut known);
         }
@@ -312,7 +333,15 @@ fn run_sweep(job: SweepJob) {
     // if (job.quiet && total > 0) known = job.cache.knownPaths(measureTracks);
     // ```
     if job.quiet && total > 0 && use_private {
-        known.extend(job.cache.known_paths(&measure_tracks));
+        let lookup = job.cache.lookup_page_with_fit(&measure_tracks);
+        cache_unavailable = !lookup.available;
+        for (index, path) in measure_tracks.iter().enumerate() {
+            if let Some(Some(decision)) = lookup.decisions.get(index)
+                && decision.kind != truepeak_core::DecisionKind::ProbeEstimate
+            {
+                known.insert(path.clone());
+            }
+        }
     }
     // What:     `let shared = Arc::new(SweepShared { ... })`. Build the shared state around the known set.
     // Why:      One set serves every worker; the cursor and visit counter start at zero.
@@ -337,6 +366,7 @@ fn run_sweep(job: SweepJob) {
         quiet: job.quiet,
         on_measured: job.on_measured,
         private_levels: Arc::clone(&job.private_levels),
+        cache_unavailable,
     });
     // What:     `report_progress(&shared, 0)` when there is work. Show the bar as the analysis starts.
     // Why:      D26: the scan bar appears when analysis starts and leaves when it finishes.
@@ -550,6 +580,14 @@ fn run_worker(shared: Arc<SweepShared>) {
         // A file known already asks nothing of the drive.
         if already_exact(&shared, path) {
             tracing::debug!(path = %path.display(), "skip: already exact");
+        } else if let Some(decision) = cached_after_opening(&shared, path) {
+            (shared.sink)(SweepReport::Measures {
+                generation: shared.generation,
+                measures: vec![(
+                    path.to_path_buf(),
+                    crate::track_measure::measure_from_decision(&decision),
+                )],
+            });
         } else {
             // A track dropped for an eject is measured again once the gate lets the worker go on.
             while !measure_one(path, &shared, &turn) {
@@ -581,69 +619,6 @@ fn run_worker(shared: Arc<SweepShared>) {
 }
 
 /// What:
-///      `struct Finished(Sender<()>)` is a record with one unnamed field that sends one message when dropped.
-/// Why:
-///      A worker that ends by panic is counted like any other.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// try { runWorker(); } finally { finished.send(); }
-/// ```
-/// Sends one message when a worker ends,
-/// however it ends.
-struct Finished(
-    /// Where the message goes.
-    std::sync::mpsc::Sender<()>,
-);
-
-/// Sends the message.
-impl Drop for Finished {
-    /// Sends the message.
-    fn drop(&mut self) {
-        // What:     `.ok()` turns a failed send into nothing.
-        // Why:      The coordinator stops listening once only stalled workers are left.
-        self.0.send(()).ok();
-    }
-}
-
-/// Waits until every worker ended,
-/// or all that have not are stuck on a file that does not answer.
-/// Tracks may be left then:
-/// nobody is free to take them,
-/// and a sweep that waited would hold up every later refresh.
-/// The stuck workers stay,
-/// and each goes on through the list once its file answers,
-/// unless a newer sweep took over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function waitForWorkers(shared: SweepShared, finished: Channel, threads: number): void
-/// ```
-fn wait_for_workers(
-    shared: &SweepShared,
-    finished: &std::sync::mpsc::Receiver<()>,
-    threads: usize,
-) {
-    let mut ended: usize = 0;
-    while ended < threads {
-        // What:     `recv_timeout` waits for one message, at most this long; `is_ok` says one came.
-        // Why:      A stall sends nothing, so the coordinator also looks by itself.
-        if finished.recv_timeout(Duration::from_millis(20)).is_ok() {
-            ended += 1;
-            continue;
-        }
-        if shared.sweeps.turns.stalled(shared.number) >= threads - ended {
-            tracing::warn!(
-                generation = shared.generation,
-                files = threads - ended,
-                "some files do not answer; the sweep ends without them"
-            );
-            return;
-        }
-    }
-}
-
-/// What:
 ///      `fn already_exact(shared: &SweepShared, path: &Path) -> bool`.
 ///  True when the sweep's page lookups already found an exact decision for the path.
 /// Why:
@@ -659,6 +634,37 @@ fn already_exact(
     path: &Path,
 ) -> bool {
     return shared.known.contains(path);
+}
+
+/// What:
+///      `fn cached_after_opening(shared, path) -> Option<Decision>` asks the cache again for one track
+///      whose page lookup found the cache not open yet.
+/// Why:
+///       a lookup while the keystore answer is on its way answers without measures,
+///      and measuring may go on;
+///       a worker asks once more before it measures,
+///      so a store that opened promptly is asked first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function cachedAfterOpening(shared: SweepShared, path: string): Decision | null {
+///   if (!shared.cacheUnavailable) return null;
+///   const decision = shared.cache.getPath(path);
+///   return decision && decision.kind !== "probeEstimate" ? decision : null;
+/// }
+/// ```
+fn cached_after_opening(
+    shared: &SweepShared,
+    path: &Path,
+) -> Option<truepeak_core::Decision> {
+    if !shared.cache_unavailable {
+        return None;
+    }
+    let decision = shared.cache.get_path(path)?;
+    if decision.kind == truepeak_core::DecisionKind::ProbeEstimate {
+        return None;
+    }
+    return Some(decision);
 }
 
 /// What:

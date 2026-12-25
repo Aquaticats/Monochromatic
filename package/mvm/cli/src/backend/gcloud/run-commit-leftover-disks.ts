@@ -28,6 +28,7 @@ import {
   RUN_COMMIT_RUN_LABEL,
   RUN_COMMIT_TEMPLATE_LABEL,
 } from './run-commit-disk-owner.ts';
+import { isDiskOfALivingRun, } from './run-commit-disk-of-a-living-run.ts';
 import { waitUntilGcloudDiskGone, } from './run-commit-machine-state.ts';
 import { deleteGcloudRunCommitDisk, } from './run-commit-templates.ts';
 import type { GcloudProject, } from './runner.ts';
@@ -340,6 +341,12 @@ export async function takeOverLeftoverDisks({
       }
       continue;
     }
+    // oxlint-disable-next-line no-await-in-loop -- one lock looked at for one disk nothing uses yet
+    if ((!sameName) && (await isDiskOfALivingRun({
+      disk,
+      hostMark,
+    },)))
+      continue;
     if (sameName)
       taken.add(disk.zone,);
     rl.info(

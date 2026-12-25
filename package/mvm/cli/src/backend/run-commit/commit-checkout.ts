@@ -14,6 +14,10 @@ import { dirname, } from 'node:path';
 
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
+import {
+  RUN_METRICS_CHECKOUT_ENV,
+  RUN_METRICS_MARK_ENV,
+} from '../run-report/guest-metrics.ts';
 import type { CommitSource, } from './commit-source.ts';
 import { removeIgnoredFilesNoToolChecksLineOf, } from './remove-ignored-files-no-tool-checks.ts';
 
@@ -59,7 +63,9 @@ function posixQuotedWord(word: string,): string {
  @param words - caller's command words
  
  @param repositoryDir - folder inside the machine holding the checkout
- 
+
+ @param home - home folder the script gives Git, `/root` when omitted
+
  @returns the script, one line per step
 
  @example
@@ -72,11 +78,13 @@ export function runCommitScriptOf({
   source,
   words,
   repositoryDir = RUN_COMMIT_REPOSITORY_DIR,
+  home = '/root',
 }: {
   readonly preparation?: readonly string[];
   readonly source: CommitSource;
   readonly words: readonly string[];
   readonly repositoryDir?: string;
+  readonly home?: string;
 },): string {
   if (words.length === 0)
     throw new Error('run-commit needs a command line after --',);
@@ -118,6 +126,7 @@ export function runCommitScriptOf({
     '  exit 75',
     'fi',
     `export GIT_ASKPASS=${posixQuotedWord('',)}`,
+    `export HOME=${posixQuotedWord(home,)}`,
     'export GIT_TERMINAL_PROMPT=0',
     'export GIT_CONFIG_GLOBAL=/dev/null',
     'export GIT_CONFIG_NOSYSTEM=1',
@@ -158,6 +167,7 @@ export function runCommitScriptOf({
     '  read -r mvm_metrics_mark_up mvm_metrics_mark_rest 2>/dev/null < /proc/uptime || true',
     String.raw`  printf '%s\n' "$mvm_metrics_mark_up" 2>/dev/null > "$MVM_RUN_METRICS_MARK" || true`,
     'fi',
+    `unset ${RUN_METRICS_MARK_ENV} ${RUN_METRICS_CHECKOUT_ENV}`,
     'command_started=1',
     // The steps before this one end at their first failure; the caller's own line goes on as in any shell.
     'set +eu',

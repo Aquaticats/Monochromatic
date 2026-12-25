@@ -36,19 +36,19 @@
 // ```
 #![cfg(target_os = "linux")]
 
-/// How long threads ran and waited.
-pub mod scheduler_times;
+/// A permission to take the focus.
+pub mod activation_token;
+/// Files and programs opened.
+pub mod files_and_programs_opened;
+/// The hidden KWin.
+pub mod kwin_for_a_test;
 /// Waits for memory from the disk.
 pub mod major_page_faults;
 /// The lines of `WAYLAND_DEBUG`.
 pub mod messages_of_wayland_debug;
-/// One new window.
-pub mod window_seen_in_messages;
-/// Files and programs opened.
-pub mod files_and_programs_opened;
 /// The session's bus.
 pub mod private_session_bus;
-/// A permission to take the focus.
-pub mod activation_token;
-/// The hidden KWin.
-pub mod kwin_for_a_test;
+/// How long threads ran and waited.
+pub mod scheduler_times;
+/// One new window.
+pub mod window_seen_in_messages;

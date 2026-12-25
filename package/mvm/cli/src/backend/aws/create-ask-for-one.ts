@@ -200,7 +200,10 @@ export async function askForOne({
     .length
     > 0) {
     if (interrupted())
-      throw new Error('the create was interrupted before Amazon made a machine: run the create again when you are ready',);
+      throw new AwsCreateFailureError({
+        kind: 'interrupted',
+        message: 'the create was interrupted before Amazon made a machine: run the create again when you are ready',
+      },);
     /**
      The next request.
      */

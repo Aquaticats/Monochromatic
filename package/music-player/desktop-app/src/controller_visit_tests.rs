@@ -311,6 +311,7 @@ fn a_song_handed_over_by_a_later_start_takes_the_saved_settings_the_engine_reads
     rig.controller
         .handle_command(Command::OpenNamedWithSavedSettings {
             paths: vec![first.clone()],
+            start_playing: false,
         });
     rig.turn_until("the handed-over song was not selected", |controller| {
         return controller.folder_wait.is_none() && controller.queue.current_path() == Some(&first);
@@ -330,6 +331,7 @@ fn a_song_handed_over_by_a_later_start_takes_the_saved_settings_the_engine_reads
     rig.controller
         .handle_command(Command::OpenNamedWithSavedSettings {
             paths: vec![second.clone()],
+            start_playing: false,
         });
     rig.turn_until("the second handed-over song was not selected", |controller| {
         return controller.folder_wait.is_none() && controller.queue.current_path() == Some(&second);
@@ -338,6 +340,29 @@ fn a_song_handed_over_by_a_later_start_takes_the_saved_settings_the_engine_reads
     assert_eq!(
         rig.controller.queue.playback_mode(),
         PlaybackMode::ShuffleAll
+    );
+}
+
+#[test]
+fn a_later_start_with_start_playing_plays_even_when_auto_play_is_off() {
+    let mut rig = Rig::new("handed-over-start-playing");
+    let quiet = Session {
+        auto_play_on_select: false,
+        ..Session::default()
+    };
+    quiet.save().expect("the session is written");
+    let song = rig.tree.path("other/p.flac");
+    rig.controller
+        .handle_command(Command::OpenNamedWithSavedSettings {
+            paths: vec![song.clone()],
+            start_playing: true,
+        });
+    rig.turn_until("the handed-over song was not selected", |controller| {
+        return controller.folder_wait.is_none() && controller.queue.current_path() == Some(&song);
+    });
+    assert!(
+        rig.controller.playing,
+        "--start-playing plays even with Auto-play off"
     );
 }
 
@@ -570,6 +595,27 @@ fn the_next_start_shows_the_chosen_place_although_a_visit_wrote_the_shared_recor
         crate::drive_of_the_folder::remembered_for(&rig.tree.path("app"), &music).is_some(),
         "the drive remembered is still the chosen folder's"
     );
+    // Songs from two drives opened at once are a visit too, and keep the chosen folder and place.
+    let (mut songs, _songs_updates) = controller_of(&rig.tree);
+    songs.named_paths_how = Some(crate::named_paths::HowToLook {
+        mount_points: vec![rig.tree.path("music"), rig.tree.path("other")],
+        ask: Arc::new(crate::named_paths::kind_of) as crate::named_paths::Ask,
+        wait: Duration::from_secs(5),
+    });
+    songs.handle_command(Command::OpenNamed {
+        paths: vec![rig.tree.path("other/p.flac"), rig.tree.path("music/b.flac")],
+        start_playing: false,
+        auto_play: true,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    let first_of_list = rig.tree.path("other/p.flac");
+    turn_until(&mut songs, "the opened songs were not listed", |controller| {
+        return controller.queue.len() == 2 && controller.queue.current_path() == Some(&first_of_list);
+    });
+    quit(songs);
+    assert_eq!(Session::load().source_root, Some(music.clone()));
+    assert!(Session::load().visited_since_the_place);
+    assert_eq!(Session::load().last_place, stored.last_place);
     let (mut again, _updates) = controller_of(&rig.tree);
     let next = Session::load();
     again.handle_command(Command::Restore {

@@ -73,6 +73,10 @@ export type PriceListRead<Entries> = {
    */
   readonly readOn?: string;
   /**
+   Exact moment the price list was read, when one is kept with it.
+   */
+  readonly readAt?: string;
+  /**
    Parsed provider price entries, absent when the list was unreadable.
    */
   readonly entries?: Entries;

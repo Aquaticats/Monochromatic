@@ -140,7 +140,66 @@ use std::io;
 use std::sync::{
     Arc,
     Mutex,
+    atomic::{
+        AtomicU64,
+        AtomicUsize,
+        Ordering,
+    },
 };
+
+/// What:
+///     `FolderCounts` counts what a folder is asked for,
+///     using atomic counters.
+/// Why:
+///     a measurement reads them without taking the folder lock,
+///     and a write scales with these counts.
+#[derive(Default)]
+pub(crate) struct FolderCounts {
+    /// How many times the folder was listed.
+    pub(crate) lists: AtomicUsize,
+    /// How many files were opened for reading.
+    pub(crate) open_reads: AtomicUsize,
+    /// How many files were opened for appending.
+    pub(crate) open_appends: AtomicUsize,
+    /// How many new files were created.
+    pub(crate) creates: AtomicUsize,
+    /// How many positioned reads the handles were asked for.
+    pub(crate) reads: AtomicUsize,
+    /// How many bytes those reads asked for.
+    pub(crate) read_bytes: AtomicU64,
+    /// How many positioned writes the handles were asked for.
+    pub(crate) writes: AtomicUsize,
+    /// How many bytes those writes asked for.
+    pub(crate) write_bytes: AtomicU64,
+    /// How many times files were forced to the drive.
+    pub(crate) syncs: AtomicUsize,
+}
+
+/// What:
+///     `FolderCountsSnapshot` is a copy of one folder's counters at a moment.
+/// Why:
+///     a test prints and compares one stable record.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct FolderCountsSnapshot {
+    /// List calls.
+    pub(crate) lists: usize,
+    /// Opens for reading.
+    pub(crate) open_reads: usize,
+    /// Opens for appending.
+    pub(crate) open_appends: usize,
+    /// New files created.
+    pub(crate) creates: usize,
+    /// Positioned read calls.
+    pub(crate) reads: usize,
+    /// Bytes asked for by those reads.
+    pub(crate) read_bytes: u64,
+    /// Positioned write calls.
+    pub(crate) writes: usize,
+    /// Bytes asked for by those writes.
+    pub(crate) write_bytes: u64,
+    /// Forced syncs.
+    pub(crate) syncs: usize,
+}
 
 /// What:
 /// `InMemoryCache` is one in-memory cache folder that tests clone and share.
@@ -190,6 +249,12 @@ pub(crate) struct CacheState {
     /// Whether files take no additions,
     /// as on a mount of a drive that only takes whole files.
     pub(crate) takes_no_additions: bool,
+    /// Whether writes are noted in the journal.
+    /// The measurement of a large write turns this off,
+    /// because each note copies the whole file.
+    pub(crate) note_steps: bool,
+    /// What the folder was asked for.
+    pub(crate) counts: Arc<FolderCounts>,
 }
 
 /// What:
@@ -251,7 +316,49 @@ impl InMemoryCache {
                 journal: Arc::new(Mutex::new(Vec::new())),
                 next_id: 1,
                 takes_no_additions: false,
+                note_steps: true,
+                counts: Arc::new(FolderCounts::default()),
             })),
+        };
+    }
+
+    /// A folder like `new`,
+    /// but its journal records no whole-file copies for each write.
+    /// Why:
+    ///     a million-song in-memory file would copy itself on every appended record in the journal.
+    pub(crate) fn new_without_steps() -> InMemoryCache {
+        let made = InMemoryCache::new();
+        made.state.lock().expect("cache state").note_steps = false;
+        return made;
+    }
+
+    /// Resets the counters of what the folder is asked for.
+    pub(crate) fn reset_counts(&self) {
+        let counts = self.state.lock().expect("cache state").counts.clone();
+        counts.lists.store(0, Ordering::SeqCst);
+        counts.open_reads.store(0, Ordering::SeqCst);
+        counts.open_appends.store(0, Ordering::SeqCst);
+        counts.creates.store(0, Ordering::SeqCst);
+        counts.reads.store(0, Ordering::SeqCst);
+        counts.read_bytes.store(0, Ordering::SeqCst);
+        counts.writes.store(0, Ordering::SeqCst);
+        counts.write_bytes.store(0, Ordering::SeqCst);
+        counts.syncs.store(0, Ordering::SeqCst);
+    }
+
+    /// What the folder was asked for since the counters were reset.
+    pub(crate) fn counted(&self) -> FolderCountsSnapshot {
+        let counts = self.state.lock().expect("cache state").counts.clone();
+        return FolderCountsSnapshot {
+            lists: counts.lists.load(Ordering::SeqCst),
+            open_reads: counts.open_reads.load(Ordering::SeqCst),
+            open_appends: counts.open_appends.load(Ordering::SeqCst),
+            creates: counts.creates.load(Ordering::SeqCst),
+            reads: counts.reads.load(Ordering::SeqCst),
+            read_bytes: counts.read_bytes.load(Ordering::SeqCst),
+            writes: counts.writes.load(Ordering::SeqCst),
+            write_bytes: counts.write_bytes.load(Ordering::SeqCst),
+            syncs: counts.syncs.load(Ordering::SeqCst),
         };
     }
 
@@ -620,6 +727,7 @@ impl CacheFolder for InMemoryCache {
         // const guard = this.state;
         // ```
         let guard = self.state.lock().expect("cache state");
+        guard.counts.lists.fetch_add(1, Ordering::SeqCst);
         // What:     Fire an armed `List` fault; `?` returns that error early.
         // Why:      the branch where a folder cannot be listed is reachable here.
         //
@@ -723,6 +831,7 @@ impl CacheFolder for InMemoryCache {
         // guard.reads.push(String(name));
         // ```
         guard.reads.push(name.to_string_lossy().into_owned());
+        guard.counts.open_reads.fetch_add(1, Ordering::SeqCst);
         // What:     Build a handle over the stored file with the shared clock and fault queue, marked as not new.
         // Why:      this handle belongs to an existing file, so its writes count as appends.
         //
@@ -737,6 +846,8 @@ impl CacheFolder for InMemoryCache {
             is_new: false,
             write_only: false,
             journal: guard.journal.clone(),
+            note_steps: guard.note_steps,
+            counts: guard.counts.clone(),
         };
         // What:     Box the handle behind the trait object the folder trait returns. Tail expression.
         // Why:      the library holds any open file through this one trait.
@@ -792,6 +903,7 @@ impl CacheFolder for InMemoryCache {
         let Some(file) = guard.files.get(name).cloned() else {
             return Err(io::Error::new(io::ErrorKind::NotFound, "no such in-memory file"));
         };
+        guard.counts.open_appends.fetch_add(1, Ordering::SeqCst);
         // What:     Build a handle over the stored file with the shared clock and fault queue, marked as not new.
         // Why:      this handle belongs to an existing file, so its writes count as appends.
         //
@@ -806,6 +918,8 @@ impl CacheFolder for InMemoryCache {
             is_new: false,
             write_only: false,
             journal: guard.journal.clone(),
+            note_steps: guard.note_steps,
+            counts: guard.counts.clone(),
         };
         // What:     Box the handle behind the trait object the folder trait returns. Tail expression.
         // Why:      the library holds any open file through this one trait.
@@ -855,6 +969,7 @@ impl CacheFolder for InMemoryCache {
         // const guard = this.state;
         // ```
         let mut guard = self.state.lock().expect("cache state");
+        guard.counts.creates.fetch_add(1, Ordering::SeqCst);
         // What:     Fire an armed `CreateTemp` fault; `?` returns that error early.
         // Why:      the branch where the temporary file cannot be made is reachable here.
         //
@@ -948,7 +1063,9 @@ impl CacheFolder for InMemoryCache {
         // ```
         let id = guard.next_id;
         guard.next_id += 1;
-        guard.journal.lock().expect("journal").push(Step::Created { name: temp_name.clone(), file: id });
+        if guard.note_steps {
+            guard.journal.lock().expect("journal").push(Step::Created { name: temp_name.clone(), file: id });
+        }
         let temp_file = Arc::new(Mutex::new(StoredFile {
             id,
             bytes: Vec::new(),
@@ -984,6 +1101,8 @@ impl CacheFolder for InMemoryCache {
             is_new: true,
             write_only: guard.takes_no_additions,
             journal: guard.journal.clone(),
+            note_steps: guard.note_steps,
+            counts: guard.counts.clone(),
         };
         // What:     Box the handle and run the caller's write function on it, keeping the result.
         // Why:      the caller writes the whole new file through this one handle.
@@ -1054,7 +1173,7 @@ impl CacheFolder for InMemoryCache {
         // guard.files.set(finalName, file);
         // ```
         guard.files.insert(final_name.to_os_string(), file);
-        {
+        if guard.note_steps {
             let mut journal = guard.journal.lock().expect("journal");
             journal.push(Step::Renamed { from: temp_name.clone(), to: final_name.to_os_string() });
             // As `DesktopCacheFolder` does: the folder is forced after a facts file is renamed.
@@ -1129,7 +1248,9 @@ impl CacheFolder for InMemoryCache {
         // guard.deletes++;
         // ```
         guard.deletes += 1;
-        guard.journal.lock().expect("journal").push(Step::Deleted { name: name.to_os_string() });
+        if guard.note_steps {
+            guard.journal.lock().expect("journal").push(Step::Deleted { name: name.to_os_string() });
+        }
         // What:     `Ok(())` reports the file is gone. Tail expression.
         // Why:      the library can go on with its next step.
         //
