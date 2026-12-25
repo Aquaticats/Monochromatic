@@ -59,6 +59,34 @@ const WINDOWS = 'x86_64-pc-windows-msvc';
 const VERSION = '1.0.0';
 
 /**
+ The sources of the planner that makes every matrix entry of a publish run from the crate registry.
+ */
+const PLANNER_SOURCES = new URL(
+  '../../../crate-release/cli/src/',
+  import.meta.url,
+).href;
+
+/**
+ Node source that reads a registry and prints the build matrix entries the detect job plans for its crate `a`. It is run
+ as its own program, as the detect job runs the planner, and the entries reach the step as JSON, as in the workflow.
+ */
+const PLAN_SCRIPT = `
+const [sources, registryText] = process.argv.slice(1);
+const { parseCrateRegistry } = await import(sources + 'crate-registry.ts');
+const { planPublish } = await import(sources + 'publish-plan.ts');
+const plan = await planPublish({
+  registry: parseCrateRegistry(registryText),
+  detection: {
+    crates: new Map([['a', { shouldPublish: true, version: '${VERSION}', goesToCratesIo: true, beforeVersion: '' }]]),
+    failedCrates: [],
+  },
+  dryRun: true,
+  tagExists: async () => ({ found: true, value: false }),
+});
+process.stdout.write(JSON.stringify(plan.builds));
+`;
+
+/**
  A matrix entry as the detect job plans it for one build.
 
  @param target - Rust target
@@ -89,7 +117,7 @@ function buildLeg(
     crate: 'a',
     version: VERSION,
     directory: DIRECTORY,
-    bin: 'a',
+    bins: ['a',],
     target,
     runner: 'ubuntu-24.04',
     stage,
@@ -209,6 +237,8 @@ async function runsOf(
 
  @param readme - Whether the crate has a README
 
+ @param others - Further binaries cargo leaves beside `a`, each printing its name and the version
+
  @example
  ```ts
  await writeCrate({ fixture, target: LINUX, line: 'a 1.0.0', },);
@@ -220,11 +250,13 @@ async function writeCrate(
     target,
     line,
     readme = true,
+    others = [],
   }: {
     readonly fixture: StepFixture;
     readonly target: string;
     readonly line: string;
     readonly readme?: boolean;
+    readonly others?: readonly string[];
   },
 ): Promise<void> {
   /**
@@ -283,7 +315,70 @@ async function writeCrate(
       ),
       source: `console.log(${JSON.stringify(line,)});\n`,
     },),
+    ...others.map(async function writeOther(bin,) {
+      await writeScript({
+        path: join(
+          release,
+          bin,
+        ),
+        source: `console.log(${JSON.stringify(`${bin} ${VERSION}`,)});\n`,
+      },);
+    },),
   ],);
+}
+
+/**
+ The one build matrix entry the detect job plans for a Linux archive of a crate whose registry entry lists the given
+ `checkBins`.
+
+ @param fixture - The disposable runner
+
+ @param checkBins - Binaries the registry entry names
+
+ @returns The planned entry
+
+ @example
+ ```ts
+ await plannedBuild({ fixture, checkBins: ['a',], },);
+ ```
+ */
+async function plannedBuild(
+  {
+    fixture,
+    checkBins,
+  }: {
+    readonly fixture: StepFixture;
+    readonly checkBins: readonly string[];
+  },
+): Promise<Readonly<Record<string, unknown>>> {
+  /**
+   What the planner printed.
+   */
+  const run = await fixture.run({
+    command: [
+      process.execPath,
+      '--input-type=module-typescript',
+      '--eval',
+      PLAN_SCRIPT,
+      PLANNER_SOURCES,
+      JSON.stringify({
+        a: {
+          crateDir: DIRECTORY,
+          scope: 'a',
+          checkBins,
+          githubRelease: { builds: { [LINUX]: 'ubuntu-24.04', }, },
+        },
+      },),
+    ],
+    env: {},
+  },);
+  expect(run.status,).toBe(0,);
+  /**
+   The build entries of the plan.
+   */
+  const builds = JSON.parse(run.stdout,) as readonly Readonly<Record<string, unknown>>[];
+  expect(builds,).toHaveLength(1,);
+  return builds[0] ?? {};
 }
 
 /**
@@ -604,6 +699,122 @@ await describe({
             ],);
             expect(args[args.indexOf('--binary',) + 1],).toContain(`a-${VERSION}-${LINUX}/a`,);
             expect(args.at(-1,),).toBe(VERSION,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the binaries of a registry entry',
+      children: [
+        it({
+          name: 'builds and packs exactly the binaries the entry\'s checkBins names, through the detect job\'s own plan',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            await fixture.writeProgram({
+              name: 'cargo',
+              source: recorder({ name: 'cargo', },),
+            },);
+            // Cargo also left a binary the entry does not name, which no archive may hold.
+            await writeCrate({
+              fixture,
+              target: LINUX,
+              line: `a ${VERSION}`,
+              others: [
+                'a-helper',
+                'a-unlisted',
+              ],
+            },);
+            const leg = await plannedBuild({
+              fixture,
+              checkBins: [
+                'a',
+                'a-helper',
+              ],
+            },);
+            const built = await runArchiveStep({
+              fixture,
+              step: 'build',
+              leg,
+            },);
+            expect(built.status,).toBe(0,);
+            const [cargo,] = await runsOf({
+              fixture,
+              name: 'cargo',
+            },);
+            expect(cargo?.args,).toEqual([
+              'build',
+              '--release',
+              '--locked',
+              '--target',
+              LINUX,
+              '--bin',
+              'a',
+              '--bin',
+              'a-helper',
+            ],);
+            const packaged = await runArchiveStep({
+              fixture,
+              step: 'package',
+              leg,
+            },);
+            expect(packaged.status,).toBe(0,);
+            const archive = `dist/a-${VERSION}-${LINUX}.tar.gz`;
+            expect(await membersOf({
+              fixture,
+              archive,
+            },),).toEqual([
+              `a-${VERSION}-${LINUX}/LICENSES/GPL-3.0-or-later.txt`,
+              `a-${VERSION}-${LINUX}/LICENSES/LGPL-3.0-or-later.txt`,
+              `a-${VERSION}-${LINUX}/README.md`,
+              `a-${VERSION}-${LINUX}/a`,
+              `a-${VERSION}-${LINUX}/a-helper`,
+            ],);
+            const verified = await runArchiveStep({
+              fixture,
+              step: 'verify',
+              leg,
+              env: { ARCHIVE_PATH: archive, },
+            },);
+            expect(verified.status,).toBe(0,);
+            expect(verified.stdout,).toBe(`extracted binary: a ${VERSION}\nextracted binary: a-helper ${VERSION}\n`,);
+            const smoked = await runArchiveStep({
+              fixture,
+              step: 'smoke',
+              leg,
+            },);
+            expect(smoked.status,).toBe(0,);
+            expect(smoked.stdout,).toContain(`want: a-helper ${VERSION}`,);
+          },
+        },),
+        it({
+          name: 'refuses an archive that lacks one of the entry\'s binaries, naming it',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            await writeCrate({
+              fixture,
+              target: LINUX,
+              line: `a ${VERSION}`,
+              others: ['a-helper',],
+            },);
+            await runArchiveStep({
+              fixture,
+              step: 'package',
+              leg: buildLeg({ target: LINUX, },),
+            },);
+            const verified = await runArchiveStep({
+              fixture,
+              step: 'verify',
+              leg: buildLeg({
+                target: LINUX,
+                changes: { bins: [
+                  'a',
+                  'a-helper',
+                ], },
+              },),
+              env: { ARCHIVE_PATH: `dist/a-${VERSION}-${LINUX}.tar.gz`, },
+            },);
+            expect(verified.status,).toBe(1,);
+            expect(verified.stderr,).toContain('holds no a-helper in its folder',);
           },
         },),
       ],

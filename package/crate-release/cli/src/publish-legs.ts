@@ -46,7 +46,11 @@ export type BuildLeg = {
   readonly crate: string;
   readonly version: string;
   readonly directory: string;
-  readonly bin: string;
+  /**
+   Every binary the archive holds, the entry's `checkBins` in their order. The first names the release's title and is
+   the one the Git wrapper's own smoke check runs.
+   */
+  readonly bins: readonly string[];
   readonly target: string;
   readonly runner: string;
   /**
@@ -196,12 +200,12 @@ export function buildLegsOf({
     state,
   } = publishing;
   /**
-   The binary an archive holds.
+   The binaries every archive holds.
    */
-  const [bin] = entry.checkBins;
-  if (bin === undefined)
+  const bins = entry.checkBins;
+  if (bins.length === 0)
     throw new CrateReleaseError(
-      `The crate ${JSON.stringify(crate)} has a "githubRelease" and no "checkBins" naming the binary its archives hold.`,
+      `The crate ${JSON.stringify(crate)} has a "githubRelease" and no "checkBins" naming the binaries its archives hold.`,
     );
   /**
    The version every archive is named with.
@@ -224,7 +228,7 @@ export function buildLegsOf({
         crate,
         version,
         directory: entry.crateDirectory,
-        bin,
+        bins,
         target,
         runner,
         stage,
@@ -369,7 +373,7 @@ export function releaseLegOf({
    Word the title starts with.
    */
   const titleName = release.title === '' ? (builds[0]
-    ?.bin
+    ?.bins[0]
     ?? crate) : release.title;
   return {
     crate,

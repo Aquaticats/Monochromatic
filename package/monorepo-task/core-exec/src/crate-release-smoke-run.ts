@@ -20,7 +20,10 @@ import {
   type Leg,
   legText,
 } from './crate-release-leg.ts';
-import { builtProgram, } from './crate-release-paths.ts';
+import {
+  binsOf,
+  builtProgram,
+} from './crate-release-paths.ts';
 import {
   SMOKE_KINDS,
   type SmokeKind,
@@ -68,6 +71,8 @@ export function smokeKindOf(leg: Leg,): SmokeKind {
 
  @param leg - The matrix entry, whose kind is one of the version kinds
 
+ @param bin - The binary's name, which its line must hold
+
  @param program - Path of the binary to run
 
  @param printed - Lines that report what was printed and wanted, before the verdict
@@ -77,16 +82,18 @@ export function smokeKindOf(leg: Leg,): SmokeKind {
 
  @example
  ```ts
- await checkVersionLine({ leg, program: 'dist/a', printed: ({ got, },) => [`extracted binary: ${got}`,], },);
+ await checkVersionLine({ leg, bin: 'a', program: 'dist/a', printed: ({ got, },) => [`extracted binary: ${got}`,], },);
  ```
  */
 export async function checkVersionLine(
   {
     leg,
+    bin,
     program,
     printed,
   }: {
     readonly leg: Leg;
+    readonly bin: string;
     readonly program: string;
     readonly printed: (
       lines: {
@@ -105,13 +112,6 @@ export async function checkVersionLine(
       message: `::error::${program} is checked by the Git wrapper's own smoke step, not by its version line.`,
       status: 1,
     },);
-  /**
-   The binary name the line must hold.
-   */
-  const bin = legText({
-    leg,
-    key: 'bin',
-  },);
   /**
    The release version the line must hold.
    */
@@ -160,7 +160,7 @@ export async function checkVersionLine(
 }
 
 /**
- Runs the built binary, which this runner's own architecture can run.
+ Runs each built binary, which this runner's own architecture can run.
 
  @param leg - The matrix entry
 
@@ -176,20 +176,26 @@ export async function smokeRunBuilt(leg: Leg,): Promise<void> {
    The check kind, which decides what the log shows.
    */
   const kind = smokeKindOf(leg,);
-  await checkVersionLine({
-    leg,
-    program: builtProgram(leg,),
-    printed: function printedForBuilt({
-      got,
-      wanted,
-    },) {
-      // A JSON line is not compared as a whole, so no wanted line is shown beside it.
-      if (kind === 'version-json-line')
-        return [`got:  ${got}`,];
-      return [
-        `got:  ${got}`,
-        `want: ${wanted}`,
-      ];
-    },
-  },);
+  for (const bin of binsOf(leg,))
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each binary's lines print together, in the entry's order.
+    await checkVersionLine({
+      leg,
+      bin,
+      program: builtProgram({
+        leg,
+        bin,
+      },),
+      printed: function printedForBuilt({
+        got,
+        wanted,
+      },) {
+        // A JSON line is not compared as a whole, so no wanted line is shown beside it.
+        if (kind === 'version-json-line')
+          return [`got:  ${got}`,];
+        return [
+          `got:  ${got}`,
+          `want: ${wanted}`,
+        ];
+      },
+    },);
 }

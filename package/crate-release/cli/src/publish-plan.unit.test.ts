@@ -407,6 +407,60 @@ await describe({
       ],
     }),
     describe({
+      name: 'the binaries of a build',
+      children: [
+        it({
+          name: 'are exactly the checkBins of the crate\'s registry entry, in their order, for every build of the shipped registry',
+          fn: async () => {
+            const plan = await planOf({ publishing: everyCrate });
+            expect(plan.builds.length).toBeGreaterThan(0);
+            for (const build of plan.builds)
+              expect(build.bins).toEqual(registry.get(build.crate)?.checkBins);
+          },
+        }),
+        it({
+          name: 'are both of an entry that names two, whose release title takes the first',
+          fn: async () => {
+            const two = parseCrateRegistry(JSON.stringify({
+              a: {
+                crateDir: 'package/a',
+                scope: 'a',
+                checkBins: [
+                  'a',
+                  'a-helper',
+                ],
+                githubRelease: { builds: { 'x86_64-unknown-linux-gnu': 'ubuntu-24.04' } },
+              },
+            }));
+            const plan = await planPublish({
+              registry: two,
+              detection: {
+                crates: new Map([[
+                  'a',
+                  {
+                    shouldPublish: true,
+                    version: '1.0.0',
+                    goesToCratesIo: true,
+                    beforeVersion: '',
+                  },
+                ]]),
+                failedCrates: [],
+              },
+              dryRun: false,
+              tagExists: absentTag,
+            });
+            expect(plan.builds.map(function binsOfBuild(build) {
+              return build.bins;
+            })).toEqual([[
+              'a',
+              'a-helper',
+            ]]);
+            expect(plan.releases[0]?.title).toBe('a v1.0.0');
+          },
+        }),
+      ],
+    }),
+    describe({
       name: checksumOrder.name,
       children: [
         it({

@@ -9,8 +9,10 @@
 
 import {
   type Leg,
+  legList,
   legText,
 } from './crate-release-leg.ts';
+import { failWith, } from './github-actions-step-support.ts';
 
 /**
  Whether the target of an entry is a Windows one, whose program ends in `.exe` and whose archive is a `.zip`.
@@ -33,41 +35,85 @@ export function isWindowsLeg(leg: Leg,): boolean {
 }
 
 /**
- The program's file name inside the archive.
+ The binaries an entry names: the crate's `checkBins`, which the build compiles and the archive holds, no more and no
+ less.
 
  @param leg - The matrix entry
+
+ @returns The binary names, at least one
+
+ @throws {@link StepExitError} With status 1 when the entry names none
+
+ @example
+ ```ts
+ binsOf({ bins: ['a',], },);
+ ```
+ */
+export function binsOf(leg: Leg,): readonly string[] {
+  /**
+   The names as planned.
+   */
+  const bins = legList({
+    leg,
+    key: 'bins',
+  },);
+  if (bins.length === 0)
+    return failWith({
+      message: '::error::The matrix entry names no binary in "bins", so there is nothing to build or pack.',
+      status: 1,
+    },);
+  return bins;
+}
+
+/**
+ A program's file name inside the archive.
+
+ @param leg - The matrix entry
+
+ @param bin - One binary of the entry
 
  @returns The binary name, with `.exe` for Windows
 
  @example
  ```ts
- programName({ bin: 'a', target: 'x86_64-unknown-linux-gnu', },);
+ programName({ leg: { target: 'x86_64-pc-windows-msvc', }, bin: 'a', },);
  ```
  */
-export function programName(leg: Leg,): string {
-  /**
-   The binary name.
-   */
-  const bin = legText({
+export function programName(
+  {
     leg,
-    key: 'bin',
-  },);
+    bin,
+  }: {
+    readonly leg: Leg;
+    readonly bin: string;
+  },
+): string {
   return isWindowsLeg(leg,) ? `${bin}.exe` : bin;
 }
 
 /**
- Where cargo put the binary of this entry.
+ Where cargo put one binary of this entry.
 
  @param leg - The matrix entry
+
+ @param bin - One binary of the entry
 
  @returns The repository-relative path of the built program
 
  @example
  ```ts
- builtProgram({ directory: 'package/a', bin: 'a', target: 'x86_64-unknown-linux-gnu', },);
+ builtProgram({ leg: { directory: 'package/a', target: 'x86_64-unknown-linux-gnu', }, bin: 'a', },);
  ```
  */
-export function builtProgram(leg: Leg,): string {
+export function builtProgram(
+  {
+    leg,
+    bin,
+  }: {
+    readonly leg: Leg;
+    readonly bin: string;
+  },
+): string {
   return [
     legText({
       leg,
@@ -79,6 +125,9 @@ export function builtProgram(leg: Leg,): string {
       key: 'target',
     },),
     'release',
-    programName(leg,),
+    programName({
+      leg,
+      bin,
+    },),
   ].join('/',);
 }

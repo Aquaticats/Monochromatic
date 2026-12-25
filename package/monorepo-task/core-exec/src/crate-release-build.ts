@@ -18,7 +18,10 @@ import {
   say,
   StepExitError,
 } from './github-actions-step-support.ts';
-import { builtProgram, } from './crate-release-paths.ts';
+import {
+  binsOf,
+  builtProgram,
+} from './crate-release-paths.ts';
 import {
   type Leg,
   legFlag,
@@ -83,7 +86,7 @@ function namesVisualCppRuntime(text: string,): boolean {
 }
 
 /**
- Builds the release binary of one crate for one target, in the crate's folder.
+ Builds the release binaries of one crate for one target, in the crate's folder: exactly the ones the entry names.
 
  @param leg - The matrix entry
 
@@ -91,10 +94,10 @@ function namesVisualCppRuntime(text: string,): boolean {
 
  @example
  ```ts
- await buildBinary(leg,);
+ await buildBinaries(leg,);
  ```
  */
-export async function buildBinary(leg: Leg,): Promise<void> {
+export async function buildBinaries(leg: Leg,): Promise<void> {
   await runProgramOrEnd({
     file: 'cargo',
     args: [
@@ -110,11 +113,13 @@ export async function buildBinary(leg: Leg,): Promise<void> {
         leg,
         key: 'target',
       },),
-      '--bin',
-      legText({
-        leg,
-        key: 'bin',
-      },),
+      ...binsOf(leg,)
+        .flatMap(function namedForCargo(bin,) {
+          return [
+            '--bin',
+            bin,
+          ];
+        },),
     ],
     cwd: legText({
       leg,
@@ -128,23 +133,18 @@ export async function buildBinary(leg: Leg,): Promise<void> {
 }
 
 /**
- Proves the built binary is statically linked: no program interpreter and no shared library. A dynamically linked one
- would still pass the smoke run on the Ubuntu runner that built it, and fail on an Alpine host.
+ Proves one built binary is statically linked: no program interpreter and no shared library.
 
- @param leg - The matrix entry, whose target is a musl one
+ @param program - Path of the binary
 
  @throws {@link StepExitError} With the status of `file` or `readelf`, and 1 when the binary is not static
 
  @example
  ```ts
- await checkStaticallyLinked(leg,);
+ await checkOneIsStatic('package/a/target/x86_64-unknown-linux-musl/release/a',);
  ```
  */
-export async function checkStaticallyLinked(leg: Leg,): Promise<void> {
-  /**
-   The built binary.
-   */
-  const program = builtProgram(leg,);
+async function checkOneIsStatic(program: string,): Promise<void> {
   await runProgramOrEnd({
     file: 'file',
     args: [program,],
@@ -187,23 +187,40 @@ export async function checkStaticallyLinked(leg: Leg,): Promise<void> {
 }
 
 /**
- Proves a Windows binary imports no Visual C++ runtime, which a Windows machine without Microsoft's redistributable
- lacks. The build runners have it, so the smoke run cannot catch that.
+ Proves every built binary is statically linked. A dynamically linked one would still pass the smoke run on the Ubuntu
+ runner that built it, and fail on an Alpine host.
 
- @param leg - The matrix entry, whose target is a Windows one
+ @param leg - The matrix entry, whose target is a musl one
+
+ @throws {@link StepExitError} As the check of one binary
+
+ @example
+ ```ts
+ await checkStaticallyLinked(leg,);
+ ```
+ */
+export async function checkStaticallyLinked(leg: Leg,): Promise<void> {
+  for (const bin of binsOf(leg,))
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the lines of one binary print together, in the entry's order.
+    await checkOneIsStatic(builtProgram({
+      leg,
+      bin,
+    },),);
+}
+
+/**
+ Proves one Windows binary imports no Visual C++ runtime.
+
+ @param program - Path of the binary
 
  @throws {@link StepExitError} With status 1 when the binary is missing or imports the runtime
 
  @example
  ```ts
- await checkNoVisualCppRuntime(leg,);
+ await checkOneImportsNoRuntime('package/a/target/x86_64-pc-windows-msvc/release/a.exe',);
  ```
  */
-export async function checkNoVisualCppRuntime(leg: Leg,): Promise<void> {
-  /**
-   The built binary.
-   */
-  const program = builtProgram(leg,);
+async function checkOneImportsNoRuntime(program: string,): Promise<void> {
   if (!(await pathFacts(program,)).isFile)
     failWith({
       message: `::error::${program} is not there, so what it imports cannot be read. The build step makes it.`,
@@ -222,4 +239,26 @@ export async function checkNoVisualCppRuntime(leg: Leg,): Promise<void> {
       status: 1,
     },);
   say(`${program} imports no Visual C++ runtime`,);
+}
+
+/**
+ Proves no built binary imports the Visual C++ runtime, which a Windows machine without Microsoft's redistributable
+ lacks. The build runners have it, so the smoke run cannot catch that.
+
+ @param leg - The matrix entry, whose target is a Windows one
+
+ @throws {@link StepExitError} As the check of one binary
+
+ @example
+ ```ts
+ await checkNoVisualCppRuntime(leg,);
+ ```
+ */
+export async function checkNoVisualCppRuntime(leg: Leg,): Promise<void> {
+  for (const bin of binsOf(leg,))
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the first binary that imports it is the one reported.
+    await checkOneImportsNoRuntime(builtProgram({
+      leg,
+      bin,
+    },),);
 }

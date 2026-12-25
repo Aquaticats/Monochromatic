@@ -1,6 +1,6 @@
 /**
- The archive steps of the build job of `.github/workflows/cargo-publish.yml`: package one binary with the files its
- release must hold, then extract it as a consumer would and check what came out.
+ The archive steps of the build job of `.github/workflows/cargo-publish.yml`: package the binaries the entry names with
+ the files their release must hold, then extract them as a consumer would and check what came out.
 
  The layout is `<crate>-<version>-<target>/<binary>`, the `bin-dir` of `[package.metadata.binstall]`, and the archive name
  is its `pkg-url` file name. The licenses sit beside the binary where the entry says so, because the crate is
@@ -37,6 +37,7 @@ import {
   legText,
 } from './crate-release-leg.ts';
 import {
+  binsOf,
   builtProgram,
   isWindowsLeg,
   programName,
@@ -120,13 +121,22 @@ async function stageArchiveFiles(
     ) : folder,
     { recursive: true, },
   );
-  await copyFile(
-    builtProgram(leg,),
-    join(
-      folder,
-      programName(leg,),
-    ),
-  );
+  await Promise.all(binsOf(leg,)
+    .map(async function copyProgram(bin,) {
+      await copyFile(
+        builtProgram({
+          leg,
+          bin,
+        },),
+        join(
+          folder,
+          programName({
+            leg,
+            bin,
+          },),
+        ),
+      );
+    },),);
   /**
    The crate's README.
    */
@@ -174,7 +184,7 @@ async function stageArchiveFiles(
 }
 
 /**
- Packages the built binary into `dist/<crate>-<version>-<target>.tar.gz`, or `.zip` for Windows, and names the archive in
+ Packages the built binaries into `dist/<crate>-<version>-<target>.tar.gz`, or `.zip` for Windows, and names the archive in
  the step's outputs `archive_path` and `archive_name`.
 
  @param leg - The matrix entry
@@ -356,10 +366,19 @@ export async function verifyArchive(
     'README.md',
   ),)).isFile;
   /**
+   Every binary of the release.
+   */
+  const bins = binsOf(leg,);
+  /**
    Every file the release archive must hold.
    */
   const members = [
-    programName(leg,),
+    ...bins.map(function programOf(bin,) {
+      return programName({
+        leg,
+        bin,
+      },);
+    },),
     ...(readme ? ['README.md',] : []),
     ...(legFlag({
       leg,
@@ -378,34 +397,57 @@ export async function verifyArchive(
       },);
   }
   /**
-   The extracted program, below the working directory or absolute.
+   Every binary as extracted, below the working directory or absolute, with its name.
    */
-  const program = join(
-    folder,
-    programName(leg,),
-  );
-  if (!(await isExecutable(program,)))
-    failWith({
-      message: `::error::${program}, extracted from ${archivePath}, is not executable.`,
-      status: 1,
-    },);
-  if (smokeKindOf(leg,) === 'git-policy-release-smoke') {
-    await runProgramOrEnd({
-      file: 'cargo',
-      args: gitPolicySmokeArguments({
-        binary: program,
-        version: legText({
+  const extracted = bins.map(function extractedProgram(bin,) {
+    return {
+      bin,
+      program: join(
+        folder,
+        programName({
           leg,
-          key: 'version',
+          bin,
         },),
-      },),
-      cwd: process.cwd(),
-    },);
+      ),
+    };
+  },);
+  for (const { program, } of extracted) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the first one that cannot run is the one reported.
+    if (!(await isExecutable(program,)))
+      failWith({
+        message: `::error::${program}, extracted from ${archivePath}, is not executable.`,
+        status: 1,
+      },);
+  }
+  if (smokeKindOf(leg,) === 'git-policy-release-smoke') {
+    // The wrapper's own checks take one program, which is the first the entry names.
+    for (const { program, } of extracted.slice(
+      0,
+      1,
+    ))
+      // oxlint-disable-next-line eslint/no-await-in-loop -- one program, listed above.
+      await runProgramOrEnd({
+        file: 'cargo',
+        args: gitPolicySmokeArguments({
+          binary: program,
+          version: legText({
+            leg,
+            key: 'version',
+          },),
+        },),
+        cwd: process.cwd(),
+      },);
     return;
   }
-  await checkVersionLine({
-    leg,
+  for (const {
+    bin,
     program,
-    printed: printedForExtracted,
-  },);
+  } of extracted)
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each binary's lines print together, in the entry's order.
+    await checkVersionLine({
+      leg,
+      bin,
+      program,
+      printed: printedForExtracted,
+    },);
 }

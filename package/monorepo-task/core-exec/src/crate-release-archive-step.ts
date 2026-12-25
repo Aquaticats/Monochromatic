@@ -4,7 +4,7 @@
  The step program of the build job of `.github/workflows/cargo-publish.yml`, one subcommand per step:
 
  - `system-packages`: install what the crate compiles against, and `musl-tools` for a musl target.
- - `build`: compile the binary.
+ - `build`: compile the binaries the entry names.
  - `check-static`: a musl binary needs no loader and no shared library.
  - `check-no-visual-cpp-runtime`: a Windows binary needs no Visual C++ runtime.
  - `smoke`: the built binary starts and is the release it was built as.
@@ -31,7 +31,7 @@ import {
   verifyArchive,
 } from './crate-release-archive.ts';
 import {
-  buildBinary,
+  buildBinaries,
   checkNoVisualCppRuntime,
   checkStaticallyLinked,
 } from './crate-release-build.ts';
@@ -65,7 +65,7 @@ const STEPS: Readonly<Record<string, () => Promise<void>>> = {
     },);
   },
   build: async function build() {
-    await buildBinary(readLeg(),);
+    await buildBinaries(readLeg(),);
   },
   'check-static': async function checkStatic() {
     await checkStaticallyLinked(readLeg(),);
