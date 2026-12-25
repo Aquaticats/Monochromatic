@@ -30,6 +30,7 @@ import {
 import { installedCompositorPath, } from '@monochromatic-dev/music-player-desktop-e2e/ts/compositor-path.ts';
 import {
   loadRunConfig,
+  overridesFromEnvironment,
   type RunConfig,
 } from '@monochromatic-dev/music-player-desktop-e2e/ts/config.ts';
 import { runCommand, } from '@monochromatic-dev/music-player-desktop-e2e/ts/command.ts';
@@ -198,6 +199,7 @@ export async function captureDesktopGallery(request: CaptureRequest,): Promise<r
     home: homedir(),
     defaultCompositorPath: compositorPath,
     overrides: {
+      ...overridesFromEnvironment(),
       outputRoot: rawShots,
       scratchRoot: sessions,
     },
