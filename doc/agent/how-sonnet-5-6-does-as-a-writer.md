@@ -1749,6 +1749,28 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The release's tests pass on Windows, 2026-12-24
+
+- **Asked:**
+  three failures of a release run,
+  each to be told apart into app or test.
+- **Time:**
+  about 41 minutes,
+  300 tool calls,
+  a history of 257,000 tokens.
+- **Done:**
+  it made each failure happen on purpose,
+  the race by holding the test to four,
+  two and one processors,
+  and found a real fault in the app behind the one that looked like a test too strict.
+- **Report against diff:**
+  it says what it left out on the laptop and why,
+  and that arm64 is not shown.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The rest of letting a drive go, 2026-12-24
 
 - **Asked:**
