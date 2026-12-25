@@ -276,6 +276,63 @@ const UNTIL_PROMPT: usize = 0;
 const UNTIL_LATE_PARTS: usize = 1;
 
 /// What:
+/// The limits every comparison of this file is judged by.
+/// Middle turns are compared:
+/// one round that something else held up does not move them.
+/// Why:
+/// Both limits are the prompt's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const limits = (): Bounds => ({ figure: 'middle', mostTimes: SLOWEST_ALLOWED_RATIO, mostControlSpread: MOST_SPREAD_OF_ONE_PROGRAM });
+/// ```
+fn limits() -> Bounds {
+    return Bounds {
+        figure: Figure::Middle,
+        most_times: SLOWEST_ALLOWED_RATIO,
+        most_control_spread: MOST_SPREAD_OF_ONE_PROGRAM,
+    };
+}
+
+/// What:
+/// Takes as many rounds again,
+/// once,
+/// when the control arms of `which` differ too much in any of `measures`.
+/// `&mut` borrows the shells and the record to add to them.
+/// Why:
+/// A moment that disturbed the machine is then a smaller part of the run,
+/// which can still give a verdict instead of saying nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeRoundsAgainIfNothingCanBeSaid(running: ShellArms, turns: Turns, measures: number[], which: WhichArms): void
+/// ```
+fn take_rounds_again_if_nothing_can_be_said(
+    running: &mut ShellArms,
+    turns: &mut Turns,
+    measures: &[usize],
+    which: &WhichArms,
+) {
+    // What:     `.any(...)` is true when one item passes the check; `*measure` reads the number behind the borrow.
+    // Why:      One disturbed time of the two is enough to go on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const nothing = measures.some((measure) => judge(turns, measure, which, limits()).verdict === 'saysNothing');
+    // ```
+    let nothing: bool = measures.iter().any(|measure| {
+        return judge(turns, *measure, which, limits()).verdict == Verdict::SaysNothing;
+    });
+    if nothing {
+        println!(
+            "SPEED {} | two shells with one program differ too much to say anything; {ROUNDS} rounds more",
+            running.shell.name()
+        );
+        turns.take_rounds(running, ROUNDS);
+    }
+}
+
+/// What:
 /// One way to run the prompt:
 /// a program and what its painter is told about bash's wait.
 /// Why:
@@ -698,7 +755,7 @@ fn the_build_is_as_fast_as_the_last_release(shell: ShellOnScreen) {
             forced_wait_channel: None,
         };
     };
-    let (running, turns) = take_turns(
+    let (mut running, mut turns) = take_turns(
         shell,
         vec![
             arm("last-release", last_release()),
@@ -712,6 +769,12 @@ fn the_build_is_as_fast_as_the_last_release(shell: ShellOnScreen) {
         subject: vec![1, 3],
         control: vec![0, 2],
     };
+    take_rounds_again_if_nothing_can_be_said(
+        &mut running,
+        &mut turns,
+        &[UNTIL_PROMPT, UNTIL_LATE_PARTS],
+        &which,
+    );
     // What:
     // `.read_dir` lists a folder and `.count()` says how many entries it gave.
     // Why:
@@ -765,17 +828,7 @@ fn the_build_is_as_fast_as_the_last_release(shell: ShellOnScreen) {
             "{} {what}: a late part of this build never showed",
             shell.name()
         );
-        judge(
-            &turns,
-            measure,
-            &which,
-            Bounds {
-                figure: Figure::Middle,
-                most_times: SLOWEST_ALLOWED_RATIO,
-                most_control_spread: MOST_SPREAD_OF_ONE_PROGRAM,
-            },
-        )
-        .expect_within(&format!(
+        judge(&turns, measure, &which, limits()).expect_within(&format!(
             "SPEED {} | this build against the last release | {what}",
             shell.name()
         ));
@@ -827,7 +880,7 @@ fn powershell_is_as_fast_as_the_last_release() {
 #[ignore = "timing: async-prompt-speed.yml runs it on GitHub's runners"]
 fn late_parts_in_bash_are_as_fast_under_every_kernel_name() {
     let shell: ShellOnScreen = ShellOnScreen::Bash;
-    let (_running, turns) = take_turns(
+    let (mut running, mut turns) = take_turns(
         shell,
         vec![
             Arm {
@@ -859,11 +912,16 @@ fn late_parts_in_bash_are_as_fast_under_every_kernel_name() {
     );
     // The known name runs twice, so that it runs against itself.
     let known: Vec<usize> = vec![0, 1];
-    let bounds: Bounds = Bounds {
-        figure: Figure::Middle,
-        most_times: SLOWEST_ALLOWED_RATIO,
-        most_control_spread: MOST_SPREAD_OF_ONE_PROGRAM,
-    };
+    take_rounds_again_if_nothing_can_be_said(
+        &mut running,
+        &mut turns,
+        &[UNTIL_LATE_PARTS],
+        &WhichArms {
+            subject: vec![2],
+            // `.clone()` copies the list, so it can be used again.
+            control: known.clone(),
+        },
+    );
     for (label, subject) in [
         ("poll_schedule_timeout.constprop.0", 2),
         ("what-this-kernel-says", 3),
@@ -876,7 +934,7 @@ fn late_parts_in_bash_are_as_fast_under_every_kernel_name() {
                 // `.clone()` copies the list, so it can be used again for the next one.
                 control: known.clone(),
             },
-            bounds,
+            limits(),
         )
         .expect_within(&format!(
             "SPEED bash | {label} against do_select | until the late parts"
@@ -889,11 +947,15 @@ fn late_parts_in_bash_are_as_fast_under_every_kernel_name() {
             subject: vec![4],
             control: known,
         },
-        bounds,
+        limits(),
     );
     let slow_line: String =
         slow.line("SPEED bash | nothing-known against do_select | until the late parts");
     println!("{slow_line}");
+    assert!(
+        slow.verdict != Verdict::SaysNothing,
+        "this run says nothing about a forced wait, because two shells with one program differ too much; run it again: {slow_line}"
+    );
     assert_eq!(
         slow.verdict,
         Verdict::Over,
