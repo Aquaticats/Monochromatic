@@ -19,6 +19,9 @@ import org.junit.Assert.assertTrue
 /** Classes printed for each state. */
 private const val CLASSES_PRINTED: Int = 8
 
+/** How long the owner may take over one answer before the test gives up. */
+private const val ASKED_WAIT_NANOS: Long = 120_000_000_000L
+
 /** Rows Rust puts into one answer of the kept list: `OPENED_ROWS_AT_ONCE` of its events file. */
 internal const val RUST_ROWS_AT_ONCE: Int = 512
 
@@ -197,8 +200,10 @@ internal class AnsweringNative(private val beforeAdding: () -> Unit = {}) : Musi
     }
 
     private fun awaitAsked(times: Int) {
+        val deadline: Long = System.nanoTime() + ASKED_WAIT_NANOS
         while (asked.get() < times) {
-            Thread.sleep(5L)
+            check(System.nanoTime() < deadline) { "the owner stopped asking for answers" }
+            Thread.sleep(1L)
         }
     }
 

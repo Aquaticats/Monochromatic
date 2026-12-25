@@ -13,6 +13,7 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.core.FolderWalkResult
 import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.core.SearchService
 import dev.monochromatic.musicplayer.core.TrackSignatures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
