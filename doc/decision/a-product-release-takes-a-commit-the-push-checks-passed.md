@@ -87,6 +87,32 @@ Without it the API answers `403`
 No `workflows` permission is involved,
 which a job's token cannot have.
 
+## How much later a release comes
+
+A release whose suites already passed waits about a minute,
+mostly for the checkout.
+One that has to start its tests was measured on 2026-12-25,
+with dry runs at commits no run had tested:
+
+- IDE
+  ([run 51766564678](https://github.com/Aquaticats/Monochromatic/actions/runs/51766564678)).
+  The builds took 24 minutes (x64) and 19 (arm64).
+  The `proof` job took 29:
+  2 of them planning the test run,
+  11 waiting for a free runner and 15 testing.
+  The release came 5 minutes later than its builds alone would have allowed.
+  Without the wait for a runner the proof would have ended inside the builds.
+- Music player
+  ([run 51766589841](https://github.com/Aquaticats/Monochromatic/actions/runs/51766589841),
+  the builds switched off).
+  The `proof` job refused a red suite after 25 minutes.
+  The test jobs ran 19 minutes (the Rust tests of 18 crates) and 21 (Android),
+  beside each other,
+  and were done 26 minutes after detection.
+  A full release's longest build takes longer
+  (61 minutes for Windows x64 in dry run 51723983874),
+  so starting the tests would not delay it unless GitHub's runners are all taken.
+
 ## What the push checks pass, and what nobody runs
 
 Read from the steps and logs of push run 51727000959 (commit `34f848695519`,

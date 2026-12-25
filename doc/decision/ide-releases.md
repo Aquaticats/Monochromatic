@@ -302,6 +302,10 @@ One case differs from that text:
 when a push run of `main` that tests the same files is already under way,
 the release waits for its result instead of starting a second one.
 
+A release that had to start its tests came 5 minutes later than its builds,
+11 minutes of the tests' time being a wait for a free runner
+([how much later a release comes](a-product-release-takes-a-commit-the-push-checks-passed.md#how-much-later-a-release-comes)).
+
 The tests are `test` of `package/ide/app`,
 built without the `gui` feature,
 on Linux x86_64.
