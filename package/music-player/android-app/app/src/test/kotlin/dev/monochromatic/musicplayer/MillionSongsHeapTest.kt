@@ -104,11 +104,16 @@ class MillionSongsHeapTest {
             for (song in 0 until SONGS step LOOKED_UP_EVERY) {
                 assertEquals(if (song % 2 == 0) 0.5f else null, known.trackOf(listed!!.uriAt(song))?.gain)
             }
+            /** Addresses the foreground sweep holds while it measures; the view makes no string for a song. */
+            val sweepAddresses: List<String> = sweepAddressesOf(listed!!)
             measureTheFirst(
                 application,
                 known,
                 atListed = { states.between("the sweep has listed the index") },
             ) { states.settled("measuring") }
+            /** Keeps the sweep's addresses alive through the measuring state, as the service holds them. */
+            assertEquals(listed!!.uriAt(0), sweepAddresses[0])
+            assertEquals(SONGS, sweepAddresses.size)
 
             // A rescan of the folder as it was, while the list plays.
             walk = walkOver(listed!!, tree)
