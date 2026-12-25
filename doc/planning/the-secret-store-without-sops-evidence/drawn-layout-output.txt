@@ -171,7 +171,7 @@ secret: blocked. No app password lists /home/you/xlocal/bin/tool.
 # while the app runs, the folder holds only proofs
 $ secret run notes
   search: 6d3fea0260311f7a...
-  search.436: 9b6c2eaa7fa7576b...
+  search.432: 84f67882fbbc8761...
 notes: works (key ends in 3a91)
 # after it ends
   search
@@ -193,13 +193,25 @@ $ web-search
 web-search: found 2 results (key ends in 3a91)
 # a thief copies the app password and asks with it
 $ secret get EXA_API_KEY < ~/.config/web-search.password
-secret: blocked. This app password may not be used by .
+secret: blocked. This app password may not be used by /usr/bin/bash.
 # a thief plants code in the real app
 $ BASH_ENV=/box/plant-stored.sh web-search
 thief got exa-REAL-7f3a91
 # the app password asks for a secret not listed for it
 $ web-search
 secret: blocked. This app password does not open HCLOUD_TOKEN.
+@@claimed
+# secret believes what the program says it is
+$ faker /usr/local/bin/web-search
+exa-REAL-7f3a91
+# secret looks at the program file itself
+$ faker /usr/local/bin/web-search
+secret: blocked. This app password may not be used by /usr/local/bin/faker.
+$ web-search
+web-search: found 2 results (key ends in 3a91)
+# a thief copies the app password and asks with it
+$ secret get EXA_API_KEY < ~/.config/web-search.password
+secret: blocked. This app password may not be used by /usr/bin/bash.
 @@two-app-passwords
 $ secret run notes
 notes: opened EXA_API_KEY

@@ -116,6 +116,13 @@ keystore or session bus:
 - An app that kept its own app password and started as usual got its secret.
   A copied app password was refused when an unlisted program used it,
   because `secret` also checked which program was asking.
+  The first version of that check believed the program's own arguments,
+  and a program that named the listed app there got the secret.
+  Looking at the program file itself stopped it.
+  `secret` has to put its extra group right down for that look,
+  or Linux hides the file from it.
+  For a script it still sees only the interpreter,
+  and has to believe which script is running.
   Code planted in the listed app through its environment still got the secret.
 - With only a hash of each app password kept,
   `secret` cannot hand out a stored one,

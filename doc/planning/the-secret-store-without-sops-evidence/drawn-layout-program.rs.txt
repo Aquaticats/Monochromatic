@@ -2,6 +2,7 @@
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{env, fs, io::{Read, Write}, os::unix::{fs::MetadataExt, process::{CommandExt, parent_id}}, process::{Command, Stdio, exit}};
+unsafe extern "C" { fn setegid(g: u32) -> i32; fn getgid() -> u32; fn getegid() -> u32; }
 const HOME: &str = "/home/you/.config/secret";
 fn flag(f: &str) -> bool { fs::read_to_string("/srv/variant").unwrap_or_default().split_whitespace().any(|w| w == f) }
 fn stop(m: &str) -> ! { eprintln!("secret: {m}"); exit(1) }
@@ -106,11 +107,14 @@ fn main() {
             };
             if pws.is_empty() { stop("blocked. An app password is needed.") }
             if flag("check-caller") {
-                // Who is asking: the program file, or the script an interpreter was started with.
-                let exe = fs::read_link(format!("/proc/{}/exe", parent_id())).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+                // The program file itself. Linux hides it from a program with extra rights, so they are put down for this one look.
+                let exe = if flag("claimed-only") { String::new() } else { unsafe {
+                    let extra = getegid(); setegid(getgid()); let e = fs::read_link(format!("/proc/{}/exe", parent_id())).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(); setegid(extra); e } };
+                // The script an interpreter was started with is only what the program says about itself, so it counts for known interpreters alone.
                 let line = fs::read_to_string(format!("/proc/{}/cmdline", parent_id())).unwrap_or_default();
                 let script = line.split('\0').nth(1).unwrap_or("").to_string();
-                let asks: Vec<String> = [exe, script].into_iter().filter(|p| p.starts_with('/')).collect();
+                let interpreter = flag("claimed-only") || ["/usr/bin/bash", "/usr/bin/node", "/usr/bin/python3"].contains(&exe.as_str());
+                let asks: Vec<String> = [Some(exe), interpreter.then_some(script)].into_iter().flatten().filter(|p| p.starts_with('/')).collect();
                 if !asks.iter().any(|p| listed(&r, p).iter().any(|(n, _)| pws.contains(n))) { stop(&format!("blocked. This app password may not be used by {}.", asks.last().cloned().unwrap_or_default())) }
             }
             if pws.iter().any(|p| may(&r, p, name)) { println!("{}", value(name)) } else { stop(&format!("blocked. This app password does not open {name}.")) }
