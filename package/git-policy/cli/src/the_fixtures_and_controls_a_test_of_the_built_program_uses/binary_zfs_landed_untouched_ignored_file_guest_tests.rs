@@ -27,6 +27,7 @@ use git_policy_cli::what_happens_when_you_type_a_command::running_the_background
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_address_of_a_worktree::socket_address_of;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::Bind;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use std::path::{
     Path,
     PathBuf,
@@ -56,12 +57,14 @@ const PAST_THE_NEXT_SECOND: Duration = Duration::from_millis(2100);
 
 /// The commit service of the main checkout,
 /// ended with the control however it ends.
-struct Service(Child);
+struct Service(Option<Child>);
 
 impl Drop for Service {
     fn drop(&mut self) {
-        let _killed = self.0.kill();
-        let _reaped = self.0.wait();
+        if let Some(mut child) = self.0.take() {
+            let _killed = child.kill();
+            let _reaped = wait_within(child, STEP_CEILING);
+        }
     }
 }
 
@@ -121,7 +124,9 @@ fn start_the_service(fixture: &Fixture) -> Service {
         .arg(instance.as_str())
         .stdin(Stdio::null())
         .stdout(Stdio::null());
-    let service: Service = Service(spawn_owned(&mut command).expect("the commit service starts"));
+    let service: Service = Service(Some(
+        spawn_owned(&mut command).expect("the commit service starts"),
+    ));
     let began: Instant = Instant::now();
     while !crate::support_fixture_service_readiness::service_is_serving(&address) {
         assert!(
