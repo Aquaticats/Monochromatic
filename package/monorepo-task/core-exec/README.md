@@ -1286,6 +1286,74 @@ unapproved and non-final,
 written on 2026-12-24,
 citing no owner acceptance and no review by another vendor.
 
+## The test step of an npm publish
+
+`src/test-packed-npm-package.ts` runs in the pack job of `.github/workflows/npm-publish.yml`,
+after the tarball is packed and before it is uploaded as an artifact.
+
+- What runs:
+  every target Pants lists for the package's folder and its sidecars
+  (`<name>.fuzz`,
+  `<name>.conformance`)
+  whose name is `test` or `fuzz`,
+  alone or followed by a dot,
+  so a new test target is run without anyone naming it here.
+  A package with none fails.
+- A `fuzz` target gets the smoke budget `push-checks.yml` gives it,
+  not the campaign's default.
+- Browser and end-to-end test files of those folders run through the root `//:test.browser` and `//:test.e2e` tasks,
+  unless a package declares its own target of that name.
+  Before the browser task it builds what `playwright/test-harness.html` imports
+  and the sidecars' `bundle` targets.
+- What it runs against:
+  the package's `dist/` folders are replaced with the ones in the tarball,
+  and compared with them again after every task,
+  because a task may rebuild the package and may write only the same bytes.
+  The tarball's manifest is not put in place:
+  it drops the `./ts` entries the repository's own imports use,
+  and the pack job's tarball inspection and smoke test check it.
+- The Playwright tasks run in the repository's image under Podman,
+  so the runner pulls it first.
+
+Run it on a checkout after packing:
+
+```sh
+# from the repository root; it replaces package/logger/core/dist with the packed files
+NPM_PACKAGE=logger/core NPM_PACK_DIR=/path/to/npm-pack RUNNER_TEMP=/path/to/scratch \
+  node package/monorepo-task/core-exec/src/test-packed-npm-package.ts
+```
+
+## The cache prune and Kotlin linter publish steps
+
+`.github/workflows/cache-prune.yml` runs `src/cache-prune.ts`.
+The families and the rule of what stays are in `src/cache-prune-rules.ts`;
+[the caching decision](../../../doc/decision/ci-caching.md) says why.
+It asks GitHub through `gh`,
+so its tests put a stand-in `gh` on `PATH`.
+A dry run still reads the real listing.
+
+`.github/workflows/kotlin-linter-publish.yml` runs these:
+
+- `src/detect-kotlin-linter-version-bump.ts`:
+  writes `should_publish` and `version`.
+- `src/validate-kotlin-linter-central-bundle.ts`:
+  checks the signed bundle with the JDK's `jar`.
+  It compares the checksum files with the staged artifacts and the names in the bundle;
+  it does not read the bytes inside the bundle.
+- `src/upload-kotlin-linter-to-maven-central.ts`:
+  uploads the bundle and waits for Sonatype.
+  Its tests replace `fetch`;
+  only a real release shows that Sonatype accepts the request.
+
+Every program here imports only `node:` modules and sibling files that do.
+The tests of these programs run with the package's `test.unit`;
+no push check runs that task.
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-24,
+citing no owner acceptance and no review by another vendor.
+
 ## Why task-depends over mise native `depends`
 
 Mise's built-in `depends` has three problems that make it unsuitable for
