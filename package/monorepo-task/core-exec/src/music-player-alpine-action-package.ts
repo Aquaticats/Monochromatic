@@ -144,6 +144,7 @@ export async function packageAlpineTarball(): Promise<void> {
         '-p',
         `${stage}/bin`,
         `${stage}/share/applications`,
+        `${stage}/share/dbus-1/services`,
         `${stage}/share/icons/hicolor/scalable/apps`,
       ],
     ],
@@ -159,6 +160,13 @@ export async function packageAlpineTarball(): Promise<void> {
       [
         `${app}/share/applications/monochromatic.music-player.desktop`,
         `${stage}/share/applications/`,
+      ],
+    ],
+    [
+      'cp',
+      [
+        `${app}/share/dbus-1/services/monochromatic.music-player.service`,
+        `${stage}/share/dbus-1/services/`,
       ],
     ],
     [

@@ -148,6 +148,7 @@ export {
 export { beamRunCommit, } from './run-commit.ts';
 export {
   acquireRunCommitLock,
+  isRunCommitLockHeld,
   RunCommitMachineBusyError,
   type RunCommitMachineLock,
 } from '../run-commit/run-commit-lock.ts';

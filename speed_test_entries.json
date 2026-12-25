@@ -401,20 +401,11 @@
       "reason": "its cost is the caller's: the speed test of package/advisor/core runs through it."
     }
   },
-  "package/oxlint-plugin/no-restricted-syntax": {
-    "test-still-to-be-written": "an Oxlint plugin library whose cost is the linter run that loads it, and no linter run has a speed test yet."
-  },
   "package/oxlint-plugin/shared": {
     "covered-by": {
       "package": "package/oxlint-plugin/prefer-readonly-parameter-type",
       "reason": "its cost is the caller's: the speed test of package/oxlint-plugin/prefer-readonly-parameter-type runs through it."
     }
-  },
-  "package/oxlint-plugin/stylistic": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
-  "package/oxlint-plugin/test-import": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
   "package/oxlint-plugin/test-support": {
     "covered-by": {
@@ -422,8 +413,8 @@
       "reason": "its cost is the caller's: the speed test of package/oxlint-plugin/prefer-readonly-parameter-type runs through it."
     }
   },
-  "package/oxlint-plugin/tsdoc": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
+  "package/page-weight/cli": {
+    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/parallel-work-within-a-budget/core-rust": {
     "covered-by": {

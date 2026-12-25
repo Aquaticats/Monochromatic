@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
+import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -50,6 +51,12 @@ class MusicPlayerApplicationWarmUpTest {
     fun clearLogs() {
         ProcessStartCacheGate.resetForTests()
         ShadowLog.clear()
+    }
+
+    /** Drops the walk receiver `MusicPlayerApplication.onCreate` set on a case's own application. */
+    @After
+    fun clearWalkReceiver() {
+        ChosenFolderWalks.receiver = null
     }
 
     /** Waits until [ready] holds or the deadline passes, checking log lines without a busy loop. */

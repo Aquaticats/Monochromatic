@@ -7,6 +7,7 @@
   "dependencies": {
     "@monochromatic-dev/fs-path-core": "workspace:*",
     "nano-spawn": "catalog:",
+    "oxlint": "catalog:",
     "string-dedent": "catalog:"
   },
   "devDependencies": {

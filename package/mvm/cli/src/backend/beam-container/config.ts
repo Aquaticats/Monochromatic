@@ -6,7 +6,7 @@
  */
 
 import { VM_PREFIX, } from '../../config.ts';
-import { validateBeamName, } from '../beam/config.ts';
+import { validateBeamName, } from '../beam-configuration.ts';
 
 //region Names
 

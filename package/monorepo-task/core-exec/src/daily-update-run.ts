@@ -233,6 +233,12 @@ export async function runGroups({
       },);
       effects.log(`group ${group.name}: ${report.outcome} (${report.committed
         .length} files committed)`,);
+      // A run can be stopped before its end, so why a group landed nothing stands in the journal as soon as it has ended.
+      // What a group that went through says about a hold is in the journal since the command that took the hold.
+      if ((report.outcome === 'failed') || (report.outcome === 'skipped')) {
+        for (const problem of report.problems)
+          effects.log(problem,);
+      }
       return report;
     },
   },),);

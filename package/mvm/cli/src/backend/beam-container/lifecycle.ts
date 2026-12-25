@@ -22,12 +22,12 @@ import {
   readBeamPriceList,
 } from '../price-lists/beam-price-list.ts';
 import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
-import { PREFERRED_TIER, } from '../beam/config.ts';
-import { isRecord as isBeamRecord, } from '../beam/records.ts';
+import { PREFERRED_TIER, } from '../beam-configuration.ts';
+import { isRecord as isBeamRecord, } from '../plain-record.ts';
 import {
   maskBeamText,
   runBeam,
-} from '../beam/runner.ts';
+} from '../beam-command-runner.ts';
 import type {
   Backend,
   DestroyTarget,

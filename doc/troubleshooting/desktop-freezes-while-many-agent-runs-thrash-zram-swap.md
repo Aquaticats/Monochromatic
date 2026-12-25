@@ -4,9 +4,11 @@ Note 2026-12-16T23:25:58-05:00:
 `doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` left the tree on 2026-11-23 in `f0f870e305`.
 
 Status:
-the two kernel settings described under "Workarounds applied at runtime and measured once without verification"
-are in force,
-and the owner has chosen to keep them for now.
+of the two kernel settings described under "Workarounds applied at runtime and measured once without verification",
+`vm.watermark_scale_factor` 125 is in force,
+and `min_ttl_ms` went back to 100 on 2026-12-25,
+because at 1000 it closed the desktop's programs
+([what happened](linux-closes-the-desktop-with-memory-and-swap-free-when-min-ttl-ms-is-1000.md)).
 Their effect is **unverified**:
 one later reading under a lighter load is recorded here,
 and the comparison that would show whether they prevent a repeat has not been made.
@@ -966,6 +968,13 @@ with both settings staying as they are until a load like 2026-11-22's has been s
 and the decision on persisting them following that comparison.
 
 ### `/sys/kernel/mm/lru_gen/min_ttl_ms`, from 100 to 1000
+
+Undone on 2026-12-25:
+at 1000 the kernel closed most desktop programs while memory and swap were free,
+and the owner chose 100 again
+([what happened](linux-closes-the-desktop-with-memory-and-swap-free-when-min-ttl-ms-is-1000.md)).
+The file `/etc/tmpfiles.d/lru-gen-min-ttl.conf` is removed.
+The text of this section describes the setting as it was applied.
 
 At the same time,
 after the same baseline snapshot:
