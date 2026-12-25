@@ -142,7 +142,9 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    **pull_from_vm**,
    **update_templates**:
    file transfer,
-   and image refresh
+   and image refresh;
+   on gcloud a path below `/root` is written or read as root,
+   the same two ways the CLI uses
 
 Every tool requires a `backend` argument (`beam`,
 `beam-container`,
