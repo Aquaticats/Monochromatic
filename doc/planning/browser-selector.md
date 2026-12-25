@@ -262,7 +262,12 @@ All runs used hidden sessions while other work loaded the machine.
   its own pages and the client's file with the libraries it loads,
   so that neither program waits for the disk,
   also after hours without a link.
-  This is not built yet.
+  On 2026-12-25T09:49:17Z the client's file is built:
+  the release client is 920,984 bytes and the server locks its 921,600 bytes in 4,096-byte pages,
+  releasing an old file and taking a new one over when an update replaces it.
+  The loader,
+  the C library and libgcc_s are not locked.
+  The server's own pages are not built yet.
 - **Other systems**:
   Windows and macOS come later and are not built yet.
   What is only for Linux stands behind functions whose names and types do not say Linux:
@@ -284,7 +289,8 @@ All runs used hidden sessions while other work loaded the machine.
   client and server together,
   has not been measured.
 - How long the picker and KWin wait for a processor at the place the real picker runs has not been measured.
-- An idle server does not stay in memory on this machine by itself.
+- An idle server does not stay in memory on this machine by itself,
+  except the client's file its server now locks.
   On 2026-12-25T03:35-05:00,
   170 of the 300 programs of 8 to 120 MB in the owner's session were more than half swapped out,
   an idle tray program by 89%.
