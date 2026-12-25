@@ -1446,8 +1446,9 @@ which the guard reports on standard error.
     so signals,
     the exit status,
     the terminal and the streams are Pants'.
-    On Linux it goes through `env` to put back the signals Node had changed;
-    on macOS a `SIGUSR1` that Node left blocked stays blocked.
+    It puts back the signals Node had changed:
+    a `SIGUSR1` that Node left blocked is unblocked through GNU `env`,
+    and stays blocked on macOS and with the uutils `env` of Ubuntu 26.04.
     [Node's process state after `execve`](../../../doc/troubleshooting/node-execve-hands-on-nodes-own-signal-state-and-non-blocking-streams.md).
 -   It never starts another guard.
     A program on `PATH` that runs the guard again,
