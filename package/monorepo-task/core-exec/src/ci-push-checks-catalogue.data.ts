@@ -54,6 +54,13 @@ const ACTIONS_FOLDER = '.github/actions/';
 export const MONOREPO_TASK_FOLDER = 'package/monorepo-task/';
 
 /**
+ The packages `link:` overrides of `pnpm-workspace.yaml` put in place of others, inputs of every sandboxed task.
+
+ No lock file entry changes with their files, so only naming them here starts what loads them.
+ */
+export const PNPM_OVERRIDE_FOLDER = 'package/pnpm-override/';
+
+/**
  The repository's root configuration and lock files: what a build, a lint, an install or the toolchain reads before it
  reads any package.
 
@@ -109,6 +116,7 @@ export const SHARED_INPUT_PATTERNS: readonly string[] = [
   WORKFLOW_FOLDER,
   ACTIONS_FOLDER,
   MONOREPO_TASK_FOLDER,
+  PNPM_OVERRIDE_FOLDER,
   ...ROOT_CONFIGURATION_FILES,
 ];
 
