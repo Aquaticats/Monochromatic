@@ -247,7 +247,7 @@ pub(crate) fn name_the_last_failure_in_claim(
     reason: &str,
 ) -> Result<(), String> {
     let path: PathBuf = state_directory(work_dir, CLAIMED).join(name);
-    let bytes: String = item.encode_with_last_failure(Some(reason));
+    let bytes: String = item.encode_with_last_failure(None);
     if let Err(error) = replace_private_file_unsynced(path.as_path(), bytes.as_bytes()) {
         return Err(format!(
             "the reason the record {} failed could not be written into {} ({error})",
