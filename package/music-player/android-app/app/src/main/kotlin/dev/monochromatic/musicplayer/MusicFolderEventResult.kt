@@ -68,6 +68,11 @@ class MusicFolderEventResult {
     @JvmField var damagedStart: Boolean = false
     /** Whether the own facts file had a newer format. */
     @JvmField var newerFormat: Boolean = false
+    /**
+     * An opening only: whether further runs of the same list follow this one. Rust hands a long opened list over in
+     * runs of rows, one to an event, so that neither side holds a second copy of the whole of it.
+     */
+    @JvmField var moreFollows: Boolean = false
     /** Opened only: path of the track last played here, or null. */
     @JvmField var lastPath: String? = null
     /** Position in [lastPath], in seconds. */

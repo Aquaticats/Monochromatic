@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/agent-harness-shared-text-scan",
   "description": "Shared regex-free text scanning helpers for agent harness integrations.",
   "type": "module",
-  "version": "0.0.9",
+  "version": "0.0.11",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {
@@ -19,6 +19,7 @@
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@monochromatic-dev/test-harness-core-expect": "workspace:*",
     "@types/node": "catalog:"
   },
   "files": [

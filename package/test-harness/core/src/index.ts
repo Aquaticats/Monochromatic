@@ -76,4 +76,18 @@ export type {
 } from '@monochromatic-dev/test-harness-core-expect/ts';
 export { expectWithinTimesOfControl, } from './time-against-control-with-report.ts';
 
+export {
+  diskWorkLines,
+  DiskWorkError,
+  DiskWorkInputError,
+  expectDiskWorkWithin,
+} from '@monochromatic-dev/test-harness-core-expect/ts';
+export type {
+  DiskWork,
+  DiskWorkRequest,
+  KindOfWork,
+  WorkAllowed,
+  WorkOnAPath,
+} from '@monochromatic-dev/test-harness-core-expect/ts';
+
 export type { DisposableSandbox, } from '@monochromatic-dev/test-harness-core-sandbox/ts';
