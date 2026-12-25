@@ -384,6 +384,30 @@ fn listings_started(trace: &Path) -> Vec<String> {
     return listings;
 }
 
+/// The words of every `git status` start one command made,
+/// each as one space-joined line,
+/// read from the events Git writes to the file `GIT_TRACE2_EVENT` names.
+fn statuses_started(trace: &Path) -> Vec<String> {
+    let events: String = std::fs::read_to_string(trace).expect("Git wrote its events");
+    let mut statuses: Vec<String> = Vec::new();
+    for line in events.lines() {
+        let event: serde_json::Value = serde_json::from_str(line).expect("one JSON event a line");
+        if event["event"] != "start" {
+            continue;
+        }
+        let words: Vec<&str> = event["argv"]
+            .as_array()
+            .expect("the words of a start")
+            .iter()
+            .filter_map(serde_json::Value::as_str)
+            .collect();
+        if words.contains(&"status") {
+            statuses.push(words.join(" "));
+        }
+    }
+    return statuses;
+}
+
 /// One add from a dirty main checkout with untracked files and folders starts the source check's listing of them,
 /// and the restore's listings of the copy,
 /// and no other:
@@ -420,6 +444,14 @@ fn an_add_from_a_dirty_main_checkout_starts_no_listing_it_has_the_answer_of() {
         carries_ignored_state(fixture.root.join("topic").as_path()),
         "a snapshot served the command: {}",
         stderr_of(&created)
+    );
+    let statuses: Vec<String> = statuses_started(&fixture.root.join("topic-git-events.jsonl"));
+    assert!(!statuses.is_empty(), "the add asked Git for a status");
+    assert!(
+        statuses
+            .iter()
+            .all(|words| return !words.contains("untrackedCache")),
+        "each status leaves the repository's untracked cache setting alone: {statuses:?}"
     );
     // The source check's scan, the copy's ignored paths, and the restore's proof that nothing untracked is left.
     assert_eq!(listings, vec![untracked, untracked, ignored]);
