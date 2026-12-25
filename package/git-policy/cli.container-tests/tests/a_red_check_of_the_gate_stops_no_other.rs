@@ -164,7 +164,10 @@ fn a_check_that_fails_early_leaves_a_slower_check_to_end_and_be_named() {
             "/home/ubuntu/git-policy-cli-rented/rented-checks.log",
             &log.display().to_string(),
         );
-    assert!(!text.contains("runuser"), "every check runs the stand-in: {text}");
+    assert!(
+        !text.contains("runuser"),
+        "every check runs the stand-in: {text}"
+    );
     // What:     `Command::new(...).args(...).status()` runs a program and waits for its exit status.
     // Why:      the script's exit is the checks' own red or green.
     //
