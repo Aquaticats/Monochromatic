@@ -202,6 +202,23 @@ because a prompt nobody answers becomes a block:
 - **Looking for the program that used the memory:**
   the programs held about 4 GB,
   and the ones killed were not the cause.
+- **A fixed limit for the ZFS cache (`zfs_arc_max`),
+  judged from a measurement and not tried:**
+  ZFS already gives memory back by itself
+  (`zfs_arc_sys_free` is 8 GiB here).
+  Over one hour of ordinary work with several sessions on 2026-12-25
+  (17:00 to 18:00,
+  one reading a minute of `/proc/spl/kstat/zfs/arcstats`),
+  the cache held 14.7 to 29.6 GiB.
+  In the 7 readings in which ZFS had lowered its own target to the smallest value,
+  1.9 GiB,
+  it still held 15.5 to 21.7 GiB,
+  almost all of it about files and folders and hardly any file contents.
+  So a limit under about 15 GiB is one the cache was not seen to reach.
+  The cache is no waste either:
+  it answered 94% of the reads,
+  and 5,354 times a second something was asked for that it had thrown out shortly before.
+  Programs waited for memory during 0.38% of that hour.
 
 ## Upstream filing decision
 
