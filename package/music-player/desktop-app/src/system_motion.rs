@@ -1,105 +1,132 @@
 //! Whether the system asks for less motion,
-//! so the round button's deck appears and goes without travelling (D162).
+//! and what the player does then (D172).
 //!
-//! Slint 1.19 drops animations by itself on Windows alone.
-//! On Linux the desktop's settings portal says it,
-//! as `org.freedesktop.appearance` `reduced-motion`
-//! (`org.freedesktop.portal.Settings`:
-//! 1 asks for reduced motion,
-//! every other value asks for nothing).
-//! On macOS nothing is read yet.
+//! The round button and its deck change places at once,
+//! and the small animations stay:
+//! changes of color,
+//! check marks,
+//! short fades,
+//! a switch that slides over.
 //!
-//! The portal is asked once and then listened to on a thread of its own,
-//! which sleeps until the setting changes.
-//! No portal,
-//! or an older one without the key,
-//! leaves the motion as it is.
+//! Two things make that so:
+//!
+//! - One module for each system reads the system's setting,
+//!   listens for its changes and tells the window,
+//!   on the window's own thread.
+//!   The deck's component is told whether to move and never which system it runs on.
+//! - Slint is kept at "no preference",
+//!   so it drops no animation of its own accord.
+//!   Slint 1.19.1 compiles every `animate` block so that it is off while the preference reads "reduced"
+//!   (`i-slint-compiler` `llr/lower_expression.rs`,
+//!   `honor_reduced_motion`),
+//!   and its winit backend sets that preference on Windows,
+//!   when the platform is made and again whenever a window gains focus
+//!   (`i-slint-backend-winit` `lib.rs` `bind_context`,
+//!   `winitwindowadapter.rs` `WindowEvent::Focused`).
+//!   The preference also makes a `Flickable` scroll without gliding (`i-slint-core` `items/flickable.rs`),
+//!   so scrolling glides on Windows too,
+//!   as it does on the other systems.
 
-/// The next message of a D-Bus signal stream.
-use futures_util::StreamExt;
-/// The bus connection,
-/// its match rules and its messages.
-use zbus::{Connection, MatchRule, MessageStream};
-/// A D-Bus value of any type.
-use zbus::OwnedVariant;
+/// Tells Slint's kept "changed" callback apart from other code:
+/// it runs a function after a value it read has changed.
+use i_slint_core::properties::ChangeTracker;
+/// Slint's own setting for less motion and the way to it.
+use i_slint_core::{MotionPreference, context::with_existing_context};
+/// A handle to the window that does not keep it alive,
+/// and the trait that makes one.
+use slint::{ComponentHandle, Weak};
 
-/// The portal's bus name.
-const PORTAL: &str = "org.freedesktop.portal.Desktop";
-/// The portal's object.
-const PATH: &str = "/org/freedesktop/portal/desktop";
-/// The settings interface of the portal.
-const SETTINGS: &str = "org.freedesktop.portal.Settings";
-/// The namespace of the settings every desktop shares.
-const APPEARANCE: &str = "org.freedesktop.appearance";
-/// The setting's key.
-const KEY: &str = "reduced-motion";
+/// The window that is told.
+use crate::AppWindow;
 
-/// Whether a setting's value asks for reduced motion.
-fn asks_for_less(value: &OwnedVariant) -> bool {
-    return matches!(u32::try_from(value), Ok(1));
+/// Linux:
+/// the desktop's settings portal.
+#[cfg(target_os = "linux")]
+#[path = "system_motion_from_the_linux_portal.rs"]
+mod of_this_system;
+
+/// macOS:
+/// the workspace and its notification center.
+#[cfg(target_os = "macos")]
+#[path = "system_motion_from_the_mac_workspace.rs"]
+mod of_this_system;
+
+/// Windows:
+/// the system's parameters and the message it sends when one changes.
+#[cfg(windows)]
+#[path = "system_motion_from_the_windows_setting.rs"]
+mod of_this_system;
+
+/// What must live as long as the window for the setting to be followed.
+pub(crate) struct Following {
+    /// Puts Slint back to "no preference" whenever it was set to "reduced".
+    _small_animations: ChangeTracker,
+    /// What the system's module keeps to go on hearing changes.
+    _system: of_this_system::Followed,
 }
 
-/// Tells `tell` what the portal behind `connection` asks for,
+/// Follows the system's setting for this window,
 /// now and at every change,
-/// until the connection ends.
-///
-/// # Errors
-///
-/// The bus refuses to be listened to or the portal does not answer.
-pub(crate) async fn listen(
-    connection: &Connection,
-    tell: impl Fn(bool) + 'static,
-) -> zbus::Result<()> {
-    // Listening begins before the first question, so a change in between is not lost.
-    let rule = MatchRule::builder()
-        .msg_type(zbus::message::Type::Signal)
-        .interface(SETTINGS)
-        .member("SettingChanged")
-        .path(PATH)
-        .build()?;
-    let mut changes = MessageStream::for_match_rule(rule, connection, None).await?;
-    let reply = connection
-        .call_method(Some(PORTAL), PATH, Some(SETTINGS), "ReadOne", &(APPEARANCE, KEY))
-        .await?;
-    let now: OwnedVariant = reply.body().deserialize()?;
-    tell(asks_for_less(&now));
-    while let Some(change) = changes.next().await {
-        let message = change?;
-        let body = message.body();
-        let (namespace, key, value): (String, String, OwnedVariant) = body.deserialize()?;
-        if namespace == APPEARANCE && key == KEY {
-            tell(asks_for_less(&value));
+/// until the returned value is dropped or the program ends.
+/// Call it on the window's thread.
+#[must_use]
+pub(crate) fn follow(app: &AppWindow) -> Following {
+    return Following {
+        _small_animations: keep_small_animations(),
+        _system: of_this_system::follow(into_the_window(app.as_weak())),
+    };
+}
+
+/// What a system's module calls with each answer,
+/// from whichever thread it hears it on.
+fn into_the_window(window: Weak<AppWindow>) -> impl Fn(bool) + Send + 'static {
+    return move |less| {
+        tracing::info!(less, "the system's reduced motion setting");
+        if let Err(error) = window.upgrade_in_event_loop(move |window| answered(&window, less)) {
+            tracing::debug!(%error, "the window is gone, so it is not told about motion");
         }
-    }
-    return Ok(());
+    };
 }
 
-/// Follows the system's setting on a thread of its own and hands each answer to the window.
-pub(crate) fn follow(app: &crate::AppWindow) {
-    let weak = slint::ComponentHandle::as_weak(app);
-    let started = std::thread::Builder::new()
-        .name("system-motion".to_owned())
-        .spawn(move || {
-            let outcome = zbus::block_on(async move {
-                let connection = Connection::session().await?;
-                return listen(&connection, move |less| {
-                    tracing::info!(less, "the system's reduced motion setting");
-                    if let Err(error) = weak.upgrade_in_event_loop(move |window| window.set_reduced_motion(less)) {
-                        tracing::debug!(%error, "the window is gone, so it is not told about motion");
-                    }
-                })
-                .await;
-            });
-            if let Err(error) = outcome {
-                tracing::info!(%error, "the settings portal does not say whether motion is reduced");
-            }
-        });
-    if let Err(error) = started {
-        tracing::warn!(%error, "the thread that follows the motion setting did not start");
+/// Gives the window the system's answer:
+/// the deck moves,
+/// or it does not.
+pub(crate) fn answered(window: &AppWindow, less: bool) {
+    window.set_reduced_motion(less);
+}
+
+/// Keeps Slint from dropping animations,
+/// for as long as the returned tracker lives.
+///
+/// The tracker is told at the start of the event loop's next round;
+/// `let_small_animations_run` covers the events that arrive before that.
+#[must_use]
+pub(crate) fn keep_small_animations() -> ChangeTracker {
+    let tracker = ChangeTracker::default();
+    // The first closure reads the preference, which makes the tracker watch it; the second runs after a change.
+    tracker.init((), |()| return slint_asks_for_less(), |(), _| let_small_animations_run());
+    let_small_animations_run();
+    return tracker;
+}
+
+/// Whether Slint's own preference reads "reduced".
+fn slint_asks_for_less() -> bool {
+    // `Err` means there is no Slint platform on this thread, and then nothing drops an animation.
+    return with_existing_context(|context| return context.motion_preference() == MotionPreference::Reduced)
+        .unwrap_or(false);
+}
+
+/// Sets Slint's preference back to "no preference".
+/// Slint does nothing when it already reads so.
+pub(crate) fn let_small_animations_run() {
+    if let Err(error) =
+        with_existing_context(|context| context.set_motion_preference(MotionPreference::NoPreference))
+    {
+        tracing::debug!(%error, "Slint has no platform here, so it drops no animation");
     }
 }
 
-/// Tests against a portal on a connection of their own.
+/// Tests of keeping the small animations.
 #[cfg(test)]
 #[path = "system_motion_tests.rs"]
 mod tests;

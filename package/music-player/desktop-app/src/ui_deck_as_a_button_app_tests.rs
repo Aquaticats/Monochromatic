@@ -312,6 +312,30 @@ fn reduced_motion_shows_and_hides_the_deck_at_once() {
     assert!(decks(&app).is_empty());
 }
 
+/// D172 on every system:
+/// the system asks for less motion,
+/// which on Windows also tells Slint to drop animations,
+/// and the deck is there at once while the Settings pane's fade still takes its time.
+#[test]
+fn with_less_motion_a_small_animation_takes_its_time_and_the_deck_does_not() {
+    let (app, _host) = app_at(SHORT);
+    let _keeper = crate::system_motion::keep_small_animations();
+    i_slint_backend_testing::set_motion_preference(i_slint_backend_testing::MotionPreference::Reduced);
+    crate::system_motion::answered(&app, true);
+    advance(1);
+
+    app.set_settings_selected(1);
+    advance(75);
+    let half_way = app.get_settings_pane_opacity();
+    assert!(half_way > 0.0 && half_way < 1.0, "the fade is under way: {half_way}");
+
+    let (x, y, width, height) = box_of(&button(&app).expect("the button"));
+    press(&app, x + width / 2.0, y + height / 2.0);
+    let at_once = decks(&app)[0];
+    advance(SETTLED_MS);
+    assert_eq!(decks(&app)[0], at_once, "the deck does not travel");
+}
+
 #[test]
 fn a_message_stands_above_the_button_and_above_the_open_card() {
     let (app, _host) = app_at(SHORT);
