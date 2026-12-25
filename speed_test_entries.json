@@ -533,9 +533,6 @@
   "package/oxlint-plugin/tsdoc": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
-  "package/page-weight/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/parallel-work-within-a-budget/core-rust": {
     "covered-by": {
       "package": "package/music-player/desktop-app",
@@ -778,9 +775,6 @@
   },
   "package/wc/app": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
-  "package/wg/cli-allowedips": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/wg/cli-quicker": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
