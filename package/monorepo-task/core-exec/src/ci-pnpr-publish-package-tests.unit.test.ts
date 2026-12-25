@@ -460,7 +460,7 @@ await describe({
               'packed/package/package.json': '{}',
               'packed/package/dist/final/index.mjs': 'export {};\n',
               'package/a/core/dist/final/index.mjs': 'export {};\n',
-              'package/a/core/dist/types/left-out.d.ts': 'export {};\n',
+              'package/a/core/dist/final/left-out.d.mts': 'export {};\n',
             },);
             const tarball = join(
               checkout.root,
