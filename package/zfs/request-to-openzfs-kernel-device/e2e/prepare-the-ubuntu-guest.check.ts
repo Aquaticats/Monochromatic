@@ -78,7 +78,7 @@ for (const packageName of ['bc', 'kmod', 'xz-utils',])
 {
   const scenario: Scenario = { ...BASE_SCENARIO, name: 'ubuntu-headers', headersAvailable: true, btfFile: true, };
   const trees = makeTrees(scenario,);
-  const result = runShell(trees, scenario, ubuntuGuestInstallLines(installOptions(trees, scenario,),),);
+  const result = await runShell(trees, scenario, ubuntuGuestInstallLines(installOptions(trees, scenario,),),);
   strictEqual(result.status, 0, result.err,);
   strictEqual(readText(join(trees.root, 'zfs-kernel-headers-source',)).trim(), 'ubuntu',);
   strictEqual(readText(join(trees.root, 'zfs-kernel-btf-mode',)).trim(), 'real',);
@@ -92,7 +92,7 @@ for (const packageName of ['bc', 'kmod', 'xz-utils',])
 {
   const scenario: Scenario = { ...BASE_SCENARIO, name: 'beam-fallback', };
   const trees = makeTrees(scenario,);
-  const result = runShell(trees, scenario, ubuntuGuestInstallLines(installOptions(trees, scenario,),),);
+  const result = await runShell(trees, scenario, ubuntuGuestInstallLines(installOptions(trees, scenario,),),);
   strictEqual(result.status, 0, result.err,);
   strictEqual(readText(join(trees.root, 'zfs-kernel-headers-source',)).trim(), 'kernel.org',);
   strictEqual(readText(join(trees.root, 'zfs-kernel-btf-mode',)).trim(), 'synthetic',);
@@ -112,7 +112,7 @@ for (const packageName of ['bc', 'kmod', 'xz-utils',])
   const scenario: Scenario = { ...BASE_SCENARIO, name: 'repeat-synthetic', btfModeAlreadySynthetic: true, };
   const trees = makeTrees(scenario,);
   writeFileSync(join(trees.sys, 'kernel', 'btf', 'vmlinux',), 'SYNTHETIC-BASE', {});
-  const result = runShell(trees, scenario, ubuntuGuestInstallLines(installOptions(trees, scenario,),),);
+  const result = await runShell(trees, scenario, ubuntuGuestInstallLines(installOptions(trees, scenario,),),);
   strictEqual(result.status, 0, result.err,);
   strictEqual(readText(join(trees.root, 'zfs-kernel-btf-mode',)).trim(), 'synthetic',);
 }
@@ -121,7 +121,7 @@ for (const packageName of ['bc', 'kmod', 'xz-utils',])
 {
   const scenario: Scenario = { ...BASE_SCENARIO, name: 'openzfs-digest', openZfsDigest: '0'.repeat(64,), };
   const trees = makeTrees(scenario,);
-  const result = runShell(trees, scenario, ubuntuGuestInstallLines(installOptions(trees, scenario,),),);
+  const result = await runShell(trees, scenario, ubuntuGuestInstallLines(installOptions(trees, scenario,),),);
   ok(result.status !== 0, 'a wrong OpenZFS digest must stop the install phase',);
   ok(!readText(trees.calls,).includes('tar '), 'nothing was extracted after the failed digest check',);
   ok(!existsSync(trees.openZfsSource,), 'no OpenZFS source tree exists',);
@@ -143,7 +143,7 @@ for (const packageName of ['bc', 'kmod', 'xz-utils',])
     ...ubuntuGuestBuildLines(buildOptions(trees,),),
     ...ubuntuGuestBtfLines(btfOptions(trees,),),
   ];
-  const result = runShell(trees, scenario, build,);
+  const result = await runShell(trees, scenario, build,);
   strictEqual(result.status, 0, result.err,);
   const calls = readText(trees.calls,);
   ok(calls.includes(`https://example.invalid/kernel/v6.x/linux-${KERNEL_RELEASE}.tar.xz`), 'the running release tarball was fetched',);
@@ -175,7 +175,7 @@ for (const packageName of ['bc', 'kmod', 'xz-utils',])
     `#!/bin/sh\nprintf 'configure %s\\n' "$*" >> '${trees.calls}'\n`,
     { mode: 0o755, },
   );
-  const result = runShell(trees, scenario, ubuntuGuestBuildLines(buildOptions(trees,),),);
+  const result = await runShell(trees, scenario, ubuntuGuestBuildLines(buildOptions(trees,),),);
   strictEqual(result.status, 0, result.err,);
   ok(!readText(trees.calls,).includes(`mount --types tmpfs tmpfs ${trees.modules}/${KERNEL_RELEASE}`), 'a writable module directory is not mounted over',);
   strictEqual(readText(join(trees.modules, KERNEL_RELEASE, 'modules.alias',)), 'alias metadata\n',);
@@ -198,7 +198,7 @@ for (const packageName of ['bc', 'kmod', 'xz-utils',])
     ...ubuntuGuestBuildLines(buildOptions(trees,),),
     ...ubuntuGuestBtfLines(btfOptions(trees,),),
   ];
-  const result = runShell(trees, scenario, build,);
+  const result = await runShell(trees, scenario, build,);
   strictEqual(result.status, 0, result.err,);
   const calls = readText(trees.calls,);
   ok(!calls.includes('v6.x/linux-'), 'no kernel.org source was fetched',);
@@ -215,7 +215,7 @@ for (const packageName of ['bc', 'kmod', 'xz-utils',])
   const trees = makeTrees(scenario,);
   writeFileSync(join(trees.root, 'zfs-kernel-headers-source',), 'kernel.org\n',);
   writeFileSync(join(trees.root, 'zfs-kernel-btf-mode',), 'synthetic\n',);
-  const result = runShell(trees, scenario, ubuntuGuestBuildLines(buildOptions(trees,),),);
+  const result = await runShell(trees, scenario, ubuntuGuestBuildLines(buildOptions(trees,),),);
   ok(result.status !== 0, 'a digest list without the release must stop the build phase',);
   ok(result.err.includes(`names no linux-${KERNEL_RELEASE}.tar.xz`), 'the refusal names the missing digest line',);
   ok(!readText(trees.calls,).includes('tar '), 'nothing was extracted without a digest line for the release',);
@@ -227,7 +227,7 @@ for (const packageName of ['bc', 'kmod', 'xz-utils',])
   const trees = makeTrees(scenario,);
   writeFileSync(join(trees.root, 'zfs-kernel-headers-source',), 'kernel.org\n',);
   writeFileSync(join(trees.root, 'zfs-kernel-btf-mode',), 'synthetic\n',);
-  const result = runShell(trees, scenario, ubuntuGuestBuildLines(buildOptions(trees,),),);
+  const result = await runShell(trees, scenario, ubuntuGuestBuildLines(buildOptions(trees,),),);
   ok(result.status !== 0, 'a kernel tarball with another digest must stop the build phase',);
   ok(!readText(trees.calls,).includes('tar '), 'nothing was extracted after the failed kernel digest check',);
 }
@@ -242,7 +242,7 @@ for (const packageName of ['bc', 'kmod', 'xz-utils',])
   const trees = makeTrees(scenario,);
   writeFileSync(join(trees.root, 'zfs-kernel-headers-source',), 'kernel.org\n',);
   writeFileSync(join(trees.root, 'zfs-kernel-btf-mode',), 'synthetic\n',);
-  const result = runShell(trees, scenario, ubuntuGuestBuildLines(buildOptions(trees,),),);
+  const result = await runShell(trees, scenario, ubuntuGuestBuildLines(buildOptions(trees,),),);
   ok(result.status !== 0, 'CONFIG_MODVERSIONS=y must stop the build phase',);
   ok(result.err.includes('CONFIG_MODVERSIONS=y'), 'the refusal names CONFIG_MODVERSIONS=y',);
   ok(!readText(trees.calls,).includes('scripts/config'), 'no config edit ran for that kernel',);
@@ -256,14 +256,14 @@ for (const packageName of ['bc', 'kmod', 'xz-utils',])
   mkdirSync(join(trees.work, 'dev',), { recursive: true, },);
   writeFileSync(device, '', { mode: 0o600, },);
   chmodSync(device, 0o600,);
-  const result = runShell(trees, scenario, ubuntuGuestZfsDeviceLines({ devicePath: device, },),);
+  const result = await runShell(trees, scenario, ubuntuGuestZfsDeviceLines({ devicePath: device, },),);
   strictEqual(result.status, 0, result.err,);
   strictEqual(statSync(device,).mode & 0o777, 0o666,);
 }
 {
   const scenario: Scenario = { ...BASE_SCENARIO, name: 'zfs-device-missing', };
   const trees = makeTrees(scenario,);
-  const result = runShell(trees, scenario, ubuntuGuestZfsDeviceLines({ devicePath: join(trees.work, 'dev', 'zfs',), },),);
+  const result = await runShell(trees, scenario, ubuntuGuestZfsDeviceLines({ devicePath: join(trees.work, 'dev', 'zfs',), },),);
   ok(result.status !== 0, 'a missing ZFS device must stop the preparation',);
   ok(result.err.includes('is not there after loading the module'), 'the refusal says the device is missing',);
 }
@@ -331,7 +331,7 @@ function writeDevToolsImageFiles(trees: { readonly devToolsRoot: string; readonl
   const scenario: Scenario = { ...BASE_SCENARIO, name: 'image-packages-installed', dpkgInstalled: true, };
   const trees = makeTrees(scenario,);
   writeDevToolsManifest(trees, { node: '26.15.1', },);
-  const result = runShell(trees, scenario, ubuntuGuestInstallLines(installOptions(trees, scenario,),),);
+  const result = await runShell(trees, scenario, ubuntuGuestInstallLines(installOptions(trees, scenario,),),);
   strictEqual(result.status, 0, result.err,);
   const calls = readText(trees.calls,);
   ok(calls.includes('apt-get --option Acquire::Retries=2 update'), 'apt-get update still runs for the headers archive',);
@@ -355,7 +355,7 @@ function writeDevToolsImageFiles(trees: { readonly devToolsRoot: string; readonl
     dpkgMissing: ['xz-utils',],
   };
   const trees = makeTrees(scenario,);
-  const result = runShell(trees, scenario, ubuntuGuestInstallLines(installOptions(trees, scenario,),),);
+  const result = await runShell(trees, scenario, ubuntuGuestInstallLines(installOptions(trees, scenario,),),);
   strictEqual(result.status, 0, result.err,);
   const installLines = readText(trees.calls,)
     .split('\n',)
@@ -372,7 +372,7 @@ function writeDevToolsImageFiles(trees: { readonly devToolsRoot: string; readonl
 {
   const scenario: Scenario = { ...BASE_SCENARIO, name: 'image-headers-and-no-packages', dpkgHeadersInstalled: true, };
   const trees = makeTrees(scenario,);
-  const result = runShell(trees, scenario, ubuntuGuestInstallLines(installOptions(trees, scenario,),),);
+  const result = await runShell(trees, scenario, ubuntuGuestInstallLines(installOptions(trees, scenario,),),);
   strictEqual(result.status, 0, result.err,);
   const installLines = readText(trees.calls,)
     .split('\n',)
@@ -389,7 +389,7 @@ function writeDevToolsImageFiles(trees: { readonly devToolsRoot: string; readonl
 {
   const scenario: Scenario = { ...BASE_SCENARIO, name: 'no-marker-packages-installed', };
   const trees = makeTrees(scenario,);
-  const result = runShell(trees, scenario, ubuntuGuestInstallLines(installOptions(trees, scenario,),),);
+  const result = await runShell(trees, scenario, ubuntuGuestInstallLines(installOptions(trees, scenario,),),);
   strictEqual(result.status, 0, result.err,);
   const installLines = readText(trees.calls,)
     .split('\n',)
@@ -408,7 +408,7 @@ function writeDevToolsImageFiles(trees: { readonly devToolsRoot: string; readonl
   const trees = makeTrees(scenario,);
   writeDevToolsManifest(trees, { rust: RUST_TOOLCHAIN, 'cargo-nextest': NEXTEST_VERSION, },);
   const toolchainBin = writeDevToolsImageFiles(trees,);
-  const result = runShell(
+  const result = await runShell(
     trees,
     scenario,
     [guestRustInstallScript({ retries: 2, downloadTimeoutSeconds: 300, devToolsRoot: trees.devToolsRoot, rootDirectory: trees.root, },)],
@@ -431,7 +431,7 @@ function writeDevToolsImageFiles(trees: { readonly devToolsRoot: string; readonl
   const trees = makeTrees(scenario,);
   writeDevToolsManifest(trees, { rust: '9.9.9', 'cargo-nextest': '0.0.0', },);
   writeDevToolsImageFiles(trees,);
-  const result = runShell(
+  const result = await runShell(
     trees,
     scenario,
     [guestRustInstallScript({ retries: 2, downloadTimeoutSeconds: 300, devToolsRoot: trees.devToolsRoot, rootDirectory: trees.root, },)],
@@ -448,7 +448,7 @@ function writeDevToolsImageFiles(trees: { readonly devToolsRoot: string; readonl
 {
   const scenario: Scenario = { ...BASE_SCENARIO, name: 'rust-no-marker', acceptAnyChecksum: true, };
   const trees = makeTrees(scenario,);
-  const result = runShell(
+  const result = await runShell(
     trees,
     scenario,
     [guestRustInstallScript({ retries: 2, downloadTimeoutSeconds: 300, devToolsRoot: trees.devToolsRoot, rootDirectory: trees.root, },)],
@@ -465,7 +465,7 @@ function writeDevToolsImageFiles(trees: { readonly devToolsRoot: string; readonl
   writeDevToolsManifest(trees, { rust: RUST_TOOLCHAIN, 'cargo-nextest': NEXTEST_VERSION, },);
   const toolchainBin = writeDevToolsImageFiles(trees,);
   for (const accountHome of [trees.root, join(trees.work, 'home', 'ubuntu',),]) {
-    const result = runShell(trees, scenario, [
+    const result = await runShell(trees, scenario, [
       ...guestRustAccountEnvironmentLines({ accountHome, devToolsRoot: trees.devToolsRoot, },),
       `printf 'rustup_home=%s\\n' "$account_rustup_home"`,
       `CARGO_HOME=${accountHome}/.cargo RUSTUP_HOME=$account_rustup_home ${accountHome}/.cargo/bin/cargo build`,

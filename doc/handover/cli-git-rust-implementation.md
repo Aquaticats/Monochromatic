@@ -207,16 +207,22 @@ Still open:
   - a Git object that is not there yet is looked for again
     ([issue 7280](https://github.com/Aquaticats/Monochromatic/issues/7280)).
 
-  The gate `rg-r25` runs since 21:37 (unit `gate-rg-r25-6360`,
-  answer in `keep/gate-27.txt` of the session's scratch),
-  the whole ZFS suite beside it (`zfs-add-suite-143-6360`,
-  `keep/zc.txt`),
-  and two reviews on DeepSeek since 21:24:
-  what the release may delete,
-  and what it copies and reads (units `pi-review-of-143-*`).
-  Until it is released `main` gets no other wrapper code.
+  The whole ZFS suite passed on a machine of its own (83 of 83),
+  and two reviews on DeepSeek found nothing that stops the release:
+  what they found is one task for the release after it.
+  The gate `rg-r25` ended early on a crate its fixed list did not name;
+  `rg-r26` runs since 22:07 (unit `gate-rg-r26-b-6360`,
+  answer in `keep/gate-28.txt` of the session's scratch).
+  The unit `release-143-b-6360` releases by itself when the gate is green in every part,
+  no suite ran fewer tests than in `rg-r24`,
+  and `main` holds the tested source (`keep/rel-143.txt`).
+  Until it is released this session merges no wrapper code into `main`;
+  others land what they have
+  ([no hold](../decision/no-commit-hold-between-a-release-dispatch-and-its-publication.md)),
+  and when that changes the wrapper's crates the gate runs again.
   After it is installed:
-  - add the old boot's ID,
+  - list the locks with a PID file below `.git` and `.git/worktrees`,
+    then add the old boot's ID,
     which the commit service then names in its log,
     to `cli-git-lock-holder-boots-that-are-over` in the common Git directory,
     and see the 563,968 records go;
@@ -255,14 +261,40 @@ Still open:
     a dead lock held up `main` from 21:26 to 21:30 on 2026-12-24,
     and at least one merge saved meanwhile did not land;
   - `doctor` says first what needs a person
-    ([issue 7281](https://github.com/Aquaticats/Monochromatic/issues/7281)).
+    ([issue 7281](https://github.com/Aquaticats/Monochromatic/issues/7281));
+  - a cut-off worktree add is not tried again by every command
+    ([issue 7291](https://github.com/Aquaticats/Monochromatic/issues/7291)):
+    one stood from 19:10 to 22:04 on 2026-12-24 and held single commands for more than 90 s.
+    Its branch starts at the one of issue 7264;
+  - every option of a `git worktree add` is read
+    ([issue 7292](https://github.com/Aquaticats/Monochromatic/issues/7292)):
+    `--no-track` made an add copy 55.8 GB byte by byte;
+  - the gate finds its crates in the manifests
+    (`fix/git-policy-cli-container-tests-the-gate-finds-its-crates-in-the-manifests`);
+  - what the two reviews found:
+    a pack that arrives in the clock tick of a recorded change,
+    an unreadable pack index that ends the whole listing,
+    and one bound for the locks of all worktrees together.
+- **A release that publishes the commit the gate tested**,
+  whatever `main` holds meanwhile,
+  is written by the session "CI setup coverage and rule enforcement"
+  (`feat/crate-release-cli-a-release-publishes-the-commit-that-was-tested`).
+  This session keeps its own comparison until that command is on `main`.
 - **Being written beside it**,
   needed by no release:
   - the tests of `mvm` hold on a busy computer (`test/mvm-cli-tests-hold-on-a-busy-computer`):
     four landings of 2026-12-24 met a test that only the speed of the computer decided;
   - the tests of the Pi driver pass on a GitHub machine
     (`test/pi-shared-subagent-driver-the-tests-pass-on-a-github-runner`);
-  - a read-only run judges which of eleven older issues real use has settled.
+  - issues 7004,
+    7010,
+    7134 and 7159 are closed on evidence of real use;
+    6996 was met again by the service's sweep of landed worktrees on 2026-12-24;
+    7019,
+    7155,
+    7191,
+    7243,
+    6556 and 7213 have not been met since their repair.
 
   The four answers the owner gave on 2026-12-24 stand in
   [their record](../decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md).

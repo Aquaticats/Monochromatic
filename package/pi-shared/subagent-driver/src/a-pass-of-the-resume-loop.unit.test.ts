@@ -39,6 +39,11 @@ import {
 
 //region The clock reading every line is built at
 
+// The lines carry the clock of the computer that writes them, so these tests run in a zone of their own, five hours behind UTC all
+// year (the sign of an `Etc` zone is POSIX's, the other way round), and say the same wherever they run. Each test file is a
+// process of its own, so no other file sees it.
+Reflect.set(process.env, 'TZ', 'Etc/GMT+5',);
+
 /**
  The reading the lines of these tests are written at, which is the clock's own form and no round figure.
  */
