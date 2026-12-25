@@ -101,23 +101,26 @@ fn table() -> Value {
 }
 
 /// What:
-/// `fn run_of<'a>(table: &'a Value, tool: &str) -> &'a Value` answers the table's run for one tool,
-/// borrowing it out of the table for as long as the table is lent.
+/// `fn runs_of<'a>(table: &'a Value, tool: &str) -> Vec<&'a Value>` answers every run the table holds for one tool,
+/// each borrowed out of the table for as long as the table is lent.
 /// The lifetime `'a` is the reader's name for that span.
-/// The sibling shape is an owned `Value`,
-/// which would have to be cloned for every answer.
+/// `Vec<&Value>` is an owned list of borrowed runs
+/// (sibling:
+/// `Vec<Value>`,
+/// which would copy every run).
 /// Why:
-/// Two tests ask about one tool's run,
-/// and a lookup written once can name the tool in its own failure message.
+/// A tool can have more than one run:
+/// `du` is GNU's on the workstation the table was first measured on and uutils' on Ubuntu,
+/// and every test holds each of them to the same demands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const runOf = (table: unknown, tool: string): unknown => table.runs.find((r) => r.tool === tool);
+/// const runsOf = (table: unknown, tool: string): unknown[] => table.runs.filter((r) => r.tool === tool);
 /// ```
-fn run_of<'a>(
+fn runs_of<'a>(
     table: &'a Value,
     tool: &str,
-) -> &'a Value {
+) -> Vec<&'a Value> {
     // What:     `table["runs"]` is the array of measured runs,
     // `.as_array()` answers it as a `Vec<Value>`, and `.as_slice()` lends it as the borrowed slice the loop below
     // walks.
@@ -131,28 +134,33 @@ fn run_of<'a>(
         .as_array()
         .expect("the table must hold a runs array")
         .as_slice();
+    // `Vec::new()` starts the owned list of the runs found.
+    let mut found: Vec<&'a Value> = Vec::new();
     for run in runs {
         // What:     `run["tool"].as_str()` reads the run's tool name as text,
         // and `== Some(tool)` asks whether it is the name the caller asked for
         // (`Some` is the present variant of `Option`, where `None` is the absent one).
-        // Why:      A name is the only way to find one run, because the table is written in the order the spec gives.
+        // Why:      A name is the only way to find a tool's runs, because the table is written in the order it was
+        // measured.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (run.tool === tool) return run;
+        // if (run.tool === tool) found.push(run);
         // ```
         if run["tool"].as_str() == Some(tool) {
-            return run;
+            found.push(run);
         }
     }
-    // What:     `panic!` ends the test with a message naming the tool the table does not hold.
-    // Why:      A tool this table should cover and does not is exactly the regression this test answers.
+    // What:     `assert!` ends the test with a message naming the tool the table does not hold.
+    // Why:      A tool this table should cover and does not is exactly the regression this test answers,
+    // and a loop over no run would let every demand below pass.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // throw new Error(`the table holds no run for ${tool}`);
+    // if (found.length === 0) throw new Error(`the table holds no run for ${tool}`);
     // ```
-    panic!("the table holds no run for {tool}");
+    assert!(!found.is_empty(), "the table holds no run for {tool}");
+    return found;
 }
 
 /// Every one of the four whole-tree readers has a run in the table,
@@ -170,34 +178,36 @@ fn each_whole_tree_reader_has_a_capped_run_in_the_table() {
     // In TS you'd write (pseudocode):
     // ```ts
     // for (const tool of MEASURED_TOOLS) {
-    //   const run = runOf(table(), tool);
-    //   expect(run.cappedBytes).toBe(MAX_OUTPUT_BYTES);
-    //   expect(run.cappedExitStatus).toBe(CAPPED_EXIT_CODE);
-    //   expect(run.wholeAnswerBytes).toBeGreaterThan(run.cappedBytes);
+    //   for (const run of runsOf(table(), tool)) {
+    //     expect(run.cappedBytes).toBe(MAX_OUTPUT_BYTES);
+    //     expect(run.cappedExitStatus).toBe(CAPPED_EXIT_CODE);
+    //     expect(run.wholeAnswerBytes).toBeGreaterThan(run.cappedBytes);
+    //   }
     // }
     // ```
     let table: Value = table();
     for tool in MEASURED_TOOLS {
-        let run: &Value = run_of(&table, tool);
-        let capped: u64 = run["cappedBytes"]
-            .as_u64()
-            .expect("a run must hold the bytes the cap passed on");
-        assert_eq!(
-            capped, MAX_OUTPUT_BYTES,
-            "the run of {tool} did not reach the shipped cap"
-        );
-        assert_eq!(
-            run["cappedExitStatus"].as_i64(),
-            Some(i64::from(CAPPED_EXIT_CODE)),
-            "the run of {tool} did not end with the status a capped run ends with"
-        );
-        let whole: u64 = run["wholeAnswerBytes"]
-            .as_u64()
-            .expect("a run must hold the whole answer's size");
-        assert!(
-            whole > capped,
-            "the whole answer of {tool} is {whole} bytes, which the cap at {capped} never stops"
-        );
+        for run in runs_of(&table, tool) {
+            let capped: u64 = run["cappedBytes"]
+                .as_u64()
+                .expect("a run must hold the bytes the cap passed on");
+            assert_eq!(
+                capped, MAX_OUTPUT_BYTES,
+                "a run of {tool} did not reach the shipped cap"
+            );
+            assert_eq!(
+                run["cappedExitStatus"].as_i64(),
+                Some(i64::from(CAPPED_EXIT_CODE)),
+                "a run of {tool} did not end with the status a capped run ends with"
+            );
+            let whole: u64 = run["wholeAnswerBytes"]
+                .as_u64()
+                .expect("a run must hold the whole answer's size");
+            assert!(
+                whole > capped,
+                "the whole answer of {tool} is {whole} bytes, which the cap at {capped} never stops"
+            );
+        }
     }
 }
 
@@ -216,91 +226,102 @@ fn every_option_a_whole_tree_row_names_was_measured_and_narrows_the_answer() {
     // ```ts
     // for (const tool of MEASURED_TOOLS) {
     //   const row = waysToReadLess(tool);
-    //   const run = runOf(table(), tool);
-    //   for (const option of run.options) {
-    //     expect(row).toContain(option.writtenInTheRow);
-    //     if (option.theRowQualifiesIt === null) expect(option.bytes).toBeLessThan(run.wholeAnswerBytes);
-    //     else expect(row).toContain(option.theRowQualifiesIt);
+    //   for (const run of runsOf(table(), tool)) {
+    //     for (const option of run.options) {
+    //       expect(row).toContain(option.writtenInTheRow);
+    //       if (option.theRowQualifiesIt === null) expect(option.bytes).toBeLessThan(run.wholeAnswerBytes);
+    //       else expect(row).toContain(option.theRowQualifiesIt);
+    //     }
     //   }
     // }
     // ```
     let table: Value = table();
     for tool in MEASURED_TOOLS {
         let row: &str = ways_to_read_less(tool);
-        let run: &Value = run_of(&table, tool);
-        let whole: u64 = run["wholeAnswerBytes"]
-            .as_u64()
-            .expect("a run must hold the whole answer's size");
-        let options: &Vec<Value> = run["options"]
-            .as_array()
-            .expect("a run must hold its measured options");
-        assert!(!options.is_empty(), "the run of {tool} measured no option");
-        for option in options {
-            // What:     `option["writtenInTheRow"]` is the option as the row spells it,
-            // and `row.contains(written)` asks whether the sentence a reader gets holds those words.
-            // Why:      The row and the measurement have to name the same option, or the evidence for one is not
-            // evidence for what the other says.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const written = option.writtenInTheRow;
-            // expect(row).toContain(written);
-            // ```
-            let written: &str = option["writtenInTheRow"]
-                .as_str()
-                .expect("a measured option must hold the words the row uses for it");
-            assert!(
-                row.contains(written),
-                "the row of {tool} does not name the measured option {written}: {row}"
-            );
-            // What:     `option["bytes"]` is what the real tool printed with that option,
-            // and `option["theRowQualifiesIt"]` is the row's own words for an option that bounds nothing,
-            // or `None` for an option that does bound the answer.
-            // Why:      The two cases need different checks: a bounding option must take bytes off, and an option that
-            // does not must be qualified by the row rather than offered as a remedy.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const bytes = option.bytes;
-            // const qualification = option.theRowQualifiesIt ?? null;
-            // ```
-            let bytes: u64 = option["bytes"]
+        for run in runs_of(&table, tool) {
+            let whole: u64 = run["wholeAnswerBytes"]
                 .as_u64()
-                .expect("an option must hold the bytes it printed");
-            let qualification: Option<&str> = option["theRowQualifiesIt"].as_str();
-            if qualification.is_none() {
+                .expect("a run must hold the whole answer's size");
+            let options: &Vec<Value> = run["options"]
+                .as_array()
+                .expect("a run must hold its measured options");
+            assert!(!options.is_empty(), "a run of {tool} measured no option");
+            for option in options {
+                // What:     `option["writtenInTheRow"]` is the option as the row spells it,
+                // and `row.contains(written)` asks whether the sentence a reader gets holds those words.
+                // Why:      The row and the measurement have to name the same option, or the evidence for one is not
+                // evidence for what the other says.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const written = option.writtenInTheRow;
+                // expect(row).toContain(written);
+                // ```
+                let written: &str = option["writtenInTheRow"]
+                    .as_str()
+                    .expect("a measured option must hold the words the row uses for it");
                 assert!(
-                    bytes < whole,
-                    "the option {written} of {tool} printed {bytes} of {whole} bytes, so it takes nothing off the \
-answer the row offers it for"
+                    row.contains(written),
+                    "the row of {tool} does not name the measured option {written}: {row}"
                 );
-                continue;
+                // What:     `option["bytes"]` is what the real tool printed with that option,
+                // and `option["theRowQualifiesIt"]` is the row's own words for an option that bounds nothing,
+                // or `None` for an option that does bound the answer.
+                // Why:      The two cases need different checks: a bounding option must take bytes off, and an option that
+                // does not must be qualified by the row rather than offered as a remedy.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const bytes = option.bytes;
+                // const qualification = option.theRowQualifiesIt ?? null;
+                // ```
+                let bytes: u64 = option["bytes"]
+                    .as_u64()
+                    .expect("an option must hold the bytes it printed");
+                let qualification: Option<&str> = option["theRowQualifiesIt"].as_str();
+                if qualification.is_none() {
+                    assert!(
+                        bytes < whole,
+                        "the option {written} of {tool} printed {bytes} of {whole} bytes, so it takes nothing off the \
+answer the row offers it for"
+                    );
+                    continue;
+                }
+                // What:     `qualification.expect(...)` takes the words out of the `Option` the branch above proved is
+                // present.
+                // Why:      A row that lost those words would offer a flag that leaves the answer as large as it was.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const said = qualification;
+                // expect(row).toContain(said);
+                // ```
+                let said: &str = qualification.expect("the qualification was checked to be present");
+                assert!(
+                    row.contains(said),
+                    "the row of {tool} does not qualify {written} with `{said}`, which is what the run showed: {row}"
+                );
             }
-            // What:     `qualification.expect(...)` takes the words out of the `Option` the branch above proved is
-            // present.
-            // Why:      A row that lost those words would offer a flag that leaves the answer as large as it was.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const said = qualification;
-            // expect(row).toContain(said);
-            // ```
-            let said: &str = qualification.expect("the qualification was checked to be present");
-            assert!(
-                row.contains(said),
-                "the row of {tool} does not qualify {written} with `{said}`, which is what the run showed: {row}"
-            );
         }
     }
 }
 
-/// The installed tool prints the version the table was measured on,
+/// The installed tool prints a version the table was measured on,
 /// so a row is held against the program a reader of this checkout would run.
+/// A tool the workstation has can be another program elsewhere:
+/// Ubuntu 26.04's `du` is the uutils one.
+/// Each has a run of its own in the table,
+/// measured with the same script and fixture;
+/// the uutils run was made with its `du` bound over `/usr/bin/du` in a private mount namespace
+/// (`unshare --user --map-current-user --keep-caps --mount`),
+/// with a spec holding the `du` run alone.
+/// A version no run records turns this test red,
+/// and measuring that version is the mend.
 #[test]
 fn the_version_the_table_names_is_the_installed_one() {
-    // What:     `for tool in MEASURED_TOOLS` asks the table whether the tool was measured on this workstation
-    // (`carrier` is `host`), and only then starts the program the table names with `--version`,
-    // comparing the first line it prints with the line the table recorded.
+    // What:     `for tool in MEASURED_TOOLS` asks the table for every run of the tool on a workstation
+    // (`carrier` is `host`), starts the program each of those runs names with `--version`,
+    // and compares the first line it prints with the lines the runs recorded.
     // Why:      A version that moved can change what an option does,
     // and the three tools this workstation does not have are measured inside a container whose versions the table
     // names instead.
@@ -308,72 +329,84 @@ fn the_version_the_table_names_is_the_installed_one() {
     // In TS you'd write (pseudocode):
     // ```ts
     // for (const tool of MEASURED_TOOLS) {
-    //   const run = runOf(table(), tool);
-    //   if (run.carrier !== 'host') continue;
-    //   const printed = spawnSync(run.program, ['--version']).stdout.split('\n')[0];
-    //   expect(printed).toBe(run.versionLine);
+    //   const runs = runsOf(table(), tool).filter((run) => run.carrier === 'host');
+    //   if (runs.length === 0) continue;
+    //   const printed = runs.map((run) => spawnSync(run.program, ['--version']).stdout.split('\n')[0]);
+    //   expect(runs.some((run, index) => run.versionLine === printed[index])).toBe(true);
     // }
     // ```
     let table: Value = table();
     for tool in MEASURED_TOOLS {
-        let run: &Value = run_of(&table, tool);
-        if run["carrier"].as_str() != Some("host") {
-            continue;
+        // `Vec::new()` starts the version lines the table holds for this tool.
+        let mut measured: Vec<&str> = Vec::new();
+        // `String::new()` starts the line the installed program prints, empty until one is asked.
+        let mut printed_line: String = String::new();
+        // `installed_was_measured` turns true when a run's program prints that run's line.
+        let mut installed_was_measured: bool = false;
+        for run in runs_of(&table, tool) {
+            if run["carrier"].as_str() != Some("host") {
+                continue;
+            }
+            // What:     `run["program"]` is the path of the real tool on the workstation,
+            // and `Path::new` borrows it in the shape a command is started from
+            // (the sibling `PathBuf` is the owned kind, which this test has no reason to build).
+            // Why:      The table names the program it measured,
+            // so the test runs exactly that one rather than whatever `PATH` happens to find.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const program = run.program as string;
+            // ```
+            let program: &str = run["program"]
+                .as_str()
+                .expect("a host run must name the program it measured");
+            // What:     `Command::new(Path::new(program)).arg("--version").output()` starts the tool and collects its
+            // standard output.
+            // Why:      Asking the program is the only answer that says what a reader here would run.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const printed = spawnSync(program, ['--version'], { encoding: 'utf8' });
+            // ```
+            let printed = Command::new(Path::new(program))
+                .arg("--version")
+                .output()
+                .expect("the program the table names must start on the workstation it was measured on");
+            // What:     `String::from_utf8_lossy(&printed.stdout)` reads the tool's standard output as text,
+            // `.lines()` walks it line by line, and `.next().unwrap_or("")` takes the first line
+            // (`unwrap_or` is the fallback for the absent case, which is the alternative to `expect`),
+            // which is where every one of these tools prints its version.
+            // `.to_string()` copies the line into owned text that outlives the program's output.
+            // Why:      The comparison must be against the version line itself, not against everything the tool printed.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const firstLine = printed.stdout.split('\n')[0] ?? '';
+            // ```
+            printed_line = String::from_utf8_lossy(&printed.stdout)
+                .lines()
+                .next()
+                .unwrap_or("")
+                .to_string();
+            // `run["versionLine"]` is the line this run recorded.
+            let recorded: &str = run["versionLine"]
+                .as_str()
+                .expect("a run must hold the version line of its tool");
+            measured.push(recorded);
+            // `|=` keeps the answer true once any run matched.
+            installed_was_measured |= printed_line == recorded;
         }
-        // What:     `run["program"]` is the path of the real tool on this workstation,
-        // and `Path::new` borrows it in the shape a command is started from
-        // (the sibling `PathBuf` is the owned kind, which this test has no reason to build).
-        // Why:      The table names the program it measured,
-        // so the test runs exactly that one rather than whatever `PATH` happens to find.
+        // What:     `measured.is_empty() ||` lets a tool with no workstation run pass,
+        // as its version is the container's and the table names it.
+        // Why:      The message names the installed line and the measured ones, so the mend is plain.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const program = run.program as string;
+        // if (measured.length > 0 && !installedWasMeasured) throw new Error('...');
         // ```
-        let program: &str = run["program"]
-            .as_str()
-            .expect("a host run must name the program it measured");
-        // What:     `Command::new(Path::new(program)).arg("--version").output()` starts the tool and collects its
-        // standard output.
-        // Why:      Asking the program is the only answer that says what a reader here would run.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const printed = spawnSync(program, ['--version'], { encoding: 'utf8' });
-        // ```
-        let printed = Command::new(Path::new(program))
-            .arg("--version")
-            .output()
-            .expect("the program the table names must start on the workstation it was measured on");
-        // What:     `String::from_utf8_lossy(&printed.stdout)` reads the tool's standard output as text,
-        // `.lines()` walks it line by line, and `.next().unwrap_or("")` takes the first line
-        // (`unwrap_or` is the fallback for the absent case, which is the alternative to `expect`),
-        // which is where every one of these tools prints its version.
-        // Why:      The comparison must be against the version line itself, not against everything the tool printed.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const firstLine = printed.stdout.split('\n')[0] ?? '';
-        // ```
-        let first_line: String = String::from_utf8_lossy(&printed.stdout)
-            .lines()
-            .next()
-            .unwrap_or("")
-            .to_string();
-        // What:     `run["versionLine"]` is the first line the tool printed when the table was measured.
-        // Why:      A mismatch says either the tool moved or the table was measured elsewhere, and a reader has to
-        // know which.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const measured = run.versionLine as string;
-        // ```
-        let measured: &str = run["versionLine"]
-            .as_str()
-            .expect("a run must hold the version line it measured");
-        assert_eq!(
-            first_line, measured,
-            "the {tool} on this workstation prints `{first_line}` where the table was measured on `{measured}`"
+        assert!(
+            measured.is_empty() || installed_was_measured,
+            "the {tool} on this computer prints `{printed_line}` where the table was measured on {measured:?}"
         );
     }
 }
