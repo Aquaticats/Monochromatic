@@ -65,7 +65,6 @@ pub struct Owed {
     pub derived: bool,
     /// Whether this landing is a merge or pull,
     /// which owes the checkout every path it brought in.
-    pub merge_landing: bool,
     /// Worktree correction debts:
     /// path,
     /// bytes before,

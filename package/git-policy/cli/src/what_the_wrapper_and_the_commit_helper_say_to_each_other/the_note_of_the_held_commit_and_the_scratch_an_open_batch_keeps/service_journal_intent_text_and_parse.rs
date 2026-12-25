@@ -113,7 +113,6 @@ pub struct Intent {
     pub staging_index: Option<PathBuf>,
     /// Whether this landing is a merge (or pull),
     /// which owes the checkout every path it brought in including deletions.
-    pub merge_landing: bool,
     /// Correction debts carried by the requests of this batch:
     /// path,
     /// bytes before,
