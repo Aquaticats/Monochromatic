@@ -361,6 +361,26 @@ await describe({
       },
     },),
     it({
+      name: 'offers no spot machine of a type the spot price history names no price for',
+      fn: async () => {
+        await using made = await awsCase({
+          regions: {
+            'eu-west-1': {
+              ...WEST,
+              onDemand: { 'm7i.2xlarge': '0.3800000000', 'm7i.xlarge': '0.1900000000', },
+              types: [PLAIN, BIG,],
+            },
+          },
+        },);
+        const result = await made.mvm(['sizes',],);
+        expect(rowsOf(result.stdout,),).toEqual([
+          'm7i.xlarge spot in eu-west-1',
+          'm7i.xlarge on-demand in eu-west-1',
+          'm7i.2xlarge on-demand in eu-west-1',
+        ],);
+      },
+    },),
+    it({
       name: 'uses kept instance types a day old when they cannot be read anew',
       fn: async () => {
         await using made = await awsCase({ regions: { 'eu-west-1': WEST, }, typesRefuses: REFUSAL, },);
