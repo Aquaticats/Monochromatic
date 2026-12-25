@@ -86,6 +86,16 @@ export const refNotFound: ProgramResult = {
 };
 
 /**
+ What `gh api` leaves behind for the deletion of a reference that does not exist, which is another status than a read
+ of one.
+ */
+export const deleteOfMissingRef: ProgramResult = {
+  status: 1,
+  stdout: JSON.stringify(captured.deleteOfMissingRef),
+  stderr: captured.deleteOfMissingRefErrorText,
+};
+
+/**
  What `gh api` leaves behind for a reference that exists already.
  */
 export const refAlreadyExists: ProgramResult = {

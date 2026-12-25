@@ -16,6 +16,7 @@ import {
 import {
   answered,
   compared,
+  deleteOfMissingRef,
   refAlreadyExists,
   refAt,
   refNotFound,
@@ -566,7 +567,7 @@ await describe({
             const stand = standInRunner([
               {
                 when: '--method=DELETE',
-                answers: [refNotFound, succeeded()],
+                answers: [deleteOfMissingRef, succeeded()],
               },
               {
                 when: 'git/refs --method=POST',
@@ -606,7 +607,7 @@ await describe({
             const stand = standInRunner([
               {
                 when: '--method=DELETE',
-                answers: [refNotFound],
+                answers: [deleteOfMissingRef],
               },
               {
                 when: 'git/refs --method=POST',

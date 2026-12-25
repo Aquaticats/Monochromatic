@@ -20,6 +20,7 @@ import {
   ghProgram,
   notFoundAnswer,
   refAlreadyExistsAnswer,
+  refMissingOnDeleteAnswer,
   refusedByRoleAnswer,
 } from './constants.ts';
 import { CrateReleaseError } from './error.ts';
@@ -329,7 +330,9 @@ export async function deleteBranch({
       '--method=DELETE',
     ],
   });
-  if ((result.status !== 0) && (!saysNotFound(result)))
+  if ((result.status !== 0)
+    && (!saysNotFound(result))
+    && (!`${result.stdout}${result.stderr}`.includes(refMissingOnDeleteAnswer)))
     throw new CrateReleaseError(`The branch ${branch} could not be deleted: ${failureOf(result)}`);
 }
 

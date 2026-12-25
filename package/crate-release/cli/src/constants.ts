@@ -186,6 +186,12 @@ export const releaseMergeAttempts = 6;
 export const notFastForwardAnswer = 'Update is not a fast forward';
 
 /**
+ Words of GitHub's answer to the deletion of a reference that does not exist, which it gives with HTTP 422 where a read
+ of the same reference answers HTTP 404.
+ */
+export const refMissingOnDeleteAnswer = 'Reference does not exist';
+
+/**
  Status `gh run list` reports for a run that has ended; every other status is a run that may still act.
  */
 export const runStatusCompleted = 'completed';
