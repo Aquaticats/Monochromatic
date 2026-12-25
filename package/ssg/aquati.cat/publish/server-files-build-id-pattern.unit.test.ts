@@ -4,7 +4,7 @@
  The hooks file (`server-files-for-sysupdate/aquati.cat-sysupdate-webhook.json`) refuses a release whose tag is not a
  build id, and the polkit rule (`server-files-for-sysupdate/50-aquati.cat-sysupdate-webhook.rules`) lets the receiver
  start `aquati.cat-sysupdate-release@<tag>.service` only for a build id. Both copy the shape the release job checks
- (`BUILD_PATTERN` in `.github/workflows/site-publish.yml`), because the tag the webhook carries is the build id that job
+ (`BUILD_PATTERN` in `package/monorepo-task/core-exec/src/site-publish-build-id.ts`), because the tag the webhook carries is the build id that job
  releases. A change to that shape on one side alone would make the origin refuse every release webhook, or let the
  receiver start a unit for a tag the release job never makes, so this suite reads the three files and asserts that they
  spell one pattern.
@@ -36,13 +36,15 @@ const PACKAGE_FOLDER = fileURLToPath(new URL('../', import.meta.url,),);
 const REPOSITORY_FOLDER = fileURLToPath(new URL('../../../../', import.meta.url,),);
 
 /**
- The workflow whose release job checks every build id it releases.
+ The module whose pattern the workflow's release job checks every build id it releases with.
  */
-const WORKFLOW_PATH = join(
+const BUILD_ID_MODULE_PATH = join(
   REPOSITORY_FOLDER,
-  '.github',
-  'workflows',
-  'site-publish.yml',
+  'package',
+  'monorepo-task',
+  'core-exec',
+  'src',
+  'site-publish-build-id.ts',
 );
 
 /**
@@ -131,9 +133,9 @@ await describe({
         /**
          The three files, read at once.
          */
-        const [workflow, hooks, polkit,] = await Promise.all([
+        const [buildIdModule, hooks, polkit,] = await Promise.all([
           readFile(
-            WORKFLOW_PATH,
+            BUILD_ID_MODULE_PATH,
             'utf8',
           ),
           readFile(
@@ -149,10 +151,10 @@ await describe({
          The pattern between the anchors of the release job's check.
          */
         const releasePattern = between({
-          text: workflow,
+          text: buildIdModule,
           start: 'const BUILD_PATTERN = /^',
           end: '$/;',
-          fileName: WORKFLOW_PATH,
+          fileName: BUILD_ID_MODULE_PATH,
         },);
         /**
          The pattern the hooks file matches the release's tag against.

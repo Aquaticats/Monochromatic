@@ -7,7 +7,7 @@ name: site-publish
 #
 # - Trigger: workflow_dispatch only, never a push. A push to main publishes nothing, which is why the live site
 #   stayed seven months old.
-# - dry-run defaults to true: it builds and sweeps, and every job after `sweep` carries `if: ${{ ! inputs.dry-run }}`,
+# - dry-run defaults to true: it builds, tests and sweeps, and every job after `build` carries `if: ${{ ! inputs.dry-run }}`,
 #   so a dry run creates no release and writes no mirror.
 # - No approval gates the publish since 2026-12-04, at the owner's request ("Can you make everything like this auto
 #   approve?"): the site-publish environment has no required reviewer. It stays on `release` alone, the origin's commit
@@ -23,9 +23,13 @@ name: site-publish
 #   job, `wait-origin`, beside the mirrors until 2026-12-06, the owner's answer "Fold it in (Recommended)"). A
 #   failed origin install therefore leaves the mirrors serving a build the origin lacks until it is fixed (the design's
 #   review finding M6, which the owner accepted), and `verify` fails that run.
-# - A step whose script would be more than two code lines is a `shell: node {0}` step, the shape
-#   .github/workflows/pnpr-publish.yml uses for the same reason: monochromatic-lint refuses longer shell steps
-#   (doc/planning/workflow-shell-line-limit.md), and its shell rules do not read a node script.
+# - A step with logic is a tested program of package/monorepo-task/core-exec/src/ run with one `node` command:
+#   monochromatic-lint refuses a shell step of more than two code lines (doc/planning/workflow-shell-line-limit.md). A
+#   program that runs before dependencies are installed imports only node: modules and its sibling files, and its folder
+#   is in what its job checks out.
+# - Every test package/ssg/aquati.cat declares runs in the build job, so `release`, the first step that cannot be undone,
+#   starts only after all of them passed: the Caddy block suite, the sweep's control, the sweep and the unit suite, whose
+#   files include the one `test:cloudfront-function` runs.
 # - The repositories' tools come from Pants, which .github/actions/pants-setup puts on PATH beside Node and pnpm;
 #   no workflow here runs a task runner other than Pants. Generated package tasks run with `pants --no-pantsd export-codegen <address>`. A task
 #   that needs runtime arguments runs its node program through `pants --no-pantsd run //:node -- <script> <words>`, since
@@ -68,7 +72,7 @@ on:
         required: true
         type: string
       dry-run:
-        description: 'Build and sweep only, no release, no mirror write'
+        description: 'Build, test and sweep only, no release, no mirror write'
         type: boolean
         default: true
       rewrite-all:
@@ -87,8 +91,8 @@ concurrency:
 
 jobs:
   build:
-    # Stamps the build id, builds the site once and sweeps the tree it built. These were three jobs (version, build,
-    # sweep) until 2026-12-06, when the owner answered "Merge them (Recommended)": run 47658896262 spent 13 s of its
+    # Stamps the build id, builds the site once, sweeps the tree it built and runs the package's tests. The first three were
+    # jobs of their own (version, build, sweep) until 2026-12-06, when the owner answered "Merge them (Recommended)": run 47658896262 spent 13 s of its
     # critical path on the version job and 14 s on the sweep job's hand-off, checkout, download and setup before its own
     # work. None of the three holds a credential, so the merge moves no boundary. The stamp is the only step that reads
     # the clock or derives a version: the manifest, the release and every check carry the string it writes. The job runs
@@ -122,38 +126,12 @@ jobs:
 
     - name: Stamp the commit and the build id, then check the commit out
       id: stamp
-      shell: node {0}
       env:
         INPUT_COMMIT: ${{ inputs.commit }}
-      # The build id is the UTC creation time with dots between its fields, then the commit's first twelve hex
-      # characters: `systemd-sysupdate` orders versions with `strverscmp_improved`, so the date fields order by date
-      # and the suffix only breaks a tie inside one second. Every field is read from one clock, here and nowhere else.
-      run: |
-        import { spawnSync } from 'node:child_process';
-        import { appendFileSync } from 'node:fs';
-        const FULL_COMMIT_DIGITS = 40;
-        const BUILD_COMMIT_DIGITS = 12;
-        const PUBLISHED_REF = 'origin/main';
-        const commit = process.env.INPUT_COMMIT ?? '';
-        if (commit.length !== FULL_COMMIT_DIGITS || !/^[0-9a-f]{40}$/.test(commit)) {
-          throw new Error(`The commit input is not a full ${FULL_COMMIT_DIGITS}-digit lowercase hex hash: '${commit}'. Pass the commit as \`git rev-parse\` prints it, and nothing was built.`);
-        }
-        const ancestry = spawnSync('git', ['merge-base', '--is-ancestor', commit, PUBLISHED_REF], { encoding: 'utf8' });
-        if (ancestry.status !== 0) {
-          throw new Error(`git merge-base --is-ancestor ${commit} ${PUBLISHED_REF} answered ${ancestry.status}, so this commit is not on ${PUBLISHED_REF} and nothing was built: ${(ancestry.stderr ?? '').trim()}`);
-        }
-        // Only a commit that passed both checks is checked out, so the input is never used before it is checked.
-        const switched = spawnSync('git', ['checkout', '--detach', commit], { encoding: 'utf8' });
-        if (switched.status !== 0) {
-          throw new Error(`git checkout --detach ${commit} answered ${switched.status}, so the commit to publish could not be checked out and nothing was built: ${(switched.stderr ?? '').trim()}`);
-        }
-        const twoDigits = (value) => String(value).padStart(2, '0');
-        const now = new Date();
-        const date = [String(now.getUTCFullYear()), twoDigits(now.getUTCMonth() + 1), twoDigits(now.getUTCDate())].join('.');
-        const time = [twoDigits(now.getUTCHours()), twoDigits(now.getUTCMinutes()), twoDigits(now.getUTCSeconds())].join('');
-        const build = `${date}.${time}-${commit.slice(0, BUILD_COMMIT_DIGITS)}`;
-        appendFileSync(process.env.GITHUB_OUTPUT, `commit=${commit}\nbuild=${build}\n`);
-        console.log(`build ${build}`);
+      # The program refuses an input that is not a full hash of a commit on main before it uses it, checks that commit
+      # out, and stamps the build id from one read of one clock
+      # (package/monorepo-task/core-exec/src/site-publish-stamp-build.ts). It runs as the dispatched commit holds it.
+      run: node package/monorepo-task/core-exec/src/site-publish-stamp-build.ts
 
     - name: Fetch the site's images from Git LFS
       # .gitattributes keeps every raster image in Git LFS, and the checkout leaves each one as its pointer file unless
@@ -213,6 +191,11 @@ jobs:
     - name: Serve the checked-in Caddy block
       run: pants --no-pantsd export-codegen //package/ssg/aquati.cat:test.caddy-block
 
+    - name: Show that the sweep can fail and pass
+      # The sweep's own control: it must fail on a page with planted defects and pass a clean one, so a sweep that cannot
+      # see a defect stops the publish instead of passing it.
+      run: pants --no-pantsd run //:node -- package/ssg/aquati.cat/sweep/run-the-control-of-the-sweep.ts
+
     - name: Sweep the build
       run: pants --no-pantsd run //:node -- package/ssg/aquati.cat/sweep/run-the-sweep-over-a-build.ts --dist package/ssg/aquati.cat/dist
 
@@ -226,6 +209,14 @@ jobs:
         path: package/ssg/aquati.cat/sweep-report
         if-no-files-found: error
         retention-days: 7
+
+    - name: Run the package's unit tests against the built site
+      # Every *.unit.test.ts under package/ssg/aquati.cat, the one file of test:cloudfront-function among them, run by
+      # the program `test:unit` runs. They run where the build left dist/, so a suite that reads a built file reads the
+      # one that ships. The `test:unit` target itself would first build dist/client/ and dist/final/ again, which empties
+      # dist/client/ of the hashed bundle the pages name. It runs last, so a failure here leaves the sweep's report.
+      working-directory: package/ssg/aquati.cat
+      run: node ../../monorepo-task/core-exec/src/root-unit-test-discovery.ts
 
   release:
     # The origin's commit point: one release in the builds repository, holding every asset at once, because immutable
@@ -248,10 +239,12 @@ jobs:
         persist-credentials: false
         filter: blob:none
         # Only what this job reads (the owner, 2026-12-06: "Check out only what it reads (Recommended)"): the pinned Node
-        # setup action and chromapm.lock.json, which cone mode keeps with every file at the root.
+        # setup action, the folder of the release program, and chromapm.lock.json, which cone mode keeps with every file at
+        # the root.
         # publish/site-publish-sparse-checkout.unit.test.ts holds this job to that list.
         sparse-checkout: |
           .github/actions/pants-setup
+          package/monorepo-task/core-exec/src
 
     - name: Set up the pinned Node
       uses: ./.github/actions/pants-setup
@@ -271,62 +264,10 @@ jobs:
         GH_TOKEN: ${{ secrets.SITE_BUILDS_TOKEN }}
         SITE_BUILDS_GPG_KEY: ${{ secrets.SITE_BUILDS_GPG_KEY }}
         SITE_BUILDS_GPG_PASSPHRASE: ${{ secrets.SITE_BUILDS_GPG_PASSPHRASE }}
-      shell: node {0}
-      # The design's five steps, in its order: the notes (written before the call that reads them), the archive of the
-      # whole dist/, the manifest in sha256sum's own format, the detached signature over it, and one call carrying all
-      # three assets. `--target` is left out on purpose: an empty repository has no commit for a tag to name, so the
-      # builds repository is created with an initial commit and the tag forms from that branch's head.
-      run: |
-        import { spawnSync } from 'node:child_process';
-        import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-        const BUILDS_REPOSITORY = 'Aquaticats/aquati.cat-builds';
-        const DIST_DIRECTORY = 'package/ssg/aquati.cat/dist';
-        const MANIFEST_PATH = `${DIST_DIRECTORY}/site-build.json`;
-        const MANIFEST_NAME = 'SHA256SUMS';
-        const MANIFEST_SIGNATURE_NAME = 'SHA256SUMS.gpg';
-        const NOTES_NAME = 'notes.md';
-        const BUILD_PATTERN = /^[0-9]{4}[.][0-9]{2}[.][0-9]{2}[.][0-9]{6}-[0-9a-f]{12}$/;
-        const FULL_COMMIT_DIGITS = 40;
-        const BUILD_COMMIT_DIGITS = 12;
-        const build = process.env.BUILD ?? '';
-        const commit = process.env.COMMIT ?? '';
-        const run = (program, args, stdin) => {
-          const answer = spawnSync(program, args, { encoding: 'utf8', input: stdin, stdio: [stdin === undefined ? 'ignore' : 'pipe', 'pipe', 'inherit'] });
-          if (answer.error !== undefined) throw new Error(`The release step could not start ${program}: ${String(answer.error)}. Nothing was released.`);
-          if (answer.status !== 0) throw new Error(`${program} ${args.join(' ')} answered ${String(answer.status)}. Nothing was released, and no half-uploaded release is left behind: gh release create makes a draft first and publishes it only after every asset is attached.`);
-          return answer.stdout ?? '';
-        };
-        if (!BUILD_PATTERN.test(build)) throw new Error(`The build id '${build}' is not the shape the build job stamps (date fields, then twelve hex digits). Nothing was released.`);
-        if (commit.length !== FULL_COMMIT_DIGITS) throw new Error(`The commit '${commit}' is not a full ${FULL_COMMIT_DIGITS}-digit lowercase hex hash. Nothing was released.`);
-        const commitPrefix = commit.slice(0, BUILD_COMMIT_DIGITS);
-        if (!build.endsWith(commitPrefix)) throw new Error(`The build id ${build} does not end with ${commitPrefix}, the commit's first ${BUILD_COMMIT_DIGITS} hex digits, so the release would name two different builds. Nothing was released.`);
-        if (!existsSync(MANIFEST_PATH)) throw new Error(`${MANIFEST_PATH} is not there, so the downloaded artifact is not the tree the build job uploaded. Nothing was released; read the artifact download step of this job.`);
-        const manifestBuild = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8')).build;
-        if (manifestBuild !== build) throw new Error(`${MANIFEST_PATH} names build ${String(manifestBuild)} and this run stamped ${build}. Nothing was released: the release would carry a tree that answers another build than the one every check asks for.`);
-        const archiveName = `aquati.cat_${build}.tar`;
-        const runUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`;
-        // 1. The release notes, written before the call that reads them.
-        writeFileSync(NOTES_NAME, [
-          `aquati.cat ${build}`,
-          '',
-          `Commit: ${commit}`,
-          `Sweep report: ${runUrl}`,
-          '',
-          `Assets: ${archiveName} (the whole dist/, compression companions included), ${MANIFEST_NAME}, ${MANIFEST_SIGNATURE_NAME}.`,
-          'The archive names its members in sorted order with a fixed owner, so the same tree always packs the same archive.',
-          '',
-        ].join('\n'));
-        // 2. The archive, from the artifact's own bytes.
-        run('tar', ['--create', '--file', archiveName, `--directory=${DIST_DIRECTORY}`, '--sort=name', '--owner=0', '--group=0', '--numeric-owner', '.']);
-        // 3. The manifest, in sha256sum's own format (sysupdate.d(5), "SHA256SUMS manifest files").
-        writeFileSync(MANIFEST_NAME, run('sha256sum', ['--binary', archiveName]));
-        // 4. The detached signature over the manifest. The key and the passphrase travel through gpg's standard input,
-        // never its command line, so neither is in `ps`.
-        run('gpg', ['--batch', '--yes', '--import'], process.env.SITE_BUILDS_GPG_KEY);
-        run('gpg', ['--batch', '--yes', '--pinentry-mode=loopback', '--passphrase-fd=0', '--detach-sign', '--output', MANIFEST_SIGNATURE_NAME, MANIFEST_NAME], process.env.SITE_BUILDS_GPG_PASSPHRASE);
-        // 5. One call, every asset, with the token of the builds repository.
-        run('gh', ['release', 'create', build, archiveName, MANIFEST_NAME, MANIFEST_SIGNATURE_NAME, '--repo', BUILDS_REPOSITORY, '--title', `aquati.cat ${build}`, '--notes-file', NOTES_NAME, '--latest']);
-        console.log(`Released ${build} into ${BUILDS_REPOSITORY} with ${archiveName}, ${MANIFEST_NAME} and ${MANIFEST_SIGNATURE_NAME}.`);
+      # The design's five steps, in its order: the notes, the archive of the whole dist/, SHA256SUMS, the detached
+      # signature over it, and one `gh release create` carrying all three assets
+      # (package/monorepo-task/core-exec/src/site-publish-create-release.ts).
+      run: node package/monorepo-task/core-exec/src/site-publish-create-release.ts
 
     - name: Upload the release's three assets for the mirror job
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -609,42 +550,9 @@ jobs:
     - name: Wait for the origin to answer the new build
       env:
         BUILD: ${{ needs.build.outputs.build }}
-      shell: node {0}
-      run: |
-        import { setTimeout as wait } from 'node:timers/promises';
-        const ORIGIN_BUILD_URL = process.env.ORIGIN_BUILD_URL ?? 'https://aquati.cat/site-build.json';
-        const POLL_INTERVAL_MILLISECONDS = 20_000;
-        const DEADLINE_MILLISECONDS = 20 * 60 * 1000;
-        const REQUEST_TIMEOUT_MILLISECONDS = 10_000;
-        const build = process.env.BUILD ?? '';
-        const ask = async () => {
-          try {
-            const response = await fetch(ORIGIN_BUILD_URL, { headers: { 'cache-control': 'no-cache' }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MILLISECONDS) });
-            if (!response.ok) return { problem: `HTTP ${response.status} for ${ORIGIN_BUILD_URL}` };
-            const manifest = await response.json();
-            if (typeof manifest.build !== 'string') return { problem: `${ORIGIN_BUILD_URL} answered without a build field` };
-            return { build: manifest.build };
-          } catch (error) {
-            return { problem: `${ORIGIN_BUILD_URL} could not be read: ${String(error)}` };
-          }
-        };
-        const deadline = Date.now() + DEADLINE_MILLISECONDS;
-        let lastAnswer = 'no answer was read';
-        while (Date.now() < deadline) {
-          const answer = await ask();
-          if (answer.build === build) {
-            console.log(`${ORIGIN_BUILD_URL} answers build ${build}, so the origin serves this publish.`);
-            process.exit(0);
-          }
-          lastAnswer = answer.build === undefined ? (answer.problem ?? lastAnswer) : `${ORIGIN_BUILD_URL} answers build ${answer.build}, not ${build}`;
-          console.log(lastAnswer);
-          // The last wait is the shorter of one interval and what is left of the deadline, so the step never sleeps
-          // past it.
-          const remaining = deadline - Date.now();
-          if (remaining <= 0) break;
-          await wait(Math.min(POLL_INTERVAL_MILLISECONDS, remaining));
-        }
-        throw new Error(`The origin did not answer build ${build} within ${DEADLINE_MILLISECONDS / 60000} minutes. Both mirrors were written before this wait began, so they may already serve a build the origin lacks. The last answer read was: ${lastAnswer}. A server that has not taken the release needs the Recent Deliveries of the aquati.cat-builds webhook and the journals of aquati.cat-sysupdate-webhook.service and aquati.cat-sysupdate.service read (package/ssg/aquati.cat/HANDOVER.origin-webhook-setup.md, section What to check); a build that answers another id means the release never reached releases/latest/download.`);
+      # Polls the origin's manifest every 20 seconds for up to 20 minutes
+      # (package/monorepo-task/core-exec/src/site-publish-wait-for-origin.ts).
+      run: node package/monorepo-task/core-exec/src/site-publish-wait-for-origin.ts
 
     - name: Ask all five names which build they serve
       env:

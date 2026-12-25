@@ -35,6 +35,7 @@ import { readFile, } from 'node:fs/promises';
 import {
   dirname,
   join,
+  relative,
 } from 'node:path/posix';
 import { fileURLToPath, } from 'node:url';
 import { isDeepStrictEqual, } from 'node:util';
@@ -78,6 +79,18 @@ const WORKFLOW_PATH = join(
   '.github',
   'workflows',
   'site-publish.yml',
+);
+
+/**
+ The program the workflow's release job runs, which packs the archive.
+ */
+const RELEASE_PROGRAM_PATH = join(
+  REPOSITORY_FOLDER,
+  'package',
+  'monorepo-task',
+  'core-exec',
+  'src',
+  'site-publish-create-release.ts',
 );
 
 /**
@@ -1172,6 +1185,22 @@ const PANTS_SETUP_ACTION = './.github/actions/pants-setup';
 const DEPENDENCY_DOTS = '...';
 
 /**
+ The programs the sweep starts, which its control starts too.
+ */
+const SWEEP_PROGRAMS: readonly ProgramNeed[] = [
+  {
+    program: 'caddy',
+    module: 'sweep/serve-a-built-tree-with-caddy.ts',
+    text: '    \'caddy\',',
+  },
+  {
+    program: 'agent-browser',
+    module: 'sweep/browse-with-agent-browser.ts',
+    text: '    \'agent-browser\',',
+  },
+];
+
+/**
  The programs each task's own code starts, keyed by the task whose body runs it.
 
  The workflow's Pants calls run each task's code with no program installed on `PATH` beyond what the job's setup
@@ -1201,18 +1230,12 @@ const TASK_PROGRAMS: ReadonlyMap<string, readonly ProgramNeed[]> = new Map([
   ],
   [
     'test:sweep',
-    [
-      {
-        program: 'caddy',
-        module: 'sweep/serve-a-built-tree-with-caddy.ts',
-        text: '    \'caddy\',',
-      },
-      {
-        program: 'agent-browser',
-        module: 'sweep/browse-with-agent-browser.ts',
-        text: '    \'agent-browser\',',
-      },
-    ],
+    SWEEP_PROGRAMS,
+  ],
+  // The control runs the sweep itself over its own fixtures, so it needs what the sweep needs.
+  [
+    'test:sweep:control',
+    SWEEP_PROGRAMS,
   ],
 ]);
 
@@ -2000,10 +2023,17 @@ await describe({
                 message: `the ${move.stepName} step of the ${move.job} job must name ${SITE_TREE}: every publish task resolves dist against the package folder, so a tree left at the workspace root is a tree no task reads`,
               },);
             }
-            // The release job packs the archive from the same tree, so its constant is held to the same path.
+            // The release job packs the archive from the same tree, so its program's constant is held to the same path.
             requireTrue({
-              condition: workflowText.includes(`const DIST_DIRECTORY = '${SITE_TREE}';`,),
-              message: `the release job packs its archive from the tree the publish tasks read, so it must hold const DIST_DIRECTORY = '${SITE_TREE}';`,
+              condition: (await readFile(
+                RELEASE_PROGRAM_PATH,
+                'utf8',
+              )).includes(`const DIST_DIRECTORY = '${SITE_TREE}';`,),
+              message: `the release job packs its archive from the tree the publish tasks read, so its program must hold const DIST_DIRECTORY = '${SITE_TREE}';`,
+            },);
+            requireTrue({
+              condition: workflowText.includes(`node ${relative(REPOSITORY_FOLDER, RELEASE_PROGRAM_PATH,)}`,),
+              message: `the workflow's release job must run ${relative(REPOSITORY_FOLDER, RELEASE_PROGRAM_PATH,)}, the program whose tree was just checked`,
             },);
           },
         },),

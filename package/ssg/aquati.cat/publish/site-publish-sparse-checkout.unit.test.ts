@@ -84,11 +84,12 @@ const WHOLE_CHECKOUT_JOB = 'build';
 const NARROW_CHECKOUT_JOB = 'release';
 
 /**
- The folders {@link NARROW_CHECKOUT_JOB} reads: the pinned Node setup action;
- cone mode keeps `chromapm.lock.json` with every file at the root.
+ The folders {@link NARROW_CHECKOUT_JOB} reads: the pinned Node setup action and the release step's program with the
+ siblings it imports; cone mode keeps `chromapm.lock.json` with every file at the root.
  */
 const NARROW_CHECKOUT_FOLDERS = [
   '.github/actions/pants-setup',
+  'package/monorepo-task/core-exec/src',
 ] as const;
 
 /**
