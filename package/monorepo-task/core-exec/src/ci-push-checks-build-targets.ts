@@ -17,6 +17,10 @@ import { posix, } from 'node:path';
  */
 export type BuildTarget = {
   /**
+   The word the target's declaration starts with, as `adhoc_tool` or `files`.
+   */
+  readonly kind: string;
+  /**
    The addresses the target runs after.
    */
   readonly dependencies: readonly string[];
@@ -228,6 +232,11 @@ export function targetsIn(text: string,): ReadonlyMap<string, BuildTarget> {
     targets.set(
       name,
       {
+        // The block starts where `TARGET_START` matched, so its first bracket ends the declaration's own word.
+        kind: block.slice(
+          0,
+          block.indexOf('(',),
+        ),
         dependencies: listOf({
           block,
           argument: 'execution_dependencies',
