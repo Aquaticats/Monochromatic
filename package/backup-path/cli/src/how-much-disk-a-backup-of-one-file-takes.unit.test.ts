@@ -4,11 +4,12 @@
 
  A person runs `backup-path` before editing a path and waits for it, and the command copies the named file into a folder
  named after the moment. A fast drive hides disk work, so the work is counted and never timed:
- the one source file is read once, the one copy is written once, the two folders the backup lands in are each made once,
- each file the built command needs is read once, and no program besides Node is started.
+ the one source file is read once, the one copy is opened, given zero length and written once,
+ the two folders the backup lands in are each made once, each file the built command needs is read once,
+ and no program besides Node is started.
 
- Manifests and looks at files are left out of that bound: how often Node reads a `package.json` or looks at a path follows
- its module search and is not this command's work.
+ Manifests and looks at files are left out of that bound: how often Node reads a `package.json` or looks at a path
+ follows its module search and is not this command's work.
 
  Linux and `strace` only.
 
@@ -75,6 +76,11 @@ const ANY_NUMBER = Number.POSITIVE_INFINITY;
 const WRITES_OF_ONE_COPY = 1;
 
 /**
+ Calls that give the new copy zero length before its text is written, as Node's `fs.cp` does once.
+ */
+const CHANGES_TO_WRITE_ONE_COPY = 1;
+
+/**
  Calls that make one folder that was absent.
  */
 const CHANGES_TO_MAKE_ONE_FOLDER = 1;
@@ -84,7 +90,7 @@ await describe({
   concurrency: 1,
   children: [
     it({
-      name: 'reads the one small file once, writes its copy once, makes its two folders once and starts no other program',
+      name: 'reads the one small file once, writes its copy once, makes its folders once and starts no other program',
       fn: async () => {
         await using scratch = await usingTempDirectory({ prefix: 'disk-work-of-a-backup-', },);
         /**
@@ -168,7 +174,7 @@ await describe({
               stats: ANY_NUMBER,
             };
           }
-          // The copy is opened once and its whole text is written once, and Node looks at it as often as it does.
+          // The copy is opened once, given zero length once and written once, and Node looks at it as often as it does.
           if ((!isAbsolute(underBackup,))
             && (!underBackup.startsWith('..',))
             && (partsUnderBackup.length === 2)
@@ -176,6 +182,7 @@ await describe({
             return {
               opens: 1,
               writes: WRITES_OF_ONE_COPY,
+              changes: CHANGES_TO_WRITE_ONE_COPY,
               stats: ANY_NUMBER,
             };
           }
