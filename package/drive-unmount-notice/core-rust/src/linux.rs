@@ -19,14 +19,12 @@ use crate::linux_sandbox::mount_point_to_watch;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { UDISKS, FILESYSTEM, managedObjects, mountPoints, type Objects } from './linux_udisks_list.ts';
+/// import { UDISKS, managedObjects, mountPoints, type Objects } from './linux_udisks_list.ts';
 /// ```
 use crate::linux_udisks_list::{
-    FILESYSTEM,
     Objects,
     Properties,
     UDISKS,
-    UDISKS_ROOT,
     managed_objects,
     mount_points,
 };
