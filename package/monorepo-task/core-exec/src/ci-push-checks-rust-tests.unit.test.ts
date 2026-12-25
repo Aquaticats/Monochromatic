@@ -515,19 +515,19 @@ await describe({
             /**
              The crates another check tests, which the publish workflow's test job tests through that check's task.
              */
-            const coveredFolders = CRATE_TEST_EXEMPTIONS.filter(function isCovered(entry,) {
+            const coveredFolders = new Set(CRATE_TEST_EXEMPTIONS.filter(function isCovered(entry,) {
               return entry.coveredBy !== undefined;
             },)
               .map(function folderOfEntry(entry,) {
                 return entry.task
                   .slice(
-                    '//'.length,
-                    -':test'.length,
+                  '//'.length,
+                  -':test'.length,
                   );
-              },);
+              },),);
             for (const need of CRATE_TEST_RUNNER_NEEDS) {
               expect(TESTABLE.tested
-                .has(need.folder,) || coveredFolders.includes(need.folder,),).toBe(true,);
+                .has(need.folder,) || coveredFolders.has(need.folder,),).toBe(true,);
               for (const step of stepsNeededBy({
                 folder: need.folder,
                 needs: [need,],

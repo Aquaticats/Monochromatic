@@ -333,12 +333,10 @@ export async function planPublish({
   }
   for (const {
     crate,
-    entry,
+    entry: { publishSettings },
   } of jobs) {
-    if (entry.publishSettings
-      .notTestedBecause !== '')
-      notes.push(`${crate} is published NOT TESTED by this run: ${entry.publishSettings
-        .notTestedBecause}`);
+    if (publishSettings.notTestedBecause !== '')
+      notes.push(`${crate} is published NOT TESTED by this run: ${publishSettings.notTestedBecause}`);
   }
   for (const {
     crate,
@@ -377,7 +375,9 @@ export async function planPublish({
   return {
     // A crate of a later stage is tested with the others: its tests read the crates it builds on from this checkout, not
     // from crates.io.
-    tests: jobs.flatMap(testLegsOf),
+    tests: jobs.flatMap(function testsOf(one) {
+      return testLegsOf(one);
+    }),
     publishStages: Array.from(
       { length: publishStageCount },
       function stageLegs(

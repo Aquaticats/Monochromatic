@@ -35,21 +35,29 @@ const TEST_RUNNER_TOOL = 'nextest';
 /**
  Whether a crate's tests run before its release, and through which task, or why they cannot.
  */
-export type CratePublishTest =
-  | {
-    readonly runs: true;
-    /**
-     The Pants task reference that runs the crate's tests on a hosted runner.
-     */
-    readonly task: string;
-  }
-  | {
-    readonly runs: false;
-    /**
-     Why no hosted runner can run them.
-     */
-    readonly reason: string;
-  };
+export type CratePublishTest = TestedByTask | NotTestable;
+
+/**
+ A crate whose tests run before its release.
+ */
+type TestedByTask = {
+  readonly runs: true;
+  /**
+   The Pants task reference that runs the crate's tests on a hosted runner.
+   */
+  readonly task: string;
+};
+
+/**
+ A crate no hosted runner can test.
+ */
+type NotTestable = {
+  readonly runs: false;
+  /**
+   Why no hosted runner can run its tests.
+   */
+  readonly reason: string;
+};
 
 /**
  What the runner needs before one crate's tests start.
@@ -169,11 +177,15 @@ export function cratePublishRunnerNeedsOf({
     needs,
   },);
   // A need the job's steps do not meet would be passed over, and the tests would fail for a reason nothing names.
-  if (testNeeds.history || (testNeeds.lockedTools
-    .length
-    > 0) || (testNeeds.rustComponents
-      .length
-      > 0)) throw new Error(`the publish workflow's test job meets no such runner need yet: ${JSON.stringify(testNeeds,)}`,);
+  /**
+   The tools of the lock and the Rust components the needs name, neither of which the job installs.
+   */
+  const unmetNames = [
+    ...testNeeds.lockedTools,
+    ...testNeeds.rustComponents,
+  ];
+  if (testNeeds.history || (unmetNames.length
+    > 0)) throw new Error(`the publish workflow's test job meets no such runner need yet: ${JSON.stringify(testNeeds,)}`,);
   return {
     userManager: testNeeds.userManager,
     userNamespaces: testNeeds.userNamespaces,

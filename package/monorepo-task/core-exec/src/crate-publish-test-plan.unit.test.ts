@@ -87,7 +87,7 @@ function ruleOfTarget({
    Where the target's name line stands.
    */
   const at = text.indexOf(`\n    name="${name}",\n`,);
-  if (at === -1) return '';
+  if (at === (-1)) return '';
   /**
    The line that opens the call, which holds the rule's name before its parenthesis.
    */
@@ -97,7 +97,7 @@ function ruleOfTarget({
   );
   return opening.slice(
     opening.lastIndexOf('\n',) + 1,
-    opening.length - 1,
+    -1,
   );
 }
 
@@ -107,10 +107,14 @@ function ruleOfTarget({
 const COVERING_CHECK = {
   id: 'other-suite',
   title: 'run the suite elsewhere',
-  folder: 'package/a/cli/',
-  task: '//package/a/cli:test.push-check',
-  alwaysRun: false,
+  tier: 'heavy',
+  platform: 'linux',
+  job: 'heavy-linux',
+  marker: 'fixture-other-suite-v1',
+  task: '//package/a/cli:test:push-check',
   reads: ['package/a/cli/',],
+  wholeTree: false,
+  alwaysRun: false,
 } as const;
 
 await describe({
@@ -145,7 +149,7 @@ await describe({
               checks: [COVERING_CHECK,],
             },),).toEqual({
               runs: true,
-              task: '//package/a/cli:test.push-check',
+              task: '//package/a/cli:test:push-check',
             },);
           },
         },),
@@ -228,16 +232,19 @@ await describe({
                   .slice(plan.task
                     .indexOf(':',) + 1,)
                   .replaceAll(
-                    ':',
-                    '.',
+                  ':',
+                  '.',
                   ),
               },),).toBe('adhoc_tool',);
               // The needs of the runner must be ones the test job meets, or the crate could never be released.
-              expect(cratePublishRunnerNeedsOf({
+              /**
+               What the crate needs of the runner.
+               */
+              const needs = cratePublishRunnerNeedsOf({
                 folder: entry.crateDir,
                 systemPackages: entry.systemPackages ?? [],
-              },)
-                .tools,).toContain('nextest',);
+              },);
+              expect(needs.tools,).toContain('nextest',);
             },
           },);
         },),
