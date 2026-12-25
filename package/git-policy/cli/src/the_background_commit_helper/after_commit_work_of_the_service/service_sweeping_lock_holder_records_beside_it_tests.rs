@@ -99,6 +99,42 @@ fn the_task_sweeps_the_whole_folder_and_then_leaves_it_until_a_sweep_is_due() {
     remove(root.as_path());
 }
 
+/// The task rests between two slices,
+/// so a sweep reads no faster than its slices and pauses say:
+/// a folder of several slices is not emptied before the pauses between them are over.
+#[test]
+fn the_task_rests_between_two_slices() {
+    let root: PathBuf = fixture("holder-sweep-task-rests");
+    let common: PathBuf = root.join("git");
+    std::fs::create_dir_all(folder_of(common.as_path())).expect("the record folder");
+    for number in 0..PLANTED {
+        plant_finished(common.as_path(), 99_000_000 + number);
+    }
+    let rest: Duration = Duration::from_millis(100);
+    let resting: SweepTimes = SweepTimes {
+        between_slices: rest,
+        ..SHORT
+    };
+    let records: usize = usize::try_from(PLANTED).expect("a count");
+    let pauses: u32 =
+        u32::try_from(records.div_ceil(SHORT.entries_per_slice) - 1).expect("a count");
+    let started: Instant = Instant::now();
+    start_sweeping_holder_records_beside_the_service(common.as_path(), resting);
+    while left(common.as_path()) != 0 {
+        assert!(
+            started.elapsed() < CEILING,
+            "the task never swept the folder"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(
+        started.elapsed() >= rest * pauses,
+        "the folder was emptied in {:?}, before {pauses} pauses of {rest:?} were over",
+        started.elapsed()
+    );
+    remove(root.as_path());
+}
+
 /// A service leaves the folder alone while another sweep of the repository runs,
 /// even one whose words have grown old,
 /// and sweeps once that one is gone.
