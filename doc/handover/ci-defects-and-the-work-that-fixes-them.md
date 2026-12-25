@@ -78,7 +78,6 @@ With a writer:
 Finished once,
 now being brought up to `main`:
 
-- `feat/monorepo-task-core-exec-push-checks-test-the-windows-firewall-on-windows`.
 - `feat/config-pnpr-a-package-is-tested-before-it-is-published`.
   It is to use the table of what a package's tests need of the runner:
   without it eleven packages would be held back.

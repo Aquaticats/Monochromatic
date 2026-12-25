@@ -4,7 +4,7 @@
 // ```ts
 // // folders_read_ahead.test.ts
 // ```
-use super::{AsksFolders, FoldersReadAhead, HowFoldersAreAsked, Waited};
+use super::{AsksFolders, Folder, FoldersReadAhead, HowFoldersAreAsked, ReaderCount, Waited};
 use crate::folder_listing::{FolderRead, ScannedFolder};
 use crate::scan_stream::{BatchListener, LATER_BATCH_AFTER, scan_streaming};
 use crate::what_is_heard_goes_first::HeardFirst;
@@ -426,6 +426,47 @@ fn walk_a_tree(wide: &[usize]) {
         "{} of {folders} questions had to be asked one after another",
         counted.longest
     );
+}
+
+/// An asker keeps its turn from one question to the next:
+/// whoever looks while folders wait finds a question under way.
+///
+/// A gap there is what `judge_rate` takes for an asker with nothing to do,
+/// which throws the window away.
+/// Gaps at most answers kept the count small on the release's Windows job,
+/// where a flat tree was then read a few folders at a time.
+#[test]
+fn an_asker_is_never_seen_idle_while_folders_wait() {
+    let drive: Arc<DriveInMemory> = drive_of(&[100]);
+    let how: HowFoldersAreAsked = OnTheDriveInMemory(Arc::clone(&drive)).how_folders_are_asked();
+    let ahead: FoldersReadAhead = FoldersReadAhead::new(how, Path::new("/in-memory"));
+    {
+        let mut questions = ahead.shared.lock();
+        // One asker, so any moment without a question is its own gap.
+        questions.count = ReaderCount::new(1);
+        // `.cloned()` copies each path, so the drive's list stays whole.
+        for (number, folder) in drive.folders[Path::new("/in-memory")].1.iter().cloned().enumerate() {
+            let place: Vec<u32> = vec![u32::try_from(number).expect("a small tree")];
+            questions.folders.insert(folder.clone(), Folder::Waiting(place.clone()));
+            questions.waiting.insert((place, folder));
+        }
+        ahead.shared.start_askers(&mut questions);
+    }
+    wait_until("the first question is under way", || return !ahead.shared.lock().in_flight.is_empty());
+    let mut idle: usize = 0;
+    loop {
+        let questions = ahead.shared.lock();
+        if questions.waiting.is_empty() {
+            break;
+        }
+        if questions.in_flight.is_empty() {
+            idle += 1;
+        }
+        drop(questions);
+        // Let the asker have the next turn.
+        std::thread::yield_now();
+    }
+    assert_eq!(idle, 0, "looks that found no question under way while folders waited");
 }
 
 #[test]

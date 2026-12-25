@@ -88,7 +88,9 @@ async fn git_out(
         environment: environment(root, false, None).to_pairs(),
         allow_failure: false,
     };
-    let outcome = run_command(&request).await.expect("fixture Git command runs");
+    let outcome = run_command(&request)
+        .await
+        .expect("fixture Git command runs");
     return outcome.stdout;
 }
 
@@ -110,7 +112,11 @@ async fn eviction_requests_match_captured_case() {
         let repo = repository(root.as_path(), "dd-repo")
             .await
             .expect("fixture repository is made");
-        let pack_file = repo.join(".git").join("objects").join("pack").join("pack-test.pack");
+        let pack_file = repo
+            .join(".git")
+            .join("objects")
+            .join("pack")
+            .join("pack-test.pack");
         std::fs::write(pack_file, "").expect("pack file exists");
         let requests = eviction_requests(repo.as_path()).expect("eviction requests build");
         let root_text: String = root.to_string_lossy().into_owned();
@@ -147,8 +153,10 @@ async fn shaped_repository_refuses_remotes_like_captured_case() {
         // await expect(shapedRepository(...)).rejects.toThrow(case.expected.error.message);
         // ```
         let expected_object: &JsonValue = field(case, "expected");
-        let has_error: bool =
-            matches!(maybe_field(expected_object, "error"), Some(JsonValue::Object(_)));
+        let has_error: bool = matches!(
+            maybe_field(expected_object, "error"),
+            Some(JsonValue::Object(_))
+        );
         if !has_error {
             continue;
         }
@@ -180,17 +188,14 @@ async fn shaped_repository_refuses_remotes_like_captured_case() {
         )
         .await
         .expect("remote is added");
-        let error = shaped_repository(
-            root.as_path(),
-            "copy-remote",
-            shape_repo.as_path(),
-            None,
-        )
-        .await
-        .expect_err("shape with remote is refused");
+        let error = shaped_repository(root.as_path(), "copy-remote", shape_repo.as_path(), None)
+            .await
+            .expect_err("shape with remote is refused");
         let root_text: String = root.to_string_lossy().into_owned();
-        let message: String =
-            normalize_text(error.to_string().as_str(), &[(root_text.as_str(), "<root>")]);
+        let message: String = normalize_text(
+            error.to_string().as_str(),
+            &[(root_text.as_str(), "<root>")],
+        );
         let (expected_name, expected_message) = expected_error(case);
         assert_eq!(error.name(), expected_name, "{}", case_id(case));
         assert_eq!(message, expected_message, "{}", case_id(case));
@@ -204,8 +209,10 @@ async fn shaped_repository_matches_captured_copy_case() {
     let fixture: JsonValue = load_fixture(SHAPE_FIXTURE);
     for case in cases_with_operation(&fixture, "shapedRepository") {
         let expected_object: &JsonValue = field(case, "expected");
-        let has_value: bool =
-            matches!(maybe_field(expected_object, "value"), Some(JsonValue::Object(_)));
+        let has_value: bool = matches!(
+            maybe_field(expected_object, "value"),
+            Some(JsonValue::Object(_))
+        );
         if !has_value {
             continue;
         }
@@ -284,7 +291,8 @@ async fn shaped_repository_matches_captured_copy_case() {
         // const hookNames = (await readdir(join(shaped, '.git', 'hooks'))).filter((name) => !name.endsWith('.sample')).sort();
         // ```
         let mut hook_names: Vec<String> = Vec::new();
-        for hook_entry in std::fs::read_dir(shaped.join(".git").join("hooks")).expect("hooks list") {
+        for hook_entry in std::fs::read_dir(shaped.join(".git").join("hooks")).expect("hooks list")
+        {
             // `hook_entry` borrows one hook file; sample hooks are ignored.
             let found_entry = hook_entry.expect("hook entry reads");
             let name: String = found_entry.file_name().to_string_lossy().into_owned();
@@ -340,6 +348,11 @@ async fn shaped_repository_matches_captured_copy_case() {
             ],
         )
         .await;
-        assert_eq!(status, string_value(field(expected, "status")), "{}", case_id(case));
+        assert_eq!(
+            status,
+            string_value(field(expected, "status")),
+            "{}",
+            case_id(case)
+        );
     }
 }
