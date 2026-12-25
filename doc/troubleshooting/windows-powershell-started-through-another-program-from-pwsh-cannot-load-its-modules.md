@@ -62,8 +62,7 @@ and Windows PowerShell makes its own value when it starts.
   PowerShell 7.6.11 by that image's list of installed software.
   Both tests failed with the message in "Symptom".
 - Passing with the workaround:
-  [run 51693217456](https://github.com/Aquaticats/Monochromatic/actions/runs/51693217456)
-  on the same kind of runner,
+  [run 51693217456](https://github.com/Aquaticats/Monochromatic/actions/runs/51693217456) on the same kind of runner,
   where both tests passed.
   The step's shell was still `pwsh`.
 - No smaller harness was run:
