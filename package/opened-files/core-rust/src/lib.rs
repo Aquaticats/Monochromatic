@@ -129,13 +129,13 @@ use not_linux as platform;
 ///     The player calls this after Slint has made its event loop and before it runs;
 ///     a missing winit class or delegate yields `None` and one log line,
 ///     never a panic.
+///     On Linux and Windows it returns `None` and does nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function installMacosOpenHandler(): Holder | undefined;
 /// ```
-#[cfg(target_os = "macos")]
-pub use macos::install_macos_open_handler;
+pub use platform::install_macos_open_handler;
 
 /// What:
 ///     `STEP_BOUND` is the longest one bus step may take:

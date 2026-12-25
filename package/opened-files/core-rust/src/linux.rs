@@ -454,7 +454,7 @@ impl Holder {
 /// ```ts
 /// function installMacosOpenHandler(): Holder | undefined { return undefined; }
 /// ```
-pub(crate) fn install_macos_open_handler() -> Option<Holder> {
+pub fn install_macos_open_handler() -> Option<Holder> {
     // What:     `None` says this system has no macOS delegate method to add.
     // Why:      The call is shared with macOS without a `cfg` at the player's call site.
     //
