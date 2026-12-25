@@ -84,9 +84,11 @@ pub(super) fn walk(
             let path: PathBuf = relative.join(item.file_name());
             let file_type = say_where(item.file_type(), item.path().as_path(), "has no type")?;
             if file_type.is_dir() {
-                // What: `.is_some_and(..)` is true when a filter was handed in and it answers yes for this directory.
+                // What: `if let Some(filter) = not_cloned && ..` runs only when a filter was handed in and it answers yes for
+                //       this directory.
                 // Why:  asked before the directory is queued, so nothing below a left-out one is ever read.
-                if not_cloned.is_some_and(|filter| return filter.leaves_out(source, path.as_path()))
+                if let Some(filter) = not_cloned
+                    && filter.leaves_out(source, path.as_path())
                 {
                     continue;
                 }

@@ -192,8 +192,7 @@ clone the source's build directory into `<destination>.monochromatic-prewarm`,
 Since 2026-12-24 the clone leaves out,
 before it clones them,
 each `incremental` folder of a profile and each package folder of a member or a path package
-(`package_repair_prewarm_job_what_the_clone_leaves_out.rs` of
-`package/fix-packages-after-copying-a-folder/core-rust`);
+(`package_repair_prewarm_job_what_the_clone_leaves_out.rs` of `package/fix-packages-after-copying-a-folder/core-rust`);
 the service asks Cargo which packages are used by path,
 and the record is unchanged
 ([decision](../decision/cargo-build-dir-host-cache.md),
