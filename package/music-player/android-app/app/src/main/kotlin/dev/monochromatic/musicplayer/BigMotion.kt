@@ -59,6 +59,7 @@ internal fun rememberBigMotion(): State<Boolean> {
     DisposableEffect(resolver) {
         /** Reads all three again when one of them changes. */
         val observer: ContentObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            /** Reads the three scales again. */
             override fun onChange(selfChange: Boolean) {
                 on.value = bigMotionOn(resolver)
                 Log.i(BIG_MOTION_LOG_TAG, "a motion scale changed, big movements move=${on.value}")

@@ -2392,6 +2392,3 @@ size or opening,
 and list many virtual long tracks for a kill during measuring.
 Its README gives the manual SDK build commands,
 the broadcast controls and the call-log location.
-bash-output-filter:
-output passed the filter's 120000-byte bound,
-forwarding 2575 bytes after it unfiltered
