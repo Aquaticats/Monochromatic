@@ -902,8 +902,6 @@ pub mod search_feed;
 pub(crate) mod scan_stream;
 /// Where a walk gets what each folder holds (`src/folders_read_ahead.rs`).
 pub(crate) mod folders_read_ahead;
-#[cfg(test)]
-mod walk_bench_temporary;
 
 /// What:
 ///     `pub(crate) mod trash_folders;` which folders are a drive's trash (`src/trash_folders.rs`).

@@ -456,7 +456,6 @@ impl Shared {
     fn judge_rate(&self, questions: &mut Questions, was_full: bool) {
         // A rate with idle askers says nothing about the drive.
         if !was_full {
-            eprintln!("TRACE thrown allowed={} out={} waiting={} askers={}", questions.count.allowed(), questions.in_flight.len(), questions.waiting.len(), questions.askers);
             self.new_window(questions);
             return;
         }
@@ -471,7 +470,6 @@ impl Shared {
             // `as f64` turns the whole number into a floating one.
             let rate: f64 = questions.answers as f64 / elapsed.as_secs_f64();
             let next: usize = questions.count.next(rate);
-            eprintln!("TRACE win ms={} answers={} rate={rate:.1} next={next} askers={}", elapsed.as_millis(), questions.answers, questions.askers);
             tracing::debug!(at_once = next, rate, "folders asked at once");
         }
         self.new_window(questions);
@@ -554,7 +552,7 @@ impl FoldersReadAhead {
             folders: HashMap::new(),
             wanted: None,
             in_flight: HashMap::new(),
-            count: if std::env::var("MP_ARM").is_ok_and(|a| return a == "old") { ReaderCount::new(MOST_FOLDERS_AT_ONCE) } else { ReaderCount::for_rates_that_jump(MOST_FOLDERS_AT_ONCE) },
+            count: ReaderCount::for_rates_that_jump(MOST_FOLDERS_AT_ONCE),
             window_start: Instant::now(),
             answers: 0,
             raised_before: 0,
