@@ -2,8 +2,32 @@ import { ABSENT, } from './constants.ts';
 import { InvalidLruMaxSizeError, } from './errors.ts';
 
 /**
+ Link to no neighbouring node in the LRU list.
+ */
+const NO_NODE = Symbol('lru-key-set: no neighbour',);
+
+/**
+ One key in the LRU list, with links to its older and newer neighbours.
+ */
+type LruNode = {
+  readonly key: string;
+  /**
+   Neighbour closer to the oldest end of the list, or {@link NO_NODE}.
+   */
+  older: LruNode | typeof NO_NODE;
+  /**
+   Neighbour closer to the newest end of the list, or {@link NO_NODE}.
+   */
+  newer: LruNode | typeof NO_NODE;
+};
+
+/**
  Ordered key set that tracks LRU access order.
- Uses a `Set<string>` so JS insertion-order iteration gives LRU semantics.
+ Keeps a doubly linked list of keys and a map from key to its node, so moving
+ a key to the newest end and dropping the oldest key touch no key order scan.
+ A `Set` with insertion-order iteration was tried first; reading its oldest key
+ through a fresh iterator scans the deleted slots before it, so a full cache
+ that evicts one key per write took the square of its entries.
  Does not store values; the store handles that.
  
  Internal helper for store eviction; not part of the package public API.
@@ -30,6 +54,21 @@ export type LruKeySet = {
 };
 
 /**
+ Builds one detached LRU node with neither neighbour.
+ 
+ @param key - tracked key
+ 
+ @returns node linked to no neighbour
+ */
+function makeNode(key: string,): LruNode {
+  return {
+    key,
+    older: NO_NODE,
+    newer: NO_NODE,
+  };
+}
+
+/**
  Create an LRU key set that evicts the oldest key when capacity is exceeded.
  
  @param maxSize - maximum tracked keys before eviction; must be a positive integer
@@ -54,38 +93,101 @@ export function createLruKeySet(
     throw new InvalidLruMaxSizeError(maxSize,);
 
   /**
-   Ordered set for insertion-order iteration.
+   Nodes by key, so moving or removing a key finds its node directly.
    */
-  const keys = new Set<string>();
+  const nodes = new Map<string, LruNode>();
+  /**
+   Newest tracked key, or {@link NO_NODE} while empty.
+   */
+  let newest: LruNode | typeof NO_NODE = NO_NODE;
+  /**
+   Oldest tracked key, or {@link NO_NODE} while empty.
+   */
+  let oldest: LruNode | typeof NO_NODE = NO_NODE;
+
+  /**
+   Detaches one node from the recency list without touching the map.
+   
+   @param node - node to detach
+   */
+  function detach(node: LruNode,): void {
+    if (node.newer === NO_NODE)
+      newest = node.older;
+    else
+      node.newer.older = node.older;
+    if (node.older === NO_NODE)
+      oldest = node.newer;
+    else
+      node.older.newer = node.newer;
+    node.older = NO_NODE;
+    node.newer = NO_NODE;
+  }
+
+  /**
+   Attaches one node at the newest end of the recency list.
+   
+   @param node - node to attach
+   */
+  function attachNewest(node: LruNode,): void {
+    node.newer = NO_NODE;
+    node.older = newest;
+    if (newest === NO_NODE)
+      oldest = node;
+    else
+      newest.newer = node;
+    newest = node;
+  }
 
   return {
     touch(key: string,): string | typeof ABSENT {
-      keys.delete(key,);
-      keys.add(key,);
+      /**
+       Node already tracking the key, when present.
+       */
+      const existing = nodes.get(key,);
+      if (existing !== undefined)
+        detach(existing,);
+      /**
+       Node tracking the key after this touch.
+       */
+      const node = existing ?? makeNode(key,);
+      if (existing === undefined)
+        nodes.set(
+          key,
+          node,
+        );
+      attachNewest(node,);
 
-      if (keys.size
+      if (nodes.size
         > maxSize) {
+        if (oldest === NO_NODE)
+          return ABSENT;
         /**
-         Iterator step naming the oldest key under insertion order.
+         Oldest key to evict, dropped from the map and the list.
          */
-        const oldest = keys.values()
-          .next();
-        // oxlint-disable-next-line typescript/strict-boolean-expressions -- IteratorResult.done is boolean|undefined
-        if (!oldest.done) {
-          keys.delete(oldest.value,);
-          return oldest.value;
-        }
+        const evicted = oldest;
+        detach(evicted,);
+        nodes.delete(evicted.key,);
+        return evicted.key;
       }
 
       return ABSENT;
     },
 
     remove(key: string,): void {
-      keys.delete(key,);
+      /**
+       Node tracking the key, when present.
+       */
+      const node = nodes.get(key,);
+      if (node === undefined)
+        return;
+      detach(node,);
+      nodes.delete(key,);
     },
 
     clear(): void {
-      keys.clear();
+      nodes.clear();
+      newest = NO_NODE;
+      oldest = NO_NODE;
     },
   };
 }
