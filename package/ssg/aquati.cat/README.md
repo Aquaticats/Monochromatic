@@ -43,8 +43,11 @@ and the `release` job,
 the first step that cannot be undone,
 starts only when all of them passed:
 
-- `test.caddy-block`,
-  the checked-in Caddy block serving the built tree;
+- the file `test.caddy-block` runs,
+  the checked-in Caddy block serving the built tree,
+  started outside that target's sandbox:
+  the sandbox needs the store packages of every workspace package it holds,
+  which the job's filtered install does not bring;
 - `test.sweep.control`,
   which shows the sweep fails on planted defects and passes a clean page;
 - the sweep,
@@ -537,7 +540,7 @@ No other name the workflow sets needs a `pants.tasks` declaration:
 
 The workflow calls a generated target with no runtime words as
 `pants --no-pantsd export-codegen //package/ssg/aquati.cat:<target>`
-(`build` and `test.caddy-block`).
+(`build`).
 A task that needs runtime words runs its node program through the runnable root
 `system_binary` target,
 because Pants's `run` goal runs runnable targets and not
@@ -561,20 +564,16 @@ and `AWS_DEFAULT_REGION`.
 
 ### Workflow lines not yet tried
 
-Unapproved and non-final:
-none of these lines rewritten in `.github/workflows/site-publish.yml` has run
-in GitHub Actions;
+Unapproved and non-final.
+Two dry runs on 2026-12-24 (runs 51698786651 and 51699666659)
+ran the lines of the `build` job in GitHub Actions.
+A dry run skips every job after it,
+so none of these lines has run there;
 the next real publish tries them:
 
 ```bash
 # .github/workflows/site-publish.yml
-pants --no-pantsd export-codegen //package/ssg/aquati.cat:build
-pants --no-pantsd run //:node -- \
-  package/ssg/aquati.cat/publish/manifest-task.ts --build "$BUILD"
-pants --no-pantsd export-codegen //package/ssg/aquati.cat:test.caddy-block
-pants --no-pantsd run //:node -- \
-  package/ssg/aquati.cat/sweep/run-the-sweep-over-a-build.ts \
-  --dist package/ssg/aquati.cat/dist
+node package/monorepo-task/core-exec/src/site-publish-create-release.ts
 pants --no-pantsd run //:node -- \
   package/ssg/aquati.cat/publish/aws-task.ts --build "$BUILD" \
   --bucket "$AWS_SITE_BUCKET" --release-assets "$RELEASE_ASSETS"
@@ -584,6 +583,7 @@ pants --no-pantsd run //:node -- \
   --rewrite-all
 pants --no-pantsd run //:node -- \
   package/ssg/aquati.cat/publish/fastly-task.ts --build "$BUILD"
+node package/monorepo-task/core-exec/src/site-publish-wait-for-origin.ts
 pants --no-pantsd run //:node -- \
   package/ssg/aquati.cat/publish/verify-task.ts --build "$BUILD" \
   --base https://aquati.cat --base https://amazon.aquati.cat \
