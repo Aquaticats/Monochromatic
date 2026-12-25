@@ -468,7 +468,7 @@ internal object OutsideSongs {
         /** Whether the provider said that there is no such document; any other failure is no answer. */
         val gone: Boolean = generateSequence(unreached.cause) { failure -> failure.cause }
             .any { failure -> failure is FileNotFoundException }
-        Log.w(TAG, if (gone) "an opened song is gone" else "an opened song was not asked whether it is there", unreached)
+        Log.w(TAG, if (gone) "an opened song is gone" else "an opened song gave no answer", unreached)
         !gone
     }
 
