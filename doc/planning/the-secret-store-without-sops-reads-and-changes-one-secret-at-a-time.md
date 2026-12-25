@@ -525,9 +525,14 @@ What was enough:
 - `curl`:
   a setting on Linux and macOS.
   The one that comes with Windows wants the certificate in Windows' own list,
-  and then still refuses,
-  because it cannot ask whether the certificate was withdrawn.
-  It worked with `--ssl-no-revoke`.
+  and an answer to whether the certificate was withdrawn.
+  It worked once the certificate named the go-between as the place to ask,
+  and the go-between answered.
+  Without that,
+  the `curl` setting `ssl-revoke-best-effort` was enough too.
+- Python on Linux:
+  a setting,
+  once the certificate named the authority key that signed it.
 - Adding the certificate to a Mac's own list was refused without a person at the screen,
   so that would be a step at installation.
 
