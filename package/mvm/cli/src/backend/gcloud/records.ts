@@ -37,13 +37,6 @@ import type {
 //region JSON parsing
 
 /**
- The external address an instance record names, or empty text.
-
- @param interfaces - `networkInterfaces` of the record
-
- @returns `natIP` of the first access configuration of the first interface
- */
-/**
  The accelerator types an instance record names, in the order listed.
 
  @param accelerators - `guestAccelerators` of the record
@@ -60,6 +53,9 @@ function acceleratorTypesOf(accelerators: unknown,): readonly string[] {
   for (const accelerator of accelerators) {
     if (!isRecord(accelerator,))
       continue;
+    /**
+     Accelerator type as printed on the record, possibly a resource URL.
+     */
     const type = accelerator.acceleratorType;
     if ((typeof type) !== 'string')
       continue;
@@ -73,6 +69,13 @@ function acceleratorTypesOf(accelerators: unknown,): readonly string[] {
   return types;
 }
 
+/**
+ The external address an instance record names, or empty text.
+
+ @param interfaces - `networkInterfaces` of the record
+
+ @returns `natIP` of the first access configuration of the first interface
+ */
 function externalAddressOf(interfaces: unknown,): string {
   /**
    First interface of the record.
