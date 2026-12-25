@@ -8,7 +8,12 @@
  @module
  */
 
-import type { Backend, } from '../types.ts';
+import type {
+  Backend,
+  CreatedMachine,
+  RunOutcome,
+} from '../types.ts';
+import { refuseANeedTheProviderLacks, } from '../which-providers-meet-a-need.ts';
 import {
   hetznerExec,
   hetznerPull,
@@ -40,7 +45,13 @@ import { hetznerUpdate, } from './update.ts';
  */
 export const hetznerBackend: Backend = {
   clone: hetznerClone,
-  create: hetznerCreate,
+  async create(args,): Promise<CreatedMachine> {
+    refuseANeedTheProviderLacks({
+      ...((args.needs === undefined) ? {} : { needs: args.needs, }),
+      provider: 'hetzner',
+    },);
+    return await hetznerCreate(args,);
+  },
   destroy: hetznerDestroy,
   destroyAll: hetznerDestroyAll,
   exec: hetznerExec,
@@ -48,7 +59,13 @@ export const hetznerBackend: Backend = {
   list: hetznerList,
   pullFile: hetznerPull,
   pushFile: hetznerPush,
-  run: hetznerRun,
+  async run(args,): Promise<RunOutcome> {
+    refuseANeedTheProviderLacks({
+      ...((args.needs === undefined) ? {} : { needs: args.needs, }),
+      provider: 'hetzner',
+    },);
+    return await hetznerRun(args,);
+  },
   shell: hetznerShell,
   sizes: hetznerSizes,
   update: hetznerUpdate,
