@@ -7,17 +7,21 @@
  ```
  */
 
-import { once, } from 'node:events';
-import { createRequire, } from 'node:module';
-import { join, } from 'node:path';
 import {
   spawn,
   type ChildProcess,
 } from 'node:child_process';
+import { once, } from 'node:events';
+import { mkdir, } from 'node:fs/promises';
+import { createRequire, } from 'node:module';
+import { homedir, } from 'node:os';
+import { join, } from 'node:path';
 
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
+  headlessCompositorSwitches,
   nestedScreenSize,
+  offlineProxySwitch,
   shutdownDeadlineMs,
   type WaylandBoundaryFixture,
 } from './wayland-constants.js';
@@ -89,7 +93,35 @@ function electronBinaryPath(): string {
 //region Fixture temp paths
 
 /**
- Creates temp paths for socket, state file, and screenshot output.
+ Where the runtime folder of one boundary test is made: the session's `XDG_RUNTIME_DIR` when there is one, and
+ `~/temp/agent` otherwise, as a hosted runner has no login session. The compositor binds its session bus under the
+ folder, and D-Bus refuses a long socket path, which the scratch root of the test harness would give.
+ 
+ @returns Parent folder of the runtime folder.
+ 
+ @example
+ ```ts
+ runtimeParent(); // '/run/user/1000'
+ ```
+ */
+function runtimeParent(): string {
+  /**
+   Runtime folder of the session that runs the test, empty when it has none.
+   */
+  const inherited = process.env
+    .XDG_RUNTIME_DIR
+    ?? '';
+  return inherited === ''
+    ? join(
+      homedir(),
+      'temp',
+      'agent',
+    )
+    : inherited;
+}
+
+/**
+ Creates temp paths for socket, state file, screenshot output, and the hosted app's own `HOME` and runtime folder.
  
  @returns Boundary-test temp fixture paths.
  
@@ -107,11 +139,36 @@ export async function createWaylandFixture(): Promise<WaylandBoundaryFixture> {
    Absolute path of the fixture root.
    */
   const { path: root, } = directory;
+  /**
+   Folder the runtime folder is made in.
+   */
+  const parent = runtimeParent();
+  await mkdir(
+    parent,
+    { recursive: true, },
+  );
+  /**
+   The runtime folder, which only this account can open.
+   */
+  const runtime = await usingTempDirectory({
+    parent,
+    prefix: 'nws-',
+  },);
+  /**
+   The hosted app's home.
+   */
+  const homePath = join(
+    root,
+    'home',
+  );
+  await mkdir(homePath,);
 
   return {
     root,
+    homePath,
+    runtimePath: runtime.path,
     socketPath: join(
-      root,
+      runtime.path,
       'control.sock',
     ),
     statePath: join(
@@ -119,6 +176,7 @@ export async function createWaylandFixture(): Promise<WaylandBoundaryFixture> {
       'state.json',
     ),
     async [Symbol.asyncDispose](): Promise<void> {
+      await runtime[Symbol.asyncDispose]();
       await directory[Symbol.asyncDispose]();
     },
   };
@@ -129,7 +187,8 @@ export async function createWaylandFixture(): Promise<WaylandBoundaryFixture> {
 //region Nested compositor spawn
 
 /**
- Spawns nested Wayland session hosting an Electron app.
+ Spawns a headless nested Wayland session hosting an Electron app. The session gets none of the desktop's variables: no
+ `DISPLAY`, no `WAYLAND_DISPLAY` and no session bus of the account.
  
  @param appDir - Staged Electron app directory.
  
@@ -162,22 +221,27 @@ export function spawnNestedWaylandElectron(
   return spawn(
     nestedWaylandBinary,
     [
+      ...headlessCompositorSwitches,
       '--socket',
       fixture.socketPath,
       '--size',
       nestedScreenSize,
       '--',
-      '/usr/bin/env',
-      '--unset=DISPLAY',
-      'XDG_SESSION_TYPE=wayland',
-      `${statePathEnvironmentVariable}=${fixture.statePath}`,
       electron,
+      offlineProxySwitch,
       appDir,
     ],
     {
       env: {
-        ...process.env,
+        PATH: process.env
+          .PATH
+          ?? '',
+        HOME: fixture.homePath,
+        XDG_RUNTIME_DIR: fixture.runtimePath,
         XDG_SESSION_TYPE: 'wayland',
+        LANG: 'C.UTF-8',
+        NO_COLOR: '1',
+        [statePathEnvironmentVariable]: fixture.statePath,
       },
       stdio: 'inherit',
     },

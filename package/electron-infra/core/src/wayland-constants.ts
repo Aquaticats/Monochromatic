@@ -12,6 +12,8 @@ import {
   resolve,
 } from 'node:path';
 
+//region Paths -- where a boundary test finds its repository, its staged app and the compositor
+
 /**
  Repository root derived from a package root at `package/<family>/<name>`.
  
@@ -79,6 +81,10 @@ export function defaultNestedWaylandBinary(
   );
 }
 
+//endregion Paths
+
+//region The hosted session -- what the compositor and the app are started with
+
 /**
  Nested test screen size.
  
@@ -88,6 +94,75 @@ export function defaultNestedWaylandBinary(
  ```
  */
 export const nestedScreenSize = '800x600';
+
+/**
+ Switches that make the nested compositor draw with no display at all, on Mesa's software rasterizer, with a private
+ session bus whose settings portal answers "light". No window of a test appears on anybody's screen, and a host with no
+ graphics card and no desktop session draws the same way.
+
+ @example
+ ```ts
+ spawn(nestedWaylandBinary, [...headlessCompositorSwitches, '--socket', socketPath,]);
+ ```
+ */
+export const headlessCompositorSwitches: readonly string[] = [
+  '--headless',
+  '--gpu',
+  'software',
+  '--color-scheme',
+  'light',
+];
+
+/**
+ Chromium switch that sends every request of the hosted app to a closed port of this machine, so a boundary test never
+ reaches the network. The apps under test load files of their own.
+
+ @example
+ ```ts
+ spawn(electron, [offlineProxySwitch, appDir,]);
+ ```
+ */
+export const offlineProxySwitch = '--proxy-server=http://127.0.0.1:9';
+
+//endregion The hosted session
+
+//region What a run leaves -- the line a pass prints and the picture a failure keeps
+
+/**
+ What the line a passing boundary test prints starts with. The push checks count a window test as run only when its
+ output holds this line (`package/monorepo-task/core-exec/src/ci-push-checks-window-tests-judges.ts`).
+
+ @example
+ ```ts
+ process.stdout.write(`${windowBoundaryPassedMark}: 2 observed state(s) matched\n`);
+ ```
+ */
+export const windowBoundaryPassedMark = 'Window boundary test passed';
+
+/**
+ Where a boundary test that failed leaves a picture of the compositor's screen, from the repository root. The push checks
+ upload it from a red run, beside what the window tests of the Rust programs leave there.
+
+ @example
+ ```ts
+ join(repoRoot, windowEvidenceOfTestsFolder, 'app-counter-123',);
+ ```
+ */
+export const windowEvidenceOfTestsFolder = 'target/window-test-evidence/from-the-tests';
+
+//endregion What a run leaves
+
+//region Deadlines -- how long each wait may take before the test fails
+
+/**
+ Deadline for the hosted app to open a window, in milliseconds.
+
+ @example
+ ```ts
+ console.log(windowReadyDeadlineMs);
+ ```
+ */
+export const windowReadyDeadlineMs = 60_000;
 
 /**
  Polling interval for socket and state readiness checks, in milliseconds.
@@ -139,6 +214,10 @@ export const controlResponseDeadlineMs = 10_000;
  */
 export const shutdownDeadlineMs = 10_000;
 
+//endregion Deadlines
+
+//region Fixture -- the paths one run of a boundary test owns
+
 /**
  Runtime values allocated for a single boundary test run.
  
@@ -146,7 +225,9 @@ export const shutdownDeadlineMs = 10_000;
  ```ts
  const fixture: WaylandBoundaryFixture = {
    root: '/tmp/x',
-   socketPath: '/tmp/x/nws.sock',
+   homePath: '/tmp/x/home',
+   runtimePath: '/run/user/1000/nws-abc',
+   socketPath: '/run/user/1000/nws-abc/control.sock',
    statePath: '/tmp/x/state.json',
    [Symbol.asyncDispose]: async () => {},
  };
@@ -154,6 +235,14 @@ export const shutdownDeadlineMs = 10_000;
  */
 export type WaylandBoundaryFixture = {
   readonly root: string;
+  /**
+   The hosted app's `HOME`, so it reads and writes nothing of the account's own.
+   */
+  readonly homePath: string;
+  /**
+   The compositor's and the app's `XDG_RUNTIME_DIR`, short enough for the sockets under it.
+   */
+  readonly runtimePath: string;
   readonly socketPath: string;
   readonly statePath: string;
 
@@ -162,3 +251,5 @@ export type WaylandBoundaryFixture = {
    */
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
+
+//endregion Fixture

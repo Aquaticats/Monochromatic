@@ -39,6 +39,7 @@ import {
 import {
   runBoundaryStep,
   runWaylandElectronBoundaryTest,
+  waitForListedWindow,
   waitForSuccessfulExit,
 } from '../dist/final/node/index.mjs';
 
@@ -91,6 +92,11 @@ const unkillableStandInDeadlineMs = 20;
  below the control-socket reply deadline, so a sequential sender still finishes.
  */
 const fakeCompositorReplyDelayMs = 50;
+
+/**
+ Deadline given to the wait for a window in the case that fails at it, long enough for more than one look.
+ */
+const listedWindowDeadlineMs = fakeCompositorReplyDelayMs * 4;
 
 /**
  Command accounting of the fake compositor.
@@ -290,6 +296,38 @@ async function makeFakeCompositor(): Promise<FakeCompositorFixture> {
     },
   };
 }
+
+await describe({
+  name: waitForListedWindow.name,
+  children: [
+    it({
+      name: 'fails at its deadline while the compositor lists no window',
+      fn: async () => {
+        await using compositor = await makeFakeCompositor();
+        /**
+         Error raised by the wait.
+         */
+        let caught: unknown;
+        try {
+          await waitForListedWindow({
+            child: {
+              exitCode: null,
+              signalCode: null,
+            },
+            socketPath: compositor.socketPath,
+            deadlineMs: listedWindowDeadlineMs,
+          },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+
+        expect((caught as Error).message,).toContain('opened no window within',);
+        expect(compositor.receivedCommands,).toContain('windows',);
+      },
+    },),
+  ],
+},);
 
 await describe({
   name: runBoundaryStep.name,
@@ -673,28 +711,80 @@ async function writeExecutableScript(
 }
 
 /**
- Stand-in Node source for a compositor that answers every command successfully and exits
- after the quit reply.
+ What the stand-in compositor answers `windows` when its client has a window: `ok`, the count, then the windows, as the
+ compositor's `format_records` writes them. The window's words are a stand-in.
  */
-const successfulCompositorStandInSource = [
-  "const { createServer } = await import('node:net');",
-  "const socketIndex = process.argv.indexOf('--socket');",
-  'const socketPath = process.argv[socketIndex + 1];',
-  "const server = createServer(function handleConnection(connection) {",
-  "  connection.setEncoding('utf8');",
-  "  connection.once('data', function handleCommand(chunk) {",
-  '    const command = String(chunk).trim();',
-  "    if (command === 'quit') {",
-  String.raw`      connection.end('ok\n', function exitAfterReply() {`,
-  '        process.exit(0);',
-  '      });',
-  '      return;',
-  '    }',
-  String.raw`    connection.end('ok\n');`,
-  '  });',
-  '});',
-  'server.listen(socketPath);',
-].join('\n',);
+const ONE_WINDOW_LISTED = 'ok 1 stand-in window';
+
+/**
+ What the compositor answers `windows` when no client has a window.
+ */
+const NO_WINDOW_LISTED = 'ok 0';
+
+/**
+ Builds stand-in Node source for a compositor. It records the words and the environment it was started with and each
+ command it gets, answers `windows` with the given line, refuses a command that starts with the given words, answers every
+ other command `ok`, and exits after the reply to `quit`, or after its reply to `windows` when it is told to end there.
+
+ @param recordPath - File the stand-in writes what it was started with to; commands go to the same path with
+   `.commands` appended.
+
+ @param windows - What it answers `windows`.
+
+ @param refused - How a command it answers `no` starts, empty for none.
+
+ @param endsAfterWindows - Whether it ends once it has answered `windows`, as a compositor does whose app ended.
+
+ @returns JavaScript source the stand-in runs.
+
+ @example
+ ```ts
+ standInCompositorSource({ recordPath: '/tmp/record.json', windows: ONE_WINDOW_LISTED });
+ ```
+ */
+function standInCompositorSource(
+  {
+    recordPath,
+    windows = ONE_WINDOW_LISTED,
+    refused = '',
+    endsAfterWindows = false,
+  }: {
+    readonly recordPath: string;
+    readonly windows?: string;
+    readonly refused?: string;
+    readonly endsAfterWindows?: boolean;
+  },
+): string {
+  return [
+    "const { appendFileSync, writeFileSync } = await import('node:fs');",
+    "const { createServer } = await import('node:net');",
+    `const recordPath = ${JSON.stringify(recordPath,)};`,
+    'writeFileSync(recordPath, JSON.stringify({ args: process.argv.slice(2), env: process.env }));',
+    "const socketIndex = process.argv.indexOf('--socket');",
+    'const socketPath = process.argv[socketIndex + 1];',
+    "const server = createServer(function handleConnection(connection) {",
+    "  connection.setEncoding('utf8');",
+    "  connection.once('data', function handleCommand(chunk) {",
+    '    const command = String(chunk).trim();',
+    String.raw`    appendFileSync(recordPath + '.commands', command + '\n');`,
+    "    if (command === 'quit') {",
+    String.raw`      connection.end('ok\n', function exitAfterReply() {`,
+    '        process.exit(0);',
+    '      });',
+    '      return;',
+    '    }',
+    "    if (command === 'windows') {",
+    String.raw`      connection.end(${JSON.stringify(windows,)} + '\n', function exitAfterList() {`,
+    `        if (${String(endsAfterWindows,)}) process.exit(0);`,
+    '      });',
+    '      return;',
+    '    }',
+    String.raw`    connection.end(${JSON.stringify(refused,)} !== '' && command.startsWith(${JSON.stringify(refused,)}) ? 'no\n' : 'ok\n');`,
+    '  });',
+    '});',
+    'server.listen(socketPath);',
+  ].join('\n',);
+}
 
 /**
  Builds stand-in Node source for a compositor whose ping answer is not ok and whose exit is
@@ -730,47 +820,6 @@ function failingCompositorStandInSource(
 }
 
 /**
- Ensures the host preconditions of the boundary runner hold for one test and returns a
- guard that puts the two environment variables back.
-
- @returns Disposable guard restoring the host environment.
-
- @example
- ```ts
- await using _hostEnvironment = provideWaylandHostEnvironment();
- ```
- */
-function provideWaylandHostEnvironment(): { readonly [Symbol.asyncDispose]: () => Promise<void>; } {
-  /**
-   Value the process held before this test changed it.
-   */
-  const previousWaylandDisplay = process.env.WAYLAND_DISPLAY;
-  /**
-   Value the process held before this test changed it.
-   */
-  const previousXdgRuntimeDir = process.env.XDG_RUNTIME_DIR;
-
-  if (previousWaylandDisplay === undefined)
-    process.env.WAYLAND_DISPLAY = 'wayland-test';
-  if (previousXdgRuntimeDir === undefined)
-    process.env.XDG_RUNTIME_DIR = scratchRoot();
-
-  return {
-    [Symbol.asyncDispose](): Promise<void> {
-      if (previousWaylandDisplay === undefined)
-        delete process.env.WAYLAND_DISPLAY;
-      else
-        process.env.WAYLAND_DISPLAY = previousWaylandDisplay;
-      if (previousXdgRuntimeDir === undefined)
-        delete process.env.XDG_RUNTIME_DIR;
-      else
-        process.env.XDG_RUNTIME_DIR = previousXdgRuntimeDir;
-      return Promise.resolve();
-    },
-  };
-}
-
-/**
  Reports whether a process id still names a live process.
 
  @param pid - Process id to probe.
@@ -796,6 +845,123 @@ function childIsAlive({ pid, }: { readonly pid: number; }): boolean {
       return false;
     throw error;
   }
+}
+
+/**
+ What a stand-in compositor records of how it was started.
+ */
+type StartedWith = {
+  /** The words it was given. */
+  readonly args: readonly string[];
+  /** Its environment. */
+  readonly env: Readonly<Record<string, string>>;
+};
+
+/**
+ A staged app folder and a stand-in compositor in a fixture folder.
+
+ @param root - Fixture folder.
+
+ @param windows - What the stand-in answers `windows`.
+
+ @param refused - How a command it refuses starts.
+
+ @param endsAfterWindows - Whether it ends once it has answered `windows`.
+
+ @returns The app folder, the stand-in's path and the file it records into.
+
+ @example
+ ```ts
+ await boundaryStandIn({ root: '/tmp/fixture' });
+ ```
+ */
+async function boundaryStandIn(
+  {
+    root,
+    windows = ONE_WINDOW_LISTED,
+    refused = '',
+    endsAfterWindows = false,
+  }: {
+    readonly root: string;
+    readonly windows?: string;
+    readonly refused?: string;
+    readonly endsAfterWindows?: boolean;
+  },
+): Promise<{
+  readonly appDir: string;
+  readonly binaryPath: string;
+  readonly recordPath: string;
+}> {
+  /**
+   Existing staged app directory.
+   */
+  const appDir = join(root, 'app',);
+  await mkdir(appDir, { recursive: true, },);
+  /**
+   Where the stand-in records what it was started with.
+   */
+  const recordPath = join(root, 'record.json',);
+  /**
+   The stand-in compositor.
+   */
+  const binaryPath = join(root, 'monochromatic-nested-wayland-session',);
+  await writeExecutableScript({
+    path: binaryPath,
+    source: standInCompositorSource({
+      recordPath,
+      windows,
+      refused,
+      endsAfterWindows,
+    },),
+  },);
+  return {
+    appDir,
+    binaryPath,
+    recordPath,
+  };
+}
+
+/**
+ Gives the test process the variables of a desktop session for one test, and puts back what was there.
+
+ @returns Disposable guard restoring the environment.
+
+ @example
+ ```ts
+ await using _desktop = provideDesktopEnvironment();
+ ```
+ */
+function provideDesktopEnvironment(): { readonly [Symbol.asyncDispose]: () => Promise<void>; } {
+  /**
+   The variables a desktop session would carry, each with the value the process held before.
+   */
+  const previous = [
+    'DISPLAY',
+    'WAYLAND_DISPLAY',
+    'DBUS_SESSION_BUS_ADDRESS',
+  ].map(function withPrevious(name: string,): readonly [string, string | undefined] {
+    /**
+     The value before this test.
+     */
+    const value = process.env[name];
+    process.env[name] = 'desktop';
+    return [
+      name,
+      value,
+    ];
+  },);
+
+  return {
+    [Symbol.asyncDispose](): Promise<void> {
+      for (const [name, value,] of previous) {
+        if (value === undefined)
+          delete process.env[name];
+        else
+          process.env[name] = value;
+      }
+      return Promise.resolve();
+    },
+  };
 }
 
 await describe({
@@ -839,17 +1005,178 @@ await describe({
         await mkdir(dirname(binaryPath,), { recursive: true, },);
         await writeExecutableScript({
           path: binaryPath,
-          source: successfulCompositorStandInSource,
+          source: standInCompositorSource({ recordPath: join(fixture.root, 'record.json',), },),
         },);
-        /**
-         Restores the host environment after the runner reads it.
-         */
-        await using _hostEnvironment = provideWaylandHostEnvironment();
         await runWaylandElectronBoundaryTest({
           packageRoot,
           statePathEnvironmentVariable: 'ELECTRON_INFRA_TEST_STATE',
           steps: [],
         },);
+      },
+    },),
+    it({
+      name: 'starts a headless compositor with the app offline and none of the desktop\'s variables, waits for its window and says it passed',
+      timeout: boundaryTestTimeoutMs,
+      fn: async ctx => {
+        await using fixture = await makeTestDirectory({ prefix: 'electron-infra-wayland-headless-', },);
+        /**
+         Staged app, compositor stand-in and what the stand-in records.
+         */
+        const {
+          appDir,
+          binaryPath,
+          recordPath,
+        } = await boundaryStandIn({ root: fixture.root, },);
+        await using _desktop = provideDesktopEnvironment();
+        /**
+         The lines the runner writes to standard output.
+         */
+        const written = ctx.sinon
+          .spy(
+            process.stdout,
+            'write',
+          );
+        await runWaylandElectronBoundaryTest({
+          appDir,
+          nestedWaylandBinary: binaryPath,
+          packageRoot: fixture.root,
+          statePathEnvironmentVariable: 'ELECTRON_INFRA_TEST_STATE',
+          steps: [],
+        },);
+        /**
+         What the stand-in was started with.
+         */
+        const started = JSON.parse(await readFile(recordPath, 'utf8',),) as StartedWith;
+        expect(started.args
+          .slice(
+            0,
+            started.args
+              .indexOf('--socket',),
+          ),).toEqual([
+          '--headless',
+          '--gpu',
+          'software',
+          '--color-scheme',
+          'light',
+        ],);
+        expect(started.args
+          .slice(-2,),).toEqual([
+          '--proxy-server=http://127.0.0.1:9',
+          appDir,
+        ],);
+        expect([
+          'DISPLAY',
+          'WAYLAND_DISPLAY',
+          'DBUS_SESSION_BUS_ADDRESS',
+        ].filter(function isHandedOn(name: string,): boolean {
+          return started.env[name] !== undefined;
+        },),).toEqual([],);
+        expect(started.env
+          .HOME,).not
+          .toBe(process.env
+            .HOME,);
+        expect(started.env
+          .ELECTRON_INFRA_TEST_STATE,).toContain('state.json',);
+        expect((await readFile(`${recordPath}.commands`, 'utf8',)).split('\n',)
+          .filter(function isBeforeThePicture(command: string,): boolean {
+            return !command.startsWith('screenshot ',) && (command !== '');
+          },),).toEqual([
+          'ping',
+          'windows',
+          'quit',
+        ],);
+        expect(written.getCalls()
+          .some(function saysItPassed(call,): boolean {
+            return String(call.args[0],).startsWith('Window boundary test passed: 0 observed state(s)',);
+          },),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'fails when the compositor ends before the app opens a window, though every state would match',
+      timeout: boundaryTestTimeoutMs,
+      fn: async () => {
+        await using fixture = await makeTestDirectory({ prefix: 'electron-infra-wayland-windowless-', },);
+        /**
+         A stand-in whose client never has a window.
+         */
+        const {
+          appDir,
+          binaryPath,
+        } = await boundaryStandIn({
+          root: fixture.root,
+          windows: NO_WINDOW_LISTED,
+          endsAfterWindows: true,
+        },);
+        /**
+         Error raised by the boundary runner.
+         */
+        let caught: unknown;
+        try {
+          await runWaylandElectronBoundaryTest({
+            appDir,
+            nestedWaylandBinary: binaryPath,
+            packageRoot: fixture.root,
+            repoRoot: fixture.root,
+            statePathEnvironmentVariable: 'ELECTRON_INFRA_TEST_STATE',
+            steps: [],
+          },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('before the app opened a window',);
+      },
+    },),
+    it({
+      name: 'asks for a picture of the screen under the repository when a step fails',
+      timeout: boundaryTestTimeoutMs,
+      fn: async () => {
+        await using fixture = await makeTestDirectory({ prefix: 'electron-infra-wayland-picture-', },);
+        /**
+         A stand-in that refuses the step's key press.
+         */
+        const {
+          appDir,
+          binaryPath,
+          recordPath,
+        } = await boundaryStandIn({
+          root: fixture.root,
+          refused: 'key x',
+        },);
+        /**
+         Error raised by the boundary runner.
+         */
+        let caught: unknown;
+        try {
+          await runWaylandElectronBoundaryTest({
+            appDir,
+            nestedWaylandBinary: binaryPath,
+            packageRoot: join(fixture.root, 'package', 'electron-infra', 'app-counter',),
+            repoRoot: fixture.root,
+            statePathEnvironmentVariable: 'ELECTRON_INFRA_TEST_STATE',
+            steps: [
+              {
+                commands: ['key x',],
+                expected: {},
+              },
+            ],
+          },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+
+        expect((caught as Error).message,).toContain('Control command failed: key x: no',);
+        expect(await readFile(`${recordPath}.commands`, 'utf8',),).toContain(`screenshot ${join(
+          fixture.root,
+          'target',
+          'window-test-evidence',
+          'from-the-tests',
+          `app-counter-${String(process.pid,)}`,
+          'window.png',
+        )}`,);
       },
     },),
     it({
@@ -867,10 +1194,6 @@ await describe({
          */
         const binaryPath = join(fixture.root, 'monochromatic-nested-wayland-session',);
         await writeFile(binaryPath, 'not executable\n', 'utf8',);
-        /**
-         Restores the host environment after the runner reads it.
-         */
-        await using _hostEnvironment = provideWaylandHostEnvironment();
         /**
          Error raised by the boundary runner.
          */
@@ -916,10 +1239,6 @@ await describe({
           source: failingCompositorStandInSource({ pidFilePath, },),
         },);
         /**
-         Restores the host environment after the runner reads it.
-         */
-        await using _hostEnvironment = provideWaylandHostEnvironment();
-        /**
          Error raised by the boundary runner.
          */
         let caught: unknown;
@@ -928,6 +1247,7 @@ await describe({
             appDir,
             nestedWaylandBinary: binaryPath,
             packageRoot: fixture.root,
+            repoRoot: fixture.root,
             statePathEnvironmentVariable: 'ELECTRON_INFRA_TEST_STATE',
             steps: [],
           },);

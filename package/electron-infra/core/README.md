@@ -12,6 +12,33 @@ It centralizes the machinery that should not live in each demo app:
 - running Electron inside this repo's nested Wayland compositor with `DISPLAY` unset;
 - polling machine-readable state files from boundary tests.
 
+## Boundary tests
+
+`runWaylandElectronBoundaryTest` starts the nested compositor itself,
+headless,
+on Mesa's software rasterizer,
+so a test needs no desktop session and no graphics card,
+and no window appears on anybody's screen.
+The compositor and the app get none of the desktop's variables,
+a home of their own,
+and a proxy that answers nothing,
+so the app cannot reach the network.
+It runs on Linux only.
+
+A test waits until the compositor lists a window of the app,
+runs its steps,
+and then prints a line that starts with `Window boundary test passed`.
+An app that opens no window fails,
+even when the state it reports is right.
+A failed test leaves a picture of the compositor's screen under
+`target/window-test-evidence/from-the-tests/` of the repository,
+which the push checks upload from a red run.
+
+The compositor is `package/nested-wayland-session/cli`,
+built by its `build` task.
+The host needs Mesa's EGL and software drivers,
+`dbus-daemon` and a font.
+
 Apps keep their own runtime logic and tiny wrapper scripts,
 while this package owns the reusable process,
 filesystem,

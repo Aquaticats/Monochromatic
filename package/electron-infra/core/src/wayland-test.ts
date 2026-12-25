@@ -1,5 +1,6 @@
 /**
- High-level pure-Wayland Electron boundary-test runner.
+ High-level pure-Wayland Electron boundary-test runner. It starts the nested compositor itself, headless, so it needs no
+ desktop session: it waits for the app to open a window, drives it and compares what it reports.
  
  @example
  ```ts
@@ -11,7 +12,11 @@
  ```
  */
 
-import { join, } from 'node:path';
+import { mkdir, } from 'node:fs/promises';
+import {
+  basename,
+  join,
+} from 'node:path';
 
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
@@ -20,10 +25,15 @@ import {
   defaultNestedWaylandBinary,
   defaultRepoRoot,
   socketReadyDeadlineMs,
+  windowBoundaryPassedMark,
+  windowEvidenceOfTestsFolder,
+  windowReadyDeadlineMs,
 } from './wayland-constants.js';
 import {
   assertPathAccessible,
   expectOkControlCommand,
+  sendControlCommand,
+  waitForListedWindow,
   waitForPath,
 } from './wayland-control.js';
 import {
@@ -79,26 +89,18 @@ export type WaylandElectronBoundaryTestOptions = {
 //region Host precondition
 
 /**
- Asserts that this host can run the pure-Wayland boundary test.
+ Asserts that this host can run the boundary test: the nested compositor is a Wayland compositor, which only Linux has.
+ 
+ @throws Error on a system that is not Linux.
  
  @example
  ```ts
- assertLinuxWaylandHost();
+ assertLinuxHost();
  ```
  */
-function assertLinuxWaylandHost(): void {
+function assertLinuxHost(): void {
   if (process.platform !== 'linux')
     throw new Error('Pure Wayland boundary test only runs on Linux.',);
-
-  if (process.env
-    .WAYLAND_DISPLAY
-    === undefined)
-    throw new Error('Pure Wayland boundary test requires a parent Wayland session.',);
-
-  if (process.env
-    .XDG_RUNTIME_DIR
-    === undefined)
-    throw new Error('Pure Wayland boundary test requires XDG_RUNTIME_DIR.',);
 }
 
 //endregion Host precondition
@@ -180,6 +182,59 @@ async function captureBoundaryScreenshot(
   },);
 }
 
+/**
+ Keeps a picture of the compositor's screen after a failed test, outside the fixture folder, which is removed with the
+ test. The program's and the compositor's lines are in the test's own output.
+ 
+ @param socketPath - Nested compositor control socket path.
+ 
+ @param folder - Folder the picture goes into.
+ 
+ @example
+ ```ts
+ await keepPictureOfFailure({ socketPath: '/tmp/nws.sock', folder: '/repo/target/window-test-evidence/from-the-tests/app-1' });
+ ```
+ */
+async function keepPictureOfFailure(
+  {
+    socketPath,
+    folder,
+  }: {
+    readonly socketPath: string;
+    readonly folder: string;
+  },
+): Promise<void> {
+  /**
+   The picture's path.
+   */
+  const picture = join(
+    folder,
+    'window.png',
+  );
+  try {
+    await mkdir(
+      folder,
+      { recursive: true, },
+    );
+    /**
+     What the compositor answered.
+     */
+    const reply = await sendControlCommand({
+      command: `screenshot ${picture}`,
+      socketPath,
+    },);
+    process.stdout
+      .write(reply.startsWith('ok',)
+        ? `the picture of the window: ${picture}\n`
+        : `no picture of the window could be kept: the compositor answered ${reply}\n`,);
+  }
+  catch (error: unknown) {
+    // The test already failed, and a compositor that has ended can make no picture.
+    process.stdout
+      .write(`no picture of the window could be kept: ${String(error,)}\n`,);
+  }
+}
+
 //endregion Step execution and screenshots
 
 //region Boundary-test driver
@@ -217,7 +272,7 @@ export async function runWaylandElectronBoundaryTest(
     steps,
   }: WaylandElectronBoundaryTestOptions,
 ): Promise<void> {
-  assertLinuxWaylandHost();
+  assertLinuxHost();
 
   /**
    Repository root used to locate the nested compositor binary.
@@ -246,6 +301,15 @@ export async function runWaylandElectronBoundaryTest(
   },);
 
   /**
+   Where a failed run leaves its picture, a folder of this run's own.
+   */
+  const evidenceFolder = join(
+    resolvedRepoRoot,
+    windowEvidenceOfTestsFolder,
+    `${basename(packageRoot,)}-${String(process.pid,)}`,
+  );
+
+  /**
    Temp fixture shared by nested compositor and control client.
    */
   await using fixture = await createWaylandFixture();
@@ -269,6 +333,11 @@ export async function runWaylandElectronBoundaryTest(
       socketPath: fixture.socketPath,
       command: 'ping',
     },);
+    await waitForListedWindow({
+      child,
+      socketPath: fixture.socketPath,
+      deadlineMs: windowReadyDeadlineMs,
+    },);
 
     for (const step of steps)
       // oxlint-disable-next-line eslint/no-await-in-loop -- steps intentionally observe state after each command group.
@@ -289,11 +358,17 @@ export async function runWaylandElectronBoundaryTest(
     },);
   }
   catch (error: unknown) {
+    await keepPictureOfFailure({
+      socketPath: fixture.socketPath,
+      folder: evidenceFolder,
+    },);
     await terminateChild({ child, },);
     throw error;
   }
 
   await waitForSuccessfulExit({ child, },);
+  process.stdout
+    .write(`${windowBoundaryPassedMark}: ${String(steps.length,)} observed state(s) matched in the nested compositor.\n`,);
 }
 
 //endregion Boundary-test driver
