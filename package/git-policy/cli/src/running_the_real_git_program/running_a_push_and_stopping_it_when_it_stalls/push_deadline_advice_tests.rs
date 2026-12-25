@@ -19,7 +19,7 @@ fn the_service_advice_reaches_the_service_and_the_terminal_advice_names_the_vari
     );
     assert!(service.contains(STOP_THE_SERVICE_COMMAND), "{service}");
     // What: the service reads the push deadline out of the environment it was started with, so the clause names that moment.
-    // Why:  the service inherits the whole environment of the command that started it (`service_server_start_spawns_a_detached_process.rs`),
+    // Why:  the service inherits the whole environment of the command that started it (`server_start_as_a_process_of_its_own.rs` of the program library),
     //       so a variable set in a terminal does reach it when the next command is run there; only one set after that command
     //       does not (the second-pass read of 0.6.1-alpha.63, finding N4).
     //

@@ -168,7 +168,7 @@ pub struct RouteInputs<'a> {
     ///  or nothing when the route fell back to a folder under the home.
     /// Why:
     ///  The enhancement asks a manager only for the session whose runtime directory the environment named,
-    ///  and a fallback folder is no session (`service_server_start_through_the_manager.rs`).
+    ///  and a fallback folder is no session (`server_start_through_the_service_manager.rs` of the program library).
     pub(crate) named_runtime_dir: Option<&'a Path>,
     /// `DBUS_SESSION_BUS_ADDRESS`.
     pub bus_address: Option<&'a str>,

@@ -1,0 +1,30 @@
+Run on 2026-12-25 in a virtual machine with Ubuntu 24.04 and Linux 6.8.
+The service only trusts the group that Linux reports for a caller.
+
+# the command
+service says: uid 1000 gid 777 -> this is the secret command
+give up the group: ok
+read which program started me: Permission denied
+own network at once: unshare ok, map Permission denied
+give up the group: ok
+read which program started me: Permission denied
+own network after allowing it: unshare ok, map ok
+give up the group: ok
+read which program started me: Permission denied
+# a copy of it without the group
+service says: uid 1000 gid 1000 -> refused
+# a copy that you make yourself
+service says: uid 1000 gid 1000 -> refused
+# as root of a pretend system
+service says: uid 1000 gid 1000 -> refused
+# where new rights are switched off
+service says: uid 1000 gid 1000 -> refused
+# thief
+take control of it while it runs: Operation not permitted
+look at environ: Permission denied
+look at mem: Permission denied
+look at exe: Permission denied
+start it under control:
+service says: uid 1000 gid 1000 -> refused
+1
+2
