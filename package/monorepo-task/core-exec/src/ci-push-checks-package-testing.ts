@@ -60,7 +60,8 @@ export {
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
 export {
-  ownBuildOf,
+  ownBuildsOf,
+  type OwnBuildTarget,
   type PackageOwnBuild,
 } from './ci-push-checks-package-tests-builds.ts';
 export {

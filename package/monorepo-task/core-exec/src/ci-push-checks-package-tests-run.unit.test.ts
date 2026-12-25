@@ -32,6 +32,7 @@ import {
   type PackageNeeds,
   type PackageNeedsReader,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
+import { targetsIn, } from '../dist/final/node/ci-push-checks-testing.mjs';
 
 /**
  Needs that build nothing.
@@ -226,8 +227,8 @@ await describe({
                   stdout: folder === 'package/broken/core' ? 'Error: no such export\n' : '',
                 };
               },
-              declaresBuild: async function declares({ folder, },) {
-                return folder === 'package/broken/core';
+              targetsOf: async function targets({ folder, },) {
+                return targetsIn(folder === 'package/broken/core' ? 'adhoc_tool(\n    name="build",\n)\n' : '',);
               },
               runTest: async function test({ folder, },) {
                 tested.push(folder,);
@@ -271,6 +272,7 @@ await describe({
             const outcomes = await testPackages({
               folders: [
                 'package/whole/core',
+                'package/apart/core',
                 'package/script/core',
                 'package/unbuilt/core',
                 'package/plain/core',
@@ -280,8 +282,12 @@ await describe({
               ],
               cwd: '/nowhere',
               needsOf: needsFrom({},),
-              declaresBuild: async function declares({ folder, },) {
-                return folder !== 'package/plain/core';
+              targetsOf: async function targets({ folder, },) {
+                if (folder === 'package/plain/core') return targetsIn('',);
+                // Most packages' whole build runs their JavaScript build; one here builds something else beside it.
+                return targetsIn(folder === 'package/apart/core'
+                  ? 'adhoc_tool(\n    name="build",\n)\nadhoc_tool(\n    name="build.js",\n)\n'
+                  : 'adhoc_tool(\n    name="build",\n    execution_dependencies=[":build.js"],\n)\nadhoc_tool(\n    name="build.js",\n)\n',);
               },
               ownBuilds: [
                 {
@@ -345,6 +351,9 @@ await describe({
             expect(done,).toStrictEqual([
               'built package/whole/core true',
               'tested package/whole/core',
+              'built package/apart/core false',
+              'built package/apart/core true',
+              'tested package/apart/core',
               'built package/script/core false',
               'tested package/script/core',
               'tested package/unbuilt/core',

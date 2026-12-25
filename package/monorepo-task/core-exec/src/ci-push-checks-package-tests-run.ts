@@ -19,15 +19,16 @@ import {
   type OxlintTaskRunner,
 } from './ci-push-checks-oxlint-program.ts';
 import {
-  ownBuildOf,
+  ownBuildsOf,
+  type OwnBuildTarget,
   type PackageNeedsReader,
   type PackageOwnBuild,
 } from './ci-push-checks-package-tests-builds.ts';
 import {
-  declaresOwnBuild,
   outcomeOf,
-  type BuildDeclarationReader,
+  packageTargetsOf,
   type NeededStepRunner,
+  type PackageTargetsReader,
   type PackageTestOutcome,
   type ShardTools,
 } from './ci-push-checks-package-tests-one-package.ts';
@@ -79,7 +80,7 @@ const MILLISECONDS_PER_SECOND = 1_000;
 
  @param runBuild - builds one package
 
- @param declaresBuild - whether a package declares a build target
+ @param targetsOf - reads what a package's `BUILD` file declares
 
  @param needs - what packages need before their tests
 
@@ -107,7 +108,7 @@ export async function testPackages({
   now = Date.now,
   needsOf = oxlintBuildNeeds,
   runBuild = runBuildTask,
-  declaresBuild = declaresOwnBuild,
+  targetsOf = packageTargetsOf,
   needs = PACKAGE_TEST_RUNNER_NEEDS,
   ownBuilds = PACKAGE_TEST_OWN_BUILDS,
   runNeeded = runNeededStep,
@@ -121,7 +122,7 @@ export async function testPackages({
   readonly now?: () => number;
   readonly needsOf?: PackageNeedsReader;
   readonly runBuild?: OxlintTaskRunner;
-  readonly declaresBuild?: BuildDeclarationReader;
+  readonly targetsOf?: PackageTargetsReader;
   readonly needs?: readonly PackageRunnerNeed[];
   readonly ownBuilds?: readonly PackageOwnBuild[];
   readonly runNeeded?: NeededStepRunner;
@@ -192,26 +193,23 @@ export async function testPackages({
     build: async function buildImported(folder: string,): Promise<OxlintProgramAnswer> {
       return await buildOnce({ folder, },);
     },
-    buildOwn: async function buildSelf(folder: string,): Promise<OxlintProgramAnswer> {
-      /**
-       Which build runs before this package's own tests.
-       */
-      const own = ownBuildOf({
+    ownBuildsOf: async function ownBuilding(folder: string,): Promise<readonly (() => Promise<OxlintProgramAnswer>)[]> {
+      return ownBuildsOf({
         folder,
-        declaresBuild: await declaresBuild({
+        targets: await targetsOf({
           folder,
           cwd,
         },),
         exceptions: ownBuilds,
-      },);
-      if (own === 'none') return {
-        status: 0,
-        stdout: '',
-      };
-      return await buildOnce({
-        folder,
-        useFullBuild: own === 'build',
-      },);
+      },)
+        .map(function building(target: OwnBuildTarget,) {
+          return async function build(): Promise<OxlintProgramAnswer> {
+            return await buildOnce({
+              folder,
+              useFullBuild: target === 'build',
+            },);
+          };
+        },);
     },
     stepsOf: function stepsOf(folder: string,): readonly NeededStep[] {
       return stepsNeededBy({

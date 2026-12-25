@@ -81,6 +81,11 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its tests read and write a sops-encrypted configuration',
   },
   {
+    folder: 'package/wg/cli-quicker',
+    needs: ['task://package/logger/core:build',],
+    reason: 'its start notice test starts a child that imports the built logger by a URL no scan of imports sees',
+  },
+  {
     folder: 'package/vmsync/cli',
     needs: ['apt:qemu-utils',],
     reason: 'its tests make disk images with qemu-img',
