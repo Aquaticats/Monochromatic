@@ -64,28 +64,6 @@ export const CARGO_INSTALL_TOOLS: ReadonlyMap<string, string> = new Map([
 ],);
 
 /**
- Words that tell `cargo-binstall` where a crate's release archive is, for a crate whose manifest does not say.
-
- `slint-viewer`'s `Cargo.toml` has no `[package.metadata.binstall]` table (1.19.1, read from the published crate), and
- the release names its Linux archive `slint-viewer-linux.tar.gz`, with no target triple, so none of
- `cargo-binstall`'s guesses finds it and only the switched-off compile would be left. The archive holds the program in
- its `slint-viewer` folder. The words are templates `cargo-binstall` fills; the version stays the lock's.
- */
-const BINSTALL_SOURCE_ARGUMENTS: ReadonlyMap<string, readonly string[]> = new Map([
-  [
-    'slint-viewer',
-    [
-      '--pkg-url',
-      '{ repo }/releases/download/v{ version }/slint-viewer-linux.tar.gz',
-      '--pkg-fmt',
-      'tgz',
-      '--bin-dir',
-      'slint-viewer/{ bin }{ binary-ext }',
-    ],
-  ],
-],);
-
-/**
  Lock row of the installer, whose archive the lock records with a URL and a SHA-256.
  */
 const BINSTALL_ROW = 'cargo-binstall';
@@ -381,7 +359,6 @@ export async function installCargoInstallTool(
       // The switch sits before the crate name, the way `cargo install` and `cargo-binstall` both read their own
       // arguments; the list is spread so a row without it passes nothing.
       ...(noDefaultFeatures ? ['--no-default-features',] : []),
-      ...(BINSTALL_SOURCE_ARGUMENTS.get(crate,) ?? []),
       crate,
     ],
     cwd: process.cwd(),

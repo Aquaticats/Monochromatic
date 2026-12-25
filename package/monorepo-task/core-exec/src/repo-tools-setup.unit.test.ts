@@ -1579,67 +1579,6 @@ await describe({
 
     //endregion A program the workspace's install holds
 
-    it({
-      name: 'tells cargo-binstall where the release archive of slint-viewer is, at the locked version',
-      fn: async function installsSlintViewer() {
-        await using fixture = await createStepFixture();
-        /**
-         The installer's archive.
-         */
-        const archive = await fixture.makeArchive({
-          name: 'cargo-binstall.tgz',
-          top: '',
-          members: { 'cargo-binstall': binstallSource(), },
-        },);
-        await writeLock({
-          fixture,
-          lock: {
-            tools: {
-              'cargo-binstall': {
-                version: BINSTALL_VERSION,
-                artifacts: { 'linux-x64': { url: BINSTALL_ARCHIVE_URL, sha256: archive.sha256, }, },
-              },
-              'cargo:slint-viewer': {
-                version: CRATE_VERSION,
-                bins: ['slint-viewer',],
-              },
-            },
-          },
-        },);
-        await fixture.answerCurl([
-          { urlIncludes: BINSTALL_ARCHIVE_URL, status: 200, bodyFile: archive.path, },
-        ],);
-        const run = await runSetup({
-          fixture,
-          tools: 'slint-viewer',
-          platform: 'Linux-X64',
-          extra: { FAKE_BINSTALL_PROGRAM: 'slint-viewer', },
-        },);
-        expect(run.status,).toBe(0,);
-        expect(await binstallCalls(fixture,),).toEqual([
-          {
-            args: [
-              '--no-confirm',
-              '--disable-strategies',
-              'compile,quick-install',
-              '--version',
-              CRATE_VERSION,
-              '--root',
-              join(fixture.runnerTemp, 'repo-tools-cargo',),
-              '--pkg-url',
-              '{ repo }/releases/download/v{ version }/slint-viewer-linux.tar.gz',
-              '--pkg-fmt',
-              'tgz',
-              '--bin-dir',
-              'slint-viewer/{ bin }{ binary-ext }',
-              'slint-viewer',
-            ],
-            tokenPresent: true,
-          },
-        ],);
-        expectNoSecret(run,);
-      },
-    },),
 
     it({
       name: 'installs nextest with the locked cargo-binstall, at the version the lock records, and puts its cabinet on PATH',
