@@ -30,7 +30,10 @@ import { detectPublishState } from './detect-publish-state.ts';
 import { foundValue } from './lookup.ts';
 import { planPublish } from './publish-plan.ts';
 import { releaseBranchName } from './release-branch-names.ts';
-import type { JobResults } from './release-job-results.ts';
+import type {
+  JobResult,
+  JobResults,
+} from './release-job-results.ts';
 import { mergeRelease } from './release-merge.ts';
 import {
   answered,
@@ -154,23 +157,21 @@ async function needsOfPassedRun({
     'create-release-alpha': plan.alphaReleases
       .length,
   };
-  return Object.fromEntries([
-    [
-      'detect',
-      { result: 'success' },
-    ],
-    [
-      'detection-result',
-      { result: 'skipped' },
-    ],
-    ...Object.keys(planned)
-      .map(function resultOfJob(job) {
-        return [
-          job,
-          { result: (planned[job] ?? 0) === 0 ? 'skipped' : 'success' },
-        ];
-      }),
-  ]);
+  /**
+   How each planned job ended.
+   */
+  const results: readonly (readonly [string, JobResult])[] = Object.keys(planned)
+    .map(function resultOfJob(job) {
+      return [
+        job,
+        { result: (planned[job] ?? 0) === 0 ? 'skipped' : 'success' },
+      ];
+    });
+  return {
+    ...Object.fromEntries(results),
+    detect: { result: 'success' },
+    'detection-result': { result: 'skipped' },
+  };
 }
 
 /**

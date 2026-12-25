@@ -26,7 +26,6 @@ await describe({
     describe({
       name: pathDependencyRequirements.name,
       children: [
-        ...[
           {
             name: 'reads the requirement of an inline table that has a path',
             lines: ['[dependencies]', 'a = { path = "../a", version = "=0.1.0" }'],
@@ -78,19 +77,18 @@ await describe({
             lines: ['# a = { path = "../a", version = "=0.1.0" }'],
             found: [],
           },
-        ].map(function requirementCase({
+      ].map(function requirementCase({
+        name,
+        lines,
+        found,
+      }) {
+        return it({
           name,
-          lines,
-          found,
-        }) {
-          return it({
-            name,
-            fn: async () => {
-              expect(required(lines)).toEqual(found);
-            },
-          });
-        }),
-      ],
+          fn: async () => {
+            expect(required(lines)).toEqual(found);
+          },
+        });
+      }),
     }),
   ],
 });

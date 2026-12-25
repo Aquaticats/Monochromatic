@@ -9,6 +9,7 @@
  @module
  */
 
+import { maximumShaLength } from './constants.ts';
 import captured from './fixture/gh-answers-about-release-branches.json' with { type: 'json' };
 import type {
   ProgramCall,
@@ -244,7 +245,7 @@ export function mergingRules({
   /**
    Made-up object name of the merged tree.
    */
-  const mergedTree = 'e'.repeat(40);
+  const mergedTree = 'e'.repeat(maximumShaLength);
   return [
     {
       when: `git/ref/heads/${base}`,
@@ -275,7 +276,7 @@ export function mergingRules({
     },
     {
       when: 'git rev-parse',
-      answers: [succeeded(`${'f'.repeat(40)}\n`)],
+      answers: [succeeded(`${'f'.repeat(maximumShaLength)}\n`)],
     },
     {
       when: 'git diff-tree',

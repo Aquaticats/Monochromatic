@@ -16,6 +16,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { failureExitCode } from './constants.ts';
 import captured from './fixture/gh-answers-about-release-branches.json' with { type: 'json' };
 import {
   createStubFixture,
@@ -137,7 +138,7 @@ function runStep({
   readonly command: string;
   readonly variables: Readonly<Record<string, string>>;
 }): {
-  readonly status: number | null;
+  readonly status: number;
   readonly output: string;
 } {
   const child = spawnSync(
@@ -156,7 +157,8 @@ function runStep({
     },
   );
   return {
-    status: child.status,
+    // A program a signal ended has no status, which counts as a failure.
+    status: child.status ?? failureExitCode,
     output: `${child.stdout}${child.stderr}`,
   };
 }

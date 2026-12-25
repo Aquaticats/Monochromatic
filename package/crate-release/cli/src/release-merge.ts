@@ -375,7 +375,9 @@ export async function mergeRelease({
    such as an alpha of a library, gets no publish job, and its release is the bump on the default branch.
    */
   const publishesSomething = goesToCratesIo(merge.version) || merge.hasGithubRelease;
-  if ((unpassed.length === 0) && publishesSomething && (!published)) {
+  if ((unpassed.length === 0)
+    && publishesSomething
+    && (!published)) {
     print(`::error::No publish job ran, so ${merge.crate} ${merge.version} is not published and nothing is merged.`);
     return failureExitCode;
   }

@@ -122,10 +122,14 @@ function tableRequirement(lines: readonly string[]): readonly string[] {
    Whether the table says where the dependency is taken from.
    */
   const hasPath = lines.some(function namesAPath(body) {
-    return lineValue({
+    /**
+     The value of the line's path key, if it has one.
+     */
+    const path = lineValue({
       body,
       key: pathKey,
-    }).length > 0;
+    });
+    return path.length > 0;
   });
   return hasPath
     ? lines.flatMap(function requirementOf(body) {
