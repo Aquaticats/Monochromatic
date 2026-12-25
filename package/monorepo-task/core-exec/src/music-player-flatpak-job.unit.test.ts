@@ -465,6 +465,9 @@ await describe({
             expect(tests?.args.includes('--env=LIBCLANG_PATH=/usr/lib/sdk/llvm22/lib',),).toBe(true,);
             expect(tests?.userDir,).toBe(join(disposable.checkout, APP, 'target/flatpak/installation',),);
             const kept = `${APP}/target/flatpak/state/build/music-player`;
+            // nextest refuses to unpack into a folder that is not there.
+            expect(tests?.args.includes('--extract-to=/run/build/music-player/tests-extracted',),).toBe(true,);
+            expect(await exists({ fixture: disposable, path: `${kept}/tests-extracted`, },),).toBe(true,);
             expect(await exists({ fixture: disposable, path: `${kept}/test-tools/cargo-nextest`, },),).toBe(true,);
             expect(await exists({ fixture: disposable, path: `${kept}/test-tools/node`, },),).toBe(true,);
             expect(await exists({ fixture: disposable, path: `${kept}/${THEME_FIXTURE}`, },),).toBe(true,);

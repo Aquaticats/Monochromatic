@@ -118,6 +118,14 @@ async function prepareSandbox(): Promise<Sandbox> {
     ),
     { recursive: true, },
   );
+  // nextest unpacks the tests here, on the runner's disk, and refuses a folder that is not there (run 51708780154).
+  await mkdir(
+    join(
+      kept,
+      'tests-extracted',
+    ),
+    { recursive: true, },
+  );
   await downloadNextestArchive({
     version: requiredEnvironment('NEXTEST_VERSION',),
     archive: `cargo-nextest-${requiredEnvironment('NEXTEST_VERSION',)}-x86_64-unknown-linux-gnu.tar.gz`,
