@@ -283,8 +283,8 @@ await describe({
           fn: async () => {
             expectNone({
               findings: listedWhileWritten(committed,).map(function sentence(found,) {
-                return `task ${found.task} runs the build step ${found.step} and names the list ${found.list}, which holds ${
-                   found.written}`;
+                return `task ${found.task} names the list ${found.list}, which holds ${found.written}, while the build step `
+                  .concat(`${found.step} writes it in the same task (${found.within})`,);
               },),
               said: 'places where Pants can read a listed file while a build step rewrites it',
             },);
