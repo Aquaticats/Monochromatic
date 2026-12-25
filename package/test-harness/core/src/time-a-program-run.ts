@@ -11,16 +11,11 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
-import {
-  readdir,
-  readFile,
-} from 'node:fs/promises';
 
-/**
- How often a long-enough run's processor time is read while it runs, so a process that ends right after its answer still
- has a reading.
- */
-const PROCESSOR_SAMPLE_INTERVAL_MS = 1;
+import {
+  processorTimeOf,
+  processorTimeSamplesOf,
+} from './processor-time-of-a-program-run.ts';
 
 /**
  Longest one run may take before it is killed, so a program that hangs fails its test.
@@ -34,11 +29,6 @@ const HANG_BOUND_MS = 60_000;
  Logger for what a timed run tolerates.
  */
 const loggerForTimedRuns = tagged({ tag: 'timed-program-run', },);
-
-/**
- Nanoseconds in a millisecond, since the scheduler counts in nanoseconds.
- */
-const NANOSECONDS_PER_MILLISECOND = 1_000_000;
 
 /**
  Thrown when a timed run ends with a failure, hangs, or ends without what the caller waited for,
@@ -250,64 +240,6 @@ type Heard = {
 };
 
 /**
- Reads what the live threads of a process have used of the processor, from the scheduler's own count.
-
- @param pid - process that is still running
-
- @returns the sum over its threads, or nothing where the system keeps no such count
-
- @example
- ```ts
- const { processorMs, } = await processorTimeOf(child.pid,);
- ```
- */
-async function processorTimeOf(pid: number,): Promise<{ readonly processorMs?: number; }> {
-  try {
-    /**
-     Folder holding one folder per live thread.
-     */
-    const threads = `/proc/${String(pid,)}/task`;
-    /**
-     Nanoseconds on a processor of each thread, the first number of its `schedstat`.
-     */
-    const perThread = await Promise.all(
-      (await readdir(threads,))
-        .map(async function nanosecondsOf(thread,): Promise<number> {
-          /**
-           The three counts of one thread.
-           */
-          const counts = await readFile(
-            `${threads}/${thread}/schedstat`,
-            'utf8',
-          );
-          return Number(counts.slice(
-            0,
-            counts.indexOf(' ',),
-          ),);
-        },),
-    );
-    /**
-     Sum over the threads.
-     */
-    const nanoseconds = perThread.reduce(
-      function add(
-        total: number,
-        one: number,
-      ): number {
-        return total + one;
-      },
-      0,
-    );
-    return { processorMs: nanoseconds / NANOSECONDS_PER_MILLISECOND, };
-  }
-  catch (error: unknown) {
-    // A system without this count still times a run by the clock; a caller that needs the count refuses.
-    loggerForTimedRuns.debug(`no processor time for process ${String(pid,)}: ${String(error,)}`,);
-    return {};
-  }
-}
-
-/**
  Starts a program, gives it its input and times it.
 
  @param command - program to start
@@ -488,34 +420,10 @@ export async function timeAProgramRun(
    Last processor reading taken while the process ran, which stands in when the process ended before the answer could
    be read from `/proc`.
    */
-  const sampled = { processorMs: undefined as number | undefined, reading: false, done: false, };
-  /**
-   Reads the processor time of the live process every millisecond until the run is done.
-   */
-  const sampler = (answerLines === undefined) ? undefined : setInterval(
-    function sampleProcessorTime(): void {
-      if (sampled.reading || sampled.done)
-        return;
-      sampled.reading = true;
-      void processorTimeOf(pid,)
-        .then(function keepReading({ processorMs, },): void {
-          if (processorMs !== undefined)
-            sampled.processorMs = processorMs;
-        },)
-        .finally(function finishedReading(): void {
-          sampled.reading = false;
-        },);
-    },
-    PROCESSOR_SAMPLE_INTERVAL_MS,
-  );
-  /**
-   Ends the sampler when the function returns or throws.
-   */
-  function stopSampling(): void {
-    sampled.done = true;
-    if (sampler !== undefined)
-      clearInterval(sampler,);
-  }
+  using samples = processorTimeSamplesOf({
+    pid,
+    enabled: answerLines !== undefined,
+  },);
   /**
    Processor time at the answer, read while the process still runs, or the last reading taken while it ran.
 
@@ -534,21 +442,13 @@ export async function timeAProgramRun(
     if (heard.answeredAfterMs === undefined)
       return {};
     const atAnswer = await processorTimeOf(pid,);
-    const processorMs = atAnswer.processorMs ?? sampled.processorMs;
+    const processorMs = atAnswer.processorMs ?? samples.latest().processorMs;
     return processorMs === undefined ? {} : { processorMs, };
   }
   /**
    What the process had used of the processor, for a run that waits for lines.
    */
-  let usage: { readonly processorMs?: number; };
-  try {
-    usage = (answerLines === undefined) ? {} : await usageAtTheAnswer();
-  }
-  catch (error: unknown) {
-    stopSampling();
-    throw error;
-  }
-  stopSampling();
+  const usage = (answerLines === undefined) ? {} : await usageAtTheAnswer();
   if ((stopSignalAfterAnswer !== undefined) && (heard.answeredAfterMs !== undefined)) {
     try {
       process.kill(

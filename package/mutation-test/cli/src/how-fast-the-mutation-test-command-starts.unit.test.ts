@@ -47,9 +47,10 @@ const ANSWER_LINES = 2;
 /**
  Most processor time the command may take, as a multiple of an empty Node program, timed in turns.
 
- Placeholder until measured on a rented machine: replaced with one and a half times the highest of five measured ratios.
+ One and a half times the highest measured ratio, rounded up to a half.
+ Measured 2026-12-25 on a rented Google Cloud n4-highcpu-4 (4 vCPUs, 8 GiB, Node 26.15.1), five runs of five turns each: 4.12 to 4.50.
  */
-const MOST_TIMES_EMPTY_NODE = 1000;
+const MOST_TIMES_EMPTY_NODE = 7;
 
 await describe({
   name: 'how fast the mutation-test command starts',
