@@ -82,7 +82,9 @@ versions that exist only on npmjs (older `module-logger` and `module-fs-path` re
    the steps of the publish workflow that start a disposable registry and check an image against it.
    They import only Node's own modules,
    because the image check installs no dependency;
-   their logic is in `src/disposable-registry.ts` and `src/image-check.ts`.
+   their logic is in `src/disposable-registry.ts`,
+   `src/image-check.ts`
+   and `src/image-publish-verification.ts`.
 
 ## Which packages publish
 

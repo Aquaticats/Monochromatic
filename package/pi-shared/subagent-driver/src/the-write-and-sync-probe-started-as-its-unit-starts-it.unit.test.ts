@@ -29,13 +29,13 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   DEFAULT_BOUND_MILLISECONDS,
   FAILED_LEVEL_EXIT_STATUS,
+  type CommandOutput,
   writeProgram,
 } from '../dist/final/node/index.mjs';
 import {
   entriesUnder,
   runWithOnlyTheseVariables,
 } from './a-command-run-with-only-the-variables-it-is-given-fixture.ts';
-import type { CommandOutput, } from './run-command.ts';
 
 //region Constants
 
@@ -473,7 +473,9 @@ await describe({
         expect(left.filter(function inTheFolder(path,) {
           return path.startsWith(`${JSON_FOLDER}/`,);
         },),).toHaveLength(jsonFilesOf(readingLines.length,),);
-        expect(await entriesUnder(join(bench.home, '.cargo', 'build',),),).toEqual([],);
+        expect(
+          await entriesUnder(join(bench.home, '.cargo', 'build',),),
+        ).toEqual([],);
         // The probe ran once for each arm of each round, on the folder of its dataset.
         expect((await bench.programsAsked()).split('\n',).filter(function isAProbe(line,) {
           return line.startsWith('probe ',);

@@ -7,7 +7,7 @@
  @module
  */
 
-import { verifyImagePublish, } from './image-check.ts';
+import { verifyImagePublish, } from './image-publish-verification.ts';
 
 await verifyImagePublish({
   environment: process.env,

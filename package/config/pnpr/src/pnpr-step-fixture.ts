@@ -166,7 +166,8 @@ export async function recordedWords(record: string,): Promise<readonly string[]>
       },);
   }
   catch (error) {
-    if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT')) return [];
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT')) return [];
     throw error;
   }
 }

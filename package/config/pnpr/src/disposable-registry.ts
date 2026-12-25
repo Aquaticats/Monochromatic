@@ -252,7 +252,9 @@ export async function startRebuildCheckRegistry({
    The image it builds from, when a digest pins it.
    */
   // oxlint-disable-next-line no-restricted-syntax/no-regex -- one fixed pattern, linear in the recipe's length: a FROM line whose image a sha256 digest pins.
-  const image = /^FROM (?<pinned>\S+@sha256:[a-f0-9]{64})$/mu.exec(containerfile,)?.groups?.pinned;
+  const image = /^FROM (?<pinned>\S+@sha256:[a-f0-9]{64})$/mu.exec(containerfile,)
+    ?.groups
+    ?.pinned;
   if (image === undefined) throw new Error('The pnpr Containerfile must pin its base image by digest',);
   /**
    The deployed configuration, which the registry mounts.

@@ -40,13 +40,13 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   THE_ISSUE_THE_CHECK_ASKS_FOR,
   THE_REPOSITORY_THE_ISSUE_IS_IN,
+  type CommandOutput,
   writeProgram,
 } from '../dist/final/node/index.mjs';
 import {
   entriesUnder,
   runWithOnlyTheseVariables,
 } from './a-command-run-with-only-the-variables-it-is-given-fixture.ts';
-import type { CommandOutput, } from './run-command.ts';
 
 //region Constants
 
@@ -332,11 +332,15 @@ await describe({
         const [command, moment,] = (lines[0] ?? '')
           .split(': ',);
         expect(command,).toBe(NAME,);
-        expect(Number.isNaN(Date.parse(moment ?? '',),),).toBe(false,);
+        expect(
+          Number.isNaN(Date.parse(moment ?? '',),),
+        ).toBe(false,);
         const last = lines.at(-1,) ?? '';
         const checkFolder = last.slice('the scratch folder '.length, -' was removed'.length,);
         expect(last,).toBe(`the scratch folder ${checkFolder} was removed`,);
-        expect(checkFolder.startsWith(join(bench.home, 'temp', 'agent', `${NAME}-`,),),).toBe(true,);
+        expect(
+          checkFolder.startsWith(join(bench.home, 'temp', 'agent', `${NAME}-`,),),
+        ).toBe(true,);
         const runFolder = join(checkFolder, 'runs', `${RUN}-1`,);
         const git = join(bench.root, 'tools', 'git',);
         expect(ran.stdout,).toContain(`git: ${git} answers as the policy wrapper`,);

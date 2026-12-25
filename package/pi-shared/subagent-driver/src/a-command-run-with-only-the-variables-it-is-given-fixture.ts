@@ -11,12 +11,20 @@
 import { execFile, } from 'node:child_process';
 import { readdir, } from 'node:fs/promises';
 import { promisify, } from 'node:util';
-import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import {
-  COMMAND_OUTPUT_BYTES,
   type CommandOutput,
   outputOfACommandThatThrew,
-} from './run-command.ts';
+} from '../dist/final/node/index.mjs';
+
+/**
+ Milliseconds in one second.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
+ The most bytes of one stream a run keeps, eight mebibytes, which is above what a listing of this machine's processes holds.
+ */
+const BYTES_KEPT_OF_A_STREAM = 8_388_608;
 
 /**
  `execFile` with a promise result, typed through Node's own adapter contract, as `run-command.ts` types it
@@ -73,7 +81,7 @@ export async function runWithOnlyTheseVariables({
         cwd,
         env: { ...env, },
         encoding: 'utf8',
-        maxBuffer: COMMAND_OUTPUT_BYTES,
+        maxBuffer: BYTES_KEPT_OF_A_STREAM,
         timeout: seconds * MILLISECONDS_PER_SECOND,
         killSignal: 'SIGKILL',
       },

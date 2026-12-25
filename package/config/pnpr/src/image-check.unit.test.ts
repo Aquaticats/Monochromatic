@@ -288,7 +288,9 @@ await describe({
               home: scratch.path,
               repository: scratch.path,
             },);
-            expect(config.startsWith(join(scratch.path, 'temp', 'agent', 'pnpr-image-check-',),),).toBe(true,);
+            expect(
+              config.startsWith(join(scratch.path, 'temp', 'agent', 'pnpr-image-check-',),),
+            ).toBe(true,);
             expect(await readFile(config, 'utf8',),).toBe(`a: ${BRANCH_REF}\nb: ${BRANCH_REF}\n`,);
             expect(await readFile(output, 'utf8',),).toBe(`config=${config}\n`,);
           },
