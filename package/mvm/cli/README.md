@@ -380,6 +380,15 @@ but never at a higher price than the machine it replaces
    such as a Cloud Run job,
    waits behind every cheaper machine.
 
+A job whose `--image` is a container image,
+such as `docker.io/library/alpine`,
+goes to containers alone,
+because no virtual machine boots one.
+`ubuntu`,
+`ubuntu-plain`,
+`cachyos` and `cachyos-plain` mean the same system on both,
+so a machine takes those too.
+
 `mvm --backend local-beam-gcloud sizes` prints the order,
 and names each container that is never taken with the machine that costs less.
 A container runs commands as root.

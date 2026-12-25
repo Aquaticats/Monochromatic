@@ -7,6 +7,9 @@
  @module
  */
 
+import { CACHYOS_IMAGE_NAME, } from '../../cachyos-image-name.ts';
+import { PLAIN_UBUNTU_IMAGE_NAME, } from '../../dev-tools-image.ts';
+import { PLAIN_CACHYOS_IMAGE_NAME, } from '../../plain-cachyos-image-name.ts';
 import type { MachineKind, } from '../machine-kind.ts';
 import {
   isProviderName,
@@ -40,6 +43,20 @@ const PLACES: readonly ProviderName[] = Object.keys(KIND_OF_PLACE,)
   },);
 
 /**
+ Image names that mean the same system in a container and on a virtual machine.
+ Every other name a container job gives is a container image, which no machine
+ boots.
+ */
+const IMAGES_OF_BOTH_KINDS: ReadonlySet<string> = new Set([
+  '',
+  'default',
+  'ubuntu',
+  CACHYOS_IMAGE_NAME,
+  PLAIN_CACHYOS_IMAGE_NAME,
+  PLAIN_UBUNTU_IMAGE_NAME,
+],);
+
+/**
  The sentence for each place that cannot make the request's image, by place.
  */
 export type ImageExclusions = ReadonlyMap<ProviderName, string>;
@@ -48,6 +65,9 @@ export type ImageExclusions = ReadonlyMap<ProviderName, string>;
  Asks every place whether it can make the image.
 
  @param image - image the caller named, or empty text for none
+
+ @param kind - kind of machine the job asks for; for a container's job the
+ machines are left out when its image is a container image
 
  @param providers - the chain's backends
 
@@ -61,9 +81,11 @@ export type ImageExclusions = ReadonlyMap<ProviderName, string>;
  */
 export function imageExclusions({
   image,
+  kind = 'virtual-machine',
   providers,
 }: {
   readonly image: string;
+  readonly kind?: MachineKind;
   readonly providers: ChainProviders;
 },): ImageExclusions {
   /**
@@ -74,9 +96,12 @@ export function imageExclusions({
     /**
      Why this place cannot make the image, or empty text.
      */
-    const reason = providers[place]
-      .imageRefusal?.({ image, },)
-      ?? '';
+    const reason = ((kind === 'container') && (KIND_OF_PLACE[place] === 'virtual-machine')
+        && (!IMAGES_OF_BOTH_KINDS.has(image,)))
+      ? 'it is a container image, which a virtual machine cannot boot'
+      : providers[place]
+        .imageRefusal?.({ image, },)
+        ?? '';
     if (reason !== '') {
       exclusions.set(
         place,

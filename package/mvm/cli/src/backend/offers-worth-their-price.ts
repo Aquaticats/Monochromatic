@@ -176,18 +176,33 @@ function cheapestMachineInstead<const TOffer extends OfferWithAPrice,>(
 
  @param offers - every offer of the job, in the order that breaks a tie
 
+ @param pricedOnly - machines that cannot run this job, for instance because they
+ cannot boot its image, and still show what their company asks for a machine of
+ the size; they are never tried
+
  @returns the offers to try in order, and the containers left out
 
  @example
  ```ts
- const { offers: inOrder, } = offersWorthTheirPrice([container, machine]);
+ const { offers: inOrder, } = offersWorthTheirPrice({ offers: [container, machine] });
  ```
  */
-export function offersWorthTheirPrice<const TOffer extends OfferWithAPrice,>(
-  offers: readonly TOffer[],
-): OffersInOrder<TOffer> {
+export function offersWorthTheirPrice<const TOffer extends OfferWithAPrice,>({
+  offers,
+  pricedOnly = [],
+}: {
+  readonly offers: readonly TOffer[];
+  readonly pricedOnly?: readonly TOffer[];
+},): OffersInOrder<TOffer> {
   /**
-   Lookup of the machine a container is measured against.
+   Lookup of the machine whose price a container is measured against.
+   */
+  const machinePricedInsteadOf = cheapestMachineInstead([
+    ...offers,
+    ...pricedOnly,
+  ],);
+  /**
+   Lookup of the machine that could really take a container's place.
    */
   const machineInsteadOf = cheapestMachineInstead(offers,);
   /**
@@ -210,17 +225,26 @@ export function offersWorthTheirPrice<const TOffer extends OfferWithAPrice,>(
     /**
      Machine this container is measured against.
      */
-    const machine = machineInsteadOf(offer,);
-    if ((machine === NO_MACHINE_TO_COMPARE) || (offer.priceUsdPerHour <= (machine.priceUsdPerHour ?? 0)))
+    const measure = machinePricedInsteadOf(offer,);
+    if ((measure === NO_MACHINE_TO_COMPARE) || (offer.priceUsdPerHour <= (measure.priceUsdPerHour ?? 0))) {
       preferred.push(offer,);
-    else if (offer.oneLimitForContainersAndMachines && (machine.company === offer.company)) {
+      continue;
+    }
+    /**
+     Machine that could take the job in its place.
+     */
+    const machine = machineInsteadOf(offer,);
+    if (offer.oneLimitForContainersAndMachines
+      && (machine !== NO_MACHINE_TO_COMPARE)
+      && (machine.company === offer.company)
+      && ((machine.priceUsdPerHour ?? 0) < offer.priceUsdPerHour)) {
       leftOut.push({
         cheaperMachine: machine,
         offer,
       },);
+      continue;
     }
-    else
-      others.push(offer,);
+    others.push(offer,);
   }
   /**
    Preferred containers, cheapest first.

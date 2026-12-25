@@ -42,6 +42,11 @@ no owner acceptance of these details is cited.
   at 0.3168 USD for the same size.
   It has [a limit of its own](https://docs.cloud.google.com/run/quotas),
   so it can have room when no machine has.
+- **A container of a company is measured against that company's price for a machine of the size**,
+  also where that machine cannot boot the job's image.
+  So a CachyOS job still gets Beam's spot container first,
+  although Beam's machines do not boot CachyOS.
+- **A job that names a container image goes to no machine.**
 - **A job that could have run in a container keeps nothing at Google when a machine takes it.**
   A machine's `run-commit` keeps a disk that is billed until somebody removes it,
   and the caller of a container job does not know of one.

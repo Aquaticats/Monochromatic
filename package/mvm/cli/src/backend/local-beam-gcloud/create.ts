@@ -150,6 +150,7 @@ export async function createOverChain({
    */
   const exclusions = imageExclusions({
     image,
+    kind,
     providers: ctx.providers,
   },);
   refuseImageNoPlaceMakes({

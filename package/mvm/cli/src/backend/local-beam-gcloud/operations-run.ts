@@ -80,6 +80,7 @@ async function cloudSizes({
     ctx,
     exclusions: imageExclusions({
       image: args.image ?? '',
+      kind: machineKindForNeeds(needs,),
       providers: ctx.providers,
     },),
     listingFailed: function noteFailure({

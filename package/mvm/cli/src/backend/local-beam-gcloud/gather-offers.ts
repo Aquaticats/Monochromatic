@@ -237,19 +237,11 @@ export async function* cloudOffersInTurn({
       gcloudOffers: [],
       gcloudPrices: { status: 'current', },
     },);
-    /**
-     The containers worth their price, or none when Beam cannot offer the
-     machine they are measured against: then Google Cloud's machines decide.
-     */
-    const worthIt = first.offers
-      .some(function isMachine(offer,) {
-        return offer.kind === 'virtual-machine';
-      },)
-      ? first.preferredContainers
-      : [];
-    if (worthIt.length > 0)
+    if (first.preferredContainers
+      .length
+      > 0)
       tellNotes(first,);
-    for (const offer of worthIt) {
+    for (const offer of first.preferredContainers) {
       tried.add(offer.description,);
       yield offer;
     }

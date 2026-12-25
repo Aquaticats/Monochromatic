@@ -435,19 +435,32 @@ await describe({
       },
     },),
     it({
-      name: 'names each cloud container place and its reason when this workstation cannot run cachyos',
+      name: 'gives a cachyos job to a Google Cloud machine when no container place can make the image, and names each reason',
       fn: async () => {
         await using world = await buildWorld({},);
         /**
+         What the create answered.
+         */
+        const made = await world.backend.create({ image: 'cachyos', name: 'dev-01', },);
+        expect(made.provider,).toBe('gcloud',);
+        expect(world.asked,).toEqual(['gcloud cachyos',],);
+        expect((made.notes ?? []).join(' ',),).toContain('Beam (beam-container) was left out',);
+        expect((made.notes ?? []).join(' ',),).toContain('the cachyos image with the dev tools is not made at Beam',);
+        expect((made.notes ?? []).join(' ',),).toContain('Google Cloud (gcloud-run) was left out',);
+        expect(world.read,).not.toContain('Cloud Run offers',);
+      },
+    },),
+    it({
+      name: 'sends a job that names a container image to no virtual machine',
+      fn: async () => {
+        await using world = await buildWorld({},);
+        world.failures.set('gcloud-run', FULL,);
+        /**
          What the create refused with.
          */
-        const said = await thrownBy(() => world.backend.create({ image: 'cachyos', name: 'dev-01', },),);
-        expect(said,).toContain('podman is not found',);
-        expect(said,).toContain('Beam (beam-container) was left out',);
-        expect(said,).toContain('the cachyos image with the dev tools is not made at Beam',);
-        expect(said,).toContain('Google Cloud (gcloud-run) was left out',);
-        expect(world.asked,).toEqual([],);
-        expect(world.read,).not.toContain('Cloud Run offers',);
+        const said = await thrownBy(() => world.backend.create({ image: 'docker.io/library/alpine', name: 'dev-01', },),);
+        expect(world.asked,).toEqual(['gcloud-run docker.io/library/alpine',],);
+        expect(said,).toContain('it is a container image, which a virtual machine cannot boot',);
       },
     },),
     it({
@@ -622,17 +635,17 @@ await describe({
       },
     },),
     it({
-      name: 'does not move on to Cloud Run when the Beam container that can make the image is full',
+      name: 'moves on to a Google Cloud machine, and not to Cloud Run, when the Beam container that can make the image is full',
       fn: async () => {
         await using world = await buildWorld({},);
         world.failures.set('beam-container', FULL,);
         /**
-         What the create refused with.
+         What the create answered.
          */
-        const said = await thrownBy(() => world.backend.create({ image: 'cachyos-plain', name: 'dev-01', },),);
-        expect(world.asked,).toEqual(['beam-container cachyos-plain',],);
-        expect(said,).toContain('stand-in has no capacity',);
-        expect(said,).toContain('Google Cloud (gcloud-run) was left out',);
+        const made = await world.backend.create({ image: 'cachyos-plain', name: 'dev-01', },);
+        expect(world.asked,).toEqual(['beam-container cachyos-plain', 'gcloud cachyos-plain',],);
+        expect(made.provider,).toBe('gcloud',);
+        expect((made.notes ?? []).join(' ',),).toContain('Google Cloud (gcloud-run) was left out',);
       },
     },),
 

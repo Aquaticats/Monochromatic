@@ -504,6 +504,18 @@ export function planCloudOffers({
    */
   const typeNamed = (args.serverType ?? '') !== '';
   /**
+   Beam's machines of the size, which show what the size costs there also when
+   they cannot run this job.
+   */
+  const beamMachines = beamMachineOffers({
+    args,
+    beamPrices,
+  },);
+  /**
+   Whether Beam's machines can run it.
+   */
+  const beamMachinesWillDo = (!placeNamed) && (!typeNamed) && (!exclusions.has('beam',));
+  /**
    Containers and machines of every provider, containers first where prices tie
    or are unknown, and Beam before Google Cloud.
    */
@@ -514,12 +526,7 @@ export function planCloudOffers({
         beamPrices,
       },)
       : []),
-    ...(((!placeNamed) && (!typeNamed) && (!exclusions.has('beam',)))
-      ? beamMachineOffers({
-        args,
-        beamPrices,
-      },)
-      : []),
+    ...(beamMachinesWillDo ? beamMachines : []),
     ...gcloudMachineOffers({
       args,
       offers: gcloudOffers,
@@ -564,7 +571,10 @@ export function planCloudOffers({
     ].filter(function nonEmpty(note,) {
       return note !== '';
     },),
-    ...offersWorthTheirPrice(collected,),
+    ...offersWorthTheirPrice({
+      offers: collected,
+      pricedOnly: beamMachinesWillDo ? [] : beamMachines,
+    },),
   };
 }
 
