@@ -419,7 +419,8 @@ const writeAfterCloseChildSource = [
   '  process.stdout.write(JSON.stringify({ reply: await reply }));',
   '}',
   'catch (error) {',
-  '  process.stdout.write(JSON.stringify({ causeCode: error.cause?.code ?? error.cause?.message }));',
+  '  const { message, cause } = error.cause;',
+  '  process.stdout.write(JSON.stringify({ failure: message, writeFailureCode: cause?.code }));',
   '}',
 ].join('\n',);
 
@@ -429,8 +430,10 @@ const writeAfterCloseChildSource = [
 type OutcomeAfterClose = {
   /** Response line the client returned. */
   readonly reply?: string;
-  /** Code, or else message, of what the client gave as the cause of its failure. */
-  readonly causeCode?: string;
+  /** Message of what the client gave as the cause of its failure. */
+  readonly failure?: string;
+  /** Code of the failed write that cause names in turn. */
+  readonly writeFailureCode?: string;
 };
 
 /**
@@ -538,10 +541,13 @@ await describe({
       },
     },),
     it({
-      name: 'gives the failed write as the cause when the server closed without a reply',
+      name: 'names the failed write when the server closed without a reply',
       timeout: writeAfterCloseExitDeadlineMs,
       fn: async () => {
-        expect(await sendAfterServerClosed({ serverAnswer: '', },),).toStrictEqual({ causeCode: 'EPIPE', },);
+        expect(await sendAfterServerClosed({ serverAnswer: '', },),).toStrictEqual({
+          failure: 'Control socket closed before sending a response line.',
+          writeFailureCode: 'EPIPE',
+        },);
       },
     },),
   ],
