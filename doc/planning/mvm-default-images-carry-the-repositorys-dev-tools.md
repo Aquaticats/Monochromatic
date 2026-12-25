@@ -194,3 +194,30 @@ The same rented check,
 timed from its start to its first check,
 with the plain image and with the new one,
 in the same hour and on the same machine size.
+
+## What the first images took
+
+All five images are on `main`:
+the Ubuntu template and the Podman image,
+Windows,
+Google Cloud and Beam.
+One function starts every bake
+(`start-an-image-bake-in-its-own-unit.ts`).
+
+The rented jobs,
+the ZFS guest recipe and `run-commit` use the tools an image brings,
+on `main` since 2026-12-23.
+
+- Google Cloud held its first image since 2026-12-23.
+  Its bake took 807 seconds;
+  the one before it had started in a region without a way to the internet.
+- A rented check on Google Cloud took 955 seconds without an image,
+  209 of them for the preparation;
+  with the image and without Ubuntu's Git LFS package the preparation takes 52
+  and the whole check 791.
+- The daily update renews what changed (`mvm update --only-what-changed`),
+  measured on 2026-12-23:
+  205 seconds for Podman when the tool list had changed and 2 when nothing had,
+  246 and 41 for libvirt,
+  Windows left alone.
+- No Beam template has reached 24 hours yet.

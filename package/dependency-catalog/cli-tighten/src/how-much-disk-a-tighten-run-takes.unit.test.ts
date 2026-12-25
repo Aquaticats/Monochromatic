@@ -37,7 +37,7 @@ import { fileURLToPath, } from 'node:url';
 /**
  Program the root task `//:catalog.tighten` starts.
  */
-const COMMAND_PATH = fileURLToPath(new URL('./index.ts', import.meta.url,),);
+const COMMAND_PATH = fileURLToPath(new URL('index.ts', import.meta.url,),);
 
 /**
  This package's folder, whose sources the run loads.

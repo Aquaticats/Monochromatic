@@ -10,9 +10,9 @@
  @module
  */
 
-import {
+import type {
   AUTO_BACKEND_KIND,
-  type BackendKind,
+  BackendKind,
 } from './backend/types.ts';
 import type { OsFamily, } from './registry.ts';
 

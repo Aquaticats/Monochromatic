@@ -72,7 +72,7 @@ export const RETIRED_LOCAL_BEAM_GCLOUD_BACKEND_KIND = 'local-beam-gcloud';
 export const BACKENDS: Record<BackendKind, BackendEntry> = {
   aws: {
     meta: {
-      description: 'AWS machines driven through the aws command (any platform; uses the existing aws sign-in and Amazon\'s Session Manager plugin; spot or on demand by price; run and run-commit are not built)',
+      description: 'AWS machines driven through the aws command (any platform; uses the existing aws sign-in and Amazon\'s Session Manager plugin; spot or on demand by price; run-commit is built, run and clones are not built)',
       platforms: 'all',
     },
     load: async function loadAws(): Promise<Backend> {
