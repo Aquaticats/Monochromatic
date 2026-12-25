@@ -743,7 +743,7 @@ run_shell_command(
                 cwd: '.',
                 run,
               },),).toBe(false,);
-              expect(asked,).toStrictEqual(['pants --no-pantsd list ::',],);
+              expect(asked,).toStrictEqual(['pants --no-pantsd --unmatched-build-file-globs=ignore list ::',],);
             }
           },
         },),

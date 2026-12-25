@@ -43,10 +43,12 @@ const PANTS_CONFIGURATION = 'pants.toml';
 const BUILD_FILE_NAME = 'BUILD';
 
 /**
- The arguments that read every `BUILD` file of the repository and nothing else.
+ The arguments that read every `BUILD` file of the repository and nothing else. A glob that matches nothing is not
+ reported: `pants.toml` hides `.github/` from Pants, so dozens of such warnings would bury the one error.
  */
 const LIST_EVERY_TARGET: readonly string[] = [
   '--no-pantsd',
+  '--unmatched-build-file-globs=ignore',
   'list',
   '::',
 ];
