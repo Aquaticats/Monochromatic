@@ -454,7 +454,8 @@ function needsOf({ job, }: { readonly job: WorkflowJob; },): readonly string[] {
    Where the `needs:` key stands.
    */
   const at = header.findIndex(function isKey(line: string,): boolean {
-    return line.trim() === 'needs:';
+    const trimmed = line.trim();
+    return (trimmed === 'needs:') || trimmed.startsWith('needs: ',);
   },);
   if (at === (-1)) return [];
   /**
