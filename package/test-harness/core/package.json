@@ -28,6 +28,10 @@
       "types": "./dist/final/node/time-a-program-run.d.mts",
       "default": "./dist/final/node/time-a-program-run.mjs"
     },
+    "./time-against-control-of-a-built-page": {
+      "types": "./dist/final/node/time-against-control-of-a-built-page.d.mts",
+      "default": "./dist/final/node/time-against-control-of-a-built-page.mjs"
+    },
     "./count-disk-work-of-a-run": {
       "types": "./dist/final/node/count-disk-work-of-a-run.d.mts",
       "default": "./dist/final/node/count-disk-work-of-a-run.mjs"
@@ -111,6 +115,10 @@
       "./time-a-program-run": {
         "types": "./dist/final/node/time-a-program-run.d.mts",
         "default": "./dist/final/node/time-a-program-run.mjs"
+      },
+      "./time-against-control-of-a-built-page": {
+        "types": "./dist/final/node/time-against-control-of-a-built-page.d.mts",
+        "default": "./dist/final/node/time-against-control-of-a-built-page.mjs"
       },
       "./count-disk-work-of-a-run": {
         "types": "./dist/final/node/count-disk-work-of-a-run.d.mts",

@@ -707,9 +707,6 @@
   "package/vmsync/cli": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
-  "package/wc/app": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
   "package/wg/cli-quicker": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },

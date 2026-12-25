@@ -1,0 +1,324 @@
+/**
+ How fast the built wc page answers a person's first use, against an empty page in the same headless Chromium.
+
+ The page is ready for a person when it has drawn and its first input is answered with the right statistics and
+ frequency rows. Chromium's own main-thread task time is compared, timed in turns against an empty page, and any
+ request outside the built files fails the test.
+
+ @module
+ */
+
+import {
+  chromium,
+  expect,
+  test,
+  type Page,
+} from '@playwright/test';
+import { join, } from 'node:path';
+import process from 'node:process';
+
+import {
+  expectBuiltPageWithinTimesOfAnEmptyOne,
+} from '@monochromatic-dev/test-harness-core/ts/time-against-control-of-a-built-page.ts';
+
+//region Fixture
+
+/**
+ Built page opened by the test; Playwright's cwd is the repository root.
+ */
+const PAGE_URL = `file://${join(
+  process.cwd(),
+  'package/wc/app/dist/final/index.html',
+)}`;
+
+/**
+ First text a person pastes: three words repeated, so every count and frequency row has a value to check.
+ */
+const SAMPLE_TEXT = 'apple apple apple apple banana banana cherry cherry';
+
+/**
+ Words of {@link SAMPLE_TEXT}, split on its single spaces.
+ */
+const SAMPLE_WORDS = SAMPLE_TEXT.split(' ',);
+
+/**
+ Longest the test may take: several browser turns on a loaded runner, as the repository's speed tests allow.
+ */
+const TEST_TIMEOUT_MS = 300_000;
+
+/**
+ Most the page's processor time may be of an empty page's, as a multiple.
+
+ Placeholder until measured on a rented Google Cloud machine with five runs of the test; replaced by one and a half
+ times the highest ratio then.
+ */
+const MOST_TIMES = 100;
+
+/**
+ What the page must show for {@link SAMPLE_TEXT} after its debounced recompute.
+ */
+type ExpectedAnswer = {
+  /**
+   Headline values of the six stat tiles, in page order: bytes, chars, words, lines, sentences, paragraphs.
+   */
+  readonly tileValues: readonly string[];
+  /**
+   Longest sub-stat values, in tile order for tiles that have one.
+   */
+  readonly subValues: readonly string[];
+  /**
+   Frequency rows, in display order.
+   */
+  readonly frequencyRows: readonly {
+    readonly word: string;
+    readonly count: string;
+    readonly percent: string;
+  }[];
+};
+
+/**
+ UTF-8 byte length of a string of ASCII text.
+
+ @param text - text the page analyzes
+
+ @returns its byte length
+
+ @example
+ ```ts
+ byteLength('apple'); // 5
+ ```
+ */
+function byteLength(text: string,): number {
+  return new TextEncoder()
+    .encode(text,)
+    .length;
+}
+
+/**
+ Frequency rows a person expects from the sample: words repeated at least twice, count descending then alphabetical.
+
+ @param words - raw words of the sample
+
+ @returns rows as the page displays count and percentage
+
+ @example
+ ```ts
+ expectedFrequencyRows(['a', 'a']); // [{ word: 'a', count: '2', percent: '100.0%' }]
+ ```
+ */
+function expectedFrequencyRows(words: readonly string[],): ExpectedAnswer['frequencyRows'] {
+  /**
+   Lowercased word to its occurrence count.
+   */
+  const counts = new Map<string, number>();
+  for (const word of words) {
+    /**
+     Lowercased key of one word.
+     */
+    const key = word.toLowerCase();
+    counts.set(
+      key,
+      (counts.get(key,)
+        ?? 0) + 1,
+    );
+  }
+  return [...counts.entries(),]
+    .filter(function repeated([, count,],): boolean {
+      return count >= 2;
+    },)
+    .map(function rowOf([word, count,],): {
+      readonly word: string;
+      readonly count: string;
+      readonly percent: string;
+    } {
+      return {
+        word,
+        count: String(count,),
+        percent: `${((count / words.length) * 100).toFixed(1,)}%`,
+      };
+    },)
+    .toSorted(function byCountThenWord(
+      left,
+      right,
+    ): number {
+      return (Number(right.count,) - Number(left.count,))
+        || left.word.localeCompare(right.word,);
+    },);
+}
+
+/**
+ Answer derived from the sample text, never copied from the page's own computation.
+ */
+const EXPECTED_ANSWER: ExpectedAnswer = {
+  tileValues: [
+    String(byteLength(SAMPLE_TEXT,),),
+    String(SAMPLE_TEXT.length,),
+    String(SAMPLE_WORDS.length,),
+    '1',
+    '1',
+    '1',
+  ],
+  subValues: [
+    String(Math.max(...[...SAMPLE_TEXT,].map(function graphemeBytes(grapheme,): number {
+      return byteLength(grapheme,);
+    },),),),
+    String(Math.max(...SAMPLE_WORDS.map(function wordLength(word,): number {
+      return word.length;
+    },),),),
+    String(SAMPLE_TEXT.length,),
+    String(SAMPLE_WORDS.length,),
+    '1',
+  ],
+  frequencyRows: expectedFrequencyRows(SAMPLE_WORDS,),
+};
+
+/**
+ Reads the stat tiles and frequency rows a page currently shows.
+
+ @returns what the page displays, in the shape {@link EXPECTED_ANSWER} uses
+ */
+function currentAnswerInPage(): ExpectedAnswer {
+  /**
+   Figure space the page pads columns with, removed before comparing numbers.
+   */
+  const figureSpace = '\u2007';
+  return {
+    tileValues: [...document.querySelectorAll('.tile-value',),]
+      .map(function textOf(element,): string {
+        return element.textContent
+          ?.trim()
+          ?? '';
+      },),
+    subValues: [...document.querySelectorAll('.tile-sub-value',),]
+      .map(function textOf(element,): string {
+        return element.textContent
+          ?.trim()
+          ?? '';
+      },),
+    frequencyRows: [...document.querySelectorAll('.frequency-body .frequency-row',),]
+      .map(function rowOf(row,): {
+        readonly word: string;
+        readonly count: string;
+        readonly percent: string;
+      } {
+        return {
+          word: row.querySelector('.freq-word',)
+            ?.textContent
+            ?.trim()
+            ?? '',
+          count: (row.querySelector('.freq-count',)
+            ?.textContent
+            ?? '')
+            .replaceAll(
+              figureSpace,
+              '',
+            )
+            .trim(),
+          percent: (row.querySelector('.freq-pct',)
+            ?.textContent
+            ?? '')
+            .replaceAll(
+              figureSpace,
+              '',
+            )
+            .trim(),
+        };
+      },),
+  };
+}
+
+/**
+ Pastes the sample into the page's textarea and waits until the page shows the right answer, then verifies and reports
+ what it saw.
+
+ @param page - loaded built page
+
+ @throws when the page never shows the expected answer
+
+ @example
+ ```ts
+ await answerFirstUse(page);
+ ```
+ */
+async function answerFirstUse(page: Page,): Promise<void> {
+  await page
+    .locator('.wc-input',)
+    .fill(SAMPLE_TEXT,);
+  await page.waitForFunction(
+    function showsExpectedAnswer(expected: ExpectedAnswer,): boolean {
+      /**
+       Figure space the page pads columns with.
+       */
+      const figureSpace = '\u2007';
+      /**
+       What the page currently shows.
+       */
+      const current: ExpectedAnswer = {
+        tileValues: [...document.querySelectorAll('.tile-value',),]
+          .map(function textOf(element,): string {
+            return element.textContent
+              ?.trim()
+              ?? '';
+          },),
+        subValues: [...document.querySelectorAll('.tile-sub-value',),]
+          .map(function textOf(element,): string {
+            return element.textContent
+              ?.trim()
+              ?? '';
+          },),
+        frequencyRows: [...document.querySelectorAll('.frequency-body .frequency-row',),]
+          .map(function rowOf(row,): {
+            readonly word: string;
+            readonly count: string;
+            readonly percent: string;
+          } {
+            return {
+              word: row.querySelector('.freq-word',)
+                ?.textContent
+                ?.trim()
+                ?? '',
+              count: (row.querySelector('.freq-count',)
+                ?.textContent
+                ?? '')
+                .replaceAll(
+                  figureSpace,
+                  '',
+                )
+                .trim(),
+              percent: (row.querySelector('.freq-pct',)
+                ?.textContent
+                ?? '')
+                .replaceAll(
+                  figureSpace,
+                  '',
+                )
+                .trim(),
+            };
+          },),
+      };
+      return JSON.stringify(current,) === JSON.stringify(expected,);
+    },
+    EXPECTED_ANSWER,
+    { polling: 'raf', },
+  );
+  /**
+   What the page shows once its answer matched.
+   */
+  const answer = await page.evaluate(currentAnswerInPage,);
+  expect(answer,).toEqual(EXPECTED_ANSWER,);
+  process.stdout.write(`wc page answered its first input: ${JSON.stringify(answer,)}\n`,);
+}
+
+//endregion Fixture
+
+test('answers its first input within a bounded multiple of an empty page', async ({ browserName, },) => {
+  test.skip(browserName !== 'chromium', 'the processor-time metric comes from Chromium CDP Performance.getMetrics',);
+  test.setTimeout(TEST_TIMEOUT_MS,);
+  await expectBuiltPageWithinTimesOfAnEmptyOne({
+    what: 'the wc page answering its first input',
+    browserType: chromium,
+    pageUrl: PAGE_URL,
+    answerFirstUse,
+    mostTimes: MOST_TIMES,
+  },);
+},);
