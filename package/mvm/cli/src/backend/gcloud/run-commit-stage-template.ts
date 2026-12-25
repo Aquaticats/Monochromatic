@@ -29,6 +29,16 @@ import { runGcloud, type GcloudProject, } from './runner.ts';
  */
 const DEFAULT_TEMPLATE_DISK_TYPE = 'hyperdisk-balanced';
 
+/**
+ Bytes of randomness in a snapshot name suffix.
+ */
+const SNAPSHOT_SUFFIX_BYTES = 4;
+
+/**
+ Longest template-name prefix a snapshot name carries.
+ */
+const SNAPSHOT_TEMPLATE_CHARS = 40;
+
 //endregion Constants
 
 //region Snapshot and publish
@@ -49,11 +59,11 @@ export function runCommitSnapshotNameOf(templateName: string,): string {
   /**
    Random suffix keeping two runs from colliding.
    */
-  const suffix = randomBytes(4,)
+  const suffix = randomBytes(SNAPSHOT_SUFFIX_BYTES,)
     .toString('hex',);
   return `${VM_PREFIX}rc-${templateName.slice(
     0,
-    40,
+    SNAPSHOT_TEMPLATE_CHARS,
   )}-${suffix}`;
 }
 

@@ -15,6 +15,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import { keepCleaningUpThroughSignals, } from './keep-cleaning-up-through-signals.ts';
+import { runRunCommitGuestPhases, } from './run-commit-guest-phases.ts';
 import { acquireRunCommitLock, } from './run-commit-lock.ts';
 import { chooseAttempt, } from './run-commit-choose-attempt.ts';
 import {
@@ -324,100 +325,26 @@ async function runOnChosenPort({
     },
   };
   /**
-   Streams one guest script and tells the command's exit from a lost connection.
-   */
-  async function streamGuest(guestScript: string,): Promise<
-    | { readonly kind: 'exited'; readonly code: number; }
-    | { readonly kind: 'connection-lost'; readonly detail: string; }
-  > {
-    if (port.streamCommandOutcome !== undefined) {
-      return await port.streamCommandOutcome({
-        name: machineName,
-        signal: abort.signal,
-        words: [
-          'sh',
-          '-c',
-          guestScript,
-        ],
-      },);
-    }
-    return {
-      code: await port.streamCommand({
-        name: machineName,
-        signal: abort.signal,
-        words: [
-          'sh',
-          '-c',
-          guestScript,
-        ],
-      },),
-      kind: 'exited',
-    };
-  }
-  /**
-   Whether this run's template was created before the command and must be
-   published or removed at its end.
-   */
-  const earlyTemplate: { created: boolean; } = { created: false, };
-  /**
-   Whether the connection to the machine went away during this run.
-   */
-  const lost: { happened: boolean; } = { happened: false, };
-  /**
    The command's own exit code.
    */
   let commandExitCode: number;
   if (port.templateBeforeCommand === true) {
     /**
-     What the setup phase came to.
+     What the setup, template save and command phases came to.
      */
-    const setup = await streamGuest(setupScript,);
-    if (setup.kind === 'connection-lost') {
-      lost.happened = true;
-      rl.error(`the connection to the machine was lost during setup (${setup.detail}), so no template is saved from this run`,);
-      commandExitCode = 1;
-    }
-    else if (setup.code !== 0) {
-      commandExitCode = setup.code;
-    }
-    else {
-      if (!interrupted.flag) {
-        try {
-          /**
-           Whether this provider removes the old template before saving the new one.
-           */
-          const removesOldFirst = (port.templateIsTheMachineDisk !== true)
-            && (port.templateIsReplacedAtomically !== true)
-            && chosen.templatePresent;
-          if (removesOldFirst)
-            await port.removeTemplate({ templateName, },);
-          await port.createTemplate({
-            machineName,
-            signal: abort.signal,
-            templateName,
-            templatePresent: chosen.templatePresent,
-          },);
-          earlyTemplate.created = true;
-          if (port.templateIsStaged !== true)
-            templateState.saved = true;
-        }
-        catch (error: unknown) {
-          rl.info(`could not update the template ${templateName}: ${caughtValueText(error,)}`,);
-        }
-      }
-      /**
-       What the command phase came to.
-       */
-      const ran = await streamGuest(commandScript,);
-      if (ran.kind === 'connection-lost') {
-        lost.happened = true;
-        rl.error(`the connection to the machine was lost (${ran.detail}), so no template is saved from this run`,);
-        commandExitCode = 1;
-      }
-      else {
-        commandExitCode = ran.code;
-      }
-    }
+    const phased = await runRunCommitGuestPhases({
+      commandScript,
+      interrupted,
+      machineName,
+      port,
+      rl,
+      setupScript,
+      signal: abort.signal,
+      templateName,
+      templatePresent: chosen.templatePresent,
+      templateState,
+    },);
+    commandExitCode = phased.code;
   }
   else {
     commandExitCode = await port.streamCommand({
@@ -440,22 +367,6 @@ async function runOnChosenPort({
   },);
   for (const failure of failures) {
     rl.error(`could not bring back ${failure.guestPath}: ${failure.reason}`,);
-  }
-  if (port.templateBeforeCommand === true) {
-    if (lost.happened || interrupted.flag) {
-      templateState.saved = false;
-      if (earlyTemplate.created && (port.templateIsStaged !== true)) {
-        try {
-          await port.removeTemplate({ templateName, },);
-        }
-        catch (error: unknown) {
-          rl.info(`could not remove the template ${templateName} of a run without a finished command: ${caughtValueText(error,)}`,);
-        }
-      }
-    }
-    else if (earlyTemplate.created) {
-      templateState.saved = true;
-    }
   }
   /**
    Saves this run's prepared root as the worktree's template, replacing the one

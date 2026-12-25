@@ -1157,6 +1157,15 @@ async function vmExec({
       return;
     }
   }
+  if (((command[2] ?? '').includes('mvm-run-commit-setup-phase',)) && (world.execContainsReplies?.some(function matchesSetup(entry,) { return (command[2] ?? '').includes(entry.contains,); },) !== true)) {
+    if (!asJson) {
+      // No output from a setup phase that succeeds in a scenario that only scripted the caller's command.
+    }
+    else {
+      answerJson({ status: 0, value: { exit_code: 0, stderr: '', stdout: '', }, },);
+    }
+    return;
+  }
   if ((world.execFailsOn !== undefined) && (command[2] === world.execFailsOn)) {
     answerJson({
       status: 1,

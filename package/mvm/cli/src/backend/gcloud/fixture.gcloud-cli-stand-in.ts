@@ -689,7 +689,7 @@ function listInstances({
 
  @param zones - zones requested, empty for every zone
  */
-function listDisks({
+async function listDisks({
   project,
   world,
   zones,
@@ -697,7 +697,7 @@ function listDisks({
   readonly project: string;
   readonly world: StandInWorld;
   readonly zones: readonly string[];
-},): void {
+},): Promise<void> {
   if (world.disksFails !== undefined) {
     fail(world.disksFails,);
     return;
@@ -705,7 +705,7 @@ function listDisks({
   if (world.diskListsBeforeGone !== undefined) {
     const before = world.diskListsBeforeGone;
     if (before > 0) {
-      void writeWorld({
+      await writeWorld({
         ...world,
         diskListsBeforeGone: before - 1,
         ...((before === 1) ? { disks: [], } : {}),
@@ -2660,6 +2660,8 @@ async function computeSsh({
     process.exitCode = world.haltSshExitCode ?? 0;
     return;
   }
+  if (command.includes('mvm-run-commit-setup-phase',))
+    return;
   if (world.sshStdout !== undefined)
     process.stdout
       .write(world.sshStdout,);
@@ -2796,7 +2798,7 @@ else if ((argv[0] === 'compute')
 else if ((argv[0] === 'compute')
   && (argv[1] === 'disks')
   && (argv[2] === 'list')) {
-  listDisks({
+  await listDisks({
     project,
     world,
     zones: requestedZones(argv,),

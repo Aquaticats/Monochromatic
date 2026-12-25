@@ -16,6 +16,25 @@ import { runCommitDiskLabels, } from './run-commit-disk-owner.ts';
 import { runGcloud, type GcloudProject, } from './runner.ts';
 import type { GcloudDisk, } from './types.ts';
 
+//region Constants
+
+/**
+ Bytes of randomness in a working snapshot name suffix.
+ */
+const SNAPSHOT_SUFFIX_BYTES = 4;
+
+/**
+ Longest template-name prefix a working snapshot name carries.
+ */
+const SNAPSHOT_TEMPLATE_CHARS = 40;
+
+/**
+ Longest machine-name prefix a working disk name carries before its suffix.
+ */
+const WORKING_DISK_NAME_CHARS = 58;
+
+//endregion Constants
+
 /**
  Builds a temporary snapshot name for copying one kept template disk.
 
@@ -29,11 +48,11 @@ import type { GcloudDisk, } from './types.ts';
  ```
  */
 export function workingSnapshotNameOf(templateName: string,): string {
-  const suffix = randomBytes(4,)
+  const suffix = randomBytes(SNAPSHOT_SUFFIX_BYTES,)
     .toString('hex',);
   return `${VM_PREFIX}wd-${templateName.slice(
     0,
-    40,
+    SNAPSHOT_TEMPLATE_CHARS,
   )}-${suffix}`;
 }
 
@@ -180,6 +199,6 @@ export async function copyKeptGcloudDisk({
 export function workingDiskNameOf(fullName: string,): string {
   return `${fullName.slice(
     0,
-    58,
+    WORKING_DISK_NAME_CHARS,
   )}-working`;
 }
