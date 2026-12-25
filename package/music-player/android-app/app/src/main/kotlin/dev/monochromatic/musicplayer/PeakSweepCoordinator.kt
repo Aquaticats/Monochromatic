@@ -56,7 +56,16 @@ import kotlinx.coroutines.CoroutineDispatcher
 // ```
 import kotlinx.coroutines.NonCancellable
 
-// What:     `import kotlinx.coroutines.coroutineScope` names the suspending
+// What:     `import kotlinx.coroutines.coroutineScope
+
+// What:     `delay` suspends a coroutine for a time.
+// Why:      a worker that may not work now looks again later.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// ```
+import kotlinx.coroutines.delay` names the suspending
 //           builder that runs a block and does not return until every child
 //           coroutine launched inside it has finished (a structured-concurrency
 //           barrier).
@@ -127,6 +136,9 @@ import dev.monochromatic.musicplayer.core.SweepPauseGate
 // ```ts
 // async function sweepTracksInParallel<T>(opts: {...}): Promise<SweepTally> { ... }
 // ```
+/** How long a worker whose seat is closed waits before it asks again. */
+internal const val SEAT_LOOK_MS: Long = 2_000L
+
 /**
  * Runs [process] over the first [maxTracks] of [items] across [workers] coroutines on [dispatcher],
  * a lock-free [AtomicInteger] cursor handing each index to whichever worker is free so every visited
@@ -135,6 +147,10 @@ import dev.monochromatic.musicplayer.core.SweepPauseGate
  * Fires [onProgress] every [notifyEvery] visited items when [notifyEvery] is
  * positive. Cooperative cancellation of the calling scope stops the workers promptly. Pass
  * [workers] of 1 for a serial sweep. Returns the [SweepTally].
+ *
+ * [seatOpen] is asked with a worker's number, from 0, before each claim; a worker told no takes nothing and asks
+ * again after [SEAT_LOOK_MS], so the number of workers at work changes while the sweep runs. [givesUp] ends every
+ * worker before its next claim.
  *
  * When [pauseGate] is given, every worker passes it before each claim: while it is paused no new track
  * is claimed (a decode already running finishes), resuming continues the same sweep, and cancelling the
@@ -164,6 +180,8 @@ suspend fun <T> sweepTracksInParallel(
     onFlush: suspend () -> Unit,
     onProgress: (Int, Int) -> Unit,
     pauseGate: SweepPauseGate? = null,
+    seatOpen: (Int) -> Boolean = { true },
+    givesUp: () -> Boolean = { false },
 ): SweepTally {
     require(workers > 0) { "workers must be positive, was $workers" }
     // What:     `minOf(items.size, maxTracks)` is the highest index the workers
@@ -199,12 +217,34 @@ suspend fun <T> sweepTracksInParallel(
             //           `workers` concurrent worker coroutines on the caller's pool.
             // Why:      Parallel decode for the foreground sweep; `workers == 1`
             //           degenerates to the serial upkeep loop.
-            repeat(workers) {
+            // What:     `repeat(workers) { worker -> ... }` runs the block once for each number from 0.
+            // Why:      a worker's number says whether it may work now.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (let worker = 0; worker < workers; worker += 1) { /* ... */ }
+            // ```
+            repeat(workers) { worker ->
                 launch(dispatcher) {
                     // What:     `while (isActive)` keeps claiming until the cursor
                     //           is drained OR the coroutine is cancelled.
                     // Why:      Promptly abandon work when the service/worker stops.
                     while (isActive) {
+                        // Asked before each song: somebody else may want the turn, or the list may be done.
+                        if (givesUp() || cursor.get() >= limit) {
+                            break
+                        }
+                        // What:     `delay` suspends this worker without holding its thread; `continue` asks again.
+                        // Why:      a worker whose seat is closed waits, and opens again while the run goes on.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // if (!seatOpen(worker)) { await sleep(SEAT_LOOK_MS); continue; }
+                        // ```
+                        if (!seatOpen(worker)) {
+                            delay(SEAT_LOOK_MS)
+                            continue
+                        }
                         // What:     `pauseGate?.awaitResumed()` suspends here while the user has paused the sweep.
                         // Why:      D84 reads Pause as a temporary pause: no new claim while paused, so a paused
                         //           worker never holds an index, and the same sweep continues on resume. The wait is

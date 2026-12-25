@@ -1,0 +1,140 @@
+// When the charging job may measure with several threads (D173): while nobody uses the phone, and while the player
+// is in front and the only app visible. Everything else is one thread.
+
+// What:     `package` places this beside the run that asks and the activity that reports.
+// Why:      both use the package's internal names.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Module identity comes from the file path.
+// ```
+package dev.monochromatic.musicplayer
+
+// What:     `Activity` is one screen of an app.
+// Why:      it says whether it shares the screen with another app.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // The browser's nearest thing is `window`.
+// ```
+import android.app.Activity
+
+// What:     `KeyguardManager` is Android's service for the lock screen.
+// Why:      a locked phone is not in use, though its screen may be lit.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // The browser has no lock screen to ask about.
+// ```
+import android.app.KeyguardManager
+
+// What:     `Context` is Android's handle to the running app.
+// Why:      the three services are asked through it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Context } from "android/content";
+// ```
+import android.content.Context
+
+// What:     `DisplayManager` lists the screens the app can see.
+// Why:      with a second screen the player cannot tell what else is shown.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const screens = await window.getScreenDetails();
+// ```
+import android.hardware.display.DisplayManager
+
+// What:     `PowerManager` is Android's service for sleep and wake.
+// Why:      it says whether the phone is awake for a person.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // The browser's nearest thing is `document.visibilityState`.
+// ```
+import android.os.PowerManager
+
+// What:     `object` is a class with exactly one instance, named by the class itself.
+// Why:      the activity writes and the worker reads, in one process, with no handle to pass between them.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export const playerInFront = { shown: undefined, onTop: true };
+// ```
+/** What the player's screen last told about being in front. */
+internal object PlayerInFront {
+    // What:     `Activity?` is an activity or null; `@Volatile` makes a write seen at once by other threads.
+    // Why:      the worker reads this on a thread of its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let shown: Activity | null = null;
+    // ```
+    /** The player's screen while it is resumed, which is while it takes input or shares the screen. */
+    @Volatile
+    private var shown: Activity? = null
+
+    /** False while another app's screen beside it is the one in use; only Android 10 and newer says so. */
+    @Volatile
+    private var onTop: Boolean = true
+
+    /** The screen came to the front. */
+    fun resumed(activity: Activity) {
+        shown = activity
+    }
+
+    /** The screen left the front. */
+    fun paused(activity: Activity) {
+        // `===` asks whether it is the very same object, as in TS.
+        if (shown === activity) {
+            shown = null
+        }
+    }
+
+    /** Android says whether this screen is the topmost resumed one. */
+    fun topChanged(top: Boolean) {
+        onTop = top
+    }
+
+    /** Whether the player is in front and has the screen to itself, as far as Android tells it. */
+    fun alone(): Boolean {
+        // What:     `?: return false` gives up with false when there is no screen.
+        // Why:      a player that is not in front is not the only app visible.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (shown === null) return false;
+        // ```
+        val activity: Activity = shown ?: return false
+        return onTop && !activity.isInMultiWindowMode
+    }
+}
+
+/**
+ * Whether the charging job may measure with several threads now.
+ *
+ * "Nobody uses the phone" is what Android tells without a permission: the device is not interactive (its screen is
+ * off or dozing), or the lock screen is up. An unlocked phone left lit counts as used.
+ *
+ * "The only app visible" is: the player's screen is resumed, topmost, not in split screen or a window of its own, and
+ * the app sees one screen. Android does not tell an app that another app's small video window lies over it.
+ */
+internal fun severalMayMeasure(context: Context): Boolean {
+    // What:     `getSystemService(PowerManager::class.java)` asks Android for one of its services by its class.
+    // Why:      the three questions belong to three services.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const power = context.getSystemService(PowerManager);
+    // ```
+    val awake: Boolean = context.getSystemService(PowerManager::class.java).isInteractive
+    /** Whether the lock screen is up. */
+    val locked: Boolean = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
+    if (!awake || locked) {
+        return true
+    }
+    /** Screens this app can see. */
+    val screens: Int = context.getSystemService(DisplayManager::class.java).displays.size
+    return screens == 1 && PlayerInFront.alone()
+}
