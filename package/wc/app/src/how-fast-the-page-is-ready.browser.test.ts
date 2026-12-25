@@ -85,13 +85,64 @@ type ExpectedAnswer = {
 
  @example
  ```ts
- byteLength('apple'); // 5
+ byteLength('apple',); // 5
  ```
  */
 function byteLength(text: string,): number {
   return new TextEncoder()
     .encode(text,)
     .length;
+}
+
+/**
+ widest grapheme cluster of text in UTF-8 bytes.
+
+ @param text - text whose graphemes are measured
+
+ @returns widest grapheme cluster's byte length
+
+ @example
+ ```ts
+ widestByteLength('apple',); // 1
+ ```
+ */
+function widestByteLength(text: string,): number {
+  return Array.from(
+    text,
+  )
+    .reduce(function widest(
+      width,
+      grapheme,
+    ): number {
+      return Math.max(
+        width,
+        byteLength(grapheme,),
+      );
+    }, 0,);
+}
+
+/**
+ Length of the longest word in characters.
+
+ @param words - words of the sample
+
+ @returns longest word's character count
+
+ @example
+ ```ts
+ longestWordLength(['a', 'abc',],); // 3
+ ```
+ */
+function longestWordLength(words: readonly string[],): number {
+  return words.reduce(function longest(
+    width,
+    word,
+  ): number {
+    return Math.max(
+      width,
+      word.length,
+    );
+  }, 0,);
 }
 
 /**
@@ -103,7 +154,7 @@ function byteLength(text: string,): number {
 
  @example
  ```ts
- expectedFrequencyRows(['a', 'a']); // [{ word: 'a', count: '2', percent: '100.0%' }]
+ expectedFrequencyRows(['a', 'a',],); // [{ word: 'a', count: '2', percent: '100.0%' }]
  ```
  */
 function expectedFrequencyRows(words: readonly string[],): ExpectedAnswer['frequencyRows'] {
@@ -147,11 +198,26 @@ function expectedFrequencyRows(words: readonly string[],): ExpectedAnswer['frequ
 }
 
 /**
+ Headline bytes a person expects from the sample.
+ */
+const EXPECTED_BYTES = byteLength(SAMPLE_TEXT,);
+
+/**
+ Widest grapheme's byte length a person expects from the sample.
+ */
+const EXPECTED_WIDEST_GRAPHEME_BYTES = widestByteLength(SAMPLE_TEXT,);
+
+/**
+ Longest word's character count a person expects from the sample.
+ */
+const EXPECTED_LONGEST_WORD_LENGTH = longestWordLength(SAMPLE_WORDS,);
+
+/**
  Answer derived from the sample text, never copied from the page's own computation.
  */
 const EXPECTED_ANSWER: ExpectedAnswer = {
   tileValues: [
-    String(byteLength(SAMPLE_TEXT,),),
+    String(EXPECTED_BYTES,),
     String(SAMPLE_TEXT.length,),
     String(SAMPLE_WORDS.length,),
     '1',
@@ -159,12 +225,8 @@ const EXPECTED_ANSWER: ExpectedAnswer = {
     '1',
   ],
   subValues: [
-    String(Math.max(...[...SAMPLE_TEXT,].map(function graphemeBytes(grapheme,): number {
-      return byteLength(grapheme,);
-    },),),),
-    String(Math.max(...SAMPLE_WORDS.map(function wordLength(word,): number {
-      return word.length;
-    },),),),
+    String(EXPECTED_WIDEST_GRAPHEME_BYTES,),
+    String(EXPECTED_LONGEST_WORD_LENGTH,),
     String(SAMPLE_TEXT.length,),
     String(SAMPLE_WORDS.length,),
     '1',
@@ -183,30 +245,30 @@ function currentAnswerInPage(): ExpectedAnswer {
    */
   const figureSpace = '\u2007';
   return {
-    tileValues: [...document.querySelectorAll('.tile-value',),]
+    tileValues: [...document.querySelectorAll<HTMLElement>('.tile-value',),]
       .map(function textOf(element,): string {
         return element.textContent
           ?.trim()
           ?? '';
       },),
-    subValues: [...document.querySelectorAll('.tile-sub-value',),]
+    subValues: [...document.querySelectorAll<HTMLElement>('.tile-sub-value',),]
       .map(function textOf(element,): string {
         return element.textContent
           ?.trim()
           ?? '';
       },),
-    frequencyRows: [...document.querySelectorAll('.frequency-body .frequency-row',),]
+    frequencyRows: [...document.querySelectorAll<HTMLElement>('.frequency-body .frequency-row',),]
       .map(function rowOf(row,): {
         readonly word: string;
         readonly count: string;
         readonly percent: string;
       } {
         return {
-          word: row.querySelector('.freq-word',)
+          word: row.querySelector<HTMLElement>('.freq-word',)
             ?.textContent
             ?.trim()
             ?? '',
-          count: (row.querySelector('.freq-count',)
+          count: (row.querySelector<HTMLElement>('.freq-count',)
             ?.textContent
             ?? '')
             .replaceAll(
@@ -214,7 +276,7 @@ function currentAnswerInPage(): ExpectedAnswer {
               '',
             )
             .trim(),
-          percent: (row.querySelector('.freq-pct',)
+          percent: (row.querySelector<HTMLElement>('.freq-pct',)
             ?.textContent
             ?? '')
             .replaceAll(
@@ -237,7 +299,7 @@ function currentAnswerInPage(): ExpectedAnswer {
 
  @example
  ```ts
- await answerFirstUse(page);
+ await answerFirstUse(page,);
  ```
  */
 async function answerFirstUse(page: Page,): Promise<void> {
@@ -254,30 +316,30 @@ async function answerFirstUse(page: Page,): Promise<void> {
        What the page currently shows.
        */
       const current: ExpectedAnswer = {
-        tileValues: [...document.querySelectorAll('.tile-value',),]
+        tileValues: [...document.querySelectorAll<HTMLElement>('.tile-value',),]
           .map(function textOf(element,): string {
             return element.textContent
               ?.trim()
               ?? '';
           },),
-        subValues: [...document.querySelectorAll('.tile-sub-value',),]
+        subValues: [...document.querySelectorAll<HTMLElement>('.tile-sub-value',),]
           .map(function textOf(element,): string {
             return element.textContent
               ?.trim()
               ?? '';
           },),
-        frequencyRows: [...document.querySelectorAll('.frequency-body .frequency-row',),]
+        frequencyRows: [...document.querySelectorAll<HTMLElement>('.frequency-body .frequency-row',),]
           .map(function rowOf(row,): {
             readonly word: string;
             readonly count: string;
             readonly percent: string;
           } {
             return {
-              word: row.querySelector('.freq-word',)
+              word: row.querySelector<HTMLElement>('.freq-word',)
                 ?.textContent
                 ?.trim()
                 ?? '',
-              count: (row.querySelector('.freq-count',)
+              count: (row.querySelector<HTMLElement>('.freq-count',)
                 ?.textContent
                 ?? '')
                 .replaceAll(
@@ -285,7 +347,7 @@ async function answerFirstUse(page: Page,): Promise<void> {
                   '',
                 )
                 .trim(),
-              percent: (row.querySelector('.freq-pct',)
+              percent: (row.querySelector<HTMLElement>('.freq-pct',)
                 ?.textContent
                 ?? '')
                 .replaceAll(

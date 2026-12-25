@@ -24,9 +24,8 @@ import type {
   Page,
 } from '@playwright/test';
 import type { TimeAgainstControl, } from '@monochromatic-dev/test-harness-core-expect/ts';
-import {
-  writeFile,
-} from 'node:fs/promises';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { writeFile, } from 'node:fs/promises';
 import {
   dirname,
   join,
@@ -70,6 +69,11 @@ const IN_PAGE_PROTOCOLS: ReadonlySet<string> = new Set([
   'blob:',
   'data:',
 ],);
+
+/**
+ Logger for a file URL this system cannot decode.
+ */
+const loggerForPageSpeed = tagged({ tag: 'time-against-control-of-a-built-page', },);
 
 //endregion Constants
 
@@ -115,7 +119,49 @@ export class MissingPageProcessorTimeError extends Error {
 
 //endregion Errors
 
+//region Cleanup
+
+/**
+ Wraps a close method so `await using` closes the resource when the scope ends, as the repository's lint requires
+ instead of `try...finally`.
+
+ @param close - method returning the promise that closes the resource
+
+ @returns disposable whose disposal awaits that close
+
+ @example
+ ```ts
+ await using contextClosed = closeAtScopeEnd({ close: () => context.close(), });
+ ```
+ */
+function closeAtScopeEnd({ close, }: { readonly close: () => Promise<void>; },): AsyncDisposable {
+  return {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await close();
+    },
+  };
+}
+
+//endregion Cleanup
+
 //region Requests
+
+/**
+ Turns a file URL into its path on disk, logging a URL this system cannot decode.
+
+ @param url - file URL to decode
+
+ @returns path on disk, or nothing when the URL cannot be decoded
+ */
+function filePathOf(url: URL,): string | undefined {
+  try {
+    return fileURLToPath(url,);
+  }
+  catch (error) {
+    loggerForPageSpeed.debug(`file URL ${url.href} could not be decoded: ${String(error,)}`,);
+    return undefined;
+  }
+}
 
 /**
  Whether a URL reads the built files, an inline URL or an empty document rather than the network.
@@ -128,44 +174,43 @@ export class MissingPageProcessorTimeError extends Error {
 
  @example
  ```ts
- isInsideBuiltFiles('file:///work/package/wc/app/dist/final/index.html', ['/work/package/wc/app/dist/final']);
+ isInsideBuiltFiles({
+   url: 'file:///work/package/wc/app/dist/final/index.html',
+   allowedFolders: ['/work/package/wc/app/dist/final'],
+ },);
  ```
  */
-function isInsideBuiltFiles(
-  url: string,
-  allowedFolders: readonly string[],
-): boolean {
-  let parsed: URL;
-  try {
-    parsed = new URL(url,);
-  }
-  catch {
-    // Anything that is not even a URL is somewhere else.
-    return false;
-  }
+function isInsideBuiltFiles({
+  url,
+  allowedFolders,
+}: {
+  readonly url: string;
+  readonly allowedFolders: readonly string[];
+},): boolean {
+  if (!URL.canParse(url,)) return false;
+  /**
+   Parsed URL, known to be valid after {@link URL.canParse}.
+   */
+  const parsed = new URL(url,);
   if (IN_PAGE_PROTOCOLS.has(parsed.protocol,)) return true;
   if (parsed.protocol !== 'file:') return false;
   /**
    Path on disk the file URL names.
    */
-  let path: string;
-  try {
-    path = fileURLToPath(parsed,);
-  }
-  catch {
-    // A file URL this system cannot decode is not one of the built files.
-    return false;
-  }
+  const path = filePathOf(parsed,);
+  if (path === undefined) return false;
   return allowedFolders.some(function holds(folder,): boolean {
     return (path === folder) || path.startsWith(`${folder}${sep}`);
   },);
 }
 
 /**
- Watches one browser context: blocks every request outside the built files, records it, and keeps the browser off the
- network.
+ Watches one browser context and page: blocks every request outside the built files, records it, and keeps the browser
+ off the network.
 
  @param context - context every page of one turn is opened in
+
+ @param page - page whose WebSocket requests are watched too
 
  @param allowedFolders - folders whose built files the turn may read
 
@@ -175,33 +220,35 @@ function isInsideBuiltFiles(
 
  @example
  ```ts
- await blockRequestsElsewhere({ context, allowedFolders, urlsRequestedElsewhere });
+ await blockRequestsElsewhere({ context, page, allowedFolders, urlsRequestedElsewhere, });
  ```
  */
 async function blockRequestsElsewhere({
   context,
+  page,
   allowedFolders,
   urlsRequestedElsewhere,
 }: {
   readonly context: BrowserContext;
+  readonly page: Page;
   readonly allowedFolders: readonly string[];
   readonly urlsRequestedElsewhere: string[];
 },): Promise<void> {
   /**
    Records a request that goes anywhere the turn does not allow.
-   *
+
    @param url - requested URL
 
    @example
    ```ts
-   recordRequest('https://example.com/a.js');
+   recordRequest('https://example.com/a.js',);
    ```
    */
   function recordRequest(url: string,): void {
-    if (!isInsideBuiltFiles(
+    if (!isInsideBuiltFiles({
       url,
       allowedFolders,
-    )) urlsRequestedElsewhere.push(url,);
+    },)) urlsRequestedElsewhere.push(url,);
   }
   context.on(
     'request',
@@ -209,7 +256,7 @@ async function blockRequestsElsewhere({
       recordRequest(request.url(),);
     },
   );
-  context.on(
+  page.on(
     'websocket',
     function collectWebSocket(webSocket,): void {
       recordRequest(webSocket.url(),);
@@ -222,11 +269,12 @@ async function blockRequestsElsewhere({
       /**
        URL the page asked for.
        */
-      const { url, } = route.request();
-      if (isInsideBuiltFiles(
+      const url = route.request()
+        .url();
+      if (isInsideBuiltFiles({
         url,
         allowedFolders,
-      )) {
+      },)) {
         await route.continue();
         return;
       }
@@ -248,12 +296,16 @@ async function blockRequestsElsewhere({
 
  @example
  ```ts
- await waitForFirstDraw(page);
+ await waitForFirstDraw(page,);
  ```
  */
 async function waitForFirstDraw(page: Page,): Promise<void> {
   await page.evaluate(async function waitForFontsAndTwoFrames(): Promise<void> {
-    await document.fonts.ready;
+    /**
+     Font set of the page, whose loading settles before the first real drawing.
+     */
+    const fonts = document.fonts;
+    await fonts.ready;
     await new Promise<void>(function afterTwoFrames(resolve,): void {
       requestAnimationFrame(function firstFrame(): void {
         requestAnimationFrame(function secondFrame(): void {
@@ -275,7 +327,7 @@ async function waitForFirstDraw(page: Page,): Promise<void> {
 
  @example
  ```ts
- const beforeMs = await pageProcessorTimeMs(session);
+ const beforeMs = await pageProcessorTimeMs(session,);
  ```
  */
 async function pageProcessorTimeMs(session: CDPSession,): Promise<number> {
@@ -286,7 +338,9 @@ async function pageProcessorTimeMs(session: CDPSession,): Promise<number> {
   /**
    Main-thread task duration metric, present in Chromium builds.
    */
-  const metric = metrics.find(function isTaskDuration(one,): boolean {
+  const metric = metrics.find(function isTaskDuration(
+    one: Readonly<{ name: string; value: number }>,
+  ): boolean {
     return one.name === PAGE_PROCESSOR_METRIC;
   },);
   if (metric === undefined) throw new MissingPageProcessorTimeError({ metricName: PAGE_PROCESSOR_METRIC, },);
@@ -314,7 +368,7 @@ async function pageProcessorTimeMs(session: CDPSession,): Promise<number> {
 
  @example
  ```ts
- const ms = await pageTurnMs({ browser, targetUrl, allowedFolders, answerFirstUse, what });
+ const ms = await pageTurnMs({ browser, targetUrl, allowedFolders, answerFirstUse, what, },);
  ```
  */
 async function pageTurnMs({
@@ -334,54 +388,53 @@ async function pageTurnMs({
    Context of this turn, fresh so no cache from an earlier turn hides work.
    */
   const context = await browser.newContext();
-  try {
-    /**
-     URLs the turn requested outside its built files.
-     */
-    const urlsRequestedElsewhere: string[] = [];
-    await blockRequestsElsewhere({
-      context,
-      allowedFolders,
-      urlsRequestedElsewhere,
-    },);
-    /**
-     Page of this turn.
-     */
-    const page = await context.newPage();
-    /**
-     CDP session of this page, carrying Chromium's own performance counters.
-     */
-    const session = await context.newCDPSession(page,);
-    await session.send('Performance.enable',);
-    try {
-      /**
-       Main-thread processor time before this navigation starts.
-       */
-      const startedMs = await pageProcessorTimeMs(session,);
-      await page.goto(targetUrl,);
-      if (urlsRequestedElsewhere.length > 0) throw new PageRequestedOutsideBuiltFilesError({
-        what,
-        urls: [...urlsRequestedElsewhere,],
-      },);
-      await waitForFirstDraw(page,);
-      if (answerFirstUse !== undefined) await answerFirstUse(page,);
-      /**
-       Main-thread processor time once the page has answered, or once the empty control is drawn.
-       */
-      const endedMs = await pageProcessorTimeMs(session,);
-      if (urlsRequestedElsewhere.length > 0) throw new PageRequestedOutsideBuiltFilesError({
-        what,
-        urls: [...urlsRequestedElsewhere,],
-      },);
-      return endedMs - startedMs;
-    }
-    finally {
-      await session.detach();
-    }
-  }
-  finally {
-    await context.close();
-  }
+  /**
+   Scope that closes the context when the turn ends, whether it answered or threw.
+   */
+  await using contextClosed = closeAtScopeEnd({ close: () => context.close(), });
+  /**
+   URLs the turn requested outside its built files.
+   */
+  const urlsRequestedElsewhere: string[] = [];
+  /**
+   Page of this turn.
+   */
+  const page = await context.newPage();
+  await blockRequestsElsewhere({
+    context,
+    page,
+    allowedFolders,
+    urlsRequestedElsewhere,
+  },);
+  /**
+   CDP session of this page, carrying Chromium's own performance counters.
+   */
+  const session = await context.newCDPSession(page,);
+  /**
+   Scope that detaches the CDP session when the turn ends.
+   */
+  await using sessionDetached = closeAtScopeEnd({ close: () => session.detach(), });
+  await session.send('Performance.enable',);
+  /**
+   Main-thread processor time before this navigation starts.
+   */
+  const startedMs = await pageProcessorTimeMs(session,);
+  await page.goto(targetUrl,);
+  if (urlsRequestedElsewhere.length > 0) throw new PageRequestedOutsideBuiltFilesError({
+    what,
+    urls: [...urlsRequestedElsewhere,],
+  },);
+  await waitForFirstDraw(page,);
+  if (answerFirstUse !== undefined) await answerFirstUse(page,);
+  /**
+   Main-thread processor time once the page has answered, or once the empty control is drawn.
+   */
+  const endedMs = await pageProcessorTimeMs(session,);
+  if (urlsRequestedElsewhere.length > 0) throw new PageRequestedOutsideBuiltFilesError({
+    what,
+    urls: [...urlsRequestedElsewhere,],
+  },);
+  return endedMs - startedMs;
 }
 
 //endregion Measure
@@ -456,7 +509,7 @@ export type BuiltPageAgainstEmptyPageRequest = {
    pageUrl,
    answerFirstUse,
    mostTimes: 3,
- });
+ },);
  ```
  */
 export async function expectBuiltPageWithinTimesOfAnEmptyOne({
@@ -475,6 +528,9 @@ export async function expectBuiltPageWithinTimesOfAnEmptyOne({
    Folder whose files the built page may read.
    */
   const builtFolder = dirname(builtPagePath,);
+  /**
+   Empty control page's folder, removed when the test scope ends.
+   */
   await using emptyFolder = await usingTempDirectory({ prefix: 'empty-page-for-a-speed-test-', },);
   /**
    Path of the empty control page, in its own folder outside the checkout.
@@ -497,42 +553,40 @@ export async function expectBuiltPageWithinTimesOfAnEmptyOne({
    Headless Chromium hosting every turn of both sides.
    */
   const server = await browserType.launchServer({ headless: true, },);
-  try {
-    /**
-     Browser connected to that server, so both pages share one browser.
-     */
-    const browser = await browserType.connect(server.wsEndpoint(),);
-    try {
-      return await expectWithinTimesOfControl({
+  /**
+   Scope that closes the browser server after the connected browser disconnects.
+   */
+  await using serverClosed = closeAtScopeEnd({ close: () => server.close(), });
+  /**
+   Browser connected to that server, so both pages share one browser.
+   */
+  const browser = await browserType.connect(server.wsEndpoint(),);
+  /**
+   Scope that disconnects the browser before the server closes.
+   */
+  await using browserClosed = closeAtScopeEnd({ close: () => browser.close(), });
+  return await expectWithinTimesOfControl({
+    what,
+    mostTimes,
+    ...(rounds === undefined ? {} : { rounds, }),
+    subject: async function builtPageTurn(): Promise<number> {
+      return await pageTurnMs({
+        browser,
+        targetUrl: pageUrl,
+        allowedFolders: [builtFolder,],
+        answerFirstUse,
         what,
-        mostTimes,
-        ...(rounds === undefined ? {} : { rounds, }),
-        subject: async function builtPageTurn(): Promise<number> {
-          return await pageTurnMs({
-            browser,
-            targetUrl: pageUrl,
-            allowedFolders: [builtFolder,],
-            answerFirstUse,
-            what,
-          },);
-        },
-        control: async function emptyPageTurn(): Promise<number> {
-          return await pageTurnMs({
-            browser,
-            targetUrl: emptyPageUrl,
-            allowedFolders: [emptyFolder.path,],
-            what,
-          },);
-        },
       },);
-    }
-    finally {
-      await browser.close();
-    }
-  }
-  finally {
-    await server.close();
-  }
+    },
+    control: async function emptyPageTurn(): Promise<number> {
+      return await pageTurnMs({
+        browser,
+        targetUrl: emptyPageUrl,
+        allowedFolders: [emptyFolder.path,],
+        what,
+      },);
+    },
+  },);
 }
 
 //endregion Comparison
