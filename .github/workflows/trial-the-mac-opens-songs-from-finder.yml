@@ -80,11 +80,10 @@ jobs:
         : > "$OUT/ram-disk.txt"
         MOUNT=""
         DEVICE=""
-        if hdiutil attach -nomount ram://131072 > "$OUT/ram-disk.txt" 2>&1; then
-          DEVICE="$(head -n 1 "$OUT/ram-disk.txt" | tr -d '[:space:]')"
-          if diskutil eraseDisk ExFAT StoredNamesTest MBR "$DEVICE" >> "$OUT/ram-disk.txt" 2>&1; then
-            MOUNT="/Volumes/StoredNamesTest"
-          fi
+        DEVICE_OUT="$(hdiutil attach -nomount ram://131072 2>> "$OUT/ram-disk.txt")"
+        DEVICE="$(printf '%s\n' "$DEVICE_OUT" | head -n 1 | tr -d '[:space:]')"
+        if [ -n "$DEVICE" ] && diskutil eraseDisk ExFAT StoredNamesTest MBR "$DEVICE" >> "$OUT/ram-disk.txt" 2>&1; then
+          MOUNT="/Volumes/StoredNamesTest"
         fi
         if [ -z "$MOUNT" ] || [ ! -d "$MOUNT" ]; then
           IMAGE="$RUNNER_TEMP/stored-names-exfat.dmg"
@@ -120,6 +119,7 @@ jobs:
           exit 1
         fi
         sudo chown "$(id -u):$(id -g)" "$MOUNT" || true
+        diskutil info "$MOUNT" > "$OUT/exfat-volume-info.txt" 2>&1 || true
         echo "MONOCHROMATIC_DISK_STORED_NAMES_VOLUME=$MOUNT" >> "$GITHUB_ENV"
         echo "EXFAT_MOUNT=$MOUNT" >> "$GITHUB_ENV"
         echo "EXFAT_DEVICE=$DEVICE" >> "$GITHUB_ENV"
