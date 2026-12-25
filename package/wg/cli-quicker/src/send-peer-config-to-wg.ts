@@ -89,7 +89,10 @@ export async function applyPeerConfig({ config, }: { readonly config: WireguardC
     /**
      How the shell ended, and what it and `wg` wrote.
      */
-    const { exitCode, stderr, } = error;
+    const {
+      exitCode,
+      stderr,
+    } = error;
     /**
      That text without the line break at its end.
      */
