@@ -114,6 +114,10 @@ export const TEST_TASKS_NO_JOB_RUNS: readonly TestTasksNoJobRuns[] = [
     ],
   },
   {
+    reason: 'refuses to run where a system manager is reachable, which a hosted runner has: it wants a container without one, which no job gives it',
+    tasks: ['//package/wg/cli-quicker:test.integration.watcher-readiness',],
+  },
+  {
     reason: 'changes real network devices and routes through sudo',
     tasks: [
       '//package/wg/cli-quicker:test.integration.{bypass,route}',

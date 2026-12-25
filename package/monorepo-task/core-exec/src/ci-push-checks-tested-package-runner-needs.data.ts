@@ -27,6 +27,11 @@ import type { PackageRunnerNeed, } from './ci-push-checks-package-tests-runner-n
  */
 export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   {
+    folder: 'package/config/pnpr',
+    needs: ['apt:pandoc',],
+    reason: 'its check:docs task renders the README with pandoc',
+  },
+  {
     folder: 'package/monorepo-task/core-exec',
     needs: [
       'history',
@@ -36,6 +41,14 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'task://package/terminal-recording/recorder:build',
     ],
     reason: 'its tests replay past commits of main, format with dprint and the locked rustfmt, run the built scanner, and judge the built command of terminal-recorder',
+  },
+  {
+    folder: 'package/music-player/design',
+    needs: [
+      'apt:imagemagick',
+      'tool:agent-browser',
+    ],
+    reason: 'its page tests read screenshots with ImageMagick, and its render test opens the offline pages with agent-browser',
   },
   {
     folder: 'package/music-player/readme-gallery',
@@ -82,8 +95,16 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   },
   {
     folder: 'package/wg/cli-quicker',
-    needs: ['task://package/logger/core:build',],
-    reason: 'its start notice test starts a child that imports the built logger by a URL no scan of imports sees',
+    needs: [
+      'task://package/logger/core:build',
+      'user-namespaces',
+    ],
+    reason: 'its start notice test starts a child that imports the built logger by a URL no scan of imports sees, and its integration tests make user and network namespaces of their own',
+  },
+  {
+    folder: 'package/ssg/aquati.cat',
+    needs: ['tool:caddy',],
+    reason: 'its test:caddy-block task serves the checked-in site block with the locked caddy',
   },
   {
     folder: 'package/typeface/aquaticat',
