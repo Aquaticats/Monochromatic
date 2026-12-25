@@ -51,12 +51,22 @@ on Node 26.15.1.
 // harness.mjs, beside a clone of the parser in repo/
 import { parseTOML } from './repo/src/index.ts';
 
-for (const length of [100_000, 150_000, 1_000_000]) {
-  try {
-    parseTOML('a = "' + 'x'.repeat(length) + '"\n');
-    console.log(length, 'parsed');
-  } catch (error) {
-    console.log(length, error.constructor.name, error.message);
+const forms = [
+  ['basic', (n) => 'a = "' + 'x'.repeat(n) + '"\n'],
+  ['multi-line basic', (n) => 'a = """' + 'x'.repeat(n) + '"""\n'],
+  ['literal', (n) => "a = '" + 'x'.repeat(n) + "'\n"],
+  ['multi-line literal', (n) => "a = '''" + 'x'.repeat(n) + "'''\n"],
+  ['comment', (n) => '# ' + 'x'.repeat(n) + '\n'],
+  ['bare key', (n) => 'x'.repeat(n) + ' = 1\n'],
+];
+for (const [name, source] of forms) {
+  for (const length of [100_000, 150_000, 1_000_000]) {
+    try {
+      parseTOML(source(length));
+      console.log(name, length, 'parsed');
+    } catch (error) {
+      console.log(name, length, error.constructor.name, error.message);
+    }
   }
 }
 ```
@@ -71,8 +81,9 @@ and threw at 150,000 and 1,000,000.
 Comments and bare keys parsed at all three lengths.
 The exact length that fails depends on the stack left when the parser is called.
 
-The code of `v0.12.0` has the same calls,
-read and not run.
+The published `toml-eslint-parser` 0.12.0,
+run with `eslint-visitor-keys` 3.4.3,
+gave the same results for the four string forms at the same three lengths.
 
 ## Workaround
 
@@ -83,9 +94,11 @@ The tradeoff of leaving it is that a TOML file with a string of that size cannot
 
 ## What does not work
 
-A larger stack (`node --stack-size`) was not tried:
-it moves the limit and leaves it,
-and it is not ours to set for a library's caller.
+A larger stack moves the limit and leaves it:
+with `node --stack-size=4000`,
+the unpatched parser read a basic string of 150,000 characters
+and still threw at 1,000,000.
+The stack size is also not ours to set for a library's caller.
 
 ## Prototyped fix
 
@@ -136,10 +149,25 @@ with no matching report or work in progress:
 `gh pr list --state all` for `fromCodePoint OR tokenizer string stack`,
 and the titles of open issues.
 
-Readiness items not run:
-a reproduction repository with a CI workflow,
-running the draft's reproduction exactly as written,
-and a run of the 0.x line.
+Readiness,
+checked on 2026-12-24:
+
+- The draft's reproduction,
+  run as written against the installed 1.0.3,
+  threw the `RangeError`.
+- The patch applied with `git apply` to a fresh clone at `v1.0.3`.
+  The harness under "Verification" threw for the four string forms at 150,000 and 1,000,000 characters
+  without it,
+  and parsed all of its cases with it.
+- The 0.x line was run,
+  as recorded under "Verification".
+- Not run:
+  a reproduction repository with a CI workflow,
+  which would be a new repository under the owner's account.
+- Not checked:
+  the permalinks in `agent-browser`.
+  Their line numbers were compared with the raw file at that commit,
+  fetched with `curl`.
 
 ### Draft issue, do not file as-is
 
