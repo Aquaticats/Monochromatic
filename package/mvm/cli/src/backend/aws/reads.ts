@@ -1,34 +1,51 @@
 /**
- What one `sizes` asks Amazon: the enabled regions, what the account may use in
- each, which instance types there are, and what they cost where.
+ What one `sizes` asks Amazon of the account and its instance types: the enabled
+ regions, what the account may use in each, and which instance types there are.
+ The spot and on-demand prices are read in `reads-kept-prices.ts`.
 
- Regions, limits and spot prices are asked every time. The instance types, the
- same wherever they are offered, and the on-demand price lists are large and are
- kept as dated copies refreshed daily, as the other providers' price lists are.
+ The enabled regions are asked at every listing, since that also says whether a
+ sign-in still stands. The instance types and the quotas are kept in one file per
+ profile under this backend's data folder, each as long as it stays true enough:
+ see `kept-offers-file.ts` for the limit of each kind and the source beside it.
 
  @module
  */
 
-import { readDatedPriceList, } from '../price-lists/dated-price-copy.ts';
-import type { PriceListRead, } from '../price-lists/price-list-types.ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
+import {
+  isKeptAnswerFromBefore,
+  isKeptAnswerFresh,
+} from '../kept-answer-file.ts';
 import { AWS_ACCOUNT_REGION, } from './config.ts';
-import { AwsCallError, } from './failure.ts';
+import {
+  AwsCallError,
+  AwsSignInError,
+} from './failure.ts';
+import {
+  KEPT_INSTANCE_TYPES_MAX_AGE_MS,
+  KEPT_QUOTAS_MAX_AGE_MS,
+  keptOffersPath,
+  readKeptOffers,
+} from './kept-offers-file.ts';
+import {
+  rememberAwsInstanceTypes,
+  rememberAwsLimits,
+} from './kept-offers.ts';
 import {
   defaultQuotaValueOf,
   instanceTypesOf,
-  isAwsInstanceTypes,
   quotaValuesOf,
   regionNamesOf,
-  spotPricesOf,
   type AwsInstanceType,
-  type AwsSpotPrice,
 } from './records.ts';
-import {
-  isAwsOnDemandPrices,
-  onDemandPricesOf,
-  type AwsOnDemandPrice,
-} from './records-on-demand.ts';
 import { runAws, } from './runner.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
 
 //region Constants
 
@@ -48,12 +65,11 @@ export const ON_DEMAND_STANDARD_QUOTA_CODE = 'L-1216C47A';
  */
 export const SPOT_STANDARD_QUOTA_CODE = 'L-34B43A08';
 
-/**
- The product description of the spot prices of a Linux machine.
- */
-const LINUX_PRODUCT = 'Linux/UNIX';
-
 //endregion Constants
+
+//region Helpers
+
+//endregion Helpers
 
 /**
  The regions enabled for the account.
@@ -130,41 +146,98 @@ async function limitOf({
 }
 
 /**
- Reads one region's limits. A quota the account's list does not carry has its
+ Reads one region's limits, from the kept answer while it is young enough and
+ from Amazon otherwise. A quota the account's list does not carry has its
  applied value unavailable, so Amazon's default for it is asked.
-
- The two are never kept: a raise Amazon grants counts from the next listing.
 
  @param region - region asked
 
+ @param now - moment of the read
+
  @returns the two limits
+
+ @throws {@link AwsSignInError} when nobody is signed in or the sign-in has ended
+
+ @throws {@link AwsCallError} when Amazon refuses and no copy is kept
 
  @example
  ```ts
- const limits = await readLimits('us-east-1');
+ const limits = await readLimits({ region: 'us-east-1' });
  ```
  */
-export async function readLimits(region: string,): Promise<AwsLimits> {
+export async function readLimits({
+  region,
+  now = new Date(),
+}: {
+  readonly region: string;
+  readonly now?: Date;
+},): Promise<AwsLimits> {
   /**
-   The two limits.
+   This profile's kept answers.
    */
-  const [
-    spot,
-    onDemand,
-  ] = await Promise.all([
-    limitOf({
-      code: SPOT_STANDARD_QUOTA_CODE,
+  const kept = await readKeptOffers(keptOffersPath(),);
+  /**
+   The kept limits of this region, when one is kept.
+   */
+  const held = kept.quotas?.[region];
+  if ((held !== undefined)
+    && isKeptAnswerFresh({
+      maxAgeMs: KEPT_QUOTAS_MAX_AGE_MS,
+      now,
+      readAt: held.readAt,
+    },)) {
+    return {
+      onDemand: held.onDemand,
+      spot: held.spot,
+    };
+  }
+  try {
+    /**
+     The two limits.
+     */
+    const [
+      spot,
+      onDemand,
+    ] = await Promise.all([
+      limitOf({
+        code: SPOT_STANDARD_QUOTA_CODE,
+        region,
+      },),
+      limitOf({
+        code: ON_DEMAND_STANDARD_QUOTA_CODE,
+        region,
+      },),
+    ],);
+    /**
+     The limits Amazon answered.
+     */
+    const limits = {
+      onDemand,
+      spot,
+    };
+    await rememberAwsLimits({
+      limits,
+      now,
       region,
-    },),
-    limitOf({
-      code: ON_DEMAND_STANDARD_QUOTA_CODE,
-      region,
-    },),
-  ],);
-  return {
-    onDemand,
-    spot,
-  };
+    },);
+    return limits;
+  }
+  catch (error: unknown) {
+    if (error instanceof AwsSignInError)
+      throw error;
+    if ((held !== undefined)
+      && isKeptAnswerFromBefore({
+        now,
+        readAt: held.readAt,
+      },)) {
+      l.debug(`the kept AWS limits of ${region} stand in for a read that failed: ${caughtValueText(error,)}`,);
+      return {
+        onDemand: held.onDemand,
+        spot: held.spot,
+      };
+    }
+    throw error;
+  }
 }
 
 /**
@@ -188,169 +261,53 @@ export async function readLimits(region: string,): Promise<AwsLimits> {
  */
 export async function readInstanceTypes(now: Date,): Promise<readonly AwsInstanceType[]> {
   /**
-   What stopped a fresh read, thrown when no copy can stand in for it.
+   This profile's kept answers.
    */
-  const failures: Error[] = [];
+  const kept = await readKeptOffers(keptOffersPath(),);
   /**
-   The kept copy, or what was read now.
+   The kept copy, when one is kept.
    */
-  const read = await readDatedPriceList({
-    fetchEntries: async function fetchTypes() {
-      try {
-        return instanceTypesOf(await runAws({
-          args: [
-            'ec2',
-            'describe-instance-types',
-            '--include-unsupported-in-region',
-          ],
-          region: AWS_ACCOUNT_REGION,
-        },),);
-      }
-      catch (error: unknown) {
-        if (Error.isError(error,))
-          failures.push(error,);
-        throw error;
-      }
-    },
-    isEntries: isAwsInstanceTypes,
-    name: 'aws-ec2-instance-types',
-    now,
-    source: 'aws ec2 describe-instance-types --include-unsupported-in-region',
-  },);
-  if (read.entries !== undefined)
-    return read.entries;
-  /**
-   The failure of the fresh read, when that is what left nothing.
-   */
-  const [failure,] = failures;
-  throw failure ?? new AwsCallError(`no AWS instance types: ${read.reason ?? 'no reason given'}`,);
+  const held = kept.instanceTypes;
+  if ((held !== undefined)
+    && isKeptAnswerFresh({
+      maxAgeMs: KEPT_INSTANCE_TYPES_MAX_AGE_MS,
+      now,
+      readAt: held.readAt,
+    },))
+    return held.types;
+  try {
+    /**
+     The types Amazon answered.
+     */
+    const types = instanceTypesOf(await runAws({
+      args: [
+        'ec2',
+        'describe-instance-types',
+        '--include-unsupported-in-region',
+      ],
+      region: AWS_ACCOUNT_REGION,
+    },),);
+    await rememberAwsInstanceTypes({
+      now,
+      types,
+    },);
+    return types;
+  }
+  catch (error: unknown) {
+    if (error instanceof AwsSignInError)
+      throw error;
+    if ((held !== undefined)
+      && isKeptAnswerFromBefore({
+        now,
+        readAt: held.readAt,
+      },))
+      return held.types;
+    throw error;
+  }
 }
 
-/**
- The spot prices in effect in one region for some instance types. Naming the
- types keeps a far region's answer small: only those the limit there allows are
- asked about.
-
- @param instanceTypes - types asked about, at least one
-
- @param now - moment of the read, whose prices are asked
-
- @param region - region asked
-
- @returns each type's price in its cheapest zone, for the types offered there
-
- @example
- ```ts
- const prices = await readSpotPrices({ instanceTypes: ['m7i.xlarge'], now: new Date(), region: 'us-east-1' });
- ```
- */
-export async function readSpotPrices({
-  instanceTypes,
-  now,
-  region,
-}: {
-  readonly instanceTypes: readonly string[];
-  readonly now: Date;
-  readonly region: string;
-},): Promise<ReadonlyMap<string, AwsSpotPrice>> {
-  return spotPricesOf(await runAws({
-    args: [
-      'ec2',
-      'describe-spot-price-history',
-      // A history from this moment on holds the price in effect at this moment.
-      '--start-time',
-      now.toISOString(),
-      '--product-descriptions',
-      LINUX_PRODUCT,
-      '--instance-types',
-      ...instanceTypes,
-    ],
-    region,
-  },),);
-}
-
-/**
- The on-demand prices of one region's Linux machines on shared hardware, from
- the dated copy or from the Price List Query API when the copy is missing or a
- day old.
-
- @param now - moment of the read
-
- @param region - region priced
-
- @returns current prices, stale ones with their old date, or why there are none
-
- @example
- ```ts
- const prices = await readOnDemandPrices({ now: new Date(), region: 'us-east-1' });
- ```
- */
-export async function readOnDemandPrices({
-  now,
-  region,
-}: {
-  readonly now: Date;
-  readonly region: string;
-},): Promise<PriceListRead<readonly AwsOnDemandPrice[]>> {
-  /**
-   Attributes a product must have: the plain Linux rate, on demand, on shared
-   hardware, with nothing installed and no reservation.
-   */
-  const wanted: readonly (readonly [
-    string,
-    string,
-  ])[] = [
-    [
-      'regionCode',
-      region,
-    ],
-    [
-      'operatingSystem',
-      'Linux',
-    ],
-    [
-      'operation',
-      'RunInstances',
-    ],
-    [
-      'tenancy',
-      'Shared',
-    ],
-    [
-      'preInstalledSw',
-      'NA',
-    ],
-    [
-      'capacitystatus',
-      'Used',
-    ],
-    [
-      'marketoption',
-      'OnDemand',
-    ],
-  ];
-  return await readDatedPriceList({
-    fetchEntries: async function fetchPrices() {
-      return onDemandPricesOf(await runAws({
-        args: [
-          'pricing',
-          'get-products',
-          '--service-code',
-          'AmazonEC2',
-          '--filters',
-          ...wanted.map(function filter([
-            field,
-            value,
-          ],) {
-            return `Type=TERM_MATCH,Field=${field},Value=${value}`;
-          },),
-        ],
-        region: AWS_ACCOUNT_REGION,
-      },),);
-    },
-    isEntries: isAwsOnDemandPrices,
-    name: `aws-ec2-on-demand-${region}`,
-    now,
-    source: 'aws pricing get-products --service-code AmazonEC2',
-  },);
-}
+export {
+  readOnDemandPrices,
+  readSpotPrices,
+  type AwsSpotPriceRead,
+} from './reads-kept-prices.ts';
