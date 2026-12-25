@@ -289,10 +289,10 @@ impl Folders {
         // ```ts
         // const last = spans.at(-1); if (last && bytesOf(bytes, last) === folder) return spans.length - 1;
         // ```
-        if let Some(span) = self.spans.last() {
-            if bytes_of(&self.bytes, *span) == folder {
-                return narrow(self.spans.len() - 1);
-            }
+        if let Some(span) = self.spans.last()
+            && bytes_of(&self.bytes, *span) == folder
+        {
+            return narrow(self.spans.len() - 1);
         }
         let hash: u64 = seeds.hash_one(folder);
         // What:     `for place in ...` visits each place the table's walk over this hash gives.
