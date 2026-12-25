@@ -529,7 +529,7 @@ await describe({
         const result = await box.run([
           'sh',
           '-c',
-          'p=$$; kill -9 "$(ps -o ppid= -p $p)"',
+          'kill -9 "$(cat "$TMPDIR"/mvm-run-*/pid)"',
         ], { deadlineMs: 8_000, },);
         expect(result.exitCode,).toBe(DETACHED_COMMAND_KILLED_EXIT_STATUS,);
       },
