@@ -325,7 +325,10 @@ fn make_the_copy(
 /// ```
 fn remove_the_copy(copy: &Path) {
     if let Err(problem) = fs::remove_file(copy) {
-        remark(&format!("secret: {} is left over: {problem}", copy.display()));
+        remark(&format!(
+            "secret: {} is left over: {problem}",
+            copy.display()
+        ));
     }
 }
 

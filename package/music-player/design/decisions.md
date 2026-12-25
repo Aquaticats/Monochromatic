@@ -5927,10 +5927,14 @@ The owner on the page with the pictures and recordings of the Android button and
 but the message goes to the right half,
 because then it doesn't need to dodge."
 So button and deck are accepted as on that page.
-With two halves side by side and the round button,
-a message stands at the bottom of the right half,
+With two halves side by side a message stands at the bottom of the right half,
 at the same place whether the deck is open or not,
 and nothing lifts it.
+That it holds in a tall window with two halves too,
+such as on an unfolded phone,
+is the owner's answer of 2026-12-25T02:30:21-05:00:
+"Right half there too".
+The desktop app already did so.
 In one column,
 such as in split screen,
 there is no right half:

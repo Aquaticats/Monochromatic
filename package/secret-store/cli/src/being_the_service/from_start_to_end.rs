@@ -479,7 +479,10 @@ async fn explain_for_a_moment(
         }
     }
     // Whoever asked at the last moment still gets the answer.
-    if tokio::time::timeout(A_MOMENT, answering.join_all()).await.is_err() {
+    if tokio::time::timeout(A_MOMENT, answering.join_all())
+        .await
+        .is_err()
+    {
         remark("somebody began a question and did not finish it");
     }
     let mut packet: [u8; 1] = [0];
