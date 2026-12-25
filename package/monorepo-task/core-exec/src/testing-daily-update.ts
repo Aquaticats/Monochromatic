@@ -248,9 +248,6 @@ export {
 } from './daily-update-fork-test-issues.ts';
 export {
   NOTIFICATION_BODY_CHARACTERS,
-  NOTIFIER_VARIABLE,
-  notifierEnvironment,
-  notifierProgram,
   notifyOwner,
   realEffects,
 } from './daily-update-effects.ts';

@@ -9,7 +9,10 @@
  @module
  */
 
-import { startRecordingService, } from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
+import {
+  type RecordedCall,
+  startRecordingService,
+} from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
 import { buildRustPrograms, } from '@monochromatic-dev/desktop-notification-core/ts/rust-programs-fixture.ts';
 import {
   describe,
@@ -90,6 +93,24 @@ const { recordingService, } = process.platform === 'linux'
   : { recordingService: '', };
 
 /**
+ What a process that told one notice left behind.
+ */
+type Told = {
+  /**
+   Exit status of the process.
+   */
+  readonly exitCode: number | null;
+  /**
+   What it wrote to standard output.
+   */
+  readonly output: string;
+  /**
+   What it wrote to standard error, which the journal gets.
+   */
+  readonly journal: string;
+};
+
+/**
  Tells one notice in a process of its own and waits for that process to end.
 
  @param job - what to tell
@@ -108,11 +129,7 @@ async function tell({
   readonly job: NotificationJob;
   readonly address: string;
   readonly folder: string;
-},): Promise<{
-  readonly exitCode: number | null;
-  readonly output: string;
-  readonly journal: string;
-}> {
+},): Promise<Told> {
   /**
    The running program. Its environment is this list alone, so nothing of the person's session comes with it.
    */
@@ -188,7 +205,7 @@ async function told({
 }: {
   readonly job: NotificationJob;
   readonly serviceArgs?: readonly string[];
-},) {
+},): Promise<Told & { readonly calls: readonly RecordedCall[]; }> {
   /**
    Folders of the process's own.
    */
