@@ -81,9 +81,6 @@ With a writer:
 - `docs/troubleshooting-what-uses-up-the-hourly-limit-of-github`.
 - `perf/multi-programs-ask-git-for-the-files-of-the-repository`:
   programs that walk every folder to find our files.
-- `fix/multi-no-build-empties-its-folder-before-it-writes`:
-  the last three builds that do,
-  and a chunk that gets one of two names from the same sources.
 - `test/multi-how-fast-a-window-shows-its-first-picture`.
 - `refactor/async-prompt-cli-comparing-two-programs-in-turns-is-a-crate-of-its-own`,
   if a second user of it exists.
@@ -364,14 +361,13 @@ and names each one it left out.
 
 ## Left over
 
-- **The root's own aggregate tasks can still read a folder while it is built**
+- **The root's own aggregate tasks can read a file that a build beside them removes**
   (`//:test.unit`,
-  `//:lint` and their steps).
-  The other 838 such tasks are mended on `main` since 2026-12-25T00:50-05:00,
-  and a test in `package/monorepo-task/pants-build` keeps new ones out.
-  In work,
-  at its cause:
-  the browser builds empty their folder before they write it.
+  `//:lint` and their steps),
+  when an older build is still there and the name of a chunk changed.
+  No build empties its folder any more since 2026-12-25T05:18-05:00,
+  and a fresh checkout as in CI does not meet this.
+  Open.
 
 - **Many tests and checks run in no workflow**
   ([the list of 2026-12-24](../audit/test-tasks-that-no-workflow-runs-2026-12-24.md)).
