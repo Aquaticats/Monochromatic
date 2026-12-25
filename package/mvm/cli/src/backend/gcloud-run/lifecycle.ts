@@ -15,8 +15,8 @@ import {
 } from '../container-routes/route-store.ts';
 import { refusingClone, } from '../container-routes/unsupported-clone.ts';
 import { waitUntilGone, } from '../container-routes/wait-until-gone.ts';
-import { runGcloud, } from '../gcloud/runner.ts';
-import { maskGcloudText, } from '../gcloud/masking.ts';
+import { runGcloud, } from '../gcloud-command-runner.ts';
+import { maskGcloudText, } from '../gcloud-command-masking.ts';
 import {
   readCloudRunPriceList,
 } from '../price-lists/cloudrun-price-list.ts';
