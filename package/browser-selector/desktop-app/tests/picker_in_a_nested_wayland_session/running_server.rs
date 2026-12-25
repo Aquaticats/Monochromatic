@@ -413,6 +413,7 @@ fn start_hosting(
         &format!(
             "#!/bin/sh\n\
              printf '%s' \"$AT_SPI_BUS_ADDRESS\" > \"$RUNTIME_RECORD.accessibility\"\n\
+             printf '%s' \"$DBUS_SESSION_BUS_ADDRESS\" > \"$RUNTIME_RECORD.session\"\n\
              printf '%s' \"$XDG_RUNTIME_DIR\" > \"$RUNTIME_RECORD.writing\" && mv \"$RUNTIME_RECORD.writing\" \"$RUNTIME_RECORD\"\n\
              export XDG_DATA_DIRS=\"$NO_SYSTEM_DATA\"\n\
              printf '%s' \"$$\" > \"$RUNTIME_RECORD.process\"\n\
@@ -561,6 +562,26 @@ impl RunningServer {
         let record = format!("{}/runtime-folder.accessibility", self.folder.path.display());
         return std::fs::read_to_string(record)
             .expect("read the accessibility bus's address")
+            .into();
+    }
+
+    /// What:
+    ///     The address of the compositor's private session bus,
+    ///     as the hosted script recorded it.
+    /// Why:
+    ///     A window's accessibility and its color scheme are reached through a session bus.
+    ///     This one belongs to the test's compositor alone,
+    ///     and its socket stands in a folder inside the runtime folder,
+    ///     so no program takes it for the bus of a session with a service manager.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// sessionBus(): string
+    /// ```
+    pub fn session_bus(&self) -> OsString {
+        let record = format!("{}/runtime-folder.session", self.folder.path.display());
+        return std::fs::read_to_string(record)
+            .expect("read the session bus's address")
             .into();
     }
 

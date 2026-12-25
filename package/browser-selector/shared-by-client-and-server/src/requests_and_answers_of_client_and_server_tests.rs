@@ -268,14 +268,27 @@ fn each_report_comes_back_as_it_was_sent() -> std::io::Result<()> {
 fn malformed_messages_are_refused() {
     // `.is_err()` is true when the `Result` is a failure; `.to_vec()` copies the bytes into an owned list.
     assert!(Request::from_fields(vec![b"id".to_vec(), Vec::new(), Vec::new()]).is_err());
-    assert!(Request::from_fields(vec![b"id".to_vec(), b"a\0b".to_vec(), Vec::new(), Vec::new()]).is_err());
+    assert!(
+        Request::from_fields(vec![
+            b"id".to_vec(),
+            b"a\0b".to_vec(),
+            Vec::new(),
+            Vec::new()
+        ])
+        .is_err()
+    );
     assert!(Answer::from_fields(Vec::new()).is_err());
     assert!(Answer::from_fields(vec![b"maybe".to_vec()]).is_err());
     assert!(Answer::from_fields(vec![b"done".to_vec(), Vec::new()]).is_err());
-    assert!(Answer::from_fields(vec![b"start".to_vec(), b"later".to_vec(), b"p".to_vec()]).is_err());
+    assert!(
+        Answer::from_fields(vec![b"start".to_vec(), b"later".to_vec(), b"p".to_vec()]).is_err()
+    );
     assert!(Answer::from_fields(vec![b"start".to_vec(), b"wait".to_vec()]).is_err());
     assert!(Report::from_fields(vec![b"failed".to_vec()]).is_err());
     assert!(Report::from_fields(vec![b"started".to_vec(), Vec::new()]).is_err());
-    assert!(!is_of_build(&[b"another build".to_vec()], A_BUILD.as_bytes()));
+    assert!(!is_of_build(
+        &[b"another build".to_vec()],
+        A_BUILD.as_bytes()
+    ));
     assert!(!is_of_build(&[], A_BUILD.as_bytes()));
 }

@@ -125,13 +125,15 @@ use std::process::Command;
 ///     which is what a reading limit is counted in.
 /// Why:
 ///     The window shows the words.
-///     The longest this program's own mode says is a launch failure naming a program's path,
-///     and the longest path Linux takes is 4096 bytes,
-///     so the words are never cut where they name one.
+///     The open mode of the server program names at most one path in one sentence,
+///     and Linux takes paths of up to 4096 bytes (`PATH_MAX` of `linux/limits.h`),
+///     so twice that never cuts its words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const LONGEST_REASON = 4096;
+/// const LONGEST_REASON = 8192;
+/// ```
+const LONGEST_REASON: u64 = 8192;
 /// ```
 const LONGEST_REASON: u64 = 4096;
 

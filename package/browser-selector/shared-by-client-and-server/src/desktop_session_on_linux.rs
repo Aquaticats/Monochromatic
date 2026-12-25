@@ -69,7 +69,8 @@ pub fn desktop_session_of_this_process() -> OsString {
     // const display = process.env.WAYLAND_DISPLAY || undefined;
     // if (display === undefined) return '';
     // ```
-    let Some(display) = std::env::var_os("WAYLAND_DISPLAY").filter(|value| return !value.is_empty())
+    let Some(display) =
+        std::env::var_os("WAYLAND_DISPLAY").filter(|value| return !value.is_empty())
     else {
         return OsString::new();
     };

@@ -95,7 +95,10 @@ use std::time::Duration;
 /// const unusedFolder = (name: string) => `/nonexistent/${name}-${process.pid}`;
 /// ```
 fn unused_folder(name: &str) -> String {
-    return format!("/nonexistent/browser-selector-test-{}-{name}", std::process::id());
+    return format!(
+        "/nonexistent/browser-selector-test-{}-{name}",
+        std::process::id()
+    );
 }
 
 /// What:
@@ -120,7 +123,12 @@ fn one_folder_has_one_listener_and_two_folders_have_two() -> std::io::Result<()>
     // `assert!` fails the test when the condition is false; `.is_some()` is true when there is a listener.
     let holder = listen(&first)?;
     assert!(holder.is_some());
-    assert!(listen(&address_for_runtime_folder(Path::new(&unused_folder("first")))?)?.is_none());
+    assert!(
+        listen(&address_for_runtime_folder(Path::new(&unused_folder(
+            "first"
+        )))?)?
+        .is_none()
+    );
     assert!(listen(&second)?.is_some());
     return Ok(());
 }
@@ -197,6 +205,9 @@ fn the_other_end_of_a_client_is_the_listening_process() -> std::io::Result<()> {
     // ```ts
     // expect(client.processOfTheOtherEnd()).toBe(process.pid);
     // ```
-    assert_eq!(Ok(client.process_of_the_other_end()?), i32::try_from(std::process::id()));
+    assert_eq!(
+        Ok(client.process_of_the_other_end()?),
+        i32::try_from(std::process::id())
+    );
     return Ok(());
 }

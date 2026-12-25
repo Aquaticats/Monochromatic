@@ -487,23 +487,27 @@ pub(crate) fn connect_starting_a_server_when_none_answers(
             ));
         }
         (None, _) => {
-            // What:     `if let Err(error) = ... && ...` runs the block for a failed connection whose kind is the named
-            //           one.
-            // Why:      A server of another user may have taken the address meanwhile, which is the reason to say.
+            // What:     One more `connection::connect`: `Ok(connected)` is a connection, the `Err` with a guard a server of
+            //           another user, and the last branch every other failure.
+            // Why:      The server this call started may have ended because another one holds the address, which by now
+            //           listens. A server of another user that took the address meanwhile is the reason to say.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // try { connect(address); } catch (error) { if (error.code === 'EACCES') throw error; }
+            // try { return connect(address); } catch (error) { if (error.code === 'EACCES') throw error; }
             // ```
-            if let Err(error) = connection::connect(address)
-                && error.kind() == io::ErrorKind::PermissionDenied
-            {
-                return Err(error.to_string());
+            match connection::connect(address) {
+                Ok(connected) => return Ok(connected),
+                Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
+                    return Err(error.to_string());
+                }
+                Err(_nobody_listens) => {
+                    return Err(format!(
+                        "the picker server ended before it answered (its output is in {})",
+                        log.display()
+                    ));
+                }
             }
-            return Err(format!(
-                "the picker server ended before it answered (its output is in {})",
-                log.display()
-            ));
         }
     }
 }
