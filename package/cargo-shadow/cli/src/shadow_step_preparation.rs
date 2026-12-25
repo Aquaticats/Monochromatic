@@ -253,15 +253,15 @@ use crate::workspace::{
     relative_crate_dir,
 };
 /// What:
-/// `use crate::shadow_step_offline_and_locked::wrapper_offline;` imports the offline choice for the wrapper's own cargo calls.
+/// `use crate::shadow_step::wrapper_offline;` imports the offline choice for the wrapper's own cargo calls.
 /// Why:
 /// `prepare` sets the install step's offline flag with `wrapper_offline` from the user's request and whether CI runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { wrapperOffline } from 'crate/shadow_step_offline_and_locked';
+/// import { wrapperOffline } from 'crate/shadow_step';
 /// ```
-use crate::shadow_step_offline_and_locked::wrapper_offline;
+use crate::shadow_step::wrapper_offline;
 
 /// What:
 /// `pub fn start_dir(arguments: &[OsString], current: &Path) -> PathBuf` is where cargo will look for its manifest:
