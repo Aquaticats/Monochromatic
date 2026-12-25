@@ -199,6 +199,7 @@ class FolderStartHeapTest {
                 List(SONGS) { song ->
                     DocumentsContract.buildDocumentUriUsingTree(tree, "opaque-document-$song").toString() to pathOf(song)
                 },
+                sealed = true,
             ),
         )
         LibraryRoot.save(application, tree)

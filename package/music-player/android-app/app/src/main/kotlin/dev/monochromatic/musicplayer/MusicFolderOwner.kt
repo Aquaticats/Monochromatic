@@ -98,6 +98,14 @@ internal interface MusicFolderWrites {
 /** A run without what [MusicFolderOwner] has no more use for once its rows are made: its paths and their facts. */
 private fun MusicFolderAnswer.Opened.toName(): MusicFolderAnswer.Opened = copy(paths = emptyList(), facts = emptyMap())
 
+/**
+ * What the held list of a folder was last read or written as.
+ *
+ * @property digest digest of the list
+ * @property sealed whether its file is sealed
+ */
+private data class HeldKept(val digest: String, val sealed: Boolean)
+
 /** One open folder: its facade and the list its file answered with. */
 private class OpenFolder(
     val folder: String,
@@ -189,11 +197,8 @@ internal class MusicFolderOwner(
     /** The open folder, or null when none is chosen. */
     private var open: OpenFolder? = null
 
-    /** A digest of the list held for one folder as last read or written; touched only on [heldWork]. */
-    private var heldNow: Pair<String, String>? = null
-
-    /** Whether the list of one folder was sealed as last read or written; touched only on [heldWork]. */
-    private var heldSealedNow: Pair<String, Boolean>? = null
+    /** What the list held for one folder was last read or written as; touched only on [heldWork]. */
+    private var heldNow: Pair<String, HeldKept>? = null
 
     init {
         // A list the app holds anyway is read instead of an equal one of the folder's own.
@@ -373,12 +378,12 @@ internal class MusicFolderOwner(
         synchronized(lock) { open }?.facade?.flush()
     }
 
-    /** Seals the held list of [folder] after its folder turned to the private cache for its levels. */
-    internal fun keepHeldListSealed(folder: String) {
+    /** Deletes the held list of [folder] after its folder turned to the private cache for its levels. */
+    internal fun dropHeldList(folder: String) {
         heldWork.execute {
             if (known.placeOf(folder) == MusicFolderPlace.PRIVATE) {
-                heldLists.keepSealed(folder)
-                heldSealedNow = folder to heldLists.isSealed(folder)
+                heldLists.delete(folder)
+                heldNow = null
             }
         }
     }
@@ -645,9 +650,10 @@ internal class MusicFolderOwner(
         var held: List<Pair<String, String>> = emptyList()
         try {
             if (heldLists.keeps(current.folder)) {
-                held = heldLists.read(current.folder)
-                heldNow = current.folder to digestOf(held)
-                heldSealedNow = current.folder to heldLists.isSealed(current.folder)
+                /** The list and whether its file is sealed, as read from the app's own storage. */
+                val heldFile: HeldList = heldLists.read(current.folder)
+                held = heldFile.tracks
+                heldNow = current.folder to HeldKept(digest = digestOf(held), sealed = heldFile.sealed)
             }
             if (held.isNotEmpty()) {
                 current.facade.remember(held)
@@ -716,18 +722,15 @@ internal class MusicFolderOwner(
         /** The walk in path order, since a provider may list the same folder in another order; no pair is stored. */
         val sorted: List<Pair<String, String>> = walked.packedRows()?.let { rows -> PackedFileList(rows) }
             ?: pairsOf(walked).sortedBy { (_, path) -> path }
-        /** The digest of what is held for this folder, unknown after another folder's. */
-        val before: String? = heldNow?.takeIf { it.first == folder }?.second
-        /** Whether the file held for this folder was sealed. */
-        val beforeSealed: Boolean = heldSealedNow?.takeIf { it.first == folder }?.second ?: false
+        /** What is held for this folder, unknown after another folder's. */
+        val before: HeldKept? = heldNow?.takeIf { it.first == folder }?.second
         /** The digest of the walk's list. */
         val after: String = digestOf(sorted)
-        if (after == before && sealed == beforeSealed) {
+        if (after == before?.digest && sealed == before.sealed) {
             return
         }
         if (heldLists.write(folder, sorted, sealed)) {
-            heldNow = folder to after
-            heldSealedNow = folder to sealed
+            heldNow = folder to HeldKept(digest = after, sealed = sealed)
         } else {
             Log.w(OWNER_LOG_TAG, "a folder's held list was not written")
         }

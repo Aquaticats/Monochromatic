@@ -220,12 +220,16 @@ private class Memory : MusicFolderHeldLists {
 
     override fun keeps(folder: String): Boolean = true
 
-    override fun read(folder: String): List<Pair<String, String>> = lists[folder] ?: emptyList()
+    override fun read(folder: String): HeldList = HeldList(lists[folder] ?: emptyList(), sealed = false)
 
     override fun write(folder: String, tracks: List<Pair<String, String>>, sealed: Boolean): Boolean {
         writes += 1
         lists[folder] = tracks
         return true
+    }
+
+    override fun delete(folder: String) {
+        lists.remove(folder)
     }
 
     override fun keepOnly(folder: String?) {
@@ -328,7 +332,7 @@ class MusicFolderHeldListTest {
         owner.offerWalk(OTHER_FOLDER, walk) { OTHER_FOLDER }
         facades[0].answer(MusicFolderAnswer.Written(emptyList(), emptyList(), 0, null, looked = true))
         assertEquals(2, memory.writes)
-        assertEquals(HELD, memory.read(OTHER_FOLDER))
+        assertEquals(HELD, memory.read(OTHER_FOLDER).tracks)
     }
 
     /** A walk that could not list every folder would take tracks out of the held list. */
@@ -344,10 +348,10 @@ class MusicFolderHeldListTest {
         memory.lists[OTHER_FOLDER] = HELD
         owner.follow { OTHER_FOLDER }
         owner.follow { SECOND_FOLDER }
-        assertEquals(emptyList<Pair<String, String>>(), memory.read(OTHER_FOLDER))
+        assertEquals(emptyList<Pair<String, String>>(), memory.read(OTHER_FOLDER).tracks)
         memory.lists[SECOND_FOLDER] = HELD
         owner.follow { null }
-        assertEquals(emptyList<Pair<String, String>>(), memory.read(SECOND_FOLDER))
+        assertEquals(emptyList<Pair<String, String>>(), memory.read(SECOND_FOLDER).tracks)
     }
 
     /** At a start whose remembered folder is gone there is no switch, and its held list still goes. */
@@ -355,7 +359,7 @@ class MusicFolderHeldListTest {
     fun aStartWithoutAFolderRemovesWhatWasHeld() {
         memory.lists[OTHER_FOLDER] = HELD
         owner.follow { null }
-        assertEquals(emptyList<Pair<String, String>>(), memory.read(OTHER_FOLDER))
+        assertEquals(emptyList<Pair<String, String>>(), memory.read(OTHER_FOLDER).tracks)
     }
 
     /** Unsealing may take longer than the folder's answer, whose levels then had no track to go to. */
@@ -493,11 +497,11 @@ class MusicFolderHeldListTest {
         live.follow { OTHER_FOLDER }
         live.offerWalk(OTHER_FOLDER, walk) { OTHER_FOLDER }
         opened[0].answer(MusicFolderAnswer.Written(emptyList(), emptyList(), 0, null, looked = true))
-        assertEquals(HELD, lists.read(OTHER_FOLDER))
+        assertEquals(HELD, lists.read(OTHER_FOLDER).tracks)
         assertEquals(0, cacheCalls)
     }
 
-    /** A folder that cannot be written keeps its list sealed, and a clear one is sealed or removed when it turns so. */
+    /** A folder that cannot be written keeps its list sealed, and deleting drops the file. */
     @Test(timeout = 10_000L)
     fun aFolderThatCannotBeWrittenKeepsItsSealedList() {
         /** Folder of the app's own storage holding the list. */
@@ -508,30 +512,60 @@ class MusicFolderHeldListTest {
         /** Bytes of the one file on disk, read as text that keeps every byte distinct. */
         val disk: String = directory.listFiles()!!.single().readBytes().toString(Charsets.ISO_8859_1)
         assertFalse(disk.contains("a.flac"))
-        assertTrue(lists.isSealed(OTHER_FOLDER))
-        assertEquals(HELD, lists.read(OTHER_FOLDER))
-        /** Folder whose list starts clear and whose folder turns read-only. */
-        val turning: File = scratch.newFolder()
-        /** The list class over [turning]. */
-        val turningLists = files(turning)
-        assertTrue(turningLists.write(OTHER_FOLDER, HELD, sealed = false))
-        assertFalse(turningLists.isSealed(OTHER_FOLDER))
-        turningLists.keepSealed(OTHER_FOLDER)
-        assertTrue(turningLists.isSealed(OTHER_FOLDER))
-        /** Bytes of the file after the folder turned read-only. */
-        val sealedDisk: String = turning.listFiles()!!.single().readBytes().toString(Charsets.ISO_8859_1)
-        assertFalse(sealedDisk.contains("a.flac"))
-        assertEquals(HELD, turningLists.read(OTHER_FOLDER))
-        /** Folder of a clear list whose sealing is refused. */
-        val refusing: File = scratch.newFolder()
-        /** The list class whose key store never answers. */
-        val noKey = files(refusing, seal = { _ -> null })
-        assertTrue(noKey.write(OTHER_FOLDER, HELD, sealed = false))
-        noKey.keepSealed(OTHER_FOLDER)
-        assertEquals(0, refusing.listFiles()!!.size)
+        assertTrue(lists.read(OTHER_FOLDER).sealed)
+        assertEquals(HELD, lists.read(OTHER_FOLDER).tracks)
+        lists.delete(OTHER_FOLDER)
+        assertEquals(0, directory.listFiles()!!.size)
+        /** A clear list records that it is not sealed. */
+        val clearDirectory: File = scratch.newFolder()
+        /** The list class over [clearDirectory]. */
+        val clearLists = files(clearDirectory)
+        assertTrue(clearLists.write(OTHER_FOLDER, HELD, sealed = false))
+        assertFalse(clearLists.read(OTHER_FOLDER).sealed)
+        assertEquals(HELD, clearLists.read(OTHER_FOLDER).tracks)
     }
 
-    /** A second start reads the kept list written while the cache slept before any walk. */
+    /** A folder that turns to the private cache deletes its clear list. */
+    @Test(timeout = 10_000L)
+    fun aFolderTurningPrivateDeletesItsClearList() {
+        /** Folder of the app's own storage holding the list. */
+        val directory: File = scratch.newFolder()
+        /** The list class with a private cache that never opened. */
+        val lists = files(directory, seal = { _ -> null }, unseal = { _ -> null })
+        /** Facades the owner opens. */
+        val opened: MutableList<Silent> = mutableListOf()
+        /** What the owner knows about the folder's file. */
+        val known = MusicFolderKnownLevels(later = { action -> action() })
+        /** Owner whose control and held work run on this thread. */
+        val live = MusicFolderOwner(
+            facadeFor = { _ -> Silent().also(opened::add) },
+            gains = object : MusicFolderGains {
+                override fun set(levels: List<Pair<String, MusicFolderLevel>>) = Unit
+
+                override fun forget(uris: List<String>) = Unit
+            },
+            writes = object : MusicFolderWrites {
+                override fun switched(folder: String?) = Unit
+
+                override fun failed(folder: String, report: MusicFolderWriteFailureReport) = Unit
+
+                override fun worked(folder: String) = Unit
+            },
+            control = { task -> task.run() },
+            known = known,
+            heldLists = lists,
+            heldWork = { task -> task.run() },
+        )
+        known.becamePrivate = { folder -> live.dropHeldList(folder) }
+        live.follow { OTHER_FOLDER }
+        live.offerWalk(OTHER_FOLDER, walk) { OTHER_FOLDER }
+        opened[0].answer(MusicFolderAnswer.Written(emptyList(), emptyList(), 0, null, looked = true))
+        assertEquals(1, directory.listFiles()!!.size)
+        known.answered(OTHER_FOLDER, emptyMap(), emptyList(), looked = true, failed = true, worked = false)
+        assertEquals(0, directory.listFiles()!!.size)
+    }
+
+    /** A second start walks then reads the kept list before any walk with no key-store question. */
     @Test(timeout = 10_000L)
     fun aSecondStartShowsTheKeptListBeforeAnyWalk() {
         /** Folder of the app's own storage holding the list. */
@@ -544,7 +578,32 @@ class MusicFolderHeldListTest {
             seal = { cacheCalls += 1; null },
             unseal = { cacheCalls += 1; null },
         )
-        assertTrue(lists.write(OTHER_FOLDER, HELD, sealed = false))
+        /** Facades the first start opens. */
+        val firstOpened: MutableList<Silent> = mutableListOf()
+        /** Owner whose control and held work run on this thread. */
+        val first = MusicFolderOwner(
+            facadeFor = { _ -> Silent().also(firstOpened::add) },
+            gains = object : MusicFolderGains {
+                override fun set(levels: List<Pair<String, MusicFolderLevel>>) = Unit
+
+                override fun forget(uris: List<String>) = Unit
+            },
+            writes = object : MusicFolderWrites {
+                override fun switched(folder: String?) = Unit
+
+                override fun failed(folder: String, report: MusicFolderWriteFailureReport) = Unit
+
+                override fun worked(folder: String) = Unit
+            },
+            control = { task -> task.run() },
+            known = MusicFolderKnownLevels(later = { action -> action() }),
+            heldLists = lists,
+            heldWork = { task -> task.run() },
+        )
+        first.follow { OTHER_FOLDER }
+        first.offerWalk(OTHER_FOLDER, walk) { OTHER_FOLDER }
+        firstOpened[0].answer(MusicFolderAnswer.Written(emptyList(), emptyList(), 0, null, looked = true))
+        assertEquals(HELD, lists.read(OTHER_FOLDER).tracks)
         /** Facades the second start opens. */
         val opened: MutableList<Silent> = mutableListOf()
         /** Owner whose control and held work run on this thread. */
@@ -584,11 +643,11 @@ class MusicFolderHeldListTest {
             "content://dev.probe.files.docs/tree/hang/document/y" to "c.flac",
             "content://dev.probe.files.docs/tree/hang/document/x7" to "é\n\tsecret.flac",
         )
-        assertTrue(files(directory).write(OTHER_FOLDER, tracks))
+        assertTrue(files(directory).write(OTHER_FOLDER, tracks, sealed = true))
         val disk: String = directory.listFiles()!!.single().readBytes().toString(Charsets.ISO_8859_1)
         assertFalse(disk.contains("secret"))
-        assertEquals(tracks, files(directory).read(OTHER_FOLDER))
-        assertEquals(emptyList<Pair<String, String>>(), files(directory).read(SECOND_FOLDER))
+        assertEquals(tracks, files(directory).read(OTHER_FOLDER).tracks)
+        assertEquals(emptyList<Pair<String, String>>(), files(directory).read(SECOND_FOLDER).tracks)
     }
 
     /** A key store that does not answer leaves no list to read, logs the refusal, and writes nothing in clear. */
@@ -596,26 +655,26 @@ class MusicFolderHeldListTest {
     fun withoutTheKeyThereIsNoHeldList() {
         val directory: File = scratch.newFolder()
         ShadowLog.clear()
-        assertFalse(files(directory, seal = { _ -> null }).write(OTHER_FOLDER, HELD))
+        assertFalse(files(directory, seal = { _ -> null }).write(OTHER_FOLDER, HELD, sealed = true))
         assertEquals(0, directory.listFiles()!!.size)
         assertTrue(
             "the refused write logged no line",
             ShadowLog.getLogs().any { line -> line.msg.contains("could not be sealed") },
         )
-        files(directory).write(OTHER_FOLDER, HELD)
+        files(directory).write(OTHER_FOLDER, HELD, sealed = true)
         assertEquals(
             emptyList<Pair<String, String>>(),
-            files(directory, unseal = { _ -> null }).read(OTHER_FOLDER),
+            files(directory, unseal = { _ -> null }).read(OTHER_FOLDER).tracks,
         )
     }
 
     @Test
     fun onlyTheOpenFoldersFileStays() {
         val lists = files(scratch.newFolder())
-        lists.write(OTHER_FOLDER, HELD)
-        lists.write(SECOND_FOLDER, HELD)
+        lists.write(OTHER_FOLDER, HELD, sealed = true)
+        lists.write(SECOND_FOLDER, HELD, sealed = true)
         lists.keepOnly(SECOND_FOLDER)
-        assertEquals(emptyList<Pair<String, String>>(), lists.read(OTHER_FOLDER))
-        assertEquals(1, lists.read(SECOND_FOLDER).size)
+        assertEquals(emptyList<Pair<String, String>>(), lists.read(OTHER_FOLDER).tracks)
+        assertEquals(1, lists.read(SECOND_FOLDER).tracks.size)
     }
 }

@@ -916,9 +916,8 @@ so a write cut off at any byte leaves the previous list usable;
 no `fsync` was added.
 Reading fills `PackedTracksBuilder` piece by piece;
 no whole-list clear or sealed byte array stands.
-A clear list whose folder turns read-only is sealed in place by `keepSealed`,
-or removed if the private cache
-refuses the seal;
+A clear list whose folder turns to the private cache is deleted,
+and the next walk writes it sealed;
 an old sealed file is replaced by a clear one when a walk finds its folder writable again.
 The last place of a writable folder stands in the folder's own listening-state file,
 as `write_listening_state` writes it,

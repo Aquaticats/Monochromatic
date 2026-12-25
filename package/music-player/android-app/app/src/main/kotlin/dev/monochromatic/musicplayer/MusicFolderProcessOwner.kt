@@ -202,7 +202,7 @@ object MusicFolderProcessOwner {
         // The private cache serves this folder now, so it learns the tracks the screen showed and seals its list.
         known.becamePrivate = { folder ->
             MusicFolderPrivateViews.register(app)
-            made.keepHeldListSealed(folder)
+            made.dropHeldList(folder)
         }
         owner = made
         return made
