@@ -227,6 +227,8 @@ fn a_sink_that_goes_while_the_stream_rests_is_noticed_at_play() {
         output.set_playing(false);
         look_for(&output, Duration::from_millis(1500), true);
         assert!(corked(), "the stream rests");
+        // The PulseAudio layer would put a dummy sink in the place of the last one; without it there is none.
+        output_of("pactl", &["unload-module", "module-always-sink"]);
         output_of("pw-cli", &["destroy", SINK]);
         wait_until("the sink's end", || return node_named(SINK).is_none());
         look_for(&output, Duration::from_millis(500), true);

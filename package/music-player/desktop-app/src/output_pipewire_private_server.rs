@@ -116,7 +116,13 @@ pub(super) fn wait_until(what: &str, mut ready: impl FnMut() -> bool) {
 /// Runs a program of the private server and gives what it printed;
 /// only for use inside the second run.
 pub(super) fn output_of(program: &str, arguments: &[&str]) -> String {
-    let answer = Command::new(program).args(arguments).output().expect("the program starts");
+    // `timeout` ends a program that a server never answers, so a test fails instead of hanging.
+    let answer = Command::new("timeout")
+        .arg(PATIENCE.as_secs().to_string())
+        .arg(program)
+        .args(arguments)
+        .output()
+        .expect("the program starts");
     return String::from_utf8_lossy(&answer.stdout).into_owned();
 }
 
@@ -128,6 +134,8 @@ pub(super) fn make_the_sink() {
         &format!("{{ factory.name=support.null-audio-sink node.name={SINK} media.class=Audio/Sink object.linger=true audio.position=[FL FR] }}"),
     ]);
     wait_until("the null sink", || return node_named(SINK).is_some());
+    // The session manager is ready once it has made this sink the default one.
+    wait_until("the session manager", || return output_of("pw-metadata", &["-n", "default"]).contains(SINK));
 }
 
 /// Every object the server knows,
