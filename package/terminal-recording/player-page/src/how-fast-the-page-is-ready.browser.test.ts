@@ -107,10 +107,12 @@ const TEST_TIMEOUT_MS = 300_000;
 /**
  Most the page's processor time may be of an empty page's, as a multiple.
 
- Placeholder until measured on a rented Google Cloud machine with five runs of the test; replaced by one and a half
- times the highest ratio then.
+ One and a half times the highest measured ratio, rounded up to a half: 1.5 times 5.32 is 7.98, rounded up to 8.
+ Measured 2026-12-25 on Google Cloud n2-standard-4 (4 vCPUs, 16 GiB): five runs of five turns each in Chromium only,
+ ratios 4.72, 5.19, 5.32, 5.19 and 5.10; rounds from 4.63 to 5.91; fastest turns 80.2 to 89.6 ms against 16.2 to
+ 17.3 ms.
  */
-const MOST_TIMES = 100;
+const MOST_TIMES = 8;
 
 /**
  What the terminal must show for {@link SMALL_RECORDING}.
