@@ -61,7 +61,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_test_records::record_at;
 use monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice;
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_git_words::PERSON_LOCK_WORDS;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_git_words::PERSON_LOCK_OPTIONS;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
@@ -591,8 +591,8 @@ fn a_lock_word_from_a_declined_source_leaves_the_add_to_the_ladder() {
     git(nested.as_path(), &["init", "--quiet"]);
     std::fs::write(nested.join("inside.txt"), b"inside\n").expect("the repository's own file");
     let context: GitContext = git_context();
-    for word in PERSON_LOCK_WORDS {
-        let given = std::str::from_utf8(word).expect("every lock word is ASCII");
+    for name in PERSON_LOCK_OPTIONS {
+        let given: &str = &format!("--{name}");
         let arguments: Vec<OsString> = [
             String::from("worktree"),
             String::from("add"),
@@ -655,8 +655,8 @@ fn a_lock_word_from_a_declined_source_leaves_the_add_to_the_ladder() {
 #[test]
 fn a_lock_word_from_a_served_source_keeps_the_routes_own_sentence() {
     super::require_the_managed_lock(&[OsString::from("--detach")]).expect("a normal managed add");
-    for word in PERSON_LOCK_WORDS {
-        let given = std::str::from_utf8(word).expect("the option is ASCII");
+    for name in PERSON_LOCK_OPTIONS {
+        let given: &str = &format!("--{name}");
         let refusal = super::require_the_managed_lock(&[OsString::from(given)])
             .expect_err("the wrapper must own a managed lock");
         assert!(refusal.message.contains("takes the managed lock itself"));

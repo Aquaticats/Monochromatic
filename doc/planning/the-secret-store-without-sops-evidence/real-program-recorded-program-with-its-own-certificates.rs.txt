@@ -1,0 +1,13 @@
+//! A program with its own built-in list of certificates. It sends its key to the site it is told.
+fn main() {
+    let key = std::env::var("ECHO_KEY").unwrap_or_else(|_| "no key".into());
+    let site = std::env::args().nth(1).expect("a site");
+    match ureq::get(format!("https://{site}/headers")).header("authorization", format!("Bearer {key}")).call() {
+        Ok(mut answer) => {
+            let text = answer.body_mut().read_to_string().unwrap_or_default();
+            let received = text.split("\"authorization\":\"").nth(1).and_then(|rest| rest.split('"').next()).unwrap_or("nothing");
+            println!("{site} received: {received}");
+        }
+        Err(problem) => println!("it failed: {problem}"),
+    }
+}

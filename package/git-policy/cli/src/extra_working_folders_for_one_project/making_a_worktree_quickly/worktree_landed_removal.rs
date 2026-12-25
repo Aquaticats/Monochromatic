@@ -327,6 +327,13 @@ fn sweep_selected(
     // path does (`snapshot_before_worktree_removal`): the sweep runs no such command, and without this its removals
     // destroyed those records with no word to anyone (a cross-vendor audit of `574063773d`, finding F3).
     sweep.rescue_problems = snapshot_linked_worktrees(place.common_dir);
+    // What:     `extend` appends every element of the answer to the list.
+    // Why:      a leftover registration keeps nothing here, so this is where it is named, once.
+    sweep
+        .rescue_problems
+        .extend(crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::leftover_registrations_said_once(
+            place.common_dir,
+        ));
     let registered: Vec<RegisteredWorktree> = match registered_worktrees(place.common_dir) {
         Ok(found) => found,
         Err(reason) => {

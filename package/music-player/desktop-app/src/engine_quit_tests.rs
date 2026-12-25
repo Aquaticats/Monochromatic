@@ -223,6 +223,7 @@ fn a_place_with_no_folder_leaves_the_saved_folder_and_position() {
         written_at_nanos: 9,
         volume: 0.5,
         playback_mode: PlaybackMode::Repeat,
+        away: false,
     };
     let next = session_with_place(stored.clone(), &place, Some(None));
     assert_eq!(
@@ -250,6 +251,7 @@ fn a_name_that_cannot_be_sealed_in_time_keeps_the_stored_place_together() {
         written_at_nanos: 9,
         volume: stored.volume,
         playback_mode: stored.playback_mode,
+        away: false,
     };
     assert_eq!(session_with_place(stored.clone(), &place, None), stored);
     let sealed = session_with_place(stored, &place, Some(Some("aa".to_string())));
@@ -274,6 +276,7 @@ fn a_quit_before_a_track_of_another_folder_leaves_nothing_of_the_folder_left() {
         written_at_nanos: 9,
         volume: stored.volume,
         playback_mode: stored.playback_mode,
+        away: false,
     };
     let next = session_with_place(stored, &place, Some(None));
     assert_eq!(
@@ -284,6 +287,7 @@ fn a_quit_before_a_track_of_another_folder_leaves_nothing_of_the_folder_left() {
         }
     );
 }
+
 /// Start an engine whose thread is held by its next volume change,
 /// as by a drive that does not answer,
 /// with a volume not yet saved;
@@ -349,4 +353,32 @@ fn a_quit_from_outside_leaves_a_window_that_left_its_event_loop_alone() {
     let answer = ended.recv_timeout(Duration::from_secs(5));
     let _ = release.send(());
     assert_eq!(answer, Err(mpsc::RecvTimeoutError::Disconnected));
+}
+
+// A visit (D171) gives the session its settings and nothing else, also when the engine does not answer the quit.
+#[test]
+fn a_place_of_a_visit_gives_only_the_settings() {
+    let stored = Session {
+        source_root: Some(PathBuf::from("/chosen")),
+        selected_sealed: Some("00ff".to_string()),
+        position_secs: 41.0,
+        position_written_at_nanos: Some(5),
+        volume: 1.0,
+        visited_since_the_place: true,
+        ..Session::default()
+    };
+    let place = PlaceAtQuit {
+        root: Some(PathBuf::from("/visited")),
+        track: Some(PathBuf::from("b.flac")),
+        position_secs: 7.0,
+        written_at_nanos: 9,
+        volume: 0.5,
+        playback_mode: PlaybackMode::Repeat,
+        away: true,
+    };
+    let next = session_with_place(stored.clone(), &place, Some(Some("aa".to_string())));
+    assert_eq!(next, Session { volume: 0.5, playback_mode: PlaybackMode::Repeat, ..stored.clone() });
+    // A place in the stored folder itself ends what a visit left behind.
+    let here = PlaceAtQuit { root: stored.source_root.clone(), away: false, ..place };
+    assert!(!session_with_place(stored, &here, Some(Some("aa".to_string()))).visited_since_the_place);
 }

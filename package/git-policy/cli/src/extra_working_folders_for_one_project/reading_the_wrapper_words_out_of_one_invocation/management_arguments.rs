@@ -53,7 +53,7 @@ use std::ffi::OsString;
 pub const MANAGEMENT_USAGE: &str = "\
 Usage: git monochromatic-git-policy-cli check (--all | -- <pathspec>...) [--policy <id>]...
        git monochromatic-git-policy-cli fix (--all | -- <pathspec>...) [--policy <id>]...
-       git monochromatic-git-policy-cli doctor
+       git monochromatic-git-policy-cli doctor [--every-line]
        git monochromatic-git-policy-cli service (status | stop | settle-earlier-batches | stop-units-of-removed-worktrees)
        git monochromatic-git-policy-cli kept-references [--prune]
        git monochromatic-git-policy-cli parked-merges [--take-back <side reference or typed branch>]
@@ -85,6 +85,7 @@ Commands:
            wrapper ends them itself when it removes a worktree, and this covers the rest; an instance that maps to nothing is named).
   doctor   List traditional hooks (unsupported). Exit 0 when none or only git-lfs shims are found,
            1 when any other hook is found, 2 outside a repository.
+           It prints what needs a person first and counts the rest; --every-line prints every line.
   kept-references
            List the references the wrapper keeps built commits on (refs/cli-git/kept/), with the
            commit, the age, the worktree and batch each came from, and what the next pruning of them
@@ -172,7 +173,10 @@ pub enum ManagementAction {
     },
     /// `doctor`:
     ///  list the traditional hooks the repository holds.
-    Doctor,
+    Doctor {
+        /// Whether `--every-line` asked for every line rather than what needs a person first.
+        every_line: bool,
+    },
     /// `migrate-to-subvolume`:
     /// the parsed options,
     /// or the reason they were refused.

@@ -16,12 +16,15 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import { wrapperSnapshotEntries, wrapperCrates, pathCrates, subjectCrate } from './source_snapshot_wrapper.ts';
+/// // import { snapshotEntriesOf, wrapperCratesOf, subjectCrate } from './source_snapshot_wrapper.ts';
 /// ```
+use git_policy_cli_container_tests::crates_read_from_the_manifests::wrapper_crates_of;
+use git_policy_cli_container_tests::fuzz_options_snapshot::{
+    CRATE_ENTRIES,
+    snapshot_entries_of,
+};
 use git_policy_cli_container_tests::source_snapshot_wrapper::{
-    PATH_CRATES,
     SUBJECT_CRATE,
-    WRAPPER_CRATES,
     wrapper_snapshot_entries,
 };
 /// What:
@@ -65,25 +68,20 @@ use crate::source_snapshot_support::{
 fn snapshot_entries_match_captured_table() {
     let fixture: Value = read_fixture("entries.json");
     assert_eq!(SUBJECT_CRATE, string(field(&fixture, "subjectCrate")));
-    assert_eq!(
-        strings(field(&fixture, "pathCrates")),
-        PATH_CRATES
-            .iter()
-            .map(|word| return word.to_string())
-            .collect::<Vec<String>>()
-    );
-    assert_eq!(
-        strings(field(&fixture, "wrapperCrates")),
-        WRAPPER_CRATES
-            .iter()
-            .map(|word| return word.to_string())
-            .collect::<Vec<String>>()
-    );
+    // The recorded crates are handed in: the capture is a record, and the builder reads its own from the manifests.
+    let recorded: Vec<String> = CRATE_ENTRIES
+        .iter()
+        .map(|row| return row.crate_folder.to_string())
+        .collect();
+    assert_eq!(strings(field(&fixture, "wrapperCrates")), recorded);
+    let mut with_subject: Vec<String> = vec![String::from(SUBJECT_CRATE)];
+    with_subject.extend(strings(field(&fixture, "pathCrates")));
+    assert_eq!(with_subject, recorded);
     let scratch = scratch_dir("source-snapshot-entries-");
     let root: std::path::PathBuf = scratch.path().to_path_buf();
     let package_root: std::path::PathBuf = root.join("package");
     let context: std::path::PathBuf = root.join("snapshot-context");
-    let actual = wrapper_snapshot_entries(package_root.as_path(), context.as_path());
+    let actual = snapshot_entries_of(CRATE_ENTRIES, package_root.as_path(), context.as_path());
     let some_case: &Value = &array(field(&fixture, "cases"))[0];
     let expected: &Vec<Value> = array(field(some_case, "result"));
     assert_eq!(actual.len(), expected.len());
@@ -145,20 +143,12 @@ fn linked_crates(package_root: &Path) -> BTreeSet<String> {
 fn snapshot_manifests_and_entries_match_live_repository() {
     let package_root: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let linked = linked_crates(package_root.as_path());
-    let mut expected: Vec<String> = PATH_CRATES
-        .iter()
-        .map(|word| return word.to_string())
-        .collect();
-    expected.sort();
-    assert_eq!(linked.into_iter().collect::<Vec<String>>(), expected);
-    assert_eq!(
-        WRAPPER_CRATES.to_vec(),
-        [SUBJECT_CRATE]
-            .iter()
-            .copied()
-            .chain(PATH_CRATES.iter().copied())
-            .collect::<Vec<&str>>()
-    );
+    // The line walk is a second reading of the manifests, apart from the parser the snapshot uses.
+    let crates: Vec<String> = wrapper_crates_of(package_root.as_path());
+    assert_eq!(crates[0], SUBJECT_CRATE);
+    let mut path_crates: Vec<String> = crates[1..].to_vec();
+    path_crates.sort();
+    assert_eq!(path_crates, linked.into_iter().collect::<Vec<String>>());
     let scratch = scratch_dir("source-snapshot-live-entries-");
     let context: PathBuf = scratch.path().join("context");
     let entries = wrapper_snapshot_entries(package_root.as_path(), context.as_path());
@@ -173,11 +163,7 @@ fn snapshot_manifests_and_entries_match_live_repository() {
             path_text(&entry.from)
         );
     }
-    for crate_folder in [SUBJECT_CRATE]
-        .iter()
-        .copied()
-        .chain(PATH_CRATES.iter().copied())
-    {
+    for crate_folder in &crates {
         for name in ["Cargo.toml", "Cargo.lock"] {
             let destination: String =
                 path_text(&context.join("package").join(crate_folder).join(name));

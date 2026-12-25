@@ -27,7 +27,10 @@
         "noVerdictTailLines": 30,
         "noChecksStartedSentence": "no Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.",
         "recordedCheckTasks": [
-          "//package/git-policy/cli:test.unit",
+          "//package/git-policy/cli:format.rust.check",
+          "//package/git-policy/cli.container-tests:test",
+          "//package/git-policy/cli.e2e:test",
+          "//package/git-policy/cli.mutation:test",
           "//package/git-policy/cli:lint.types"
         ],
         "answersDirectorySuffix": "-ts-checks",

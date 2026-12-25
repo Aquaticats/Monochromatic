@@ -269,6 +269,10 @@ fn missing_rules(work: &Path) {
                     ),
                     "{message}"
                 );
+                assert!(
+                    message.contains("merge that branch into this one"),
+                    "the way out of an old rules file is named: {message}"
+                );
             }
             other => panic!("expected a failure for {chosen:?}, got {other:?}"),
         }

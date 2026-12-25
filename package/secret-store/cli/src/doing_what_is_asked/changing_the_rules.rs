@@ -458,6 +458,41 @@ pub fn save_the_rules(copy: &Path) -> Result<i32, String> {
 }
 
 /// What:
+/// Whether a sign is shown as it is,
+/// although Rust would put a backslash in front of it.
+/// Why:
+/// Rules are full of quotes,
+/// and a person has to read what they are about to save.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const staysAsItIs = (sign: string) => ['"', "'", '\\', '\t'].includes(sign);
+/// ```
+fn stays_as_it_is(sign: char) -> bool {
+    return matches!(sign, '"' | '\'' | '\\' | '\t');
+}
+
+/// What:
+/// A line in which every sign that cannot be seen is spelled out.
+/// Why:
+/// A terminal acts on some of them,
+/// and could be made to hide a line that way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const withNothingHidden = (line: string) => line.replace(/\p{C}/gu, spelledOut);
+/// ```
+fn with_nothing_hidden(line: &str) -> String {
+    let mut shown: String = String::new();
+    for piece in line.split_inclusive(stays_as_it_is) {
+        let plain: &str = piece.trim_end_matches(stays_as_it_is);
+        shown.extend(plain.escape_debug());
+        shown.push_str(&piece[plain.len()..]);
+    }
+    return shown;
+}
+
+/// What:
 /// The lines that are different.
 /// Those that went away start with `-` and the new ones with `+`.
 /// Why:
@@ -488,10 +523,10 @@ fn what_is_different(
     }
     let mut lines: Vec<String> = Vec::new();
     for line in &old[same_start..old.len() - same_end] {
-        lines.push(format!("- {}", line.escape_debug()));
+        lines.push(format!("- {}", with_nothing_hidden(line)));
     }
     for line in &new[same_start..new.len() - same_end] {
-        lines.push(format!("+ {}", line.escape_debug()));
+        lines.push(format!("+ {}", with_nothing_hidden(line)));
     }
     return lines;
 }

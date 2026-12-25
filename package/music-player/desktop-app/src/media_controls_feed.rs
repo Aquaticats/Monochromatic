@@ -265,15 +265,6 @@ struct Feed {
     track_number: u64,
 }
 
-// What:     `thread_local!` gives each thread its own copy of a global variable. `const { ... }` is its starting
-//           value, known while the program is built: no feed.
-// Why:      The window and `Rc` may only be used on the window's thread, and a window test that installs none
-//           publishes nothing.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// let feed: Feed | undefined;
-// ```
 /// Whether the window has left its event loop.
 /// What:
 ///     `static` is one value for the whole program.
@@ -286,6 +277,15 @@ struct Feed {
 /// ```
 static WINDOW_LEFT: AtomicBool = AtomicBool::new(false);
 
+// What:     `thread_local!` gives each thread its own copy of a global variable. `const { ... }` is its starting
+//           value, known while the program is built: no feed.
+// Why:      The window and `Rc` may only be used on the window's thread, and a window test that installs none
+//           publishes nothing.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// let feed: Feed | undefined;
+// ```
 thread_local! {
     static FEED: Cell<Option<Feed>> = const { Cell::new(None) };
 }

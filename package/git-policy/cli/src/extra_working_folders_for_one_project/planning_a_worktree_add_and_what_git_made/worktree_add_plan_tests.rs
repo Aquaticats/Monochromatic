@@ -4,6 +4,7 @@
 //! and a real Git 2.56.0 run of each accepted form that registers the destination the plan names.
 
 use super::*;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::worktree_add_option_table::ADD_OPTIONS;
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::os_arguments;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::parse_git_version;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
@@ -109,24 +110,129 @@ fn an_accepted_form_names_its_destination_and_the_insertion_point() {
 /// the options that change the checkout,
 /// a wrong operand count,
 /// and a word other than `add`.
+/// Every option `git worktree add -h` lists,
+/// in each spelling,
+/// with the way an add that carries it goes.
+/// `true` is the clone way,
+/// `false` is plain Git.
+/// Each decision is what `builtin/worktree.c` of Git 2.56.1 does with the option:
+/// the files come from the commit-ish unless `add_worktree` is told not to check out,
+/// or there is no commit.
+const EVERY_OPTION: &[(&str, &[&str], bool)] = &[
+    // `--force` only lifts the refusals of `check_candidate_path` and `die_if_checked_out`.
+    ("force", &["-f"], true),
+    ("force", &["--force"], true),
+    ("force", &["--no-force"], true),
+    // `-b` and `-B` run `git branch` before `add_worktree`, which creates or moves a ref and no file.
+    ("b", &["-b", "topic-branch"], true),
+    ("b", &["-btopic-branch"], true),
+    ("B", &["-B", "topic-branch"], true),
+    ("B", &["-Btopic-branch"], true),
+    // `--orphan` points `HEAD` at a branch with no commit (`make_worktree_orphan`): there is no tree to clone.
+    ("orphan", &["--orphan"], false),
+    ("orphan", &["--orph"], false),
+    ("orphan", &["--no-orphan"], true),
+    ("orphan", &["--orphan", "--no-orphan"], true),
+    // `--detach` writes the commit itself into `HEAD` instead of a branch name.
+    ("detach", &["-d"], true),
+    ("detach", &["--detach"], true),
+    ("detach", &["--det"], true),
+    ("detach", &["--no-detach"], true),
+    // `--no-checkout` skips `checkout_worktree`; Git keeps the last of the two words.
+    ("checkout", &["--checkout"], true),
+    ("checkout", &["--no-checkout"], false),
+    ("checkout", &["--no-check"], false),
+    ("checkout", &["--no-checkout", "--checkout"], true),
+    ("checkout", &["--checkout", "--no-checkout"], false),
+    // `--lock` and `--reason` only choose what stands in the registration's `locked` file and whether it stays.
+    // The ladder's own run of Git writes it; the ZFS route declines these, because it takes a lock of its own
+    // (`add_git_words.rs`), and hands the add to the ladder.
+    ("lock", &["--lock"], true),
+    ("lock", &["--no-lock"], true),
+    ("reason", &["--lock", "--reason", "why"], true),
+    ("reason", &["--lock", "--reason=why"], true),
+    ("reason", &["--no-reason"], true),
+    // `--quiet` silences the progress lines.
+    ("quiet", &["-q"], true),
+    ("quiet", &["--quiet"], true),
+    ("quiet", &["--no-quiet"], true),
+    ("quiet", &["-dq"], true),
+    ("quiet", &["-fq"], true),
+    // `--track` is handed to `git branch`: it says what the new branch follows.
+    ("track", &["--track"], true),
+    ("track", &["--no-track"], true),
+    // `--guess-remote` picks which commit a new branch starts at; the rung brings the clone to that commit.
+    ("guess-remote", &["--guess-remote"], true),
+    ("guess-remote", &["--no-guess-remote"], true),
+    // `--relative-paths` chooses how the two files that link the worktree to the repository are written.
+    ("relative-paths", &["--relative-paths"], true),
+    ("relative-paths", &["--no-relative-paths"], true),
+];
+
 #[test]
-fn a_form_outside_the_table_is_declined() {
+fn every_option_of_git_s_list_says_which_way_the_add_goes() {
+    let root: PathBuf = fixture("add-plan-every-option");
+    for option in ADD_OPTIONS {
+        let name: String = match option.long {
+            Some(long) => String::from(long),
+            None => char::from(option.short.expect("an option has a name")).to_string(),
+        };
+        assert!(
+            EVERY_OPTION.iter().any(|row| return row.0 == name),
+            "Git's option {name} has no row that says which way it goes"
+        );
+    }
+    for (name, written, cloned) in EVERY_OPTION {
+        for at in [0, 1] {
+            let mut values: Vec<&str> = vec!["worktree", "add"];
+            if at == 0 {
+                values.extend_from_slice(written);
+                values.push("topic");
+            } else {
+                values.push("topic");
+                values.extend_from_slice(written);
+            }
+            let plan: Option<AddPlan> = plan_of(values.as_slice(), 0, root.as_path());
+            assert_eq!(plan.is_some(), *cloned, "{name}: {values:?}");
+        }
+    }
+    remove(root.as_path());
+}
+
+#[test]
+fn what_the_words_say_reaches_the_plan() {
+    let root: PathBuf = fixture("add-plan-facts");
+    for (values, quiet, checks_out_a_branch) in [
+        (vec!["-q", "--no-quiet"], false, true),
+        (vec!["--no-quiet", "-q"], true, true),
+        (vec!["-d", "--no-detach"], false, true),
+        (vec!["--det"], false, false),
+        (vec!["-B", "other"], false, false),
+    ] {
+        let mut words: Vec<&str> = vec!["worktree", "add"];
+        words.extend_from_slice(values.as_slice());
+        words.push("topic");
+        let plan: AddPlan = plan_of(words.as_slice(), 0, root.as_path()).expect("cloned");
+        assert_eq!(plan.quiet, quiet, "{values:?}");
+        assert_eq!(plan.checks_out_a_branch, checks_out_a_branch, "{values:?}");
+    }
+    remove(root.as_path());
+}
+
+#[test]
+fn a_form_git_refuses_or_a_rung_cannot_place_is_declined() {
     let root: PathBuf = fixture("add-plan-declined");
     for values in [
         vec!["worktree", "add"],
         vec!["worktree", "add", "a", "b", "c"],
-        vec!["worktree", "add", "--no-checkout", "topic"],
-        vec!["worktree", "add", "--force", "topic"],
-        vec!["worktree", "add", "-f", "topic"],
-        vec!["worktree", "add", "-B", "feature", "topic"],
-        vec!["worktree", "add", "--orphan", "topic"],
-        vec!["worktree", "add", "--track", "topic"],
-        vec!["worktree", "add", "--detac", "topic"],
-        vec!["worktree", "add", "-dq", "topic"],
-        vec!["worktree", "add", "-bfeature", "topic"],
+        vec!["worktree", "add", "--nonsense", "topic"],
+        vec!["worktree", "add", "--n", "topic"],
+        vec!["worktree", "add", "--track=direct", "topic"],
         vec!["worktree", "add", "-b"],
         vec!["worktree", "add", "topic", "-b"],
         vec!["worktree", "add", "-b", "feature"],
+        vec!["worktree", "add", "-h"],
+        vec!["worktree", "add", "topic", "--help"],
         vec!["worktree", "move", "topic", "other"],
         vec!["worktree", "ad", "topic"],
         vec!["worktree", "--force", "add", "topic"],
@@ -144,8 +250,43 @@ fn a_form_outside_the_table_is_declined() {
     remove(root.as_path());
 }
 
-/// A global option that can change how the ladder's own Git runs read the repository declines the start directory;
-///  `-C` moves it and a `..` component in it is declined.
+#[test]
+fn a_plain_add_s_first_line_names_the_cause() {
+    let root: PathBuf = fixture("add-plan-why");
+    let here: PathBuf = root.join("topic");
+    let away: PathBuf = root.join("missing-parent").join("topic");
+    for (values, destination, cause) in [
+        (
+            vec!["worktree", "add", "--no-checkout", "topic"],
+            &here,
+            "`--no-checkout` asks",
+        ),
+        (
+            vec!["worktree", "add", "--orphan", "topic"],
+            &here,
+            "`--orphan` starts",
+        ),
+        (
+            vec!["worktree", "add", "topic"],
+            &away,
+            "does not exist yet",
+        ),
+        (
+            vec!["-c", "a=b", "worktree", "add", "topic"],
+            &here,
+            "a global option",
+        ),
+        (vec!["wa", "topic"], &here, "not one the wrapper clones"),
+    ] {
+        let why: String = why_a_plain_add_by_its_words(
+            os_arguments(values.as_slice()).as_slice(),
+            Some(destination.as_path()),
+        );
+        assert!(why.contains(cause), "{values:?}: {why}");
+    }
+    remove(root.as_path());
+}
+
 #[test]
 fn the_global_prefix_decides_the_start_directory() {
     let root: PathBuf = fixture("add-plan-prefix");

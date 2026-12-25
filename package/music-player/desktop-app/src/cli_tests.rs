@@ -45,7 +45,7 @@ fn no_args_yields_no_path_and_paused() {
         Cli {
             start_playing: false,
             licenses: false,
-            path: None,
+            paths: Vec::new(),
         }
     );
 }
@@ -61,7 +61,7 @@ fn single_folder_loads_paused() {
         Cli {
             start_playing: false,
             licenses: false,
-            path: Some(PathBuf::from("/music/folder")),
+            paths: vec![PathBuf::from("/music/folder")],
         }
     );
 }
@@ -78,7 +78,7 @@ fn single_file_is_accepted() {
         Cli {
             start_playing: false,
             licenses: false,
-            path: Some(PathBuf::from("/music/a.flac")),
+            paths: vec![PathBuf::from("/music/a.flac")],
         }
     );
 }
@@ -95,7 +95,7 @@ fn flag_with_path_enables_start_playing() {
         Cli {
             start_playing: true,
             licenses: false,
-            path: Some(PathBuf::from("/music/a.flac")),
+            paths: vec![PathBuf::from("/music/a.flac")],
         }
     );
 }
@@ -112,7 +112,7 @@ fn flag_only_with_no_path_is_noop() {
         Cli {
             start_playing: true,
             licenses: false,
-            path: None,
+            paths: Vec::new(),
         }
     );
 }
@@ -121,12 +121,20 @@ fn flag_only_with_no_path_is_noop() {
 // Why:      The multi-path form is deliberately removed, so a second positional must be a
 //           parse ERROR (enforcing the single Source Root at the CLI boundary).
 #[test]
-fn second_path_is_rejected() {
-    // What:     `Cli::try_parse_from([...]).is_err()`. Parse two paths and assert the
-    //           result is the `Err` variant (an unexpected-extra-argument error).
-    // Why:      Confirm clap rejects a second positional rather than silently dropping it.
-    let result = Cli::try_parse_from(["music-player", "/music/a.flac", "/music/b.opus"]);
-    assert!(result.is_err());
+fn every_path_named_is_taken_in_its_order() {
+    assert_eq!(
+        parse(&["/music/b.opus", "/music/a.flac", "/other"]).paths,
+        vec![PathBuf::from("/music/b.opus"), PathBuf::from("/music/a.flac"), PathBuf::from("/other")]
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_name_that_is_not_utf_8_is_taken_as_it_is() {
+    use std::os::unix::ffi::OsStrExt;
+    let name = std::ffi::OsStr::from_bytes(b"/music/\xff.flac");
+    let parsed = Cli::try_parse_from([std::ffi::OsStr::new("music-player"), name]).expect("the name is taken");
+    assert_eq!(parsed.paths, vec![PathBuf::from(name)]);
 }
 
 // What:     `#[test] fn licenses_flag_is_parsed()`. The `--licenses` flag alone.
@@ -139,7 +147,7 @@ fn licenses_flag_is_parsed() {
         Cli {
             start_playing: false,
             licenses: true,
-            path: None,
+            paths: Vec::new(),
         }
     );
 }
@@ -186,30 +194,3 @@ fn the_color_setting_parser_rejects_a_bad_argument() {
 // What:     `open_target` turns a parsed CLI path into the Source Root and optional Selected Track.
 // Why:      a bare relative filename (`song.flac`) must open the working folder (`"."`) and preselect
 //           the queue path that folder's scan produces (`./song.flac`), never the empty root `""`.
-#[test]
-fn a_bare_filename_opens_the_working_folder_and_preselects_its_queued_path() {
-    let path = PathBuf::from("song.flac");
-    let (root, select) = open_target(&path, false);
-    assert_eq!(root, PathBuf::from("."));
-    assert_eq!(select, Some(root.join("song.flac")));
-}
-
-// What:     a file with a folder already named keeps that folder as the Source Root.
-// Why:      `./song.flac` and `music/song.flac` already worked and must stay unchanged.
-#[test]
-fn a_file_in_a_named_folder_keeps_that_folder_and_its_own_path() {
-    let path = PathBuf::from("music/song.flac");
-    let (root, select) = open_target(&path, false);
-    assert_eq!(root, PathBuf::from("music"));
-    assert_eq!(select, Some(path));
-}
-
-// What:     a folder argument becomes the Source Root with nothing selected.
-// Why:      opening a folder shows its rows without cueing a row.
-#[test]
-fn a_folder_opens_as_the_root_with_nothing_selected() {
-    let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let (root, select) = open_target(&folder, true);
-    assert_eq!(root, folder);
-    assert_eq!(select, None);
-}
