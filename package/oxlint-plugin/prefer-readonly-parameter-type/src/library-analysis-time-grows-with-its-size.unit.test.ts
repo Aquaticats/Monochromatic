@@ -241,7 +241,7 @@ function openFresh({
   templates,
   size,
 }: {
-  readonly templates: ReadonlyMap<number, string>;
+  readonly templates: Map<number, string>;
   readonly size: number;
 }): {
   readonly session: ReturnType<typeof openSemanticFile>;
@@ -347,7 +347,7 @@ await describe({
          Size of the called library that opens each doubling, large enough that
          rescanning a file per call site dominates the fixed project setup.
          */
-        const LIBRARY_SIZE = 1400;
+        const LIBRARY_SIZE = 1_400;
         /**
          Ratio of the doubled size to the base size.
          */

@@ -315,7 +315,10 @@ export function activeCallableBodyNodes({
     const assigned = assignedBySymbolId.get(symbol.id,)
       ?? [];
     assigned.push(node.right,);
-    assignedBySymbolId.set(symbol.id, assigned,);
+    assignedBySymbolId.set(
+      symbol.id,
+      assigned,
+    );
   },);
   /**
    Nodes already proved enclosed only by active nested closures, which stays true as keys grow.

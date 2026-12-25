@@ -96,7 +96,7 @@ export function effectOriginLocation({
   /**
    One-based line from the source file's cached line starts.
    */
-  const line = sourceFile.getLineAndCharacterOfPosition(start,)
-    .line + 1;
+  const position = sourceFile.getLineAndCharacterOfPosition(start,);
+  const line = position.line + 1;
   return `${shortSourcePath(sourceFile.fileName,)}:${String(line,)}`;
 }

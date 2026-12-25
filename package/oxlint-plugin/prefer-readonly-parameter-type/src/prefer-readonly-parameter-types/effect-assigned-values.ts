@@ -97,10 +97,14 @@ export function assignedValuesInScope({
     return [];
   return enclosingScope(declared,)
     .flatMap(function assignmentsInScope(scope,): readonly Node[] {
-      return [...assignmentIndexFor({
+      /**
+       Assignment index of this enclosing scope.
+       */
+      const index = assignmentIndexFor({
         project,
         scope,
-      },).get(target.id,) ?? [],];
+      },);
+      return [...index.get(target.id,) ?? [],];
     },);
 }
 
@@ -110,7 +114,7 @@ export function assignedValuesInScope({
 const assignmentIndexByProject = new WeakMap<
   Project,
   Map<Node, ReadonlyMap<number, readonly Node[]>>
->();
+  >();
 
 /**
  Returns right-hand sides assigned to each binding in one enclosing scope, built once per snapshot.
@@ -142,7 +146,10 @@ function assignmentIndexFor({
    */
   const byScope = assignmentIndexByProject.get(project,)
     ?? new Map<Node, ReadonlyMap<number, readonly Node[]>>();
-  assignmentIndexByProject.set(project, byScope,);
+  assignmentIndexByProject.set(
+    project,
+    byScope,
+  );
   /**
    Index already built for this scope.
    */
@@ -180,9 +187,15 @@ function assignmentIndexFor({
       const values = index.get(assigned.id,)
         ?? [];
       values.push(candidate.right,);
-      index.set(assigned.id, values,);
+      index.set(
+        assigned.id,
+        values,
+      );
     },);
-  byScope.set(scope, index,);
+  byScope.set(
+    scope,
+    index,
+  );
   return index;
 }
 
