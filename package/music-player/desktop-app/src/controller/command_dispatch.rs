@@ -142,17 +142,18 @@ impl Controller {
             // case "play": this.setPlaying(true); break;
             // ```
             Command::Play => {
-                // What:     Only a paused deck acts on Play.
-                // Why:      An activation while already playing does nothing.
+                // What:     A paused deck starts; a press on a playing deck changes no playback state.
+                // Why:      An activation while already playing leaves the music on its track and asks for a lost output.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // if (!this.playing) { this.startPlaying(); this.answerPlayWithoutSoundOutput(); }
+                // if (!this.playing) this.startPlaying();
+                // this.answerPlayWithoutSoundOutput();
                 // ```
                 if !self.playing {
                     self.start_playing();
-                    self.answer_play_without_sound_output();
                 }
+                self.answer_play_without_sound_output();
             }
             // What:     `Command::Pause => self.set_playing(false)`. Explicit pause.
             // Why:      Explicit pause command.
