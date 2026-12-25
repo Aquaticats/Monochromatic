@@ -21,7 +21,7 @@ use truepeak_core::facts_of_a_library::{FolderLook, Level, ObservedFile};
 use truepeak_core::music_folder_library::{AppFolder, CacheFileEntry, CacheFolder, MusicFolderLibrary};
 use truepeak_core::{Decision, DecisionKind};
 
-use crate::music_folder_library_events::{Event, OPENED_ROWS_AT_ONCE, OpenSummary, Report};
+use crate::music_folder_library_events::{Event, OPENED_ROWS_AT_ONCE, REPORTED_ROWS_AT_ONCE, OpenSummary, Report};
 use crate::music_folder_library_requests::{Measured, Place};
 use crate::music_folder_library_worker::{Folders, Located, MusicFolderLibraryWorker};
 use crate::music_folder_owners_by_handle::{owner, register, release};
@@ -641,6 +641,35 @@ fn opened_run(worker: &Arc<MusicFolderLibraryWorker>) -> OpenSummary {
         Some(Event::Opened(Ok(summary))) => summary,
         _ => panic!("expected the opened library"),
     };
+}
+
+#[test]
+fn a_long_report_is_handed_out_in_runs_and_the_look_answer_is_on_the_last() {
+    let ops = StandIn::new(7);
+    let count: usize = 2 * REPORTED_ROWS_AT_ONCE + 1;
+    let files: Vec<ObservedFile> = (0..count)
+        .map(|number| return observed(format!("A/{number:05}.flac").as_bytes(), 10, 20))
+        .collect();
+    let worker = start_worker(&ops, Vec::new());
+    opened(&worker);
+    worker.send_look(look(files), 10);
+    let runs: Vec<(usize, bool, bool)> = (0..3)
+        .map(|_| {
+            return match next(&worker) {
+                Some(Event::Reported(report)) => (report.rows.len(), report.more_follows, report.looked),
+                _ => panic!("expected the answer to a look"),
+            };
+        })
+        .collect();
+    assert_eq!(
+        runs,
+        vec![
+            (REPORTED_ROWS_AT_ONCE, true, false),
+            (REPORTED_ROWS_AT_ONCE, true, false),
+            (1, false, true),
+        ]
+    );
+    close_and_finish(worker);
 }
 
 #[test]

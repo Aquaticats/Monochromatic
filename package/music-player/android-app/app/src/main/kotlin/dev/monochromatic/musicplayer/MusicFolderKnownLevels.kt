@@ -495,7 +495,9 @@ internal class MusicFolderKnownLevels(
                 }
             }
             tellChanged(differing)
-            wake()
+            if (last) {
+                wake()
+            }
         }
     }
 
