@@ -159,10 +159,10 @@ pub struct EngineQuit {
     /// Whether the quit already ran;
     /// whoever holds the lock is running it.
     done: Arc<Mutex<bool>>,
-    /// What the program does as the very first step of its quit,
-    /// such as giving its single-instance bus name up,
-    /// or `None` when it holds nothing to give up.
-    gives_the_name_up: Option<Arc<dyn Fn() + Send + Sync>>,
+    /// The program's name on the session bus,
+    /// which the quit gives up before anything else,
+    /// or `None` when this program does not hold it.
+    name_holder: Option<Arc<monochromatic_opened_files::Holder>>,
 }
 
 /// What an `EngineQuit` does.
@@ -171,7 +171,7 @@ impl EngineQuit {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// constructor(tx, worker, cache, stages, knownPlace, givesTheNameUp)
+    /// constructor(tx, worker, cache, stages, knownPlace, nameHolder)
     /// ```
     pub(in crate::engine) fn new(
         tx: Sender<Command>,
@@ -179,7 +179,7 @@ impl EngineQuit {
         cache: CacheHandle,
         stages: Receiver<QuitStage>,
         known_place: Arc<Mutex<Option<PlaceAtQuit>>>,
-        gives_the_name_up: Option<Arc<dyn Fn() + Send + Sync>>,
+        name_holder: Option<Arc<monochromatic_opened_files::Holder>>,
     ) -> EngineQuit {
         // What:     `Arc::new(Mutex::new(x))` puts `x` behind a lock that several owners share.
         //           A field written by its name alone takes the variable of that name.
@@ -196,7 +196,7 @@ impl EngineQuit {
             stages: Arc::new(Mutex::new(stages)),
             known_place,
             done: Arc::new(Mutex::new(false)),
-            gives_the_name_up,
+            name_holder,
         };
     }
 
@@ -224,16 +224,16 @@ impl EngineQuit {
         if *done {
             return;
         }
-        // What:     `if let Some(give_up)` calls the first-step action once, before anything else of the quit.
+        // What:     `if let Some(holder)` runs the block only when this program holds its name on the session bus.
         // Why:      A new start that comes after this point must take the name and open its own window,
         //           not hand its songs to a player that is already quitting.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (this.givesTheNameUp) this.givesTheNameUp();
+        // this.nameHolder?.releaseName();
         // ```
-        if let Some(give_up) = self.gives_the_name_up.as_ref() {
-            give_up();
+        if let Some(holder) = self.name_holder.as_ref() {
+            holder.release_name();
         }
         // `let _ =` drops the answer: a worker that has ended needs no quit.
         let _ = self.tx.send(Command::Quit);
