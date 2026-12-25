@@ -774,7 +774,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   package-tests:
     name: TypeScript package type checks and tests (${{ matrix.shard }}/${{ matrix.shards }})
-    needs: plan
+    needs: quick
 # Every package's build, type check and unit tests, one package after another, so no other check waits behind them.
     if: ${{ !cancelled() && needs.plan.outputs.check-package-tests-runs == 'true' }}
     runs-on: ubuntu-latest
