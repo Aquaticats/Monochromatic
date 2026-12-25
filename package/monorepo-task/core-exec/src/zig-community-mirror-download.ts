@@ -53,6 +53,27 @@ const BASE_FLAGS = [
   '--location',
 ] as const;
 
+/**
+ Seconds a server may take to accept a connection, and seconds it may then send nothing, before it is left.
+
+ Without them `curl` waits five minutes for a connection and has no end for one that stays open and sends nothing. The
+ mirrors are other people's servers taken in random order, so one that is silent would hold up a job now and then. The
+ outage of ziglang.org that this module is for lasted three seconds (2026-12-25).
+ */
+const SILENCE_SECONDS = '10';
+
+/**
+ The `curl` words that leave a server after that silence.
+ */
+const LEAVE_A_SILENT_SERVER = [
+  '--connect-timeout',
+  SILENCE_SECONDS,
+  '--speed-limit',
+  '1',
+  '--speed-time',
+  SILENCE_SECONDS,
+] as const;
+
 //endregion Names and constants
 
 //region Mirror list
@@ -116,6 +137,7 @@ async function communityMirrors(path: string,): Promise<readonly string[]> {
     args: [
       ...BASE_FLAGS,
       ...curlDownloadRetryFlags(),
+      ...LEAVE_A_SILENT_SERVER,
       '--output',
       path,
       COMMUNITY_MIRRORS_URL,
@@ -264,7 +286,9 @@ export async function downloadZigArchive(
       file: 'curl',
       args: [
         ...BASE_FLAGS,
-        ...curlExistenceRetryFlags(),
+        // The next mirror is the next try.
+        ...curlExistenceRetryFlags({ retryCount: 0, },),
+        ...LEAVE_A_SILENT_SERVER,
         '--output',
         output,
         address,

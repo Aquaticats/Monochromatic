@@ -1535,6 +1535,11 @@ await describe({
           return address.startsWith(`${ZIG_MIRROR}/`,);
         },),).toBe(true,);
         expect(addresses,).not.toContain(ZIG_DOWNLOAD_URL,);
+        for (const call of calls) {
+          // A silent server is left: the list's and every mirror's.
+          expect(call,).toContain('--connect-timeout',);
+          expect(call,).toContain('--speed-time',);
+        }
       },
     },),
     it({
