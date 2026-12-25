@@ -155,7 +155,8 @@ const FOR_THE_GROUP: u32 = 0o750;
 /// What:
 /// The same with a mark that gives new files in it to the same group.
 /// Why:
-/// Each new secret can then be copied by a backup as well.
+/// The service reads them by that group,
+/// and a backup can copy them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -252,7 +253,7 @@ pub fn prepare_the_folder(person: &Person) -> Result<TheFolder, String> {
     for (name, mode) in [
         (".", FOR_THE_GROUP),
         (folder_files::SECRETS, PASSED_ON_TO_FILES),
-        (folder_files::APP_PASSWORDS, FOR_THE_GROUP),
+        (folder_files::APP_PASSWORDS, PASSED_ON_TO_FILES),
     ] {
         let inside: PathBuf = folder.at(name);
         make_a_folder(&inside, FOR_THE_OWNER)?;

@@ -11,6 +11,7 @@
 //! - `the_key.rs`
 //! - `writing_a_file_in_one_step.rs`
 //! - `one_file_for_each_secret.rs`
+//! - `app_passwords.rs`
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -19,6 +20,7 @@
 //! export * from './the_key';
 //! export * from './writing_a_file_in_one_step';
 //! export * from './one_file_for_each_secret';
+//! export * from './app_passwords';
 //! ```
 
 /// Says which texts can be the name of a secret.
@@ -33,3 +35,7 @@ pub mod writing_a_file_in_one_step;
 
 /// The folder with the encrypted files.
 pub mod one_file_for_each_secret;
+
+/// App passwords,
+/// of which only a hash is kept.
+pub mod app_passwords;

@@ -21,6 +21,17 @@
 use std::ffi::OsString;
 
 /// What:
+/// A connection within this computer.
+/// Why:
+/// One command opens it before everything else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Socket } from 'node:net';
+/// ```
+use std::os::unix::net::UnixStream;
+
+/// What:
 /// The types for paths.
 /// Why:
 /// Some hidden commands take one.
@@ -76,6 +87,7 @@ use crate::being_the_service::from_start_to_end::{
 /// import { startAShell /* ... */ } from './index.ts';
 /// ```
 use crate::doing_what_is_asked::{
+    asking_the_service::connect,
     becoming_the_administrator::continue_as_the_administrator,
     changing_a_secret::{
         remove,
@@ -96,6 +108,10 @@ use crate::doing_what_is_asked::{
         Asked,
         ask_about_a_program,
         run_a_program,
+    },
+    secrets_for_apps::{
+        change_an_app_password,
+        get,
     },
     starting_a_shell::start_a_shell,
 };
@@ -197,6 +213,24 @@ enum Typed {
         #[arg(long, hide = true)]
         save: Option<PathBuf>,
     },
+    /// Get one secret for an app,
+    /// which hands over its app password as input
+    Get {
+        /// The name of the secret
+        name: String,
+        /// The name of the app password
+        #[arg(long = "with")]
+        app_password: String,
+    },
+    /// Make a new app password and show it once
+    AppPassword {
+        /// Its name,
+        /// as in the rules
+        name: String,
+        /// Remove it instead
+        #[arg(long)]
+        remove: bool,
+    },
     /// Install the command and the service for yourself
     Install,
     /// Remove the command and the service,
@@ -262,8 +296,8 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
 /// `arguments` is the same once more as plain text,
 /// for starting this program again.
 /// Why:
-/// One question needs the special group of this command.
-/// It is asked first,
+/// Two commands need the special group of this one.
+/// What they need it for is done first,
 /// and then the group is given up for everything else.
 ///
 /// In TS you'd write (pseudocode):
@@ -278,6 +312,13 @@ fn do_it(
         Typed::Run {
             program,
         } => program.first().map(ask_about_a_program),
+        _ => None,
+    };
+    // Who opened a connection is settled when it is opened.
+    let connection: Option<Result<UnixStream, String>> = match &typed {
+        Typed::Get {
+            ..
+        } => Some(connect()),
         _ => None,
     };
     give_up_the_group()?;
@@ -316,6 +357,20 @@ fn do_it(
         Typed::Rules {
             save: None,
         } => change_the_rules(),
+        Typed::Get {
+            name,
+            app_password,
+        } => match connection {
+            Some(open) => get(open?, &name, &app_password),
+            None => Err(String::from("name a secret")),
+        },
+        Typed::AppPassword {
+            name,
+            remove,
+        } => {
+            continue_as_the_administrator(Path::new(COMMAND), arguments)?;
+            change_an_app_password(&name, remove)
+        }
         Typed::Install => {
             continue_as_the_administrator(&this_program()?, arguments)?;
             install(&this_program()?)

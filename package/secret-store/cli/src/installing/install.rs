@@ -54,6 +54,10 @@ use crate::installing::{
         for_sudo,
         service_for,
     },
+    whether_sudo_asks::{
+        IT_NEVER_ASKS,
+        sudo_never_asks,
+    },
 };
 
 /// What:
@@ -170,6 +174,10 @@ pub fn install(program: &Path) -> Result<i32, String> {
     println!("Your backup copies the secrets, but it cannot copy the key that opens them.");
     println!("Without the key they are lost. To see it and keep a copy elsewhere, type:");
     println!("  sudo cat ~/.config/secret/key");
+    if sudo_never_asks(Some(&person.name)) {
+        println!();
+        println!("Please note: {IT_NEVER_ASKS}.");
+    }
     return Ok(0);
 }
 

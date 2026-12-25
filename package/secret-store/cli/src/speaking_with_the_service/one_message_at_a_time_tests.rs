@@ -128,6 +128,7 @@ fn a_message_comes_out_as_it_went_in() {
             value: String::from("1\n2"),
         }],
         go_between: String::from("127.0.0.1:1"),
+        for_ssh: None,
     };
     assert_eq!(
         from_line::<Answer>(&as_line(&answer).expect("can be written")).expect("can be read"),

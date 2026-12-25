@@ -61,6 +61,7 @@ use crate::doing_what_is_asked::{
         unexpected,
     },
     becoming_the_administrator::is_the_administrator,
+    starting_a_shell::MARK,
 };
 
 /// What:
@@ -79,6 +80,31 @@ use crate::keeping_secrets_in_files::{
         WhatIsThere,
     },
 };
+
+/// What:
+/// Whether `sudo` asks this person.
+/// Why:
+/// Without that the confirmations mean nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { IT_NEVER_ASKS, sudoNeverAsks } from '../installing/whether_sudo_asks.ts';
+/// ```
+use crate::installing::whether_sudo_asks::{
+    IT_NEVER_ASKS,
+    sudo_never_asks,
+};
+
+/// What:
+/// How every stand-in begins.
+/// Why:
+/// A variable without it holds something else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { BEGINNING } from '../making_stand_ins/stand_ins.ts';
+/// ```
+use crate::making_stand_ins::stand_ins::BEGINNING;
 
 /// What:
 /// A person and where their folder is.
@@ -166,6 +192,8 @@ struct Store {
     /// The mistakes,
     /// each in one line.
     mistakes: Vec<String>,
+    /// The files with a hash of each app password.
+    app_passwords: Vec<String>,
 }
 
 /// What:
@@ -194,11 +222,13 @@ fn look() -> Result<Store, String> {
         Ok(source) => source,
         Err(problem) => return Err(format!("{} cannot be read: {problem}", path.display())),
     };
+    let app_passwords: Vec<String> = files_in(&folder.join(folder_files::APP_PASSWORDS))?;
     return Ok(match Rules::read(&source, &person.home.to_string_lossy()) {
         Ok(rules) => Store {
             found,
             rules,
             mistakes: Vec::new(),
+            app_passwords,
         },
         Err(wrong) => {
             let mut mistakes: Vec<String> = Vec::new();
@@ -209,9 +239,34 @@ fn look() -> Result<Store, String> {
                 found,
                 rules: Rules::default(),
                 mistakes,
+                app_passwords,
             }
         }
     });
+}
+
+/// What:
+/// The names of the files in a folder.
+/// Why:
+/// Only the names are needed to see which app passwords there are.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const filesIn = (folder: string) => readdirSync(folder);
+/// ```
+fn files_in(folder: &Path) -> Result<Vec<String>, String> {
+    let mut names: Vec<String> = Vec::new();
+    let entries: fs::ReadDir = match fs::read_dir(folder) {
+        Ok(entries) => entries,
+        Err(problem) => return Err(format!("{} cannot be read: {problem}", folder.display())),
+    };
+    for entry in entries {
+        match entry {
+            Ok(found) => names.push(found.file_name().to_string_lossy().into_owned()),
+            Err(problem) => return Err(format!("{} cannot be read: {problem}", folder.display())),
+        }
+    }
+    return Ok(names);
 }
 
 /// What:
@@ -231,10 +286,10 @@ pub fn list() -> Result<i32, String> {
         widest = widest.max(name.as_text().len());
     }
     for name in &store.found.names {
-        let about: String = match rule_for(&store.rules, name) {
-            Some(rule) => in_words(rule),
-            None if store.mistakes.is_empty() => String::from("no program gets it"),
-            None => String::from("the rules have a mistake, see: secret check"),
+        let about: String = if store.mistakes.is_empty() {
+            who_gets_it(&store.rules, name)
+        } else {
+            String::from("the rules have a mistake, see: secret check")
         };
         println!("{:widest$}  {about}", name.as_text());
     }
@@ -267,18 +322,55 @@ fn rule_for<'a>(
 }
 
 /// What:
-/// A rule in one line.
+/// What the rules say about a secret,
+/// in one line.
 /// Why:
-/// The three ways to get a secret are named by how strict they are.
+/// The ways to get a secret are named by how strict they are.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function inWords(rule: SecretRule): string
+/// function whoGetsIt(rules: Rules, name: SecretName): string
 /// ```
-fn in_words(rule: &SecretRule) -> String {
+fn who_gets_it(
+    rules: &Rules,
+    name: &SecretName,
+) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    if let Some(rule) = rule_for(rules, name) {
+        parts.extend(in_words(rule));
+    }
+    for app_password in &rules.app_passwords {
+        if any_fits(&app_password.read, name.as_text()) {
+            parts.push(format!(
+                "{} gets it with the app password {}",
+                as_written(&app_password.apps),
+                app_password.name
+            ));
+        }
+    }
+    if parts.is_empty() {
+        return String::from("no program gets it");
+    }
+    return parts.join("; ");
+}
+
+/// What:
+/// What one rule allows,
+/// each way by itself.
+/// Why:
+/// App passwords are named elsewhere in the rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function inWords(rule: SecretRule): string[]
+/// ```
+fn in_words(rule: &SecretRule) -> Vec<String> {
     let mut parts: Vec<String> = Vec::new();
     if rule.gets_a_stand_in() {
         parts.push(format!("goes to {}", as_written(&rule.goes_to)));
+    }
+    if rule.ssh_key {
+        parts.push(String::from("signs in over SSH and is never given out"));
     }
     if !rule.real_value_for.is_empty() {
         parts.push(format!(
@@ -293,10 +385,7 @@ fn in_words(rule: &SecretRule) -> String {
             as_written(&rule.real_value_without_limits_for)
         ));
     }
-    if parts.is_empty() {
-        return String::from("no program gets it");
-    }
-    return parts.join("; ");
+    return parts;
 }
 
 /// What:
@@ -366,6 +455,9 @@ pub fn status() -> Result<i32, String> {
 pub fn check() -> Result<i32, String> {
     let store: Store = look()?;
     let mut findings: Vec<String> = store.mistakes.clone();
+    if sudo_never_asks(None) {
+        findings.push(IT_NEVER_ASKS.to_owned());
+    }
     for file in &store.found.other_files {
         findings.push(format!("{file} is among the secrets and is none"));
     }
@@ -381,6 +473,18 @@ pub fn check() -> Result<i32, String> {
                 findings.push(format!(
                     "secrets.{}: there is no program {program}",
                     rule.name
+                ));
+            }
+        }
+        findings.extend(replaced_in_this_shell(&store.rules));
+        for app_password in &store.rules.app_passwords {
+            if !store
+                .app_passwords
+                .contains(&format!("{}.sha256", app_password.name))
+            {
+                findings.push(format!(
+                    "appPasswords.{0}: there is no such app password; to make it, type: secret app-password {0}",
+                    app_password.name
                 ));
             }
         }
@@ -400,6 +504,43 @@ pub fn check() -> Result<i32, String> {
         println!("{finding}");
     }
     return Ok(1);
+}
+
+/// What:
+/// The variables of this shell that should be stand-ins and are something else.
+/// Outside of a `secret shell` there are none.
+/// Why:
+/// The files that a shell reads when it starts can set the same variable.
+/// Programs would then get the real value from there without anyone noticing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function replacedInThisShell(rules: Rules): string[]
+/// ```
+fn replaced_in_this_shell(rules: &Rules) -> Vec<String> {
+    let mut findings: Vec<String> = Vec::new();
+    if std::env::var_os(MARK).is_none() {
+        return findings;
+    }
+    for rule in &rules.secrets {
+        if !rule.gets_a_stand_in() {
+            continue;
+        }
+        let mut names: Vec<&SecretName> = vec![&rule.name];
+        names.extend(&rule.also_called);
+        for name in names {
+            let is_a_stand_in: bool = match std::env::var(name.as_text()) {
+                Ok(value) => value.starts_with(BEGINNING),
+                Err(_) => false,
+            };
+            if !is_a_stand_in {
+                findings.push(format!(
+                    "{name} is no stand-in in this shell; a file that your shell reads when it starts sets it to something else"
+                ));
+            }
+        }
+    }
+    return findings;
 }
 
 /// What:

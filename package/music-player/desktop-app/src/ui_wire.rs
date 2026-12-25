@@ -231,6 +231,24 @@ pub(crate) fn wire_host_callbacks(
     wire_transport(app, host);
     wire_library(app, host);
     wire_keys(app, host);
+    end_stale_hover(app);
+}
+
+/// Ends the pointer's hover when controls went from under it without it moving (the round button's deck,
+/// D162),
+/// so no tooltip of a control that is gone stays on screen.
+/// The next move of the pointer hovers again.
+fn end_stale_hover(app: &AppWindow) {
+    let weak = app.as_weak();
+    app.on_hover_is_stale(move || {
+        let later = weak.clone();
+        // After the event that said so has been handled: a window takes no event while it handles one.
+        slint::Timer::single_shot(std::time::Duration::ZERO, move || {
+            if let Some(window) = later.upgrade() {
+                window.window().dispatch_event(slint::platform::WindowEvent::PointerExited);
+            }
+        });
+    });
 }
 
 /// What:

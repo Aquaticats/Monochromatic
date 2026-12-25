@@ -124,6 +124,15 @@ export function recordOf({ text, }: { readonly text: string; },): Readonly<Recor
 //region The step's own reads
 
 /**
+ The jobs that only start the publish to the private registry. They carry no check, but when one fails nothing publishes
+ from this push, so the status reads their results.
+ */
+const PUBLISH_START_JOBS: readonly string[] = [
+  'start-publish-after-package-tests',
+  'start-publish-after-the-other-package-checks',
+];
+
+/**
  Reads the plan and the jobs from the variables the workflow gives this step.
 
  @returns the plan's answers and every job's own answer
@@ -165,6 +174,23 @@ export function inputOf(): StatusInput {
             },),
           };
         },),
+      // A run whose workflow hands over no result of such a job holds none to start the publish with.
+      ...PUBLISH_START_JOBS.flatMap(function readStart(job: string,): readonly JobAnswer[] {
+        /**
+         How the job ended.
+         */
+        const result = process.env[jobVariableOf({
+          job,
+          suffix: JOB_RESULT_SUFFIX,
+        },)] ?? '';
+        return result === ''
+          ? []
+          : [{
+            job,
+            result,
+            outputs: {},
+          },];
+      },),
     ],
   };
 }

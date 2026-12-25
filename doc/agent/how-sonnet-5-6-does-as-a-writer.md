@@ -1749,6 +1749,38 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The deck of the desktop player as a round button in a short window, 2026-12-25
+
+- **Asked:**
+  decision D162:
+  the deck becomes a round button in a short window and opens in its usual place,
+  with the motion of the owner's video and a page for the owner.
+  The owner's correction of the opened deck's place arrived while it ran.
+- **Time:**
+  three hours,
+  and 47 minutes for the second round,
+  each ended by itself.
+- **Done:**
+  everything that was asked,
+  the correction included,
+  with the geometry checked at every millisecond of the motion,
+  the frames of an opening counted,
+  and tall windows compared with the build before to the pixel.
+  The owner approved the page.
+- **Report against diff:**
+  held in both rounds.
+  It named the one place where a pointer could not close the deck and left it to the owner,
+  though the owner's sentence already answered it.
+- **Found by the session:**
+  in the smallest window the open deck covered the top row,
+  so nothing was left beside it to press;
+  sent back,
+  and mended with a fault of the keyboard found on the way.
+  It closed a browser session that another run was using,
+  and said so.
+- **Rounds:**
+  two.
+
 ### A start with a million songs fits the heap of a phone, 2026-12-25
 
 - **Asked:**

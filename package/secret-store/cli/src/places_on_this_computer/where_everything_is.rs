@@ -175,6 +175,19 @@ pub fn door_of(person: u32) -> PathBuf {
 }
 
 /// What:
+/// Where SSH programs of a person ask for signatures.
+/// Why:
+/// Only this person can open it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const doorForSshOf = (person: number) => `${DOORS}/${person}.ssh`;
+/// ```
+pub fn door_for_ssh_of(person: u32) -> PathBuf {
+    return Path::new(DOORS).join(format!("{person}.ssh"));
+}
+
+/// What:
 /// What the administrator keeps about the installation of a person.
 /// Why:
 /// Nobody else can look into it.

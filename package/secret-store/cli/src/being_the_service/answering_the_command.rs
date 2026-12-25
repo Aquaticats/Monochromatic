@@ -59,10 +59,12 @@ use tokio::{
 /// ```ts
 /// import { answerTo, Around, Caller } from './answers.ts';
 /// ```
-use crate::being_the_service::answers::{
-    Around,
-    Caller,
-    answer_to,
+use crate::being_the_service::{
+    answers::answer_to,
+    who_asks::{
+        Around,
+        Caller,
+    },
 };
 
 /// What:

@@ -3,11 +3,12 @@
 Description=Where the programs of {NAME} reach their secrets
 
 [Socket]
-# The service takes them in this order: the command, programs, and packets of HTTP/3.
+# The service takes them in this order: the command, programs, packets of HTTP/3, and SSH programs.
 ListenStream={DOOR}
 ListenStream=127.0.0.1:{PORT}
 ListenDatagram=127.0.0.1:{PORT}
-# Only this person can use the first one.
+ListenStream={DOOR_FOR_SSH}
+# Only this person can use the first and the last one.
 SocketUser={PERSON}
 SocketMode=0600
 # Nothing is left behind when it is uninstalled.
