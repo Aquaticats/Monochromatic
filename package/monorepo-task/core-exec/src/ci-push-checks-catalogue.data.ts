@@ -584,6 +584,8 @@ const RUST_LINT_CHECKS: readonly PushCheck[] = [
     reads: [
       'package/',
       'chromapm.lock.json',
+      // An entry that leaves a crate's code for another system unlinted, so removing it lints that crate again.
+      'unit_test_exempt_packages.json',
     ],
     wholeTree: false,
     alwaysRun: false,

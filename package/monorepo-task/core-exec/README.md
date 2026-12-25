@@ -3059,7 +3059,9 @@ Each matrix leg is one shard;
 (`ci-push-checks-rust-lint-times.data.ts`) and gives each shard its crates longest first.
 `ci-push-checks-rust-lint-job-run.ts` runs one crate after another:
 `cargo fetch --locked`,
-then each target through Pants.
+then each target through Pants,
+then Clippy again for each other system the crate has code for
+(see "Code Linux does not compile").
 
 #### Why it is a job of its own
 
@@ -3127,10 +3129,47 @@ A crate's targets are read from its own `BUILD` file:
 
 A crate is red,
 named in an error annotation and in the run's last lines,
-when a target ends with a status,
+when a target or a run for another system ends with a status,
 when Pants says it ran nothing,
 when its dependencies cannot be fetched with `--locked`,
 and when it declares no target that runs Clippy.
+
+#### Code Linux does not compile
+
+No list names these crates either.
+`rust-code-for-other-systems.ts` reads the `cfg` and `cfg_attr` predicates of a crate's own `.rs` files,
+and a crate has code for Windows or macOS
+when a predicate is false for the job's machine and is not false for that system.
+Its build script is left out,
+because it is compiled for the machine that builds.
+
+The job then runs the cargo arguments of the crate's own Clippy targets again,
+in the crate's folder,
+with `--target x86_64-pc-windows-msvc` or `--target aarch64-apple-darwin`,
+which are targets releases build.
+A crate whose Clippy target starts cargo through a script gets
+`cargo clippy --locked --all-targets -- --deny warnings`.
+Clippy links nothing,
+so no Windows or macOS machine is needed,
+unless a dependency's build script compiles C for that system.
+
+A crate gets no such run for a system when one of these holds:
+
+- its own Clippy targets name a compiler target of that system,
+  as `lint.clippy.windows` does;
+- `unit_test_exempt_packages.json` holds `rust-windows-clippy` or `rust-macos-clippy` for it,
+  with why.
+  The run prints the reason each time it passes the crate over.
+
+`package-test-kinds.ts` refuses an entry that no longer leaves anything out,
+and a changed entry lints its crate again.
+
+Read from the sources,
+so not covered:
+
+- code for another CPU on Linux alone,
+  such as `all(target_os = "linux", target_arch = "aarch64")`;
+- what a macro other than `cfg_select!` chooses without writing a `cfg` predicate in the crate.
 
 #### What a push selects
 
@@ -3146,6 +3185,7 @@ and when it declares no target that runs Clippy.
 - Every crate the record names red.
   A red crate the tree no longer holds is let go,
   because its step could only fail on it for ever.
+- A crate whose `rust-windows-clippy` or `rust-macos-clippy` entry changed.
 - Every crate when a change reaches them all:
   the root `.cargo/config.toml`,
   `clippy.toml` or `rustfmt.toml`,
@@ -3180,7 +3220,8 @@ A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it 
 - The locked toolchain as rustup's default,
   because Pants runs a task without `RUSTUP_TOOLCHAIN`,
   and the compiler targets the crate's Clippy commands name after `--target`,
-  such as `x86_64-pc-windows-gnu`.
+  such as `x86_64-pc-windows-gnu`,
+  and those of the runs for code Linux does not compile.
   `ci-push-checks-rust-lint-job-toolchain.ts` does both.
 - Zig,
   which `package/terminal/app` builds its terminal library with,
@@ -4791,8 +4832,10 @@ because the ledger it tests reads every tracked file.
   separated by spaces,
   for the named checks that look at packages one by one:
   `package-tests`,
+  `browser-tests`,
   `oxlint-packages`,
-  `closure-rust` and `rust-tests`.
+  `closure-rust`,
+  `rust-tests` and `rust-lint`.
   Each looks only at the named folders it can check,
   so a mend can be proven without checking every package:
   `gh workflow run push-checks.yml --ref <branch> --field checks=package-tests --field packages='package/or-throw/core'`.
