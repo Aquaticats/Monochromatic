@@ -38,14 +38,14 @@ use git_policy_cli_bench::measure_git_options::{
 use git_policy_cli_bench::measure_git_program::measure_program;
 /// The random source trait.
 use git_policy_cli_bench::measure_git_sample_edits::RandomSource;
-/// Process execution for CLI cases.
-use std::process::Command;
-/// Shared ownership of the fixed random source.
-use std::sync::Arc;
 /// File-system paths for disposable fixtures.
 use std::path::Path;
 /// Standard path buffer type.
 use std::path::PathBuf;
+/// Process execution for CLI cases.
+use std::process::Command;
+/// Shared ownership of the fixed random source.
+use std::sync::Arc;
 
 /// The committed program document.
 const PROGRAM_FIXTURE: &str = include_str!("../../fixtures/service-measurement/program.json");
@@ -147,8 +147,7 @@ fn program_options(
         hooks_from: None,
         tools: Vec::new(),
         only: Some(
-            only
-                .split(',')
+            only.split(',')
                 .map(String::from)
                 .collect::<std::collections::HashSet<String>>(),
         ),
@@ -188,7 +187,8 @@ async fn cli_rejections_and_no_scenario_run_match_captured_cases() {
         // ```
         let mut arguments: Vec<String> = Vec::new();
         for item in array_items(field(field(case, "input"), "arguments")) {
-            arguments.push(string_value(item).replace("<binary>", binary.to_string_lossy().as_ref()));
+            arguments
+                .push(string_value(item).replace("<binary>", binary.to_string_lossy().as_ref()));
         }
         let (code, stdout, stderr) = run_binary(
             Path::new(env!("CARGO_BIN_EXE_measure_git")),
@@ -230,11 +230,7 @@ async fn cli_rejections_and_no_scenario_run_match_captured_cases() {
         let binary = temp.path().join("wrapper-binary");
         std::fs::write(binary.as_path(), "wrapper-bytes\n").expect("wrapper binary exists");
         let keygen: PathBuf = link_helper(temp.path().join("keygen").as_path(), "ssh-keygen");
-        let options = program_options(
-            binary.clone(),
-            String::from("__none__"),
-            5,
-        );
+        let options = program_options(binary.clone(), String::from("__none__"), 5);
         let output = measure_program(
             options,
             &SequenceClock::from_durations(&[]),
@@ -246,8 +242,7 @@ async fn cli_rejections_and_no_scenario_run_match_captured_cases() {
         .expect("no-scenario program completes");
         let expected = expected_value(case);
         let binary_text: String = binary.to_string_lossy().into_owned();
-        let rendered: String = serialize_document(&output.document)
-            .expect("document serializes");
+        let rendered: String = serialize_document(&output.document).expect("document serializes");
         let normalized: String =
             normalize_text(rendered.as_str(), &[(binary_text.as_str(), "<binary>")]);
         assert_eq!(
@@ -298,11 +293,7 @@ async fn cli_commit_service_stand_in_run_matches_captured_document() {
         let keygen = link_helper(temp.path().join("keygen").as_path(), "ssh-keygen");
         let expected = expected_value(case);
         let wrapper_text: String = wrapper_program.to_string_lossy().into_owned();
-        let options = program_options(
-            wrapper_program.clone(),
-            String::from("commit-service"),
-            5,
-        );
+        let options = program_options(wrapper_program.clone(), String::from("commit-service"), 5);
         // What: Supply one fixed duration per timed call, including the initial status check.
         // Why:  the captured report records the exact elapsed milliseconds.
         //
@@ -322,8 +313,7 @@ async fn cli_commit_service_stand_in_run_matches_captured_document() {
         )
         .await
         .expect("commit scenario program completes");
-        let rendered: String = serialize_document(&output.document)
-            .expect("document serializes");
+        let rendered: String = serialize_document(&output.document).expect("document serializes");
         let normalized: String =
             normalize_text(rendered.as_str(), &[(wrapper_text.as_str(), "<binary>")]);
         assert_eq!(

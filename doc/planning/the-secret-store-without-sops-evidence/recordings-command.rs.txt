@@ -1,0 +1,27 @@
+// Throwaway command for the recordings. Encryption is left out.
+use std::{env, fs, io::{self, IsTerminal, Read, Write}, net::TcpStream, os::unix::{fs::PermissionsExt, process::CommandExt}, process::{Command, exit}};
+const STORE: &str = "/home/recorder/.config/secret/secrets"; const PROXY: &str = "127.0.0.1:8899";
+fn stop(t: &str) -> ! { eprintln!("secret: {t}"); exit(1) }
+/// Name, where it may go, other names programs know it by.
+fn names() -> Vec<(String, String, Vec<String>)> {
+    let mut s = TcpStream::connect(PROXY).unwrap_or_else(|_| stop("the service cannot be reached")); write!(s, "GET /names HTTP/1.0\r\n\r\n").unwrap(); let mut t = String::new(); let _ = s.read_to_string(&mut t);
+    t.split_once("\r\n\r\n").map(|x| x.1).unwrap_or("").lines().filter_map(|l| { let p: Vec<&str> = l.split('\t').collect(); Some((p.first()?.to_string(), p.get(1)?.to_string(), p.get(2)?.split(',').filter(|x| !x.is_empty()).map(String::from).collect())) }).collect()
+}
+fn admin(what: &str) { let me = fs::metadata("/proc/self").map(|m| std::os::unix::fs::MetadataExt::uid(&m)).unwrap_or(1); if me != 0 { stop(&format!("{what} needs you to confirm. Type: sudo secret {}", env::args().skip(1).collect::<Vec<_>>().join(" "))) } }
+fn valid(n: &str) -> &str { if n.is_empty() || !n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') { stop("give one secret's name, in letters, digits and underscores") } n }
+fn main() {
+    let a: Vec<String> = env::args().skip(1).collect(); let arg = |i: usize| a.get(i).map(String::as_str).unwrap_or("");
+    match arg(0) {
+        "list" => for (n, to, also) in names() { println!("{n:<14} goes only to {to}{}", if also.is_empty() { String::new() } else { format!("   (also as {})", also.join(", ")) }) },
+        "shell" => { let mut c = Command::new("/bin/bash"); c.args(["--noprofile", "--rcfile", "/usr/local/share/secret/shellrc", "-i"]);
+            for (n, _, also) in names() { for k in also.iter().chain([&n]) { c.env(k, format!("stand-in-for-{n}")); } }
+            for (k, v) in [("HTTPS_PROXY", "http://127.0.0.1:8899"), ("NODE_USE_ENV_PROXY", "1"), ("NODE_EXTRA_CA_CERTS", "/usr/local/share/secret/certificate.crt")] { c.env(k, v); }
+            println!("Programs in this shell only get stand-ins. Type exit to leave."); let e = c.exec(); stop(&e.to_string()) }
+        "status" => { let up = fs::read_dir("/proc").unwrap().flatten().any(|p| fs::read(p.path().join("cmdline")).is_ok_and(|c| String::from_utf8_lossy(&c).split('\0').nth(1) == Some("/opt/secret/go-between.mjs"))); println!("{}", if up { "The service is running." } else { "The service is not running. It starts when something needs it." }) }
+        "show" => { let n = valid(arg(1)); admin("showing a secret"); print!("{}", fs::read_to_string(format!("{STORE}/{n}")).unwrap_or_else(|_| stop("there is no secret with that name"))) }
+        "set" => { let n = valid(arg(1)); admin("changing a secret"); let quiet = |on: bool| { if io::stdin().is_terminal() { let _ = Command::new("stty").arg(if on { "-echo" } else { "echo" }).status(); } };
+            print!("New value for {n} (not shown): "); io::stdout().flush().unwrap(); quiet(true); let mut v = String::new(); io::stdin().read_line(&mut v).unwrap(); quiet(false); println!();
+            let tmp = format!("{STORE}/.new"); fs::write(&tmp, v).unwrap(); fs::set_permissions(&tmp, fs::Permissions::from_mode(0o600)).unwrap(); fs::rename(&tmp, format!("{STORE}/{n}")).unwrap(); println!("Saved. No other secret was opened, and the old value was not shown.") }
+        _ => stop("use list, shell, status, show or set"),
+    }
+}
