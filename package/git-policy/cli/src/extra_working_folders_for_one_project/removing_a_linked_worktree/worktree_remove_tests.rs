@@ -148,9 +148,23 @@ fn an_ext_helper_fetch_head_line_whose_object_is_on_main_keeps_no_ordinary_remov
     let line: String = format!("{main_tip}\t\tbranch 'main' of ext::sh -c helper\n");
     std::fs::write(admin.join("FETCH_HEAD").as_path(), line.as_bytes())
         .expect("the unknown fetched head line");
+    let outcome: RemoveOutcome = outcome_plan(repo.as_path(), &plan_for(worktree.as_path()));
     assert!(
-        served(&repo, worktree.as_path()),
-        "an ordinary removal removes the worktree when the unknown line names a commit on main"
+        matches!(outcome, RemoveOutcome::LeftToGit),
+        "an ordinary removal hands a plain folder to Git when the unknown line names a commit on main: {outcome:?}"
+    );
+    let said: std::process::Output = git(
+        repo.as_path(),
+        &[
+            "worktree",
+            "remove",
+            worktree.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    assert!(
+        said.status.success(),
+        "Git removes the worktree: {}",
+        String::from_utf8_lossy(said.stderr.as_slice())
     );
     assert!(
         !worktree.exists(),
