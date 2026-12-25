@@ -144,7 +144,11 @@ fn status_names_the_installed_version_of_a_crate_that_stayed_behind() {
         "{}",
         report.text
     );
-    assert!(!report.text.contains("observed=(absent)"), "{}", report.text);
+    assert!(
+        !report.text.contains("observed=(absent)"),
+        "{}",
+        report.text
+    );
 }
 
 #[test]

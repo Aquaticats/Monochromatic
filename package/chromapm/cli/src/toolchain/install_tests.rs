@@ -420,7 +420,10 @@ fn a_python_tool_install_gives_uv_a_folder_that_refuses_compilers() {
     install_tool(&rig.context(), &rig.tool("pipx:slopo")).expect("installed");
     let call = &rig.runner.calls()[0];
     assert!(
-        !call.args.iter().any(|argument| return argument == "--no-build"),
+        !call
+            .args
+            .iter()
+            .any(|argument| return argument == "--no-build"),
         "uv may build a plain Python package: {}",
         call.line()
     );
@@ -430,21 +433,15 @@ fn a_python_tool_install_gives_uv_a_folder_that_refuses_compilers() {
         .next()
         .expect("PATH has a first directory");
     for name in [
-        "cc",
-        "gcc",
-        "g++",
-        "c++",
-        "clang",
-        "clang++",
-        "rustc",
-        "cargo",
-        "go",
-        "make",
-        "cmake",
+        "cc", "gcc", "g++", "c++", "clang", "clang++", "rustc", "cargo", "go", "make", "cmake",
         "ninja",
     ] {
         let shim = first.join(name);
-        assert!(shim.is_file(), "the refusal folder holds {name}: {}", shim.display());
+        assert!(
+            shim.is_file(),
+            "the refusal folder holds {name}: {}",
+            shim.display()
+        );
         let output = std::process::Command::new(&shim)
             .output()
             .expect("start a compiler stand-in");
@@ -461,7 +458,11 @@ fn a_python_tool_install_gives_uv_a_folder_that_refuses_compilers() {
             .unwrap_or_else(|| panic!("the environment names {variable}"));
         let program = std::path::Path::new(value);
         assert!(program.is_file(), "{variable} names a stand-in: {value}");
-        assert_eq!(program.parent(), Some(first.as_path()), "{variable} stays in the folder");
+        assert_eq!(
+            program.parent(),
+            Some(first.as_path()),
+            "{variable} stays in the folder"
+        );
     }
 }
 
@@ -484,11 +485,16 @@ fn the_compile_option_leaves_no_compiler_variable_pointing_at_a_refusal() {
     rig.runner.answer("uv tool list", SLOPO_1_2_3_LISTING, 0);
     rig.scope.compile_on_this_computer = true;
     install_tool(&rig.context(), &rig.tool("pipx:slopo")).expect("installed");
-    let env = rig.runner.calls()[0]
+    let calls = rig.runner.calls();
+    let env = calls[0]
         .env
         .as_ref()
         .expect("an explicit environment");
-    assert!(env.get("CC").is_none(), "CC is left alone: {:?}", env.get("CC"));
+    assert!(
+        env.get("CC").is_none(),
+        "CC is left alone: {:?}",
+        env.get("CC")
+    );
     assert!(
         env.get("CARGO").is_none(),
         "CARGO is left alone: {:?}",

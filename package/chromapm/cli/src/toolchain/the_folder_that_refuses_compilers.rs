@@ -315,9 +315,7 @@ fn write_refusal_shim(
 ///   return folder;
 /// }
 /// ```
-pub fn the_folder_that_refuses_compilers(
-    state_dir: &Path,
-) -> Result<PathBuf, ToolchainError> {
+pub fn the_folder_that_refuses_compilers(state_dir: &Path) -> Result<PathBuf, ToolchainError> {
     let folder: PathBuf = state_dir.join(THE_FOLDER_NAME);
     if let Err(error) = fs::create_dir_all(&folder) {
         return Err(ToolchainError::failure(format!(
@@ -411,7 +409,8 @@ pub fn refused_compiler_lines(stderr: &str) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     for line in stderr.lines() {
         let trimmed: &str = line.trim();
-        if trimmed.contains(THE_REFUSAL_MARKER) && !lines.iter().any(|kept| return kept == trimmed) {
+        if trimmed.contains(THE_REFUSAL_MARKER) && !lines.iter().any(|kept| return kept == trimmed)
+        {
             lines.push(trimmed.to_string());
         }
     }

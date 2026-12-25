@@ -374,9 +374,21 @@ fn a_python_tool_may_be_built_when_the_run_was_told_to_compile() {
         .runner
         .calls()
         .into_iter()
-        .find(|call| return call.command.ends_with("uv") && call.args.first().map(String::as_str) == Some("tool") && call.args.get(1).map(String::as_str) == Some("install"))
+        .find(|call| {
+            return call.command.ends_with("uv")
+                && call.args.first().map(String::as_str) == Some("tool")
+                && call.args.get(1).map(String::as_str) == Some("install");
+        })
         .expect("uv tool install ran");
     let env = install.env.as_ref().expect("an explicit environment");
-    assert!(env.get("CC").is_none(), "CC is left alone: {:?}", env.get("CC"));
-    assert!(env.get("CARGO").is_none(), "CARGO is left alone: {:?}", env.get("CARGO"));
+    assert!(
+        env.get("CC").is_none(),
+        "CC is left alone: {:?}",
+        env.get("CC")
+    );
+    assert!(
+        env.get("CARGO").is_none(),
+        "CARGO is left alone: {:?}",
+        env.get("CARGO")
+    );
 }

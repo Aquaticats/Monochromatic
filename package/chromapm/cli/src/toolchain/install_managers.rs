@@ -235,8 +235,7 @@ pub fn install_uv(
     // ```
     let mut env: BTreeMap<String, String> = ctx.path_env();
     if !may_compile {
-        let folder: std::path::PathBuf =
-            the_folder_that_refuses_compilers(&ctx.scope.state_dir)?;
+        let folder: std::path::PathBuf = the_folder_that_refuses_compilers(&ctx.scope.state_dir)?;
         env = the_environment_that_refuses_compilers(env, &folder);
     }
     let request: RunRequest = RunRequest::new(&uv_text, &args).with_env(env);
