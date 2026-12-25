@@ -150,6 +150,19 @@ use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::window_seen_
 /// // Built in, so there is nothing to import: a number of milliseconds.
 /// ```
 use std::time::Duration;
+/// A moment on a clock that only goes forward.
+/// What:
+///     `Instant` is such a moment,
+///     the sibling of `SystemTime`,
+///     which is the computer's date and time.
+/// Why:
+///     The wait for the keyboard counts from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `performance.now()`.
+/// ```
+use std::time::Instant;
 /// A moment on the wall clock.
 /// What:
 ///     `SystemTime` is the computer's date and time.
@@ -164,6 +177,13 @@ use std::time::SystemTime;
 
 /// How much later than the test saw it a message's stamp may be before the two clocks are taken to differ.
 const CLOCKS_MAY_DIFFER: Duration = Duration::from_millis(2);
+
+/// How long a window whose client was given a permission may take to have the keyboard after its first frame
+/// before the test goes on and reports that it has none.
+const KEYBOARD_LIMIT: Duration = Duration::from_secs(2);
+
+/// How long a window whose client was given no permission is watched for a keyboard it should not get.
+const KEYBOARD_SETTLING: Duration = Duration::from_millis(300);
 
 /// What:
 ///     What threads ran and waited during a link.
@@ -465,6 +485,25 @@ pub fn show_one_link(
         "a message is stamped {elapsed:?} after the client's start, but the test saw it after {seen:?}: the two \
          clocks do not agree, so no time can be read from the messages"
     );
+    // What:     `let began = Instant::now();` marks a moment; the loop looks until the window has the keyboard
+    //           or the wait is over. `token.is_some()` asks whether a permission was given.
+    // Why:      KWin gives the keyboard when the window appears, and ending the client before the server has
+    //           read that would look as if it never had it.  Without a permission the same time passes, so a
+    //           keyboard that should not come has had its chance to.  The times were read before.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const began = performance.now(); while (token && !windowInLog(log)?.hasKeyboard && !late(began)) await sleep(1);
+    // ```
+    let began = Instant::now();
+    let wait = if token.is_some() { KEYBOARD_LIMIT } else { KEYBOARD_SETTLING };
+    while began.elapsed() < wait {
+        let has_it = window_in_log(&log, from).is_some_and(|window| return window.has_had_the_keyboard);
+        if has_it && token.is_some() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    }
     // The client waits for a choice until it is ended; its end closes its window.
     client.kill().expect("end the client");
     client.wait().expect("wait for the client's end");
