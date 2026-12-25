@@ -1,0 +1,317 @@
+/**
+ The providers that build a compiled dev-tools program in a container of the
+ target image's base: Beam's container sandbox, and a Google Cloud machine with
+ Podman as the fallback when Beam refuses.
+
+ This module is loaded only when a real build runs, never when the cache module
+ loads, so it cannot join the import cycle between the recipe and the backends.
+
+ @module
+ */
+
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
+import { beamBaseImageId, } from './backend/beam-container/cachyos-plain-image.ts';
+import { beamContainerCreateFromImageId, } from './backend/beam-container/create.ts';
+import {
+  beamContainerExec,
+  beamContainerPull,
+} from './backend/beam-container/exec.ts';
+import { beamContainerDestroy, } from './backend/beam-container/lifecycle.ts';
+import { gcloudCreate, } from './backend/gcloud/create.ts';
+import { gcloudDestroy, } from './backend/gcloud/destroy-and-list.ts';
+import { gcloudPull, gcloudPush, } from './backend/gcloud/scp.ts';
+import { gcloudExec, } from './backend/gcloud/ssh.ts';
+import {
+  compiledProgramArchivePathOf,
+  type CompiledProgramBuildProvider,
+} from './dev-tools-compiled-program-build.ts';
+import type { DevToolsCompiledProgramInput, } from './dev-tools-compiled-program-key.ts';
+
+//region Constants
+
+/**
+ Logger root for this module.
+ */
+const l = tagged({ tag: 'mvm', },);
+
+/**
+ Virtual CPUs each build container or machine gets, so a whole Git or OpenSSH
+ build finishes in the least price times time.
+ */
+const BUILD_VCPUS = 8;
+
+/**
+ Memory in gibibytes each build container or machine gets.
+ */
+const BUILD_MEMORY_GIB = 8;
+
+/**
+ Script a Google Cloud machine runs before its build container to install
+ Podman when it is missing.
+ */
+const INSTALL_PODMAN_SCRIPT = [
+  'set -eu',
+  'if ! command -v podman >/dev/null 2>&1; then',
+  '  sudo --non-interactive -- apt-get --option Acquire::Retries=2 update -qq',
+  '  sudo --non-interactive -- env DEBIAN_FRONTEND=noninteractive apt-get --option Acquire::Retries=2 --yes --no-install-recommends install podman >/dev/null',
+  'fi',
+].join('\n',);
+
+//endregion Constants
+
+//region Helpers
+
+/**
+ Fails when a command run in a build container or machine ended nonzero.
+
+ @param answer - exit code and both streams of the command
+
+ @param program - program being built
+
+ @param provider - provider whose command ran
+
+ @throws Error naming the failed program and the command's error output
+ */
+function assertBuildCommandSucceeded({
+  answer,
+  program,
+  provider,
+}: {
+  readonly answer: {
+    readonly exitCode: number;
+    readonly stderr: string;
+    readonly stdout: string;
+  };
+  readonly program: DevToolsCompiledProgramInput;
+  readonly provider: string;
+},): void {
+  if (answer.exitCode === 0)
+    return;
+  /**
+   The command's own error output, trimmed.
+   */
+  const said = `${answer.stderr}${answer.stdout}`.trim();
+  throw new Error(
+    `${provider} could not build ${program.name} ${program.release}: the build command exited ${String(answer.exitCode,)}${(said === '') ? '' : `: ${said}`}`,
+  );
+}
+
+//endregion Helpers
+
+//region Providers
+
+/**
+ The Beam container provider: builds the base image at Beam, makes a sandbox
+ from it, runs the script, pulls the archive with `beam container cp`, and stops
+ the sandbox.
+ */
+const beamContainerBuildProvider: CompiledProgramBuildProvider = {
+  kind: 'beam-container',
+  name: 'beam-container',
+  async create({
+    baseImage,
+    name,
+    program,
+  },) {
+    /**
+     Beam's ID of an image of the exact base image reference.
+     */
+    const imageId = await beamBaseImageId({ baseImage, },);
+    await beamContainerCreateFromImageId({
+      forOneCommand: true,
+      imageId,
+      memoryGiB: BUILD_MEMORY_GIB,
+      name,
+      vcpus: BUILD_VCPUS,
+    },);
+    tagged({
+      tag: 'beamContainerBuildProvider.create',
+      l,
+    },)
+      .info(`building ${program.name} ${program.release} in a Beam container of ${baseImage}`,);
+  },
+  async build({
+    name,
+    program,
+    script,
+  },) {
+    /**
+     Script encoded so the command line names no compiler word.
+     */
+    const encoded = Buffer.from(
+      script,
+      'utf8',
+    ).toString('base64',);
+    /**
+     What the sandbox's build command answered.
+     */
+    const answer = await beamContainerExec({
+      name,
+      words: [
+        'sh',
+        '-c',
+        `printf '%s' '${encoded}' | base64 --decode | sh -`,
+      ],
+    },);
+    assertBuildCommandSucceeded({
+      answer,
+      program,
+      provider: beamContainerBuildProvider.name,
+    },);
+  },
+  async fetch({
+    name,
+    program,
+  },) {
+    return await beamContainerPull({
+      guestPath: compiledProgramArchivePathOf(program.name,),
+      name,
+    },);
+  },
+  async destroy({ name, },) {
+    await beamContainerDestroy({ word: name, },);
+  },
+};
+
+/**
+ The Google Cloud machine with Podman fallback provider: makes a Google Cloud
+ machine, pushes the build script, runs it in a Podman container of the exact
+ base image, copies the archive out with `podman cp`, pulls it with
+ `gcloudPull`, and destroys the machine.
+ */
+const gcloudPodmanBuildProvider: CompiledProgramBuildProvider = {
+  kind: 'gcloud',
+  name: 'gcloud machine with podman',
+  async create({
+    name,
+    program,
+  },) {
+    await gcloudCreate({
+      forOneCommand: true,
+      memoryGiB: BUILD_MEMORY_GIB,
+      name,
+      vcpus: BUILD_VCPUS,
+    },);
+    /**
+     What installing Podman answered.
+     */
+    const installed = await gcloudExec({
+      name,
+      words: [
+        'sh',
+        '-c',
+        INSTALL_PODMAN_SCRIPT,
+      ],
+    },);
+    assertBuildCommandSucceeded({
+      answer: installed,
+      program,
+      provider: gcloudPodmanBuildProvider.name,
+    },);
+    tagged({
+      tag: 'gcloudPodmanBuildProvider.create',
+      l,
+    },)
+      .info(`building ${program.name} ${program.release} in a Podman container on a Google Cloud machine`,);
+  },
+  async build({
+    baseImage,
+    name,
+    program,
+    scriptPath,
+  },) {
+    await gcloudPush({
+      guestPath: '/home/ubuntu/mvm-compiled-build.sh',
+      hostPath: scriptPath,
+      name,
+    },);
+    /**
+     Name of the Podman container the build runs in, kept so its archive can be
+     copied out before the machine ends.
+     */
+    const containerName = 'mvm-compiled-build';
+    /**
+     What running the build container answered.
+     */
+    const ran = await gcloudExec({
+      name,
+      words: [
+        'sudo',
+        '--non-interactive',
+        '--',
+        'podman',
+        'run',
+        '--name',
+        containerName,
+        '--volume',
+        '/home/ubuntu/mvm-compiled-build.sh:/mvm-compiled-build.sh:ro',
+        baseImage,
+        'sh',
+        '/mvm-compiled-build.sh',
+      ],
+    },);
+    assertBuildCommandSucceeded({
+      answer: ran,
+      program,
+      provider: gcloudPodmanBuildProvider.name,
+    },);
+    /**
+     Copies the archive from the container into the login account's home.
+     */
+    const copyScript = [
+      'set -eu',
+      'mkdir --parents /home/ubuntu/mvm-compiled-out',
+      `podman cp ${containerName}:${compiledProgramArchivePathOf(program.name,)} /home/ubuntu/mvm-compiled-out/archive.tar.gz`,
+      'chmod --recursive a+rX /home/ubuntu/mvm-compiled-out',
+    ].join('\n',);
+    /**
+     What copying the archive out answered.
+     */
+    const copied = await gcloudExec({
+      name,
+      words: [
+        'sudo',
+        '--non-interactive',
+        '--',
+        'sh',
+        '-c',
+        copyScript,
+      ],
+    },);
+    assertBuildCommandSucceeded({
+      answer: copied,
+      program,
+      provider: gcloudPodmanBuildProvider.name,
+    },);
+  },
+  async fetch({ name, },) {
+    return await gcloudPull({
+      guestPath: '/home/ubuntu/mvm-compiled-out/archive.tar.gz',
+      name,
+    },);
+  },
+  async destroy({ name, },) {
+    await gcloudDestroy({ word: name, },);
+  },
+};
+
+/**
+ The providers a build tries, in order: Beam's container sandbox, then a Google
+ Cloud machine with Podman.
+
+ @returns build providers in the order tried
+
+ @example
+ ```ts
+ const providers = compiledProgramBuildProviders();
+ ```
+ */
+export function compiledProgramBuildProviders(): readonly CompiledProgramBuildProvider[] {
+  return [
+    beamContainerBuildProvider,
+    gcloudPodmanBuildProvider,
+  ];
+}
+
+//endregion Providers

@@ -67,7 +67,6 @@ export {
   buildOnRentedMachine,
   compiledProgramArchivePathOf,
   compiledProgramBuildImageOf,
-  compiledProgramBuildProviders,
   remoteBuildScriptOf,
   type CompiledProgramBuildProvider,
 } from './dev-tools-compiled-program-build.ts';
