@@ -1361,8 +1361,7 @@ class RustEngine(context: Context) : AudioEngine {
                     return
                 }
                 /** The open descriptor this load starts from. */
-                val opened: DescriptorOutcome.Opened<ParcelFileDescriptor> =
-                    start.outcome as DescriptorOutcome.Opened<ParcelFileDescriptor>
+                val opened: DescriptorOutcome.Opened<ParcelFileDescriptor> = start.outcome
                 nativeStart = { startPlaying, gain ->
                     opened.descriptor.use {
                         NativeBridge.nativeEngineLoad(handle, it.fd, load.token, startPlaying, gain)
