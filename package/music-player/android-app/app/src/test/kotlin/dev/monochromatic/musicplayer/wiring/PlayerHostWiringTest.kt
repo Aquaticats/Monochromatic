@@ -246,6 +246,20 @@ class PlayerHostWiringTest {
         assertEquals(0, countNodesWithText("Other 00"))
     }
 
+    /** Questions of all reads begun so far with their reads ahead, or -1 while the page's or the screen's has not begun. */
+    private fun questionsOfTheReadsBegun(): Int {
+        /** What the reads have logged. */
+        val lines: List<String> = ShadowLog.getLogsForTag(MEASURE_TAG).map { entry -> entry.msg }
+        /** Number of tracks of each read, logged before its first question. */
+        val begun: List<Int> = lines.mapNotNull { line -> READ_BEGUN.find(line)?.groupValues?.get(1)?.toInt() }
+        if (begun.size < 2) {
+            return -1
+        }
+        /** Reads ahead: one after each read for the screen, unless a newer screen replaced it. */
+        val ahead: Int = begun.size - 1 - lines.count { line -> line == "scroll read ahead replaced before it started" }
+        return begun.sum() + ahead * begun.first()
+    }
+
     // What:     `@Test fun theMeasureRefreshStartsAtTheFirstVisibleTrack()` checks the list reports its top row to the host.
     // Why:      The host provides a cell through `LocalFirstVisibleTrack`, the list writes the library index of its first
     //           visible track into it, and each batch of the measure refresh starts there; with no cell or a wrong
@@ -266,14 +280,10 @@ class PlayerHostWiringTest {
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodes(hasText(titleOf(40)) and isSelected()).fetchSemanticsNodes().size == 1
         }
-        // The page's read and the one for the rows on screen ask about the same tracks side by side. Each logs its
-        // number of tracks before its first question, so once that many were asked neither has any left to ask, and
-        // none of theirs can follow the clearing below.
+        // Three ask about the same tracks side by side: the page's read, the one for the rows on screen and the read
+        // ahead that follows it. Once all their questions were asked, none of theirs can follow the clearing below.
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            /** Number of tracks of each read begun so far. */
-            val begun: List<Int> = ShadowLog.getLogsForTag(MEASURE_TAG)
-                .mapNotNull { entry -> READ_BEGUN.find(entry.msg)?.groupValues?.get(1)?.toInt() }
-            begun.size >= 2 && provider.queried.size == begun.sum()
+            provider.queried.size == questionsOfTheReadsBegun()
         }
         provider.queried.clear()
         change { SweepProgress.report(done = 1, total = 60) }
