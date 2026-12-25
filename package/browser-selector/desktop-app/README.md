@@ -202,6 +202,8 @@ and both may be empty on a system that has none.
 # From the repository root.
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.wayland
+pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.link-timing
+pants --no-pantsd export-codegen //package/browser-selector/desktop-app:measure.link-timing
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:lint
 ```
 
@@ -216,6 +218,75 @@ It needs what that compositor needs,
 `dbus-daemon`,
 `/usr/bin/ln` as a fixture browser,
 and `at-spi2-registryd` for reading a window's text.
+
+## The time a link takes
+
+The owner's budget for a link (issue 6449;
+[the plan](../../../doc/planning/browser-selector.md),
+"Startup budget for issue 6449") is:
+"20ms from calling it to everything showing on this machine under everything heavily loaded conditions".
+`test.link-timing` holds the release programs against it,
+in a KWin with no screen
+([the crate for that](../../hidden-kwin-session/starting-a-program-in-a-test-rust/README.md)),
+and `measure.link-timing` prints the same numbers and judges nothing,
+for a machine under its real load.
+Both need `kwin_wayland`,
+`dbus-daemon`,
+`fc-cache` and `strace`,
+and a kernel with scheduler statistics
+(`/proc/<process>/task/<thread>/schedstat`;
+gVisor has none).
+
+A link is timed from just before the client's process is started
+until KWin has drawn the window's first picture into its output,
+when it answers the frame callback of that commit.
+The fixtures' picker shows seven rows,
+among them Firefox profiles from both of Firefox's lists.
+The window before the links holds the keyboard,
+so a new window has it only when KWin lets it take it,
+under the strictest focus rule KWin has.
+
+The judged test fails when:
+
+- the middle of 15 links with a running server took more than 20 ms,
+  without the time the programs waited for a processor:
+  that of the client's thread,
+  of the server's main,
+  accepting and request threads,
+  of KWin's main thread,
+  and of the test while it started the client;
+  the figure is never taken as less than the time the three programs ran;
+- a window lacks KWin's title bar,
+  changes its size after its first picture,
+  does not use the permission KWin gave or does not get the keyboard with it,
+  or gets the keyboard without one;
+- a link with a running server has the client or the server open a file the test's short list does not have,
+  or any program but the two is run
+  (three links traced with `strace`,
+  which are not timed).
+
+The first link,
+which starts the server,
+is timed and printed but not judged.
+
+What the figure does not hold,
+and why:
+
+- the wait for the screen's next refresh:
+  the links stand far enough apart that KWin draws each window at once,
+  and a real screen shows it at its next refresh,
+  up to 16.7 ms later at 60 frames a second;
+- what a real desktop adds that the session does not have:
+  the graphics card,
+  the number of installed applications and fonts,
+  and whatever else KWin draws.
+
+A busy machine can still make it fail:
+waits for the disk,
+a page fault of a program swapped out,
+and work that runs slower on a busy processor,
+as on a shared core or at a lower clock,
+are not waits for a processor.
 
 ## Uninstall
 
