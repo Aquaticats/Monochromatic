@@ -331,6 +331,11 @@ pub(crate) fn claim_batch_of(
         priority.contains(&WorkKind::Push) || others.contains(&WorkKind::Push);
     let mut claimed: Vec<Claimed> = Vec::new();
     let mut waiting_for_programs: Vec<Reading> = Vec::new();
+    let mut waiting_for_sweep: Vec<LandedSweepWaiting> = Vec::new();
+    // What: whether this look already claimed a landed sweep of this directory.
+    // Why:  one sweep at a time per repository, and the running registry covers sweeps another look started.
+    // In TS: `let claimedSweep = false;`
+    let mut claimed_sweep: bool = false;
     // What: the kinds in the order the look tries them: the kinds a person waits for first, then the rest.
     // Why:  a relink or a snapshot ahead must not wait behind older housekeeping when both are pending.
     // In TS: `const groups = [priority, others];`
@@ -367,6 +372,19 @@ pub(crate) fn claim_batch_of(
             let Some(kind): Option<WorkKind> = found_kind else {
                 continue;
             };
+            // What: A landed sweep is left pending while another sweep of this repository runs or was claimed by this look.
+            // Why:  It keeps the lane free, spends no try and no place of the wave, and the drain looks again after its own
+            //  pause.
+            // In TS: `if (waits) { waitingForSweep.push(waits); continue; }`
+            if let Some(waiting) = waiting_landed_sweep(
+                id.as_str(),
+                work_dir,
+                kind == WorkKind::LandedSweep,
+                claimed_sweep,
+            ) {
+                waiting_for_sweep.push(waiting);
+                continue;
+            }
             if kind != WorkKind::Push && taken >= limit {
                 break;
             }
@@ -387,6 +405,7 @@ pub(crate) fn claim_batch_of(
                 &ClaimTime::read(),
                 &stamp_modification_time,
             )? {
+                claimed_sweep = claimed_sweep || taken_item.item.kind == WorkKind::LandedSweep;
                 if taken_item.item.kind != WorkKind::Push {
                     taken += 1;
                     chosen.push((taken_item.item.kind, taken_item.item.repository.clone()));
@@ -398,12 +417,14 @@ pub(crate) fn claim_batch_of(
             return Ok(ClaimsOfALook {
                 claimed,
                 waiting_for_programs,
+                waiting_for_sweep,
             });
         }
     }
     return Ok(ClaimsOfALook {
         claimed,
         waiting_for_programs,
+        waiting_for_sweep,
     });
 }
 
