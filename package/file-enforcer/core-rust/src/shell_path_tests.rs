@@ -157,9 +157,9 @@ fn fish_path(root: &Path) -> String {
         .env("XDG_CONFIG_HOME", root.join(".config"))
         .env("XDG_DATA_HOME", root.join(".local/share"));
     unset_agent_markers(&mut command);
-    let output = command
-        .output()
-        .unwrap_or_else(|error| panic!("fish is required by the shell-path tests, but starting fish failed: {error}"));
+    let output = command.output().unwrap_or_else(|error| {
+        panic!("fish is required by the shell-path tests, but starting fish failed: {error}")
+    });
     assert!(
         output.status.success(),
         "fish failed: {}",
@@ -408,22 +408,22 @@ fn started_shell_output(
     marker: Option<&str>,
 ) -> String {
     let mut command = Command::new(shell);
+    let query = "command -v cargo; command -v pnpm; command -v rg; command -v only-shadow; printf 'PATH=%s\n' \"$PATH\"";
     if shell == "bash" {
+        let rcfile = home.join(".bashrc");
         command.args([
-            "--login",
+            "--noprofile",
+            "--rcfile",
+            rcfile.to_str().expect("fixture rcfile is UTF-8"),
             "-i",
             "-c",
-            "command -v cargo; command -v pnpm; command -v rg; command -v only-shadow; printf 'PATH=%s\n' \"$PATH\"",
+            query,
         ]);
-    }
-    else if shell == "fish" {
-        command.args([
-            "-i",
-            "--command",
-            "command -v cargo; command -v pnpm; command -v rg; command -v only-shadow; printf 'PATH=%s\n' \"$PATH\"",
-        ]);
-    }
-    else {
+    } else if shell == "fish" {
+        let config = home.join(".config/fish/config.fish");
+        let fish_query = format!("source \"{}\"; {query}", config.display());
+        command.args(["--no-config", "-i", "--command", &fish_query]);
+    } else {
         panic!("unsupported test shell {shell}");
     }
     command
@@ -487,15 +487,8 @@ fn shell_path_puts_declaration_entries_before_inherited_path_in_a_started_shell(
         absolute(dir.path(), ".cache/pnpm-shadow-bin"),
         absolute(dir.path(), ".cache/cargo-shadow-bin"),
     ];
-    let system_path = format!(
-        "{}:/usr/bin:/bin",
-        absolute(dir.path(), "system-bin")
-    );
-    let system_path_with_shadows = format!(
-        "{}:{}",
-        system_path,
-        shadow_dirs.join(":")
-    );
+    let system_path = format!("{}:/usr/bin:/bin", absolute(dir.path(), "system-bin"));
+    let system_path_with_shadows = format!("{}:{}", system_path, shadow_dirs.join(":"));
     let expected = format!(
         "{}\n{}\n{}\n{}\n",
         absolute(dir.path(), ".cache/cargo-shadow-bin/cargo"),
@@ -517,23 +510,50 @@ fn shell_path_puts_declaration_entries_before_inherited_path_in_a_started_shell(
         let with_entries: Vec<&str> = with_path.trim_end().split(':').collect();
         assert_eq!(&with_entries[..3], shadow_dirs, "{shell} with marker front");
         for shadow in &shadow_dirs {
-            assert_eq!(with_entries.iter().filter(|entry| *entry == shadow).count(), 1, "{shell} with marker once: {shadow}");
+            assert_eq!(
+                with_entries.iter().filter(|entry| *entry == shadow).count(),
+                1,
+                "{shell} with marker once: {shadow}"
+            );
         }
         let without_marker = started_shell_output(shell, &home, &system_path, None);
         let (without_lines, without_path) = without_marker.rsplit_once("PATH=").expect("PATH line");
         assert_eq!(without_lines, expected_system, "{shell} without marker");
         let without_entries: Vec<&str> = without_path.trim_end().split(':').collect();
-        assert_eq!(without_entries[0], absolute(dir.path(), "system-bin"), "{shell} without marker system first");
+        assert_eq!(
+            without_entries[0],
+            absolute(dir.path(), "system-bin"),
+            "{shell} without marker system first"
+        );
         for shadow in &shadow_dirs {
-            assert_eq!(without_entries.iter().filter(|entry| *entry == shadow).count(), 1, "{shell} without marker once: {shadow}");
+            assert_eq!(
+                without_entries
+                    .iter()
+                    .filter(|entry| *entry == shadow)
+                    .count(),
+                1,
+                "{shell} without marker once: {shadow}"
+            );
         }
-        let already_at_end = started_shell_output(shell, &home, &system_path_with_shadows, Some("CLAUDECODE"));
+        let already_at_end =
+            started_shell_output(shell, &home, &system_path_with_shadows, Some("CLAUDECODE"));
         let (already_lines, already_path) = already_at_end.rsplit_once("PATH=").expect("PATH line");
         assert_eq!(already_lines, expected, "{shell} already at end");
         let already_entries: Vec<&str> = already_path.trim_end().split(':').collect();
-        assert_eq!(&already_entries[..3], shadow_dirs, "{shell} already at end front");
+        assert_eq!(
+            &already_entries[..3],
+            shadow_dirs,
+            "{shell} already at end front"
+        );
         for shadow in &shadow_dirs {
-            assert_eq!(already_entries.iter().filter(|entry| *entry == shadow).count(), 1, "{shell} already at end once: {shadow}");
+            assert_eq!(
+                already_entries
+                    .iter()
+                    .filter(|entry| *entry == shadow)
+                    .count(),
+                1,
+                "{shell} already at end once: {shadow}"
+            );
         }
     }
 }

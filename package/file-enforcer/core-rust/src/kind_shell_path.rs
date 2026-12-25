@@ -443,7 +443,9 @@ fn render_bash(
         ));
         text.push_str("    if [ \"$_file_enforcer_entry\" = \"$_file_enforcer_path\" ]; then _file_enforcer_keep=; fi\n");
     }
-    text.push_str("    if [ -n \"$_file_enforcer_keep\" ] && [ -n \"$_file_enforcer_entry\" ]; then\n");
+    text.push_str(
+        "    if [ -n \"$_file_enforcer_keep\" ] && [ -n \"$_file_enforcer_entry\" ]; then\n",
+    );
     text.push_str("      _file_enforcer_agent_rest=\"$_file_enforcer_agent_rest${_file_enforcer_agent_rest:+:}$_file_enforcer_entry\"\n");
     text.push_str("    fi\n");
     text.push_str("  done\n");
@@ -451,18 +453,20 @@ fn render_bash(
     text.push_str("  if [ -n \"_file_enforcer_agent_prefix\" ]; then\n");
     text.push_str("    PATH=\"$_file_enforcer_agent_prefix${_file_enforcer_agent_rest:+:$_file_enforcer_agent_rest}\"\n");
     text.push_str("  fi\n");
-    text.push_str("else\n");
-    for path in prepended {
-        let quoted = quote_bash(&format!("/{path}"));
-        text.push_str(&format!(
-            "  _file_enforcer_path=\"$_file_enforcer_root\"{quoted}\n"
-        ));
-        text.push_str("  if [ -d \"$_file_enforcer_path\" ]; then\n");
-        text.push_str("    case \":$PATH:\" in\n");
-        text.push_str("      *\":$_file_enforcer_path:\"*) ;;\n");
-        text.push_str("      *) PATH=\"$PATH:$_file_enforcer_path\" ;;\n");
-        text.push_str("    esac\n");
-        text.push_str("  fi\n");
+    if !prepended.is_empty() {
+        text.push_str("else\n");
+        for path in prepended {
+            let quoted = quote_bash(&format!("/{path}"));
+            text.push_str(&format!(
+                "  _file_enforcer_path=\"$_file_enforcer_root\"{quoted}\n"
+            ));
+            text.push_str("  if [ -d \"$_file_enforcer_path\" ]; then\n");
+            text.push_str("    case \":$PATH:\" in\n");
+            text.push_str("      *\":$_file_enforcer_path:\"*) ;;\n");
+            text.push_str("      *) PATH=\"$PATH:$_file_enforcer_path\" ;;\n");
+            text.push_str("    esac\n");
+            text.push_str("  fi\n");
+        }
     }
     text.push_str("fi\n");
     for path in appended {
@@ -519,13 +523,15 @@ fn render_fish(
         ));
         text.push_str("    fish_add_path --path --move --prepend \"$_file_enforcer_path\"\n");
     }
-    text.push_str("else\n");
-    for path in prepended {
-        let quoted = quote_fish(&format!("/{path}"));
-        text.push_str(&format!(
-            "    set -l _file_enforcer_path \"$_file_enforcer_root\"{quoted}\n"
-        ));
-        text.push_str("    fish_add_path --path --append \"$_file_enforcer_path\"\n");
+    if !prepended.is_empty() {
+        text.push_str("else\n");
+        for path in prepended {
+            let quoted = quote_fish(&format!("/{path}"));
+            text.push_str(&format!(
+                "    set -l _file_enforcer_path \"$_file_enforcer_root\"{quoted}\n"
+            ));
+            text.push_str("    fish_add_path --path --append \"$_file_enforcer_path\"\n");
+        }
     }
     text.push_str("end\n");
     for path in appended {
