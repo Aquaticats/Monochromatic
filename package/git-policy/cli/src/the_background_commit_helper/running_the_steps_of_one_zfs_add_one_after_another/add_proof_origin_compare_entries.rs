@@ -294,23 +294,29 @@ pub(super) fn compare_walked_trees(
             return Err(the_entry_no_record_explains(path, entry, kept));
         }
     }
-    // Files before folders, for the same reason. An array of two answers is walked in its order.
+    // What is gone is named next, for the same reason: taking a file out of a folder changes that folder's times.
+    for path in fresh.keys() {
+        if !fresh_handled.contains(path) && !current.contains_key(path.as_slice()) {
+            *kept = Some(KeptPathFact {
+                path: path.clone(),
+                facts: None,
+            });
+            return Err(format!(
+                "{} is missing from the clone",
+                String::from_utf8_lossy(path.as_slice())
+            ));
+        }
+    }
+    // Files before folders among what changed. An array of two answers is walked in its order.
     for folders in [false, true] {
         for (path, entry) in fresh.iter() {
             if entry.is_dir != folders || fresh_handled.contains(path) {
                 continue;
             }
-            let Some(found) = current.get(path.as_slice()) else {
-                *kept = Some(KeptPathFact {
-                    path: path.clone(),
-                    facts: None,
-                });
-                return Err(format!(
-                    "{} is missing from the clone",
-                    String::from_utf8_lossy(path.as_slice())
-                ));
-            };
-            if found.facts != entry.facts {
+            // Every entry left has a counterpart, so `if let Some(found)` only unwraps it.
+            if let Some(found) = current.get(path.as_slice())
+                && found.facts != entry.facts
+            {
                 *kept = Some(KeptPathFact {
                     path: path.clone(),
                     facts: Some(found.facts.clone()),

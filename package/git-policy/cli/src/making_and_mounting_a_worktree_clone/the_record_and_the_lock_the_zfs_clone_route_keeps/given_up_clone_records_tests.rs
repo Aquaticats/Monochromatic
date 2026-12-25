@@ -94,7 +94,8 @@ fn only_a_folder_with_its_binding_is_a_given_up_clone() {
         Phase::Settling,
         &root.join("one"),
         &common.join("worktrees").join("one"),
-        None,
+        // A record at `settling` carries the slot's `.git` pointer, or its reader refuses it.
+        Some(b"gitdir: fixture\n".to_vec()),
     );
     // `expect` unwraps the record's clone number.
     let key: String = given_up_key(record.clone_guid.expect("a settling record names its clone"));

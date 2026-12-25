@@ -89,6 +89,20 @@ use super::add_proof_unmounted_clone::{
     the_clone_is_mounted,
     the_clone_stands,
 };
+/// Import the reader that cannot wait and the largest a record of an add may be.
+/// What:
+///  `read_plain_file` reads a plain file up to a bound and refuses a pipe,
+///  and `CHANGES_RECORD_LIMIT` is the bound of the largest record.
+/// Why:
+///  The records moved to the service are read once each.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readPlainFile } from './plain_file';
+/// import { CHANGES_RECORD_LIMIT } from './add_proof_origin_records';
+/// ```
+use super::add_proof_origin_records::CHANGES_RECORD_LIMIT;
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 /// Import the steps of one add and their refusal.
 /// What:
 ///  `Steps` is what every step of the add reads,
@@ -355,7 +369,12 @@ fn keep_the_records_for_the_service(
     // The loop takes each pair apart into its two names.
     for (from, to) in records {
         // `join` answers the record's whole path, and `match` takes the three answers of a read apart.
-        let bytes: Vec<u8> = match std::fs::read(steps.home_path.join(from.as_str())) {
+        // `read_plain_file` opens without waiting on a pipe put at the name;
+        // the bound is the largest any of these records may be.
+        let bytes: Vec<u8> = match read_plain_file(
+            steps.home_path.join(from.as_str()).as_path(),
+            CHANGES_RECORD_LIMIT,
+        ) {
             Ok(bytes) => bytes,
             // A record this add never wrote is not copied.
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,

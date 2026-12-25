@@ -561,7 +561,7 @@ fn the_words_about_a_kept_clone(
         None => String::from("The record names no GUID, so no command here destroys it"),
     };
     return format!(
-        "the first copy that the add of `{slot}` set aside is kept as `{name}`, and nothing of it was removed: {why}. To read it, as root: `mount --types zfs --options ro {} <an empty folder>`. {throw_away}.",
+        "the first copy that the add of `{slot}` set aside is kept as `{name}`, and nothing of it was removed: {why}. To read it, as root: `mount --types zfs --options ro -- {} <an empty folder>`. {throw_away}.",
         shell_quote(name.as_bytes())
     );
 }

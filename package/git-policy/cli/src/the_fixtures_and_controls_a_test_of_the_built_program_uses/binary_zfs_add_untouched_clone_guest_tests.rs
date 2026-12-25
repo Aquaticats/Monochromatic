@@ -388,7 +388,7 @@ impl ReadingAClone {
         std::fs::create_dir_all(folder.as_path()).expect("the folder to read in");
         let mounted: Output = output_of_within_bound(
             Command::new("/usr/bin/mount")
-                .args(["--types", "zfs", "--options", "ro", clone])
+                .args(["--types", "zfs", "--options", "ro", "--", clone])
                 .arg(folder.as_path()),
             COMMAND_CEILING,
         )

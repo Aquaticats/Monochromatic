@@ -179,7 +179,8 @@ fn plant(name: &str) -> Planted {
         Phase::Settling,
         &root.join("one"),
         &common.join("worktrees").join("one"),
-        None,
+        // A record at `settling` carries the slot's `.git` pointer, or its reader refuses it.
+        Some(b"gitdir: fixture\n".to_vec()),
     );
     let key: String = given_up_key(record.clone_guid.expect("a settling record names its clone"));
     let folder: PathBuf = given_up_folder(&common).join(&key);

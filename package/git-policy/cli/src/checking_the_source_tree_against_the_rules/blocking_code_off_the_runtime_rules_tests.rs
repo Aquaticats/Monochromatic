@@ -221,6 +221,11 @@ pub(crate) struct Allowed {
 /// Remove an entry when its code goes;
 /// the test fails on an entry that matches nothing.
 pub(super) const ALLOWED: &[Allowed] = &[
+    Allowed {
+        file: "the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_watching_every_folder.rs",
+        rule: "blocking-sleep",
+        why: "the pause a build made for tests takes when a control asks a look at every entry to last longer than an add; a release reads no such variable and never pauses, and the look it stands in for reads files on this same thread",
+    },
     // The threads of a step the move has not converted yet.
     Allowed {
         file: "the_commit_command/preparing_a_commit_and_running_the_git_it_needs/native_commit_waiting_notice.rs",
