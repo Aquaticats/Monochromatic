@@ -405,7 +405,7 @@ class ShippedRulesTimeGrowthTest {
         // The depth doubles between sizes, as the source's declarations do.
         assertTimeGrowsWithInputSize(
             shape = "RequireKDoc over documented declarations nested inside one another",
-            firstSize = 500,
+            firstSize = 1_000,
             makeInput = { depth: Int -> compileContentForTest(nestedDocumentedBlocks(depth)) },
             work = { file: KtFile -> rule.lint(file, LanguageVersionSettingsImpl.DEFAULT) },
         )
