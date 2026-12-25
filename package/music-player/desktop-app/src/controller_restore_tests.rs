@@ -881,11 +881,11 @@ fn a_restore_that_ends_before_the_keystore_answers_reports_no_last_track() {
     // ```ts
     // const gate = Promise.withResolvers<void>();
     // ```
-    let (let_go, held) = mpsc::channel::<()>();
-    let held = std::sync::Mutex::new(held);
+    let (let_go, gate) = mpsc::channel::<()>();
+    let shared_gate = std::sync::Mutex::new(gate);
     let events = crate::peakcache_events::keystore_notice_sink_from(move |event: KeystoreNoticeEvent| {
         if matches!(event, KeystoreNoticeEvent::KeystoreAnswered(_)) {
-            let _ = held.lock().expect("the gate").recv_timeout(Duration::from_secs(10));
+            let _ = shared_gate.lock().expect("the gate").recv_timeout(Duration::from_secs(10));
         }
         let _ = event_updates.send(Update::KeystoreEvent(event));
     });

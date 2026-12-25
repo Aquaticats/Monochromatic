@@ -67,8 +67,8 @@ fn copy(
 /// Copying that folder as if it were a song ends in "Access is denied" on Windows.
 fn files_in(folder: &Path) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
-    for entry in std::fs::read_dir(folder).expect("fixtures") {
-        let entry = entry.expect("entry");
+    for found in std::fs::read_dir(folder).expect("fixtures") {
+        let entry = found.expect("entry");
         // What:     `file_type()` asks what the entry is, and `?`-less `expect` ends the test when it cannot say.
         // Why:      Only a file can be copied and decoded; a folder is neither.
         //
