@@ -712,14 +712,14 @@ fn watch_loop(
                 folder,
                 done,
             } => {
-                let mut watched = false;
+                let mut folder_is_watched = false;
                 if crate::as_read::ONE_FOLDER_AT_A_TIME
                     && let Some(current) = as_read.as_mut()
                     && current.opening == opening
                 {
-                    watched = current.folder_is_read(&mut watcher, folder);
+                    folder_is_watched = current.folder_is_read(&mut watcher, folder);
                 }
-                let _told = done.send(watched);
+                let _told = done.send(folder_is_watched);
                 continue;
             }
             WatchRequest::Appeared(path) => {
