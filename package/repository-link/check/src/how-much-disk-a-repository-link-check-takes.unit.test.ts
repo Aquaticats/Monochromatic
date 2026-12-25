@@ -170,13 +170,13 @@ async function probePrivateMountNamespace(): Promise<NeedProbe> {
          Whether the helper left cleanly.
          */
         const ok = child.exitCode === 0;
+        const stderrText = errorChunks.join('',)
+          .trim();
         resolve({
           ok,
           detail: ok
             ? ''
-            : `unshare could not make a private mount namespace (exit ${String(child.exitCode,)}): `
-              + errorChunks.join('',)
-                .trim(),
+            : `unshare could not make a private mount namespace (exit ${String(child.exitCode,)}): ${stderrText}`,
         },);
       },
     );
@@ -360,12 +360,12 @@ setInterval(() => {}, 1 << 30);
     child.once(
       'close',
       () => {
+        const stderrText = errorChunks.join('',)
+          .trim();
+        const ending = `exit ${String(child.exitCode,)}, signal ${String(child.signalCode,)}`;
         settle(
           false,
-          `the helper in the private mount namespace ended before its stand-in drive was ready (exit `
-            + `${String(child.exitCode,)}, signal ${String(child.signalCode,)}): `
-            + errorChunks.join('',)
-              .trim(),
+          `the helper in the private mount namespace ended before its stand-in drive was ready (${ending}): ${stderrText}`,
         );
       },
     );
