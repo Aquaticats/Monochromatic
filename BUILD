@@ -8,7 +8,11 @@ files(name="sandbox_deps_manifest", sources=["sandbox-deps.json"])
 
 files(
     name="sandbox_setup",
-    sources=["package/monorepo-task/pants-build/src/sandbox-setup.ts"],
+    sources=[
+        "package/monorepo-task/pants-build/src/sandbox-setup.ts",
+        "package/monorepo-task/pants-build/src/sandbox.ts",
+        "package/monorepo-task/pants-build/src/the-packages-a-checkouts-own-install-uses.ts",
+    ],
 )
 
 files(
@@ -24,6 +28,12 @@ files(
         "chromapm.lock.json",
         "chromapm.plan.jsonc",
         "pants.toml",
+        # What a `link:` override of pnpm-workspace.yaml loads out of the checkout: no lockfile entry changes with these
+        # files, so a step is cached by them only as inputs.
+        "package/pnpm-override/*/package.json",
+        "package/pnpm-override/*/*.cjs",
+        "package/pnpm-override/*/*.cts",
+        "package/pnpm-override/*/lib/**",
     ],
 )
 
