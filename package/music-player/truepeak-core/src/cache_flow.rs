@@ -33,7 +33,9 @@
 //! - `lookup.rs`:
 //!   page clustering and the page lookup.
 //! - `records.rs`:
-//!   record queueing and lock rebuilds.
+//!   record queueing.
+//! - `rebuilding_locks.rs`:
+//!   rebuilding the lock stores of one unit.
 
 /// Import budget splitting helpers.
 use crate::cache_budget;
@@ -86,7 +88,9 @@ pub(crate) use self::unit_folders::StopAfter;
 mod cap;
 /// Page clustering and the page lookup.
 mod lookup;
-/// Record queueing and lock rebuilds.
+/// Rebuilding the lock stores of one unit.
+mod rebuilding_locks;
+/// Record queueing.
 mod records;
 /// Store accessors and secret installation.
 mod secret_and_stores;
