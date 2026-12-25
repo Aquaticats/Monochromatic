@@ -31,6 +31,9 @@ and the base for everything explored next.
   First drawn as encrypted app passwords that the key file decrypts,
   then changed:
   "we only store what's necessary for proving an app password used is in fact an approved and correct app password."
+- "Each app should store its app password yourself",
+  given as an impression;
+  Claude agrees.
 - Working without a system keystore is paramount.
 - Working without a person having to act,
   in normal use,
@@ -90,7 +93,9 @@ keystore or session bus:
 - An app listed in the rules worked,
   because `secret` started it and gave it its app password,
   so the app stored nothing.
-  This corrects Claude's earlier claim that app passwords protect no better than keeping the secret in the app.
+  That protects no better,
+  as the memory trial shows,
+  and the owner called the new password for each start "security theater".
 - An app that is not listed,
   a missing or made-up app password,
   and an app password used for a secret outside its privileges were refused.
@@ -103,6 +108,15 @@ keystore or session bus:
 - A program of the same short name placed first on the search path was refused,
   because the rules are compared with the full path after links are followed.
 - An app listed by two app passwords was given both.
+- A program that started the listed app itself,
+  through `secret run`,
+  read the secret from that app's memory.
+  This computer lets a program read the memory of programs it started
+  (`ptrace_scope` is 1).
+- An app that kept its own app password and started as usual got its secret.
+  A copied app password was refused when an unlisted program used it,
+  because `secret` also checked which program was asking.
+  Code planted in the listed app through its environment still got the secret.
 - With only a hash of each app password kept,
   `secret` cannot hand out a stored one,
   so it made a new random one for each start,
@@ -128,15 +142,10 @@ the trials are in
 [the evidence folder](the-secret-store-without-sops-evidence/README.md).
 None is decided.
 
-- How an app gets its app password:
-  `secret` starts it and hands it over,
-  recognises it,
-  or the app keeps a copy.
-- Whether long-lived app passwords exist too,
-  for apps that `secret` does not start,
-  such as one in a container or on another computer.
-  Such an app has to keep its own copy.
-- What removes a left-over hash when `secret` itself is killed.
+- How `secret` recognises a tool that runs inside an interpreter such as Node.js,
+  whatever way it was started.
+- How an app password works from a container or another computer,
+  where `secret` cannot see which program is asking.
 - How the rules change:
   edited freely and approved with `sudo`,
   edited only with `sudo`,

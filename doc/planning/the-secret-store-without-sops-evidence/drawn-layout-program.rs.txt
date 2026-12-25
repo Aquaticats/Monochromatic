@@ -105,6 +105,14 @@ fn main() {
                 fs::read_dir(format!("{HOME}/protected/app-passwords")).unwrap().filter_map(|f| { let f = f.ok()?; let kept = fs::read_to_string(f.path()).ok()?; let n = f.file_name().into_string().ok()?; g.contains(&kept.trim().to_string()).then(|| n.split('.').next().unwrap().to_string()) }).collect()
             };
             if pws.is_empty() { stop("blocked. An app password is needed.") }
+            if flag("check-caller") {
+                // Who is asking: the program file, or the script an interpreter was started with.
+                let exe = fs::read_link(format!("/proc/{}/exe", parent_id())).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+                let line = fs::read_to_string(format!("/proc/{}/cmdline", parent_id())).unwrap_or_default();
+                let script = line.split('\0').nth(1).unwrap_or("").to_string();
+                let asks: Vec<String> = [exe, script].into_iter().filter(|p| p.starts_with('/')).collect();
+                if !asks.iter().any(|p| listed(&r, p).iter().any(|(n, _)| pws.contains(n))) { stop(&format!("blocked. This app password may not be used by {}.", asks.last().cloned().unwrap_or_default())) }
+            }
             if pws.iter().any(|p| may(&r, p, name)) { println!("{}", value(name)) } else { stop(&format!("blocked. This app password does not open {name}.")) }
         }
         "why" => println!("{}", fs::read_to_string(format!("{HOME}/protected/last-blocked")).unwrap_or("Nothing was blocked.".into())),
