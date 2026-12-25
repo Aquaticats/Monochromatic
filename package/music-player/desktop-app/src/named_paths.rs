@@ -172,7 +172,7 @@ fn each_once(paths: &[PathBuf]) -> Vec<PathBuf> {
     let mut seen: std::collections::HashSet<PathBuf> = std::collections::HashSet::new();
     let mut kept: Vec<PathBuf> = Vec::new();
     for path in paths {
-        // `unwrap_or_else` takes the value, or what the closure `|_| …` makes when there is an error.
+        // `match` takes the completed path on `Ok`; on `Err` the path is kept as it was named.
         // Only an empty path cannot be completed; it is asked about as it is.
         let whole: PathBuf = match std::path::absolute(path) {
             Ok(completed) => completed,
@@ -305,7 +305,7 @@ fn chosen_from(
         }
     }
     if named.is_empty() {
-        // `find` gives the first that fits, or nothing.
+        // The first file that is no song is taken, and `break` leaves the loop there.
         for (path, kind) in answers {
             if *kind == Kind::OtherFile {
                 named.push(monochromatic_common_folder::Named {
