@@ -342,7 +342,7 @@ several processes that each lock a part of the files can hold all of them.
 
 ### Another process locks the server's files
 
-Measured by Claude on 2026-12-25 at commit `2b3812ef`,
+Measured by Claude on 2026-12-25 at commit `2b3812e8`,
 on a rented machine of the same kind and kernel,
 with the script of this page and one addition:
 processes of an ordinary user,
