@@ -172,6 +172,24 @@ import java.security.MessageDigest
 // ```
 import java.util.concurrent.ThreadLocalRandom
 
+// What:     `HashMap` is the standard map from keys to values, with no order between its entries.
+// Why:      one entry per folder remembers the shared read of that folder's kept list.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const reads = new Map<string, SharedHeldRead>();
+// ```
+import java.util.HashMap
+
+// What:     `CountDownLatch` lets threads wait until a number counted down reaches zero.
+// Why:      a second asker of a list waits for the first asker's read to finish.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const done = Promise.withResolvers<void>();
+// ```
+import java.util.concurrent.CountDownLatch
+
 /** Log source of the held lists. */
 private const val HELD_LOG_TAG: String = "MusicFolderHeldList"
 
@@ -269,14 +287,25 @@ private const val HELD_PIECE_HEADER_BYTES: Int = 4 + 8 + 4 + 4 + 4 + 1
 private const val HELD_SEAL_BYTES: Int = 12 + 16
 
 /**
+ * What:     the digest and sealing of a kept list file as it stands.
+ * Why:      a walk is compared with the old list by this stamp without reading the list into memory.
+ *
+ * @property digest SHA-256 over the file's addresses and paths in their order
+ * @property sealed whether the file holds its pieces sealed
+ */
+internal data class HeldListStamp(val digest: String, val sealed: Boolean)
+
+/**
  * One folder's held list and whether its file is sealed with the private cache key.
  *
  * @property tracks pairs of track URI and path below the folder
  * @property sealed whether the file holds the pieces sealed
+ * @property stamp digest and sealing of the file it was read from, or null for a stand-in
  */
 internal data class HeldList(
     val tracks: List<Pair<String, String>>,
     val sealed: Boolean,
+    val stamp: HeldListStamp? = null,
 )
 
 /**
@@ -309,6 +338,17 @@ internal interface MusicFolderHeldLists {
 
     /** Removes every held list but the one of [folder]; null removes all. */
     fun keepOnly(folder: String?)
+
+    /**
+     * What:     the digest and sealing of the file held for [folder], read piece by piece.
+     * Why:      a new walk is compared with the old list without building a second list in memory.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * stamp(folder: string): HeldListStamp | undefined
+     * ```
+     */
+    fun stamp(folder: String): HeldListStamp? = null
 }
 
 /** Holds nothing, for an owner that is given no storage. `object` is a single instance. */
@@ -328,6 +368,30 @@ internal object NoHeldLists : MusicFolderHeldLists {
     /** Nothing to remove. `Unit` is TS's `void`. */
     override fun keepOnly(folder: String?) = Unit
 }
+
+/**
+ * What:     one kept list being read, which other askers wait for.
+ * Why:      a start reads a folder's kept list once and everyone gets that same list.
+ */
+private class SharedHeldRead {
+    /** Released when the read ended, so a waiting asker goes on. */
+    val done: CountDownLatch = CountDownLatch(1)
+
+    /** The list read, or null while the read runs or after a failure. */
+    @Volatile
+    var list: HeldList? = null
+}
+
+/**
+ * What:     one read of a kept list file, its pieces, and where a row goes.
+ * Why:      reading the list and stamping the file share the format checks so their digests agree.
+ */
+private class ScannedList(
+    /** Whether the file held a whole, valid list. */
+    val valid: Boolean,
+    /** Whether the file's pieces are sealed. */
+    val sealed: Boolean,
+)
 
 /**
  * The lists as one file for each folder under [directory].
@@ -362,19 +426,112 @@ internal class MusicFolderHeldListFiles(
     /** Clear bytes one piece holds before the writer seals it; a test passes a small target to make several pieces. */
     private val pieceBytes: Int = HELD_PIECE_TARGET_BYTES,
 ) : MusicFolderHeldLists {
+    /** What was read for each folder this start, so a kept list is read once and shared. Guarded by itself. */
+    private val reads: HashMap<String, SharedHeldRead> = HashMap()
+
     /** Only for a provider whose addresses no path gives. */
     override fun keeps(folder: String): Boolean =
         Uri.parse(folder).authority != EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY
 
     /**
-     * The list held for [folder], read piece by piece into packed rows. Empty when there is none, it is an old file,
-     * or any piece is damaged or missing.
+     * What:     the list held for [folder], read piece by piece into packed rows.
+     * Why:      a start reads a kept list once; askers get the same list, and one that comes while it is read waits.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * read(folder: string): HeldList {
+     *   let shared = reads.get(folder);
+     *   if (!shared) { shared = new SharedHeldRead(); reads.set(folder, shared); shared.list = readFile(folder); shared.done.countDown(); }
+     *   else shared.done.await();
+     *   return shared.list;
+     * }
+     * ```
      */
     override fun read(folder: String): HeldList {
+        /** The read of this folder, made by the first asker. */
+        val shared: SharedHeldRead
+        /** Whether this asker is the one that reads the file. */
+        var first: Boolean = false
+        synchronized(reads) {
+            /** The entry that already stands, or null. */
+            val standing: SharedHeldRead? = reads[folder]
+            if (standing == null) {
+                /** New entry for this folder. */
+                val made = SharedHeldRead()
+                reads[folder] = made
+                shared = made
+                first = true
+            } else {
+                shared = standing
+            }
+        }
+        if (first) {
+            try {
+                shared.list = readFile(folder)
+            } finally {
+                shared.done.countDown()
+            }
+        } else {
+            shared.done.await()
+        }
+        return shared.list ?: HeldList(emptyList(), sealed = false)
+    }
+
+    /** Reads the pieces of [folder]'s file into one held list, empty when there is none or a piece is damaged. */
+    private fun readFile(folder: String): HeldList {
+        /** The pairs as packed rows, so that no string of one outlives its read. */
+        val rows = PackedTracksBuilder()
+        // The walk files its rows under the folder's address; knowing it, the rows take them in place.
+        rows.knowsUnit(folder)
+        /** The hash of the rows as they are read, for the stamp of the list. */
+        val digest: MessageDigest = MessageDigest.getInstance("SHA-256")
+        /** What the scan found. */
+        val scanned: ScannedList = scanRows(folder, digest) { uri, path ->
+            rows.add(uri = uri, displayPath = path, sizeBytes = 0L, modifiedMs = 0L)
+        }
+        if (!scanned.valid) {
+            return HeldList(emptyList(), sealed = false)
+        }
+        return HeldList(
+            tracks = PackedFileList(rows.snapshot(), factsInRows = false),
+            sealed = scanned.sealed,
+            stamp = HeldListStamp(digest = digestText(digest), sealed = scanned.sealed),
+        )
+    }
+
+    /**
+     * What:     the digest and sealing of [folder]'s kept list file, read piece by piece.
+     * Why:      a new walk is compared with the old list without holding a second list in memory.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * stamp(folder: string): HeldListStamp | undefined { const d = sha256(); if (!scan(folder, d, () => {})) return undefined; return { digest: hex(d), sealed }; }
+     * ```
+     */
+    override fun stamp(folder: String): HeldListStamp? {
+        /** The hash fed with every row of the file. */
+        val digest: MessageDigest = MessageDigest.getInstance("SHA-256")
+        /** What the scan found, or null when the file holds no valid list. */
+        val scanned: ScannedList = scanRows(folder, digest) { _, _ -> }
+        if (!scanned.valid) {
+            return null
+        }
+        return HeldListStamp(digest = digestText(digest), sealed = scanned.sealed)
+    }
+
+    /**
+     * What:     reads [folder]'s framed pieces and gives each row's address and path to [visit].
+     * Why:      the list reader and the stamp walk the file the same way and check the same damage.
+     */
+    private fun scanRows(
+        folder: String,
+        digest: MessageDigest,
+        visit: (uri: String, path: String) -> Unit,
+    ): ScannedList {
         /** The folder's file. */
         val file: File = fileOf(folder)
         if (!file.isFile) {
-            return HeldList(emptyList(), sealed = false)
+            return ScannedList(valid = false, sealed = false)
         }
         /** The folder's address, parsed to build the tracks' addresses. */
         val tree: Uri = Uri.parse(folder)
@@ -383,17 +540,13 @@ internal class MusicFolderHeldListFiles(
             openInput(file).use { input ->
                 /** The file's first four bytes, or null when the file is empty. */
                 val first: ByteArray = readOrEnd(input, HELD_PIECE_LENGTH_BYTES)
-                    ?: return HeldList(emptyList(), sealed = false)
+                    ?: return ScannedList(valid = false, sealed = false)
                 /** First four bytes read as a big-endian number, either the clear marker or the first frame length. */
                 val firstWord: Int = ByteBuffer.wrap(first).getInt()
                 /** Whether the file starts with the clear marker, so its pieces are not sealed. */
                 val clearFile: Boolean = firstWord == HELD_CLEAR_FILE_MAGIC
                 /** Length prefix still to use for the next frame; the marker leaves none for the first frame. */
                 var prefix: ByteArray? = if (clearFile) null else first
-                /** The pairs as packed rows, so that no string of one outlives its read. */
-                val rows = PackedTracksBuilder()
-                // The walk files its rows under the folder's address; knowing it, the rows take them in place.
-                rows.knowsUnit(folder)
                 /** Number of the piece the next frame must be; a gap or a repeat is damage. */
                 var pieceIndex: Int = 0
                 /** The first piece's random write tag, which every later piece must repeat. */
@@ -415,7 +568,7 @@ internal class MusicFolderHeldListFiles(
                     prefix = null
                     /** The piece's clear bytes, or null when its seal does not open. */
                     val clear: ByteArray = if (clearFile) framed
-                    else (unseal(framed) ?: return HeldList(emptyList(), sealed = false))
+                    else (unseal(framed) ?: return ScannedList(valid = false, sealed = false))
                     /** Whether this piece held up whole. */
                     var valid: Boolean = true
                     /** Rows this piece said it carries. */
@@ -451,12 +604,12 @@ internal class MusicFolderHeldListFiles(
                             repeat(here) {
                                 /** Document id, written first. */
                                 val id: String = data.readUTF()
-                                rows.add(
-                                    uri = DocumentsContract.buildDocumentUriUsingTree(tree, id).toString(),
-                                    displayPath = data.readUTF(),
-                                    sizeBytes = 0L,
-                                    modifiedMs = 0L,
-                                )
+                                /** Address of the row that document id names. */
+                                val uri: String = DocumentsContract.buildDocumentUriUsingTree(tree, id).toString()
+                                /** Path of the row below the folder. */
+                                val path: String = data.readUTF()
+                                feedDigest(digest, uri, path)
+                                visit(uri, path)
                             }
                             // The clear piece must end exactly at its row count.
                             if (data.read() != -1) {
@@ -465,24 +618,24 @@ internal class MusicFolderHeldListFiles(
                         }
                     }
                     if (!valid) {
-                        return HeldList(emptyList(), sealed = false)
+                        return ScannedList(valid = false, sealed = false)
                     }
                     rowsRead += rowsHere
                     if (last == 1 && rowsRead == totalRows) {
                         finished = true
                     } else if (last == 1 || rowsRead == totalRows) {
-                        return HeldList(emptyList(), sealed = false)
+                        return ScannedList(valid = false, sealed = false)
                     }
                     pieceIndex += 1
                 }
                 if (!finished || rowsRead != totalRows || input.read() != -1) {
-                    return HeldList(emptyList(), sealed = false)
+                    return ScannedList(valid = false, sealed = false)
                 }
-                HeldList(PackedFileList(rows.snapshot(), factsInRows = false), sealed = !clearFile)
+                ScannedList(valid = true, sealed = !clearFile)
             }
         } catch (failure: IOException) {
             Log.w(HELD_LOG_TAG, "a folder's held list could not be read", failure)
-            HeldList(emptyList(), sealed = false)
+            ScannedList(valid = false, sealed = false)
         }
     }
 
@@ -591,6 +744,8 @@ internal class MusicFolderHeldListFiles(
                 next.delete()
                 return false
             }
+            // The file now holds another list, so the next reader reads it again.
+            synchronized(reads) { reads.remove(folder) }
             return true
         } catch (failure: IOException) {
             Log.w(HELD_LOG_TAG, "a folder's held list could not be written", failure)
@@ -621,6 +776,10 @@ internal class MusicFolderHeldListFiles(
             Log.w(HELD_LOG_TAG, "a folder's held list could not be removed when its folder turned private")
             return false
         }
+        if (clear) {
+            // The file is gone, so a reader that remembers it must read again.
+            synchronized(reads) { reads.remove(folder) }
+        }
         return clear
     }
 
@@ -632,6 +791,14 @@ internal class MusicFolderHeldListFiles(
         for (file in directory.listFiles().orEmpty()) {
             if (file.name != kept && !file.delete()) {
                 Log.w(HELD_LOG_TAG, "a given-up folder's held list could not be removed")
+            }
+        }
+        // A folder that was given up has no kept list to remember.
+        synchronized(reads) {
+            if (folder == null) {
+                reads.clear()
+            } else {
+                reads.keys.retainAll(setOf(folder))
             }
         }
     }

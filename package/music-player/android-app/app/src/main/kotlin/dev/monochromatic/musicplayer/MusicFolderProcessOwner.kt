@@ -256,6 +256,18 @@ object MusicFolderProcessOwner {
     internal fun fileFactsOf(context: Context, folder: Uri): Map<String, FileFacts> =
         of(context).takeFileFacts(folder.toString())
 
+    /**
+     * What:     the packed rows of the folder's kept list, once the start's one read gives them, or null when none.
+     * Why:      the measuring service waits for that same read instead of walking the folder a second time.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * heldRowsOf(context: Context, folder: Uri): Promise<PackedTracks | undefined> { return of(context).heldRowsOf(folder.toString()); }
+     * ```
+     */
+    internal fun heldRowsOf(context: Context, folder: Uri): Deferred<PackedTracks?> =
+        of(context).heldRowsOf(folder.toString())
+
     /** Tells about Android's media library, unless a chosen folder has gone. Returns at once. */
     fun mediaLibraryOpened(context: Context) {
         /** Context that lives as long as the process. */
