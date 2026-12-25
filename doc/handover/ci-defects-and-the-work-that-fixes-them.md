@@ -44,10 +44,6 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 Open branches,
 each with one writer and its own worktree under `.claude/worktrees/ci-*`:
 
-- `fix/ci-every-workflow-follows-the-repository-rules`:
-  the small workflows,
-  zizmor in the push checks,
-  this page.
 - `feat/monorepo-task-core-exec-push-checks-test-every-changed-package`:
   `test.unit` of every TypeScript package.
 - `refactor/music-player-release-steps-are-tested-programs`:
@@ -220,9 +216,11 @@ so each gap is confirmed before a test is written.
   because that job pushes.
   Not a defect;
   28 others were repaired on 2026-12-24.
-- **No workflow runs zizmor**,
-  though it is in the lock file.
-  In work.
+- **zizmor sees no program a step starts**,
+  so a write to `GITHUB_PATH` or a download inside one is not among its findings.
+  Its check runs in the push checks since 2026-12-24 and finds nothing in `.github/`.
+  Not a defect of ours;
+  those programs have tests.
 - **CodeQL reads no Rust**,
   though the repository holds 71 crates.
   Two attempts (run 51677196341) lost their runner at the same place,
