@@ -3,8 +3,7 @@
 //!  and how long a command looks:
 //!  the two bounds of one look,
 //!  whether anything accepts a connection at an address,
-//!  whether something at it greets in this program's protocol,
-//!  and what a start's wait for that greeting came to.
+//!  and whether something at it greets in this program's protocol.
 //! Why:
 //!   One connection is the whole of what a command learns about a service it did not start,
 //!  and the answers have to stay apart:
@@ -17,21 +16,19 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type Look = { accepts(address): boolean; answered(address): boolean; waitedFor(deadline): 'greeted' | 'ended' | 'not-yet' };
+//! type Look = { accepts(address): boolean; answered(address): boolean };
 //! ```
 
 /// What:
-///  `signal_probe` asks whether a process number still names a live process,
-///  sending signal zero.
+///  `ANSWER_POLL` is how often the program library's wait for a server asks whether it answers.
 /// Why:
-///  A start ends its wait early when the process it started is gone,
-///  which is one look and no connection.
+///  The waits of this wrapper look at the service at the same cadence as the start itself does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { signalProbe } from './process_identity.js';
+/// import { ANSWER_POLL } from 'monochromatic-starting-and-watching-programs';
 /// ```
-use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::signal_probe;
+use monochromatic_starting_and_watching_programs::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_that_waits_until_the_server_answers::ANSWER_POLL;
 /// What:
 ///  `connect` makes one connection within its own ceiling,
 ///  `listen` reads one greeting line,
@@ -74,70 +71,14 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_sta
 /// import { createReadStream } from 'node:fs';
 /// ```
 use std::io::BufReader;
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Duration;
 
-/// How often a wait looks for the service's greeting.
-pub(crate) const GREETING_POLL: Duration = Duration::from_millis(25);
+/// How often a wait of this wrapper looks at the service:
+/// the cadence of the start's own wait for its greeting.
+pub(crate) const GREETING_POLL: Duration = ANSWER_POLL;
 
 /// The most one connection waits for a greeting.
 pub(crate) const GREETING_READ: Duration = Duration::from_secs(1);
-
-/// What:
-///  What a start's wait for the greeting came to.
-/// Why:
-///  A service that ended before it greeted is a start that can be made again,
-///  and one that is merely silent at the bound is the state the caller reports.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Waited = 'greeted' | 'ended' | 'not-yet';
-/// ```
-pub(crate) enum Waited {
-    /// The service greeted at the address.
-    Greeted,
-    /// The process this command started ended before it greeted.
-    Ended,
-    /// The bound passed with nothing greeting.
-    NotYet,
-}
-
-/// What:
-///  Waits for a greeting until `deadline`,
-///  and ends early when the process this command started is gone.
-/// Why:
-///  The number is the one the middle process reported,
-///  so it names the service this command started or nothing;
-///  reading whether it is alive only makes the wait shorter,
-///  and a number the kernel hands to another process makes it longer,
-///  which the deadline bounds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// waitsForAGreetingOf(address, deadline, launched) // 'greeted' | 'ended' | 'not-yet'
-/// ```
-pub(crate) fn waits_for_a_greeting_of(
-    address: &Bind,
-    deadline: Instant,
-    launched: Option<i32>,
-) -> Waited {
-    loop {
-        if answered(address) {
-            return Waited::Greeted;
-        }
-        if let Some(number) = launched
-            && !signal_probe(i64::from(number)).unwrap_or(true)
-        {
-            return Waited::Ended;
-        }
-        if Instant::now() >= deadline {
-            return Waited::NotYet;
-        }
-        std::thread::sleep(GREETING_POLL);
-    }
-}
 
 /// What:
 ///  Whether something accepts a connection at this address,
@@ -185,37 +126,4 @@ pub(crate) fn answered(address: &Bind) -> bool {
             crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ServiceMessage::Welcome { .. }
         )
     );
-}
-
-/// What:
-///  Waits,
-///  bounded,
-///  for the service to greet.
-/// Why:
-///  The wait has a deadline of its own rather than a count of tries,
-///  and each look inside it is bounded too:
-///  a connection is made within `CONNECT_CEILING` and a greeting is read within `GREETING_READ`,
-///  so one look can cost seconds and never the whole wait.
-///  The wait can outlast its bound by at most one look,
-///  which is what the caller's own ceiling allows for.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// waitsForAGreeting(address, bound) // a greeting before the bound
-/// ```
-#[cfg(test)]
-pub(crate) fn waits_for_a_greeting(
-    address: &Bind,
-    bound: Duration,
-) -> bool {
-    let deadline: Instant = Instant::now() + bound;
-    loop {
-        if answered(address) {
-            return true;
-        }
-        if Instant::now() >= deadline {
-            return false;
-        }
-        std::thread::sleep(GREETING_POLL);
-    }
 }
