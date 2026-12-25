@@ -20,6 +20,7 @@ import type {
   GcloudRunCommitCandidate,
 } from './run-commit-machine-option-types.ts';
 import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
+import { startGcloudDevToolsImageBake, } from './stored-image-bake-start.ts';
 import { orderGcloudOptionsByStandingNatPairs, } from './create-size.ts';
 import {
   removeRunCommitInstance,
@@ -339,6 +340,13 @@ export async function createGcloudRunCommitMachine({
    */
   const madeOption = state.made
     .option;
+  if (setup.startImageBake || (state.fellBackFromStoredImage === true)) {
+    await startGcloudDevToolsImageBake({
+      rl,
+      zone: madeOption.attempt
+        .zone,
+    },);
+  }
   machines.set(
     request.name,
     {
