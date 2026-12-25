@@ -38,7 +38,7 @@ export const MEMORY_AFTER_KILL_GROWTH_GIB = 1;
 /**
  Bytes in one gibibyte for converting measured memory peaks.
  */
-const BYTES_PER_GIBIBYTE = 1_073_741_824;
+export const BYTES_PER_GIBIBYTE = 1_073_741_824;
 
 /**
  Smallest memory any chosen size asks for, in gibibytes.

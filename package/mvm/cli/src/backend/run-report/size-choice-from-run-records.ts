@@ -20,6 +20,7 @@ import {
   MINIMUM_CHOSEN_VCPUS,
   cheapestObservation,
   isUsableRunRecord,
+  medianOf,
   memoryFloorOf,
   neighbourWasNoBetter,
   observationsOf,
