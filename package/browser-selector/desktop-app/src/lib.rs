@@ -45,11 +45,21 @@
 //! - `mapped_pages_on_linux.rs`:
 //!   which pages of its memory a process has at hand
 //!   (part of the server's program and not of this library,
-//!   as the five that follow are).
+//!   as the files that follow are).
 //! - `server_private_pages_on_linux.rs`:
 //!   locking the server's own private pages in memory.
 //! - `client_file_kept_in_memory_on_linux.rs`:
 //!   keeping the client's program file in memory.
+//! - `byte_intervals.rs`:
+//!   adding and subtracting byte intervals.
+//! - `file_page_priority_on_linux.rs`:
+//!   which files are offered first.
+//! - `file_pages_helper_on_linux.rs`:
+//!   one helper program and its conversation.
+//! - `present_file_pages_on_linux.rs`:
+//!   finding the server's present file pages.
+//! - `held_file_pages_record_on_linux.rs`:
+//!   the keeper's record and its pass outcome.
 //! - `held_file_pages_on_linux.rs`:
 //!   asking helper programs to hold the files the server uses.
 //! - `server_pages_kept_in_memory_on_linux.rs`:
