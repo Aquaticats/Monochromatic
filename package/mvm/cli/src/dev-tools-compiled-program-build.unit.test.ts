@@ -200,7 +200,7 @@ await describe({
         }
         expect(failed,).toBe(true,);
         expect(events.some(function destroyed(event,) {
-          return event.startsWith('destroy:',);
+          return event.includes(':destroy:',);
         },),).toBe(true,);
         expect(events.some(function created(event,) {
           return event.includes(':create:docker.io/library/ubuntu:24.04:',);
@@ -246,7 +246,7 @@ await describe({
           return event.includes(':create:docker.io/cachyos/cachyos-v4:latest:',);
         },),).toBe(true,);
         expect(events.some(function destroyed(event,) {
-          return event.startsWith('destroy:',);
+          return event.includes(':destroy:',);
         },),).toBe(true,);
       },
     },),
