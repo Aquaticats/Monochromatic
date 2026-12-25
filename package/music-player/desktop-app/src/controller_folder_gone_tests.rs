@@ -537,6 +537,12 @@ fn remove_listening_records(root: &Path) {
 const IN_A_NAMESPACE: &str = "MUSIC_PLAYER_TEST_IN_A_MOUNT_NAMESPACE";
 
 /// Run `mount` or `umount` on `at`.
+///
+/// Only flags that every system's programs take:
+/// BusyBox's `umount`,
+/// which Alpine has,
+/// knows `-l` (detach now,
+/// clean up later) and not `--lazy`.
 #[cfg(target_os = "linux")]
 fn run(program: &str, arguments: &[&str], at: &Path) {
     let status = std::process::Command::new(program)
@@ -586,7 +592,7 @@ fn an_unmounted_drive_keeps_the_list_and_comes_back_when_it_is_mounted_again() {
         return seen.controller.folder_presence.as_ref().is_some_and(|watch| return watch.device().is_some())
     });
     let root: PathBuf = rig.root.clone();
-    run("umount", &["--lazy"], &root);
+    run("umount", &["-l"], &root);
     rig.controller.handle_command(Command::Rescan);
     assert_eq!(rig.told(gone), 1);
     assert!(rig.controller.playing);
@@ -599,7 +605,7 @@ fn an_unmounted_drive_keeps_the_list_and_comes_back_when_it_is_mounted_again() {
     rig.turn_until("back", |seen| return seen.told(back) == 1);
     rig.turn_until("compared", |seen| return seen.controller.folder_questions.is_idle());
     rig.assert_nothing_lost();
-    run("umount", &["--lazy"], &root);
+    run("umount", &["-l"], &root);
 }
 
 /// The folder can go between being found and the first look at it,
