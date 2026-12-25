@@ -16862,13 +16862,16 @@ on the commit path:
   and never writes back a record that is gone.
   A held index or an open merge leaves the record waiting,
   and so does a branch that moves again between that step and recovery.
-  Uncommitted changes to a file the merge writes and a Git process that does not start
+  A conflict with what the target now holds,
+  uncommitted changes to a file the merge writes,
+  and a Git process that does not start
   leave the record for the next command to try again,
-  with one line saying what it waits for,
+  with one line saying that the saved merge still waits,
+  what it waits for,
+  and the `git merge <commit>` that lands the saved commit by hand,
   said once beside the record rather than by every command.
   Where it cannot be made again
-  (a conflict,
-  a typed ref that is gone or would only fast-forward,
+  (a typed ref that is gone or would only fast-forward,
   a branch that no longer holds the commit the merge was saved on,
   captured edits in the save,
   a signed or unreadable saved commit,

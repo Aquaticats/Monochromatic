@@ -293,8 +293,8 @@ pub(super) fn the_tree(
     .map_err(|error| AgainStop::Not(error.to_string()))?;
     return match computed {
         Ok(found) => Ok(found),
-        Err(Bail::Conflict(_tree, paths, _report)) => Err(AgainStop::Not(format!(
-            "it conflicts with what the target now holds, in {}",
+        Err(Bail::Conflict(_tree, paths, _report)) => Err(AgainStop::Wait(format!(
+            "what was typed conflicts with what the target now holds, in {}",
             path_list(paths.as_slice())
         ))),
         Err(stop) => Err(a_tree_stop(stop)),

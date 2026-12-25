@@ -55,6 +55,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     list_merge_intents,
     owner_liveness,
     parse_merge_intent,
+    remove_merge_intent,
 };
 /// The mark of a merge that is installing in this worktree.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard::{
@@ -427,7 +428,22 @@ fn try_again_reading<W: Write + ?Sized>(
     // if (isBehind(tip, head)) return { kind: 'leave' };
     // ```
     if is_behind(session, typed_tip.as_str(), head.as_str())? {
-        return_to_recovery(place, intent);
+        // The person typed the same merge again in the meantime and it landed: the saved one is done,
+        // so no second merge is made and both its record and its side ref go.
+        match answer(
+            session,
+            &["update-ref", "-d", "--no-deref", side_ref, intent.new_oid.as_str()],
+        )? {
+            Some(_) => {}
+            None => return Ok(Attempt::Leave),
+        }
+        if let Err(error) = remove_merge_intent(record) {
+            debug(
+                "savedMergeMadeAgain",
+                format!("the record {} could not be removed: {error}", record.display()).as_str(),
+            );
+            return Ok(Attempt::Leave);
+        }
         return Ok(Attempt::Leave);
     }
     if !is_behind(session, intent.old_oid.as_str(), head.as_str())? {

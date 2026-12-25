@@ -294,22 +294,21 @@ fn a_saved_merge_with_a_closing_word_is_made_again_and_warns() {
 }
 
 /// What:
-///  A saved merge whose branch would conflict with the head it moved to keeps the ending the tool has:
-///  nothing is written,
-///  the record goes,
-///  and the side ref keeps the commit.
+///  A saved merge whose branch would conflict with the head it moved to waits with its record kept,
+///  says what it waits for and how to finish it,
+///  and lands when the conflict is gone.
 /// Why:
-///  The owner's answer starts nothing when what was typed would conflict there,
-///  and this is the state the tool already answers with a named side ref.
+///  A conflict can be settled by another commit on the target,
+///  so the next command tries again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const record = savedBesideAnOpenMerge(world, id, side, 'refs/heads/feature'); const concluded = aConclusionOn(world, 'f.txt');
-/// const outcomes = await recover(...); expect(outcomes[0].action).toEqual('saved-branch-moved');
-/// expect(revParse('main')).toEqual(concluded); expect(revParse(side)).toEqual(world.newOid); expect(exists(record)).toBe(false);
+/// const outcomes = await recover(...); expect(outcomes).toEqual([]); expect(exists(record)).toBe(true);
+/// expect(revParse('main')).toEqual(concluded);
 /// ```
 #[test]
-fn a_saved_merge_that_would_conflict_stays_on_its_side_ref() {
+fn a_saved_merge_that_would_conflict_waits_with_its_record_kept() {
     let world: World = world("merge-recovery-made-again-conflict");
     let record: PathBuf =
         saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF);
@@ -318,15 +317,17 @@ fn a_saved_merge_that_would_conflict_stays_on_its_side_ref() {
     let mut said: Vec<u8> = Vec::new();
     let outcomes = recover_as_a_command_does(&world, &mut said);
     let text: String = String::from_utf8(said).expect("the notices are UTF-8");
-    assert_eq!(outcomes[0].action, MergeRecoveryAction::SavedBranchMoved);
     assert!(
-        text.contains(&format!("the merge saved on {THE_SIDE_REF} does not apply"))
-            && text.contains("cannot land as it was saved"),
-        "the line is the one the tool prints today: {text}"
+        outcomes.is_empty(),
+        "the record waits and is not settled: {outcomes:?} {text}"
     );
     assert!(
-        text.contains("was not made again") && text.contains("it conflicts"),
-        "why it was not made again is said: {text}"
+        text.contains("still waits") && text.contains("conflicts") && text.contains("f.txt"),
+        "why it waits is said: {text}"
+    );
+    assert!(
+        text.contains("git merge ") && text.contains(world.new_oid.as_str()),
+        "how to finish it is said: {text}"
     );
     assert_eq!(
         git_text(world.repo.as_path(), &["rev-parse", "main"]),
@@ -338,7 +339,7 @@ fn a_saved_merge_that_would_conflict_stays_on_its_side_ref() {
         vec![String::from(THE_SIDE_REF)],
         "the saved commit is still on its side ref"
     );
-    assert!(!record.exists(), "the record is gone");
+    assert!(record.exists(), "the record stays for the next command");
     remove(world.parent.as_path());
 }
 
@@ -593,7 +594,7 @@ fn a_saved_merge_waits_when_a_git_process_cannot_start() {
     let _made: bool = make_saved_merges_again(&where_it_is, &mut said);
     let text: String = String::from_utf8(said).expect("the notices are UTF-8");
     assert!(
-        text.contains("waits for a Git process"),
+        text.contains("still waits") && text.contains("Git process"),
         "the line says what it waits for: {text}"
     );
     assert!(
@@ -605,7 +606,7 @@ fn a_saved_merge_waits_when_a_git_process_cannot_start() {
     let _made_again: bool = make_saved_merges_again(&where_it_is, &mut again);
     let again_text: String = String::from_utf8(again).expect("the notices are UTF-8");
     assert!(
-        !again_text.contains("waits for a Git process"),
+        !again_text.contains("still waits") && text.contains("Git process"),
         "the wait line is not repeated by every command: {again_text}"
     );
     assert!(record.exists(), "the record still waits");

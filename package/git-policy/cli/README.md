@@ -7748,7 +7748,6 @@ and the record ends as it did before.
 
 The merge is not made again when:
 
-- it conflicts with what the branch now holds;
 - the typed ref is gone,
   or would only fast-forward,
   or the branch no longer holds the commit the merge was saved on;
@@ -7756,11 +7755,14 @@ The merge is not made again when:
 - the saved commit is signed or cannot be read,
   or a check of a first merge refuses its tree.
 
-Two causes leave the record rather than ending it:
+Three causes leave the record rather than ending it:
+a conflict with what the target now holds,
 uncommitted changes to files the merge writes in the target worktree,
 and a Git process that does not start.
 The next command tries the merge again,
-and one line on standard error says what it waits for,
+and one line on standard error says that the saved merge still waits,
+names what it waits for,
+and gives the `git merge <commit>` that lands the saved commit by hand,
 said once beside the record rather than by every command.
 
 The command that tried says which merge did not land,

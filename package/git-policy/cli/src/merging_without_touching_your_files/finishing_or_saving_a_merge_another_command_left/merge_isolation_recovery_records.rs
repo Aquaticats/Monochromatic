@@ -51,6 +51,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     MergeIntent,
     list_merge_intents,
     parse_merge_intent,
+    waiting_marker,
 };
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_kept_copies_decisions_sweep::sweep_kept_copies_awaiting;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_awaiting;
@@ -409,6 +410,15 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
         // A record another command settled between the reading and the mark is gone, and settling it again would report
         //  that merge a second time.
         if liveness == OwnerLiveness::Dead && !record.exists() {
+            continue;
+        }
+        // A record the pass over saved merges left waiting for a cause that can go away stays for the next command,
+        //  so recovery does not end it now.
+        if liveness == OwnerLiveness::Dead && waiting_marker(record.as_path()).exists() {
+            debug(
+                "recoverInterruptedMerges",
+                format!("the record {} still waits, so it is left for the next command", record.display()).as_str(),
+            );
             continue;
         }
         let action: MergeRecoveryAction = if liveness == OwnerLiveness::Alive {

@@ -221,9 +221,12 @@ pub(super) fn tell_that_it_waits<W: Write + ?Sized>(
     }
     let source: &str = intent.typed_ref.as_deref().unwrap_or_default();
     let target: &str = intent.target_ref.as_deref().unwrap_or_default();
+    let side_ref: &str = intent.side_ref.as_deref().unwrap_or("its side ref");
+    let saved: &str = intent.new_oid.as_str();
     let line: String = format!(
-        "monochromatic-git-policy-cli: the merge of {typed} into {branch}, saved for a later command, waits for {why}. It is not in \
-         {branch}, its record stays, and the next git command in this worktree tries it again.\n",
+        "monochromatic-git-policy-cli: the merge of {typed} into {branch}, saved for a later command on {side_ref}, still waits: \
+         {why}. It is not in {branch}, its record stays, and the next git command in this worktree tries it again. To land the saved \
+         commit by hand, run `git merge {saved}` in this worktree.\n",
         typed = short(source),
         branch = short(target)
     );

@@ -318,6 +318,80 @@ fn a_saved_merge_whose_target_moved_is_made_again() {
     remove_settled(&fixture);
 }
 
+/// A merge saved behind a lock,
+/// then two commits by others on the target,
+/// lands on top of both and the next command says that it finished it.
+#[test]
+fn a_saved_merge_lands_on_top_of_two_commits_and_says_it_finished_it() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-two-commits");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    let _first: String = save_behind_a_held_lock(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    let _one: String =
+        commit_of_another_session(&fixture, repo.as_path(), "one.txt", "one\n");
+    let two: String =
+        commit_of_another_session(&fixture, repo.as_path(), "two.txt", "two\n");
+    let feature: String = answer(&fixture, repo.as_path(), &["rev-parse", "feature"]);
+    let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["log", "-1", "--format=%P", "main"]),
+        format!("{two} {feature}"),
+        "the merge lands on top of both commits: {text}"
+    );
+    assert!(
+        text.contains("finished the merge saved on"),
+        "the command says it finished the saved merge: {text}"
+    );
+    assert_eq!(records_of(repo.as_path()), Vec::<PathBuf>::new(), "{text}");
+    assert_eq!(kept_refs(&fixture, repo.as_path()), "", "{text}");
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["status", "--porcelain=v1"]),
+        ""
+    );
+    remove_settled(&fixture);
+}
+
+/// A held index lock on the next command leaves the saved merge waiting,
+/// says that it waits and how to finish it,
+/// and the command after the lock lands it.
+#[test]
+fn a_saved_merge_whose_target_moved_waits_for_a_second_lock_and_says_so() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-second-lock");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    let _one: String =
+        commit_of_another_session(&fixture, repo.as_path(), "one.txt", "one\n");
+    let two: String =
+        commit_of_another_session(&fixture, repo.as_path(), "two.txt", "two\n");
+    std::fs::write(repo.join(".git/index.lock"), b"another program").expect("a second lock");
+    let waiting: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert!(
+        waiting.contains("waits for the index lock") && waiting.contains("A command run once that lock is free"),
+        "the command says the saved merge waits and how to finish it: {waiting}"
+    );
+    assert_eq!(
+        records_of(repo.as_path()).len(),
+        1,
+        "the record stays: {waiting}"
+    );
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["rev-parse", "main"]),
+        two,
+        "the branch did not move while the lock stood"
+    );
+    release_held_lock(repo.as_path());
+    let landed: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let feature: String = answer(&fixture, repo.as_path(), &["rev-parse", "feature"]);
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["log", "-1", "--format=%P", "main"]),
+        format!("{two} {feature}"),
+        "the merge lands once the lock is free: {landed}"
+    );
+    assert_eq!(records_of(repo.as_path()), Vec::<PathBuf>::new(), "{landed}");
+    remove_settled(&fixture);
+}
+
 /// A merge that needs the word-level second pass on the moved target gets it.
 #[test]
 fn a_saved_merge_made_again_runs_the_second_pass() {
@@ -340,24 +414,12 @@ fn a_saved_merge_made_again_runs_the_second_pass() {
     remove_settled(&fixture);
 }
 
-/// A conflict with the moved target leaves the merge unmade,
-/// and both the command that tried and the next command in the merged branch's worktree name it.
+/// A conflict with the moved target leaves the merge unmade and the record waiting,
+/// and the command says what it waits for and how to finish the saved commit.
 #[test]
-fn a_saved_merge_that_conflicts_with_the_moved_target_is_named_in_both_worktrees() {
+fn a_saved_merge_that_conflicts_with_the_moved_target_waits_and_says_so() {
     let fixture: Fixture = fixture("merge-saved-target-moved-conflict");
     let repo: PathBuf = diverged(&fixture, "repo");
-    let other: PathBuf = fixture.root.join("feature-worktree");
-    git(
-        &fixture,
-        repo.as_path(),
-        &[
-            "worktree",
-            "add",
-            "--quiet",
-            other.to_str().expect("a UTF-8 fixture path"),
-            "feature",
-        ],
-    );
     save_behind_a_held_lock(&fixture, repo.as_path());
     let saved: String = kept_refs(&fixture, repo.as_path());
     release_held_lock(repo.as_path());
@@ -366,9 +428,10 @@ fn a_saved_merge_that_conflicts_with_the_moved_target_is_named_in_both_worktrees
     let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     for part in [
         "merge of feature into main",
-        "was not made again",
+        "still waits",
         "conflicts",
         "f.txt",
+        "git merge ",
     ] {
         assert!(
             text.contains(part),
@@ -380,6 +443,11 @@ fn a_saved_merge_that_conflicts_with_the_moved_target_is_named_in_both_worktrees
         moved
     );
     assert_eq!(
+        records_of(repo.as_path()).len(),
+        1,
+        "the record stays: {text}"
+    );
+    assert_eq!(
         kept_refs(&fixture, repo.as_path()),
         saved,
         "the commit stays kept"
@@ -388,22 +456,10 @@ fn a_saved_merge_that_conflicts_with_the_moved_target_is_named_in_both_worktrees
         answer(&fixture, repo.as_path(), &["status", "--porcelain=v1"]),
         ""
     );
-    let there: String = said(&fixture, other.as_path(), &["status", "--porcelain=v1"]);
-    for part in [
-        "merge of feature into main",
-        "was not made again",
-        "conflicts",
-        "f.txt",
-    ] {
-        assert!(
-            there.contains(part),
-            "{part} is said in feature's worktree: {there}"
-        );
-    }
-    let again: String = said(&fixture, other.as_path(), &["status", "--porcelain=v1"]);
+    let again: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert!(
-        !again.contains("was not made again"),
-        "it is said once: {again}"
+        !again.contains("still waits"),
+        "the wait line is said once: {again}"
     );
     remove_settled(&fixture);
 }
@@ -428,6 +484,16 @@ fn a_saved_merge_the_person_made_by_hand_is_not_made_again() {
         "{text}"
     );
     assert_eq!(records_of(repo.as_path()), Vec::<PathBuf>::new(), "{text}");
+    assert_eq!(
+        kept_refs(&fixture, repo.as_path()),
+        "",
+        "the saved merge counts as done and its ref goes: {text}"
+    );
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["rev-list", "--merges", "--count", "main"]),
+        "1",
+        "no second merge is made: {text}"
+    );
     assert!(
         !text.contains("was not made again"),
         "nothing is missing: {text}"
@@ -482,7 +548,7 @@ fn a_saved_merge_over_an_edit_waits_and_is_made_again_after_the_edit_goes() {
         "{text}"
     );
     assert!(
-        text.contains("waits for uncommitted changes"),
+        text.contains("still waits") && text.contains("uncommitted changes"),
         "the line says what it waits for: {text}"
     );
     assert!(
@@ -492,7 +558,7 @@ fn a_saved_merge_over_an_edit_waits_and_is_made_again_after_the_edit_goes() {
     assert_eq!(records_of(repo.as_path()).len(), 1, "the record stays: {text}");
     let again: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert!(
-        !again.contains("waits for uncommitted changes"),
+        !again.contains("still waits"),
         "the wait line is not repeated by every command: {again}"
     );
     assert_eq!(records_of(repo.as_path()).len(), 1, "the record still waits: {again}");

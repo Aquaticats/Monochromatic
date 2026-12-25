@@ -447,7 +447,7 @@ fn one_merge_behind_a_held_index_lock_leaves_one_record() {
         let fixture: Fixture = fixture(format!("merge-held-lock-one-record-{carries}").as_str());
         let repo: PathBuf = match carries {
             true => carried_edit_repository(&fixture, "repo"),
-            false => diverged(&fixture, "repo"),
+            false => super::merge_isolation::diverged(&fixture, "repo"),
         };
         let saved: SavedMerge = save_behind_a_held_lock(&fixture, repo.as_path());
         assert!(names_a_side_ref(records_of(repo.as_path())[0].as_path()));
@@ -874,7 +874,7 @@ fn two_commands_that_read_one_saved_merge_together_land_it_once() {
 #[test]
 fn two_commands_make_one_saved_merge_again_once() {
     let fixture: Fixture = fixture("merge-held-lock-made-again-together");
-    let repo: PathBuf = diverged(&fixture, "repo");
+    let repo: PathBuf = super::merge_isolation::diverged(&fixture, "repo");
     let _saved: SavedMerge = save_behind_a_held_lock(&fixture, repo.as_path());
     release_held_lock(repo.as_path());
     std::fs::write(repo.join("moved.txt"), b"moved\n").expect("the other session's file");
