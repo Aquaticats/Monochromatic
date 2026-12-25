@@ -14,13 +14,14 @@ import {
   resolveClock,
 } from './measurement-clock.ts';
 import {
+  assertGrowthOverSeriesAsync,
+} from './linear-growth-bound.ts';
+import {
   assertMeasurableRequest,
-  assertUsableBound,
   baseTimingIsReadable,
   MAX_SIZE_DOUBLINGS,
   measurementFromRounds,
   type TimedPair,
-  TwoSizeRatioError,
   type TwoSizeMeasurement,
   WARMUP_ROUNDS,
 } from './two-size-ratio.ts';
@@ -225,14 +226,15 @@ export async function measureTwoSizeRatioAsync<Input,>({
  Asserts that doubling the input size of async work stays within `maxRatio` of
  the base time.
 
- Read what {@link expectLinearTimeGrowth} says about what passing means and
- about the shape the caller owns, which hold here too.
+ Read what {@link expectLinearTimeGrowth} says about what passing means,
+ about the series retry and about the shape the caller owns,
+ which hold here too.
 
  @param maxRatio - Largest acceptable time ratio per doubling
 
- @returns The measurement that passed
+ @returns The measurement of the series that passed
 
- @throws {@link TwoSizeRatioError} when growth exceeds `maxRatio`
+ @throws {@link TwoSizeRatioError} when every measured series exceeds `maxRatio`
 
  @example
  ```ts
@@ -248,18 +250,12 @@ export async function expectLinearTimeGrowthAsync<Input,>({
 }: AsyncMeasurementRequest<Input> & {
   readonly maxRatio?: number;
 },): Promise<TwoSizeMeasurement> {
-  assertUsableBound(maxRatio,);
-  /**
-   Measurement of the two sizes under the bound.
-   */
-  const measurement = await measureTwoSizeRatioAsync(request,);
-  if (measurement.ratio > maxRatio) {
-    throw new TwoSizeRatioError({
-      measurement,
-      maxRatio,
-    },);
-  }
-  return measurement;
+  return await assertGrowthOverSeriesAsync({
+    maxRatio,
+    measureOneSeries: function measureOneSeries(): Promise<TwoSizeMeasurement> {
+      return measureTwoSizeRatioAsync(request,);
+    },
+  },);
 }
 
 //endregion Assertion

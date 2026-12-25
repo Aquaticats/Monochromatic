@@ -451,7 +451,26 @@ and `music-player` takes any number of songs and folders there.
   and playback mode,
   and gives the bus name up as the first step of its quit.
   A start without songs is still a player of its own.
-  The caller's activation token is passed to the running player and not used yet.
+  When songs arrive from a later start,
+  the running player brings its window to the front on Wayland with the caller's activation token through `xdg_activation_v1.activate` (`src/wayland_activation.rs`,
+  on a second `wayland-client` connection over winit's display),
+  and on X11 with winit's `focus_window` after unminimizing.
+  A token that is absent,
+  empty or only whitespace is not sent;
+  after one second without a focus event the window calls `request_user_attention` so a person sees something happen,
+  and a focus event cancels that wait (Written by Claude,
+  2026-12-25,
+  not approved;
+  tried with the real player on GNOME 46 under Ubuntu 24.04 on a rented machine:
+  opening a song in Files brought the player forward and played it,
+  also from minimized and with several songs;
+  a later start from a terminal without a token showed the "one" is ready notice,
+  and the shell's own activate of that notice brought the player forward;
+  with the player already in front no notice appeared.
+  X11 was not shown (no window manager activation in the plain Xvfb attempt)).
+  `src/wayland_activation.rs` stays in this crate beside `src/ui_window_focus.rs`:
+  it wraps winit's window and one standing-window request,
+  and no other package consumes it.
 - On macOS Finder does not start a second program:
   it sends `application:openURLs:` to the running app's delegate.
   `macos/Info.plist` declares the player's audio document types and folders
