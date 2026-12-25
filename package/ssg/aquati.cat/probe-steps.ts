@@ -217,8 +217,23 @@ const bundleEnv: NodeJS.ProcessEnv = {
   PATH: `${pagefindCandidate.slice(0, -'pagefind'.length,)}:/root/mvm-run-commit/repository/node_modules/.bin:${process.env.PATH ?? ''}`,
   MONOCHROMATIC_LOG_FILE: 'off',
 };
+const gitEnv: NodeJS.ProcessEnv = {
+  ...process.env,
+  GIT_CONFIG_GLOBAL: '/dev/null',
+  GIT_CONFIG_NOSYSTEM: '1',
+};
+for (const gitArgs of [
+  ['init', '--quiet', '--initial-branch=main', fixtureRoot,],
+  ['-C', fixtureRoot, 'add', 'src', 'public',],
+  ['-C', fixtureRoot, '-c', 'user.name=fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--quiet', '--message=probe fixture',],
+] as const) {
+  const done = spawnSync('/usr/bin/git', gitArgs, { encoding: 'utf8', env: gitEnv, },);
+  if (done.status !== 0)
+    console.log(`git fixture failed status=${String(done.status,)} stderr=${done.stderr}`,);
+}
 const siteEnv: NodeJS.ProcessEnv = {
   ...bundleEnv,
+  PATH: `${pagefindCandidate.slice(0, -'pagefind'.length,)}:/usr/local/bin:/opt/mvm-dev-tools/bin:/usr/bin:/bin`,
   SITE_BUILD_FOLDER: 'dist',
 };
 timeStep('rolldown-client', 'rolldown', ['--configLoader', 'native', '--config', 'rolldown.client.config.ts',], bundleEnv, packageDir,);
@@ -336,16 +351,18 @@ probeSync(
 );
 
 // 2c. Length of one article with one long token: wordsOutsideCodeBlocks
-probeSync(
-  'wordsOutsideCodeBlocks-one-token',
-  [200_000, 400_000,],
-  function growToken(size,) {
-    return 'a'.repeat(size,);
-  },
-  function runToken(input,) {
-    wordsOutsideCodeBlocks(input as string,);
-  },
-);
+for (const [base, doubled,] of [[200_000, 400_000,], [500_000, 1_000_000,],] as const) {
+  probeSync(
+    `wordsOutsideCodeBlocks-one-token-${String(base)}`,
+    [base, doubled,],
+    function growToken(size,) {
+      return 'a'.repeat(size,);
+    },
+    function runToken(input,) {
+      wordsOutsideCodeBlocks(input as string,);
+    },
+  );
+}
 
 // 2d. Length of one article: textChangedWords
 probeSync(
