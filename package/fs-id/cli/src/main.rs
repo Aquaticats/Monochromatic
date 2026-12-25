@@ -179,6 +179,9 @@ fn run_with<W: Write, E: Write>(
     errors: &mut E,
 ) -> ExitCode {
     let preserve_target_path: bool = cli.no_canonicalize;
+    // A planted extra started program to show the disk work test turns red; removed in the next commit.
+    let _planted_program: io::Result<std::process::Output> =
+        std::process::Command::new("findmnt").output();
     // `mut` lets the failure flag change while the loop runs.
     let mut failed: bool = false;
     for path in cli.paths {
