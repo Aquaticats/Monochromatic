@@ -6875,3 +6875,41 @@ which did the same for the container tests.
   The brief should have asked for the workaround first and the cause after it.
 - **Rounds:**
   one.
+
+### Three troubleshooting records on KDE System Monitor, 2026-12-25
+
+- **Asked:**
+  one record each on the page the program saves by itself,
+  on saved widget presets and on a crash,
+  each from the session's findings "to check,
+  not to copy".
+  Two fresh writers then closed the open checks of the first two records.
+- **Time:**
+  65,
+  67 and 65 minutes,
+  then 35 and 90,
+  the last one mostly waiting for its harness.
+  The first two ended when the session asked them to commit and report,
+  because nothing was committed at the hour.
+- **Done:**
+  all three records,
+  with harnesses that run when copied out of the page,
+  and one patch that removes both faults its harness shows.
+- **Report against diff:**
+  they agree.
+  Each report listed what had not run,
+  which is what the second round then closed.
+- **Found by the writers:**
+  four of the session's findings on the crash were wrong,
+  and so were four void steps of its page test.
+  One writer found that its own harness caused the delay it had recorded as unexplained.
+- **Found by a review:**
+  a filing recommendation without its evidence,
+  a patch whose hunk header did not apply,
+  and a harness result the text did not explain.
+  Behind that last one lay the worst defect of the three,
+  a page saved without its charts.
+- **Rounds:**
+  two for two of the records,
+  one for the third,
+  with small corrections by the session.

@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/or-throw-core",
   "description": "Runtime assertions that pass the value through or throw: nonNullishOrThrow, truthyOrThrow, falsyOrThrow.",
   "type": "module",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {

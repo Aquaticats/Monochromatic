@@ -19,15 +19,11 @@ Nothing in these steps reads or changes it.
 
 ## The short version
 
-1.  `./package/secret-store/cli/target/release/secret install`
-    shows `secret is installed for` and your name.
-2.  `secret set TRIAL_KEY`
-    shows `TRIAL_KEY was added.`
-3.  `secret rules`
-    opens your editor.
+1.  `./package/secret-store/cli/target/release/secret install` shows `secret is installed for` and your name.
+2.  `secret set TRIAL_KEY` shows `TRIAL_KEY was added.`
+3.  `secret rules` opens your editor.
     Paste the rules from "Steps".
-4.  `secret shell`
-    shows `This shell has stand-ins for TRIAL_KEY.`
+4.  `secret shell` shows `This shell has stand-ins for TRIAL_KEY.`
 5.  `curl --silent --header "authorization: Bearer $TRIAL_KEY" https://postman-echo.com/headers`
     shows `Bearer made-up-value`.
 

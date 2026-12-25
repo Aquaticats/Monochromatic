@@ -447,7 +447,10 @@ async fn answer_and_log(
     request: RequestResolver<h3_quinn::Connection, Bytes>,
 ) {
     if let Err(problem) = answer(held, &name, request).await {
-        remark(&format!("{name} over HTTP/3: {}", with_causes(problem.as_ref())));
+        remark(&format!(
+            "{name} over HTTP/3: {}",
+            with_causes(problem.as_ref())
+        ));
     }
 }
 

@@ -193,8 +193,10 @@ fn put_in_secrets_now(
     let result: Result<Option<Bytes>, SwapProblem> =
         replace_everywhere(&mut swap, &mut parts, text.as_deref(), kind);
     for refusal in &swap.refusals {
-        remark(&format!("{} did not get {}: {}",
-            site.name, refusal.name, refusal.why));
+        remark(&format!(
+            "{} did not get {}: {}",
+            site.name, refusal.name, refusal.why
+        ));
     }
     let new_text: Option<Bytes> = match result {
         Ok(new_text) => new_text,
