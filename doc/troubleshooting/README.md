@@ -338,8 +338,9 @@ and what those links point at decides which code answers a call:
 
 ### KDE System Monitor
 
-- [Closing its window changes `overview.page` when nobody edited it](kde-system-monitor-saves-its-overview-page-when-nothing-was-edited.md):
+- [Closing its window changes `overview.page`, and can save it without its charts](kde-system-monitor-saves-its-overview-page-when-nothing-was-edited.md):
    how to tell a saved copy from an edited page,
+   what to delete when its charts stay empty,
    and what that means for restoring one.
 - [Blank pages and missing sensors](plasma-systemmonitor-blank-pages.md)
    after a missing temporary directory and an inactive sensor service.
