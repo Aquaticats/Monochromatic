@@ -344,8 +344,8 @@ use windows::Win32::Foundation::CloseHandle;
 /// // No Node equivalent; a native addon would call OpenProcess and GetExitCodeProcess.
 /// ```
 use windows::Win32::System::Threading::{
-    GetExitCodeProcess,
     GetCurrentProcessId,
+    GetExitCodeProcess,
     OpenProcess,
     PROCESS_QUERY_LIMITED_INFORMATION,
 };
@@ -680,10 +680,8 @@ impl WindowsPwshScratch {
             .expect("clock after epoch")
             .as_nanos();
         let next: u64 = NEXT_FOLDER_NUMBER.fetch_add(1, Ordering::Relaxed);
-        let root: PathBuf = scratch_root.join(format!(
-            "{name}-{}-{unique}-{next}",
-            std::process::id()
-        ));
+        let root: PathBuf =
+            scratch_root.join(format!("{name}-{}-{unique}-{next}", std::process::id()));
         let home: PathBuf = root.join("home");
         let temp: PathBuf = root.join("temp");
         let appdata: PathBuf = root.join("appdata");
@@ -755,21 +753,13 @@ impl WindowsPwshScratch {
             "LOCALAPPDATA",
             local_appdata.clone().into_os_string(),
         );
-        set_environment_variable(
-            &mut environment,
-            "GIT_CONFIG_NOSYSTEM",
-            OsString::from("1"),
-        );
+        set_environment_variable(&mut environment, "GIT_CONFIG_NOSYSTEM", OsString::from("1"));
         set_environment_variable(
             &mut environment,
             "GIT_CEILING_DIRECTORIES",
             root.clone().into_os_string(),
         );
-        set_environment_variable(
-            &mut environment,
-            "TERM",
-            OsString::from("xterm-256color"),
-        );
+        set_environment_variable(&mut environment, "TERM", OsString::from("xterm-256color"));
         // What:
         // `old_path` is this test process's `PATH` or an empty value when it has none.
         // Why:
@@ -847,9 +837,7 @@ impl WindowsPwshScratch {
         let hook_file: PathBuf = root.join("async-prompt-hook.ps1");
         fs::write(&hook_file, &hook_output.stdout).expect("write async-prompt hook");
         // PowerShell reads this profile from `USERPROFILE\Documents\PowerShell`.
-        let profile_folder: PathBuf = home
-            .join("Documents")
-            .join("PowerShell");
+        let profile_folder: PathBuf = home.join("Documents").join("PowerShell");
         fs::create_dir_all(&profile_folder).expect("make PowerShell profile folder");
         // `profile_file` is the Windows PowerShell profile path.
         let profile_file: PathBuf = profile_folder.join("Microsoft.PowerShell_profile.ps1");
@@ -956,10 +944,7 @@ impl WindowsPwshScratch {
         content: &str,
     ) {
         // `self.appdata.join(...)` names the Windows configuration folder.
-        let folder: PathBuf = self
-            .appdata
-            .join("monochromatic-dev")
-            .join("async-prompt");
+        let folder: PathBuf = self.appdata.join("monochromatic-dev").join("async-prompt");
         self.write_file(&folder.join("prompt.jsonc"), content);
     }
 
@@ -1103,7 +1088,9 @@ impl Drop for WindowsPwshScratch {
 /// Finds the real `pwsh.exe` through one environment's `PATH`.
 /// Why:
 /// The shell is started by absolute path and a missing PowerShell must fail every test clearly.
-fn find_pwsh_in_environment(environment: &std::collections::BTreeMap<OsString, OsString>) -> PathBuf {
+fn find_pwsh_in_environment(
+    environment: &std::collections::BTreeMap<OsString, OsString>
+) -> PathBuf {
     // `environment_variable(environment, "PATH")` borrows the search path text whatever its Windows spelling.
     let Some(path_value) = environment_variable(environment, "PATH") else {
         panic!("the fixture environment has no PATH to find pwsh.exe");
@@ -1137,9 +1124,7 @@ fn remove_environment_variable(
     let matching_names: Vec<OsString> = environment
         .keys()
         .filter(|key| {
-            return key
-                .to_string_lossy()
-                .eq_ignore_ascii_case(name);
+            return key.to_string_lossy().eq_ignore_ascii_case(name);
         })
         .cloned()
         .collect();
@@ -1709,12 +1694,10 @@ pub fn run_result_segment_if_asked() {
         return;
     };
     // `env::var(SLOW_TRIGGER_VARIABLE)` names the file whose creation releases the result.
-    let trigger_path: PathBuf = PathBuf::from(
-        env::var(SLOW_TRIGGER_VARIABLE).expect("result helper has trigger variable"),
-    );
+    let trigger_path: PathBuf =
+        PathBuf::from(env::var(SLOW_TRIGGER_VARIABLE).expect("result helper has trigger variable"));
     // `value` is the exact text this helper prints as the segment's result.
-    let value: String =
-        env::var(SLOW_VALUE_VARIABLE).expect("result helper has value variable");
+    let value: String = env::var(SLOW_VALUE_VARIABLE).expect("result helper has value variable");
     // What:
     // The result helper only acts when its configuration switched it on.
     // Why:
@@ -1724,7 +1707,8 @@ pub fn run_result_segment_if_asked() {
     // ```ts
     // if (process.env[SLOW_SWITCH_VARIABLE] !== '1') return;
     // ```
-    let switched_on: bool = env::var(SLOW_SWITCH_VARIABLE).is_ok_and(|switch_value| return switch_value == "1");
+    let switched_on: bool =
+        env::var(SLOW_SWITCH_VARIABLE).is_ok_and(|switch_value| return switch_value == "1");
     if !switched_on {
         return;
     }

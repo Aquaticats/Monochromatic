@@ -104,10 +104,7 @@ fn init_bash_prints_a_hook_bash_parses() {
         String::from_utf8_lossy(&output.stderr)
     );
     // An empty hook would pass `bash -n` while doing nothing.
-    assert!(
-        !output.stdout.is_empty(),
-        "init bash printed an empty hook"
-    );
+    assert!(!output.stdout.is_empty(), "init bash printed an empty hook");
     // `bash -n` reads the hook from standard input and checks its syntax.
     let mut checker: std::process::Child = Command::new("bash")
         .arg("-n")
@@ -160,10 +157,7 @@ fn init_zsh_prints_a_hook_zsh_parses() {
         String::from_utf8_lossy(&output.stderr)
     );
     // An empty hook would pass `zsh -n` while doing nothing.
-    assert!(
-        !output.stdout.is_empty(),
-        "init zsh printed an empty hook"
-    );
+    assert!(!output.stdout.is_empty(), "init zsh printed an empty hook");
     // `zsh -n` reads the hook from standard input and checks its syntax.
     let mut checker: std::process::Child = Command::new("zsh")
         .arg("-n")
@@ -216,10 +210,7 @@ fn init_fish_prints_a_hook_fish_parses() {
         String::from_utf8_lossy(&output.stderr)
     );
     // An empty hook would pass `fish --no-execute` while doing nothing.
-    assert!(
-        !output.stdout.is_empty(),
-        "init fish printed an empty hook"
-    );
+    assert!(!output.stdout.is_empty(), "init fish printed an empty hook");
     // `fish --no-execute` reads the hook from standard input and checks its syntax.
     let mut checker: std::process::Child = Command::new("fish")
         .arg("--no-execute")
@@ -237,7 +228,9 @@ fn init_fish_prints_a_hook_fish_parses() {
     // Dropping the pipe sends end-of-input so fish finishes checking.
     std::mem::drop(stdin);
     // `wait_with_output` reads the checked status and stderr.
-    let checked = checker.wait_with_output().expect("wait for fish --no-execute");
+    let checked = checker
+        .wait_with_output()
+        .expect("wait for fish --no-execute");
     // A syntax error fails the status and names the line on stderr.
     assert!(
         checked.status.success(),
@@ -275,8 +268,12 @@ fn every_shell_prints_its_own_built_hook() {
             String::from_utf8_lossy(&output.stderr)
         );
         // `String::from_utf8` owns the printed text and fails on invalid bytes.
-        let text: String = String::from_utf8(output.stdout).unwrap_or_else(|_| panic!("init {name} output is UTF-8"));
-        assert!(!text.contains("not built yet"), "init {name} must print a built hook: {text:?}");
+        let text: String = String::from_utf8(output.stdout)
+            .unwrap_or_else(|_| panic!("init {name} output is UTF-8"));
+        assert!(
+            !text.contains("not built yet"),
+            "init {name} must print a built hook: {text:?}"
+        );
         texts.push(text);
     }
     for (index, text) in texts.iter().enumerate() {
@@ -415,7 +412,10 @@ fn pwsh_program() -> std::path::PathBuf {
         folders.extend(std::env::split_paths(&path_value));
     }
     // `CARGO_MANIFEST_DIR` is `package/async-prompt/cli`; three folders up is the checkout root.
-    if let Some(checkout_root) = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(3) {
+    if let Some(checkout_root) = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(3)
+    {
         folders.push(checkout_root.join(".cache").join("chromapm-bin"));
     }
     for directory in folders {
@@ -452,10 +452,7 @@ fn init_refuses_an_unknown_shell() {
     // `output` is the failed run's status and streams.
     let output = run(&["init", "tcsh"]);
     // The refusal must end nonzero.
-    assert!(
-        !output.status.success(),
-        "init tcsh must fail"
-    );
+    assert!(!output.status.success(), "init tcsh must fail");
     // The error names both the refused word and the accepted shells.
     let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
     assert!(
