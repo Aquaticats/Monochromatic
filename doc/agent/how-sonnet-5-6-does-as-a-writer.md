@@ -5446,3 +5446,36 @@ which did the same for the container tests.
   went round it and reported it.
 - **Rounds:**
   None.
+
+### Lock-holder records of a boot that is over go, 2026-12-24
+
+- **Asked:**
+  Let 564,000 records of an earlier machine ID go
+  without ever removing one that could still explain a lock,
+  and find out whether the rule the issue proposed is sound.
+- **Time:**
+  168 minutes,
+  538 tool calls:
+  far over the hour one task is meant to take.
+- **Done:**
+  Twelve commits:
+  a sweep by the commit service in slices,
+  a file in which a person states that a boot is over,
+  the guards each with the test that fails without it.
+- **Report against diff:**
+  They agree.
+  It says first what is not met:
+  the old records stay until a person writes one line.
+- **Found by the session:**
+  Nothing to change.
+  The linter script the session kept in its scratch folder had been cleaned away after a day,
+  which stopped the landing once.
+- **What to watch:**
+  It refused the rule of the issue
+  ("written before this boot began means ended")
+  with three cases in which it is wrong,
+  instead of building it.
+  The task was too large for one agent:
+  the finding and the sweep would have been two.
+- **Rounds:**
+  None.

@@ -221,8 +221,15 @@ Still open:
     ([page](../../package/git-policy/cli/doc/what-makes-a-write-cycle-of-the-pool-take-half-a-minute.md)),
     which every add,
     commit and push waits for.
+    The commits pay for it too:
+    from 2026-12-24T16:20 to 19:35-05:00,
+    50 of 563 commits spent more than ten seconds writing the prepared index
+    (`index_before_lock_ms` in the service's journal,
+    44 minutes in all),
+    and one stood 122 s in the copy under the lock during write cycles of 53,
+    80 and 45 s.
     After its release:
-    measure the cycles again,
+    measure the cycles and these two figures again,
     and stop naming `CARGO_BUILD_BUILD_DIR` in the briefs of writers;
   - an ordinary worktree add takes less time:
     41 s at the median over 63 adds of 2026-12-24,
