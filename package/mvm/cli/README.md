@@ -845,6 +845,11 @@ The preparation installs the locked Pants release whose version,
 URL and SHA-256 digest `chromapm.lock.json` records,
 checks the download against that digest,
 and links it as `pants`.
+It also installs the locked `cargo-shadow` release the same way and puts its
+folder before the toolchain on `PATH`,
+with the host's shared build folders and private Cargo state turned off.
+[What `cargo-shadow` does on a `run-commit` machine](doc/what-cargo-shadow-does-on-a-run-commit-machine.md)
+says what holds there.
 It also puts the checkout's `node_modules/.bin` on `PATH`,
 so a package task runs as
 `pants --no-pantsd export-codegen //package/<path>:<task with later colons as dots>`
@@ -4242,10 +4247,17 @@ pnpm,
 Pants,
 Rust through rustup,
 `cargo-nextest`,
+`cargo-shadow`,
 `monochromatic-lint`,
 static Podman,
 git-lfs,
 Git and OpenSSH.
+`cargo-shadow` is the locked release archive from `chromapm.lock.json`;
+its
+folder stands before the toolchain on `PATH`,
+so `cargo` asks it first,
+and a failed download or checksum stops the preparation with a sentence saying
+the command does not start.
 Git and OpenSSH are built from source in the pinned releases,
 and the full set of Ubuntu packages is installed on Ubuntu,
 or of pacman packages on CachyOS.
