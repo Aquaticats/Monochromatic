@@ -12,23 +12,23 @@
 //! await describe({ name: removeScratchRoot.name, children: [ ... ] });
 //! ```
 
-/// Shared reading of the committed complete measurement control fixtures.
-#[path = "timing_and_scratch_controls/fixture_support.rs"]
-mod fixture_support;
-/// Replay of the recorded baseline through the report aggregation and judge.
-#[path = "timing_and_scratch_controls/recorded_baseline.rs"]
-mod recorded_baseline;
 /// Derived scenario report,
 /// judge,
 /// report line and violation line cases.
 #[path = "timing_and_scratch_controls/derived_judge_cases.rs"]
 mod derived_judge_cases;
-/// The captured over-bound judge case feeding the printed violation line.
-#[path = "timing_and_scratch_controls/judge_violation_line_chain.rs"]
-mod judge_violation_line_chain;
 /// Captured paired delta and summary cases.
 #[path = "timing_and_scratch_controls/derived_statistics.rs"]
 mod derived_statistics;
+/// Shared reading of the committed complete measurement control fixtures.
+#[path = "timing_and_scratch_controls/fixture_support.rs"]
+mod fixture_support;
+/// The captured over-bound judge case feeding the printed violation line.
+#[path = "timing_and_scratch_controls/judge_violation_line_chain.rs"]
+mod judge_violation_line_chain;
+/// Replay of the recorded baseline through the report aggregation and judge.
+#[path = "timing_and_scratch_controls/recorded_baseline.rs"]
+mod recorded_baseline;
 /// The pending first scratch removal against a detached writer this test owns.
 #[path = "timing_and_scratch_controls/scratch_pending_removal.rs"]
 mod scratch_pending_removal;

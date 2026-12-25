@@ -181,7 +181,9 @@ fn signal_name(signal: Option<i32>) -> String {
 /// ```ts
 /// const outcome = await runCommand({ command: request.program, args: request.arguments, capture: true, allowFailure: request.allowFailure, cwd: request.cwd, env: request.environment });
 /// ```
-pub async fn run_command(request: &RunRequest) -> Result<CommandOutcome, crate::measure_git_error::MeasureGitError> {
+pub async fn run_command(
+    request: &RunRequest
+) -> Result<CommandOutcome, crate::measure_git_error::MeasureGitError> {
     // What: `step` names the command and its first argument for a failure sentence.
     // Why:  the reference runner names the step without echoing every argument.
     //
@@ -238,10 +240,11 @@ pub async fn run_command(request: &RunRequest) -> Result<CommandOutcome, crate::
             // ```ts
             // throw new NativeVerificationError(`${step} could not start or its output could not be read.`, { cause });
             // ```
-            let text: String = format!(
-                "{step} could not start or its output could not be read. ({error})"
-            );
-            return Err(crate::measure_git_error::MeasureGitError::command_failure(text));
+            let text: String =
+                format!("{step} could not start or its output could not be read. ({error})");
+            return Err(crate::measure_git_error::MeasureGitError::command_failure(
+                text,
+            ));
         }
     };
     // What: Split the exit status into its code and signal number.
@@ -306,7 +309,9 @@ pub async fn run_command(request: &RunRequest) -> Result<CommandOutcome, crate::
             "{step} failed (status {status_text}, signal {signal_text}). {}",
             outcome.stderr
         );
-        return Err(crate::measure_git_error::MeasureGitError::command_failure(text));
+        return Err(crate::measure_git_error::MeasureGitError::command_failure(
+            text,
+        ));
     }
     // What: Return the accepted command outcome.
     // Why:  callers with an allowed failure or a zero exit read its fields.

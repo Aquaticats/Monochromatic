@@ -2,7 +2,7 @@
 // True-peak analysis progress has no component here: it is a system notification (D107).
 import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
-import { Focus, FocusStop, FocusRing } from "focus.slint";
+import { Focus, FocusStop, FocusRing, Keys, KeyBadge } from "focus.slint";
 
 // One feedback message. `kind` is 0 for an error (warning glyph, error container) and 1 for the Undo and notice pill.
 // `action-label` is empty when the message offers no action button.
@@ -216,6 +216,10 @@ export component FeedbackOverlay inherits Rectangle {
                             changed has-hover => {
                                 card.action-hover = self.has-hover;
                             }
+                            // Only the Undo message has an action, and its chord stands here as on other controls (D163).
+                            Tooltip {
+                                text: @markdown("\{item.action-label} (\{Keys.texts.undo})");
+                            }
                         }
                         action-stop := FocusStop {
                             label: "feedback-action";
@@ -242,6 +246,11 @@ export component FeedbackOverlay inherits Rectangle {
                             active: action-stop.ring;
                             near-color: card.ring-near;
                             outer-color: card.ring-outer;
+                        }
+                        KeyBadge {
+                            x: parent.width - self.width;
+                            y: 0px;
+                            text: Keys.badges.undo;
                         }
                     }
                 }

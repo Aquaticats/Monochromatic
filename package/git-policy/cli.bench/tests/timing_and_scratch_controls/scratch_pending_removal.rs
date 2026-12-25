@@ -21,6 +21,11 @@ use git_policy_cli_bench::measure_git_scratch::{
     find_holders,
     remove_scratch_root,
 };
+/// Path types for the disposable tree and the native stand-in helper.
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Process control for the detached writer this test starts and owns.
 use std::process::{
     Child,
@@ -28,11 +33,6 @@ use std::process::{
     Command,
     ExitStatus,
     Stdio,
-};
-/// Path types for the disposable tree and the native stand-in helper.
-use std::path::{
-    Path,
-    PathBuf,
 };
 /// Bounded waits for writer readiness and exit.
 use std::time::{
@@ -88,13 +88,20 @@ impl DetachedWriter {
             .spawn()
             .expect("write-holder helper starts");
         let input: Option<ChildStdin> = child.stdin.take();
-        return DetachedWriter { child, input };
+        return DetachedWriter {
+            child,
+            input,
+        };
     }
 
     /// Close the writer's input pipe and wait for its exit status.
     async fn end(&mut self) -> ExitStatus {
         self.input.take();
-        return wait_for_exit(&mut self.child, Duration::from_secs(WRITER_EXIT_DEADLINE_SECONDS)).await;
+        return wait_for_exit(
+            &mut self.child,
+            Duration::from_secs(WRITER_EXIT_DEADLINE_SECONDS),
+        )
+        .await;
     }
 }
 
@@ -131,11 +138,13 @@ async fn wait_until_writer_holds(
     let deadline: Instant = Instant::now() + Duration::from_secs(READINESS_DEADLINE_SECONDS);
     loop {
         let holders = find_holders(canonical_root).expect("holder scan succeeds");
-        let held_by_writer: bool = holders
-            .iter()
-            .any(|holder| { return holder.pid == writer_pid as i32; });
+        let held_by_writer: bool = holders.iter().any(|holder| {
+            return holder.pid == writer_pid as i32;
+        });
         let wrote: bool = std::fs::read_dir(root.join("pack"))
-            .map(|mut entries| { return entries.next().is_some(); })
+            .map(|mut entries| {
+                return entries.next().is_some();
+            })
             .unwrap_or(false);
         if held_by_writer && wrote {
             return;
@@ -166,10 +175,7 @@ async fn waits_for_a_detached_writer_then_removes_the_tree_whole() {
     let mut writer: DetachedWriter = DetachedWriter::start(canonical_root.as_path());
     let writer_pid: u32 = writer.child.id();
     wait_until_writer_holds(root.as_path(), canonical_root.as_path(), writer_pid).await;
-    let removal = remove_scratch_root(
-        root.as_path(),
-        Some(DEFAULT_HOLDER_DEADLINE_MILLISECONDS),
-    );
+    let removal = remove_scratch_root(root.as_path(), Some(DEFAULT_HOLDER_DEADLINE_MILLISECONDS));
     tokio::pin!(removal);
     let answered: bool = tokio::time::timeout(
         Duration::from_millis(UNANSWERED_WINDOW_MILLISECONDS),
