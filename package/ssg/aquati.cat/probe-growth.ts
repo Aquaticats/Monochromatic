@@ -142,7 +142,7 @@ await probeAsync(
     const posts = Array.from(
       { length: size, },
       function postAt(_value, index) {
-        return makePost(index, ['one',],);
+        return makePost(index, ['design',],);
       },
     );
     const renderedContent = new Map(posts.map(function entry(post,) {
@@ -296,7 +296,7 @@ await probeSync(
     const posts = Array.from(
       { length: size, },
       function postAt(_value, index) {
-        return makePost(index, ['one',],);
+        return makePost(index, ['design',],);
       },
     );
     return posts;
