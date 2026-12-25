@@ -1,8 +1,10 @@
 # Which Google machines can run virtual machines inside
 
 **Written by Claude**,
-2026-12-25.
-No owner acceptance is cited.
+2026-12-25,
+after the owner wrote that day:
+"And make mvm support nested kvm properly."
+No owner acceptance of the choices is cited.
 
 `mvm` offers a job that declares `--needs-vm kvm` only the machine series listed under
 [What each series had](#what-each-series-had) as having `/dev/kvm`.
@@ -63,5 +65,26 @@ before the first login.
 A group would count only from the next login on,
 and `mvm` keeps its connection open between commands.
 A `run-commit` runs its command as root and needs no rule.
+
+## What was tried through `mvm`
+
+On 2026-12-25,
+on spot machines that `mvm` chose and destroyed again:
+
+- `mvm --backend gcloud run --needs-vm kvm` made an `n4-highcpu-2`,
+  where the account `ubuntu` could write to `/dev/kvm`.
+- `mvm --backend gcloud run-commit --needs-vm kvm` made an `n2-standard-2`,
+  where the command made a virtual machine through `/dev/kvm`.
+
+Whole guests that started under KVM are in
+[what virtualization tools the baked images carry](what-virtualization-tools-the-baked-images-carry.md#what-was-tried).
+
+## The other backends
+
+- Beam has no `/dev/kvm` on any machine,
+  so `mvm` refuses the need there before it rents.
+- `libvirt` on this computer hands its guests the real processor.
+- Hetzner and OVHcloud promise no `/dev/kvm`,
+  and no machine of theirs was tried.
 
 [nested]: https://cloud.google.com/compute/docs/instances/nested-virtualization/overview#restrictions
