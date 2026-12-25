@@ -44,6 +44,32 @@ const CALLS_PER_ENTRY = 2;
 //endregion Bound
 
 /**
+ Settles the default logger's sink probes before timing, so the store's own
+ work is measured rather than the logger's startup buffer. The bundled logger
+ keeps records for undecided sinks and drops the oldest from an array of the
+ cap size on each log call until every probe answers.
+
+ @returns Nothing once a zero-delay timer has passed after a warmup call
+ */
+async function settleDefaultLogger(): Promise<void> {
+  process.env.MONOCHROMATIC_LOG_FILE = 'off';
+  /**
+   Store whose creation starts the default logger's probes.
+   */
+  const warmup = createSyncStore({ storeId: 'logger-warmup', },);
+  warmup.set(
+    'warmup',
+    1,
+  );
+  await new Promise<void>(function waitForProbes(resolve) {
+    setTimeout(
+      resolve,
+      0,
+    );
+  },);
+}
+
+/**
  Prints what one shape measured, so a passing run shows how far the ratio
  stands from the bound.
 
@@ -81,6 +107,7 @@ await describe({
         // used entry. Looking through the tracked keys for the oldest or
         // rebuilding the ordering for each write would take the square of the
         // entries.
+        await settleDefaultLogger();
         /**
          Keys by size, made once so their creation does not land on a timed
          call.
@@ -132,6 +159,9 @@ await describe({
                 salt: 'v1',
               },);
             expect(memoized.size,).toBe(entries,);
+            // Drop the entries this round made, so a collection during the
+            // larger round does not scan the kept round before it.
+            memoized.clear();
           },
           size: 2_000,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
