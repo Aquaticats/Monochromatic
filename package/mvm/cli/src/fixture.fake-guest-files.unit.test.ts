@@ -167,7 +167,7 @@ await describe({
 
         it({
           name: 'answers for the same bake ready marker path the built package uses',
-          fn: () => {
+          fn: async () => {
             expect(FAKE_GUEST_BAKE_READY_MARKER_PATH,).toBe(GUEST_BAKE_READY_MARKER_PATH,);
           },
         },),

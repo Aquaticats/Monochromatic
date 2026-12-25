@@ -434,7 +434,7 @@ function runCliInBackground({
   readonly env: Readonly<Record<string, string>>;
   readonly sandbox: Sandbox;
 },): {
-  readonly exited: Promise<{ readonly status: number | null; }>;
+  readonly exited: Promise<number>;
   readonly hasExited: () => boolean;
   readonly kill: (signal: NodeJS.Signals,) => boolean;
   readonly said: () => string;
@@ -467,49 +467,31 @@ function runCliInBackground({
   /**
    Output the child wrote so far.
    */
-  let said = '';
-  child.stdout?.setEncoding('utf8',);
-  child.stdout?.on(
-    'data',
-    function collectOut(chunk: string,): void {
-      said += chunk;
-    },
-  );
-  child.stderr?.setEncoding('utf8',);
-  child.stderr?.on(
-    'data',
-    function collectError(chunk: string,): void {
-      said += chunk;
-    },
-  );
+  const output: Buffer[] = [];
+  child.stdout?.on('data', (chunk: Buffer,) => {
+    output.push(chunk,);
+  },);
+  child.stderr?.on('data', (chunk: Buffer,) => {
+    output.push(chunk,);
+  },);
   /**
-   Whether the child has exited.
+   When the child closed.
    */
-  let ended = false;
-  child.once(
-    'exit',
-    function markExited(): void {
-      ended = true;
-    },
-  );
+  const closed = once(child, 'close',);
+  const exited = (async function waitForClose(): Promise<number> {
+    const result: readonly unknown[] = await closed;
+    return (typeof result[0] === 'number') ? result[0] : 1;
+  })();
   return {
-    exited: new Promise<{ readonly status: number | null; }>(function whenExited(resolve,) {
-      child.once(
-        'close',
-        function onClose(status: number | null,): void {
-          ended = true;
-          resolve({ status, },);
-        },
-      );
-    },),
+    exited,
     hasExited(): boolean {
-      return ended;
+      return (child.exitCode !== null) || (child.signalCode !== null);
     },
     kill(signal: NodeJS.Signals,): boolean {
       return child.kill(signal,);
     },
     said(): string {
-      return said;
+      return Buffer.concat(output,).toString('utf8',);
     },
   };
 }
@@ -1899,7 +1881,7 @@ await describe({
         }
         if (!sawConsoleRead) {
           if (child.hasExited()) {
-            const { status, } = await child.exited;
+            const status = await child.exited;
             throw new Error(`the bake ended with status ${String(status,)} before reading its serial console; it said: ${child.said()}`,);
           }
           child.kill('SIGINT',);
@@ -2153,7 +2135,7 @@ await describe({
         }
         if (!sawClearing) {
           if (child.hasExited()) {
-            const { status, } = await child.exited;
+            const status = await child.exited;
             throw new Error(`the bake ended with status ${String(status,)} before running the clearing script; it said: ${child.said()}`,);
           }
           child.kill('SIGINT',);

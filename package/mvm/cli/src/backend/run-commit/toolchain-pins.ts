@@ -201,14 +201,22 @@ async function repositoryLockTextOf(root: string,): Promise<string> {
     TOOLCHAIN_LOCK_FILE_NAME,
   );
   try {
-    return await readFile(lockPath, 'utf8',);
+    return await readFile(
+      lockPath,
+      'utf8',
+    );
   }
   catch (error: unknown) {
-    throw new Error(`could not read the toolchain lock file: ${
-      (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT'))
-        ? `the file ${lockPath} does not exist`
-        : `reading ${lockPath} failed: ${caughtValueText(error,)}`
-    }`,);
+    const missing = Error.isError(error,)
+      && ('code' in error)
+      && (error.code === 'ENOENT');
+    const reason = missing
+      ? `the file ${lockPath} does not exist`
+      : `reading ${lockPath} failed: ${caughtValueText(error,)}`;
+    throw new Error(
+      `could not read the toolchain lock file: ${reason}`,
+      { cause: error, },
+    );
   }
 }
 
