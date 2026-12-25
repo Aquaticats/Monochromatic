@@ -301,12 +301,18 @@ fn a_better_match_arriving_does_not_move_the_row_in_view() {
 /// a slow ranking must never overwrite the rows of a newer query.
 #[test]
 fn an_answer_to_an_older_query_is_dropped() {
+    eprintln!("DBG1 before Scan::new");
     let scan: Scan = Scan::new();
+    eprintln!("DBG1 after Scan::new");
     let running = service().expect("the service is installed");
     feed_library(&running, Arc::new(library(1, 50, Some(0))), 50, Duration::ZERO);
+    eprintln!("DBG1 after feed");
     scan.pump(|_| return running.track_count() == 50);
+    eprintln!("DBG1 pump1 done");
     scan.type_query("trk");
+    eprintln!("DBG1 query typed");
     scan.pump(|app| return app.get_search_rows().row_count() == 50);
+    eprintln!("DBG1 pump2 done");
     let old_answer: SearchAnswer = SearchAnswer {
         sequence: 0,
         query: "trk".to_string(),
@@ -316,7 +322,9 @@ fn an_answer_to_an_older_query_is_dropped() {
         refresh: false,
     };
     apply_answer(&scan.app, old_answer);
+    eprintln!("DBG1 old applied");
     assert_eq!(scan.app.get_search_rows().row_count(), 50);
+    eprintln!("DBG1 body done");
 }
 
 /// What:

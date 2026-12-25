@@ -104,6 +104,7 @@ impl Drop for ServiceShutdown {
     /// every thread is still alive at this point,
     /// so the joins return.
     fn drop(&mut self) {
+        eprintln!("DBG ServiceShutdown drop");
         if let Some(running) = service() {
             running.shutdown();
         }

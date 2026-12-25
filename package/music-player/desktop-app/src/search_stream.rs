@@ -234,13 +234,19 @@ pub(crate) fn stream_loop(
     shared: Arc<Shared>,
     inbox: Receiver<StreamRequest>,
 ) {
+    eprintln!("DBG stream_loop start");
     for request in inbox {
         match request {
             StreamRequest::Batch(first_index, names) => apply_batch(&shared, first_index, &names),
             StreamRequest::Flush(done) => {
+                eprintln!("DBG stream flush answer");
                 let _answered = done.send(());
             }
-            StreamRequest::Stop => return,
+            StreamRequest::Stop => {
+                eprintln!("DBG stream stop");
+                return;
+            }
         }
     }
+    eprintln!("DBG stream_loop end");
 }

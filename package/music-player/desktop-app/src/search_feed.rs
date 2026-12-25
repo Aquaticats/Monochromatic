@@ -334,7 +334,9 @@ pub fn feed_library(
     let worker: Arc<SearchService> = Arc::clone(service);
     tracing::info!(tracks = names.len(), epoch, "library feed started");
     let _detached = thread::spawn(move || {
+        eprintln!("DBG feed thread start");
         if worker.adopt_streamed(&names) {
+            eprintln!("DBG feed adopted");
             tracing::info!(
                 tracks = names.len(),
                 epoch,
@@ -342,8 +344,10 @@ pub fn feed_library(
             );
             return;
         }
+        eprintln!("DBG feed before feed_in_place tracks={}", worker.track_count());
         if worker.track_count() == 0 {
             feed_in_place(&worker, &names, epoch, batch, pause);
+            eprintln!("DBG feed in place done");
         } else {
             feed_on_the_side(&worker, &names, epoch, batch, pause);
         }
