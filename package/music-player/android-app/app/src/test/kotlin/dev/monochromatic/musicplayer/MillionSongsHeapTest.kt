@@ -248,6 +248,7 @@ class MillionSongsHeapTest {
             val baseline: Long = liveHeapBytes()
             var oldList: List<String>? = List(count) { at -> packed.uriAt(at) }
             val beforeBytes: Long = liveHeapBytes() - baseline
+            assertTrue("the old list holds every address", oldList?.size == count)
             oldList = null
             liveHeapBytes()
             val view: List<String> = sweepAddressesOf(LibraryRows(packed))
