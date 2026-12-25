@@ -39,7 +39,10 @@ use std::os::windows::ffi::{
 /// ```ts
 /// type PathBuf = string;
 /// ```
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Imports the shared owner,
 /// mutex and message channel.
 /// What:
@@ -292,6 +295,7 @@ const LONE_LOW_SURROGATE: u16 = 0xDC00;
 /// ```ts
 /// class FakeDropData implements IDataObject { constructor(private paths: number[][]) {} }
 /// ```
+#[expect(clippy::shadow_reuse, reason = "the windows implement macro generates a binding beside the interface name it expands")]
 #[implement(IDataObject)]
 struct FakeDropData {
     /// Each path as its exact UTF-16 code units.
@@ -774,7 +778,7 @@ fn path_from_units(units: &[u16]) -> PathBuf {
 /// ```ts
 /// function unitsOf(path: string): number[] { return Array.from(path, c => c.charCodeAt(0)); }
 /// ```
-fn units_of(path: &PathBuf) -> Vec<u16> {
+fn units_of(path: &Path) -> Vec<u16> {
     // What:     Collects the path's wide units.
     // Why:      The exact unit list is compared with the input.
     //
@@ -842,7 +846,7 @@ fn drop_once(paths: Vec<Vec<u16>>) -> Vec<PathBuf> {
     // ```ts
     // const deliver: DropDeliver = (paths) => sharedSender.send(paths);
     // ```
-    let deliver: DropDeliver = Arc::new(move |paths| {
+    let deliver: DropDeliver = Arc::new(move |delivered_paths| {
         // What:     Locks the shared sender for this call.
         // Why:      The mutex satisfies `Sync`; COM calls arrive synchronously here.
         //
@@ -858,7 +862,7 @@ fn drop_once(paths: Vec<Vec<u16>>) -> Vec<PathBuf> {
         // ```ts
         // locked.send(paths);
         // ```
-        let _ = locked.send(paths);
+        let _ = locked.send(delivered_paths);
     });
     // What:     `target` is the COM drop target object under test.
     // Why:      Calling its interface method exercises the generated COM vtable and Drop handler.

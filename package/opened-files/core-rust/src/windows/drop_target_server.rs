@@ -249,7 +249,7 @@ pub(crate) fn start_drop_target_server(deliver: DropDeliver) -> Result<DropTarge
     // ```
     let registered: (u32, JoinHandle<()>) =
         match wait_for_registration(ready_receiver, join, STEP_BOUND) {
-            Ok((thread_id, join)) => (thread_id, join),
+            Ok((thread_id, ready_join)) => (thread_id, ready_join),
             Err(reason) => {
                 // What:     Returns the registration failure.
                 // Why:      The caller logs it and runs without a drop target server.
