@@ -51,12 +51,54 @@ const CLOSED = 0o000;
 const OPEN = 0o700;
 
 /**
- Pattern of a detached guest runner's own run folder under the guest's
- temporary folder: `mvm-run-` followed by the 32 hexadecimal digits of a UUID
- with its dashes removed (`run-commit-detached-stream.ts`,
+ Start of a detached guest runner's own run folder under the guest's temporary
+ folder.
+ */
+const DETACHED_RUN_FOLDER_PREFIX = 'mvm-run-';
+
+/**
+ Hexadecimal digits after the prefix in a detached guest runner's run folder:
+ the 32 digits of a UUID with its dashes removed (`run-commit-detached-stream.ts`,
  `run-commit-guest-runner.ts`).
  */
-const DETACHED_RUN_FOLDER = /^mvm-run-[0-9a-f]{32}$/u;
+const DETACHED_RUN_FOLDER_HEX_LENGTH = 32;
+
+/**
+ Whether a name is a detached guest runner's own run folder under the guest's
+ temporary folder.
+
+ @param name - entry name of the guest's temporary folder
+
+ @returns whether the name is `mvm-run-` followed by 32 lowercase hexadecimal digits
+
+ @example
+ ```ts
+ isDetachedRunFolder('mvm-run-0123456789abcdef0123456789abcdef'); // true
+ ```
+ */
+function isDetachedRunFolder(name: string,): boolean {
+  if (!name.startsWith(DETACHED_RUN_FOLDER_PREFIX,))
+    return false;
+  /**
+   Characters after the prefix.
+   */
+  const suffix = name.slice(DETACHED_RUN_FOLDER_PREFIX.length,);
+  if (suffix.length !== DETACHED_RUN_FOLDER_HEX_LENGTH)
+    return false;
+  for (const character of suffix) {
+    /**
+     Whether the character is a decimal digit.
+     */
+    const isDigit = (character >= '0') && (character <= '9');
+    /**
+     Whether the character is a lowercase hexadecimal letter.
+     */
+    const isHexLetter = (character >= 'a') && (character <= 'f');
+    if ((!isDigit) && (!isHexLetter))
+      return false;
+  }
+  return true;
+}
 
 /**
  One prepared guest.
@@ -365,7 +407,7 @@ export async function prepareStandInGuest({
  */
 export async function temporaryEntriesOtherThanRunnerFolders(folder: string,): Promise<readonly string[]> {
   return (await readdir(folder,)).filter(function isNotRunnerFolder(name,) {
-    return !DETACHED_RUN_FOLDER.test(name,);
+    return !isDetachedRunFolder(name,);
   },);
 }
 

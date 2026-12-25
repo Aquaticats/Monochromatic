@@ -76,6 +76,17 @@ const RECONNECT_MAX_DELAY_MS = 5_000;
  */
 const INTERRUPTED_EXIT_STATUS = 130;
 
+/**
+ What the bounded no-record check answered: end the stream with a status, or
+ keep trying another connection.
+ */
+type GiveUpAnswer =
+  | { readonly kind: 'keep-trying'; }
+    | {
+      readonly kind: 'gave-up';
+      readonly status: number;
+    };
+
 //endregion Constants
 
 //region Helpers
@@ -202,18 +213,18 @@ export async function streamDetachedGcloudCommand({
   };
   /**
    Ends the stream when no connection carried a record for the bounded time,
-   writing the give-up sentence and answering its status, or answers undefined.
+   writing the give-up sentence and answering its status, or answers keep-trying.
 
-   @returns status to end with, or undefined to keep trying
+   @returns status to end with, or keep-trying
    */
-  function giveUpWithoutRecord(): number | undefined {
+  function giveUpWithoutRecord(): GiveUpAnswer {
     /**
      Milliseconds since a connection the guest runner answered on last stood (or
      since this call started).
      */
     const withoutRecordMs = Date.now() - state.lastStoodAt;
     if (withoutRecordMs < giveUpMs)
-      return undefined;
+      return { kind: 'keep-trying', };
     /**
      SSH's last words, masked for the project id.
      */
@@ -233,7 +244,10 @@ export async function streamDetachedGcloudCommand({
       })}\n`,);
       stdoutMasker.end(process.stdout,);
       stderrMasker.end(process.stderr,);
-      return RUN_COMMIT_NO_RECORD_EXIT_STATUS;
+      return {
+        kind: 'gave-up',
+        status: RUN_COMMIT_NO_RECORD_EXIT_STATUS,
+      };
     }
     process.stderr
       .write(`${connectionLostSentence({
@@ -243,7 +257,10 @@ export async function streamDetachedGcloudCommand({
     })}\n`,);
     stdoutMasker.end(process.stdout,);
     stderrMasker.end(process.stderr,);
-    return RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS;
+    return {
+      kind: 'gave-up',
+      status: RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
+    };
   }
   for (;;) {
     if (wasAborted(signal,))
@@ -280,8 +297,8 @@ export async function streamDetachedGcloudCommand({
            Status the bounded give-up ended with, when no record came for its time.
            */
           const gaveUp = giveUpWithoutRecord();
-          if (gaveUp !== undefined)
-            return gaveUp;
+          if (gaveUp.kind === 'gave-up')
+            return gaveUp.status;
           state.reconnectDelayMs = RECONNECT_DELAY_MS;
           // oxlint-disable-next-line no-await-in-loop -- pause before the next reconnect attempt
           await wait(RECONNECT_DELAY_MS,);
@@ -371,8 +388,8 @@ export async function streamDetachedGcloudCommand({
      Status the bounded give-up ended with, when no record came for its time.
      */
     const gaveUp = giveUpWithoutRecord();
-    if (gaveUp !== undefined)
-      return gaveUp;
+    if (gaveUp.kind === 'gave-up')
+      return gaveUp.status;
     if (!told.brokeOff) {
       process.stderr
         .write(`mvm: connection to ${fullName} broke off; reconnecting\n`,);

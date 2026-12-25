@@ -211,7 +211,10 @@ export async function waitForGcloudRunCommitSsh({
       // A probe started inside the readiness wait gets no longer than what is left of that wait.
       deadlineMs: Math.min(
         READY_PROBE_TIMEOUT_MS,
-        Math.max(1, remainingMs,),
+        Math.max(
+          1,
+          remainingMs,
+        ),
       ),
       formatJson: false,
       ...(signal === undefined ? {} : { signal, }),

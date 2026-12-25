@@ -28,12 +28,7 @@ import {
 } from './run-commit-disk-weight.ts';
 import {
   RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
-  runCommitMachineGoneSentence,
 } from '../run-commit/machine-gone.ts';
-import {
-  GcloudMachineNotFoundError,
-  machineStatusSaysGone,
-} from './find-machine.ts';
 import {
   GcloudRunCommitFailureError,
   kindOfGcloudRunCommitFailure,
@@ -73,9 +68,8 @@ import {
   type GcloudProject,
 } from './runner.ts';
 import {
-  resolveGcloudTarget,
-  type GcloudTarget,
-} from './target.ts';
+  targetOfGcloudCommandStream,
+} from './target-of-a-gcloud-command-stream.ts';
 import { resolveGcloudZones, } from './zones.ts';
 
 /**
@@ -113,43 +107,6 @@ export function createGcloudRunCommitPort({
    Machines this port created, by unprefixed machine name.
    */
   const machines = new Map<string, GcloudRunCommitMachineState>();
-  /**
-   Resolves the machine a command stream connects to, or says it gone when the
-   listing answered without it or named it stopped or terminated.
-
-   @param name - machine name without mvm's prefix
-
-   @returns target, or absent when the machine is gone
-   */
-  async function targetOfStream(name: string,): Promise<GcloudTarget | undefined> {
-    /**
-     Target the listing resolved.
-     */
-    let target: GcloudTarget;
-    try {
-      target = await resolveGcloudTarget({ name, },);
-    }
-    catch (error: unknown) {
-      if (error instanceof GcloudMachineNotFoundError) {
-        process.stderr
-          .write(`${runCommitMachineGoneSentence({
-          fullName: `${VM_PREFIX}${name}`,
-          provider: 'gcloud',
-        })}\n`,);
-        return undefined;
-      }
-      throw error;
-    }
-    if (machineStatusSaysGone(target.machine,)) {
-      process.stderr
-        .write(`${runCommitMachineGoneSentence({
-        fullName: `${VM_PREFIX}${name}`,
-        provider: 'gcloud',
-      })}\n`,);
-      return undefined;
-    }
-    return target;
-  }
   return {
     async createMachine(request,): Promise<CreatedMachine> {
       return await createGcloudRunCommitMachine({
@@ -337,14 +294,14 @@ export function createGcloudRunCommitPort({
       /**
        Resolved machine and connection facts, or absent when the machine is gone.
        */
-      const target = await targetOfStream(name,);
-      if (target === undefined)
+      const resolved = await targetOfGcloudCommandStream(name,);
+      if (resolved.kind === 'gone')
         return RUN_COMMIT_MACHINE_GONE_EXIT_STATUS;
       return await streamGcloudCommand({
         ioWeightAvailable,
         name,
         ...(signal === undefined ? {} : { signal, }),
-        target,
+        target: resolved.target,
         words,
       },);
     },
@@ -356,8 +313,8 @@ export function createGcloudRunCommitPort({
       /**
        Resolved machine and connection facts, or absent when the machine is gone.
        */
-      const target = await targetOfStream(name,);
-      if (target === undefined) {
+      const resolved = await targetOfGcloudCommandStream(name,);
+      if (resolved.kind === 'gone') {
         return {
           code: RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
           detail: 'the machine is gone',
@@ -371,7 +328,7 @@ export function createGcloudRunCommitPort({
         ioWeightAvailable,
         name,
         ...(signal === undefined ? {} : { signal, }),
-        target,
+        target: resolved.target,
         words,
       },);
       // The detached stream gave up or its machine went away: the command may still be writing there, so the run is
