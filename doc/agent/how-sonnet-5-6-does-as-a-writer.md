@@ -1749,6 +1749,76 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The rest of letting a drive go, 2026-12-24
+
+- **Asked:**
+  three points left over,
+  each to be shown by a test first.
+- **Time:**
+  about 51 minutes,
+  283 tool calls,
+  a history of 328,000 tokens.
+- **Done:**
+  two faults nobody had named:
+  FFmpeg was counted only after it had started,
+  and a walk went on opening folders of a drive that was leaving.
+  It read three projects' sources to show that Linux gives no earlier notice,
+  and left that point alone.
+- **Report against diff:**
+  it reports a test of another part that failed once,
+  and says what it guesses and what it measured.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
+### Gradle on a rented machine loads from a mirror, 2026-12-24
+
+- **Asked:**
+  one init script in the right place,
+  with proof on a real machine.
+- **Time:**
+  about 38 minutes,
+  120 tool calls,
+  a history of 158,000 tokens.
+- **Done:**
+  it changed the order of the repositories it was given,
+  so that a refusal cannot end a build for a library that another one holds,
+  and proved the mirror by reading the cache of the machine.
+- **Report against diff:**
+  it names what the mirror does not cover,
+  and a test of another part that failed once.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A package for media controls, with the Linux side, 2026-12-24
+
+- **Asked:**
+  a library read before use,
+  a package with its rules,
+  tests on a private bus,
+  two troubleshooting pages.
+- **Time:**
+  about 41 minutes,
+  544 tool calls,
+  a history of 329,000 tokens.
+- **Done:**
+  it read the library whole before building on it,
+  took each of 32 rules out once and saw a test fail each time,
+  and found by that a fault in one of its own tests.
+- **Report against diff:**
+  it says what it did not read line by line,
+  that Windows was only compiled and macOS not,
+  and where it left the plan.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
 ### Android keyring notices only when true, 2026-12-24
 
 - **Asked:**
@@ -5520,5 +5590,132 @@ which did the same for the container tests.
   instead of building it.
   The task was too large for one agent:
   the finding and the sweep would have been two.
+- **Rounds:**
+  None.
+
+### The containers of the early program build get limits, 2026-12-24
+
+- **Asked:**
+  First give two containers limits,
+  which a check on `main` was red for,
+  then test a build ended for memory and compare the time with and without limits.
+- **Time:**
+  68 and 57 minutes,
+  378 tool calls,
+  as two tasks one after the other in one agent.
+- **Done:**
+  Nine commits;
+  a third container without limits found and bounded.
+- **Report against diff:**
+  They agree.
+  It says that no build was compared often enough to promise a time.
+- **Found by the session:**
+  The message for a build that was killed named the memory bound as the only cause.
+  A computer short of memory kills in the same way,
+  so the session made it name both.
+- **What to watch:**
+  The brief asked for status 137.
+  It made a real build run out of memory and found that the usual status is 101,
+  because the kernel kills the compiler and cargo lives on:
+  a test of 137 alone would have been green and useless.
+  It also raised the processors from 8 to 16 where the brief asked for a report,
+  and said so in its first sentence.
+- **Rounds:**
+  None.
+
+### The texts of 33 issues brought up to date, and three new ones, 2026-12-24
+
+- **Asked:**
+  one subagent for one issue of the October duplicate-code review:
+  write its text again so that every statement is true of the checkout today,
+  and change nothing else.
+  Then the text of a new issue for each group of copies no issue covered.
+- **Time:**
+  8 to 28 minutes for the 26 runs whose time was still at hand,
+  all ended by themselves,
+  16 at once.
+- **Done:**
+  every text arrived and named what was met,
+  what was open and what it could not settle.
+- **Report against result:**
+  for every text the session ran the counts again,
+  looked up the commits and paths,
+  and read the code behind the claims that decide something.
+  It did not repeat every sentence.
+  Two texts held a false claim:
+  one took a private function for the shared one of the same name,
+  and one said no copy of a helper was left where three stood.
+- **Found by the session:**
+  one new text said a lock could be taken over while it is held,
+  read from the code;
+  the session ran it and it was so.
+- **What to watch:**
+  some runs counted thousands of tool calls
+  (10043 for #618 and 13964 for #667),
+  though the brief said never to repeat a command only to wait.
+  A text is not finished when its file appears:
+  one was still edited after the session had filed it.
+- **Rounds:**
+  none went back;
+  the session made the corrections.
+
+### `tomlSet` reaches an array of tables inside one element, 2026-12-24
+
+- **Asked:**
+  repair one defect of `package/toml-edit/core`,
+  with a test that fails before it.
+- **Time:**
+  10 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  tests first and committed red.
+  It found that reading was broken in the same way and repaired that too.
+- **Report against diff:**
+  every claim that was checked held.
+  It named six other path shapes that are wrong and left them alone,
+  which became issue #7286.
+- **Found by the session:**
+  nothing to send back.
+- **What to watch:**
+  its report does not say that the tests read the built package,
+  so they fail on `main` until it is built there.
+- **Rounds:**
+  one.
+
+### An ordinary worktree add sets folders aside in less time, 2026-12-24
+
+- **Asked:**
+  Find what the 15 seconds are that an add spends setting folders aside,
+  and shorten them,
+  on a rented guest and not by a time measured on the owner's computer.
+- **Time:**
+  219 minutes,
+  558 tool calls:
+  more than three times the hour one task is meant to take.
+- **Done:**
+  Six commits:
+  the snapshot's folders are listed side by side,
+  one depth at a time,
+  and what was found is moved afterwards.
+  Half the time in the guest,
+  cold and warm;
+  new values in the timing record split the walk from the moves.
+- **Report against diff:**
+  They agree.
+  Its second sentence says that the 15 seconds here are not explained:
+  the old code took 2.2 on the same shape of tree in the guest.
+- **Found by the session:**
+  Nothing to change.
+  Left for later:
+  a lookup for each folder that only a Btrfs checkout needs.
+- **What to watch:**
+  It did not turn a halved time in a guest into a promise for the owner's computer,
+  and built the measurement that will show it there.
+  The task was too large:
+  finding the cause,
+  the change and the comparison of the whole suite would have been three.
+  On the way it met a fault of `mvm`
+  (a kept disk offered to a machine that cannot use it) and reported it.
 - **Rounds:**
   None.

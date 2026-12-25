@@ -137,11 +137,17 @@ code fences,
 or the title.
 
 RLM:
-Limit rules to 50 words and 200 Unicode grapheme clusters each.
-Count internal spaces and newlines.
-Skip the leading code and colon,
-indentation and Markdown link destinations.
-Split under new tags.
+Limit rules to 200 Unicode grapheme clusters each.
+Broken caveman English is fine.
+Count inner spaces,
+newlines.
+Skip leading code,
+colon,
+indentation,
+Markdown link targets.
+Too long:
+split,
+new tag.
 
 SKX:
 In a skill,
@@ -1111,8 +1117,9 @@ Add one if none fits;
 tests may use `node`.
 
 RSC:
-A `BUILD` target of kind `run_shell_command` runs with `pants --no-pantsd run <target>`.
-`export-codegen` does nothing with it and still exits 0.
+A `BUILD` target of kind `run_shell_command` or `system_binary` runs with `pants --no-pantsd run <target>`.
+`export-codegen` runs nothing for it,
+so the `pants` on the search path refuses it.
 
 CM5:
 Find tasks in `BUILD` files.

@@ -458,6 +458,25 @@ export async function buildDependencyFolders({
 }
 
 /**
+ Whether one `BUILD` file declares an Oxlint task.
+
+ @param buildText - the file's text, empty for a package without one
+
+ @returns whether it does
+
+ @example
+ ```ts
+ declaresOxlintTask('adhoc_tool(\n    name="lint.oxlint",\n)\n'); // true
+ ```
+ */
+export function declaresOxlintTask(buildText: string,): boolean {
+  return declaresTarget({
+    buildText,
+    targetName: OXLINT_TARGET_NAME,
+  },);
+}
+
+/**
  Whether one package folder's committed `BUILD` file declares the Oxlint
  target.
 
@@ -487,10 +506,7 @@ export async function hasOxlintTask({
     folder,
     'BUILD',
   ),);
-  return declaresTarget({
-    buildText: text,
-    targetName: OXLINT_TARGET_NAME,
-  },);
+  return declaresOxlintTask(text,);
 }
 
 //endregion Running the programs

@@ -1,0 +1,78 @@
+[SC] CreateService SUCCESS
+[SC] ChangeServiceConfig2 SUCCESS
+# before anyone asks
+   service: Stopped
+# first use
+works, key ends in 7f3a91   [411 ms, try 2]
+   service: Running
+# used again
+works, key ends in 7f3a91   [1 ms, try 1]
+works, key ends in 7f3a91   [1 ms, try 1]
+# left alone for five seconds
+   service: Stopped
+# used again
+works, key ends in 7f3a91   [62 ms, try 2]
+# it is killed
+   service: Stopped
+works, key ends in 7f3a91   [60 ms, try 2]
+# five at once, from a stop
+   service: Stopped
+works, key ends in 7f3a91   [64 ms, try 2]
+works, key ends in 7f3a91   [66 ms, try 8]
+works, key ends in 7f3a91   [61 ms, try 7]
+works, key ends in 7f3a91   [57 ms, try 4]
+works, key ends in 7f3a91   [49 ms, try 3]
+# the same as an ordinary program, without administrator rights
+# who am I
+Mandatory Label\High Mandatory Level                          Label            S-1-16-12288
+# reading the store
+Access is denied.
+# first use, service stopped
+works, key ends in 7f3a91   [65 ms, try 2]
+works, key ends in 7f3a91   [1 ms, try 1]
+# a program that is not listed
+blocked for C:\secret-trial-2026-12-24\thief.exe   [1 ms, try 1]
+# stopping or changing the service
+[SC] OpenService FAILED 5:
+
+Access is denied.
+
+x > service.exe
+done
+# what the service wrote
+started as NT SERVICE\SecretTrial
+asked by: looking as the service: hidden, error 5; looking as the person: C:\secret-trial-2026-12-24\web-search.exe
+stopped: nobody asked for a while
+asked by: looking as the service: hidden, error 5; looking as the person: C:\secret-trial-2026-12-24\thief.exe
+# what can start a service
+
+        start/device/UUID/HwId1/...     <Start the service on arrival of the
+        start/custom/UUID/data0/..      <Start the service on arrival of an
+        start/strcustom/UUID/data0/..   <Start the service on arrival of an
+        start/lvlcustom/UUID/data0/..   <Start the service on arrival of an
+        start/kwanycustom/UUID/data0/.. <Start the service on arrival of an
+        start/kwallcustom/UUID/data0/.. <Start the service on arrival of an
+        start/networkon                 <Start the service on first IP address>
+        start/domainjoin                <Start the service on domain join>
+        start/portopen/parameter        <Start the service on the opening of
+        start/machinepolicy             <Start the service when machine group
+        start/userpolicy                <Start the service when user group
+        start/rpcinterface/UUID         <Start the service when a request
+        start/namedpipe/pipename        <Start the service when a request
+=== stand-ins
+go-between uses 47 MiB
+# nobody trusts the certificate
+node: cannot connect: UNABLE_TO_VERIFY_LEAF_SIGNATURE
+gh:   Get "https://github.secret-trial.test/api/v3/user": tls: failed to verify certificate: x509: certificate signed by unknown authority
+curl: curl: (60) schannel: SEC_E_UNTRUSTED_ROOT (0x80090325) - The certificate chain was issued by an authority that is not trusted.
+# node told by a variable
+node: works   [26 ms]
+# Windows trusts it
+CertUtil: -addstore command completed successfully.
+node: works   [15 ms]
+gh:   {"login":"you","works":true}
+curl: curl: (35) schannel: next InitializeSecurityContext failed: CRYPT_E_NO_REVOCATION_CHECK (0x80092012) - The revocation function was unable to check revocation for the certificate.
+curl without the check for withdrawn certificates: {"login":"you","works":true}
+
+
+trial exit 0

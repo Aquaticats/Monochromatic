@@ -1216,6 +1216,21 @@ checked a few claims it had picked,
 said the trial had passed and started 62 more runs,
 while the run on the most common kind of code was still going.
 
+#### Writing a rule: why only its characters are limited (RLM)
+
+`RLM` held a rule to 50 words and 200 grapheme clusters.
+On 2026-12-24 the owner typed
+"Also remove the 40 words limit."
+and,
+when the session began to drop both halves:
+"No,
+do not drop the 200 grapheme clusters limit."
+So a rule has no word limit,
+and its length in grapheme clusters is what counts.
+The owner then asked that the rule
+"also say broken caveman English is fine",
+so a rule short of room drops grammar before it drops meaning.
+
 #### Every reply: why a made-up word is explained (VHI)
 
 In the same work the session wrote of "batches" and a "review queue",

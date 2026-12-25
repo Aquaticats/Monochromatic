@@ -142,6 +142,10 @@ which emits unmutated regions verbatim from the source.
    requires an array value `[{...}, {...}, ...]`;
    one `[[foo]]` block is emitted per element.
    Pass `[]` to clear every instance.
+   Inside one element of an outer array of tables,
+   name that element by its index:
+   `['fruits', 0, 'varieties']` addresses the `[[fruits.varieties]]` tables of the first `[[fruits]]` only,
+   and their headers are written without the index.
    Multiple sibling standard tables under an implicit parent (`[a.b]` / `[a.c]` queried by `['a']`) are still rejected;
    set per sub-table.
 - **Dotted-key collision** (sibling-table or inline-table key overlap that would not re-parse):

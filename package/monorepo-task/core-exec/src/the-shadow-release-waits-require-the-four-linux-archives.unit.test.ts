@@ -44,7 +44,8 @@ const SHADOW_PACKAGES: readonly string[] = [
  The Linux targets `cargo-publish.yml` builds an archive for and a release of these crates holds, as each archive's name
  carries them.
 
- `.github/workflows/cargo-publish.yml` names the same four in the checksums step of every shadow release.
+ `package/crate-release/cli/releasable-crates.json` lists the same four as the builds of every shadow release, which
+ `cargo-publish.yml` builds and whose checksums file requires each of them.
  */
 const LINUX_TARGETS: readonly string[] = [
   'x86_64-unknown-linux-gnu',

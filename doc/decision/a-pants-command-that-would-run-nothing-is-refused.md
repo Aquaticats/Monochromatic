@@ -25,6 +25,22 @@ and chose:
 
 > Add it (Recommended)
 
+Later the same day,
+with the program built,
+the owner was asked whether it should also cover `system_binary` targets such as `//:node`,
+which `export-codegen` skips in the same way,
+and chose:
+
+> Cover both (Recommended)
+
+The rule `RSC` then said something that is no longer true
+("still exits 0").
+Asked whether to change it when the program lands,
+with the new text in full,
+the owner chose:
+
+> Replace the text (Recommended)
+
 ## Why
 
 - A false success looks like a passed check.
@@ -45,7 +61,9 @@ The measurements and the ways that do not work are in
 
 ## State
 
-The rule is in `AGENTS.md`.
-The program is in work on
-`feat/monorepo-task-core-exec-a-pants-command-that-would-run-nothing-is-refused`,
-which starts from the trial's branch.
+The program is `package/monorepo-task/core-exec/src/pants-command-goal-guard.ts`,
+and `AGENTS.md` carries the rule in its new text.
+A shell or agent session that was open before the program landed does not find it:
+its search path already names the locked tools,
+and the new folder is appended behind them.
+A new login does.

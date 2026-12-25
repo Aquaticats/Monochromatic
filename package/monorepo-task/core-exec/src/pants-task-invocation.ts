@@ -18,10 +18,14 @@ import {
   readFileSync,
 } from 'node:fs';
 import {
-  dirname,
   join,
   resolve,
 } from 'node:path';
+
+import {
+  repositoryRootOf,
+  targetKindInBuildText,
+} from './pants-target-kind-of-build.ts';
 
 //region Constants
 
@@ -115,77 +119,6 @@ export function pantsTargetAddressOf({ task, }: { readonly task: string; },): st
 }
 
 /**
- Finds the repository root above a starting directory.
-
- @param start - directory to search from
-
- @returns the directory holding `pants.toml`, or the start when none is found
- */
-function repositoryRootOf(start: string,): string {
-  if (
-    existsSync(
-      join(
-        start,
-        'pants.toml',
-      ),
-    )
-  ) return start;
-  /**
-   Directory one level above the start.
-   */
-  const parent = dirname(start,);
-  return parent === start ? start : repositoryRootOf(parent,);
-}
-
-/**
- Reads the target kind of one named target from a BUILD file's text.
-
- @param buildFile - committed BUILD file to read
-
- @param targetName - target name to find
-
- @returns the target kind before the named target
- */
-function kindOfTargetInBuild({
-  buildFile,
-  targetName,
-}: {
-  readonly buildFile: string;
-  readonly targetName: string;
-},): 'adhoc_tool' | 'run_shell_command' {
-  /**
-   Lines of the BUILD file.
-   */
-  /**
-   Text of the BUILD file.
-   */
-  const text = readFileSync(
-    buildFile,
-    'utf8',
-  );
-  /**
-   Lines of the BUILD file.
-   */
-  const lines = text.split('\n',);
-  /**
-   Line index of the named target declaration.
-   */
-  const nameIndex = lines.findIndex(function isTargetName(line: string,): boolean {
-    return (line === `    name="${targetName}",`) || (line === `    name='${targetName}',`);
-  },);
-  if (nameIndex === (-1)) return 'adhoc_tool';
-  for (let index = nameIndex; index >= 0; index -= 1) {
-    /**
-     Line at the current position.
-     */
-    const line = lines[index] ?? '';
-    if (line.startsWith('run_shell_command(',)) return 'run_shell_command';
-    if (line.startsWith('adhoc_tool(',)) return 'adhoc_tool';
-  }
-  return 'adhoc_tool';
-}
-
-/**
  The Pants target type of one task reference, read from its committed BUILD file.
 
  @param task - a task reference such as `//package/logger/core.fuzz:fuzz`
@@ -240,10 +173,17 @@ export function pantsTargetKindOf({ task, }: { readonly task: string; },): 'adho
     'BUILD',
   );
   if (!existsSync(buildFile,)) return 'adhoc_tool';
-  return kindOfTargetInBuild({
-    buildFile,
+  /**
+   Kind the committed BUILD file declares for the target.
+   */
+  const kind = targetKindInBuildText({
+    text: readFileSync(
+      buildFile,
+      'utf8',
+    ),
     targetName,
   },);
+  return kind === 'run_shell_command' ? 'run_shell_command' : 'adhoc_tool';
 }
 
 /**

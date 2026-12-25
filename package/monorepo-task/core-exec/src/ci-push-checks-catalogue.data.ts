@@ -17,6 +17,7 @@
  @module
  */
 
+import { RUST_LINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-rust-lint-inputs.data.ts';
 import type { PushCheck, } from './ci-push-checks-types.ts';
 
 //region The shared inputs every check reads
@@ -418,7 +419,7 @@ const QUICK_CHECKS: readonly PushCheck[] = [
     tier: 'quick',
     platform: 'linux',
     job: 'oxlint-packages',
-    marker: `${MARKER_MASTHEAD}-oxlint-packages-v4`,
+    marker: `${MARKER_MASTHEAD}-oxlint-packages-v5`,
     reads: [
       'package/',
     ],
@@ -504,6 +505,61 @@ const QUICK_CHECKS: readonly PushCheck[] = [
 ];
 
 //endregion The quick checks
+
+//region The package tests check
+
+/**
+ The type check and the unit tests of every TypeScript package, found from the packages' own `BUILD` files.
+
+ Its packages are selected one by one, so its `reads` names every package folder and the plan's own selection decides the
+ rest; it runs in its own job, which the plan splits into shards.
+ */
+const PACKAGE_TEST_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'package-tests',
+    title: 'type check and test the changed TypeScript packages',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'package-tests',
+    marker: `${MARKER_MASTHEAD}-package-tests-v2`,
+    reads: [
+      'package/',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+  },
+];
+
+//endregion The package tests check
+
+//region The Rust lint check
+
+/**
+ Clippy and rustfmt of every Rust crate, each run through the crate's own `BUILD` targets.
+
+ Its crates are selected one by one, so its `reads` names every package folder and the plan's own selection decides the
+ rest; it runs in its own job, which the plan splits into shards. It reads its own shared inputs, because a run of every
+ crate takes several shards' worth of runner time.
+ */
+const RUST_LINT_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'rust-lint',
+    title: 'run Clippy and rustfmt over the changed Rust crates',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'rust-lint',
+    marker: `${MARKER_MASTHEAD}-rust-lint-v1`,
+    reads: [
+      'package/',
+      'chromapm.lock.json',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+    sharedInputs: RUST_LINT_SHARED_INPUT_PATTERNS,
+  },
+];
+
+//endregion The Rust lint check
 
 //region The heavy checks on Linux
 
@@ -800,6 +856,7 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   'package/monorepo-task/core-exec/src/github-actions-step-support*',
   'package/monorepo-task/core-exec/src/repo-tools-setup*',
   'package/monorepo-task/core-exec/src/pants-task-invocation.ts',
+  'package/monorepo-task/core-exec/src/pants-target-kind-of-build.ts',
   // The unit test runner reads the list of excused packages through this.
   'package/monorepo-task/core-exec/src/package-test-kinds-excuses.ts',
   'package/monorepo-task/core-exec/src/processor-allowance.ts',
@@ -844,6 +901,53 @@ const ANDROID_APP_CHECKS: readonly PushCheck[] = [
 
 //endregion The Android app
 
+//region The Kotlin linter
+
+/**
+ What builds or runs the Kotlin linter's tests, in place of the shared inputs: they run in the Android app's job, so what
+ builds or runs that job, and their own programs.
+ */
+const LINTER_KOTLIN_SHARED_INPUTS: readonly string[] = [
+  ...ANDROID_APP_SHARED_INPUTS,
+  'package/monorepo-task/core-exec/src/ci-push-checks-linter-kotlin*',
+];
+
+/**
+ The Kotlin linter's own tests, as a second check of the Android app's job: that job installs the JDK, restores a Gradle
+ cache and builds the linter for its `detekt` check anyway, so a change to the app that selects these tests pays for
+ their step alone. A change to the app with no Kotlin source and no change to its `BUILD` file starts no step of theirs.
+
+ Most of what the tests open lies outside the linter's package, so `reads` names it:
+
+ - `IdeKotlinCompilerVersionTest` holds `.idea/kotlinc.xml` to the linter's Kotlin version.
+ - `KotlinSourceCoverageTest` reads the `BUILD` file of each package that runs detekt, and holds every Kotlin source of
+   that package against the paths the file gives detekt. The list names the `BUILD` files of the packages that run
+   detekt today, not every package's, which would start the job on most pushes.
+   `ci-push-checks-linter-kotlin-selection.unit.test.ts` fails when a package that runs detekt is missing here.
+ */
+const LINTER_KOTLIN_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'linter-kotlin',
+    title: 'run the Kotlin linter\'s tests',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'music-player-android-app',
+    marker: `${MARKER_MASTHEAD}-linter-kotlin-v1`,
+    task: '//package/linter/kotlin:test',
+    reads: [
+      'package/linter/kotlin/',
+      '.idea/kotlinc.xml',
+      'package/music-player/android-app/BUILD',
+      'package/**/*.kt',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+    sharedInputs: LINTER_KOTLIN_SHARED_INPUTS,
+  },
+];
+
+//endregion The Kotlin linter
+
 //region The catalogue
 
 /**
@@ -856,11 +960,14 @@ const ANDROID_APP_CHECKS: readonly PushCheck[] = [
  */
 export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...QUICK_CHECKS,
+  ...PACKAGE_TEST_CHECKS,
   ...FAST_SUBSET_TASKS.map(checkOfFastSubsetTask,),
   ...HEAVY_LINUX_CHECKS,
   ...HOST_EVIDENCE_CHECKS,
   ...ENV_LOCAL_JSON_CHECKS,
   ...ANDROID_APP_CHECKS,
+  ...RUST_LINT_CHECKS,
+  ...LINTER_KOTLIN_CHECKS,
 ].toSorted(function byId(
   left: PushCheck,
   right: PushCheck,
