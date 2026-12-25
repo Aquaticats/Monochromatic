@@ -94,17 +94,18 @@ export async function awsRunCommit({
       ...((vcpus === undefined) ? {} : { vcpus, }),
       words,
     },
-    attemptsFor: function awsAttempts() {
+    attemptsFor: function awsAttempts({ args: sizedArgs, }) {
       return [
         awsRunCommitAttempt({
-          ...((location === undefined) ? {} : { location, }),
-          ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
-          ...((needs === undefined) ? {} : { needs, }),
-          ...((vcpus === undefined) ? {} : { vcpus, }),
+          ...((sizedArgs.location === undefined) ? {} : { location: sizedArgs.location, }),
+          ...((sizedArgs.memoryGiB === undefined) ? {} : { memoryGiB: sizedArgs.memoryGiB, }),
+          ...((sizedArgs.needs === undefined) ? {} : { needs: sizedArgs.needs, }),
+          ...((sizedArgs.vcpus === undefined) ? {} : { vcpus: sizedArgs.vcpus, }),
         },),
       ];
     },
     logName: 'awsRunCommit',
+    recordedSize: {},
     validateName: validateAwsName,
   },);
   return {
