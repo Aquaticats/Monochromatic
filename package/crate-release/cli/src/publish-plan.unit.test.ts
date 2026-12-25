@@ -406,6 +406,21 @@ await describe({
           },
         }),
         it({
+          name: 'tells a release whether its version goes to crates.io, where the release is made only from the source crates.io holds',
+          fn: async () => {
+            const plan = await planOf({
+              publishing: {
+                'monochromatic-chromapm': '0.4.0-alpha.1',
+                'monochromatic-nested-wayland-session': '0.8.0',
+              },
+            });
+            const [chromapm] = plan.alphaReleases;
+            const [wayland] = plan.releases;
+            expect(chromapm?.toCratesIo).toBe(false);
+            expect(wayland?.toCratesIo).toBe(true);
+          },
+        }),
+        it({
           name: 'tests every crate it publishes, in a rehearsal too, except those the registry names untested',
           fn: async () => {
             for (const dryRun of [false, true]) {

@@ -147,6 +147,7 @@ export async function resolveGcloudRunCommitSetup({
   const plan = await chooseGcloudCreatePlan({
     ...(request.provisioningModel === undefined ? {} : { model: request.provisioningModel, }),
     named,
+    ...(request.needs === undefined ? {} : { needs: request.needs, }),
     overrideOptions,
     prices,
     project,

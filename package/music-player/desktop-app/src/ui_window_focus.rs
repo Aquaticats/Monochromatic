@@ -3,10 +3,6 @@
 //! tells whoever asks that it came back,
 //! and brings it there after a click on a notification.
 
-/// Imports the command enum sent to the engine.
-use music_player::command::Command;
-/// Imports the engine handle used to queue the command.
-use music_player::engine::Engine;
 /// Imports the Slint window type.
 use crate::AppWindow;
 /// Imports the winit accessor on Slint windows.
@@ -15,6 +11,10 @@ use i_slint_backend_winit::{
     WinitWindowAccessor,
     winit,
 };
+/// Imports the command enum sent to the engine.
+use music_player::command::Command;
+/// Imports the engine handle used to queue the command.
+use music_player::engine::Engine;
 /// Imports Slint's component handle trait.
 use slint::ComponentHandle;
 
@@ -106,22 +106,32 @@ pub(crate) fn wire_front(
 ) {
     let sender = engine.sender();
     // What:     `as_weak` is a handle that does not keep the window alive; `cursor` lives inside the closure.
-    // Why:      The window owns the closure, so a strong handle in it would keep the window for ever.
+    // Why:      The window owns the closure, so a strong handle in it would keep the window for ever. The handle
+    //           reaches both the round button's open deck (D162) and the notification message (D170).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const deck = new WeakRef(app); let cursor = [0, 0];
+    // const heard = new WeakRef(app); let cursor = [0, 0];
     // ```
-    let deck = app.as_weak();
+    let heard = app.as_weak();
     let mut cursor: (f32, f32) = (0.0, 0.0);
     app.window().on_winit_window_event(move |window, event| {
         // This runs before Slint handles the event. Slint's Windows backend asks for less motion while it handles a
         // gain of focus, so it is put back before the next event, a press among them, starts an animation (D172).
         crate::system_motion::let_small_animations_run();
-        if let Some((x, y)) = pointer_seen(event, &mut cursor, window.scale_factor())
-            && let Some(front) = deck.upgrade()
-        {
-            front.invoke_deck_pointer(x, y);
+        // Read before the window is asked for, because every move has to be noted in `cursor`.
+        let pointer: Option<(f32, f32)> = pointer_seen(event, &mut cursor, window.scale_factor());
+        // The one place where a press is heard and both are told.
+        if let Some(front) = heard.upgrade() {
+            if let Some((x, y)) = pointer {
+                front.invoke_deck_pointer(x, y);
+            }
+            if crate::ui_notification_reason::is_press(event) {
+                crate::ui_notification_reason::take_away(&front);
+            }
+            if front_change(event) == Some(Front::Came) {
+                crate::ui_notification_reason::window_came(&front);
+            }
         }
         // `match` picks what each change calls.
         match front_change(event) {

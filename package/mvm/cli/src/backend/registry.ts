@@ -63,6 +63,15 @@ export const BACKEND_FLAG = '--backend';
  ```
  */
 export const BACKENDS: Record<BackendKind, BackendEntry> = {
+  aws: {
+    meta: {
+      description: 'AWS machines driven through the aws command (any platform; uses the existing aws sign-in and Amazon\'s Session Manager plugin; spot or on demand by price; run and run-commit are not built)',
+      platforms: 'all',
+    },
+    load: async function loadAws(): Promise<Backend> {
+      return (await import('./aws/index.ts')).awsBackend;
+    },
+  },
   beam: {
     meta: {
       description: 'Beam machines provisioned through the Beam CLI (any platform; spends spot first and falls back to shared or performance)',
@@ -169,7 +178,7 @@ const BACKEND_KIND_LIST: string = Object.keys(BACKENDS,)
  @example
  ```ts
  isKnownBackendKind('hetzner'); // true
- isKnownBackendKind('aws');     // false
+ isKnownBackendKind('no-such-backend'); // false
  ```
  */
 export function isKnownBackendKind(value: string,): value is BackendKind {
@@ -352,7 +361,8 @@ async function loadedBackend(kind: BackendKind,): Promise<Backend> {
       backend,
       kind,
     },);
-  return (kind === 'gcloud')
+  // Google Cloud deletes a machine after a time itself; the aws backend sets that time inside the machine and at Amazon's scheduler.
+  return ((kind === 'gcloud') || (kind === 'aws'))
     ? rented
     : refusingDeleteAfter({
       backend: rented,

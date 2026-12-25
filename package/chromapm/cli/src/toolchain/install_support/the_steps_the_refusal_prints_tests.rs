@@ -1759,7 +1759,9 @@ fn the_pipx_form_on_a_musl_platform_gives_the_platform_the_tool_and_the_install_
 
 #[test]
 fn the_go_form_gives_the_platform_the_tool_where_the_plan_declares_a_go_row() {
-    let fixture: Fixture = fixture_with_a_manager(GLOB_PLATFORM, &GO_ROW, true);
+    let mut fixture: Fixture = fixture_with_a_manager(GLOB_PLATFORM, &GO_ROW, true);
+    // A Go tool is always built from source.
+    fixture.scope.compile_on_this_computer = true;
     the_manager_is_installed(&fixture, &GO_ROW);
     fixture.runner.on(
         "go install",

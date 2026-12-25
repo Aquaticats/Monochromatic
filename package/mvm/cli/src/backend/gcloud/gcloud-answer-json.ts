@@ -92,7 +92,9 @@ export function parseGcloudJson({
   }
   if (answer.timedOut) {
     throw new GcloudAnswerNotWholeError(
-      `the gcloud command for ${what} did not finish before its deadline and was ended${quoted('; it said: ',)}`,
+      `the gcloud command for ${what} did not finish before its deadline and was ended${
+        (answer.deadlineMs === undefined) ? '' : `; that deadline was ${String(answer.deadlineMs,)}ms`
+      }${quoted('; it said: ',)}`,
     );
   }
   if (answer.signalName !== undefined) {

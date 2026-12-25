@@ -61,6 +61,13 @@ const OUTPUT_SENTINEL = 'previous=value\n';
  */
 const WORKFLOW_FILE = 'push-checks.yml';
 
+/**
+ How many checks of the catalogue a push can start, which are the ones whose records a push reads.
+ */
+const PUSH_CHECK_COUNT = CHECK_CATALOGUE.filter(function runsOnAPush(check,): boolean {
+  return check.nightly !== true;
+},).length;
+
 //endregion The program under test, and the two records its output keeps
 
 //region The requests one plan makes, and runs a newer push replaced
@@ -901,7 +908,7 @@ await describe({
              */
             const oldest = runs.at(-1,)?.createdAt ?? '';
             expect(answerOf({ output: run.output, name: 'records', },),).toContain(
-              `2 run(s) read, 2 of ${String(CHECK_CATALOGUE.length,)} checks hold a record`,
+              `2 run(s) read, 2 of ${String(PUSH_CHECK_COUNT,)} checks hold a record`,
             );
             expect(answerOf({ output: run.output, name: 'records', },),).toContain(
               `${String(replaced + replaced,)} run(s) since ${oldest} left out unread: they did not end in success or failure`,

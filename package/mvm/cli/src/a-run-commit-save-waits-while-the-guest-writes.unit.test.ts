@@ -41,6 +41,10 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
 import { it, } from './fixture.test-limits.ts';
+import {
+  endAtTheLastResort,
+  untilTheChildHasDone,
+} from './fixture.wait-with-an-end.ts';
 
 //region Disposable home and stand-in host tools
 
@@ -361,30 +365,29 @@ await describe({
           },
         );
         /**
+         Ends the run should the interrupt not end it.
+         */
+        const bound = endAtTheLastResort({ child, },);
+        /**
          How the run ended.
          */
         const ended = once(
           child,
           'exit',
         );
-        /**
-         Whether the wait has looked at the guest's disks, so it is under way.
-         */
-        const waiting = { seen: false, };
-        while (!waiting.seen) {
-          // oxlint-disable-next-line no-await-in-loop -- one look after another
-          await wait(100,);
-          // oxlint-disable-next-line no-await-in-loop -- one look after another
-          const names = await readdir(run.state,);
-          // oxlint-disable-next-line no-await-in-loop -- one look after another
-          waiting.seen = names.includes('calls.jsonl',) && (await readFile(
-            join(
-              run.state,
-              'calls.jsonl',
-            ),
-            'utf8',
-          )).includes('"domstats"',);
-        }
+        // The wait is under way once it has looked at the guest's disks.
+        await untilTheChildHasDone({
+          child,
+          seen: async function hasLooked() {
+            return (await readdir(run.state,)).includes('calls.jsonl',) && (await readFile(
+              join(
+                run.state,
+                'calls.jsonl',
+              ),
+              'utf8',
+            )).includes('"domstats"',);
+          },
+        },);
         // Past that look's own processes, into the pause between two looks.
         await wait(500,);
         process.kill(
@@ -392,6 +395,7 @@ await describe({
           'SIGINT',
         );
         expect((await ended)[1],).toBe('SIGINT',);
+        bound.throwIfEnded();
         /**
          What the run left.
          */

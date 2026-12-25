@@ -259,7 +259,6 @@ impl Run {
             root,
             selected: session.selected,
             position: session.position_secs,
-            volume: session.volume,
             playback_mode: session.playback_mode,
         });
     }
@@ -393,7 +392,6 @@ fn a_first_opening_shows_batches_before_its_list_and_a_restore_waits_for_that_li
         root: rig.library(),
         selected: Some(rig.library().join("B/b.flac")),
         position: 0.0,
-        volume: 0.5,
         playback_mode: PlaybackMode::default(),
     });
     run.until("the restored track", |state| return state.queue.current_index() == Some(1));

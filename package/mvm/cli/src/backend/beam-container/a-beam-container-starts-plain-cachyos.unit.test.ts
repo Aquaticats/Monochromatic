@@ -223,11 +223,8 @@ await describe({
           .split(' ',);
         for (const needed of ['bash', 'coreutils', 'git', 'util-linux', 'curl', 'tar',])
           expect(installed,).toContain(needed,);
-        const create = ran.calls
-          .find(function isCreate(call,) {
-            return (call[0] === 'container') && (call[1] === 'create');
-          },);
-        expect(create?.[(create.indexOf('--image-id',)) + 1],).toBe(`image-standin-${
+        expect(ran.world
+          .containerAsks?.[0]?.image_id,).toBe(`image-standin-${
           createHash('sha256',)
             .update(build?.text ?? '',)
             .digest('hex',)
@@ -383,10 +380,8 @@ await describe({
         expect(ran.results[0]?.exitCode,).toBe(0,);
         expect(ran.world
           .imageBuilds,).toBeUndefined();
-        expect(ran.calls
-          .some(function namesAnImage(call,) {
-            return call.includes('--image-id',);
-          },),).toBe(false,);
+        expect(ran.world
+          .containerAsks?.[0]?.image_id,).toBe('',);
       },
     },),
     ...([
@@ -404,14 +399,8 @@ await describe({
             commands: [['--backend', 'beam-container', ...command,],],
           },);
           expect(ran.results[0]?.exitCode,).toBe(0,);
-          /**
-           The call that made the container.
-           */
-          const create = ran.calls
-            .find(function isCreate(call,) {
-              return (call[0] === 'container') && (call[1] === 'create');
-            },);
-          expect(create?.[(create.indexOf('--ttl',)) + 1],).toBe(seconds,);
+          expect(ran.world
+            .containerAsks?.[0]?.ttl_seconds,).toBe(Number(seconds,),);
         },
       },);
     },),

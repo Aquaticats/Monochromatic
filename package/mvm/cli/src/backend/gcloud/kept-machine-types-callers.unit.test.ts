@@ -39,6 +39,7 @@ import {
   type GcloudWorld,
 } from './fixture.gcloud-world.ts';
 import { it, } from '../../fixture.test-limits.ts';
+import { finishedInTime, } from '../../fixture.wait-with-an-end.ts';
 
 //region Helpers
 
@@ -411,25 +412,27 @@ await describe({
             /**
              The create, in a child whose folders are the sandbox's.
              */
-            const { stdout, } = await spawn(
-              process.execPath,
-              [join(
-                import.meta.dirname,
-                'fixture.gcloud-run-commit-refusal-kind.ts',
-              ),],
-              {
-                env: {
-                  ...checkedSandboxEnvironment({
-                    env: {
-                      ...gcloudEnv({ state: made.state, }),
-                      MVM_GCLOUD_DATA_DIR: await hostKeys(made.sandbox.state,),
-                    },
-                    home: made.sandbox.home,
-                  },),
-                  PATH: made.sandbox.bin,
+            const { stdout, } = await finishedInTime({
+              running: spawn(
+                process.execPath,
+                [join(
+                  import.meta.dirname,
+                  'fixture.gcloud-run-commit-refusal-kind.ts',
+                ),],
+                {
+                  env: {
+                    ...checkedSandboxEnvironment({
+                      env: {
+                        ...gcloudEnv({ state: made.state, }),
+                        MVM_GCLOUD_DATA_DIR: await hostKeys(made.sandbox.state,),
+                      },
+                      home: made.sandbox.home,
+                    },),
+                    PATH: made.sandbox.bin,
+                  },
                 },
-              },
-            );
+              ),
+            },);
             expect(stdout,).toContain('failure kind: outage',);
             expect((await readGcloudWorld({ state: made.state, },)).disks ?? [],).toEqual([],);
             expect(await keptTypesFiles({ sandbox: made.sandbox, },),).toEqual([],);
@@ -452,25 +455,27 @@ await describe({
              Reads the offers and creates from the first one, as the virtual provider does.
              */
             async function createFromOffer(): Promise<void> {
-              await spawn(
-                process.execPath,
-                [join(
-                  import.meta.dirname,
-                  'fixture.gcloud-create-from-offer.ts',
-                ),],
-                {
-                  env: {
-                    ...checkedSandboxEnvironment({
-                      env: {
-                        ...gcloudEnv({ state: made.state, }),
-                        MVM_GCLOUD_DATA_DIR: keys,
-                      },
-                      home: made.sandbox.home,
-                    },),
-                    PATH: made.sandbox.bin,
+              await finishedInTime({
+                running: spawn(
+                  process.execPath,
+                  [join(
+                    import.meta.dirname,
+                    'fixture.gcloud-create-from-offer.ts',
+                  ),],
+                  {
+                    env: {
+                      ...checkedSandboxEnvironment({
+                        env: {
+                          ...gcloudEnv({ state: made.state, }),
+                          MVM_GCLOUD_DATA_DIR: keys,
+                        },
+                        home: made.sandbox.home,
+                      },),
+                      PATH: made.sandbox.bin,
+                    },
                   },
-                },
-              );
+                ),
+              },);
             }
             await made.run(['sizes',],);
             await made.asked();

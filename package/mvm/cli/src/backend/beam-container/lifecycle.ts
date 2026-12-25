@@ -8,7 +8,6 @@
  */
 
 import type { VmInfo, } from '../../list.ts';
-import { floorsInEffect, } from '../size-request.ts';
 import { ephemeralRun, } from '../ephemeral-run.ts';
 import {
   listContainerRouteRecords,
@@ -23,6 +22,7 @@ import {
   readBeamPriceList,
 } from '../price-lists/beam-price-list.ts';
 import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
+import { PREFERRED_TIER, } from '../beam/config.ts';
 import { isRecord as isBeamRecord, } from '../beam/records.ts';
 import {
   maskBeamText,
@@ -39,7 +39,10 @@ import {
   BEAM_CONTAINER_REGION,
   validateBeamContainerName,
 } from './config.ts';
-import { beamContainerCreate, } from './create.ts';
+import {
+  beamContainerAllocation,
+  beamContainerCreate,
+} from './create.ts';
 import { beamContainerExec, } from './exec.ts';
 
 //region Constants
@@ -350,31 +353,24 @@ export async function beamContainerDestroyAll(): Promise<void> {
  */
 export async function beamContainerSizes(args: SizesRequest,): Promise<SizesAnswer> {
   /**
-   Floors in effect for this request.
+   Numbers this sandbox would be made at.
    */
-  const floors = floorsInEffect({
-    named: ((args.vcpus === undefined) && (args.memoryGiB === undefined)),
-    request: {
-      ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
-      ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
-    },
+  const allocation = beamContainerAllocation({
+    ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
+    ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
   },);
   /**
    Beam's published prices read at this listing's choice.
    */
   const prices = await readBeamPriceList();
   /**
-   Hourly sandbox rate at Beam's performance rates.
+   Hourly sandbox rate of the tier a create asks first.
    */
   const hour = beamPriceUsd({
-    memoryGiB: floors.request
-      .memoryGiB
-      ?? 1,
+    memoryGiB: allocation.memoryMiB / MEBIBYTES_PER_GIBIBYTE,
     prices,
-    tier: 'performance',
-    vcpus: floors.request
-      .vcpus
-      ?? 1,
+    tier: PREFERRED_TIER,
+    vcpus: allocation.vcpus,
   },);
   /**
    Price words of the line.
@@ -384,13 +380,7 @@ export async function beamContainerSizes(args: SizesRequest,): Promise<SizesAnsw
     : `${hour.toFixed(PRICE_DECIMALS,)} USD per hour`;
   return {
     lines: [
-      `Beam container sandbox with ${String(floors.request
-        .vcpus
-        ?? 1,)} vCPUs and ${
-        String((floors.request
-          .memoryGiB
-          ?? 1) * MEBIBYTES_PER_GIBIBYTE,)
-      } MiB of memory at ${priceWords} in region ${BEAM_CONTAINER_REGION}, excluding tax`,
+      `Beam container sandbox with ${String(allocation.vcpus,)} vCPUs and ${String(allocation.memoryMiB,)} MiB of memory at ${priceWords} on the ${PREFERRED_TIER} tier in region ${BEAM_CONTAINER_REGION}, excluding tax; a tier without room is followed by the next dearer one`,
     ],
   };
 }

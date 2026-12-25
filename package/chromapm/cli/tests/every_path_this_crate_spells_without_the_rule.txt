@@ -82,6 +82,7 @@ src/toolchain/runner/the_environment_a_program_gets.rs	1	scope.home.to_string_lo
 src/toolchain/runner/the_environment_a_program_gets.rs	1	joined.to_string_lossy()	not-printed	the environment value `PATH` built for the child
 src/toolchain/runner/the_environment_a_program_gets.rs	1	inherited.to_string_lossy()	not-printed	the account's own `PATH`, passed on to the child as an environment value
 src/toolchain/runner/the_environment_a_program_gets.rs	1	physical_home.to_string_lossy()	not-printed	the environment value `HOME` the child is given, resolved through links
+src/toolchain/the_folder_that_refuses_compilers.rs	1	path.to_string_lossy()	not-printed	an environment value (`PATH` or a compiler variable) the child is given
 src/toolchain/tool_env.rs	1	.to_string_lossy()	not-printed	an environment value a plan declares, checked for forbidden characters and handed on as text
 src/toolchain/util.rs	1	name.to_string_lossy()	not-printed	a path's own last component as a name, which the callers compare or read as a version
 src/toolchain/util.rs	1	entry.file_name().to_string_lossy()	not-printed	a name compared with the prefix a temporary file of this tool is written under

@@ -122,6 +122,7 @@ await describe({
               to: '0.6.1',
               note: 'Skip the generated rule sources.',
               dryRun: false,
+              hasGithubRelease: false,
             });
           },
         }),
@@ -178,6 +179,48 @@ await describe({
             expect(options.dryRun).toBe(true);
             expect(options.repo).toBe('Aquaticats/Monochromatic');
             expect(options.root).toBe('/other');
+          },
+        }),
+        it({
+          name: 'reads --commit as the commit to release, lower-cased as GitHub writes it',
+          fn: async () => {
+            const options = parse(['--crate', 'forbidden-strings', '--commit', 'ABC1234', '0.6.0', '0.6.1', 'n']);
+            expect(options.commit).toBe('abc1234');
+          },
+        }),
+        it({
+          name: 'refuses a --commit that is no commit hash, so no text reaches git as an option or a range',
+          fn: async () => {
+            for (const value of ['main', 'HEAD~1', '--upload-pack=x', 'abc'])
+              expectRefusal({ argv: ['--crate', 'forbidden-strings', `--commit=${value}`, '0.6.0', '0.6.1', 'n'], mention: '--commit' });
+          },
+        }),
+        it({
+          name: 'reads --ref as the branch a dry run is started on',
+          fn: async () => {
+            const options = parse(['--crate', 'forbidden-strings', '--dry-run', '--ref', 'feat/a', '0.6.0', '0.6.1', 'n']);
+            expect(options.ref).toBe('feat/a');
+          },
+        }),
+        it({
+          name: 'refuses --ref without --dry-run, because a release is dispatched on the default branch',
+          fn: async () => {
+            expectRefusal({ argv: ['--crate', 'forbidden-strings', '--ref', 'feat/a', '0.6.0', '0.6.1', 'n'], mention: '--dry-run' });
+          },
+        }),
+        it({
+          name: 'says of a crate with a GitHub release that it has one, and of a library that it has none',
+          fn: async () => {
+            const released = parseCrateRegistry(JSON.stringify({
+              tool: {
+                crateDir: 'package/tool/cli',
+                scope: 'tool/cli',
+                checkBins: ['tool'],
+                githubRelease: { builds: { 'x86_64-unknown-linux-gnu': 'ubuntu-24.04' } },
+              },
+            }));
+            expect(parseWith({ argv: ['--crate', 'tool', '0.1.0', '0.1.1', 'n'], named: released }).hasGithubRelease).toBe(true);
+            expect(parse(['--crate', 'forbidden-strings', '0.6.0', '0.6.1', 'n']).hasGithubRelease).toBe(false);
           },
         }),
         it({

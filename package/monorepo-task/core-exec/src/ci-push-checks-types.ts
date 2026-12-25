@@ -157,6 +157,11 @@ export type PushCheck = {
    */
   readonly alwaysRun: boolean;
   /**
+   Whether the check runs only at night, and in a manual run that names it, never for a push or a request. Its record is
+   written and read by the daily runs, which run it for what changed since its last pass instead of everything.
+   */
+  readonly nightly?: boolean;
+  /**
    The Pants task the heavy job runs for this check, or no task for a check whose job runs its own steps.
    */
   readonly task?: string;
