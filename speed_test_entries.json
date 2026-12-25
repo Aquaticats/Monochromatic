@@ -71,9 +71,6 @@
       "reason": "its cost is the caller's: the speed test of package/advisor/claude-code-mcp runs through it."
     }
   },
-  "package/backup-path/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/browser-selector/desktop-app": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
@@ -124,6 +121,9 @@
       "package": "package/music-player/desktop-app",
       "reason": "its cost is the caller's: the desktop music player's scale tests run the app that calls it."
     }
+  },
+  "package/computer-load/core": {
+    "test-still-to-be-written": "it reads files under /proc in front of every heavy command of an agent; a count of those reads is still to be written."
   },
   "package/config/cosign": {
     "nothing-takes-time": "it holds a cosign public key and configuration only, so nothing in it takes time."
@@ -183,9 +183,6 @@
     }
   },
   "package/dependency-catalog/cli-cube": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
-  "package/dependency-catalog/cli-tighten": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/dependency-catalog/core-native": {
@@ -260,12 +257,6 @@
   "package/env-local-json/core": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
-  "package/file-enforcer/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
-  "package/file-manager/app": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
   "package/file-manager/variant-electron": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
@@ -290,9 +281,6 @@
   "package/fs-id/c-library": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
-  "package/fs-id/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/fs-id/core": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
@@ -313,9 +301,6 @@
   },
   "package/fuzz/coverage-gate": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
-  "package/fy/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/fy/cli-rust": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
@@ -512,6 +497,9 @@
   "package/open-code-review-issue/cli": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
+  "package/opened-files/core-rust": {
+    "test-still-to-be-written": "a second start of the music player waits while it hands its files to the first one; its speed test is still to be written."
+  },
   "package/or-throw/core": {
     "covered-by": {
       "package": "package/advisor/claude-code-mcp",
@@ -706,9 +694,6 @@
   },
   "package/syllable-break-demo/app": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
-  "package/terminal-exec/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/terminal-recording/player-page": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
