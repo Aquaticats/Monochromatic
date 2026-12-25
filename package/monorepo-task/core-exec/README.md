@@ -2931,6 +2931,14 @@ in runs 51713914393 and 51718066724 of 2026-12-25 UTC:
 
 One passing run of each suite does not show that none is flaky.
 
+In run 51729054385 of 2026-12-25 UTC,
+`package/dom/core`'s 48 end-to-end cases and its build took 18 s,
+the slowest case 3.1 s,
+and the job that held only that suite took 2 min 9 s.
+On a developer machine at load average 127,
+each worker's first Chromium context once passed Playwright's default of 30 s,
+so `playwright.e2e.config.ts` allows a case 90 s.
+
 #### What it does not run
 
 End-to-end suites under `package-paused/`,
