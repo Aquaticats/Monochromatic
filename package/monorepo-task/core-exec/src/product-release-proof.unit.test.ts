@@ -238,6 +238,8 @@ async function commit({
  A throwaway origin whose `main` holds the released commit, a push that changes no crate of a product, and one that
  changes a crate the player is built from.
 
+ @param releasedFiles - the files of the released commit
+
  @returns the folder, the three commits and a way to remove it
 
  @example
@@ -245,7 +247,7 @@ async function commit({
  await using origin = await originRepository();
  ```
  */
-async function originRepository(): Promise<{
+async function originRepository(releasedFiles: Readonly<Record<string, string>> = RELEASED_FILES,): Promise<{
   readonly root: string;
   readonly released: string;
   readonly unrelated: string;
@@ -275,7 +277,7 @@ async function originRepository(): Promise<{
   },);
   const released = await commit({
     root,
-    files: RELEASED_FILES,
+    files: releasedFiles,
   },);
   const unrelated = await commit({
     root,
@@ -371,11 +373,13 @@ const looks = JSON.parse(process.env.STAND_IN_LOOKS);
 const counter = process.env.STAND_IN_COUNTER;
 const taken = existsSync(counter) ? Number(readFileSync(counter, 'utf8')) : 0;
 const listing = asked.startsWith('repos/made-up/repository/actions/workflows/push-checks.yml/runs?');
-if (listing) writeFileSync(counter, String(taken + 1));
-const runs = looks[Math.min(listing ? taken : taken - 1, looks.length - 1)];
+// A look begins with the list's first page.
+const page = listing ? Number(/&page=([0-9]+)/.exec(asked)[1]) : 0;
+if (page === 1) writeFileSync(counter, String(taken + 1));
+const runs = looks[Math.min(page === 1 ? taken : taken - 1, looks.length - 1)];
 const jobs = /^repos\\/made-up\\/repository\\/actions\\/runs\\/([0-9]+)\\/jobs/.exec(asked);
 if (listing) {
-  process.stdout.write(JSON.stringify({ workflow_runs: runs.map((run) => ({ id: run.id, head_sha: run.head, head_branch: 'main', event: 'push', path: '.github/workflows/push-checks.yml', status: run.status ?? 'completed', conclusion: run.conclusion ?? 'success', html_url: 'https://example.invalid/runs/' + run.id, created_at: run.created ?? new Date().toISOString() })) }));
+  process.stdout.write(JSON.stringify({ workflow_runs: runs.slice((page - 1) * 100, page * 100).map((run) => ({ id: run.id, head_sha: run.head, head_branch: 'main', event: 'push', path: '.github/workflows/push-checks.yml', status: run.status ?? 'completed', conclusion: run.conclusion ?? 'success', html_url: 'https://example.invalid/runs/' + run.id, created_at: run.created ?? new Date().toISOString() })) }));
 } else if (jobs !== null) {
   const run = runs.find((candidate) => String(candidate.id) === jobs[1]);
   process.stdout.write(JSON.stringify({ jobs: [{ steps: run.steps.map((name) => ({ name, conclusion: 'success' })) }] }));
@@ -740,6 +744,41 @@ await describe({
           },
         },),
         it({
+          name: 'a product built from a crate whose tests another check runs, whose record would not say whether they passed',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            await using origin = await originRepository({
+              ...RELEASED_FILES,
+              ...crate({
+                folder: 'package/music-player/desktop-app',
+                paths: ['../../windows-firewall/rule-core-rust',],
+              },),
+              ...crate({
+                folder: 'package/windows-firewall/rule-core-rust',
+                paths: [],
+              },),
+            },);
+            const clone = await checkout({
+              fixture,
+              origin: origin.root,
+              released: origin.released,
+              shallow: false,
+            },);
+            const proof = await prove({
+              fixture,
+              clone,
+              released: origin.released,
+              looks: [[{
+                id: 1,
+                head: origin.released,
+                steps: ALL_PASSED,
+              },],],
+            },);
+            expect(proof.status,).toBe(1,);
+            expect(proof.said,).toContain('package/windows-firewall/rule-core-rust, whose tests the Rust tests check leaves to another check',);
+          },
+        },),
+        it({
           name: 'a commit whose every run ended without one suite',
           fn: async () => {
             await using fixture = await createStepFixture();
@@ -830,6 +869,86 @@ await describe({
     describe({
       name: 'the search',
       children: [
+        it({
+          name: 'reads further pages of runs until it reaches the released commit, past a page of replaced ones',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            await using origin = await originRepository();
+            const clone = await checkout({
+              fixture,
+              origin: origin.root,
+              released: origin.released,
+              shallow: false,
+            },);
+            // One page of replaced runs, all newer than the run that passed.
+            const replaced = Array.from(
+              { length: 100, },
+              function cancelled(
+                _unused,
+                index: number,
+              ): StandInRun {
+                return {
+                  id: 100 + index,
+                  head: origin.unrelated,
+                  conclusion: 'cancelled',
+                  steps: [],
+                };
+              },
+            );
+            const proof = await prove({
+              fixture,
+              clone,
+              released: origin.released,
+              looks: [[
+                ...replaced,
+                {
+                  id: 1,
+                  head: origin.released,
+                  steps: ALL_PASSED,
+                },
+              ],],
+            },);
+            expect(proof.output,).toBe(provenBy({
+              id: 1,
+              head: origin.released,
+            },),);
+          },
+        },),
+        it({
+          name: 'waits while a newer run is under way although an older one found a failure',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            await using origin = await originRepository();
+            const clone = await checkout({
+              fixture,
+              origin: origin.root,
+              released: origin.released,
+              shallow: false,
+            },);
+            const proof = await prove({
+              fixture,
+              clone,
+              released: origin.released,
+              looks: [[
+                {
+                  id: 2,
+                  head: origin.unrelated,
+                  status: 'in_progress',
+                  steps: [],
+                },
+                {
+                  id: 1,
+                  head: origin.released,
+                  steps: [recordName({ checkId: 'rust-tests', tokens: 'state=1:package/shared/core-rust', },),],
+                },
+              ],],
+            },);
+            expect(proof.status,).toBe(1,);
+            expect(proof.said,).toContain('Still no proof',);
+            expect(proof.said,).not
+              .toContain('This commit is not released',);
+          },
+        },),
         it({
           name: 'ends at a run older than the released commit that already differs, and fetches nothing further back',
           fn: async () => {

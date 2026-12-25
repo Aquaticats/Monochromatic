@@ -31,10 +31,16 @@ import {
 //region The runs that could prove a release
 
 /**
- How many of the newest push runs of `main` one look reads, the most one page of the API holds. Runs replaced while they
- waited are left out afterwards and are most of them: 13 of the 15 newest at 2026-12-25T00:50-05:00.
+ How many runs one page of the API holds at most. Most push runs of `main` are replaced while they wait: 479 of the 500
+ newest at 2026-12-25T02:28-05:00, and 100 of them covered as little as 94 minutes, less than a release may wait. So one
+ page does not reach back to a run a release is waiting on.
  */
-const RUNS_READ = 100;
+const RUNS_PER_PAGE = 100;
+
+/**
+ How many pages one look reads at most. The API lists no more than 1000 runs of a filtered list.
+ */
+const PAGES_AT_MOST = 10;
 
 /**
  One push run of `main` that was not replaced before it started.
@@ -117,45 +123,93 @@ function answerField({
 }
 
 /**
- The push runs of `main` that may have records, newest first.
+ Whether one run of the list was made before a moment.
+
+ @param run - the run, as the API answers it
+
+ @param moment - the moment, in milliseconds
+
+ @returns whether it was
+
+ @example
+ ```ts
+ wasMadeBefore({ run: { created_at: '2000-01-01T00:00:00Z' }, moment: Date.now() }); // true
+ ```
+ */
+function wasMadeBefore({
+  run,
+  moment,
+}: {
+  readonly run: unknown;
+  readonly moment: number;
+},): boolean {
+  return Date.parse(String(answerField({
+    value: run,
+    key: 'created_at',
+  },),),) < moment;
+}
+
+/**
+ The push runs of `main` that may have records, newest first, read back to the first page that reaches a run made before
+ the released commit: every run that tested it or a later commit is on those pages.
 
  @param runner - the program every read goes through
 
  @param repository - the repository the reads are addressed to
 
+ @param since - when the released commit was made, in milliseconds
+
  @param attempts - how many times one read may be tried
 
  @returns the runs, those replaced while they waited left out
 
- @throws {@link SelectionError} when the read fails or answers something else
+ @throws {@link SelectionError} when a read fails or answers something else
 
  @example
  ```ts
- await proofRunsOf({ runner, repository: 'owner/name', attempts: 3 });
+ await proofRunsOf({ runner, repository: 'owner/name', since: Date.now(), attempts: 3 });
  ```
  */
 async function proofRunsOf({
   runner,
   repository,
+  since,
   attempts,
 }: {
   readonly runner: ProgramRunner;
   readonly repository: string;
+  readonly since: number;
   readonly attempts: number;
 },): Promise<readonly ProofRun[]> {
   /**
-   The list the API holds.
+   Every run of the pages read.
    */
-  const listed = answerField({
-    value: await readApi({
-      runner,
-      path: `repos/${repository}/actions/workflows/push-checks.yml/runs?branch=main&event=push&per_page=${String(RUNS_READ,)}`,
-      attempts,
-    },),
-    key: 'workflow_runs',
-  },);
-  if (!Array.isArray(listed,))
-    throw new SelectionError('the list of push runs is no list',);
+  const listed: unknown[] = [];
+  /* oxlint-disable eslint/no-await-in-loop -- whether there is a further page to read is known once this one is read. */
+  for (let page = 1; page <= PAGES_AT_MOST; page += 1) {
+    /**
+     The page's runs, as far as the answer holds a list.
+     */
+    const runs = answerField({
+      value: await readApi({
+        runner,
+        path: `repos/${repository}/actions/workflows/push-checks.yml/runs?branch=main&event=push&per_page=${String(RUNS_PER_PAGE,)}&page=${String(page,)}`,
+        attempts,
+      },),
+      key: 'workflow_runs',
+    },);
+    if (!Array.isArray(runs,))
+      throw new SelectionError('the list of push runs is no list',);
+    listed.push(...runs as readonly unknown[],);
+    if ((runs.length < RUNS_PER_PAGE) || (runs as readonly unknown[]).some(function isOlder(run: unknown,): boolean {
+      return wasMadeBefore({
+        run,
+        moment: since,
+      },);
+    },))
+      break;
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
   return listed
     .filter(function wasNotReplaced(run: unknown,): boolean {
       return answerField({
@@ -314,6 +368,22 @@ type UndecidedRun = {
 };
 
 /**
+ Whether an undecided run still has a job to end.
+
+ @param undecided - the run with what it lacks
+
+ @returns whether it has
+
+ @example
+ ```ts
+ isUnderWay({ run, lacking: '' });
+ ```
+ */
+function isUnderWay({ run, }: UndecidedRun,): boolean {
+  return !run.finished;
+}
+
+/**
  Makes the looking for a release's proof, one look at a time, remembering what never changes: which runs tested the
  released commit's suites as it holds them.
 
@@ -360,6 +430,7 @@ export function proofSearchOf({
     const runs = await proofRunsOf({
       runner,
       repository,
+      since: needs.committedAt,
       attempts,
     },);
     /**
@@ -418,6 +489,9 @@ export function proofSearchOf({
         };
       }
       if (verdict === 'red') {
+        // A newer run that is under way tests the same again, and may still pass it.
+        if (undecided.some(isUnderWay,))
+          break;
         return {
           state: 'refused',
           reason: `${run.url} failed it. ${reasons.join('. ',)}`,
@@ -434,9 +508,7 @@ export function proofSearchOf({
     const lacking = undecided[0]
       ?.lacking
       ?? '';
-    if (undecided.some(function isUnderWay({ run, }: UndecidedRun,): boolean {
-      return !run.finished;
-    },)) {
+    if (undecided.some(isUnderWay,)) {
       return {
         state: 'waiting',
         reason: lacking,

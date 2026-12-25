@@ -147,12 +147,25 @@ export async function productNeedsOf({
     manifests,
   },);
   /**
-   Every crate in the released files that the Rust tests check tests.
+   Every crate folder whose code is in the released files.
    */
-  const crates = coveredFoldersOf({
+  const built = coveredFoldersOf({
     subjects: product.crateRoots,
     graph: testableCrates.cargoGraph,
-  },)
+  },);
+  /**
+   The ones whose tests the Rust tests check leaves to another check, whose pass this program does not know to ask for.
+   */
+  const elsewhere = built.filter(function isLeftOut(folder: string,): boolean {
+    return testableCrates.leftOut
+      .has(folder,);
+  },);
+  if (elsewhere.length > 0)
+    throw new SelectionError(`the ${product.title} is built from ${elsewhere.join(' ',)}, whose tests the Rust tests check leaves to another check, so its record cannot say whether they passed; product-release-proof-needs.ts has to ask that check`,);
+  /**
+   Every crate in the released files that the Rust tests check tests.
+   */
+  const crates = built
     .filter(function isTested(folder: string,): boolean {
       return testableCrates.tested
         .has(folder,);
