@@ -1,9 +1,10 @@
-# Oxlint 1.99.0 type-aware pass spins on `RuleTester.run` called directly inside a function
+# Linting a function that calls `RuleTester.run` never ends
 
 Status:
 unapproved and non-final.
-Observed on a rented Google Cloud machine on branch `test/multi-the-time-of-a-lint-rule-grows-with-the-file` with Oxlint 1.99.0 and tsrs 7.1.0.
-The exact internal loop was not traced to a source line.
+Observed on 2026-12-25 on a rented Google Cloud machine with Oxlint 1.99.0,
+tsrs 7.1.0 and this repository's lint configuration.
+Which code spins is not proven yet.
 
 ## Symptom
 
@@ -20,19 +21,26 @@ and two `tsrs --api` helper processes alive with low CPU.
 
 ## Root cause
 
-The hanging component is Oxlint's type-aware pass,
-not a JavaScript plugin rule.
-Evidence:
-the exact same file and plugin configuration finishes in 0 seconds when
-the repository config is loaded with `options.typeAware: false` and `options.typeCheck: false`,
-and hangs with the normal repository config.
-A minimal file with a top-level `new RuleTester().run('probe', probeRule, { valid: [], invalid: [] })`
-finishes;
-the same call inside an exported function hangs.
+Not proven.
+What the measurements show:
 
-The upstream source path that spins was not cloned or read during this run;
-this section therefore names no source line.
-The reproduction below is the complete evidence kept for that follow-up.
+- With the repository's configuration the file never finishes;
+  with `typeAware` and `typeCheck` off in that same configuration it finishes at once.
+- With a minimal configuration of Oxlint alone,
+  type-aware and all,
+  the file finishes in one second.
+  So Oxlint's own type-aware pass is not what spins.
+- The busy process is Node,
+  where the JavaScript plugins run,
+  and two `tsrs --api` processes stand beside it.
+  This repository's rule `prefer-readonly-parameter-type` starts those,
+  to follow what a called function changes.
+
+So the likely cause is that rule,
+following the call of `run` into the library behind it.
+A call through a variable or `Reflect.apply`,
+which the rule does not follow,
+finishes.
 
 ## Verification
 
@@ -106,7 +114,8 @@ Other verified working forms on the same minimal file:
 ## What does not work
 
 - Turning off type-aware analysis for the package:
-  loses the repository's type-aware lint rules.
+  it finishes,
+  and loses the repository's type-aware lint rules.
 - Moving the direct call into a different helper function:
   still hangs (`w5_module_helper` timed out).
 - Calling `new RuleTester().run(...)` directly in a function body with local,
@@ -116,6 +125,5 @@ Other verified working forms on the same minimal file:
 
 ## Upstream filing decision
 
-Nothing was filed,
-by the brief's instruction to report nothing outside.
-The six-constraint check cannot pass yet because the upstream source line was not read and no prototype upstream fix was written.
+Nothing is filed:
+the minimal configuration shows no fault of Oxlint.

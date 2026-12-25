@@ -209,7 +209,7 @@ export function runPluginRulesThroughOxlint({
      
      Calling `new RuleTester().run(...)` directly in a function body makes
      Oxlint's type-aware pass spin; workaround and evidence are in
-     `doc/troubleshooting/oxlint-type-aware-hangs-on-rule-tester-run-inside-a-function.md`.
+     `doc/troubleshooting/linting-a-function-that-calls-rule-tester-run-never-ends.md`.
      */
     const tester = new RuleTester();
     /**
