@@ -250,7 +250,10 @@ const NAME_START: &str = "monochromatic-browser-selector-server-";
 /// export type Address = { readonly name: string };
 /// ```
 #[derive(Clone)]
-pub struct Address(SocketAddr);
+pub struct Address(
+    /// The abstract socket name the server listens on.
+    SocketAddr,
+);
 
 /// What:
 ///     The server's address for one runtime folder,
@@ -372,7 +375,10 @@ pub fn address_of_this_login() -> io::Result<Address> {
 /// ```ts
 /// export type Connection = Duplex;
 /// ```
-pub struct Connection(UnixStream);
+pub struct Connection(
+    /// The socket's end.
+    UnixStream,
+);
 
 /// The steps on a connection besides reading and writing.
 impl Connection {
@@ -708,8 +714,8 @@ impl Listener {
     ///     then closes the socket.
     ///     `self` without `&` takes the listener,
     ///     so it cannot be used afterwards;
-    ///     `impl FnMut(Connection)` is any function or closure that takes a connection and may change what it
-    ///     holds.
+    ///     `impl FnMut(Connection)` is any function or closure that takes a connection
+    ///     and may change what it holds.
     /// Why:
     ///     One thread does the accepting from start to end,
     ///     and the name is free when it is done.

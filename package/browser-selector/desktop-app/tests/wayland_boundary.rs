@@ -375,8 +375,7 @@ impl ControlSocket {
 
 /// What:
 ///     The compositor with nothing of this machine's desktop or home in its environment:
-///     a home with one
-///     fixture browser,
+///     a home with one fixture browser,
 ///     the given runtime folder,
 ///     no system desktop entries and the private session bus.
 /// Why:
@@ -687,8 +686,7 @@ fn is_light(pixel: [u8; 3]) -> bool {
 
 /// What:
 ///     The server's first window is dark although the portal answers late,
-///     and the server follows a later
-///     change to light.
+///     and the server follows a later change to light.
 /// Why:
 ///     The server must know the color scheme before its first window,
 ///     and follows later changes.

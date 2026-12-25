@@ -1,6 +1,4 @@
-//! Turns text of the operating system
-//! (paths and command line arguments)
-//! into the bytes a message carries,
+//! Turns text of the operating system (paths and command line arguments) into the bytes a message carries,
 //! and back.
 //!
 //! This is the Unix form:

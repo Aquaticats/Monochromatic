@@ -1,6 +1,5 @@
 //! Tests of the picker server and of the picker on its own,
-//! each running the real program inside the headless nested compositor
-//! with a runtime folder and a home of its own,
+//! each running the real program inside the headless nested compositor with a runtime folder and a home of its own,
 //! and playing the server's client over its socket.
 //! Run through `pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.wayland`,
 //! which builds the compositor first;

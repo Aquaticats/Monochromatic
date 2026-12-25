@@ -109,7 +109,10 @@ pub enum Opening {
         profile_folder: PathBuf,
     },
     /// Ask the desktop to open the address with a registered application.
-    Application(RegisteredApplication),
+    Application(
+        /// The application the desktop starts.
+        RegisteredApplication,
+    ),
 }
 
 /// What:
