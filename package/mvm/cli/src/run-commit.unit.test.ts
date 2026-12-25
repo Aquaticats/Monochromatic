@@ -3637,7 +3637,7 @@ await describe({
                 },
               };
               process.chdir(fixture.work,);
-              const outcome = await backend.runCommit?.({ needs: ['kvm',], prefix: 'qt', words: ['true',], },);
+              const outcome = await backend.runCommit?.({ needs: ['own-kernel',], prefix: 'qt', words: ['true',], },);
               expect(outcome?.exitCode,).toBe(0,);
               expect(recordedProviders,).toEqual([takenBy,],);
               expect(calls.some(function isLibvirt(call,) {

@@ -22,9 +22,6 @@
 //!   and why they do not.
 //! - `worktree_finish_commands.rs`:
 //!   the commands a message prints to finish or remove a worktree an interrupted `git worktree add` left.
-//! - `worktree_kept_notices.rs`:
-//!   the record of a worktree a removal kept,
-//!   which the next command of the repository shows once.
 //! - `worktree_removed_notices.rs`:
 //!   the notice that the commit service removed a worktree whose branch landed,
 //!   and the lines a handed-over removal stores for its outcome.
@@ -49,6 +46,9 @@
 //! - `worktree_landed_registrations.rs`:
 //!   the linked worktrees a repository registers,
 //!   with the branch each one has checked out.
+//! - `worktree_kept_notices.rs`:
+//!   the record of a worktree a removal kept,
+//!   which the next command of the repository shows once.
 //! - `worktree_snapshot_source_changed_paths.rs`:
 //!   what Git's status lists as changed or untracked in a worktree,
 //!   for the snapshot source.

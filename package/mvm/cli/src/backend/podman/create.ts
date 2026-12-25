@@ -21,7 +21,7 @@ import {
   validatePodmanName,
 } from './config.ts';
 import { podmanImageNamed, } from './image-of-a-name.ts';
-import { runPodman, } from './runner.ts';
+import { podmanOutputExcerpt, runPodman, } from './runner.ts';
 
 //region Constants
 
@@ -183,7 +183,7 @@ export async function podmanCreate({
     throw new ContainerRouteFailureError({
       kind: 'outage',
       message: `podman ps failed before creating ${fullName}: ${caughtValueText(
-        new Error(`${before.stderr}${before.stdout}`.trim(),),
+        new Error(podmanOutputExcerpt(before,),),
       )}`,
     },);
   }
@@ -224,7 +224,7 @@ export async function podmanCreate({
     throw new ContainerRouteFailureError({
       kind: classifyCreateFailure(`${created.stderr}${created.stdout}`,),
       message: `podman create ${fullName} exited ${String(created.status ?? 'without a status',)}: ${
-        `${created.stderr}${created.stdout}`.trim()
+        podmanOutputExcerpt(created,)
       }`,
     },);
   }
@@ -250,7 +250,7 @@ export async function podmanCreate({
     throw new ContainerRouteFailureError({
       kind: classifyCreateFailure(`${started.stderr}${started.stdout}`,),
       message: `podman start ${fullName} exited ${String(started.status ?? 'without a status',)}: ${
-        `${started.stderr}${started.stdout}`.trim()
+        podmanOutputExcerpt(started,)
       }`,
     },);
   }

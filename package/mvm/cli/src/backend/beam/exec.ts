@@ -92,7 +92,10 @@ async function runShellLine({
     deadlineMs: EXEC_TIMEOUT_MS,
     forwardStdin: standardInput === 'forward',
   },);
-  return execResultOf(answer,);
+  return execResultOf({
+    answer,
+    command,
+  },);
 }
 
 //endregion Answers

@@ -529,26 +529,6 @@ const HYPERDISK_BOOT_DISK_FAMILIES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- The architecture of the image a create boots, read from the image family or
- name: an `arm64` image needs an ARM64 machine type, and every other image,
- including the default `ubuntu-2404-lts-amd64`, is X86_64.
-
- @param image - image name or family the caller named, or omitted for the default
-
- @returns the machine architecture the selected image requires
-
- @example
- ```ts
-gcloudImageArchitectureOf('ubuntu-2404-lts-arm64'); // 'ARM64'
-gcloudImageArchitectureOf(); // 'X86_64'
-```
- */
-export function gcloudImageArchitectureOf(image?: string,): 'ARM64' | 'X86_64' {
-  return ((image ?? '').toLowerCase()
-    .includes('arm64',)) ? 'ARM64' : 'X86_64';
-}
-
-/**
  The boot disk type a machine type accepts, read from its family word.
 
  @param machineType - Compute Engine machine type name, predefined or custom
