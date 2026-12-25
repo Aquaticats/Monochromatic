@@ -243,11 +243,11 @@ fn the_add_leaves_the_large_files_the_clone_holds_and_says_what_it_reads() {
     if !guest() {
         return;
     }
-    let Some(count) = std::env::var(LARGE_FILES_VARIABLE).ok() else {
+    let Some(asked) = std::env::var(LARGE_FILES_VARIABLE).ok() else {
         println!("UNRUN large-files: {LARGE_FILES_VARIABLE} is unset");
         return;
     };
-    let count: usize = count.parse().expect("a number of files");
+    let count: usize = asked.parse().expect("a number of files");
     let mut fixture: Fixture = Fixture::prepare();
     let names: Vec<String> = commit_the_large_files(&fixture, count);
     let under_test: PathBuf = match std::env::var_os(WRAPPER_VARIABLE) {
