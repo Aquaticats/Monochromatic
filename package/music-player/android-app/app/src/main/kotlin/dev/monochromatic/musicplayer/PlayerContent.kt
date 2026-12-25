@@ -133,6 +133,7 @@ import androidx.compose.ui.unit.dp
 // ```
 import androidx.compose.ui.platform.LocalDensity
 import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
+import dev.monochromatic.musicplayer.core.PaneClearance
 import dev.monochromatic.musicplayer.core.PlayerContentModel
 import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.leftPaneClearance
@@ -260,6 +261,8 @@ fun playerContent(
     tabletopBandPx: TabletopBand? = null,
     onDeckHeight: (Dp) -> Unit = { },
     placeholder: TrackListPlaceholder? = null,
+    deckButton: DeckButtonState = rememberDeckButtonState(),
+    trackFailed: Boolean = false,
 ) {
     /** Whether the player is in dark mode, which selects the true-black canvas and the black seams. */
     val dark: Boolean = isPlayerInDarkTheme()
@@ -276,24 +279,50 @@ fun playerContent(
         },
     ) {
         BoxWithConstraints(modifier = modifier.fillMaxSize().background(color = canvas)) {
-            if (isCoverLayout(maxWidth.value)) {
-                coverLayout(
-                    model = model,
-                    pickerOpen = pickerOpen,
-                    actions = actions,
-                    dark = dark,
-                    onDeckHeight = onDeckHeight,
-                    placeholder = placeholder,
-                )
-            } else {
-                unfoldedLayout(
-                    model = model,
-                    actions = actions,
-                    canvas = canvas,
-                    creaseWidthPx = creaseWidthPx,
-                    onDeckHeight = onDeckHeight,
-                    placeholder = placeholder,
-                )
+            /** Whether this window is the folded cover's one column, which decides the deck's docked width. */
+            val cover: Boolean = isCoverLayout(maxWidth.value)
+            /** Physical pixels per dp, for the left pane's clearance of the crease. */
+            val density: Float = LocalDensity.current.density
+            CompositionLocalProvider(LocalDeckButton provides deckButton) {
+                deckStage(
+                    state = deckButton,
+                    dockShare = if (cover) 1f else 0.5f,
+                    between = if (cover) SEAM_THICKNESS * 2 else SECTION_GAP,
+                    face = deckFaceOf(deck = model.deck, failed = trackFailed),
+                    modeText = modeLabelFor(model.deck.mode, model.deck.shuffleFolderLabel),
+                    onOccupied = onDeckHeight,
+                    deck = {
+                        // The docked deck of two panes stands in the left one and clears the crease as that pane does.
+                        val clearance: PaneClearance = if (cover || deckButton.floating) {
+                            PaneClearance(startDp = 0f, endDp = 0f)
+                        } else {
+                            leftPaneClearance(creaseWidthPx = creaseWidthPx, density = density)
+                        }
+                        paneClearanceProvider(clearance = clearance) {
+                            transportDeck(model = model.deck, actions = actions.deck)
+                        }
+                    },
+                ) { deckSlot ->
+                    if (cover) {
+                        coverLayout(
+                            model = model,
+                            pickerOpen = pickerOpen,
+                            actions = actions,
+                            dark = dark,
+                            deckSlot = deckSlot,
+                            placeholder = placeholder,
+                        )
+                    } else {
+                        unfoldedLayout(
+                            model = model,
+                            actions = actions,
+                            canvas = canvas,
+                            creaseWidthPx = creaseWidthPx,
+                            deckSlot = deckSlot,
+                            placeholder = placeholder,
+                        )
+                    }
+                }
             }
         }
     }
@@ -315,7 +344,7 @@ fun playerContent(
  * @param pickerOpen whether the folder picker replaces the track list.
  * @param actions callbacks the cover's controls invoke.
  * @param dark whether the dark theme is in effect, which picks the black seams.
- * @param onDeckHeight receives the transport deck's measured height in dp, which the overlay floats above (D29).
+ * @param deckSlot the gap where the deck stands; it has no height while the round button stands for the deck.
  */
 @Composable
 private fun coverLayout(
@@ -323,7 +352,7 @@ private fun coverLayout(
     pickerOpen: Boolean,
     actions: PlayerContentActions,
     dark: Boolean,
-    onDeckHeight: (Dp) -> Unit,
+    deckSlot: @Composable () -> Unit,
     placeholder: TrackListPlaceholder?,
 ) {
     /** Whether there is a folder to pick, which without tracks there is not. */
@@ -334,16 +363,18 @@ private fun coverLayout(
     /** Seam color for the dark or light theme. */
     val seam: Color = seamColor(dark = dark)
     Column(modifier = Modifier.fillMaxSize()) {
-        coverTopRow(
-            // Without tracks an opened folder keeps its own name; with no folder open there is nothing to name.
-            folderTitle = if (hasFolders) model.folderTitle else model.libraryName.takeIf { model.folderOpen },
-            pickerOpen = showsPicker,
-            folderPickerEnabled = hasFolders,
-            onToggleFolderPicker = actions.onToggleFolderPicker,
-            onOpen = actions.onOpen,
-            onSettings = actions.onSettings,
-            onSearch = actions.onSearch,
-        )
+        Box(modifier = Modifier.reportsDeckHeader()) {
+            coverTopRow(
+                // Without tracks an opened folder keeps its own name; with no folder open there is nothing to name.
+                folderTitle = if (hasFolders) model.folderTitle else model.libraryName.takeIf { model.folderOpen },
+                pickerOpen = showsPicker,
+                folderPickerEnabled = hasFolders,
+                onToggleFolderPicker = actions.onToggleFolderPicker,
+                onOpen = actions.onOpen,
+                onSettings = actions.onSettings,
+                onSearch = actions.onSearch,
+            )
+}
         seamLine(color = seam)
         if (placeholder != null) {
             trackListPlaceholder(
@@ -365,20 +396,11 @@ private fun coverLayout(
                 modifier = Modifier.weight(1f),
             )
         }
-        seamLine(color = seam)
-        // What:     `modifier = Modifier.reportsDeckHeight(...)` measures the deck the overlay clears.
-        // Why:      The deck owns the page's bottom edge here, so its own height is the distance the messages lift
-        //           (D29).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // <Deck ref={(deck) => onDeckHeight(deck.measuredHeight)} />
-        // ```
-        transportDeck(
-            model = model.deck,
-            actions = actions.deck,
-            modifier = Modifier.reportsDeckHeight(onHeight = onDeckHeight),
-        )
+        // A short window has no deck under the list, so no seam either.
+        if (LocalDeckButton.current?.short != true) {
+            seamLine(color = seam)
+        }
+        deckSlot()
     }
 }
 
@@ -403,7 +425,7 @@ private fun coverLayout(
  * @param canvas background color painted in the gap between the left pane's folders and deck.
  * @param creaseWidthPx width of the window's vertical crease in physical pixels as the platform reports it, or
  *     null when the window has none; the body divides it by the display density to get the clearance in dp (D110).
- * @param onDeckHeight receives the transport deck's measured height in dp, which the overlay floats above (D29).
+ * @param deckSlot the gap where the deck stands; it has no height while the round button stands for the deck.
  */
 @Composable
 private fun unfoldedLayout(
@@ -411,7 +433,7 @@ private fun unfoldedLayout(
     actions: PlayerContentActions,
     canvas: Color,
     creaseWidthPx: Float?,
-    onDeckHeight: (Dp) -> Unit,
+    deckSlot: @Composable () -> Unit,
     placeholder: TrackListPlaceholder?,
 ) {
     /** Physical pixels per dp, which converts the physical crease clearance to dp. */
@@ -419,24 +441,24 @@ private fun unfoldedLayout(
     Row(modifier = Modifier.fillMaxSize()) {
         paneClearanceProvider(clearance = leftPaneClearance(creaseWidthPx = creaseWidthPx, density = density)) {
             Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                unfoldedFoldersHeader(title = model.libraryName, onOpen = actions.onOpen)
+                Box(modifier = Modifier.reportsDeckHeader()) {
+                    unfoldedFoldersHeader(title = model.libraryName, onOpen = actions.onOpen)
+                }
                 folderPickerPane(
                     sections = model.sections,
                     currentFolder = model.currentFolder,
                     onSelectFolder = actions.onSelectFolder,
                     modifier = Modifier.weight(1f),
                 )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(SECTION_GAP)
-                        .background(color = canvas),
-                )
-                transportDeck(
-                    model = model.deck,
-                    actions = actions.deck,
-                    modifier = Modifier.reportsDeckHeight(onHeight = onDeckHeight),
-                )
+                if (LocalDeckButton.current?.short != true) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(SECTION_GAP)
+                            .background(color = canvas),
+                    )
+                }
+                deckSlot()
             }
         }
         paneClearanceProvider(clearance = rightPaneClearance(creaseWidthPx = creaseWidthPx, density = density)) {

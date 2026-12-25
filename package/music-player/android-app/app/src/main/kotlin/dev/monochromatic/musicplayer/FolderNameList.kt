@@ -465,7 +465,7 @@ internal fun folderNameList(
             state = listState,
             // The list reserves the strip's height at its end, so its edge still reaches the last row (E3).
             contentPadding = PaddingValues(
-                bottom = with(LocalDensity.current) { gridHop.heightPx.toDp() },
+                bottom = with(LocalDensity.current) { gridHop.heightPx.toDp() } + deckButtonClearance(),
             ),
             modifier = Modifier
                 .fillMaxSize()

@@ -603,6 +603,8 @@ fun playerHost(
     // ```
     /** Height of the transport deck at the player's bottom edge in dp, or zero until the deck has been measured. */
     var deckHeightDp: Dp by remember { mutableStateOf(0.dp) }
+    /** What the round button of a short window remembers (D162). */
+    val deckButton: DeckButtonState = rememberDeckButtonState()
     /** Whether the playback area, which is the host's own focusable root, holds focus itself. */
     var rootFocused: Boolean by remember { mutableStateOf(false) }
     /** Whether the host root or any control inside it holds focus. */
@@ -958,6 +960,8 @@ fun playerHost(
     // ```
     /** Moves the host to one destination and saves the destination in the instance state. */
     fun go(next: PlayerRoute) {
+        // Another destination finds the deck as the button again.
+        deckButton.close()
         Log.i(LOG_TAG, "player host route=${PlayerRouteRules.encode(next)}")
         if (next == PlayerRoute.Settings && route != PlayerRoute.Settings) {
             settingsSelection = TemplateKind.entries.first()
@@ -2103,6 +2107,8 @@ fun playerHost(
             // The playback area is a focus stop of its own (its keys work while it holds focus), so it shows that:
             // the ring runs inside the window's edge, where nothing clips it (D117, D120).
             .keyboardFocusRing(visible = rootFocused, shape = RectangleShape, placement = FocusRingPlacement.INSIDE)
+            // Before the host's keys, so Escape closes the open deck first; and it sees every press beside it.
+            .closesDeckButton(state = deckButton)
             .hostKeyboard(binding = keyBinding),
     ) {
         CompositionLocalProvider(
@@ -2168,6 +2174,8 @@ fun playerHost(
                                 tabletopBandPx = tabletopBand,
                                 onDeckHeight = { height -> deckHeightDp = height },
                                 placeholder = placeholder,
+                                deckButton = deckButton,
+                                trackFailed = controller.loadFailure != null,
                             )
                         }
                         /** Start inset of the track menu: none on the folded cover, the inner-pane inset otherwise. */
@@ -2264,38 +2272,43 @@ fun playerHost(
                     /** Playing track's URI, which marks its row among the results. */
                     val playingUri: String? = state.currentIndex?.let { index -> controller.uriAt(index) }
                     CompositionLocalProvider(LocalAutoPlayOnSelect provides autoPlayOnSelect) {
-                        searchPage(
-                            creaseWidthPx = creaseWidthPx,
-                            state = results,
-                            query = query,
-                            onQueryChange = { text -> query = text },
-                            onBack = { go(PlayerRoute.Player) },
-                            onClear = { query = "" },
-                            onOpenResult = { result -> openSearchResult(result) },
-                            currentTrackIndex = playingResultId(results, playingUri),
-                            deck = {
-                                transportDeck(
-                                    model = model.deck,
-                                    actions = deckActions.copy(onRevealPlaying = null, onRevealFolder = null),
-                                )
-                            },
-                            isPlaying = state.playing,
-                            complete = answer?.complete ?: true,
-                            onVisibleResultRows = { indices -> visibleSearchIndices = indices },
-                            folderBrowser = { browserModifier ->
-                                // The retained browser keeps its header (D51), which also pads for the status bar, so
-                                // the rail letters never draw over the clock while the keyboard shortens the viewport.
-                                Column(modifier = browserModifier) {
-                                    unfoldedFoldersHeader(title = model.libraryName, onOpen = playerActions.onOpen)
-                                    folderPickerPane(
-                                        sections = model.sections,
-                                        currentFolder = model.currentFolder,
-                                        onSelectFolder = { folder -> selectFolder(folder) },
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-                            },
-                        )
+                        deckBesideSearch(
+                            hasDeck = keyLayout != HostKeyLayout.FOLDED_COVER,
+                            state = deckButton,
+                            model = model.deck,
+                            actions = deckActions.copy(onRevealPlaying = null, onRevealFolder = null),
+                            failed = controller.loadFailure != null,
+                        ) { deckSlot ->
+                            searchPage(
+                                creaseWidthPx = creaseWidthPx,
+                                state = results,
+                                query = query,
+                                onQueryChange = { text -> query = text },
+                                onBack = { go(PlayerRoute.Player) },
+                                onClear = { query = "" },
+                                onOpenResult = { result -> openSearchResult(result) },
+                                currentTrackIndex = playingResultId(results, playingUri),
+                                deck = deckSlot,
+                                isPlaying = state.playing,
+                                complete = answer?.complete ?: true,
+                                onVisibleResultRows = { indices -> visibleSearchIndices = indices },
+                                folderBrowser = { browserModifier ->
+                                    // The retained browser keeps its header (D51), which also pads for the status bar, so
+                                    // the rail letters never draw over the clock while the keyboard shortens the viewport.
+                                    Column(modifier = browserModifier) {
+                                        Box(modifier = Modifier.reportsDeckHeader()) {
+                                            unfoldedFoldersHeader(title = model.libraryName, onOpen = playerActions.onOpen)
+                                        }
+                                        folderPickerPane(
+                                            sections = model.sections,
+                                            currentFolder = model.currentFolder,
+                                            onSelectFolder = { folder -> selectFolder(folder) },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
                 PlayerRoute.Settings,

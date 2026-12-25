@@ -1,0 +1,186 @@
+//! The rules of the round button that stands for the deck in a short window (D162): when a window is short, where the
+//! button and its card are during the motion, and what the button says. Plain numbers and strings, no Android types.
+package dev.monochromatic.musicplayer.core
+
+// What:     `import kotlin.math.cos` and its two siblings bring in the cosine, sine and length of a diagonal.
+// Why:      The button travels along a quarter of an ellipse, and the growing circle ends at the card's half diagonal.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const { cos, sin, hypot } = Math;
+// ```
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.sin
+
+/**
+ * What:     `object DeckButtonValues` is one shared bag of named constants (`const val` inside an `object`).
+ * Why:      Every size and duration both apps agree on stands in this one place. The numbers are those measured
+ *           from the owner's video for the desktop's and Android's buttons.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const DeckButtonValues = { diameterDp: 80, /* ... */ } as const;
+ * ```
+ */
+object DeckButtonValues {
+    // Sizes in density-independent pixels (dp), which TS writers know as CSS pixels.
+    const val DIAMETER_DP: Int = 80
+    const val MARGIN_DP: Int = 16
+    const val CARD_MAX_WIDTH_DP: Int = 480
+    const val CARD_CORNER_DP: Int = 12
+    const val EDGE_DP: Int = 1
+    const val ELEVATION_DP: Int = 6
+    const val ICON_DP: Int = 24
+    /** Distance of each quarter's centre from the disc's centre, both ways, as a share of the diameter. */
+    const val QUARTER_OFFSET: Float = 0.2f
+    /** A letter wider than this share of the diameter takes the smaller size. */
+    const val LETTER_MAX_WIDTH: Float = 0.34f
+    /** Strength of the cross lines and of the en dash that stands for an empty name. */
+    const val SEPARATOR_ALPHA: Float = 0.35f
+    const val EMPTY_ALPHA: Float = 0.6f
+    /** Track rows the list must keep in view beside the full deck. */
+    const val ROWS_KEPT: Int = 2
+    /** Extra room a short window needs before the deck comes back, so the limit cannot flicker. */
+    const val RETURN_SLACK_DP: Int = 8
+
+    // Motion, in milliseconds.
+    const val TRAVEL_OPEN_MS: Int = 383
+    const val TRAVEL_CLOSE_MS: Int = 333
+    const val GROW_OPEN_DELAY_MS: Int = 50
+    const val GROW_OPEN_MS: Int = 283
+    const val GROW_CLOSE_MS: Int = 183
+    const val FACE_OPEN_DELAY_MS: Int = 83
+    const val FACE_OPEN_MS: Int = 117
+    const val FACE_CLOSE_DELAY_MS: Int = 67
+    const val FACE_CLOSE_MS: Int = 167
+}
+
+/**
+ * What:     `fun isShortWindow(...): Boolean` answers whether the full deck would leave under two track rows.
+ * Why:      The answer comes from measured heights. A window that is already short needs some slack more before it
+ *           counts as tall again, so one pixel at the limit cannot switch back and forth.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function isShortWindow(a: { listRoomPx: number; rowPx: number; slackPx: number; wasShort: boolean }): boolean
+ * ```
+ *
+ * @param listRoomPx height the list would keep with the full deck under it.
+ * @param rowPx measured height of one track row.
+ * @param slackPx extra room needed to leave the short state.
+ * @param wasShort the previous answer.
+ * @returns true when the deck becomes the button.
+ */
+fun isShortWindow(listRoomPx: Int, rowPx: Int, slackPx: Int, wasShort: Boolean): Boolean {
+    val needed: Int = DeckButtonValues.ROWS_KEPT * rowPx
+    // `if (..) a else b` is an expression in Kotlin, like TS's `c ? a : b`.
+    return listRoomPx < if (wasShort) needed + slackPx else needed
+}
+
+/**
+ * What:     `data class DeckPoint(val x: Float, val y: Float)` is a plain record of two numbers.
+ *           `Float` is the 32-bit sibling of `Double`; Compose draws in `Float`.
+ * Why:      Centres travel through the arc function as one value.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * type DeckPoint = { x: number; y: number };
+ * ```
+ */
+data class DeckPoint(val x: Float, val y: Float)
+
+/**
+ * The centre after the share [travelled] of the way from the button to the card: a quarter ellipse that moves
+ * sideways first (`x = fx + (tx - fx) sin a`, `y = ty + (fy - ty) cos a`).
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function arcCentre(from: DeckPoint, to: DeckPoint, travelled: number): DeckPoint
+ * ```
+ *
+ * @param from centre of the button.
+ * @param to centre of the card.
+ * @param travelled eased share of the way, 0 at the button and 1 at the card.
+ * @returns the centre at that share.
+ */
+fun arcCentre(from: DeckPoint, to: DeckPoint, travelled: Float): DeckPoint {
+    /** Angle from 0 to a quarter turn; `.toFloat()` narrows the 64-bit result back to 32 bits. */
+    val angle: Float = travelled * (PI / 2).toFloat()
+    return DeckPoint(
+        x = from.x + (to.x - from.x) * sin(angle),
+        y = to.y + (from.y - to.y) * cos(angle),
+    )
+}
+
+/**
+ * Radius of the circle that shows the card: the button's own at [grown] 0, the card's half diagonal at 1.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function revealRadius(buttonRadius: number, cardWidth: number, cardHeight: number, grown: number): number
+ * ```
+ */
+fun revealRadius(buttonRadius: Float, cardWidth: Float, cardHeight: Float, grown: Float): Float {
+    val halfDiagonal: Float = hypot(cardWidth, cardHeight) / 2
+    return buttonRadius + (halfDiagonal - buttonRadius) * grown
+}
+
+/**
+ * What:     `enum class DeckStatus` is a closed set of named values, like a TS string-literal union.
+ * Why:      The lower left quarter shows one status, and the screen reader says it in words.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * type DeckStatus = 'playing' | 'paused' | 'nothingChosen' | 'noTracks' | 'noOutput' | 'cannotPlay';
+ * ```
+ */
+enum class DeckStatus(val spoken: String) {
+    PLAYING("Playing"),
+    PAUSED("Paused"),
+    NOTHING_CHOSEN("Nothing chosen"),
+    NO_TRACKS("No tracks"),
+    NO_SOUND_OUTPUT("No sound output"),
+    CANNOT_BE_PLAYED("Cannot be played"),
+}
+
+/**
+ * Picks the one status to show; the earlier a case stands here, the more it says.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function deckStatus(a: { hasTracks: boolean; outputMissing: boolean; failed: boolean; chosen: boolean;
+ *     playing: boolean }): DeckStatus
+ * ```
+ */
+fun deckStatus(
+    hasTracks: Boolean,
+    outputMissing: Boolean,
+    failed: Boolean,
+    chosen: Boolean,
+    playing: Boolean,
+): DeckStatus = when {
+    // What:     `when { cond -> value }` is a chain of `if / else if` that yields a value.
+    !hasTracks -> DeckStatus.NO_TRACKS
+    outputMissing -> DeckStatus.NO_SOUND_OUTPUT
+    failed && !playing -> DeckStatus.CANNOT_BE_PLAYED
+    !chosen -> DeckStatus.NOTHING_CHOSEN
+    playing -> DeckStatus.PLAYING
+    else -> DeckStatus.PAUSED
+}
+
+/**
+ * What the button says to a screen reader: what plays, whether it plays, the mode, and what a press does.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function deckButtonDescription(title: string, status: DeckStatus, mode: string): string
+ * ```
+ */
+fun deckButtonDescription(title: String, status: DeckStatus, mode: String): String {
+    // What:     `ifEmpty { .. }` replaces an empty string with the block's value.
+    val what: String = title.ifEmpty { "No track" }
+    // What:     `"$name"` inside a string is Kotlin's `${name}`.
+    return "$what. ${status.spoken}. Mode: $mode. Opens the playback controls."
+}

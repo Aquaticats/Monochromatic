@@ -138,7 +138,7 @@ import dev.monochromatic.musicplayer.core.trackRowColumns
 // const ROW_MIN_HEIGHT = 48;
 // ```
 /** Smallest height of one track row or subfolder header, matching the 48dp touch target. */
-private val ROW_MIN_HEIGHT: Dp = 48.dp
+internal val ROW_MIN_HEIGHT: Dp = 48.dp
 
 // What:     `internal const val TRACK_LIST_TAG: String = "track-list"` names the drawn list for tests.
 // Why:      The wiring tests measure the list's viewport to pin that a feedback message never resizes it (D83).
@@ -492,7 +492,7 @@ fun trackListPane(
         // <LazyColumn contentPadding={{ bottom: px(hop.heightPx) }} />
         // ```
         contentPadding = PaddingValues(
-            bottom = with(LocalDensity.current) { hop.heightPx.toDp() },
+            bottom = with(LocalDensity.current) { hop.heightPx.toDp() } + deckButtonClearance(),
         ),
         modifier = modifier
             .testTag(TRACK_LIST_TAG)
@@ -804,6 +804,7 @@ private fun trackRow(
                 .onGloballyPositioned { coordinates -> rowBounds = menuAnchorOfRect(coordinates.boundsInWindow()) }
                 .padding(start = columns.boxStartDp.dp, end = columns.boxEndDp.dp)
                 .heightIn(min = ROW_MIN_HEIGHT)
+                .reportsTrackRowHeight()
                 .background(rowBackground)
                 .keyboardFocusRing(visible = ringed, shape = RectangleShape, placement = FocusRingPlacement.INSIDE)
                 .focusProperties { canFocus = false }

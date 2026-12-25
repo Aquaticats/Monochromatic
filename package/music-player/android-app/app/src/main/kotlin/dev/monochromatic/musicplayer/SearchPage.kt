@@ -1645,7 +1645,7 @@ private fun searchResultList(
         state = listState,
         // The list reserves the strip's height at its end, so its own edge still reaches the last row (E3).
         contentPadding = PaddingValues(
-            bottom = with(LocalDensity.current) { hop.heightPx.toDp() },
+            bottom = with(LocalDensity.current) { hop.heightPx.toDp() } + deckButtonClearance(),
         ),
         modifier = modifier,
     ) {
