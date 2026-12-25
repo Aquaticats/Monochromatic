@@ -54,7 +54,6 @@ With a writer:
   and a second call with nothing changed takes 2 s from the cache for 33
   (measured on 2026-12-25 on `package/async-time/core`).
   Its guard is being brought under the linter's rules.
-- `refactor/cargo-shadow-cli-two-files-under-the-length-limit`.
 - `test/multi-the-time-of-a-lint-rule-grows-with-the-file`:
   growth tests for four lint plugins,
   which found four rules that read the whole file again for every statement.
@@ -139,7 +138,7 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
     the exceptions wait for the owner);
   - findings of the repository's linter in Rust files,
     most of them files over 300 lines of code:
-    those of `cargo-shadow` have a writer here,
+    those of `cargo-shadow` and `file-enforcer` are mended on `main` since 2026-12-25T13:23-05:00,
     those of `chromapm` and the Git wrapper are with the session that owns them,
     those of the music player and of `opened-files` are mended on `main` since 2026-12-25T12:01-05:00;
   - the tests of `mvm/cli`,
