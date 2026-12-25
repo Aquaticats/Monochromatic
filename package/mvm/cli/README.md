@@ -837,6 +837,11 @@ The preparation installs the locked Pants release whose version,
 URL and SHA-256 digest `chromapm.lock.json` records,
 checks the download against that digest,
 and links it as `pants`.
+It also installs the locked `cargo-shadow` release the same way and puts its
+folder before the toolchain on `PATH`,
+with the host's shared build folders and private Cargo state turned off.
+[What `cargo-shadow` does on a `run-commit` machine](doc/what-cargo-shadow-does-on-a-run-commit-machine.md)
+says what holds there.
 It also puts the checkout's `node_modules/.bin` on `PATH`,
 so a package task runs as
 `pants --no-pantsd export-codegen //package/<path>:<task with later colons as dots>`
@@ -927,18 +932,28 @@ the scope the probe read `io.weight` in on a fresh Ubuntu 24.04.5 guest;
 a guest without `io.weight` runs without the weight and prints one line saying why.
 So on Google Cloud the command is root and its checkout lies below `/root`,
 which the login account `ubuntu` may not enter.
-`--pull` therefore reads as root:
+`--pull` and GCloud `mvm pull` therefore read as root when the path lies below
+`/root`:
 root copies the named file into a folder of `ubuntu`,
 `scp` fetches that copy,
 and the copy is removed.
 When that fails,
 root reads the file over SSH as base64,
-which needs neither `scp` nor room on the machine for a copy.
+which needs neither `scp` nor room on the machine for a copy;
+that way holds the whole file as one text and ends at about 400 MB.
+A file the login account may reach is fetched directly with one `scp`
+connection,
+with no second connection for root.
 When both ways fail,
 the message holds what each answered and what stands at the path on the machine
 (`namei --long` and `ls -l`,
 read as root),
-and the machine is destroyed only after that.
+and a `run-commit` machine is destroyed only after that.
+GCloud `mvm push` is the same twice in reverse:
+a target the login account may write goes directly through `scp`,
+a path below `/root` is staged with `scp` for root to install,
+or written by root from base64 on SSH input,
+with the same about 400 MB bound on the way without a copy.
 `mvm --backend gcloud leftovers` names kept template disks,
 and `mvm --backend gcloud destroy --all` reports them as kept templates.
 `mvm --backend gcloud remove-template <template name>` removes a kept disk that
@@ -1501,7 +1516,14 @@ and its row names the price-list read date or the named fallback.
 
 `mvm --backend gcloud exec` and `shell` run through `gcloud compute ssh` as the
 `ubuntu` account,
-and `push` and `pull` move one file through `gcloud compute scp --compress`.
+and `push` and `pull` move one file through `gcloud compute scp --compress`
+when the login account may reach the path.
+A path below `/root` uses the same two ways as `run-commit --pull`:
+pull copies with root and fetches with `scp`,
+then falls back to base64 over SSH;
+push stages with `scp` for root to install,
+then falls back to base64 over SSH,
+each fallback holding the whole file as one text and ending at about 400 MB.
 IAP TCP forwarding is documented as not intended for bulk transfer and disconnects
 after an hour of inactivity;
 a compressed chunk route over `gcloud compute ssh` is left for a later change
@@ -4234,10 +4256,17 @@ pnpm,
 Pants,
 Rust through rustup,
 `cargo-nextest`,
+`cargo-shadow`,
 `monochromatic-lint`,
 static Podman,
 git-lfs,
 Git and OpenSSH.
+`cargo-shadow` is the locked release archive from `chromapm.lock.json`;
+its
+folder stands before the toolchain on `PATH`,
+so `cargo` asks it first,
+and a failed download or checksum stops the preparation with a sentence saying
+the command does not start.
 Git and OpenSSH are built from source in the pinned releases,
 and the full set of Ubuntu packages is installed on Ubuntu,
 or of pacman packages on CachyOS.

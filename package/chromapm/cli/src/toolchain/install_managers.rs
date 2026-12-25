@@ -20,6 +20,8 @@ use std::fs;
 /// Imports `PathBuf` from `std::path`.
 use std::path::PathBuf;
 
+/// Imports the answer of an installer that could only build.
+use super::compiling_on_this_computer::would_compile;
 /// Imports `Context` from `super::context`.
 use super::context::Context;
 /// Imports `ToolchainError` from `super::error`.
@@ -40,8 +42,17 @@ use super::observe::{
     package_name,
     satisfies_lock,
 };
-/// Imports `RunRequest` from `super::runner`.
+/// Imports the request a program is started with and the answer it gives.
 use super::runner::RunRequest;
+/// The staged uv install whose real step keeps a restorable copy of the old tool.
+mod installing_uv_in_a_folder_of_its_own;
+/// The backup of a uv tool's old environment and its recovery after a killed run.
+mod the_uv_backup_of_the_old_tool;
+
+/// Imports the staged uv install.
+use self::installing_uv_in_a_folder_of_its_own::install_uv_keeping_the_old_tool;
+/// Re-exports the recovery of a leftover uv backup for the observer that runs before an install.
+pub(crate) use self::the_uv_backup_of_the_old_tool::recover_leftover_uv_backups;
 
 /// The directories added to the search for the prerequisite tool (`pnpm`,
 /// `uv`,
@@ -166,6 +177,8 @@ pub fn install_pnpm(
 /// What:
 /// `uv tool install --force` of a verified wheel (when the plan marks the tool a wheel bootstrap) or of
 ///           `<package>==<locked version>`,
+/// with the folder that refuses compilers first on `PATH` and named in the compiler variables unless this run may
+/// compile,
 /// and then the same `uv tool list` reading that `list` uses.
 /// Why:
 /// Verify the digest of a pinned wheel before giving it to uv.
@@ -174,6 +187,9 @@ pub fn install_pnpm(
 /// (`doc/troubleshooting/pnpm-symlinked-store-path.md`),
 /// so the route that reads a tool back is the one that fails at `install` instead of at the next `list`,
 /// and `uv` gets the same read for the same reason.
+/// A plain Python package may build from its source distribution,
+/// while a build that reaches a compiler fails on a stand-in that prints the compiler's name,
+/// so the tool stays behind instead of compiling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -194,56 +210,24 @@ pub fn install_uv(
     } else {
         format!("{}=={}", package_name(tool), tool.version)
     };
-    let request: RunRequest =
-        ctx.request(&uv_text, &["tool", "install", "--force", &what_to_install]);
-    run_checked(ctx, &request, "uv tool install", &tool.declaration.id)?;
-    return read_back_installed_uv_tool(ctx, tool);
-}
-
-/// What:
-/// Reads the tool back with `uv tool list` after `uv tool install` exited 0,
-/// and fails the install when the package is absent or listed at another version.
-/// Why:
-/// The listing is the same one `list` reads,
-/// so a tool `uv` wrote where its own listing cannot read it fails here,
-/// naming the package,
-/// the version the lock pins,
-/// what the listing said and the directory to check.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function readBackInstalledUvTool(ctx: Context, tool: LockedTool): void  // throws
-/// ```
-fn read_back_installed_uv_tool(
-    ctx: &Context,
-    tool: &LockedTool,
-) -> Result<(), ToolchainError> {
-    let package: String = package_name(tool);
-    // What:
-    // the read-back's own answer, or the failure of a `rustup` question this command ended.
-    // Why:
-    // The read-back exists to prove the install landed where the manager's own listing can see it,
-    // and a question nobody answered proves nothing either way:
-    // it travels out as the failure it is rather than as "the listing does not name it".
+    // What: the arguments as a growable list, with no `--no-build` because uv may build a plain Python package.
+    // Why: `--no-build` refused more than compiling, holding back a tool whose dependency is plain Python with no wheel.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const observed = observeTool(ctx, tool);  // throws the deadline failure
+    // const args = ['tool', 'install', '--force', whatToInstall];
     // ```
-    let observed: Option<String> = observe_tool(ctx, tool)?;
-    if let Some(version) = observed.as_deref()
-        && satisfies_lock(tool, version)
-    {
-        return Ok(());
-    }
-    return Err(ToolchainError::failure(format!(
-        "`uv tool install` exited 0 for {package} {} (tool {}), but `uv tool list` then reports {package} {}; \
-         uv left nothing its own listing can read. Check that the tool's directory, which `uv tool dir` names, resolves \
-         and that `uv tool list` names {package}, then run the install again",
-        tool.version,
-        tool.declaration.id,
-        observed_state(observed.as_deref())
-    )));
+    let may_compile: bool = ctx.scope.compile_on_this_computer;
+    let args: Vec<&str> = vec!["tool", "install", "--force", &what_to_install];
+    // What: the staged replacement that keeps the old tool when the new one cannot be built or installed.
+    // Why: uv removes the old environment before it builds a new one, so building in a staging folder first
+    //  and keeping a restorable copy of the old environment leaves the old program runnable on any failure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // installUvWithAStagedReplacement(ctx, tool, uvText, args, mayCompile);
+    // ```
+    return install_uv_keeping_the_old_tool(ctx, tool, &uv_text, &args, may_compile);
 }
 
 /// What:
@@ -259,6 +243,19 @@ pub fn install_go_install(
     ctx: &Context,
     tool: &LockedTool,
 ) -> Result<(), ToolchainError> {
+    // What: an early return before the version's directory is made.
+    // Why: `go install` compiles whatever it installs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!ctx.scope.compileOnThisComputer) throw wouldCompile([...]);
+    // ```
+    if !ctx.scope.compile_on_this_computer {
+        return Err(would_compile(vec![
+            "the go-install route builds every tool from source, and no compiler was started"
+                .to_string(),
+        ]));
+    }
     let go: PathBuf = prerequisite(ctx, "go")?;
     let gobin: PathBuf = go_bin_dir_of(
         &ctx.scope.toolchain_root,

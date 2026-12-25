@@ -26,7 +26,7 @@ import {
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import type { LocalResourceSources, } from './local-resources-types.ts';
+import type { LocalResourceSources, } from './reading-types.ts';
 
 //region Constants
 
