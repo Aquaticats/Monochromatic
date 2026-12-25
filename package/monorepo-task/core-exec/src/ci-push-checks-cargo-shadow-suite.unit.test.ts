@@ -58,6 +58,16 @@ const SUITE_ENVIRONMENT_NAMES: readonly string[] = [
 ];
 
 /**
+ How long the cancellation test waits for the stand-in pants to record its start, in milliseconds.
+ */
+const START_WAIT_MILLISECONDS = 5_000;
+
+/**
+ How long the cancellation test waits between looks for that record, in milliseconds.
+ */
+const START_POLL_MILLISECONDS = 10;
+
+/**
  Stand-in `systemd-run`: records every call, answers the probe with a chosen cgroup line, and otherwise runs the service
  command with only its `--setenv=` environment, forwarding a termination signal to that child.
 
@@ -161,12 +171,12 @@ const record = ${JSON.stringify(recordPath,)};
 fs.writeFileSync(record, JSON.stringify({
   argv: process.argv.slice(2),
   environment: {
-    CARGO_HOME: process.env.CARGO_HOME === undefined ? null : process.env.CARGO_HOME,
-    DBUS_SESSION_BUS_ADDRESS: process.env.DBUS_SESSION_BUS_ADDRESS === undefined ? null : process.env.DBUS_SESSION_BUS_ADDRESS,
-    HOME: process.env.HOME === undefined ? null : process.env.HOME,
-    PATH: process.env.PATH === undefined ? null : process.env.PATH,
-    RUSTUP_HOME: process.env.RUSTUP_HOME === undefined ? null : process.env.RUSTUP_HOME,
-    XDG_RUNTIME_DIR: process.env.XDG_RUNTIME_DIR === undefined ? null : process.env.XDG_RUNTIME_DIR,
+    CARGO_HOME: process.env.CARGO_HOME === undefined ? 'unset' : process.env.CARGO_HOME,
+    DBUS_SESSION_BUS_ADDRESS: process.env.DBUS_SESSION_BUS_ADDRESS === undefined ? 'unset' : process.env.DBUS_SESSION_BUS_ADDRESS,
+    HOME: process.env.HOME === undefined ? 'unset' : process.env.HOME,
+    PATH: process.env.PATH === undefined ? 'unset' : process.env.PATH,
+    RUSTUP_HOME: process.env.RUSTUP_HOME === undefined ? 'unset' : process.env.RUSTUP_HOME,
+    XDG_RUNTIME_DIR: process.env.XDG_RUNTIME_DIR === undefined ? 'unset' : process.env.XDG_RUNTIME_DIR,
   },
   environmentNames: Object.keys(process.env).sort(),
 }));
@@ -174,6 +184,31 @@ process.stdout.write(${JSON.stringify(stdoutText,)});
 process.stderr.write(${JSON.stringify(stderrText,)});
 ${stay ? 'setInterval(function stay() {}, 1000);' : `process.exit(${String(exitStatus,)});`}
 `;
+}
+
+/**
+ Waits until one file exists or a deadline passes, looking again after a short delay.
+
+ @param params - the path and the deadline
+
+ @returns whether the file existed before the deadline
+ */
+async function waitForPath({
+  path,
+  deadline,
+}: {
+  readonly path: string;
+  readonly deadline: number;
+},): Promise<boolean> {
+  if (existsSync(path,))
+    return true;
+  if (Date.now() >= deadline)
+    return false;
+  await delay(START_POLL_MILLISECONDS,);
+  return waitForPath({
+    path,
+    deadline,
+  },);
 }
 
 /**
@@ -431,7 +466,7 @@ await describe({
              */
             const pantsRecord = JSON.parse(await readIfPresent(recordPath,),) as {
               readonly argv: readonly string[];
-              readonly environment: Readonly<Record<string, string | null>>;
+              readonly environment: Readonly<Record<string, string>>;
               readonly environmentNames: readonly string[];
             };
             expect(pantsRecord.argv,).toStrictEqual(SUITE_ARGUMENTS,);
@@ -518,11 +553,10 @@ await describe({
                 FAKE_PROBE_CGROUP: `0::${fakeProbeCgroupPath()}\n`,
               },
             },);
-            for (let attempt = 0; attempt < 500; attempt += 1) {
-              if (existsSync(recordPath,)) break;
-              await delay(10,);
-            }
-            expect(existsSync(recordPath,),).toBe(true,);
+            expect(await waitForPath({
+              path: recordPath,
+              deadline: Date.now() + START_WAIT_MILLISECONDS,
+            },),).toBe(true,);
             child.kill('SIGTERM',);
             /**
              How the wrapper ended.
