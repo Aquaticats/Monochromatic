@@ -59,11 +59,6 @@
       "build-and-import": "open gap found on 2026-12-24, no branch closes it: no test starts it"
     }
   },
-  "package/wg/cli-quicker-exempt": {
-    "starts-the-command": {
-      "wg-quicker-exempt": "open gap found on 2026-12-24, no branch closes it: no test starts the built program"
-    }
-  },
   "package/windows-firewall/command-app": {
     "starts-the-command": {
       "wfwc": "open gap found on 2026-12-24, no branch closes it: no test starts the built program"
