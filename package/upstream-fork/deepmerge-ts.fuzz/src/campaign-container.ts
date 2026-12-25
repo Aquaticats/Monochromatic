@@ -19,10 +19,8 @@ import {
   join,
   resolve,
 } from 'node:path';
+import { pathToFileURL, } from 'node:url';
 import { parseArgs, } from 'node:util';
-
-import { containerLimitArguments, } from '../../../container-limit/core/src/index.ts';
-import { pnpmStoreMountArguments, } from '../../../test-harness/core-matrix/src/pnpm-store-mount.ts';
 
 //region Container bounds
 
@@ -34,6 +32,58 @@ const NODE_CONTAINER_BOUND = {
   memory: '2g',
   pidsLimit: 512,
 } as const;
+
+/**
+ Shape of the shared container-limit helper module.
+ */
+type ContainerLimitModule = {
+  readonly containerLimitArguments: (bounds: typeof NODE_CONTAINER_BOUND,) => readonly string[];
+};
+
+/**
+ Shape of the shared pnpm-store mount helper module.
+ */
+type PnpmStoreMountModule = {
+  readonly pnpmStoreMountArguments: () => readonly string[];
+};
+
+/**
+ Check that a loaded module exports the shared container-limit helper.
+
+ @param loaded - Dynamically imported module value.
+
+ @returns Whether the value has a callable `containerLimitArguments`.
+
+ @example
+ ```ts
+ if (!isContainerLimitModule(loaded,)) throw new Error('missing helper');
+ ```
+ */
+function isContainerLimitModule(loaded: unknown,): loaded is ContainerLimitModule {
+  return ((typeof loaded) === 'object')
+    && (loaded !== null)
+    && ('containerLimitArguments' in loaded)
+    && ((typeof loaded.containerLimitArguments) === 'function');
+}
+
+/**
+ Check that a loaded module exports the shared pnpm-store mount helper.
+
+ @param loaded - Dynamically imported module value.
+
+ @returns Whether the value has a callable `pnpmStoreMountArguments`.
+
+ @example
+ ```ts
+ if (!isPnpmStoreMountModule(loaded,)) throw new Error('missing helper');
+ ```
+ */
+function isPnpmStoreMountModule(loaded: unknown,): loaded is PnpmStoreMountModule {
+  return ((typeof loaded) === 'object')
+    && (loaded !== null)
+    && ('pnpmStoreMountArguments' in loaded)
+    && ((typeof loaded.pnpmStoreMountArguments) === 'function');
+}
 
 //endregion Container bounds
 
@@ -131,6 +181,48 @@ const { node: nodeVersion, } = process.versions;
  */
 const [nodeMajor = '',] = nodeVersion.split('.',);
 
+/**
+ Path of the shared container-limit helper beside this package.
+ */
+const containerLimitModulePath = resolve(
+  packageRoot,
+  '../../container-limit/core/src/index.ts',
+);
+
+/**
+ URL of the shared container-limit helper module.
+ */
+const containerLimitModuleUrl = pathToFileURL(containerLimitModulePath,);
+
+/**
+ Dynamically imported container-limit helper module.
+ */
+const containerLimitModule: unknown = await import(containerLimitModuleUrl.href,);
+
+if (!isContainerLimitModule(containerLimitModule,))
+  throw new Error('container-limit core exports no containerLimitArguments function',);
+
+/**
+ Path of the shared pnpm-store mount helper beside this package.
+ */
+const pnpmStoreModulePath = resolve(
+  packageRoot,
+  '../../test-harness/core-matrix/src/pnpm-store-mount.ts',
+);
+
+/**
+ URL of the shared pnpm-store mount helper module.
+ */
+const pnpmStoreModuleUrl = pathToFileURL(pnpmStoreModulePath,);
+
+/**
+ Dynamically imported pnpm-store mount helper module.
+ */
+const pnpmStoreModule: unknown = await import(pnpmStoreModuleUrl.href,);
+
+if (!isPnpmStoreMountModule(pnpmStoreModule,))
+  throw new Error('test-harness core-matrix exports no pnpmStoreMountArguments function',);
+
 // DEEPMERGE_FUZZ_TARGET (src/target.ts) may point outside the repo, e.g. at a
 // fork build; forward it as an absolute path and mount its directory read-only.
 /**
@@ -167,14 +259,14 @@ const child = spawn(
   'podman',
   [
     'run',
-    ...containerLimitArguments(NODE_CONTAINER_BOUND,),
+    ...containerLimitModule.containerLimitArguments(NODE_CONTAINER_BOUND,),
     '--rm',
     '--init',
     '--security-opt',
     'label=disable',
     '--volume',
     `${repoRoot}:${repoRoot}:ro`,
-    ...pnpmStoreMountArguments(),
+    ...pnpmStoreModule.pnpmStoreMountArguments(),
     '--volume',
     `${failureDir}:${failureDir}:rw`,
     ...targetArgs,
