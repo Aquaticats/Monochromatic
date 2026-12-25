@@ -1816,9 +1816,6 @@ jobs:
         uses: ./.github/actions/pants-setup
         with:
           install-dependencies: 'false'
-          # The Android app's test.unit task runs its TypeScript tests through core-exec, which imports a workspace
-          # package by name, so without core-exec's own packages that task fails before it runs a test.
-          install-filter: '@monochromatic-dev/monorepo-task-core-exec...'
       - name: Install the pinned chromapm
         uses: ./.github/actions/repo-tools-setup
         with:
