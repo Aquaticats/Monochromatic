@@ -41,7 +41,7 @@ const DESTROY_TRIES: u32 = 2;
 
 /// What:
 ///  Why a clone was not destroyed:
-///  whether the pool called it busy,
+///  whether the pool called it busy with every snapshot of it gone,
 ///  and the words saying so.
 /// Why:
 ///  Only a busy clone is waited for,
@@ -53,7 +53,7 @@ const DESTROY_TRIES: u32 = 2;
 /// ```
 #[derive(Debug)]
 pub(crate) struct ACloneNotDestroyed {
-    /// Whether the pool answered `EBUSY` to the last destroy.
+    /// Whether the pool answered `EBUSY` to the last destroy after every snapshot of the clone went.
     pub(crate) busy: bool,
     /// What the person reads.
     pub(crate) message: String,
@@ -233,7 +233,7 @@ impl OpenedDevice {
     ///
     /// # Errors
     /// The same refusals,
-    /// with `busy` set where the pool's last answer was `EBUSY`.
+    /// with `busy` set where the pool's last answer was `EBUSY` and no snapshot of the clone stayed.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -284,12 +284,15 @@ impl OpenedDevice {
             match self.device.destroy(name, false) {
                 Ok(_destroyed) => break,
                 Err(error) if tries >= DESTROY_TRIES => {
+                    // A snapshot that would not go keeps the clone, and no program's leaving ends that, as for a
+                    // removal: only a destroy the pool calls busy with every snapshot gone is waited for.
+                    let every_snapshot_went: bool = snapshots.is_ok();
                     let why: String = match snapshots {
                         Ok(()) => String::new(),
                         Err(reason) => format!("; {reason}"),
                     };
                     let refusal = ACloneNotDestroyed {
-                        busy: error.errno() == Some(libc::EBUSY),
+                        busy: every_snapshot_went && error.errno() == Some(libc::EBUSY),
                         message: format!("the clone `{name}` was not destroyed ({error}){why}"),
                     };
                     // What: `let ... && ...` runs the block only when every part holds, left to right.
