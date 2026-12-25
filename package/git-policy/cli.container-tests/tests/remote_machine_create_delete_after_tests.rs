@@ -147,7 +147,7 @@ fn after_listing(node_status: i32) -> (Result<bool, String>, Vec<String>, String
         Some(&[]),
         &mut |line: &str| said.push(line.to_owned()),
     )
-    .map_err(|error| error.message().to_owned());
+    .map_err(|error| return error.message().to_owned());
     return (result, runner.programs, said.join("\n"));
 }
 
