@@ -59,6 +59,7 @@ fn a_quit_refuses_every_open_file_read_and_folder_listing() {
     assert_eq!(counted_so_far(), counted_before, "the refused open was counted");
     let after_quit = crate::folder_listing::read_folder_listing(Path::new("fixture"), Path::new("fixture"));
     assert!(after_quit.folder.is_none(), "no folder lists after the quit");
+    assert_eq!(after_quit.unanswered, [Path::new("fixture")], "it gave no answer, which is not the same as empty");
     assert_eq!(crate::folder_listing::listed_folders(), 1, "the refused listing counted");
     let file = std::fs::File::open("fixture/tone.flac").expect("the fixture opens");
     let mut counted = Counted::new(file);

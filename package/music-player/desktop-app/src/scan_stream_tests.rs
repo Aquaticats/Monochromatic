@@ -272,3 +272,44 @@ fn held_songs_are_due_after_the_first_wait_and_later_further_apart_as_the_list_g
         Some(last + LATER_BATCH_AFTER + LATER_BATCH_PER_SONG * songs)
     );
 }
+
+/// Keeps the places that gave no answer.
+#[derive(Default)]
+struct NotingTheUnanswered {
+    /// Those places,
+    /// in the order they were told.
+    unanswered: Vec<PathBuf>,
+}
+
+/// Only the unanswered places are of interest here.
+impl BatchListener for NotingTheUnanswered {
+    /// The batches say nothing this test asks for.
+    fn on_batch(&mut self, _batch: &[PathBuf]) {}
+
+    /// Notes one place.
+    fn on_unanswered(&mut self, path: &Path) {
+        self.unanswered.push(path.to_path_buf());
+    }
+}
+
+/// A walk that a quit cuts short finds few songs or none.
+/// Compared with the list as it was,
+/// it takes none off.
+#[test]
+fn a_walk_cut_short_by_a_quit_takes_no_song_off_the_list() {
+    let root = crate::test_scratch::scratch_root().join(format!("mp-walk-at-a-quit-{}", std::process::id()));
+    std::fs::create_dir_all(root.join("album")).expect("the folders are made");
+    for song in ["one.flac", "album/two.flac"] {
+        std::fs::copy("fixture/tone.flac", root.join(song)).expect("the song is copied");
+    }
+    let listed: Vec<PathBuf> = scan_streaming(&root, usize::MAX, &mut ignore_batch);
+    assert_eq!(listed.len(), 2, "both songs are listed before the quit");
+    crate::sweep_gate::SweepGate::shared().close();
+    let mut noting = NotingTheUnanswered::default();
+    let found: Vec<PathBuf> = scan_streaming(&root, usize::MAX, &mut noting);
+    assert!(found.is_empty(), "no folder is read after the quit");
+    let relisted = crate::folder_question::relist(std::sync::Arc::new(listed), &root, found, &noting.unanswered);
+    assert!(relisted.removed.is_empty(), "taken off: {:?}", relisted.removed);
+    assert!(relisted.list.is_none(), "the list stays as it was");
+    std::fs::remove_dir_all(&root).expect("the folder is taken away");
+}
