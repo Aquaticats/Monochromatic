@@ -2,6 +2,9 @@ import {
   defineConfig,
   type RolldownOptions,
 } from 'rolldown';
+import { join, } from 'node:path';
+
+import { ELECTRON_BUILD_FOLDER, } from '@monochromatic-dev/electron-infra-core/ts/build-folder.ts';
 
 import { runtimeExternals, } from './src/runtime-externals.ts';
 
@@ -31,11 +34,16 @@ const toolConfig: RolldownOptions = defineConfig({
   transform: { target: 'node22', },
   external: runtimeExternals({ packageNames: EXTERNAL_TOOLING_PACKAGES, }),
   output: {
-    dir: 'dist/tools',
+    dir: join(
+      ELECTRON_BUILD_FOLDER,
+      'tools',
+    ),
     format: 'es',
     entryFileNames: '[name].mjs',
     chunkFileNames: '[name]-[hash].mjs',
-    cleanDir: true,
+    // Never cleaned here: the whole-app build writes into a new folder and removes what it did not make
+    // once the new files are in place (`src/build-the-app.ts`).
+    cleanDir: false,
     minify: {
       codegen: true,
       compress: false,
