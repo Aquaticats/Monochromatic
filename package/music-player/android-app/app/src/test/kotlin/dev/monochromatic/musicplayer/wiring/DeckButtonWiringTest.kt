@@ -178,18 +178,6 @@ class DeckButtonWiringTest {
     }
 
     @Test
-    fun zzDebug() {
-        show()
-        rule.mainClock.advanceTimeBy(SETTLED_MS)
-        val nodes = rule.onAllNodes(androidx.compose.ui.test.hasTestTag(DECK_BUTTON_TAG)).fetchSemanticsNodes()
-        throw AssertionError(
-            "short=" + state.short + " decided=" + state.decided + " header=" + state.headerPx + " row=" + state.rowPx +
-                " docked=" + state.dockedPx + " travel=" + state.travel.value + " face=" + state.face.value +
-                " geo=" + state.geometry + " nodes=" + nodes.map { "" + it.layoutInfo.isPlaced + it.boundsInRoot },
-        )
-    }
-
-    @Test
     fun aSplitScreenShowsTheButtonInPlaceOfTheDeck() {
         show()
         assertTrue(buttonIsPlaced())

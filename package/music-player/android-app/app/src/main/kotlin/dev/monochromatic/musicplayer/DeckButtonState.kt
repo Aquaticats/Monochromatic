@@ -37,7 +37,6 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -224,14 +223,16 @@ internal val LocalDeckButton: ProvidableCompositionLocal<DeckButtonState?> = sta
 @Composable
 internal fun Modifier.reportsDeckHeader(): Modifier {
     val state: DeckButtonState = LocalDeckButton.current ?: return this
-    return this.onSizeChanged { size -> state.headerPx = size.height }
+    // `onGloballyPositioned` runs after the layout pass. A write made during the pass, as `onSizeChanged` would make,
+    // is read by the very pass that is running and so asks for no new one.
+    return this.onGloballyPositioned { coordinates -> state.headerPx = coordinates.size.height }
 }
 
 /** Reports this element as one track row. */
 @Composable
 internal fun Modifier.reportsTrackRowHeight(): Modifier {
     val state: DeckButtonState = LocalDeckButton.current ?: return this
-    return this.onSizeChanged { size -> state.rowPx = size.height }
+    return this.onGloballyPositioned { coordinates -> state.rowPx = coordinates.size.height }
 }
 
 /** Room a list keeps under its last row while the button floats over the window's bottom. */
