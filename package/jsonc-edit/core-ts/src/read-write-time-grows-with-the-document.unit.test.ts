@@ -47,6 +47,18 @@ const VALUE_PADDING_LENGTH = 64;
  */
 const VALUE_PADDING = 'x'.repeat(VALUE_PADDING_LENGTH,);
 
+/**
+ Parses each timed round does on the source, so one parse's time at the base
+ size clears the clock floor without making the source string huge.
+ */
+const PARSES_PER_TIMED_RUN = 4;
+
+/**
+ Set-and-write operations each timed round does on one parsed document, so
+ one document's time clears the clock floor without making the document huge.
+ */
+const SET_AND_WRITE_REPEATS = 64;
+
 //endregion Bound
 
 /**
@@ -155,7 +167,15 @@ function expectParseGrowsWithDocument({
       );
       return source;
     },
-    run: (source,) => parseJsoncEdit({ source, },),
+    run: (source,) => {
+      /**
+       Last parsed document of this round.
+       */
+      let parsed: ReturnType<typeof parseJsoncEdit> | undefined;
+      for (let parse = 0; parse < PARSES_PER_TIMED_RUN; parse += 1)
+        parsed = parseJsoncEdit({ source, },);
+      return parsed;
+    },
     size,
     maxRatio: MAX_GROWTH_PER_DOUBLING,
   },);
@@ -235,16 +255,23 @@ await describe({
             // joins every entry, either of which could rebuild what it already
             // holds for each key.
             /**
-             Document with its first value replaced.
+             Last written document of this round.
              */
-            const next = jsoncSet({
-              state: edit,
-              path: ['key0',],
-              value: keys,
-            },);
-            return jsoncStringify({ state: next, },);
+            let written = '';
+            for (let write = 0; write < SET_AND_WRITE_REPEATS; write += 1) {
+              /**
+               Document with its first value replaced.
+               */
+              const next = jsoncSet({
+                state: edit,
+                path: ['key0',],
+                value: keys,
+              },);
+              written = jsoncStringify({ state: next, },);
+            }
+            return written;
           },
-          size: 4_000,
+          size: 2_000,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
