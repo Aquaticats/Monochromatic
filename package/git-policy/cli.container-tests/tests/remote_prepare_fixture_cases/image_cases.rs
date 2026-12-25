@@ -4,6 +4,7 @@ use super::support::field;
 use super::support::load_fixture;
 use super::support::string_list;
 use git_policy_cli_container_tests::container_image_gate_limits::{
+    GATE_BUILD_MEMORY,
     GateContainerBounds,
     PROCESSES_PER_TEST_THREAD,
 };
@@ -127,7 +128,7 @@ fn eight_processors_grow_the_rented_gate_image_bounds() {
     assert_eq!(limits.clippy_limits.memory, "8g");
     assert_eq!(limits.clippy_limits.cpus, 8.0);
     assert_eq!(limits.clippy_limits.pids_limit, 2048);
-    assert_eq!(limits.build_limits.memory, "8g");
+    assert_eq!(limits.build_limits.memory, GATE_BUILD_MEMORY);
     assert_eq!(limits.build_limits.cpus, 8.0);
     assert_eq!(limits.build_limits.pids_limit, 2048);
     let profile: GateSyscallProfile = GateSyscallProfile {
