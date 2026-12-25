@@ -8,6 +8,7 @@
 import { VM_PREFIX, } from '../../config.ts';
 import type { CreatedMachine, } from '../types.ts';
 import {
+  isProviderName,
   NO_PROVIDER_RECORD,
 } from '../provider-records.ts';
 import {
@@ -74,6 +75,12 @@ export async function adoptOrClearCreatingRecord({
     .read(name,);
   if ((record === NO_PROVIDER_RECORD) || (record.state !== 'creating'))
     return NO_ADOPTED_MACHINE;
+  /**
+   Provider the record names, when the chain reaches it.
+   */
+  const recordProvider = record.provider;
+  if (!isProviderName(recordProvider,))
+    return NO_ADOPTED_MACHINE;
   if (await ctx.records
     .ownerIsAlive(record,)) {
     throw new Error(
@@ -84,8 +91,8 @@ export async function adoptOrClearCreatingRecord({
    Listing of the provider the crashed attempt chose.
    */
   const recordedListing = await listProvider({
-    backend: ctx.providers[record.provider],
-    provider: record.provider,
+    backend: ctx.providers[recordProvider],
+    provider: recordProvider,
   },);
   /**
    Whether the provider still holds the machine the crashed create made.
@@ -100,7 +107,7 @@ export async function adoptOrClearCreatingRecord({
     ...(record.zone === undefined ? {} : { place: record.zone, }),
   },))) {
     throw new Error(
-      `the earlier create of ${VM_PREFIX}${name} was interrupted, and ${providerLabel(record.provider,)}'s listing could not be read to say whether it left a machine: ${recordedListing.failure}`,
+      `the earlier create of ${VM_PREFIX}${name} was interrupted, and ${providerLabel(recordProvider,)}'s listing could not be read to say whether it left a machine: ${recordedListing.failure}`,
     );
   }
   if (!exists) {
@@ -119,11 +126,11 @@ export async function adoptOrClearCreatingRecord({
   /**
    Human label of the provider holding it.
    */
-  const label = providerLabel(ready.provider,);
+  const label = providerLabel(recordProvider,);
   rl.info(`adopted ${VM_PREFIX}${name} already standing on the ${label} provider`,);
   return {
     notes: [`mvm: ${VM_PREFIX}${name} was already made on the ${label} provider; this create adopted it`],
-    provider: ready.provider,
+    provider: recordProvider,
     ...(ready.providerName === undefined ? {} : { providerName: ready.providerName, }),
     ...(ready.project === undefined ? {} : { project: ready.project, }),
     sizeLine: `adopted existing machine ${VM_PREFIX}${name} on the ${label} provider`,
@@ -206,13 +213,19 @@ export async function ensureNameIsFree({
     .read(name,);
   if ((record === NO_PROVIDER_RECORD) || (record.state === 'creating'))
     return;
+  /**
+   Provider the record names, when the chain reaches it.
+   */
+  const recordProvider = record.provider;
+  if (!isProviderName(recordProvider,))
+    return;
   if ((record.state !== 'refused') && mayStandUnread({
     listings,
-    provider: record.provider,
+    provider: recordProvider,
     ...(record.zone === undefined ? {} : { place: record.zone, }),
   },)) {
     throw new Error(
-      `this computer records ${VM_PREFIX}${name} on ${providerLabel(record.provider,)}, where the place it may stand in did not answer, so the name may be held; nothing was created. ${listingFailuresSentence(listings,)}`,
+      `this computer records ${VM_PREFIX}${name} on ${providerLabel(recordProvider,)}, where the place it may stand in did not answer, so the name may be held; nothing was created. ${listingFailuresSentence(listings,)}`,
     );
   }
   await ctx.records

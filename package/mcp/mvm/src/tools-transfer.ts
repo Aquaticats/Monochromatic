@@ -33,7 +33,7 @@ export const pushTool: ToolEntry = defineTool({
   name: 'push_to_vm',
   entry: {
     description:
-      String.raw`Pushes a file from the host filesystem into a running VM. libvirt writes via the virtiofs shared mount, or through the guest agent for a guest without one, which every ReactOS guest is, and then the guest path must be the full path in the guest (such as C:\mvm\input.txt); hetzner and gcloud copy to the given absolute remote path over SCP (gcloud through gcloud compute scp).`,
+      String.raw`Pushes a file from the host filesystem into a running VM. libvirt writes via the virtiofs shared mount, or through the guest agent for a guest without one, which every ReactOS guest is, and then the guest path must be the full path in the guest (such as C:\mvm\input.txt); hetzner and gcloud copy to the given absolute remote path over SCP (gcloud through gcloud compute scp), and gcloud writes a path below /root as root by staging it for install or sending it as base64 over SSH.`,
     schema: strictArguments({
       name: requiredString('VM name to push to',),
       hostPath: requiredString('Absolute or relative path on the host to read from',),
@@ -97,7 +97,7 @@ export const pullTool: ToolEntry = defineTool({
   name: 'pull_from_vm',
   entry: {
     description:
-      'Pulls a file from a running VM to the host filesystem. libvirt reads via the virtiofs shared mount, or through the guest agent for a guest without one, which every ReactOS guest is, and then the guest path must be the full path in the guest; hetzner and gcloud copy from the given absolute remote path over SCP (gcloud through gcloud compute scp).',
+      'Pulls a file from a running VM to the host filesystem. libvirt reads via the virtiofs shared mount, or through the guest agent for a guest without one, which every ReactOS guest is, and then the guest path must be the full path in the guest; hetzner and gcloud copy from the given absolute remote path over SCP (gcloud through gcloud compute scp), and gcloud reads a path below /root as root by copying it for scp or reading base64 over SSH.',
     schema: strictArguments({
       name: requiredString('VM name to pull from',),
       guestPath: requiredString('Absolute path inside the guest to read from',),

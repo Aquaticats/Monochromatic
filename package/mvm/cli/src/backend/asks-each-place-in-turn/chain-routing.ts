@@ -7,6 +7,7 @@
 
 import { VM_PREFIX, } from '../../config.ts';
 import {
+  isProviderName,
   NO_PROVIDER_RECORD,
   type ProviderRecord,
 } from '../provider-records.ts';
@@ -75,6 +76,14 @@ export async function routeFollowUp({
      The creating record.
      */
     const creating = state.record;
+    /**
+     Provider the record names, when the chain reaches it.
+     */
+    const creatingProvider = creating.provider;
+    if (!isProviderName(creatingProvider,))
+      throw new Error(
+        `the provider record of ${VM_PREFIX}${name} names ${creatingProvider}, which the auto provider does not reach; use \`mvm --backend ${creatingProvider}\``,
+      );
     if (await ctx.records
       .ownerIsAlive(creating,)) {
       throw new Error(
@@ -85,8 +94,8 @@ export async function routeFollowUp({
      Listing of the provider record named.
      */
     const recordedListing = await listProvider({
-      backend: ctx.providers[creating.provider],
-      provider: creating.provider,
+      backend: ctx.providers[creatingProvider],
+      provider: creatingProvider,
     },);
     /**
      Whether a row of the recorded provider shows the machine.
@@ -97,7 +106,7 @@ export async function routeFollowUp({
     },);
     if ((!found) && (recordedListing.failure !== '')) {
       throw new Error(
-        `the create of ${VM_PREFIX}${name} was interrupted, and ${providerLabel(creating.provider,)}'s listing could not be read to say whether it left a machine: ${recordedListing.failure}`,
+        `the create of ${VM_PREFIX}${name} was interrupted, and ${providerLabel(creatingProvider,)}'s listing could not be read to say whether it left a machine: ${recordedListing.failure}`,
       );
     }
     if (found) {
@@ -109,7 +118,7 @@ export async function routeFollowUp({
     }
     else {
       throw new Error(
-        `the create of ${VM_PREFIX}${name} on ${providerLabel(creating.provider,)} was interrupted and left no machine; run \`mvm --backend auto destroy ${name}\` to remove its stale record, or create it again`,
+        `the create of ${VM_PREFIX}${name} on ${providerLabel(creatingProvider,)} was interrupted and left no machine; run \`mvm --backend auto destroy ${name}\` to remove its stale record, or create it again`,
       );
     }
   }
@@ -121,9 +130,16 @@ export async function routeFollowUp({
     state.record = NO_PROVIDER_RECORD;
   }
   if (state.record !== NO_PROVIDER_RECORD) {
+    /**
+     Provider the record names, when the chain reaches it.
+     */
+    const { provider: recordedProvider, } = state.record;
+    if (!isProviderName(recordedProvider,))
+      throw new Error(
+        `the provider record of ${VM_PREFIX}${name} names ${recordedProvider}, which the auto provider does not reach; use \`mvm --backend ${recordedProvider}\``,
+      );
     return {
-      provider: ctx.providers[state.record
-        .provider],
+      provider: ctx.providers[recordedProvider],
       record: state.record,
     };
   }
@@ -190,6 +206,9 @@ export async function routeFollowUp({
     .writeReplacing(adopted,);
   return {
     provider: ctx.providers[match.provider],
-    record: adopted,
+    record: {
+      ...adopted,
+      provider: match.provider,
+    },
   };
 }

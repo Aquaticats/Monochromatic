@@ -13,6 +13,7 @@ import { VM_PREFIX, } from '../../config.ts';
 import type { VmInfo, } from '../../list.ts';
 import { ephemeralRun, } from '../ephemeral-run.ts';
 import {
+  isProviderName,
   NO_PROVIDER_RECORD,
   PROVIDER_NAMES,
   type ProviderName,
@@ -197,11 +198,19 @@ export async function destroyOverChain({
             return vm.name !== name;
           },);
     },);
+  /**
+   Provider the record names, when the chain reaches it.
+   */
+  const recordedProvider = (record === NO_PROVIDER_RECORD)
+    ? undefined
+    : record.provider;
   for (const listing of unread) {
     if ((record !== NO_PROVIDER_RECORD) && goneWhereRecorded
-      && (listing.provider !== record.provider)) {
+      && (recordedProvider !== undefined)
+      && isProviderName(recordedProvider,)
+      && (listing.provider !== recordedProvider)) {
       rl.warn(
-        `${listing.sentence}. ${VM_PREFIX}${name} stood on ${providerLabel(record.provider,)} and is gone from there, so this destroy is done`,
+        `${listing.sentence}. ${VM_PREFIX}${name} stood on ${providerLabel(recordedProvider,)} and is gone from there, so this destroy is done`,
       );
     }
     else {

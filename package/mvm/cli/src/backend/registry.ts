@@ -72,7 +72,7 @@ export const RETIRED_LOCAL_BEAM_GCLOUD_BACKEND_KIND = 'local-beam-gcloud';
 export const BACKENDS: Record<BackendKind, BackendEntry> = {
   aws: {
     meta: {
-      description: 'AWS through the aws command (any platform; only sizes is built: machines that fit, their hourly prices and the limits Amazon reports)',
+      description: 'AWS machines driven through the aws command (any platform; uses the existing aws sign-in and Amazon\'s Session Manager plugin; spot or on demand by price; run and run-commit are not built)',
       platforms: 'all',
     },
     load: async function loadAws(): Promise<Backend> {
@@ -364,9 +364,6 @@ async function loadedBackend(kind: BackendKind,): Promise<Backend> {
    */
   const backend = await BACKENDS[kind]
     .load();
-  // The aws backend refuses every command that makes a machine, so no other refusal goes in front of it.
-  if (kind === 'aws')
-    return backend;
   /**
    The backend with the rented-machine refusals in front of it, when it rents.
    */
@@ -376,7 +373,8 @@ async function loadedBackend(kind: BackendKind,): Promise<Backend> {
       backend,
       kind,
     },);
-  return (kind === 'gcloud')
+  // Google Cloud deletes a machine after a time itself; the aws backend sets that time inside the machine and at Amazon's scheduler.
+  return ((kind === 'gcloud') || (kind === 'aws'))
     ? rented
     : refusingDeleteAfter({
       backend: rented,

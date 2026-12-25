@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
 /**
- Claude Code PreToolUse hook that guards Agent tool calls.
+ Claude Code PreToolUse hook that guards Agent tool calls,
+ and adds a note to a shell call that starts heavy work on a loaded computer.
  
  Thin shim; handler logic, parser, and writer live in
  `@monochromatic-dev/claude-code-plugin-source/handler/guardrail`.
@@ -22,12 +23,13 @@
  */
 
 import {
-  guardrailHandler,
   guardrailParser,
   guardrailWriter,
   type GuardrailOutput,
 } from '@monochromatic-dev/claude-code-plugin-source/handler/guardrail';
 import { runHookPlugin, } from '@monochromatic-dev/claude-code-plugin-source/runtime';
+
+import { guardrailWithHeavyWorkNote, } from './guardrail-with-heavy-work-note.ts';
 
 await runHookPlugin({
   name: 'guardrail',
@@ -41,6 +43,6 @@ await runHookPlugin({
     };
   },
   parser: guardrailParser,
-  handler: guardrailHandler,
+  handler: guardrailWithHeavyWorkNote,
   writer: guardrailWriter,
 },);

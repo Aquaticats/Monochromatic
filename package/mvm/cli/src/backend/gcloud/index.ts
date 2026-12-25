@@ -29,9 +29,9 @@ import { bakeGcloudDevToolsImage, } from './stored-image-bake.ts';
 import { gcloudRun, } from './run.ts';
 import { gcloudRunCommit, } from './run-commit.ts';
 import {
-  gcloudPull,
-  gcloudPush,
-} from './scp.ts';
+  pullFileFromGcloudMachine,
+  pushFileToGcloudMachine,
+} from './gcloud-guest-file-transfer.ts';
 import { gcloudSizes, } from './sizes.ts';
 import {
   gcloudExec,
@@ -99,8 +99,18 @@ export const gcloudBackend: Backend = {
   exec: gcloudExec,
   leftovers: gcloudLeftovers,
   list: gcloudList,
-  pullFile: gcloudPull,
-  pushFile: gcloudPush,
+  pullFile: async function pullFile(args,) {
+    return await pullFileFromGcloudMachine({
+      ...args,
+      project: '',
+    },);
+  },
+  pushFile: async function pushFile(args,) {
+    return await pushFileToGcloudMachine({
+      ...args,
+      project: '',
+    },);
+  },
   removeImage: gcloudRemoveStoredImage,
   removeNetwork: gcloudRemoveNetwork,
   removeTemplate: gcloudRemoveCommitTemplate,

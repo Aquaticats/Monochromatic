@@ -97,11 +97,12 @@ export type ReadyLineInput = {
  Backends whose interactive shell mvm refuses, so their next command runs `exec`
  instead.
 
- `beam` refuses a shell because its machines carry no SSH service
+ `aws` has no interactive shell built yet; `beam` refuses a shell because its machines carry no SSH service
  (`README.md`, "beam backend"); `beam-container` and `gcloud-run` refuse one
  because they have no interactive session to attach to.
  */
 const EXEC_ONLY_BACKENDS: ReadonlySet<ReadyBackendKind> = new Set<ReadyBackendKind>([
+  'aws',
   'beam',
   'beam-container',
   'gcloud-run',

@@ -58,7 +58,7 @@ import {
   type RunCommitPort,
   type VmInfo,
 } from '../../../dist/final/node/index.mjs';
-import { probeWithOnlyTheDiskBusy, } from '../fixture.disks-of-a-machine.ts';
+import { probeWithOnlyTheDiskBusy, } from '../fixture.probe-with-only-the-disk-busy.ts';
 import {
   checkedSandboxEnvironment,
   createSandbox,

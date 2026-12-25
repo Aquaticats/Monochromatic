@@ -472,6 +472,19 @@ pub(crate) struct Control {
     /// From then the published position and length are that load's,
     /// not those of the track before it.
     pub(crate) handled_load: AtomicU64,
+    /// Raw bits of the second the last seek asked for,
+    /// as an `f64`.
+    /// Until the worker takes that seek up,
+    /// `position_sec` reports this second,
+    /// so a restored,
+    /// paused track never reads as 0 while its seek is still queued.
+    pub(crate) owed_seek_bits: AtomicU64,
+    /// How many seeks the caller has asked for;
+    /// a count with `seeks_handled` tells whether one still waits.
+    pub(crate) seeks_requested: AtomicU64,
+    /// How many seeks the worker has taken up,
+    /// applied or refused.
+    pub(crate) seeks_handled: AtomicU64,
     /// Whether the latest attempt to open the output again was refused,
     /// so nothing can sound whatever the play wish says.
     pub(crate) output_refused: AtomicBool,
@@ -641,6 +654,9 @@ impl Control {
             // ```
             loads_requested: AtomicU64::new(0),
             handled_load: AtomicU64::new(0),
+            owed_seek_bits: AtomicU64::new(0),
+            seeks_requested: AtomicU64::new(0),
+            seeks_handled: AtomicU64::new(0),
             output_refused: AtomicBool::new(false),
             output_failures: AtomicU64::new(0),
             output_failure_asked: AtomicBool::new(false),
@@ -1325,6 +1341,16 @@ impl Engine {
         &self,
         position_sec: f64,
     ) {
+        // The sought second is noted before the command is queued, so a reader straight after `seek_to` reports it.
+        let clamped = if position_sec > 0.0 {
+            position_sec
+        } else {
+            0.0
+        };
+        self.control
+            .owed_seek_bits
+            .store(clamped.to_bits(), Ordering::Release);
+        self.control.seeks_requested.fetch_add(1, Ordering::AcqRel);
         // What:     `let _ = self.tx.send(Command::Seek(position_sec));`.
         //           `Command::Seek(position_sec)` is a WRAPPER CONSTRUCTOR building the
         //           `Seek` variant around the position. `self.tx.send(...)` returns a
@@ -1421,6 +1447,13 @@ impl Engine {
     /// positionSec(): number { ... }
     /// ```
     pub fn position_sec(&self) -> f64 {
+        // A seek the worker has not taken up yet is the position now: the track it belongs to may not have
+        // published its frames, or the worker may not have applied the seek, so the plain frames read as 0.
+        let requested = self.control.seeks_requested.load(Ordering::Acquire);
+        let handled = self.control.seeks_handled.load(Ordering::Acquire);
+        if requested > handled {
+            return f64::from_bits(self.control.owed_seek_bits.load(Ordering::Acquire));
+        }
         // What:     `let rate = self.control.rate.load(Ordering::Acquire);`. `.load(
         //           Ordering::Acquire)` atomically READS the sample rate. `Ordering::Acquire`
         //           means "and make visible all writes the writer published with a matching

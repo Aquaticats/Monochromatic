@@ -43,6 +43,10 @@ for every desktop system alike.
   by the rule of [`common-folder`](../../common-folder/core-rust/README.md).
 - [`controller_visit.rs`](../desktop-app/src/controller_visit.rs) opens that folder as a visit,
   or selects the song where the folder is open already.
+  The named song is loaded before the walk starts and sounds at once,
+  and the list keeps it current without loading it again when it arrives
+  (**Written by Claude**,
+  open to a veto).
 - Songs on different drives open the first one's folder,
   and the others are left out,
   until step 3.
@@ -54,8 +58,11 @@ for every desktop system alike.
   a second opening of that folder takes over its song.
   A song that the walk has not found yet,
   named while another song is current,
-  is passed over;
-  step 4 meets this case.
+  is loaded at once like a visit's song;
+  Next,
+  Previous and the end of the song wait for the walk's list
+  (**Written by Claude**,
+  open to a veto).
 - No second copy is looked for:
   each launch is a player of its own.
 - The desktop entries
@@ -173,7 +180,158 @@ Built as (**Written by Claude**):
   Wayland wants the caller's activation token,
   and `winit` 0.30 offers a token when a window is made,
   not for one that stands.
-  A trial in GNOME and Plasma decides what is possible.
+
+#### Whether the running player comes to the front (**Written by Claude**, 2026-12-25, not approved)
+
+Seen on the rented VM `mpfront-1` (Ubuntu 26.04.1,
+4 vCPU,
+16 GiB,
+no GPU),
+with a standalone prototype window (winit 0.30.13 + softbuffer,
+not the player).
+The prototype owns `org.example.ProtoPlayer`,
+implements `org.freedesktop.Application.Open/Activate`,
+logs every call,
+and calls `xdg_activation_v1.activate(token, surface)` on its standing window
+through a second `wayland-client` connection on winit's `wl_display`.
+GNOME 50.1 ran headless with `--headless --virtual-monitor 1280x800 --wayland`
+(its log says `Created surfaceless renderer without GPU`).
+Input and pictures went through Mutter RemoteDesktop and ScreenCast.
+Plasma 6.6.7 ran headless with `kwin_wayland --virtual --width 1280 --height 800 --no-lockscreen`
+and `plasmashell`;
+KWin's active window and stacking order were read through its scripting engine.
+No physical seat was used,
+and the RemoteDesktop test harness drops focus when its session ends.
+
+GNOME,
+what was seen:
+
+- A song opened in Nautilus (Ctrl+L,
+  full path,
+  Return,
+  Return) while the player ran under Files sent `org.freedesktop.Application.Open` with
+  `uris=['file:///home/ubuntu/songs/song%20one.flac']` and
+  `platform_data={'activation-token':s='<uuid>_TIME0', 'desktop-startup-id':s='<uuid>_TIME0'}`.
+  Both entries carried the same 42-character token.
+  `xdg_activation_v1.activate(token, surface)` brought the player window to the front
+  and focused it.
+  Picture:
+  [front-gnome.png](front-gnome.png);
+  before the open:
+  `test-gnome-matrix3-m0-nautilus-covers-player.png` in the trial's `keep` folder.
+- A once-used token sent again from the socket,
+  a token left from an earlier run,
+  and an empty or missing token all left the window where it was:
+  nothing was raised,
+  nothing was focused,
+  and no notification appeared.
+  Pictures in the trial's `keep` folder:
+  `test-gnome-matrix3-m3-after-old-token-T1.png`,
+  `test-gnome-matrix3-m4-after-stale-token.png`,
+  `test-gnome-matrix3-m5-after-empty-token.png`.
+- A fresh token on a minimized window (`set_minimized(true)`;
+  winit reports `is_minimized()` as `None` on Wayland):
+  the player was restored and raised to the front.
+  Pictures:
+  `test-gnome-matrix3-m9-player-minimized.png`,
+  `test-gnome-matrix3-m10-after-open-while-minimized.png` in the trial's `keep` folder.
+- `request_user_attention(Informational)` (what `desktop-app/src/ui_window_focus.rs` calls for attention)
+  did not raise the window;
+  GNOME showed the banner `ProtoPlayer`,
+  `Just now`,
+  body `ProtoPlayer` and the quoted words `“ProtoPLAYER [player]” is ready`.
+  Picture:
+  [attention-gnome.png](attention-gnome.png).
+  `focus_window()` (also called in `ui_window_focus.rs`) is a no-op on Wayland:
+  no raise,
+  no focus,
+  and the banner stayed.
+- A second start that does not use D-Bus activation (`DBusActivatable=false`,
+  `StartupNotify=true`,
+  `Exec=proto --role handoff ... %F`,
+  MIME default set to it) received `XDG_ACTIVATION_TOKEN` and `DESKTOP_STARTUP_ID` in its environment,
+  both the same 42-character token.
+  It sent the token to the standing player,
+  which called `xdg_activation_v1.activate`;
+  the player came to the front and focused.
+  Picture:
+  [handoff-gnome.png](handoff-gnome.png);
+  before:
+  `test-gnome-handoff-before.png` in the trial's `keep` folder.
+- The GNOME Shell launcher/overview could not be driven to the app entry on this headless seat:
+  Enter closed the overview without calling D-Bus `Activate`,
+  and an injected click activated the app's window directly
+  (with two windows of the same app it raised the cover,
+  the last-focused one).
+  A `gio launch` of the desktop entry sent `Activate uris=[] platform_data={}`,
+  so a launcher without a launch context gives no token.
+  Whether GNOME Shell's menu click passes a token was not measured.
+- Another workspace was not tried.
+
+Plasma,
+what was seen:
+
+- Starting the prototype on the Plasma session gave `ProtoPLAYER [player]` active,
+  then `ProtoCOVER [cover]` active over it
+  (`stack=ProtoPLAYER [player] | ProtoCOVER [cover]`),
+  then Dolphin's `songs — Dolphin` active in front
+  (`stack=ProtoPLAYER [player] | ProtoCOVER [cover] | songs — Dolphin`).
+- Launching the `DBusActivatable=true` desktop entry from KIO
+  (`kioclient exec org.example.ProtoPlayer.desktop`,
+  the same desktop-entry launch path as a menu entry) sent `org.freedesktop.Application.Activate` with `uris=[]` and
+  `platform_data={'activation-token':s=''}`:
+  the key is present but empty.
+  A hand `Activate` with `{}` sent `platform_data={}`.
+  Both produced a call to `xdg_activation_v1.activate` with an empty token;
+  neither raised or focused the player:
+  KWin's active window stayed Dolphin and the stacking order did not change.
+  No notification banner was seen.
+- Opening a song file itself on Plasma could not be completed:
+  `kioclient exec file:///…/song%20one.flac` (with no portal backend)
+  failed with `org.freedesktop.impl.portal.desktop.kde was not provided`;
+  after installing `xdg-desktop-portal-kde`,
+  it waited on `org.freedesktop.impl.portal.AppChooser.ChooseApplicationPrivate` with `ask=true`
+  for a person,
+  which the headless seat cannot answer.
+  So the `Open` token Plasma's Dolphin path would supply is not measured here.
+  Plasma screenshots were unavailable:
+  `org.kde.KWin.ScreenShot2` answered `NoAuthorized`
+  and KWin does not implement `wlr-screencopy`;
+  the evidence is the KWin scripting state and the prototype event log.
+
+What the player needs,
+read from the pinned sources and confirmed by the prototype:
+
+- `winit` 0.30.13 accepts an activation token only when a window is created
+  (`wayland/window/mod.rs`),
+  and `Window::focus_window()` is a no-op on Wayland;
+  `request_user_attention` mints an `Attention` token,
+  which GNOME turns into the `is ready` banner,
+  not a raise.
+  `i-slint-backend-winit` 1.19.1 reads the token from the environment for window creation
+  and calls the same no-op `focus_window()`.
+  So the current Slint/winit stack cannot raise its standing window alone.
+- The working prototype adds about 70 lines in `src/wayland_activation.rs`:
+  `Backend::from_foreign_display`,
+  `Connection::from_backend`,
+  `registry_queue_init`,
+  bind `xdg_activation_v1`,
+  `ObjectId::from_ptr` for winit's `wl_surface`,
+  send `xdg_activation_v1.activate(token, surface)`,
+  and `conn.flush()`.
+  It needs `wayland-backend/client_system` and `wayland-client/system`;
+  no winit patch was needed for this existing-window path,
+  because it opens a second connection on winit's display.
+  The player needs a public hook for that call on its existing window
+  (or a patch to the Slint winit backend to expose it);
+  a token passed only at window creation does not help a window that already stands.
+- Where activation cannot raise the window,
+  GNOME shows the `“<window title>” is ready` banner only when attention is requested
+  (`request_user_attention`);
+  with an empty,
+  old or missing token and no attention call a person sees nothing move.
+  On Plasma the tested menu-entry Activate arrives with an empty `activation-token`,
+  so the player cannot raise itself there either.
 
 ### Flatpak
 
@@ -590,7 +748,11 @@ Everything that works on the queue needs no change.
 
 Measured on 2026-12-25 on a rented guest with 7 processors and 16 GB,
 release build without link-time optimization,
-one run of each.
+one run of each,
+before the named song was loaded before the walk started
+(**Written by Claude**,
+open to a veto);
+the first-visit song times below are what that change removed from the wait.
 The home folder is invented:
 303,520 files in some 30,500 folders,
 most of them small files in hidden folders and projects,
@@ -627,20 +789,31 @@ so measuring a real library takes far longer than here.
 - The hidden `.monochromatic-music-player` folder written into the home folder holds 380 KB after the quit.
 - The quit takes under 0.1 s.
 
-Suggested,
-and not built (**Written by Claude**),
-best first:
+Built (**Written by Claude**,
+open to a veto):
 
 1. Load the named song as soon as its folder is opened,
    without waiting for the walk.
    The path has answered already.
    This takes the 280 s away from what the person waits for,
    here and in every large folder visited for the first time.
-2. For the home folder or a drive's root opened from outside,
+   On a rented four-processor guest on 2026-12-25,
+   the test `a_named_song_is_loaded_within_the_press_bar_while_the_walk_is_held`
+   loaded the named song in 4.8 ms while the walk was held by its gate
+   (debug test build,
+   not the imitated hard disk above;
+   **Written by Claude**,
+   open to a veto).
+
+Suggested,
+and not built (**Written by Claude**),
+best first:
+
+1. For the home folder or a drive's root opened from outside,
    leave hidden folders out of the walk and the watcher,
    unless a named song lies in one.
    How much of the 280 s and of the watches that saves depends on the home folder and was not measured.
-3. Leave the record folder as it is:
+2. Leave the record folder as it is:
    it is small,
    and it is why the second visit is fast.
 
@@ -1041,6 +1214,7 @@ Each is one run.
    Desktop:
    several paths,
    the common folder,
+   the named song loaded before the walk starts,
    "Auto-play on select" for `OpenPath`,
    no second read of the open folder,
    the person's own folder and place kept in the session
@@ -1146,10 +1320,23 @@ It says nothing of a start without any.
 Ranking:
 1 > 2,
 because 2 keeps second players at the price of large selections.
-1 has one catch:
-where the window cannot be brought to the front,
-a click in the menu shows nothing,
-so the trial in step 4 comes before this is asked.
+1 still ranks first after the trial under Linux without a sandbox,
+with its catch now measured (**Written by Claude**,
+not approved):
+a second start that hands songs over can bring the running player to the front on GNOME
+when the token arrives (Nautilus `Open` and the `Exec` handoff both did),
+by calling `xdg_activation_v1.activate` on the standing window through a small module beside winit.
+A click in the menu without songs is the open part:
+Plasma's desktop-entry launch sent `Activate` with an empty `activation-token` and raised nothing,
+GNOME's overview click could not be driven on the headless seat,
+and with a cold,
+old or empty token a person sees nothing move.
+GNOME's `request_user_attention` is what shows the banner `“ProtoPLAYER [player]” is ready`;
+`focus_window()` does nothing on Wayland.
+So 1 needs the activation module
+and,
+for the menu click on Plasma,
+either a token from the launcher or an attention banner instead of silence.
 
 ### Who registers the player on Windows
 

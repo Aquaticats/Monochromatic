@@ -109,6 +109,22 @@ export const DEV_TOOLS_RUSTUP_CARGO_HOME: string = `${DEV_TOOLS_ROOT}/rustup-car
 export const DEV_TOOLS_NEXTEST_DIR: string = `${DEV_TOOLS_ROOT}/cargo-nextest`;
 
 /**
+ Folder holding the locked `cargo-shadow` release archive's program.
+ */
+export const DEV_TOOLS_CARGO_SHADOW_DIR: string = `${DEV_TOOLS_ROOT}/cargo-shadow`;
+
+/**
+ Path of the `cargo-shadow` program inside its folder.
+ */
+export const DEV_TOOLS_CARGO_SHADOW_BINARY: string = `${DEV_TOOLS_CARGO_SHADOW_DIR}/cargo-shadow`;
+
+/**
+ Folder holding the `cargo` link that starts `cargo-shadow` as the shadow of
+ cargo, placed before the toolchain on `PATH`.
+ */
+export const DEV_TOOLS_CARGO_SHADOW_BIN_DIR: string = `${DEV_TOOLS_ROOT}/cargo-shadow-bin`;
+
+/**
  Folder holding the recipe's own wrapper scripts.
  */
 export const DEV_TOOLS_BIN_DIR: string = `${DEV_TOOLS_ROOT}/bin`;

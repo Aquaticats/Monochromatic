@@ -151,6 +151,7 @@ export async function newRecord({
   ctx,
   name,
   note,
+  owner,
   project,
   provider,
   providerName,
@@ -165,6 +166,7 @@ export async function newRecord({
   readonly project?: string;
   readonly providerName?: string;
   readonly note?: string;
+  readonly owner?: ProviderRecord['owner'];
 },): Promise<ProviderRecord> {
   /**
    This process's identity.
@@ -173,6 +175,7 @@ export async function newRecord({
     .identity();
   return {
     attempt: ctx.newAttemptId(),
+    ...((identity.computer === undefined) ? {} : { computer: identity.computer, }),
     createdAt: isoWithOffset(ctx.now(),),
     name,
     pid: identity.pid,
@@ -184,6 +187,7 @@ export async function newRecord({
     ...(project === undefined ? {} : { project, }),
     ...(providerName === undefined ? {} : { providerName, }),
     ...(note === undefined ? {} : { note, }),
+    ...(owner === undefined ? {} : { owner, }),
   };
 }
 
