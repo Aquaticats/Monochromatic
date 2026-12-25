@@ -117,6 +117,32 @@ function runAllRules(source: ReturnType<typeof captureSubject>,): number {
   },);
 }
 
+/**
+ Captures one subject per size once, so repeated timed rounds reuse the
+ materialized parse instead of allocating fresh trees that invite GC pauses
+ inside measured rounds.
+
+ @param params - size cache, subject size, and source builder
+
+ @returns cached captured source for that size
+ */
+function cachedSubject({
+  cache,
+  size,
+  sourceText,
+}: {
+  readonly cache: Map<number, ReturnType<typeof captureSubject>>;
+  readonly size: number;
+  readonly sourceText: (size: number,) => string;
+},): ReturnType<typeof captureSubject> {
+  const cached = cache.get(size,);
+  if (cached !== undefined)
+    return cached;
+  const source = captureSubject(sourceText(size,),);
+  cache.set(size, source,);
+  return source;
+}
+
 //endregion Fixtures
 
 await describe({
@@ -126,9 +152,10 @@ await describe({
     it({
       name: 'linting many imports stays linear in their count',
       fn: async () => {
+        const cache = new Map<number, ReturnType<typeof captureSubject>>();
         const measurement = expectLinearTimeGrowth({
           grow: function growImports(count,) {
-            return captureSubject(manyImportsSource(count,),);
+            return cachedSubject({ cache, size: count, sourceText: manyImportsSource, },);
           },
           run: runAllRules,
           size: IMPORTS_IN_BASE,

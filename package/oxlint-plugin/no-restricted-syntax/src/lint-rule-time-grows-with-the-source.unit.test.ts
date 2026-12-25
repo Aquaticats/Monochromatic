@@ -204,6 +204,32 @@ function runArrowRule(source: ReturnType<typeof captureSubject>,): number {
   },);
 }
 
+/**
+ Captures one subject per size once, so repeated timed rounds reuse the
+ materialized parse instead of allocating fresh trees that invite GC pauses
+ inside measured rounds.
+
+ @param params - size cache, subject size, and source builder
+
+ @returns cached captured source for that size
+ */
+function cachedSubject({
+  cache,
+  size,
+  sourceText,
+}: {
+  readonly cache: Map<number, ReturnType<typeof captureSubject>>;
+  readonly size: number;
+  readonly sourceText: (size: number,) => string;
+},): ReturnType<typeof captureSubject> {
+  const cached = cache.get(size,);
+  if (cached !== undefined)
+    return cached;
+  const source = captureSubject(sourceText(size,),);
+  cache.set(size, source,);
+  return source;
+}
+
 //endregion Fixtures
 
 await describe({
@@ -213,9 +239,10 @@ await describe({
     it({
       name: 'linting many short statement pairs stays linear in their count',
       fn: async () => {
+        const cache = new Map<number, ReturnType<typeof captureSubject>>();
         const measurement = expectLinearTimeGrowth({
           grow: function growPairs(count,) {
-            return captureSubject(statementPairsSource(count,),);
+            return cachedSubject({ cache, size: count, sourceText: statementPairsSource, },);
           },
           run: runAllRules,
           size: STATEMENT_PAIRS_IN_BASE,
@@ -228,9 +255,10 @@ await describe({
     it({
       name: 'linting many disable comments stays linear in their count',
       fn: async () => {
+        const cache = new Map<number, ReturnType<typeof captureSubject>>();
         const measurement = expectLinearTimeGrowth({
           grow: function growComments(count,) {
-            return captureSubject(directiveCommentsSource(count,),);
+            return cachedSubject({ cache, size: count, sourceText: directiveCommentsSource, },);
           },
           run: runAllRules,
           size: COMMENTS_IN_BASE,
@@ -243,9 +271,10 @@ await describe({
     it({
       name: 'linting deeply nested functions stays linear in their depth',
       fn: async () => {
+        const cache = new Map<number, ReturnType<typeof captureSubject>>();
         const measurement = expectLinearTimeGrowth({
           grow: function growNesting(depth,) {
-            return captureSubject(deepNestingSource(depth,),);
+            return cachedSubject({ cache, size: depth, sourceText: deepNestingSource, },);
           },
           run: runAllRules,
           size: NESTING_DEPTH_IN_BASE,
@@ -258,9 +287,10 @@ await describe({
     it({
       name: 'no-arrow-function rescans nested arrows, known red: more than the square of their depth',
       fn: async () => {
+        const cache = new Map<number, ReturnType<typeof captureSubject>>();
         const measurement = measureTwoSizeRatio({
           grow: function growArrows(depth,) {
-            return captureSubject(nestedArrowSource(depth,),);
+            return cachedSubject({ cache, size: depth, sourceText: nestedArrowSource, },);
           },
           run: runArrowRule,
           size: NESTED_ARROWS_IN_BASE,
