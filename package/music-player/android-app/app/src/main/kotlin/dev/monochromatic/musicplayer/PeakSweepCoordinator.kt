@@ -56,8 +56,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 // ```
 import kotlinx.coroutines.NonCancellable
 
-// What:     `import kotlinx.coroutines.coroutineScope
-
 // What:     `delay` suspends a coroutine for a time.
 // Why:      a worker that may not work now looks again later.
 //
@@ -65,7 +63,9 @@ import kotlinx.coroutines.NonCancellable
 // ```ts
 // const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // ```
-import kotlinx.coroutines.delay` names the suspending
+import kotlinx.coroutines.delay
+
+// What:     `import kotlinx.coroutines.coroutineScope` names the suspending
 //           builder that runs a block and does not return until every child
 //           coroutine launched inside it has finished (a structured-concurrency
 //           barrier).
