@@ -163,8 +163,13 @@ export async function reachAwsMachine({
  @returns its id and region
 
  @throws Error when no machine, or more than one, holds the name
+
+ @example
+ ```ts
+ const target = await awsTargetOf('dev-01');
+ ```
  */
-async function targetOf(name: string,): Promise<{
+export async function awsTargetOf(name: string,): Promise<{
   readonly instanceId: string;
   readonly region: string;
 }> {
@@ -295,7 +300,7 @@ export async function awsExec({
   const {
     instanceId,
     region,
-  } = await targetOf(name,);
+  } = await awsTargetOf(name,);
   /**
    What `ssh` answered.
    */
@@ -350,7 +355,7 @@ async function copy({
   const {
     instanceId,
     region,
-  } = await targetOf(name,);
+  } = await awsTargetOf(name,);
   /**
    What `scp` answered.
    */

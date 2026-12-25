@@ -40,6 +40,7 @@ import type { VirtualMachineNeed, } from '../machine-kind.ts';
  */
 export type RunCommitArguments = {
   readonly name?: string;
+  readonly location?: string;
   readonly prefix?: string;
   readonly quotaWaitSeconds?: number;
   readonly vcpus?: number;

@@ -2619,7 +2619,7 @@ await describe({
               },
             },);
             expect(result.exitCode,).toBe(1,);
-            expect(result.stderr,).toContain('runs on the beam, gcloud, libvirt and auto backends',);
+            expect(result.stderr,).toContain('runs on the aws, beam, gcloud, libvirt and auto backends',);
           },
         },),
       ],

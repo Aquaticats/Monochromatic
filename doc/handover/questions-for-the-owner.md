@@ -275,8 +275,10 @@ the add reads every entry as before.
 
 ## Waiting off the priority path: what should the unit that mounts the 860 drive show (written 2026-12-25T06:25:47-05:00)
 
-Asked in the session on 2026-12-25,
-where the question closed after two hours without an answer.
+Asked in the session twice on 2026-12-25,
+where the question closed each time after two hours without an answer.
+It is not asked a third time unprompted:
+it waits here.
 It holds nothing up.
 
 `/etc/systemd/system/mount-860.service` is the last thing on this computer that starts `notify-send`,
