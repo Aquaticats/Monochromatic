@@ -1706,6 +1706,10 @@ no reviewer from another vendor has read it.
   the last job reads its outcome like any other heavy job.
   Its matrix expands the shards the plan writes in `check-oxlint-packages-matrix`,
   and the job's conclusion is the aggregate every shard reports to the last job.
+  The Rust tests check is its own job too,
+  `rust-tests`,
+  sharded the same way
+  (see "The Rust tests check").
   The four small Linux host-evidence checks,
   `env-local-json-host`,
   `env-local-json-container`,
@@ -2423,6 +2427,136 @@ each with its reason.
 
 Every package of a leg is built and tested in one checkout,
 so a test that walks the repository sees what the leg built before it.
+
+### The Rust tests check
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-24,
+no review by another vendor has read it.
+
+`rust-tests` runs the `test` target of every Rust crate a push can have changed,
+on Linux,
+in its own job,
+`rust-tests`,
+which needs only `quick`.
+Each matrix leg is one shard,
+which fetches each of its crates' locked dependencies and runs the target through Pants,
+one crate after another.
+
+#### Which crates it can test
+
+No list names the crates.
+The plan reads every package's `BUILD` file from the commit,
+and a folder with a `Cargo.toml` whose `BUILD` declares a `test` target is testable.
+Two kinds are left out:
+
+- a crate whose `test` target another check's task runs,
+  when a change in the crate's folder starts that check:
+  the three test sidecars `unit-git-policy-cli` runs,
+  and the crates of `unit-forbidden-strings-cli`,
+  `unit-monochromatic-lint` and `rust-cli-fy`;
+- a task an entry of `ci-push-checks-rust-tests-exemptions.data.ts` names:
+  `package/cargo-shadow/cli`,
+  whose suite `cargo-shadow-suite` runs as `test.push-check`,
+  and the Windows firewall's crates,
+  which are tested on Windows by a check of their own.
+
+A Rust crate with no target named `test` is not tested by this check:
+`package/wg/cli-quicker-exempt` and `package/mutation-test/cli-cargo-mutants` declare their Rust tests under other names,
+as `package/git-policy/cli` does its own crate's.
+
+#### Which crates a push selects
+
+- A crate whose folder holds a changed file,
+  and every crate that depends on it through `path =` entries of `Cargo.toml`.
+  A `workspace:*` entry of a `package.json` selects nothing here:
+  the crates declare only tooling there.
+- A crate whose test target runs a changed package's task first,
+  or declares that it reads a changed path outside its folder.
+- Every crate the record names red.
+- Every crate when `.cargo/` or `pants.toml` changes,
+  or when `chromapm.lock.json` moves the compiler,
+  cargo-nextest or Pants.
+  A tool only some crates name,
+  such as zig,
+  selects those crates when it moves.
+
+A change to a workflow,
+to an action or to a lint or format setting selects no crate.
+
+Replayed over the 5,067 first-parent commits of `main` in the 14 days before 2026-12-24T18:49-05:00,
+2,625 selected no crate,
+744 one,
+1,364 two or three,
+247 four to ten,
+65 more,
+and 22 every crate,
+13 of them for the tool lock alone.
+The two sidecars of `package/git-policy/cli` that this check tests,
+`cli.fuzz` and `cli.bench`,
+were selected most,
+1,513 and 1,360 times,
+because they depend on the wrapper's crate.
+
+#### What passes
+
+A crate passes when its target ends with status 0,
+Pants ran it,
+and each nextest summary it printed ran at least one test.
+A filter that matches nothing is red:
+nextest ends with status 4,
+and where a target passes `--no-tests=pass` the summary still says that no test ran.
+
+#### What the runner is given
+
+- The toolchain `chromapm.lock.json` records,
+  made rustup's default,
+  because Pants hands a task only the environment variables its target names and `RUSTUP_TOOLCHAIN` is not one of them.
+- `$CARGO_HOME/config.toml` with no incremental cache,
+  no debugging data,
+  and `build-dir` in a folder of each workspace's own outside the checkout,
+  as the developers' machine has it.
+- The Ubuntu packages `rust-ubuntu-packages.ts` lists for a crate's compile,
+  which the closure rule and Rust lint checks share.
+- What its tests need beyond that,
+  in `ci-push-checks-rust-tests-runner-needs.data.ts`:
+  Ubuntu packages,
+  repository tools and a task that has to run first.
+
+#### Shards and time
+
+Run 51689012866 of 2026-12-24 tested 55 crates,
+each compiled from nothing.
+Their fetches,
+builds and tests took 4,213 s,
+of which 218 s were test runs
+(a crate red in that run stopped at its first failing test),
+and each leg spent about 2 minutes before its first crate.
+It ran seven legs and billed about 93 minutes.
+The longest were `package/terminal/app` at 803 s,
+`package/git-policy/cli.bench` at 345 s and `package/chromapm/cli` at 246 s.
+`ci-push-checks-rust-tests-times.data.ts` holds each crate's time,
+from which `ci-push-checks-rust-tests-shards.ts` sizes and fills the shards.
+A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it did not start as red.
+
+A run over every crate happens about once a day on a push,
+when the tool lock moves the nightly compiler,
+and once more in the daily run.
+
+#### No cache
+
+Nothing is cached between runs.
+The build folders of one run over every crate held 12,184 MiB without debugging data,
+and the repository's cache cap is 10 GB,
+about 9 GB of it in steady use
+([the caching policy](../../../doc/decision/ci-caching.md)).
+What the crates of one leg would save by sharing a build directory is not measured.
+
+#### The record
+
+The record step's name carries the red crates in the same state token as the package tests check's,
+and a record store that cannot be read fails the check without running it.
 
 ### The closure rule check
 
@@ -3379,6 +3513,10 @@ and the id in the step's name is what tells their records apart:
   a `v4` record could be written by a push that changed only a workflow and was never linted.
 - `ci-push-checks-package-tests-v1`:
   `package-tests`.
+- `ci-push-checks-rust-tests-v1`:
+  `rust-tests`,
+  the crates the plan selected,
+  and the state token the record step carries.
 - `ci-push-checks-closure-rust-v2`:
   `closure-rust`,
   the Rust packages the plan selected,
@@ -3482,6 +3620,8 @@ What it reads is the union of three things:
   `oxlint-packages` and `closure-rust` look at every package on such a change,
   and `package-tests` reads the workflows,
   the actions and the two lock files more closely (see "The package tests check").
+  `rust-tests` selects no crate for them
+  (see "The Rust tests check").
 
 `src/ci-push-checks-catalogue-coverage.unit.test.ts` holds the catalogue to the repository:
 a pattern written without a wildcard names a tracked file,
