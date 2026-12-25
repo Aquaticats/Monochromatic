@@ -535,6 +535,13 @@ impl Queue {
         // ```ts
         // return relativeDisplayPaths(this.tracks);
         // ```
+        if self.index.names_are_file_names {
+            let mut names: Vec<String> = Vec::with_capacity(self.tracks.len());
+            for path in self.tracks.iter() {
+                names.push(crate::relpath::song_file_name(path));
+            }
+            return names;
+        }
         return crate::relpath::relative_display_paths_in(
             &self.tracks,
             self.display_root.as_deref(),
@@ -663,6 +670,9 @@ impl Queue {
         // const path = tracks[position]; return path === undefined ? null : displayNameBelow(path, index.prefixLen);
         // ```
         let path: &PathBuf = self.tracks.get(position)?;
+        if self.index.names_are_file_names {
+            return Some(crate::relpath::song_file_name(path));
+        }
         return Some(crate::relpath::display_name_below(path, self.index.prefix_len));
     }
 

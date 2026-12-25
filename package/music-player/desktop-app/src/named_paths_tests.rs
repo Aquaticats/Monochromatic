@@ -116,6 +116,46 @@ fn the_same_song_twice_is_asked_about_once() {
 }
 
 #[test]
+fn a_silent_song_of_the_same_folder_keeps_the_folder_and_a_silent_song_of_a_third_drive_joins_the_list() {
+    let tree = tree_of("late-songs", &["one/a.flac", "two/b.flac", "three/c.flac"]);
+    let same = tree_of("late-same", &["m/sub/a.flac", "m/b.flac"]);
+    let silent_b = silent_below(same.path("m/b.flac"));
+    assert_eq!(
+        look_with(
+            &[same.path("m/sub/a.flac"), same.path("m/b.flac")],
+            &[],
+            &silent_b,
+            Duration::from_millis(50),
+        ),
+        found(same.path("m"), Some(same.path("m/sub/a.flac"))),
+        "a late song of the same drive widens the folder to it"
+    );
+    let silent_c = silent_below(tree.path("three"));
+    let mounts = [tree.path("one"), tree.path("two"), tree.path("three")];
+    let paths = [tree.path("one/a.flac"), tree.path("two/b.flac"), tree.path("three/c.flac")];
+    assert_eq!(
+        look_with(&paths, &mounts, &silent_c, Duration::from_millis(50)),
+        Looked::OpenedSongs {
+            songs: vec![tree.path("one/a.flac"), tree.path("two/b.flac"), tree.path("three/c.flac")],
+            select: Some(tree.path("one/a.flac")),
+        },
+        "a silent song of a third drive is in the list at its place"
+    );
+}
+
+#[test]
+fn a_silent_song_of_another_drive_does_not_take_named_folders_apart() {
+    let tree = tree_of("late-beside-folders", &["one/x/a.flac", "one/y/b.flac", "two/c.flac"]);
+    let mounts = [tree.path("one"), tree.path("two")];
+    let paths = [tree.path("one/x"), tree.path("one/y"), tree.path("two/c.flac")];
+    let looked = look_with(&paths, &mounts, &silent_below(tree.path("two")), Duration::from_millis(50));
+    let Looked::Found { root, .. } = looked else {
+        panic!("two folders of one drive opened no folder: {looked:?}");
+    };
+    assert_eq!(root, tree.path("one"));
+}
+
+#[test]
 fn a_missing_path_and_a_file_that_is_no_song_are_left_out_beside_a_song() {
     let tree = tree_of("left-out", &["m/a.flac", "notes.txt"]);
     let paths = [
@@ -151,13 +191,16 @@ fn nothing_that_is_there_is_away_and_nothing_readable_is_denied() {
 }
 
 #[test]
-fn songs_on_different_drives_open_the_first_ones_folder() {
+fn songs_on_different_drives_make_one_list_of_songs_in_the_order_named() {
     let tree = tree_of("drives", &["one/x/a.flac", "two/b.flac"]);
     let mounts = [tree.path("one"), tree.path("two")];
     let paths = [tree.path("two/b.flac"), tree.path("one/x/a.flac")];
     assert_eq!(
         look(&paths, &mounts),
-        found(tree.path("two"), Some(tree.path("two/b.flac")))
+        Looked::OpenedSongs {
+            songs: vec![tree.path("two/b.flac"), tree.path("one/x/a.flac")],
+            select: Some(tree.path("two/b.flac")),
+        }
     );
     // A folder named first is itself what opens.
     assert_eq!(
@@ -175,7 +218,11 @@ fn a_drive_that_does_not_answer_does_not_hold_back_the_others() {
     let looked = look_with(&paths, &mounts, &ask, Duration::from_millis(100));
     assert_eq!(
         looked,
-        found(tree.path("live"), Some(tree.path("live/b.flac")))
+        Looked::OpenedSongs {
+            songs: vec![tree.path("dead/a.flac"), tree.path("live/b.flac")],
+            select: Some(tree.path("live/b.flac")),
+        },
+        "the silent drive's song stays while the answering one is selected"
     );
 }
 
@@ -238,6 +285,86 @@ fn names_that_are_not_utf_8_open_like_any_other() {
     assert_eq!(
         look(std::slice::from_ref(&song), &[]),
         found(folder, Some(song))
+    );
+}
+
+#[test]
+fn a_lent_song_alone_is_a_lent_opening() {
+    let runtime = PathBuf::from("/run/user/1000");
+    let lent = runtime.join("doc").join("abc123").join("a.flac");
+    assert!(has_lent_song(std::slice::from_ref(&lent), Some(&runtime)));
+}
+
+#[test]
+fn two_lent_songs_are_a_lent_opening() {
+    let runtime = PathBuf::from("/run/user/1000");
+    let first = runtime.join("doc").join("abc123").join("a.flac");
+    let second = runtime.join("doc").join("def456").join("b.flac");
+    assert!(has_lent_song(&[first, second], Some(&runtime)));
+}
+
+#[test]
+fn a_lent_song_beside_one_below_music_is_a_lent_opening() {
+    let runtime = PathBuf::from("/run/user/1000");
+    let lent = runtime.join("doc").join("abc123").join("a.flac");
+    let music = PathBuf::from("/home/person/Music/b.flac");
+    assert!(has_lent_song(&[lent, music], Some(&runtime)));
+}
+
+#[test]
+fn a_folder_below_music_beside_a_lent_song_is_a_lent_opening() {
+    let runtime = PathBuf::from("/run/user/1000");
+    let lent = runtime.join("doc").join("abc123").join("a.flac");
+    let folder = PathBuf::from("/home/person/Music/Album");
+    assert!(has_lent_song(&[folder, lent], Some(&runtime)));
+}
+
+#[test]
+fn a_path_that_only_looks_like_a_lent_song_is_no_lent_opening() {
+    let runtime = PathBuf::from("/run/user/1000");
+    let doc = runtime.join("doc");
+    assert!(!has_lent_song(
+        &[runtime.join("documents").join("a.flac")],
+        Some(&runtime)
+    ));
+    assert!(!has_lent_song(
+        &[runtime.join("doc-other").join("a.flac")],
+        Some(&runtime)
+    ));
+    assert!(!has_lent_song(std::slice::from_ref(&doc), Some(&runtime)));
+    assert!(!has_lent_song(
+        &[PathBuf::from("/home/person/Music/a.flac")],
+        Some(&runtime)
+    ));
+    assert!(!has_lent_song(
+        &[doc.join("abc123").join("a.flac")],
+        None
+    ));
+}
+
+#[test]
+fn a_lent_song_makes_the_opening_a_list_even_beside_a_folder() {
+    let tree = TempTree::new("lent-opening");
+    let runtime = tree.path("runtime");
+    let lent = tree.path("runtime/doc/abc123/a.flac");
+    std::fs::create_dir_all(lent.parent().expect("a folder")).expect("folder");
+    std::fs::write(&lent, b"x").expect("file");
+    let music_folder = tree.path("home/Music/Album");
+    std::fs::create_dir_all(&music_folder).expect("folder");
+    let looked = look_with_runtime_dir(
+        &[music_folder, lent.clone()],
+        &[],
+        &real(),
+        Duration::from_secs(5),
+        Some(&runtime),
+    );
+    assert_eq!(
+        looked,
+        Looked::OpenedSongs {
+            songs: vec![lent.clone()],
+            select: Some(lent),
+        },
+        "the lent song makes the opening a list, never the named folder"
     );
 }
 
