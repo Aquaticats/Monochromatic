@@ -82,9 +82,15 @@ use crate::{
 ///   return s.openedSongs ? (s.openedFolderWritable.get(dirname(path)) ?? true) : true;
 /// }
 /// ```
-fn offered_trash_for(_path: &Path) -> bool {
-    // RED: without reading the folder answer the trash entry is always offered.
-    return true;
+fn offered_trash_for(path: &Path) -> bool {
+    let state = read_screen();
+    if !state.opened_songs {
+        return true;
+    }
+    let Some(folder) = path.parent() else {
+        return true;
+    };
+    return state.opened_folder_writable.get(folder).copied().unwrap_or(true);
 }
 
 /// What:

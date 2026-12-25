@@ -219,11 +219,27 @@ pub(crate) struct OpenedSongsRefresh {
 /// }
 /// ```
 fn opened_song_presence(path: &Path) -> OpenedSongPresence {
-    // RED: without the folder check a pulled-out drive is taken as gone.
-    return match std::fs::metadata(path) {
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => OpenedSongPresence::Gone,
-        Err(_error) => OpenedSongPresence::NoAnswer,
-        Ok(_metadata) => OpenedSongPresence::There,
+    // `match` reads the `Result` of one metadata call.
+    let missing: std::io::Error = match std::fs::metadata(path) {
+        Ok(_metadata) => return OpenedSongPresence::There,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => error,
+        Err(error) => {
+            tracing::debug!(?error, path = %path.display(), "an opened song gave no answer");
+            return OpenedSongPresence::NoAnswer;
+        }
+    };
+    // A song is gone only when the folder it lay in still answers as a folder.
+    let Some(parent) = path.parent() else {
+        tracing::debug!(path = %path.display(), "an opened song has no folder to tell whether it is gone");
+        return OpenedSongPresence::NoAnswer;
+    };
+    return match std::fs::metadata(parent) {
+        Ok(metadata) if metadata.is_dir() => OpenedSongPresence::Gone,
+        Ok(_other) => OpenedSongPresence::NoAnswer,
+        Err(error) => {
+            tracing::debug!(?error, ?missing, folder = %parent.display(), "the song's folder gave no answer; the song stays");
+            OpenedSongPresence::NoAnswer
+        }
     };
 }
 
@@ -416,7 +432,10 @@ impl Controller {
                 continue;
             }
             if self.opened_songs_pending_drives.contains(&drive) {
-                // RED: without remembering the wanted refresh, it is lost.
+                tracing::debug!(?drive, "an opened-song drive is still answering; not asked again yet");
+                if ask_songs {
+                    self.opened_songs_refresh_wanted.insert(drive);
+                }
                 continue;
             }
             let mut songs: Vec<PathBuf> = Vec::with_capacity(places.len());

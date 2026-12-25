@@ -113,8 +113,7 @@ impl Controller {
         let was_a_list: bool = self.source_is_opened_songs;
         let is_a_list: bool = root.is_none();
         let had_a_source: bool = self.music_folder_start.root.is_some() || was_a_list;
-        // RED: without the list-to-list rule a second list sends no AnotherFolderOpened.
-        let changed: bool = self.music_folder_start.root.as_deref() != root;
+        let changed: bool = self.music_folder_start.root.as_deref() != root || (was_a_list && is_a_list);
         if had_a_source && changed {
             self.emit(Update::AnotherFolderOpened);
         }

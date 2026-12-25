@@ -296,21 +296,20 @@ impl Controller {
                 OpenedSongAnswer::Song { path, presence } => {
                     let was_removed: bool = self.opened_songs_removed.contains(&path);
                     match presence {
-                        // RED: without dropping gone songs, the list keeps them.
-                        OpenedSongPresence::Gone => {}
+                        OpenedSongPresence::Gone => {
+                            if !was_removed {
+                                self.opened_songs_removed.insert(path);
+                                changed = true;
+                            }
+                        }
                         OpenedSongPresence::There => {
                             if was_removed {
                                 self.opened_songs_removed.remove(&path);
                                 changed = true;
                             }
                         }
-                        // RED: an answer that proves nothing brings a gone song back again.
-                        OpenedSongPresence::NoAnswer => {
-                            if was_removed {
-                                self.opened_songs_removed.remove(&path);
-                                changed = true;
-                            }
-                        }
+                        // A drive without an answer proves nothing about the song.
+                        OpenedSongPresence::NoAnswer => {}
                     }
                 }
                 OpenedSongAnswer::Folder { folder, writable } => {
