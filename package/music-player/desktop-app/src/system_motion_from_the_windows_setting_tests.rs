@@ -24,7 +24,7 @@ fn what_windows_answers_is_told_at_once_and_at_every_change() {
     let answered = Arc::clone(&system);
     let (told, heard) = mpsc::channel::<bool>();
     let wait = Duration::from_secs(10);
-    let window = listen_on_a_thread(
+    let number = listen_on_a_thread(
         move || return answered.load(Ordering::SeqCst),
         move |less| {
             let _ = told.send(less);
@@ -32,7 +32,7 @@ fn what_windows_answers_is_told_at_once_and_at_every_change() {
     )
     .recv_timeout(wait)
     .expect("the hidden window");
-    let window = HWND(window as *mut core::ffi::c_void);
+    let window = HWND(number as *mut core::ffi::c_void);
     let changed = || {
         // Returns once the window's procedure has run.
         unsafe { SendMessageW(window, WM_SETTINGCHANGE, Some(WPARAM(0)), Some(LPARAM(0))) };
