@@ -268,6 +268,35 @@ and about two thirds of a second lie between its announcement and that.
   and 4.6,
   4.6 and 5.6 ms with it,
   three runs each (medians 7.6 ms to 4.6 ms).
+- **The estimate and the measuring take the held bytes:**
+  a second open of the same unchanged file finds the playing or next held file by device,
+  inode,
+  size and time
+  ([`read_ahead_held_file.rs`](rust/src/read_ahead_held_file.rs)),
+  so the start estimate's probe inputs,
+  the content identity's head and tail,
+  and a measuring pass over a song that plays now read those bytes,
+  not the drive again.
+  A file the engine does not hold,
+  or one changed meanwhile,
+  is read as before.
+  The probe needs only the first four bytes for an MP3 or an Opus file,
+  the ten-byte ID3v2 header and four bytes after its tag and footer for an ID3-prefixed file,
+  and four bytes `fLaC` for a FLAC's lossless provenance;
+  a FLAC not yet whole gives the lossless bucket without bones
+  (10% coverage instead of the 7% bones dial),
+  so that estimate may differ from the whole-file one,
+  while a held FLAC whole in memory gives the same bones as its whole file.
+  The estimate never waits for the whole file.
+  On the crate's imitated slow drive (3 ms a read),
+  a tapped song without a level asked the drive for 2,000,088 bytes before and 1,000,044 after;
+  the first sound took 56.7,
+  7.5 and 7.5 ms before and 7.5,
+  7.5 and 7.5 ms after,
+  and the first estimate 53.4,
+  74.0 and 74.7 ms before and 3.2,
+  3.3 and 6.4 ms after,
+  three runs each.
 - **What is heard:**
   a track that is whole in memory goes on to its end.
   Any other pauses at the last sound heard and keeps its place,
