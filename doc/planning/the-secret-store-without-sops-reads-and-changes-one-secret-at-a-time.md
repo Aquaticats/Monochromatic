@@ -2,14 +2,15 @@
 
 ## Status
 
-Under discussion since 2026-12-24,
-and not settled:
-"We're not confident enough to settle on the design now."
-The answers on this page are what the owner has said so far,
-not a decision to build.
-No code,
-dependency or store has changed.
-The accepted design is still
+Discussed on 2026-12-24.
+The owner then said:
+"Build it.
+Make your own choices."
+What is being built is in
+[the decision about the first version](../decision/secret-store-first-version.md).
+This page keeps what was said and tried before that.
+The present store and sops are unchanged;
+their design is
 [`doc/decision/env-local-json-store-loading.md`](../decision/env-local-json-store-loading.md).
 The research and the leanings on this page are **Written by Claude**.
 

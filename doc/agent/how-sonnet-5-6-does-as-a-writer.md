@@ -1749,6 +1749,29 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The next missing piece of a held file is found without looking at each held one, 2026-12-25
+
+- **Asked:**
+  `next_wanted` in `package/file-read-ahead/core-rust` no longer walks the held pieces,
+  shown by the known-red growth test turning green,
+  built on the owner's Mac.
+- **Time:**
+  58 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked:
+  held pieces are also kept as runs of neighbours,
+  and a test plays a thousand invented courses and compares each choice with the way of looking it replaced.
+  It weighed three other forms and said why each was not taken.
+- **Report against diff:**
+  held.
+  It named by itself what it had not measured (`make_room` still walks the held pieces it chooses among).
+- **Found by the session:**
+  one comment naming twice as many courses as the test plays;
+  corrected by hand.
+- **Rounds:**
+  one.
+
 ### The release suite and the smoke test on Alpine, 2026-12-24
 
 - **Asked:**
@@ -6391,3 +6414,62 @@ which did the same for the container tests.
   and two figures came from two runs.
 - **Rounds:**
   one.
+
+### Every option of a worktree add is read, 2026-12-24
+
+- **Asked:**
+  Let no spelling of an option send a new worktree to the slow way that copies every build folder.
+- **Time:**
+  112 minutes,
+  554 tool calls.
+- **Done:**
+  Six commits.
+  One reader made from Git's own table of options replaces two lists kept by hand,
+  and a test fails when Git's table gains an option nobody placed.
+  It found two faults of the same kind on the way:
+  a typed `--checkout` undid the wrapper's own `--no-checkout`,
+  and `--no-lock` would have undone the lock a ZFS clone needs.
+  What still goes the slow way says first how much it copies.
+- **Report against diff:**
+  They agree.
+  It did not leave build folders out of the slow way,
+  as asked,
+  because a decision of the owner from 2026-11-02 forbids it,
+  quoted it,
+  and finished the rest.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  A brief that contradicts a recorded decision was met as it should be:
+  the part stopped,
+  the decision quoted,
+  the rest done.
+
+### The bench package passes on GitHub, 2026-12-24
+
+- **Asked:**
+  Let the tests of `package/git-policy/cli.bench` pass on a machine whose file system has no reflinks,
+  without letting a real measurement copy byte by byte.
+- **Time:**
+  40 minutes,
+  132 tool calls.
+- **Done:**
+  One commit.
+  The way of copying is a value its caller hands in;
+  a measurement hands in the reflink and is refused with a sentence where none can be made.
+  Shown by a run on GitHub,
+  78 of 78,
+  and on this computer with the test folder in memory.
+  Four breaks on purpose.
+- **Report against diff:**
+  They agree.
+  It names what is no longer shown:
+  no test sees a reflink copy succeed.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  It started one run on GitHub,
+  when everything passed here,
+  as asked.

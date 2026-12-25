@@ -1456,13 +1456,23 @@ The flags are read off each real tool's own command line:
 - `find` / `bfs`:
   version `--version` or `-version`;
   help `--help` or `-help`.
-- `ack` / `tree` / `du` / `cloc`:
+- `ack` / `tree` / `cloc`:
   version `--version`;
   help `--help`.
-  `-h` is not a help flag for these:
-  it means no file names for `ack`,
-  human-readable sizes for `tree` and `du`,
-  and an ambiguous option for `cloc`.
+- `du`:
+  version `--version` or `-V`;
+  help `--help`.
+  Ubuntu 26.04's `du` is the uutils one,
+  which prints its version for `-V`;
+  GNU `du` rejects `-V`,
+  and the added line then only names the shadow.
+
+`-h` is not a help flag for `ack`,
+`tree`,
+`du` or `cloc`:
+it means no file names for `ack`,
+human-readable sizes for `tree` and `du`,
+and an ambiguous option for `cloc`.
 
 `search-shadow --version` prints `search-shadow <version>, a shadow of <every shadowed tool>`,
 and `search-shadow --help` opens by saying it is a shadow and not a tool of its own.

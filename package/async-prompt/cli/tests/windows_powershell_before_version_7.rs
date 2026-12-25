@@ -95,9 +95,18 @@ fn windows_powershell_5_1_keeps_its_prompt_and_is_told_why() {
     // ```ts
     // assert(printed.includes('needs PowerShell 7'), printed);
     // ```
-    assert!(printed.contains("needs PowerShell 7"), "no reason given: {printed}");
+    assert!(
+        printed.contains("needs PowerShell 7"),
+        "no reason given: {printed}"
+    );
     // The `prompt` function is the one the shell had before the hook was loaded.
-    assert!(printed.contains("SAME=True"), "the prompt was replaced: {printed}");
+    assert!(
+        printed.contains("SAME=True"),
+        "the prompt was replaced: {printed}"
+    );
     // Loading the hook and drawing a prompt left no error behind.
-    assert!(printed.contains("ERRORS=0"), "errors were raised: {printed}");
+    assert!(
+        printed.contains("ERRORS=0"),
+        "errors were raised: {printed}"
+    );
 }

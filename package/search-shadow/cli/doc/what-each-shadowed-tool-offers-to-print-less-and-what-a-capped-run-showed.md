@@ -82,6 +82,19 @@ What the four runs printed before the cap cut them:
 - `cloc --by-file <forest>` printed 13,037,428 bytes,
   and the cap passed on 8,388,608.
 
+Ubuntu 26.04's `du` is the uutils one,
+so `du` was measured a second time,
+on 2026-12-24,
+with the same script and fixture:
+`du (uutils coreutils) 0.10.0`,
+`coreutils` 0.10.0 from crates.io with the feature `du`,
+bound over `/usr/bin/du` in a private mount namespace on this workstation.
+`du <forest>` printed 13,192,956 bytes,
+the cap passed on 8,388,608 of them and the run ended with status 124;
+`--max-depth=2` printed 2,296 bytes and `--summarize` 106.
+The fixture stood in another folder than in the first run,
+so the two byte counts of `du` are not comparable.
+
 `tokei` is the one of the four whose table output cannot reach the cap:
 its rows are 80 characters wide whatever the path,
 so `tokei --files` printed 358,432 bytes on this fixture.

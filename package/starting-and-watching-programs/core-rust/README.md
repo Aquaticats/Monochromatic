@@ -3,7 +3,8 @@
 Starts another program with its output kept in files,
 passes signals to it,
 tells which programs are running and since when and which hold a file open,
-and ends a program that shows no sign of work.
+ends a program that shows no sign of work,
+and starts a server that keeps running after the command that needed it has ended.
 
 EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE.
 This crate stands at `0.1.0-alpha.1` and no release is registered for it:
@@ -22,8 +23,7 @@ A command that starts immediately needs no clock read for this report.
 
 ## What it holds
 
-Eight folders,
-one for each thing a caller asks this library:
+One folder for each thing a caller asks this library:
 
 - `src/starting_programs_catching_signals_and_keeping_their_output/`:
   starts children,
@@ -60,6 +60,18 @@ one for each thing a caller asks this library:
   holds the watch a caller starts,
   which prints a notice while a wait lasts,
   and the two one-shot runs of a whole step that use it.
+- `src/starting_a_background_server_apart_from_the_command_that_needs_it/`:
+  starts a server that keeps running after the command that needed it has ended.
+  A caller fills in the program,
+  its arguments,
+  the file its output goes to
+  and,
+  when it knows of one,
+  the client program of a service manager.
+  `start_as_a_process_of_its_own` starts the server as a process of its own.
+  `manager_that_answers` hands back the named manager only when it answers within `PROBE_WAIT`,
+  and `start_through_the_manager` then starts the server as something that manager looks after.
+  Neither waits for the server to be ready.
 
 ## What it does not do
 
