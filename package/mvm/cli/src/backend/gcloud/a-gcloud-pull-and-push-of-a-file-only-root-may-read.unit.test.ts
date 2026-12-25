@@ -232,8 +232,7 @@ function anyCallHolds({
  @returns the warning lines
  */
 function cleanupWarningsOf(stderr: string,): readonly string[] {
-  return stderr.split('
-',)
+  return stderr.split('\n',)
     .filter(function warns(line,) {
       return line.includes('was not removed',);
     },);
