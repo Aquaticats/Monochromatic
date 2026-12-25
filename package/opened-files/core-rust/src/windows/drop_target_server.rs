@@ -19,6 +19,17 @@
 /// const [ready, started] = messageChannel<Result<number, string>>();
 /// ```
 use std::sync::mpsc;
+/// Imports the length of time.
+/// What:
+///     `Duration` is a length of time.
+/// Why:
+///     The readiness wait takes its bound as a duration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Duration = number;
+/// ```
+use std::time::Duration;
 /// Imports the thread builder and join handle.
 /// What:
 ///     `thread::Builder` names and spawns the COM thread;
@@ -229,16 +240,83 @@ pub(crate) fn start_drop_target_server(deliver: DropDeliver) -> Result<DropTarge
     // ```ts
     // const started = readyReceiver.receiveWithin(STEP_BOUND);
     // ```
-    let started = ready_receiver.recv_timeout(STEP_BOUND);
-    // What:     `thread_id` is the ready thread's id or the start failure.
-    // Why:      The handle needs the id to post its stop message.
+    // What:     `registered` is the thread id and join handle or the start reason.
+    // Why:      A timed-out thread is left detached so a hung COM call cannot hang the start.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const threadId = started.ok;
+    // const registered = waitForRegistration(readyReceiver, join, STEP_BOUND);
     // ```
-    let thread_id: u32 = match started {
-        Ok(Ok(id)) => id,
+    let registered: (u32, JoinHandle<()>) =
+        match wait_for_registration(ready_receiver, join, STEP_BOUND) {
+            Ok((thread_id, join)) => (thread_id, join),
+            Err(reason) => {
+                // What:     Returns the registration failure.
+                // Why:      The caller logs it and runs without a drop target server.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return new Error(reason);
+                // ```
+                return Err(reason);
+            }
+        };
+    // What:     Returns the server handle with its thread id and join handle.
+    // Why:      The holder or -Embedding start can stop the class object later.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return new DropTargetServer(registered.threadId, registered.join);
+    // ```
+    return Ok(DropTargetServer {
+        thread_id: registered.0,
+        join: Some(registered.1),
+    });
+}
+
+/// What:
+///     `wait_for_registration` waits up to `bound` for the COM thread to report its id or failure.
+///     `ready` is the report channel;
+///     `join` is the COM thread's join handle.
+/// Why:
+///     A thread stuck in a COM call must not hold the starter forever;
+///     on timeout its handle is dropped so the thread revokes its class when its send fails.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitForRegistration(ready: Receiver<Result<number, string>>, join: JoinHandle, bound: number): [number, JoinHandle]
+/// ```
+fn wait_for_registration(
+    ready: mpsc::Receiver<Result<u32, String>>,
+    join: JoinHandle<()>,
+    bound: Duration,
+) -> Result<(u32, JoinHandle<()>), String> {
+    // What:     `started` is the thread report, a timeout, or a disconnected channel.
+    // Why:      Only a reported id lets the server handle stop the class later.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const started = ready.receiveWithin(bound);
+    // ```
+    let started = ready.recv_timeout(bound);
+    // What:     `match started` maps each wait result to the id and handle or a reason.
+    // Why:      A timeout leaves the thread detached instead of joining it without a bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return mapRegistration(started, join);
+    // ```
+    match started {
+        Ok(Ok(thread_id)) => {
+            // What:     Returns the thread id and its join handle.
+            // Why:      The caller can stop and join the registered class server.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return [thread_id, join];
+            // ```
+            return Ok((thread_id, join));
+        }
         Ok(Err(reason)) => {
             // What:     Joins the thread that reported its failure.
             // Why:      It has already left its COM apartment.
@@ -257,36 +335,43 @@ pub(crate) fn start_drop_target_server(deliver: DropDeliver) -> Result<DropTarge
             // ```
             return Err(reason);
         }
-        Err(_) => {
-            // What:     Joins the thread after the start wait passed.
-            // Why:      A late thread must not outlive the failed start.
+        Err(mpsc::RecvTimeoutError::Timeout) => {
+            // What:     Logs that the COM thread did not answer within the bound.
+            // Why:      The thread is left to revoke its own class when its send then fails.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // console.warn("the drop target thread did not register within the bound");
+            // ```
+            tracing::warn!("the drop target thread did not register within the bound; leaving it to revoke its class");
+            // What:     Returns the timeout reason without joining the silent thread.
+            // Why:      Joining would wait for the very thread that did not answer.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return new Error("the drop target thread did not register within the step bound");
+            // ```
+            return Err("the drop target thread did not register within the step bound".to_string());
+        }
+        Err(mpsc::RecvTimeoutError::Disconnected) => {
+            // What:     Joins a thread whose report channel closed without a message.
+            // Why:      It has already ended or panicked, so the join returns at once.
             //
             // In TS you'd write (pseudocode):
             // ```ts
             // join.join();
             // ```
             let _ = join.join();
-            // What:     Returns the start timeout reason.
+            // What:     Returns the disconnected reason.
             // Why:      The caller starts without a registered class object.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // return new Error('the drop target thread did not register within the step bound');
+            // return new Error("the drop target thread ended before it reported its class");
             // ```
-            return Err("the drop target thread did not register within the step bound".to_string());
+            return Err("the drop target thread ended before it reported its class".to_string());
         }
-    };
-    // What:     Returns the server handle with its thread id and join handle.
-    // Why:      The holder or -Embedding start can stop the class object later.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return new DropTargetServer(threadId, join);
-    // ```
-    return Ok(DropTargetServer {
-        thread_id,
-        join: Some(join),
-    });
+    }
 }
 
 /// What:
@@ -669,3 +754,15 @@ impl Drop for DropTargetServer {
         self.stop_inner();
     }
 }
+
+/// Tests of the drop target server's bounded readiness wait.
+/// Role of this sidecar:
+/// a thread that never answers does not hold the start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './drop_target_server_tests';
+/// ```
+#[cfg(test)]
+#[path = "drop_target_server_tests.rs"]
+mod tests;
