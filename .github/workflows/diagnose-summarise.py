@@ -2,7 +2,7 @@ import re, sys, collections
 variant, windows = '', []
 for line in open(sys.argv[1], errors='replace'):
     if line.startswith('VARIANT '): variant = line[8:].strip()
-    m = re.match(r'WINDOW (\S+) Instant \{ tv_sec: (\d+), tv_nsec: (\d+) \} (\d+)', line)
+    m = re.match(r'WINDOW (\S+) Instant \{ secs: (\d+), nanos: (\d+) \} (\d+)', line)
     if m:
         start = int(m[2]) + int(m[3]) / 1e9
         windows.append((variant, start, start + int(m[4]) / 1e9))

@@ -84,3 +84,14 @@ jobs:
           wait
           sudo perf script --input /tmp/sched.data --ns --fields comm,pid,tid,cpu,time,event,trace > /tmp/sched.txt
           python3 "$GITHUB_WORKSPACE/.github/workflows/diagnose-summarise.py" /tmp/diag.log /tmp/sched.txt
+          gzip /tmp/sched.txt
+          cp /tmp/sched.txt.gz /tmp/diag.log "$GITHUB_WORKSPACE/"
+
+      - name: Keep the scheduler events
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: sched
+          retention-days: 1
+          path: |
+            sched.txt.gz
+            diag.log
