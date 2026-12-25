@@ -8,22 +8,19 @@
 //! Counts stand where a count can show the answer;
 //! the timing tests use the imitated delays in turns over three rounds.
 
-/// Import the guard that says what is heard is being read,
-/// and the turns a measuring read takes.
+/// Import the turns a measuring read takes.
 /// What:
-///     `ReadingTurns` is the shared order of both jobs' measuring reads;
-///     `Heard` is the sign that a playing song is being read.
-///     Their siblings are the `Turn` one reader holds and `TakingTurns`,
+///     `ReadingTurns` is the shared order of both jobs' measuring reads.
+///     Its siblings are the `Turn` one reader holds and `TakingTurns`,
 /// which wraps a file.
 /// Why:
 ///     The tests drive readers through these turns and ask whether music goes first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ReadingTurns, type Heard } from './measuring_reads_take_turns';
+/// import { ReadingTurns } from './measuring_reads_take_turns';
 /// ```
 use super::{
-    Heard,
     ReadingTurns,
     STALLED_AFTER,
     TakingTurns,
@@ -212,21 +209,12 @@ fn until(
     }
 }
 
-/// One read asked of the imitated card.
-#[derive(Clone, Copy)]
-struct Ask {
-    /// Which invented file the read belongs to.
-    file: usize,
-    /// Whether a measuring reader asked it;
-    /// a playing read is false.
-    measuring: bool,
-}
-
 /// What the imitated card has seen.
 #[derive(Default)]
 struct Seen {
-    /// Reads in arrival order.
-    asked: Vec<Ask>,
+    /// For each read in arrival order,
+    /// whether a measuring reader asked it.
+    asked: Vec<bool>,
     /// How many of them have been served.
     served: usize,
     /// The file served last,
@@ -300,14 +288,11 @@ impl Card {
             // ```
             let ahead = seen.asked[seen.served..]
                 .iter()
-                .filter(|ask| return ask.measuring)
+                .filter(|measuring| return **measuring)
                 .count();
             seen.ahead.push(ahead);
         }
-        seen.asked.push(Ask {
-            file,
-            measuring,
-        });
+        seen.asked.push(measuring);
         // What:     `while` with `Condvar::wait` sleeps until this reader's number is the one served.
         // Why:      one card answers one read at a time, in the order asked.
         //
@@ -361,7 +346,7 @@ impl Card {
         // ```ts
         // const first = seen.asked.findIndex(a => !a.measuring);
         // ```
-        let Some(first) = seen.asked.iter().position(|ask| return !ask.measuring) else {
+        let Some(first) = seen.asked.iter().position(|measuring| return !**measuring) else {
             return 0;
         };
         // What:     `rposition` finds the last playing read.
@@ -371,12 +356,12 @@ impl Card {
         // ```ts
         // const last = seen.asked.findLastIndex(a => !a.measuring);
         // ```
-        let Some(last) = seen.asked.iter().rposition(|ask| return !ask.measuring) else {
+        let Some(last) = seen.asked.iter().rposition(|measuring| return !**measuring) else {
             return 0;
         };
         return seen.asked[first..last]
             .iter()
-            .filter(|ask| return ask.measuring)
+            .filter(|measuring| return **measuring)
             .count();
     }
 
@@ -578,9 +563,9 @@ fn read_songs_with(
     // ```
     for reader in 0..readers {
         let share = songs[reader * per_reader..(reader + 1) * per_reader].to_vec();
-        let card = Arc::clone(card);
-        let file = Arc::clone(file);
-        let turns = Arc::clone(turns);
+        let thread_card = Arc::clone(card);
+        let thread_file = Arc::clone(file);
+        let thread_turns = Arc::clone(turns);
         let gate = Arc::clone(&start);
         // What:     `move || { ... }` is a closure that takes its copies of the handles onto the thread.
         // Why:      each reader runs on a thread of its own.
@@ -592,7 +577,7 @@ fn read_songs_with(
         let handle = std::thread::spawn(move || {
             gate.wait();
             for song in share {
-                let mut drive = reader_of(&card, &file, song, &turns, before);
+                let mut drive = reader_of(&thread_card, &thread_file, song, &thread_turns, before);
                 read_one_song(drive.as_mut());
             }
         });
@@ -740,9 +725,9 @@ fn one_reader(
     turns: &Arc<ReadingTurns>,
     songs: Vec<usize>,
 ) -> std::thread::JoinHandle<(Duration, Duration)> {
-    let card = Arc::clone(card);
-    let file = Arc::clone(file);
-    let turns = Arc::clone(turns);
+    let reader_card = Arc::clone(card);
+    let reader_file = Arc::clone(file);
+    let reader_turns = Arc::clone(turns);
     // What:     `move ||` runs the reader's songs on the new thread and returns the two measured times.
     // Why:      the hang test shows a waiting reader costs no processor time worth naming.
     //
@@ -754,7 +739,7 @@ fn one_reader(
         let wall_start = Instant::now();
         let cpu_start = thread_cpu_time();
         for song in songs {
-            let mut drive = reader_of(&card, &file, song, &turns, false);
+            let mut drive = reader_of(&reader_card, &reader_file, song, &reader_turns, false);
             read_one_song(drive.as_mut());
         }
         return (wall_start.elapsed(), thread_cpu_time() - cpu_start);
@@ -790,16 +775,16 @@ fn thread_cpu_time() -> Duration {
 
 #[test]
 fn pieces_of_one_song_follow_each_other_with_four_readers() {
-    let file = invented_song();
-    let card = Card::counting();
-    let turns = Arc::new(ReadingTurns::new(PATIENCE));
-    read_songs_with(&card, &file, &turns, &songs(), 1, false);
-    let one_reader_changes = card.changes();
+    let song_file = invented_song();
+    let one_card = Card::counting();
+    let one_turns = Arc::new(ReadingTurns::new(PATIENCE));
+    read_songs_with(&one_card, &song_file, &one_turns, &songs(), 1, false);
+    let one_reader_changes = one_card.changes();
 
-    let card = Card::counting();
-    let turns = Arc::new(ReadingTurns::new(PATIENCE));
-    read_songs_with(&card, &file, &turns, &songs(), FOUR_READERS, false);
-    let four_reader_changes = card.changes();
+    let four_card = Card::counting();
+    let four_turns = Arc::new(ReadingTurns::new(PATIENCE));
+    read_songs_with(&four_card, &song_file, &four_turns, &songs(), FOUR_READERS, false);
+    let four_reader_changes = four_card.changes();
 
     assert!(
         four_reader_changes <= one_reader_changes,
@@ -809,17 +794,17 @@ fn pieces_of_one_song_follow_each_other_with_four_readers() {
 
 #[test]
 fn music_asked_for_in_the_middle_waits_behind_one_piece_at_most() {
-    let file = invented_song();
-    let card = Card::new(ONE_READ, Duration::ZERO);
-    let turns = ReadingTurns::shared();
-    read_songs_with(&card, &file, &turns, &songs(), 1, false);
-    let one_reader_changes = card.changes();
+    let song_file = invented_song();
+    let baseline_card = Card::new(ONE_READ, Duration::ZERO);
+    let baseline_turns = ReadingTurns::shared();
+    read_songs_with(&baseline_card, &song_file, &baseline_turns, &songs(), 1, false);
+    let one_reader_changes = baseline_card.changes();
 
-    let card = Card::new(ONE_READ, Duration::ZERO);
-    let turns = ReadingTurns::shared();
-    let playing = Arc::clone(&card);
-    let playing_file = Arc::clone(&file);
-    let playing_turns = Arc::clone(&turns);
+    let music_card = Card::new(ONE_READ, Duration::ZERO);
+    let music_turns = ReadingTurns::shared();
+    let playing = Arc::clone(&music_card);
+    let playing_file = Arc::clone(&song_file);
+    let playing_turns = Arc::clone(&music_turns);
     // What:     `move ||` runs the reading set on a thread while the test asks for music in the middle.
     // Why:      the playing song starts after the readers have asked the card for a piece.
     //
@@ -830,25 +815,25 @@ fn music_asked_for_in_the_middle_waits_behind_one_piece_at_most() {
     let reading = std::thread::spawn(move || {
         read_songs_with(&playing, &playing_file, &playing_turns, &songs(), FOUR_READERS, false);
     });
-    until("a measuring read is served", || return card.served() >= 1);
-    let held = play_a_song(&card, &file);
+    until("a measuring read is served", || return music_card.served() >= 1);
+    let held = play_a_song(&music_card, &song_file);
     reading.join().expect("the readers end");
     drop(held);
 
     assert!(
-        card.most_ahead() <= 1,
+        music_card.most_ahead() <= 1,
         "music waited behind {} measuring reads",
-        card.most_ahead(),
+        music_card.most_ahead(),
     );
     assert!(
-        card.measuring_during_playing() <= 1,
+        music_card.measuring_during_playing() <= 1,
         "{} measuring reads ran while the playing song was read",
-        card.measuring_during_playing(),
+        music_card.measuring_during_playing(),
     );
     assert!(
-        card.changes() <= one_reader_changes + MUSIC_SWITCHES,
+        music_card.changes() <= one_reader_changes + MUSIC_SWITCHES,
         "four readers with music changed file {} times against {one_reader_changes} with one reader",
-        card.changes(),
+        music_card.changes(),
     );
 }
 
@@ -1213,14 +1198,14 @@ fn timed_fast_run(
     // ```
     for reader in 0..readers {
         let share = all[reader * per_reader..(reader + 1) * per_reader].to_vec();
-        let card = Arc::clone(&card);
-        let file = Arc::clone(file);
-        let turns = Arc::clone(&turns);
+        let thread_card = Arc::clone(&card);
+        let thread_file = Arc::clone(file);
+        let thread_turns = Arc::clone(&turns);
         let gate = Arc::clone(&start_between);
         handles.push(std::thread::spawn(move || {
             gate.wait();
             for song in share {
-                let mut drive = reader_of(&card, &file, song, &turns, before);
+                let mut drive = reader_of(&thread_card, &thread_file, song, &thread_turns, before);
                 decode_fast_song(drive.as_mut(), decode_time);
             }
         }));

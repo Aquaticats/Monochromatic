@@ -5,6 +5,9 @@ from the code and tests read on 2026-12-25
 and a measurement on a rented machine the same day.
 **Revised by Claude** on 2026-12-25:
 the tapped song's estimate and measuring take the held bytes.
+**Revised by Claude** on 2026-12-25T22:09:28+00:00:
+item 3 now states the turns that keep one song's pieces together on the card,
+and the Android native tests that hold it.
 The owner has not reviewed this page and may overrule any point.
 
 ## What a person feels now
@@ -237,12 +240,45 @@ ten-second windows:
    3.267 and 6.410 ms after,
    three runs each.
    No phone figures here.
-3. **A slower first measuring on a card that pays for every file change.**
+3. **A measuring reader keeps its song's turn on a card that pays for every file change.**
    Android's charging job reads several files at once;
    an earlier imitated-card run took 2,323 ms with four readers against 1,100 ms with one.
-   Smallest mend:
-   port `how_many_readers.rs::ReaderCount` to Android's sweeps,
-   or keep one reader on removable storage.
+   Now a reader keeps the drive while it keeps asking for the next piece of its song,
+   and lets another reader go when it has not asked for a moment,
+   when its song is whole in memory,
+   or when it ends or fails
+   (`measuring_reads_take_turns.rs::TakingTurns`).
+   What is heard still goes before every measuring read and waits behind one piece at most.
+   On the crate's imitated card model,
+   eight songs of 32 pieces at 3 ms a piece and 6 ms a change of file,
+   after three rounds in turns:
+   four readers took 875.8 ms against 875.2 ms for one (median ratio 1.001),
+   and before the change 2.279 s against 875.1 ms (median ratio 2.604),
+   where the before arm is the same card with one turn per read.
+   On the crate's fast drive that answers at once with an 8 ms decoder between pieces,
+   after three rounds in turns:
+   four readers took 520.0 ms against 516.8 ms before (median ratio 1.006),
+   and one took 2,066.3 ms.
+   On a fast drive with pieces back to back,
+   file changes fell from 256 to 8 for the same eight songs.
+   Music asked for in the middle waited behind at most one measuring read,
+   and at most one measuring read ran while the playing song was read
+   (`music_asked_for_in_the_middle_waits_behind_one_piece_at_most`).
+   A hanging reader,
+   one that ends early and one whose memory is full
+   let the others go on and keep their songs' pieces together.
+   **Written by Claude**,
+   from the crate's tests on a rented machine on 2026-12-25;
+   no phone figures are given.
+   The tests are
+   `pieces_of_one_song_follow_each_other_with_four_readers`,
+   `the_card_costs_no_more_with_four_readers_than_with_one_after`,
+   `a_fast_drive_with_a_decoder_that_needs_time_keeps_four_readers_as_fast_as_before`,
+   `music_asked_for_in_the_middle_waits_behind_one_piece_at_most`,
+   `a_hanging_reader_keeps_nobody_from_reading`,
+   `a_reader_that_ends_early_lets_the_others_go_on`
+   and `a_reader_whose_memory_is_full_lets_the_others_go_on`
+   in `package/music-player/android-app/rust/src/measuring_reads_keep_the_drive_tests.rs`.
 4. **A warm phone on battery while the player is open.**
    The foreground service has no charging rule,
    and Android asks no thermal status.
@@ -303,10 +339,16 @@ the figures ask for no change.
   `folders_read_ahead_tests.rs::a_trial_of_four_waits_while_a_song_file_is_open`).
 - Android's charging job takes turns:
   no measuring read starts while the playing song is read,
-  and one measuring read is out at a time
-  (`measuring_reads_take_turns.rs::ReadingTurns::take`),
-  held by `measuring_reads_take_turns_tests.rs`
-  with `a_song_waits_behind_one_measuring_read_at_most_with_one_reader_and_with_several`.
+  and one measuring reader asks the drive at a time,
+  keeping the drive while it asks for its song's pieces
+  and letting another reader go after a moment without an ask,
+  when its song is whole,
+  or when it ends or fails
+  (`measuring_reads_take_turns.rs::TakingTurns`).
+  The turns and the song's kept pieces are held by
+  `measuring_reads_take_turns_tests.rs`
+  with `a_song_waits_behind_one_measuring_read_at_most_with_one_reader_and_with_several`
+  and by `measuring_reads_keep_the_drive_tests.rs`.
   The foreground service's reads take no turns
   (`ChargingSweepThreads.kt::letChargingReadsGiveWay` names only `ChargingSweepThread`).
 

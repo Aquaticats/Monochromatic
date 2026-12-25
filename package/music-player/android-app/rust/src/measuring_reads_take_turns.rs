@@ -132,26 +132,25 @@ struct Asking {
 
 /// Reading the facts under the one lock.
 impl Asking {
-    /// Whether the turn is free at `now`:
-    /// no reader holds it,
-    /// the holder is stalled in a read,
-    /// or it has been between reads for a moment.
-    fn free(
+    /// How long the holder may keep the turn:
+    /// nothing when no holder stands,
+    /// and zero when the holder may already let go.
+    fn time_left(
         &self,
         now: Instant,
         stalled_after: Duration,
         moment: Duration,
-    ) -> bool {
+    ) -> Option<Duration> {
         // What:     `let Some(holder) = ... else` runs the first block only when there is a holder,
         //           and the `else` block returns early otherwise.
-        // Why:      no holder means nobody keeps the turn.
+        // Why:      no holder means the turn is free at once.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (!holder) return true;
+        // if (!holder) return undefined;
         // ```
         let Some(holder) = self.measuring.as_ref() else {
-            return true;
+            return None;
         };
         // What:     `match` on a two-variant enum picks the time the holder may keep the turn.
         // Why:      a read out is waited for longer than a pause between two reads.
@@ -164,49 +163,12 @@ impl Asking {
             Doing::Reading => stalled_after,
             Doing::BetweenReads => moment,
         };
-        // What:     `saturating_duration_since` answers zero instead of panicking when `now` is before the stored moment.
+        // What:     `saturating_duration_since` and `saturating_sub` answer zero instead of panicking.
         // Why:      the condition never panics on a clock that did not move.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return Math.max(0, now - holder.since) >= limit;
-        // ```
-        return now.saturating_duration_since(holder.since) >= limit;
-    }
-
-    /// How long until the holder may be past the time it keeps the turn,
-    /// or nothing when no holder stands and only what is heard blocks.
-    fn wait_for(
-        &self,
-        now: Instant,
-        stalled_after: Duration,
-        moment: Duration,
-    ) -> Option<Duration> {
-        // What:     `?` returns no value when there is no holder.
-        // Why:      without a holder the waiter sleeps until what is heard changes.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const holder = this.measuring; if (!holder) return undefined;
-        // ```
-        let holder = self.measuring.as_ref()?;
-        // What:     `match` picks the same limit `free` uses.
-        // Why:      the waiter wakes at the first moment the holder may let go.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const limit = holder.doing === 'reading' ? stalledAfter : moment;
-        // ```
-        let limit = match holder.doing {
-            Doing::Reading => stalled_after,
-            Doing::BetweenReads => moment,
-        };
-        // What:     `saturating_sub` answers zero rather than a negative duration.
-        // Why:      the sleep length is never negative.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return Math.max(0, limit - (now - holder.since));
+        // return Math.max(0, limit - Math.max(0, now - holder.since));
         // ```
         return Some(limit.saturating_sub(now.saturating_duration_since(holder.since)));
     }
@@ -295,14 +257,16 @@ impl ReadingTurns {
             // const now = performance.now();
             // ```
             let now = Instant::now();
-            // What:     `asking.free(...)` tells whether no holder keeps the turn or its holder may let go.
+            // What:     `time_left(...).is_none_or(...)` is true when nobody holds the turn or the holder may let go.
             // Why:      only when nothing is heard and the turn is free may it be taken.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (asking.heard === 0 && asking.free(now, stalledAfter, moment)) break;
+            // const free = asking.timeLeft(now, stalledAfter, moment);
+            // if (asking.heard === 0 && (free === undefined || free === 0)) break;
             // ```
-            if asking.heard == 0 && asking.free(now, self.stalled_after, MOMENT_WITHOUT_ASKING) {
+            let free = asking.time_left(now, self.stalled_after, MOMENT_WITHOUT_ASKING);
+            if asking.heard == 0 && free.is_none_or(|left| return left.is_zero()) {
                 break;
             }
             asking = self.wait_for_change(asking, now);
@@ -332,12 +296,12 @@ impl ReadingTurns {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const waitFor = asking.heard > 0 ? undefined : asking.waitFor(now, stalledAfter, moment);
+        // const waitFor = asking.heard > 0 ? undefined : asking.timeLeft(now, stalledAfter, moment);
         // ```
         let wait_for = if asking.heard > 0 {
             None
         } else {
-            asking.wait_for(now, self.stalled_after, MOMENT_WITHOUT_ASKING)
+            asking.time_left(now, self.stalled_after, MOMENT_WITHOUT_ASKING)
         };
         // What:     `match` sleeps on the condition variable either with a timeout or until woken.
         // Why:      a waiter costs no processor time while it sleeps.
@@ -416,7 +380,8 @@ impl ReadingTurns {
                 asking = self.asking.lock().unwrap_or_else(PoisonError::into_inner);
                 continue;
             }
-            if asking.heard == 0 && asking.free(now, self.stalled_after, MOMENT_WITHOUT_ASKING) {
+            let free = asking.time_left(now, self.stalled_after, MOMENT_WITHOUT_ASKING);
+            if asking.heard == 0 && free.is_none_or(|left| return left.is_zero()) {
                 asking.last_number += 1;
                 let number = asking.last_number;
                 asking.measuring = Some(Holder {
@@ -459,12 +424,19 @@ impl ReadingTurns {
         };
         let mut asking = self.asking.lock().unwrap_or_else(PoisonError::into_inner);
         let mut changed = false;
-        if let Some(holder) = asking.measuring.as_mut() {
-            if holder.number == turn.number {
-                holder.doing = Doing::BetweenReads;
-                holder.since = Instant::now();
-                changed = true;
-            }
+        // What:     `if let ... && ...` reaches the holder and checks its number in one test.
+        // Why:      a late end of a stolen read must not mark its successor.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (asking.measuring?.number === turn.number) { ... }
+        // ```
+        if let Some(holder) = asking.measuring.as_mut()
+            && holder.number == turn.number
+        {
+            holder.doing = Doing::BetweenReads;
+            holder.since = Instant::now();
+            changed = true;
         }
         drop(asking);
         if changed {
