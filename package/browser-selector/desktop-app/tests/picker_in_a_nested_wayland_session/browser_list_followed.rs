@@ -185,11 +185,37 @@ fn one_reading_for_a_burst(
     );
 }
 
+/// What:
+///     Waits until the server has handled every change made so far:
+///     it writes a file the browser list does not come from into the home folder
+///     and waits until the server handled that one.
+/// Why:
+///     A step can change several files,
+///     and the server may read the list once more for the last of them.
+///     Without this wait the next step would take that reading for its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function settle(server: RunningServer): void;
+/// ```
+fn settle(server: &mut RunningServer) {
+    let readings = reads_again(server);
+    let ignored = ignored_changes(server);
+    // `format!` builds text; the two counts give each marker a name of its own.
+    let marker = server
+        .folder
+        .home()
+        .join(format!("settling-marker-{readings}-{ignored}"));
+    std::fs::write(marker, "marker").expect("make a quiet marker in the home folder");
+    wait_for_a_reading_or_an_ignored_change(server, readings, ignored);
+}
+
 /// Makes `change` and waits until the server has read the list again.
 fn after_a_change(
     server: &mut RunningServer,
     change: impl FnOnce(),
 ) {
+    settle(server);
     let before = reads_again(server);
     change();
     wait_for_a_reading(server, before);
