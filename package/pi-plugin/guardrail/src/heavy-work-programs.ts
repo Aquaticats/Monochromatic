@@ -87,7 +87,7 @@ const GIT_OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
  Name of the combined backend that tries this computer, Beam and Google Cloud itself,
  left out of the local backends because it reads this computer's load and sends the work away.
  */
-export const COMBINED_MVM_BACKEND = 'local-beam-gcloud';
+export const COMBINED_MVM_BACKEND = 'auto';
 
 /**
  `mvm` backends that run the guest on this computer.

@@ -22,7 +22,7 @@ code from Cloud Logging after its execution ends.
 What is checked:
 the unit tests in `package/mvm/cli/src/run-commit.unit.test.ts` against the Beam and Google Cloud stand-ins,
 the container-related `run-commit` controls in
-`package/mvm/cli/src/backend/local-beam-gcloud/run-commit-container-offers.unit.test.ts`,
+`package/mvm/cli/src/backend/asks-each-place-in-turn/run-commit-container-offers.unit.test.ts`,
 the probe record `doc/what-the-google-cloud-probe-measured.md`,
 the live billed run of 2026-12-20 recorded in section `The live run`,
 and the package's build,

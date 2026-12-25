@@ -10,6 +10,7 @@
 
 import { setTimeout, } from 'node:timers/promises';
 
+import { curlExistenceRetryFlags, } from './download-retry.ts';
 import {
   failWith,
   runProgram,
@@ -225,6 +226,7 @@ export async function indexLists(
       '--silent',
       '--show-error',
       '--fail',
+      ...curlExistenceRetryFlags(),
       '--header',
       USER_AGENT_HEADER,
       `${INDEX_BASE}/${indexPath(crate,)}`,
@@ -267,6 +269,7 @@ export async function apiHoldsVersion(
       '--silent',
       '--show-error',
       '--fail',
+      ...curlExistenceRetryFlags(),
       '--header',
       USER_AGENT_HEADER,
       `${API_BASE}/${crate}/${version}`,

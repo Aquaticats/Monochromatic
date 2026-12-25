@@ -41,7 +41,7 @@ import {
   ContainerRouteFailureError,
   LXO_JOB_THRESHOLD_PERCENT,
   LXO_THRESHOLD_PERCENT,
-  createLocalBeamGcloudBackend,
+  createAsksEachPlaceInTurnBackend,
   createProviderRecordStore,
   defaultRunCommitPorts,
   type Backend,
@@ -419,7 +419,7 @@ async function buildWorld({
   /**
    The assembled backend.
    */
-  const backend = createLocalBeamGcloudBackend({
+  const backend = createAsksEachPlaceInTurnBackend({
     containerToolchain: async function containerToolchainAnswer(): Promise<LocalContainerToolchainCheck> {
       return containerToolchain;
     },

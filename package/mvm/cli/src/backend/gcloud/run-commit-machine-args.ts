@@ -15,6 +15,7 @@ import {
 import {
   gcloudBoundedProvisioningArgs,
   gcloudMachineTypeArgs,
+  gcloudMaintenanceArgs,
   gcloudMetadataArg,
   gcloudNetworkArgs,
 } from './create-arguments.ts';
@@ -127,6 +128,10 @@ export function runCommitInstanceArgs({
     gcloudMetadataArg({ publicKey, },),
     ...gcloudBoundedProvisioningArgs({
       deleteAfter,
+      model,
+    },),
+    ...gcloudMaintenanceArgs({
+      attempt,
       model,
     },),
     `--zone=${attempt.zone}`,

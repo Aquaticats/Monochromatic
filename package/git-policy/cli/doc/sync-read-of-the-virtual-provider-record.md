@@ -4,7 +4,7 @@ Recorded 2026-12-19T22:12:29-05:00.
 
 `bin/mvm-guest-backend.ts` reads the provider record `mvm` writes for a virtual provider machine,
 inside `recordedProviderOf`,
-which `local-beam-gcloud.hostnameOf` calls.
+which `auto.hostnameOf` calls.
 `GuestBackend.hostnameOf` is a synchronous member of the record every guest step reads while it builds a host command,
 so the read cannot use the asynchronous `node:fs/promises` API without widening `hostnameOf` to a promise through every
 guest driver and recipe step.

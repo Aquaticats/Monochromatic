@@ -77,7 +77,7 @@
       "expected": {
         "exitCode": 1,
         "stdout": "",
-        "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "calls": [],
         "logDir": "<repo>/package/git-policy/cli/target/settling-command-guest-logs",
         "logDirExists": false,
@@ -197,7 +197,7 @@
       "expected": {
         "exitCode": 1,
         "stdout": "",
-        "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "calls": [],
         "logDir": "<repo>/package/git-policy/cli/target/settling-command-guest-logs",
         "logDirExists": false,
@@ -317,7 +317,7 @@
       "expected": {
         "exitCode": 1,
         "stdout": "",
-        "stderr": "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "stderr": "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "calls": [],
         "logDir": "<repo>/package/git-policy/cli/target/settling-command-guest-logs",
         "logDirExists": false,
@@ -378,7 +378,7 @@
       "expected": {
         "exitCode": 1,
         "stdout": "",
-        "stderr": "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "stderr": "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "calls": [],
         "logDir": "<repo>/package/git-policy/cli/target/settling-command-guest-logs",
         "logDirExists": false,
@@ -439,7 +439,7 @@
       "expected": {
         "exitCode": 1,
         "stdout": "",
-        "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "calls": [],
         "logDir": "<repo>/package/git-policy/cli/target/settling-command-guest-logs",
         "logDirExists": false,
@@ -1895,12 +1895,12 @@
       }
     },
     {
-      "name": "run-success-local-beam-gcloud",
+      "name": "run-success-auto",
       "input": {
         "argv": [
           "run",
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "--name",
           "guest-a",
           "--log-dir",
@@ -1972,7 +1972,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "guest-a",
               "<case>/logs/subject.tar.gz",
@@ -1983,7 +1983,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "guest-a",
               "<case>/logs/settling-command-build.log.step.sh",
@@ -1994,7 +1994,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "guest-a",
               "<case>/logs/settling-command-build.log.launch.sh",
@@ -2005,7 +2005,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "guest-a",
               "--",
@@ -2020,7 +2020,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "guest-a",
               "--",
@@ -2033,7 +2033,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "pull",
               "guest-a",
               "/mnt/shared/settling-command-build.log",
@@ -2044,7 +2044,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "guest-a",
               "<case>/logs/settling-command-arm-shell.log.step.sh",
@@ -2055,7 +2055,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "guest-a",
               "<case>/logs/settling-command-arm-shell.log.launch.sh",
@@ -2066,7 +2066,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "guest-a",
               "--",
@@ -2081,7 +2081,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "guest-a",
               "--",
@@ -2094,7 +2094,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "pull",
               "guest-a",
               "/mnt/shared/settling-command-arm-shell.log",
@@ -2105,7 +2105,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "pull",
               "guest-a",
               "/mnt/shared/settling-command-arm.log",

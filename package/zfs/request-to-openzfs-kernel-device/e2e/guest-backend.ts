@@ -18,7 +18,7 @@
  (`package/mvm/cli/src/backend/ovh/config.ts`, `validateOvhName`), and it has no share at all. A Google Compute Engine
  instance is reached the same way over SSH as the `ubuntu` account its image accepts
  (`package/mvm/cli/src/backend/gcloud/config.ts`, `GCLOUD_GUEST_ACCOUNT`), and its hostname is the instance's name with
- `mvm`'s prefix. The virtual provider `local-beam-gcloud` lands on any of the three, so its hostname comes from the
+ `mvm`'s prefix. The virtual provider `auto` lands on any of the three, so its hostname comes from the
  provider record `mvm` writes for the machine. A guest step that names any of those four facts itself is a step that
  only ever worked on one backend.
 
@@ -43,7 +43,7 @@ import {
  Not every backend `mvm` knows: a backend belongs here once the recipe's steps run on it, and `mvm`'s own registry
  carries the rest (`package/mvm/cli/src/backend/registry.ts`).
  */
-export type GuestBackendKind = 'beam' | 'gcloud' | 'libvirt' | 'local-beam-gcloud' | 'ovh';
+export type GuestBackendKind = 'beam' | 'gcloud' | 'libvirt' | 'auto' | 'ovh';
 
 /**
  One backend, as every step of the recipe needs it.
@@ -265,7 +265,7 @@ export function mountsTheHostsFolder({
   readonly backend: GuestBackend;
   readonly name: string;
 },): boolean {
-  return (backend.kind === 'local-beam-gcloud') && (recordedProviderOf(name,) === 'libvirt');
+  return (backend.kind === 'auto') && (recordedProviderOf(name,) === 'libvirt');
 }
 
 /**
@@ -364,10 +364,10 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
     powerCycles: false,
     // The guest boots `mvm`'s default Ubuntu 24.04 family, whose kernel Google moves without asking.
   },
-  'local-beam-gcloud': {
-    kind: 'local-beam-gcloud',
+  'auto': {
+    kind: 'auto',
     createMachineKindWords: GUEST_VM_NEED_WORDS,
-    mvmArgumentWords: ['--backend', 'local-beam-gcloud',],
+    mvmArgumentWords: ['--backend', 'auto',],
     // The virtual provider lands on libvirt, Beam or Google Cloud; the record it writes names which, and so the hostname.
     hostnameOf: (name: string,): string => virtualGuestHostnameOf(name, recordedProviderOf(name,),),
     // Whichever concrete provider the create landed on is reached over SSH as `ubuntu` or already runs as root, and

@@ -102,11 +102,11 @@ fn the_error_keeps_its_class_name_sentence_and_display() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// for (const kind of ['beam', 'gcloud', 'libvirt', 'local-beam-gcloud', 'ovh']) expect(GUEST_BACKENDS[kind].kind).toBe(kind);
+/// for (const kind of ['beam', 'gcloud', 'libvirt', 'auto', 'ovh']) expect(GUEST_BACKENDS[kind].kind).toBe(kind);
 /// ```
 #[test]
 fn the_backend_kind_round_trips_every_word_and_display() {
-    let words: [&str; 5] = ["beam", "gcloud", "libvirt", "local-beam-gcloud", "ovh"];
+    let words: [&str; 5] = ["beam", "gcloud", "libvirt", "auto", "ovh"];
     for word in words {
         let kind: GuestBackendKind = GuestBackendKind::from_name(word)
             .expect("every captured backend word maps to an enum value");
