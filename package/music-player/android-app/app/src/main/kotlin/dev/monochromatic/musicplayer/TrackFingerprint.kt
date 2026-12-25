@@ -164,6 +164,9 @@ import kotlinx.coroutines.withContext
 //   // ...members below...
 // };
 // ```
+/** Unit name the private cache uses for tracks that no listing or chosen folder names: a song opened from outside. */
+internal const val PRIVATE_CACHE_UNIT: String = "private-cache"
+
 /**
  * Defines track fingerprint object for this music-player component; the TypeScript-oriented notes above explain
  * its shared role.
@@ -261,13 +264,27 @@ object TrackFingerprint {
         val unit: String = "",
     )
 
+    /** Metadata read for tracks that no packed list holds, reused by view registration and page lookups. */
+    private val remembered: ConcurrentHashMap<String, CacheMeta> = ConcurrentHashMap()
+
+    /** Returns the metadata remembered for [uri], or null when none was read in this process. */
+    internal fun rememberedMetaOf(uri: String): CacheMeta? = remembered[uri]
+
+    /** Forgets every remembered metadata record; tests call this between cases. */
+    internal fun clearRemembered() {
+        remembered.clear()
+    }
+
     /**
      * Reads `(folder, name, size, mtimeNs, unit)` for one track URI, or null when size cannot be read.
+     * A track no listing names is keyed by its provider's display name with no folder key, so its level is found
+     * again under any address for the same file.
      */
     suspend fun metaOf(context: Context, uri: Uri): CacheMeta? = withContext(Dispatchers.IO) {
         /** Metadata the active scan already read for this URI, when one has. */
-        val recorded: CacheMeta? = TrackCacheMetadata.of(uri.toString())
+        val recorded: CacheMeta? = TrackCacheMetadata.of(uri.toString()) ?: remembered[uri.toString()]
         if (recorded != null) {
+            remembered[uri.toString()] = recorded
             return@withContext recorded
         }
         /** File size in bytes reported by the provider, or null when the provider cannot answer. */
@@ -278,25 +295,36 @@ object TrackFingerprint {
         val rawPath: String = uri.lastPathSegment ?: uri.toString()
         /** Index of the last slash in [rawPath], or -1 when there is none. */
         val slash: Int = rawPath.lastIndexOf('/')
-        /** File name after the last slash. */
-        val name: String = if (slash >= 0) rawPath.substring(slash + 1) else rawPath
-        /** Folder name one level above the file, or the URI authority at the root. */
-        val folder: String = if (slash > 0) {
-            /** Path before the file name, whose own last segment names the folder. */
-            val parent = rawPath.substring(0, slash)
-            /** Index of the last slash in [parent], or -1 when there is none. */
-            val prevSlash = parent.lastIndexOf('/')
-            if (prevSlash >= 0) parent.substring(prevSlash + 1) else parent
-        } else {
-            uri.authority ?: ""
-        }
-        return@withContext CacheMeta(
-            folder = folder,
+        /** File name after the last slash, used only when the provider tells no display name. */
+        val pathName: String = if (slash >= 0) rawPath.substring(slash + 1) else rawPath
+        /** Name the provider shows for the file, or null when it does not answer with one. */
+        val shownName: String? = displayNameOf(context, uri)
+        /** File name the cache names the track by: the provider's display name when it gave one. */
+        val name: String = shownName ?: pathName
+        /** Metadata told to the cache under one stable key for tracks no folder listing named. */
+        val meta: CacheMeta = CacheMeta(
+            folder = "",
             name = name,
             size = size,
             mtimeNs = wholeSecondNanos(modifiedMs),
-            unit = uri.authority ?: "",
+            unit = PRIVATE_CACHE_UNIT,
         )
+        remembered[uri.toString()] = meta
+        return@withContext meta
+    }
+
+    /** Display name the provider shows for [uri], or null when it reports none or refuses the query. */
+    private fun displayNameOf(context: Context, uri: Uri): String? = try {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { row ->
+            if (row.moveToFirst() && !row.isNull(0)) {
+                row.getString(0)?.trim()?.takeIf { text -> text.isNotEmpty() }
+            } else {
+                null
+            }
+        }
+    } catch (expectedFailure: Exception) {
+        Log.w(FINGERPRINT_TAG, "the display name of one track could not be read", expectedFailure)
+        null
     }
 
     /**

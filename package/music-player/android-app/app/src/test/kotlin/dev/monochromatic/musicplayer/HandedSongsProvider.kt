@@ -102,6 +102,9 @@ class HandedSongsProvider : ContentProvider() {
     /** How many times a folder's children were listed. */
     var listed: Int = 0
 
+    /** How many questions of any kind the provider was asked. */
+    var questions: Int = 0
+
     /** How long a type question stays unanswered; 0 answers at once. */
     var silentMs: Long = 0L
 
@@ -116,6 +119,7 @@ class HandedSongsProvider : ContentProvider() {
         selectionArgs: Array<out String>?,
         sortOrder: String?,
     ): Cursor {
+        questions += 1
         val columns: Array<String> = projection?.map { column -> column }?.toTypedArray()
             ?: arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
         val rows = MatrixCursor(columns)
@@ -146,6 +150,8 @@ class HandedSongsProvider : ContentProvider() {
                 DocumentsContract.Document.COLUMN_DOCUMENT_ID -> id
                 DocumentsContract.Document.COLUMN_MIME_TYPE -> files[id] ?: DocumentsContract.Document.MIME_TYPE_DIR
                 OpenableColumns.DISPLAY_NAME -> id.substringAfterLast('/')
+                OpenableColumns.SIZE -> 12L
+                DocumentsContract.Document.COLUMN_LAST_MODIFIED -> 1_700_000_000_000L
                 else -> null
             }
         }

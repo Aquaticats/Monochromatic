@@ -140,6 +140,13 @@ fun trackTitleFor(displayPath: String): String {
     return fileName.substring(0, dotIndex)
 }
 
+/** Folder directly holding a display path's file, or an empty text when the path has no folder part. */
+fun trackFolderNameFor(displayPath: String): String {
+    /** Display path without its file name. */
+    val parentPath: String = displayPath.substringBeforeLast(TRACK_PATH_SEPARATOR, "")
+    return parentPath.substringAfterLast(TRACK_PATH_SEPARATOR)
+}
+
 // What:     `private fun extensionOf(fileName: String): String` returns the text after the last dot of a file name.
 // Why:      The template's `ext` field shows the extension without its dot, and a name without one has none.
 //
@@ -172,14 +179,17 @@ private fun extensionOf(fileName: String): String {
 // ```
 /**
  * Builds the template fields of one track from its display path, with duration and exact peak taken from its measure.
+ * `folderOverride` replaces the folder the display path would give, and an empty string means no folder is known.
  */
-private fun trackFieldsFor(displayPath: String, measure: TrackMeasure?): TrackFields {
+private fun trackFieldsFor(displayPath: String, measure: TrackMeasure?, folderOverride: String? = null): TrackFields {
     /** The file name, which is the last segment of the display path. */
     val fileName: String = displayPath.substringAfterLast(TRACK_PATH_SEPARATOR)
     /** The folder path that holds the file, empty for a file at the library root. */
     val parentPath: String = displayPath.substringBeforeLast(TRACK_PATH_SEPARATOR, "")
     /** The innermost folder name, which is the last segment of the parent path. */
-    val folderName: String = parentPath.substringAfterLast(TRACK_PATH_SEPARATOR)
+    val derivedFolder: String = parentPath.substringAfterLast(TRACK_PATH_SEPARATOR)
+    /** What the folder field shows: a caller's answer when given, else the display path's folder. */
+    val folderName: String = folderOverride ?: derivedFolder
     /** The file name without its extension, which is also the row title. */
     val title: String = trackTitleFor(displayPath)
     return TrackFields(
@@ -318,6 +328,14 @@ fun trackListEntries(
 // const supportingLineOf = (path: string, measure: TrackMeasure | null, template: string): string | null =>
 //   shownLine(evaluate(parse(template), fieldsOf(path, measure)));
 // ```
-/** Supporting line of one track row from its display path and measure, or null when the template shows nothing. */
-fun supportingLineOf(displayPath: String, measure: TrackMeasure?, template: String): String? =
-    supportingLineFor(ParsedTemplateCache.parsedFor(template), trackFieldsFor(displayPath, measure))
+/**
+ * Supporting line of one track row from its display path and measure, or null when the template shows nothing.
+ * A non-null [folderOverride] replaces the folder field; an empty text means no folder is known for the song.
+ */
+fun supportingLineOf(
+    displayPath: String,
+    measure: TrackMeasure?,
+    template: String,
+    folderOverride: String? = null,
+): String? =
+    supportingLineFor(ParsedTemplateCache.parsedFor(template), trackFieldsFor(displayPath, measure, folderOverride))

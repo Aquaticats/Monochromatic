@@ -123,6 +123,14 @@ data class SnapshotItem(
     // readonly artist: string | null;
     // ```
     val artist: String? = null,
+    // What:     `folder` is the folder line the media controls show for the track, or null when its path has none.
+    // Why:      D160 names the song's folder in the media controls; a virtual folder's line reads "Opened songs".
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readonly folder: string | null;
+    // ```
+    val folder: String? = null,
 )
 
 // What:     `data class PlaybackSnapshot( ... )` declares another immutable

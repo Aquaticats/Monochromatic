@@ -701,7 +701,13 @@ class BrainPlayer(
                 MediaItem.Builder()
                     .setUri(item.uri)
                     .setMediaId(item.loadIndex.toString())
-                    .setMediaMetadata(MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist).build())
+                    .setMediaMetadata(
+                        MediaMetadata.Builder()
+                            .setTitle(item.title)
+                            .setArtist(item.folder ?: item.artist)
+                            .setAlbumTitle(item.folder)
+                            .build(),
+                    )
                     .build(),
             )
             .setIsSeekable(true)

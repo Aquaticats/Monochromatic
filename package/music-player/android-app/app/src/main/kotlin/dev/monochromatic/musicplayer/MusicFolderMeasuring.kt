@@ -73,11 +73,21 @@ internal object MusicFolderMeasuring {
     /** Puts a level the folder refused into the private cache. */
     var keepPrivately: (Context, Uri, MusicFolderMeasuredLevel) -> Unit = ::storePrivately
 
+    /**
+     * Whether the library shown is a virtual folder of opened songs, whose levels go to the private cache only.
+     * No level is ever written into or beside the songs' folders while this holds (decision D171).
+     */
+    @Volatile
+    internal var levelsGoToPrivateCacheOnly: Boolean = false
+
     /** Levels sent to the folder that may still have to be kept privately, by track address. */
     private val unwritten: MutableMap<String, MusicFolderMeasuredLevel> = ConcurrentHashMap()
 
     /** The chosen folder [uri] is a track of, or null for any other track and without a chosen folder. */
     fun folderOf(context: Context, uri: String): String? {
+        if (levelsGoToPrivateCacheOnly) {
+            return null
+        }
         /** The chosen folder's address. */
         val folder: String = LibraryRoot.heldRoot(context)?.toString() ?: return null
         // A document of a tree is named by the tree's address followed by "/document/".
@@ -235,6 +245,7 @@ internal object MusicFolderMeasuring {
         measureFile = ::nativeMeasure
         measureDescriptor = NativeBridge::nativeMeasureTrack
         keepPrivately = ::storePrivately
+        levelsGoToPrivateCacheOnly = false
         unwritten.clear()
     }
 

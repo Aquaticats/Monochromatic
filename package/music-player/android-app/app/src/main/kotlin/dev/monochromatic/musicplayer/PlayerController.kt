@@ -181,6 +181,7 @@ import dev.monochromatic.musicplayer.core.trackFileNameOf
 // ```ts
 // import { trackTitleFor } from "./core/TrackListEntries";
 // ```
+import dev.monochromatic.musicplayer.core.trackFolderNameFor
 import dev.monochromatic.musicplayer.core.trackTitleFor
 
 // What:     `class PlayerController(private val engine: AudioEngine) { ... }` declares a
@@ -1640,6 +1641,7 @@ class PlayerController(private val engine: AudioEngine) {
         tracks: List<Track>,
         followCurrent: Boolean = true,
         since: LibraryAsItWas = libraryNow(),
+        keepFolders: Boolean = false,
     ) {
         /** The list to install, brought up to the library of [from]. */
         var wanted: List<Track> = tracks
@@ -1678,7 +1680,7 @@ class PlayerController(private val engine: AudioEngine) {
                 if (sameLibrary(listed, now.uris, now.paths) && (newer == null || packed?.takeFactsOf(newer) == true)) {
                     null
                 } else {
-                    buildLibrary(listed, playingUri)
+                    buildLibrary(listed, playingUri, keepFolders)
                 }
             }
             if (built == null) {
@@ -2921,6 +2923,7 @@ class PlayerController(private val engine: AudioEngine) {
             loadIndex = RESUMED_LOAD_INDEX,
             entryId = RESUMED_ENTRY_ID,
             artist = trackArtists[uri],
+            folder = trackFolderNameFor(displayPath).ifEmpty { null },
         )
     }
 

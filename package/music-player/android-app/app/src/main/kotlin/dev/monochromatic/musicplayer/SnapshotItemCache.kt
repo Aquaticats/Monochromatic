@@ -8,6 +8,7 @@
 package dev.monochromatic.musicplayer
 
 import dev.monochromatic.musicplayer.core.playbackEntryIds
+import dev.monochromatic.musicplayer.core.trackFolderNameFor
 import dev.monochromatic.musicplayer.core.trackTitleFor
 
 // What:     `class SnapshotItemCache` remembers the queue rows of the last playback snapshot together with the three
@@ -111,6 +112,7 @@ class SnapshotItemCache {
                 loadIndex = loadIndex,
                 entryId = entryIds[row],
                 artist = artists[uris[loadIndex]],
+                folder = trackFolderNameFor(display[loadIndex]).ifEmpty { null },
             )
         }
     }

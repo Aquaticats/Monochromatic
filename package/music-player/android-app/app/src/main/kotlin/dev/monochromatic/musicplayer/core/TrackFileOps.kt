@@ -220,6 +220,20 @@ private fun safRouteFor(trackUri: String, treeUri: String?, writableGrant: Boole
     return TrashRoute.SAF_DELETE_WITH_COPY_BACK
 }
 
+/**
+ * Returns the granted tree in [trees] that holds the document address [trackUri], or null when none does.
+ * Both the provider authority and the tree identifier must match, so a prefix or another provider never covers it.
+ */
+fun writableTreeHolding(trackUri: String, trees: List<String>): String? {
+    /** Provider authority of the track address. */
+    val trackAuthority: String? = authorityOf(trackUri) ?: return null
+    /** Tree identifier inside the track address. */
+    val trackTree: String? = treeIdOf(trackUri) ?: return null
+    return trees.firstOrNull { tree ->
+        authorityOf(tree) == trackAuthority && treeIdOf(tree) == trackTree
+    }
+}
+
 // What:     `fun authorityOf(uri: String): String?` reads the authority from a content URI string.
 // Why:      The route and the file manager actions both need the provider name, and a non-content string has none.
 //

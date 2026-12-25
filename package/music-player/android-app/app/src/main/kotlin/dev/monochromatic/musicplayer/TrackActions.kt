@@ -61,8 +61,11 @@ import android.util.Log
 import dev.monochromatic.musicplayer.core.PlaybackMode
 import dev.monochromatic.musicplayer.core.TRASH_SAF_AUTHORITY
 import dev.monochromatic.musicplayer.core.TrackActionFailure
+import dev.monochromatic.musicplayer.core.TrashRoute
 import dev.monochromatic.musicplayer.core.authorityOf
 import dev.monochromatic.musicplayer.core.trackFileNameOf
+import dev.monochromatic.musicplayer.core.trashRouteFor
+import dev.monochromatic.musicplayer.core.writableTreeHolding
 
 // What:     `private const val TRACK_ACTION_TAG: String` names the log lines of this file.
 // Why:      The tag separates menu action decisions from the trash flow and the rest of the app.
@@ -267,6 +270,32 @@ internal fun writableGrantCovers(context: Context, treeUri: Uri?): Boolean {
     }
     Log.i(TRACK_ACTION_TAG, "writable grant covers tree=$writable")
     return writable
+}
+
+/** Returns every granted tree the app may write to, as address texts, so a virtual folder finds each song's own. */
+internal fun writableTreeAddresses(context: Context): List<String> =
+    context.contentResolver.persistedUriPermissions
+        .filter { permission ->
+            permission.isReadPermission && permission.isWritePermission && DocumentsContract.isTreeUri(permission.uri)
+        }
+        .map { permission -> permission.uri.toString() }
+
+/**
+ * Chooses the trash route for [trackUri] during the visit that is showing: a song in a given folder the app may write
+ * to takes that folder's copy-back route, and a lent song or a read-only folder has none.
+ */
+internal fun trashRouteForVisit(context: Context, trackUri: String): TrashRoute {
+    /** The writable tree holding the song, or null when no writable grant covers it. */
+    val tree: String = writableTreeHolding(trackUri, writableTreeAddresses(context)) ?: return TrashRoute.UNAVAILABLE
+    return trashRouteFor(trackUri = trackUri, treeUri = tree, writableGrant = true)
+}
+
+/** Whether the track menu offers Move to trash for [trackUri] while [controller] shows its visit. */
+internal fun trashOfferedInVisit(context: Context, controller: PlayerController, trackUri: String): Boolean {
+    if (controller.visit == null || controller.visit?.folder != null) {
+        return true
+    }
+    return trashRouteForVisit(context, trackUri) != TrashRoute.UNAVAILABLE
 }
 
 // What:     `internal fun shuffleFromHere(...)` starts shuffled playback of the page at the given track.
