@@ -152,7 +152,7 @@ await describe({
          */
         const releasePattern = between({
           text: buildIdModule,
-          start: 'const BUILD_PATTERN = /^',
+          start: 'const BUILD_PATTERN: RegExp = /^',
           end: '$/;',
           fileName: BUILD_ID_MODULE_PATH,
         },);

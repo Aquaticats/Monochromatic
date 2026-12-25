@@ -31,7 +31,7 @@ const TIME_FIELD_DIGITS = 2;
  The shape of a build id.
  */
 // oxlint-disable-next-line no-restricted-syntax/no-regex -- the webhook's hooks file and polkit rule spell this same anchored pattern, which a test compares; fixed repetitions over one value, no backtracking.
-export const BUILD_PATTERN = /^[0-9]{4}[.][0-9]{2}[.][0-9]{2}[.][0-9]{6}-[0-9a-f]{12}$/;
+export const BUILD_PATTERN: RegExp = /^[0-9]{4}[.][0-9]{2}[.][0-9]{2}[.][0-9]{6}-[0-9a-f]{12}$/;
 
 /**
  Writes one field of the build id with its leading zero.
