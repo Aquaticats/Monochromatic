@@ -5,9 +5,11 @@
  */
 
 import { readApi, } from './ci-push-checks-api-answer.ts';
+import type { ReadNote, } from './ci-push-checks-records-run-list.ts';
 import {
   recordEntriesInJobsOf,
   recordedOf,
+  RECORD_STEP_PREFIX,
   type RecordMark,
 } from './ci-push-checks-records-marks.ts';
 import {
@@ -39,8 +41,8 @@ import type {
 
  @param note - the note a failed read is recorded in
 
- @returns the run's records, and the ids its record steps name under each check's current marker; both empty when its
- read failed
+ @returns the run's records, the ids its record steps name under each check's current marker, and whether the run can
+ hold a record at all: it lists a record step, or its jobs could not be read. The first two are empty when its read failed
 
  @example
  ```ts
@@ -60,15 +62,11 @@ export async function recordsInRun({
   readonly run: WorkflowRun;
   readonly checks: readonly PushCheck[];
   readonly attempts: number;
-  readonly note: {
-    failure: string;
-    runsRead: number;
-    missing: number;
-    deepening: string
-  };
+  readonly note: ReadNote;
 },): Promise<{
   readonly recorded: ReadonlyMap<string, RecordMark>;
   readonly listed: ReadonlySet<string>;
+  readonly mayHoldRecord: boolean;
 }> {
   try {
     /**
@@ -110,6 +108,11 @@ export async function recordsInRun({
         checks,
       },),
       listed,
+      mayHoldRecord: jobs.flat()
+        .some(function isRecordStep(step: JobStep,): boolean {
+          return step.name
+            .startsWith(RECORD_STEP_PREFIX,);
+        },),
     };
   }
   catch (error) {
@@ -117,6 +120,7 @@ export async function recordsInRun({
     return {
       recorded: new Map<string, RecordMark>(),
       listed: new Set<string>(),
+      mayHoldRecord: true,
     };
   }
 }

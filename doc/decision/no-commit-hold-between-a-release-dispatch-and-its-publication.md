@@ -50,3 +50,33 @@ read from its source:
   and local and remote were equal ten seconds later.
   The release went on undisturbed.
 - The other session was told the hold is withdrawn and why.
+
+## The hold came back once, and what is behind it
+
+At 2026-12-24T22:06-05:00 the session "CI setup coverage and rule enforcement" promised the wrapper's session
+to land nothing in twelve crates until its release gate was over,
+because the release refuses when `main` holds other source of those crates than the gate saw.
+The owner,
+the same evening:
+"that smells like a poor workaround of a deeper problem."
+The promise was taken back at 22:19;
+no landing had waited for it.
+
+The deeper problem,
+read from the source that evening:
+a release follows a moving branch instead of a commit.
+`crate-release.yml` has no input for the tested commit and ends on any ref but `main`,
+it builds what `main` holds when it starts,
+it puts the version bump on `main`,
+and it starts `cargo-publish.yml` on `main`.
+Three comparisons (before the dispatch,
+at the push of the bump and at the publish) make up for the movement,
+and each refuses when a path of the crate changed.
+No record says that a release has to come from `main`.
+
+The repair,
+in work since then:
+a release names the tested commit,
+bumps the version on a branch that starts there,
+publishes from that branch,
+and merges it into `main` afterwards.

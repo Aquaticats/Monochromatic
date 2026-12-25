@@ -1186,7 +1186,8 @@ the UI shows a confirmation dialog.
    include in embedded data
 - (0.5h) Update inbox client:
    render blocked tasks indented under their blockers with a "blocked" badge
-- (0.5h) Add blocker picker to task details:
+- (0.5h) Add blocker picker to task details (not built:
+   the `blockedBy` chip only shows the names):
    `blockedBy` chip opens a searchable task list,
    saves selected IDs via API
 - (0.5h) Disable complete button when blockers exist,

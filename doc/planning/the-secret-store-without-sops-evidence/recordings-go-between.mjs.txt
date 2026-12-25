@@ -1,0 +1,19 @@
+// Throwaway go-between. The system hands it the connection when something needs it; it stops after five quiet seconds.
+import http from 'node:http'; import https from 'node:https'; import net from 'node:net'; import tls from 'node:tls'; import { readFileSync } from 'node:fs'; import { createHmac } from 'node:crypto';
+const D = '/home/you/.config/secret/', real = n => readFileSync(D + 'secrets/' + n, 'utf8').trim(), rules = () => JSON.parse(readFileSync(D + 'rules.jsonc', 'utf8')).secrets, c = f => readFileSync('/opt/secret/c/' + f);
+const forHost = h => Object.entries(rules()).filter(([, r]) => r.goesTo.some(p => new RegExp('^(?:' + p + ')$').test(h))).map(([n]) => n); let open = 0, last = Date.now();
+// A stand-in names its shell, and only counts while that very shell still runs. The service can check it without remembering anything.
+const mac = t => createHmac('sha256', readFileSync(D + 'key')).update(t).digest('hex').slice(0, 20), born = pid => { try { return readFileSync('/proc/' + pid + '/stat', 'utf8').split(') ').pop().split(' ')[19]; } catch { return 'ended'; } };
+const standIn = (n, pid) => { const t = 'standin_' + n + '_' + pid + '_' + born(pid); return t + '_' + mac(t); }, whole = (p, t) => new RegExp('^(?:' + p + ')$', 'i').test(t);
+const swapOne = (text, n) => text.replace(/standin_([A-Za-z0-9_]+?)_(\d+)_(\d+)_([0-9a-f]{20})/g, (all, name, pid, b, m) => name === n && m === mac('standin_' + name + '_' + pid + '_' + b) && born(pid) === b ? real(n) : all);
+const inHeader = (v, n) => /^Basic /i.test(v) ? 'Basic ' + Buffer.from(swapOne(Buffer.from(v.slice(6), 'base64').toString(), n)).toString('base64') : swapOne(v, n);
+// Only the header, or the part of the address, that this secret is sent in. Anywhere else a site could repeat the key back.
+const swapHeaders = (host, h) => Object.fromEntries(Object.entries(h).map(([k, v]) => [k, forHost(host).reduce((x, n) => (rules()[n].sentIn ?? []).some(p => whole(p, k)) ? inHeader(x, n) : x, String(v))]));
+const swapAddress = (host, url) => { const u = new URL(url, 'https://x'); let hit = false; for (const n of forHost(host)) for (const [k, v] of [...u.searchParams]) if ((rules()[n].sentInAddress ?? []).some(p => whole(p, k))) { const s = swapOne(v, n); if (s !== v) { u.searchParams.set(k, s); hit = true; } } return hit ? u.pathname + u.search : url; };
+setInterval(() => { if (open === 0 && Date.now() - last > 5000) process.exit(0); }, 200);
+const inner = http.createServer((q, s) => { const host = q.socket.wantedHost;
+  const up = https.request({ host, port: 443, method: q.method, path: swapAddress(host, q.url), headers: swapHeaders(host, q.headers), ca: c('real-ca.crt') }, r => { s.writeHead(r.statusCode, r.headers); r.pipe(s); }); up.on('error', e => { s.writeHead(502); s.end(e.message); }); q.pipe(up); });
+const busy = s => { open++; s.on('close', () => { open--; last = Date.now(); }); s.on('error', () => {}); };
+http.createServer((q, s) => { last = Date.now(); s.setHeader('connection', 'close'); const pid = q.url.match(/^\/names\?shell=(\d+)$/)?.[1]; s.end(pid ? Object.entries(rules()).map(([n, r]) => [n, r.goesTo.join(' or '), (r.alsoCalled ?? []).join(','), standIn(n, pid)].join('\t')).join('\n') + '\n' : ''); }).on('connect', (q, sock, head) => { busy(sock); const [host, port] = q.url.split(':'); sock.write('HTTP/1.1 200 OK\r\n\r\n');
+  if (forHost(host).length === 0) { const up = net.connect(port, host, () => { up.write(head); sock.pipe(up).pipe(sock); }); up.on('error', () => sock.destroy()); return; }
+  sock.unshift(head); const t = new tls.TLSSocket(sock, { isServer: true, key: c('local-' + host + '.key'), cert: c('local-' + host + '.crt'), ALPNProtocols: ['http/1.1'] }); t.wantedHost = host; t.on('error', () => {}); inner.emit('connection', t); }).listen({ fd: 3 });

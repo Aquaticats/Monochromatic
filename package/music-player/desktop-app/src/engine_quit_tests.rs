@@ -255,3 +255,30 @@ fn a_name_that_cannot_be_sealed_in_time_keeps_the_stored_place_together() {
     assert_eq!(sealed.selected_sealed, Some("aa".to_string()));
     assert_eq!(sealed.position_secs, 7.0);
 }
+
+#[test]
+fn a_quit_before_a_track_of_another_folder_leaves_nothing_of_the_folder_left() {
+    let stored = Session {
+        source_root: Some(PathBuf::from("/before")),
+        selected_sealed: Some("aa".to_string()),
+        position_secs: 41.0,
+        position_written_at_nanos: Some(5),
+        ..Session::default()
+    };
+    let place = PlaceAtQuit {
+        root: Some(PathBuf::from("/now")),
+        track: None,
+        position_secs: 0.0,
+        written_at_nanos: 9,
+        volume: stored.volume,
+        playback_mode: stored.playback_mode,
+    };
+    let next = session_with_place(stored, &place, Some(None));
+    assert_eq!(
+        next,
+        Session {
+            source_root: Some(PathBuf::from("/now")),
+            ..Session::default()
+        }
+    );
+}

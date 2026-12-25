@@ -210,6 +210,8 @@ and downgrades success logs from `info` to `debug`
 so they stay out of default output.
 Use empty-name describe as the top-level wrapper;
 the filename already reveals what is being tested.
+Under Node the file still says how many tests ran:
+[the line a test file ends with](#the-line-a-test-file-ends-with).
 
 Children are lazy {@link TestDescriptor} values from nested `describe` or `it` calls;
 they do not run until the parent suite dispatches them.
@@ -263,7 +265,8 @@ A suite whose every child was skipped prints no `[PASS]` line,
 only `[SKIP] all skipped: childA, ... (<duration>)`,
 and its parent lists it as skipped in turn.
 Skipping fails nothing:
-a file in which every test was skipped exits 0.
+a file in which every test was skipped exits 0,
+and [its last line](#the-line-a-test-file-ends-with) says that no test ran and how many were skipped.
 The full `[outer] [inner]` tag chain precedes the verdict tag,
 so the parent-children mapping is visible at default verbosity.
 Per-test `[PASS]` lines are at `debug` (hidden by default;
@@ -588,6 +591,94 @@ The harness measures with `performance.now()`,
 so the sub-ms detail reflects the underlying clock,
 not a synthetic estimate.
 
+### The line a test file ends with
+
+Under Node,
+every test file that passes ends with one line on standard error:
+
+```text
+[PASS] repository-document-claims.unit.test.ts: 10 tests
+```
+
+The line is written whether or not the file's suites have names,
+and it is the only line of a passing file whose suites have none.
+It is written straight to standard error as the process ends,
+not as a logger record,
+so no log file holds it.
+
+What the line counts:
+
+- **Tests**:
+  the `it` calls that ran and did what they were expected to,
+  a `fails: true` test that threw among them.
+  A test counts once however often it,
+  or a suite around it,
+  repeats.
+  An `it` or `describe` that a test body runs itself is what that test is about,
+  and is not counted.
+- **Skipped tests**:
+  `, 1 skipped`.
+  A file where everything is skipped passes,
+  with `0 tests, 1 skipped`.
+- **Skipped suites**:
+  `, 1 suite skipped`.
+  The tests of a skipped suite are never looked at,
+  so they cannot be counted one by one.
+- **Failures the file caught**:
+  `, 1 failure the file caught`,
+  when a test failed and the file caught the error of its suite and still ends with status 0.
+
+A file that fails prints its failure and no such line.
+
+These files end with status 1 and an `[error] [<file>] [FAIL]` line that says why:
+
+- No test ran or was skipped,
+  for instance because every suite's `children` is empty.
+- The process ended while a test or suite was still running:
+  `process.exit` inside a test,
+  or a promise that never settles while nothing else keeps the process alive.
+  The line names what was running.
+- No `describe` or `it` ran at all:
+  a suite that is built and never awaited,
+  or a file that calls none.
+  Only a program that starts the file can see this one,
+  with the preload named here.
+
+#### A program that starts a test file
+
+A program that decides by the exit status whether a test file passed starts it as:
+
+```bash
+node --import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts src/x.unit.test.ts
+```
+
+The program behind each `test.unit` task does,
+as do the watch tasks,
+the tasks that start one named test file,
+the fuzz tasks and the node cells of the test matrix.
+A file run by hand,
+without the preload,
+that starts no test ends with status 0 and is only recognisable by its missing line.
+
+The preload keeps itself out of the arguments of processes the file forks,
+and a worker thread loads it to no effect.
+A test file that cannot import this package,
+because its job installs nothing,
+sets the number of tests it ran on `globalThis` under
+`Symbol.for('number of tests a script ran with no shared harness, read as it exits')`.
+
+#### Processes and worker threads of a test
+
+Only the main thread of the process that runs the file writes the line.
+The harness marks that process in the `MONOCHROMATIC_TEST_FILE_PROCESS` variable,
+which a child inherits,
+so a test file that a test starts prints no line and is not refused for running no test.
+A test of the line itself removes the variable from the environment of the child,
+or starts it with the preload,
+which removes it.
+
+Browser tests do not get the line.
+
 ### Worked example
 
 For a file laid out as:
@@ -611,10 +702,12 @@ a successful run prints (default verbosity):
 
 ```text
 [info] [...] [math] [PASS] adds, subtracts (1.4ms)
+[PASS] math.unit.test.ts: 2 tests
 ```
 
 The empty-name root suite's enumeration goes to `debug`,
-so it stays silent.
+so it stays silent,
+and the file's last line says how many tests ran.
 With `MONOCHROMATIC_VERBOSE=true`,
 per-test detail surfaces too:
 
@@ -745,7 +838,7 @@ the wrapped error is fully diagnostic and the runtime printer no longer activate
 Awaiting `it(...)` or `describe(...)` automatically activates one shared rejection observer
 for the Node global realm.
 Importing the library or constructing a lazy descriptor installs no listener.
-There is no launcher flag or preload step to remember.
+Observing rejections needs no launcher flag or preload step.
 Observation remains active until process exit so a rejection after a completed root is still reported.
 
 An escaped rejection produces a separate record such as:

@@ -129,26 +129,37 @@ pants --no-pantsd export-codegen //:slopo.analyze
   which another session made.
   One run of it took 405 seconds here.
 
-## Problems reported by the writers and not looked into
+- The autofix of `stylistic/comma-dangle` no longer puts its comma inside the parentheses of a tuple type,
+  which was a syntax error (merge `80f09cc944c`).
+  Item 6 of #660 says so.
+- [A page about `gh`](../troubleshooting/gh-issue-list-with-search-or-label-is-empty-under-a-renamed-owner.md)
+  says why a search or a label under the old name `Aquaticat/Monochromatic` finds nothing and reports no error.
 
-- `package/file-manager/variant-gtk-sticky/README.md` is out of date.
-- The triage comments of 2026-10-20 on #642 and #643 are about another issue's subject.
-- `MainActivity.kt` of the Android player has an unused import and a stale comment.
-- `package/done/app/PLAN.md` marks a blocker picker done,
-  and `src/client/component/task-detail-pills.ts` has no handlers for it.
-- The pages of `package/wc/app` and `package/doodle-widget/app` inline a script without escaping `</script`.
-- `flushDirectory` in `package/mvm/cli/src/backend/provider-record-io.ts` ignores every failed sync.
-- `isInside` in `package/monorepo-task/pants-build/src/sandbox-setup.ts` takes a child named `..x` for one outside.
-- `package/hardware-error/watch/src/notify.ts` waits for `notify-send` with no limit of its own.
-- No root task and no workflow runs `//package/music-player/design:test.offline-pages`,
-  the guard that keeps the two `support.js` equal.
-- The Git wrapper told several subagents that the add of the worktree
-  `ci-a-passing-test-file-says-how-many-tests-ran` cannot be finished because `.aws` differs.
-  It keeps the tree.
+## Problems reported by the writers, looked into on 2026-12-24
+
+- The watcher in `package/hardware-error/watch` was said to stop recording when `notify-send` hangs.
+  That was wrong:
+  the running watcher never starts `notify-send`,
+  so it has never shown a finding on the screen.
+  The branch `fix/hardware-error-watch-gives-notify-send-a-limit` holds a limit and its tests and is not merged,
+  because [plain `notify-send` is deprecated](../decision/plain-notify-send-is-deprecated-everywhere.md).
+- The unused import and the stale comment in `MainActivity.kt`,
+  the README of `package/file-manager/variant-gtk-sticky`
+  and the picker that `package/done/app/PLAN.md` called done are corrected.
+- The inlined client scripts of `package/wc/app` and `package/doodle-widget/app` belong to #649,
+  which names both now.
+- That nothing runs `//package/music-player/design:test.offline-pages` stands in #611.
+- `flushDirectory` of `package/mvm/cli` ignores a failed sync on purpose;
+  its comment says best effort.
+- `isInside` in `package/monorepo-task/pants-build/src/sandbox-setup.ts` takes a folder named `..x` for one outside.
+  Only an extra check that the target exists follows from it.
 
 ## Next steps
 
-1.  Merge the page about `gh` searches under the old owner name,
-    and the fix of `stylistic/comma-dangle`,
-    whose `--fix` puts a comma inside the parentheses of a tuple type.
-2.  Look into the problems the writers reported.
+1.  Move the programs off `notify-send`,
+    in the order the decision gives.
+    Its first step is on the branch `feat/desktop-notification-core-rust-channels-and-critical-urgency`.
+
+The owner said on 2026-12-24 that the DeepSeek Harness writer of the cost-dismissal log is off too,
+and it was removed from the `web` profile.
+So #7283 waits until a writer is turned on again.
