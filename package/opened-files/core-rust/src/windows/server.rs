@@ -319,6 +319,7 @@ const ERROR_IO_PENDING: u32 = 997;
 /// ```ts
 /// type CreatePipeFailure = { kind: 'nameTaken' } | { kind: 'other'; reason: string };
 /// ```
+#[derive(Debug)]
 pub(crate) enum CreatePipeFailure {
     /// Another process already owns the name.
     NameTaken,

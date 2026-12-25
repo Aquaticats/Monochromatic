@@ -74,8 +74,7 @@ use windows::Win32::System::IO::{
 /// What:
 ///     `CreateEventW` makes an event a pending overlapped operation signals;
 ///     `ResetEvent` clears it before a new operation;
-///     `WaitForMultipleObjects` waits for the first of one or two handles;
-///     `INFINITE` is the wait that has no timeout.
+///     `WaitForMultipleObjects` waits for the first of one or two handles.
 /// Why:
 ///     Every operation needs its event and a wait that can also observe the owner's stop event.
 ///
@@ -85,7 +84,6 @@ use windows::Win32::System::IO::{
 /// ```
 use windows::Win32::System::Threading::{
     CreateEventW,
-    INFINITE,
     ResetEvent,
     WaitForMultipleObjects,
 };

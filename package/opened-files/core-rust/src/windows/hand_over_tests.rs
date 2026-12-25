@@ -488,12 +488,20 @@ fn a_hung_owner_leaves_a_later_start_alone_within_the_bound() {
     // const [leaveSender, leaveReceiver] = messageChannel<void>();
     // ```
     let (leave_sender, leave_receiver) = mpsc::channel::<()>();
+    // What:     `leave_receiver` is guarded by a mutex so the callback is Sync.
+    // Why:      `deliver_to` takes a callback shareable across threads, and a bare receiver is not Sync.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const sharedLeaveReceiver = { receive: leaveReceiver.receive };
+    // ```
+    let leave_receiver = Mutex::new(leave_receiver);
     // What:     Registers a callback that blocks until the test unblocks it.
     // Why:      The owner's pipe thread is hung inside delivery.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // owner.deliverTo((opened) => { enteredSender.send(); leaveReceiver.receive(); });
+    // owner.deliverTo((opened) => { enteredSender.send(); sharedLeaveReceiver.receive(); });
     // ```
     owner.deliver_to(move |_opened| {
         // What:     Tells the test the callback is running and the pipe thread blocked.
@@ -509,9 +517,10 @@ fn a_hung_owner_leaves_a_later_start_alone_within_the_bound() {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // leaveReceiver.receive();
+        // leaveReceiver.lock().receive();
         // ```
-        let _ = leave_receiver.recv();
+        let receiver = leave_receiver.lock().expect("the test leave lock is healthy");
+        let _ = receiver.recv();
     });
     // What:     Waits until the owner's callback has blocked.
     // Why:      Its pipe is then not answering.
