@@ -98,8 +98,7 @@ fn short_socket_directory() -> tempfile::TempDir {
     if let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR") {
         let runtime_path = PathBuf::from(runtime);
         if runtime_path.is_dir() {
-            return tempfile::tempdir_in(&runtime_path)
-                .expect("create socket directory in runtime dir");
+            return tempfile::tempdir_in(&runtime_path).expect("create socket directory in runtime dir");
         }
     }
     let home = std::env::var_os("HOME").expect("HOME must be set for a short socket directory");
@@ -156,9 +155,7 @@ fn start_private_bus(socket_directory: &Path) -> PrivateBus {
     let stdout = child.stdout.take().expect("dbus-daemon address pipe");
     let mut reader = BufReader::new(stdout);
     let mut raw_address = String::new();
-    reader
-        .read_line(&mut raw_address)
-        .expect("read private bus address");
+    reader.read_line(&mut raw_address).expect("read private bus address");
     let address = raw_address.trim().to_owned();
     assert!(!address.is_empty(), "dbus-daemon printed an empty address");
     return PrivateBus {
@@ -221,39 +218,37 @@ fn install_delayed_portal(
     let already_delayed = Rc::new(Cell::new(false));
     connection
         .register_object(PORTAL_OBJECT_PATH, &interface)
-        .method_call(
-            move |_connection, _sender, _path, _interface, method, params, invocation| {
-                if method != "ReadOne" && method != "Read" {
-                    invocation.return_dbus_error(
-                        "org.freedesktop.DBus.Error.UnknownMethod",
-                        "method unavailable in boundary fixture",
-                    );
-                    return;
-                }
-                let Some((namespace, key)) = params.get::<(String, String)>() else {
-                    invocation.return_dbus_error(
-                        "org.freedesktop.DBus.Error.InvalidArgs",
-                        "expected two strings",
-                    );
-                    return;
-                };
-                if namespace != APPEARANCE_NAMESPACE || key != COLOR_SCHEME_KEY {
-                    invocation.return_dbus_error(
-                        "org.freedesktop.portal.Error.NotFound",
-                        "setting unavailable in boundary fixture",
-                    );
-                    return;
-                }
-                if method == "ReadOne" && !already_delayed.replace(true) {
-                    std::thread::sleep(PORTAL_REPLY_DELAY);
-                }
-                let portal_reply = reply_tuple(method, DARK_SCHEME_VALUE);
-                invocation.return_value(Some(&portal_reply));
-                if method == "ReadOne" {
-                    delayed_done.store(true, Ordering::SeqCst);
-                }
-            },
-        )
+        .method_call(move |_connection, _sender, _path, _interface, method, params, invocation| {
+            if method != "ReadOne" && method != "Read" {
+                invocation.return_dbus_error(
+                    "org.freedesktop.DBus.Error.UnknownMethod",
+                    "method unavailable in boundary fixture",
+                );
+                return;
+            }
+            let Some((namespace, key)) = params.get::<(String, String)>() else {
+                invocation.return_dbus_error(
+                    "org.freedesktop.DBus.Error.InvalidArgs",
+                    "expected two strings",
+                );
+                return;
+            };
+            if namespace != APPEARANCE_NAMESPACE || key != COLOR_SCHEME_KEY {
+                invocation.return_dbus_error(
+                    "org.freedesktop.portal.Error.NotFound",
+                    "setting unavailable in boundary fixture",
+                );
+                return;
+            }
+            if method == "ReadOne" && !already_delayed.replace(true) {
+                std::thread::sleep(PORTAL_REPLY_DELAY);
+            }
+            let portal_reply = reply_tuple(method, DARK_SCHEME_VALUE);
+            invocation.return_value(Some(&portal_reply));
+            if method == "ReadOne" {
+                delayed_done.store(true, Ordering::SeqCst);
+            }
+        })
         .build()
         .expect("register portal settings object");
     return (connection, node);
@@ -395,11 +390,7 @@ fn frame_files(frames_dir: &Path) -> Vec<PathBuf> {
                 .ok()
                 .map(|frame_entry| return frame_entry.path());
         })
-        .filter(|path| {
-            return path
-                .extension()
-                .is_some_and(|extension| return extension == "bmp");
-        })
+        .filter(|path| return path.extension().is_some_and(|extension| return extension == "bmp"))
         .collect();
     files.sort();
     return files;
@@ -445,13 +436,14 @@ fn first_shown_frame_keeps_the_dark_ground_when_the_portal_answers_late() {
 
     let mut control = ControlSocket::connect(&control_socket);
     control.expect_ok("ping");
-    control.expect_ok(&format!("record {} {RECORD_FPS} bmp", frames_dir.display()));
+    control.expect_ok(&format!(
+        "record {} {RECORD_FPS} bmp",
+        frames_dir.display()
+    ));
 
     wait_until("first recorded frame", || {
         let files = frame_files(&frames_dir);
-        return files
-            .first()
-            .is_some_and(|path| return try_read_bmp(path).is_some());
+        return files.first().is_some_and(|path| return try_read_bmp(path).is_some());
     });
     let clear_corner = read_bmp(&frame_files(&frames_dir)[0]).corner();
     wait_until("delayed portal answer", || {
@@ -462,7 +454,8 @@ fn first_shown_frame_keeps_the_dark_ground_when_the_portal_answers_late() {
         let Some(last) = files.last() else {
             return false;
         };
-        return try_read_bmp(last).is_some_and(|frame| return frame.corner() != clear_corner);
+        return try_read_bmp(last)
+            .is_some_and(|frame| return frame.corner() != clear_corner);
     });
     let shown_count = frame_files(&frames_dir).len();
     wait_until("tail frames after the window appears", || {
@@ -498,9 +491,7 @@ fn first_shown_frame_keeps_the_dark_ground_when_the_portal_answers_late() {
     let (first_path, first_corner) =
         first_shown.expect("the browser selector window was never shown");
     assert!(
-        first_corner
-            .iter()
-            .all(|channel| return *channel < u8::MAX / 2),
+        first_corner.iter().all(|channel| return *channel < u8::MAX / 2),
         "the first shown frame in {first_path:?} carried a light ground {first_corner:?}"
     );
     assert_eq!(
