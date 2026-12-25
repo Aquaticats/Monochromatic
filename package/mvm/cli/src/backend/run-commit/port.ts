@@ -116,6 +116,12 @@ export type RunCommitPort = {
    */
   readonly templateBeforeCommand?: boolean;
   /**
+   Whether a machine made from the worktree template restores a snapshot of a
+   running machine without booting, so its temporary folder is not emptied by
+   boot and this run must give the command a fresh folder instead.
+   */
+  readonly templateIsSnapshotOfRunningMachine?: boolean;
+  /**
    Whether createTemplate stages the template and destroyMachine publishes it
    only when templateSaved is true; a staged template never becomes visible
    from an interrupted or connection-lost run.

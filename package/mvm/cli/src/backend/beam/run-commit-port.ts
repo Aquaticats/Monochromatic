@@ -291,6 +291,7 @@ export const beamRunCommitPort: RunCommitPort = {
     },);
   },
   templateBeforeCommand: true,
+  templateIsSnapshotOfRunningMachine: true,
   validateName(name: string,) {
     validateBeamName(name,);
   },
