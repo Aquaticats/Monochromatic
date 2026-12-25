@@ -332,15 +332,40 @@ question and wait checks.
 Without that evidence both a completed report and an untracked announcement can pass.
 A gateway timeout or rejected response adds an inline warning.
 
-A missing key instead triggers a desktop notification with `notify-send`.
+A missing key instead posts a desktop notification
+through [`@monochromatic-dev/desktop-notification-core`](../../desktop-notification/core/README.md),
+on the channel `monochromatic-stop-check-needs-a-key`,
+which System Settings lists as "Stop check needs a key".
+It pops up and goes by itself.
 The notice names the host and the missing variable.
 It contains no reply text,
 directory or key value.
-A successful delivery leaves a receipt under `missing-key-notices` beside the verdict log,
+Once the desktop has taken it,
+the hook writes a receipt under `missing-key-notices` beside the verdict log,
 named by a hash of host and session ID.
 Later stops in the session stay quiet.
-A failed delivery leaves the decision intact and can be retried on the next affected stop.
+A failed delivery is logged on standard error,
+leaves the decision intact and can be retried on the next affected stop.
+The stop waits for the desktop no longer than `DELIVERY_TIMEOUT_MS` in
+[`missing-key-notice.ts`](../source/src/handler/stop-reminder/missing-key-notice.ts),
+and the hook process ends once its answer is written.
 Each affected judgment still produces a local verdict record when the log is writable.
+
+The bundle loads the library that posts from the checkout,
+at its place relative to the bundle's own.
+`pants --no-pantsd export-codegen //package/desktop-notification/core:build` makes it,
+and again after a change of the notification package.
+Where it is missing or built from older source,
+the hook answers as it does without a notice and logs why nothing was shown.
+A copy of the plugin outside a checkout has no library and posts nothing.
+
+Node prints an `ExperimentalWarning` about `node:ffi` on standard error in a process that posts.
+Neither host takes that for an error.
+Claude Code
+[never shows Claude the standard error of a hook that exits 0](https://code.claude.com/docs/en/hooks#exit-code-0),
+and Codex,
+on exit code 0,
+[reads standard output alone](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/hooks/src/events/stop.rs#L267).
 
 The deliberate `MONOCHROMATIC_STOP_LUNA=off` setting is different.
 With automatic continuation enabled it selects the original state-only policy.
@@ -529,6 +554,8 @@ pants --no-pantsd export-codegen //package/claude-code-plugin/source:test.unit
 ```
 
 The bundle tests exercise both wire formats with synthetic replies and an offline judge.
+The tests of the missing-key notice post on a private D-Bus bus,
+so they need Cargo and `dbus-daemon`.
 The [host checks](../../../doc/planning/codex-stop-reminder.md) record what was verified on the installed hosts.
 
 [probes]: ../../../doc/troubleshooting/claude-code-opus-5-premature-turn-end.md

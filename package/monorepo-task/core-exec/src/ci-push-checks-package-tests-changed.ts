@@ -15,6 +15,7 @@
  */
 
 import { packageTestsShardFoldersOf, } from './ci-push-checks-package-tests-shards.ts';
+import { settleToolchain, } from './ci-push-checks-rust-tests-toolchain.ts';
 import {
   summaryLinesOf,
   testPackages,
@@ -109,6 +110,14 @@ async function runPackageTestsStep(): Promise<void> {
     },);
   }
   say(`Type checking and testing ${String(folders.length,)} package(s): ${folders.join(' ',)}`,);
+  // Pants hands a task no RUSTUP_TOOLCHAIN, so the locked toolchain a leg installed is made rustup's default, for the
+  // crates its packages' tasks build. Cargo's build folder stays in the checkout, where those tasks look for programs.
+  if ((process.env
+    .RUSTUP_TOOLCHAIN
+    ?? '') !== '') await settleToolchain({
+      cwd: process.cwd(),
+      buildsOutsideCheckout: false,
+    },);
   /**
    What became of each.
    */

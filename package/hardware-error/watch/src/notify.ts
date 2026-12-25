@@ -1,46 +1,26 @@
-// Puts a finding on the owner's screen, at the urgency the decision in `screen.ts` gave it.
+// Says what one finding's notification holds, and on which channel it goes.
 //
-// This module renders and runs the program; it does not decide whether something is worth the screen. The
-// rule for that is one place (`screenFor`), because it is the rule the owner asked for and the one a reader
-// has to be able to check: what could be a sign of a CPU or memory error is shown, and a process a test
-// aborts on purpose is counted and shown to nobody.
+// This module renders; it does not decide whether something is worth the screen. The rule for that is one
+// place (`screenFor`), because it is the rule the owner asked for and the one a reader has to be able to
+// check: what could be a sign of a CPU or memory error is sent, and a process a test aborts on purpose is
+// counted and sent to nobody. The urgency that rule gives is what picks the channel: hard evidence goes on the
+// channel that pops up, and a symptom on the one that starts without a pop-up.
 //
-// The program this starts is named by one constant, and a test passes its own program, so no test can put
-// a notification on this machine's screen.
+// Posting is `notification-queue.ts`'s, through the function the entry point hands the watcher, so no test
+// can put a notification on this machine's screen.
 
-import { spawn, } from 'node:child_process';
+import type { DesktopNotification, } from '@monochromatic-dev/desktop-notification-core/ts';
 import {
+  HARDWARE_ERRORS_CHANNEL,
   MAX_NOTIFY_BODY_CHARS,
-  NOTIFY_SEND,
   NOTIFY_TITLE,
+  PROGRAM_CRASHES_CHANNEL,
+  URGENCY_CRITICAL,
 } from './constants.ts';
-import {
-  found,
-  NOT_FOUND,
-  type Found,
-} from './found.ts';
 import type {
   Finding,
   ShownScreen,
 } from './types.ts';
-
-/**
- The notification one finding deserves.
- */
-export type Notification = {
-  /**
-   What the notification is about: the kind, in words.
-   */
-  readonly summary: string;
-  /**
-   The evidence: the line, where it came from, and when.
-   */
-  readonly body: string;
-  /**
-   `critical` for evidence the desktop keeps on screen, `normal` for a symptom that fades.
-   */
-  readonly urgency: ShownScreen;
-};
 
 /**
  Builds the notification for one finding the decision shows.
@@ -49,11 +29,11 @@ export type Notification = {
  
  @param screen - the urgency the screen's rule gave it
  
- @returns the summary, the body and the urgency
+ @returns the notification: hard evidence stays until it is dismissed, a symptom goes by itself
 
  @example
  ```ts
- notificationFor({ finding, screen: 'critical', },).urgency; // 'critical' for a machine check
+ notificationFor({ finding, screen: 'critical', },).channel?.title; // 'Hardware errors' for a machine check
  ```
  */
 export function notificationFor({
@@ -62,7 +42,7 @@ export function notificationFor({
 }: Readonly<{
   finding: Finding;
   screen: ShownScreen;
-}>): Notification {
+}>): DesktopNotification {
   /**
    The unit and container the line came from, when journald named them.
    */
@@ -78,65 +58,20 @@ export function notificationFor({
    The whole body, before it is cut to what a notification holds.
    */
   const body = `${finding.message}\n\n${finding.at}${where === '' ? '' : ` (${where})`}\n${finding.reason}`;
+  /**
+   Whether this is what the desktop must keep on screen: the screen's rule gives only hard evidence the
+   critical urgency.
+   */
+  const evidence = screen === URGENCY_CRITICAL;
   return {
-    summary: finding.verdict === 'attested' ? `Hardware error: ${finding.kind}` : `Symptom: ${finding.kind}`,
+    appName: NOTIFY_TITLE,
+    title: finding.verdict === 'attested' ? `Hardware error: ${finding.kind}` : `Symptom: ${finding.kind}`,
     body: body.length <= MAX_NOTIFY_BODY_CHARS ? body : `${body.slice(
       0,
       MAX_NOTIFY_BODY_CHARS,
     )}...`,
     urgency: screen,
+    channel: evidence ? HARDWARE_ERRORS_CHANNEL : PROGRAM_CRASHES_CHANNEL,
+    stays: evidence,
   };
-}
-
-/**
- Runs notify-send, or the stand-in a test passes.
- 
- @param notification - what to show
- 
- @param program - the notify-send to run
- 
- @returns the program's exit status, or the absence when it could not be run
-
- @example
- ```ts
- await sendNotification({ notification: notificationFor({ finding, screen: 'normal', },), },);
- ```
- */
-export async function sendNotification({
-  notification,
-  program = NOTIFY_SEND,
-}: Readonly<{
-  notification: Notification;
-  program?: string;
-}>): Promise<Found<number>> {
-  /**
-   The program's process.
-   */
-  const child = spawn(
-    program,
-    [
-      `--app-name=${NOTIFY_TITLE}`,
-      `--urgency=${notification.urgency}`,
-      notification.summary,
-      notification.body,
-    ],
-    { stdio: 'ignore', },
-  );
-  // oxlint-disable-next-line promise/avoid-new -- a child process reports its end through an event; this bridge resolves once, which AGENTS.md PP1 allows at a callback-API boundary.
-  return await new Promise<Found<number>>(
-    function settle(resolve,) {
-      child.once(
-        'error',
-        function unrun() {
-          resolve(NOT_FOUND,);
-        },
-      );
-      child.once(
-        'close',
-        function closed(code,) {
-          resolve(code === null ? NOT_FOUND : found(code,),);
-        },
-      );
-    },
-  );
 }

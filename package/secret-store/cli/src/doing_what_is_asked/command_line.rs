@@ -109,9 +109,9 @@ use crate::doing_what_is_asked::{
         change_the_rules,
         save_the_rules,
     },
+    checking_the_store::check,
     giving_up_the_group::give_up_the_group,
     looking_at_the_store::{
-        check,
         list,
         status,
     },

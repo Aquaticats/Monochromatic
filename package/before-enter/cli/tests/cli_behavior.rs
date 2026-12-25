@@ -1,8 +1,8 @@
 //! What:
 //! The `check` and `explain` command lines:
 //! output shape,
-//! exit codes,
-//! mistake memory and notifications.
+//! exit codes
+//! and mistake memory.
 //! Why:
 //! The hook depends on the exact layout of the answer,
 //! and on every failure meaning that the line runs as typed.
@@ -17,28 +17,13 @@ mod common;
 /// Why:
 /// The tests write rule files,
 /// change them,
-/// and read what a stand-in program left behind.
+/// and read what the program remembered.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 /// ```
 use std::fs;
-
-/// Import the file modes of Unix.
-/// What:
-/// `PermissionsExt` is a trait that adds the numeric modes of Unix,
-/// such as `0o755`,
-/// to the file permissions of the standard library.
-/// Rust keeps it apart because Windows has no such modes.
-/// Why:
-/// The stand-in for `notify-send` has to be made executable.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { chmodSync } from 'node:fs';
-/// ```
-use std::os::unix::fs::PermissionsExt;
 
 /// Import the path that can be kept.
 /// What:
@@ -47,7 +32,7 @@ use std::os::unix::fs::PermissionsExt;
 /// its sibling `Path` is the same thing,
 /// only lent.
 /// Why:
-/// The paths of rule folders and stand-in programs are put together here.
+/// The paths of rule folders are put together here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -101,36 +86,6 @@ use std::process::Command;
 /// spawn(name, words, { stdio: 'ignore' }); // or 'pipe'
 /// ```
 use std::process::Stdio;
-
-/// Import the length of time.
-/// What:
-/// `Duration` is a length of time with its unit built in,
-/// so seconds cannot be taken for milliseconds.
-/// Why:
-/// The notification is started without waiting,
-/// so the test gives it a limited time to show up.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: a plain number of milliseconds.
-/// const limit = 3_000;
-/// ```
-use std::time::Duration;
-
-/// Import the stopwatch.
-/// What:
-/// `Instant` is a moment on a clock that only runs forward,
-/// also when the time of the computer is set back.
-/// Its sibling `SystemTime` is the time of day.
-/// Why:
-/// Says when that time is over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import:
-/// const started = performance.now();
-/// ```
-use std::time::Instant;
 
 fn owner_warn_rule() -> &'static str {
     return r#"{"rules":[{"name":"atop-without-sudo","when":"^atop(?:\\s|$)","warn":"atop needs sudo","hold":true}]}"#;
@@ -352,50 +307,6 @@ fn exported_before_enter_off_turns_the_tool_off() {
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(common::stdout_text(&output), "run 0\natop\n");
     assert!(common::stderr_text(&output).is_empty());
-}
-
-/// A desktop that answers slowly must not keep the command waiting.
-#[test]
-fn notify_starts_notify_send_without_waiting_for_it() {
-    let rules =
-        r#"{"rules":[{"name":"notifier","when":"^echo(?:\\s|$)","warn":"look up","notify":true}]}"#;
-    let (home, _folder): (tempfile::TempDir, PathBuf) =
-        common::home_with_rules(&[("r.jsonc", rules)]);
-    let bin: PathBuf = home.path().join("bin");
-    fs::create_dir_all(&bin).expect("make bin");
-    let marker: PathBuf = home.path().join("notified");
-    let script: PathBuf = bin.join("notify-send");
-    fs::write(
-        &script,
-        format!(
-            "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"{}\"\n",
-            marker.display()
-        ),
-    )
-    .expect("write notify-send");
-    let mut permissions = fs::metadata(&script).expect("stat script").permissions();
-    permissions.set_mode(0o755);
-    fs::set_permissions(&script, permissions).expect("make executable");
-    let path_value: String = format!("{}:/usr/bin:/bin", bin.display());
-    let output: Output = common::run_cli_in_home(
-        &["check", "--shell=bash"],
-        "echo hi",
-        home.path(),
-        &[("PATH", &path_value)],
-    );
-    assert_eq!(output.status.code(), Some(0));
-    assert!(common::stdout_text(&output).contains("look up"));
-    let deadline = Instant::now() + Duration::from_secs(2);
-    // The shell makes the file before anything is in it,
-    // so the test waits for the last word and not for the file.
-    let mut notified: String = String::new();
-    while Instant::now() < deadline && !notified.contains("look up") {
-        std::thread::sleep(Duration::from_millis(20));
-        notified = fs::read_to_string(&marker).unwrap_or_default();
-    }
-    assert!(notified.contains("--app-name=before-enter"), "{notified}");
-    assert!(notified.contains("notifier"), "{notified}");
-    assert!(notified.contains("look up"), "{notified}");
 }
 
 /// What is exported in the shell is what the command will see.

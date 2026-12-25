@@ -259,4 +259,14 @@ data class PlaybackSnapshot(
     // readonly positionMs: number;
     // ```
     val positionMs: Long,
+    // What:     `val partStart: Int = 0` is a read-only field with a default value: the queue position of
+    //           `items[0]`. `Int` (not `Long`) because queue positions are list indices.
+    // Why:      [items] is only a part of a long queue (decision D169), and [currentIndex] and every place a
+    //           controller names are places in that part. Adding this gives the place in the queue.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readonly partStart: number; // default 0
+    // ```
+    val partStart: Int = 0,
 )

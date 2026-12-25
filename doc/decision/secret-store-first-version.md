@@ -12,6 +12,15 @@ And right after that:
 Everything under "Choices" was chosen by Claude on that authority,
 unless a line says the owner decided it.
 Any of it can be changed after use.
+
+The first version was finished on 2026-12-25 and has not been used by the owner yet.
+It ran on CachyOS,
+Fedora 43 and 45,
+and Ubuntu 24.04 with made-up keys
+([what it did there](../planning/the-secret-store-without-sops-evidence/README.md)).
+The first steps for the owner are in
+[`HANDOVER.first-use-on-your-computer.md`](../../package/secret-store/cli/HANDOVER.first-use-on-your-computer.md).
+sops and everything that uses it stay until the owner is content with this.
 The trials behind it are in
 [the planning page](../planning/the-secret-store-without-sops-reads-and-changes-one-secret-at-a-time.md).
 

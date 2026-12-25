@@ -173,7 +173,7 @@ await describe({
             expect(report.findings[0]?.verdict,).toBe('attested',);
             expect(report.lines.join('\n',),).toContain('1 attested machine-check',);
             expect(report.lines.join('\n',),).toContain('2 machine-check-vocabulary',);
-            expect(report.lines.join('\n',),).toContain('something was seen: 1 lines of hard evidence, 0 symptoms shown on the screen, and 0 symptoms counted and not shown',);
+            expect(report.lines.join('\n',),).toContain('something was seen: 1 lines of hard evidence, 0 symptoms sent to the desktop, and 0 symptoms counted and not shown',);
           },
         },),
         it({
@@ -274,7 +274,7 @@ await describe({
             expect(report.findings,).toHaveLength(3,);
             expect(answer,).toContain('2 observed fatal-signal (counted, not shown)',);
             expect(answer,).toContain('1 observed fatal-signal',);
-            expect(answer,).toContain(`something was seen: 0 lines of hard evidence, 1 symptoms shown on the screen, and 2 symptoms counted and not shown; each counted one is in ${paths.matchesLog} and listed above with its line`,);
+            expect(answer,).toContain(`something was seen: 0 lines of hard evidence, 1 symptoms sent to the desktop, and 2 symptoms counted and not shown; each counted one is in ${paths.matchesLog} and listed above with its line`,);
             // Every counted record is listed with its own line, so a reader reaches the line and not only the count.
             expect(answer.split('observed fatal-signal (counted, not shown): ',).length - 1,).toBe(2,);
           },

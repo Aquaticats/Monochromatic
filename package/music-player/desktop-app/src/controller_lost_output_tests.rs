@@ -67,6 +67,9 @@ struct Room {
     /// as the test sets it;
     /// it takes samples unless said.
     stands: Option<Flow>,
+    /// Whether the plug was just pulled,
+    /// until the player asks.
+    pulled: bool,
 }
 
 /// The output the test plays.
@@ -118,6 +121,10 @@ impl SoundOutput for Speaker {
 
     fn meter_snapshot(&self) -> MeterSnapshot {
         return MeterSnapshot::default();
+    }
+
+    fn take_pulled_out(&mut self) -> bool {
+        return std::mem::take(&mut self.room.lock().expect("the room is not poisoned").pulled);
     }
 
     fn is_lost(&self) -> bool {
@@ -589,4 +596,50 @@ fn a_lost_output_that_is_slow_to_close_lengthens_no_wait() {
     // The first turn after the ring is home.
     rig.answered(now);
     assert_eq!(rig.told(), ["lost", "back"]);
+}
+
+#[test]
+fn a_pulled_plug_pauses_and_play_goes_on_with_the_next_sample() {
+    let mut steady = Rig::new("steady-pulled", true);
+    let start = Instant::now();
+    steady.start(start);
+    steady.play();
+    let whole = steady.hear(HEARD_FIRST + HEARD_AFTER);
+
+    // The stream is moved by the system and lives on, or it ends with its device; both pause.
+    for stream_ends in [false, true] {
+        let mut rig = Rig::new(if stream_ends { "pulled-ends" } else { "pulled-lives" }, true);
+        rig.start(start);
+        rig.play();
+        let mut heard = rig.hear(HEARD_FIRST);
+        let position = rig.controller.audible_secs();
+        rig.told.lock().expect("the sink is not poisoned").clear();
+        rig.room.lock().expect("the room is not poisoned").pulled = true;
+        if stream_ends {
+            rig.unplug(true);
+        }
+        let pulled_at = start + Duration::from_secs(60);
+        rig.controller.tend_sound_output(pulled_at);
+        assert!(!rig.controller.playing, "paused");
+        assert_eq!(rig.told(), Vec::<&str>::new(), "no line and no message");
+        assert_eq!(rig.controller.audible_secs(), position, "the place stays");
+        rig.answered(pulled_at + SETTLE_AFTER_LOSS);
+        assert!(!rig.controller.playing, "an output that is there again does not start the music");
+        rig.play();
+        heard.extend(rig.hear(HEARD_AFTER));
+        assert!(heard == whole, "not a sample is skipped or heard twice");
+    }
+}
+
+#[test]
+fn a_paused_player_stays_paused_when_the_plug_is_pulled() {
+    let mut rig = Rig::new("paused-pulled", true);
+    let start = Instant::now();
+    rig.start(start);
+    rig.told.lock().expect("the sink is not poisoned").clear();
+    rig.room.lock().expect("the room is not poisoned").pulled = true;
+    rig.unplug(true);
+    rig.controller.tend_sound_output(start + Duration::from_secs(60));
+    assert!(!rig.controller.playing);
+    assert_eq!(rig.told(), Vec::<&str>::new());
 }
