@@ -12,7 +12,6 @@
  @module
  */
 
-import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -25,16 +24,18 @@ import {
 } from './ci-push-checks-rust-lint-job-findings.ts';
 import {
   otherSystemLintsOfCrate,
-  type OtherSystemLint,
+  type CrateOtherSystemReader,
 } from './ci-push-checks-rust-lint-job-other-systems.ts';
 import {
+  crateBuildText,
   crateLintTargetsOf,
-  type CrateLintTargets,
 } from './ci-push-checks-rust-lint-job-targets.ts';
 import {
-  CARGO_PROGRAM,
-  fetchLockedPackage,
-} from './cargo-fetch-locked-package.ts';
+  runCrateCargo,
+  runOtherSystemLints,
+  type CrateCargoRunner,
+} from './ci-push-checks-rust-lint-job-other-system-runs.ts';
+import { fetchLockedPackage, } from './cargo-fetch-locked-package.ts';
 import {
   RUST_JOB_PREREQUISITES,
   type RustJobPrerequisite,
@@ -62,12 +63,6 @@ const REPEATED_FINDING_LIMIT = 3;
  How many milliseconds one second holds.
  */
 const MILLISECONDS_PER_SECOND = 1_000;
-
-/**
- What Cargo prints when a dependency's build script did not end well, which is how a dependency that compiles C fails for
- a system the machine has no C compiler for.
- */
-const BUILD_SCRIPT_FAILED = 'failed to run custom build command';
 
 
 //endregion Constants
@@ -137,25 +132,6 @@ export type CrateBuildReader = (request: {
   readonly cwd: string;
 },) => Promise<string>;
 
-/**
- What the job does about each system one crate has its own code for.
- */
-export type CrateOtherSystemReader = (request: {
-  readonly folder: string;
-  readonly cwd: string;
-  readonly targets: CrateLintTargets;
-},) => Promise<readonly OtherSystemLint[]>;
-
-/**
- Runs cargo in one crate's folder.
- */
-export type CrateCargoRunner = (request: {
-  readonly folder: string;
-  readonly cwd: string;
-  readonly args: readonly string[];
-  readonly limitMilliseconds?: number;
-},) => Promise<PackageTestRun>;
-
 //endregion What a run answers
 
 
@@ -191,63 +167,6 @@ async function fetchCrate({
     run: runProgram,
   },);
   return status;
-}
-
-/**
- Whether a failed read found no file.
-
- @param error - what the read threw
-
- @returns whether the file is absent
-
- @example
- ```ts
- isMissingFile({ code: 'ENOENT' }); // true
- ```
- */
-function isMissingFile(error: unknown,): boolean {
-  return ((typeof error) === 'object')
-    && (error !== null)
-    && ('code' in error)
-    && (error.code === 'ENOENT');
-}
-
-/**
- One crate's `BUILD` file, or an empty string when the folder holds none.
-
- @param folder - the crate folder
-
- @param cwd - the checkout root
-
- @returns the file's text
-
- @example
- ```ts
- await crateBuildText({ folder: 'package/a/b', cwd: process.cwd() });
- ```
- */
-export async function crateBuildText({
-  folder,
-  cwd,
-}: {
-  readonly folder: string;
-  readonly cwd: string;
-},): Promise<string> {
-  try {
-    return await readFile(
-      join(
-        cwd,
-        folder,
-        'BUILD',
-      ),
-      'utf8',
-    );
-  }
-  catch (error) {
-    // A crate with no BUILD file declares no target, which the run reports as its problem.
-    if (isMissingFile(error,)) return '';
-    throw error;
-  }
 }
 
 /**
@@ -331,10 +250,6 @@ async function outcomeOf({
    The tasks that did not pass.
    */
   const failedTasks: string[] = [];
-  /**
-   The command lines of the runs for another system that did not pass.
-   */
-  const failedCommands: string[] = [];
   if (targets.clippyTasks
     .length
     === 0) {
@@ -354,7 +269,7 @@ async function outcomeOf({
       verdict: 'failed',
       problems,
       failedTasks,
-      failedCommands,
+      failedCommands: [],
       findingCount: 0,
       findings: [],
     };
@@ -393,66 +308,28 @@ async function outcomeOf({
   }
   /* oxlint-enable eslint/no-await-in-loop */
   /**
-   What the job does about the crate's code that Linux does not compile.
+   What the runs for the crate's code that Linux does not compile left.
    */
-  const otherSystems = await tools.otherSystemLints({
+  const other = await runOtherSystemLints({
     folder,
     cwd: tools.cwd,
-    targets,
+    lints: await tools.otherSystemLints({
+      folder,
+      cwd: tools.cwd,
+      targets,
+    },),
+    runCargo: tools.runCargo,
+    print: tools.print,
+    ...(needed === undefined ? {} : { limitMilliseconds: needed.limitMilliseconds, }),
   },);
-  /* oxlint-disable eslint/no-await-in-loop -- the runs of a crate share its build folder, so they run in order. */
-  for (const lint of otherSystems) {
-    /**
-     The code that shows the crate has some for the system.
-     */
-    const shown = `code that ${lint.system.triple} compiles and Linux does not (${lint.place.path}:${String(lint.place.line,)} ${lint.place.predicate})`;
-    if (lint.kind === 'declared') {
-      tools.print(`${folder} has ${shown}, which its own Clippy target lints`,);
-      continue;
-    }
-    if (lint.kind === 'excused') {
-      tools.print(`${folder} has ${shown}, which is not linted: ${lint.why} (${lint.system.excuseKind} in unit_test_exempt_packages.json)`,);
-      continue;
-    }
-    for (const args of lint.commands) {
-      /**
-       The command as a person runs it again.
-       */
-      const command = `cd -- ${folder} && cargo ${args.join(' ',)}`;
-      tools.print(`Running ${command}, for ${shown}`,);
-      /**
-       What the run left.
-       */
-      const run = await tools.runCargo({
-        folder,
-        cwd: tools.cwd,
-        args,
-        ...(needed === undefined ? {} : { limitMilliseconds: needed.limitMilliseconds, }),
-      },);
-      /**
-       Why the run is red, or nothing.
-       */
-      const problem = problemOfRun({ run, },);
-      if (problem === '') continue;
-      /**
-       What to add when a dependency's build script stopped the run.
-       */
-      const hint = run.output
-        .includes(BUILD_SCRIPT_FAILED,)
-        ? `; a dependency's build script could not run for ${lint.system.triple}, as one that compiles C cannot without that system's compiler`
-        : '';
-      problems.push(`cargo ${args.join(' ',)} ${problem}${hint}`,);
-      failedCommands.push(command,);
-      findings.push(...findingsOfOutput({ output: run.output, },),);
-    }
-  }
-  /* oxlint-enable eslint/no-await-in-loop */
+  problems.push(...other.problems,);
+  findings.push(...other.findings,);
   return {
     folder,
     verdict: problems.length === 0 ? 'passed' : 'failed',
     problems,
     failedTasks,
-    failedCommands,
+    failedCommands: other.failedCommands,
     findingCount: findings.length,
     findings: findings.slice(
       0,
@@ -488,46 +365,6 @@ async function runPantsTask({
     file: PANTS_PROGRAM,
     args: pantsExportCodegenArgsOf({ task, },),
     cwd,
-    ...(limitMilliseconds === undefined ? {} : { limitMilliseconds, }),
-  },);
-}
-
-/**
- Runs cargo in one crate's folder under the package tests check's bound on time and on the length of a printed line.
-
- @param folder - the crate folder
-
- @param cwd - the checkout root
-
- @param args - cargo's arguments
-
- @param limitMilliseconds - how long it may take
-
- @returns cargo's status and output
-
- @example
- ```ts
- await runCrateCargo({ folder: 'package/a/b', cwd: process.cwd(), args: ['clippy'] });
- ```
- */
-async function runCrateCargo({
-  folder,
-  cwd,
-  args,
-  limitMilliseconds,
-}: {
-  readonly folder: string;
-  readonly cwd: string;
-  readonly args: readonly string[];
-  readonly limitMilliseconds?: number;
-},): Promise<PackageTestRun> {
-  return await runStreamed({
-    file: CARGO_PROGRAM,
-    args,
-    cwd: join(
-      cwd,
-      folder,
-    ),
     ...(limitMilliseconds === undefined ? {} : { limitMilliseconds, }),
   },);
 }

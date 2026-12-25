@@ -11,6 +11,9 @@
  @module
  */
 
+import { readFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
 import {
   targetsIn,
   type BuildTarget,
@@ -49,6 +52,67 @@ const FORMAT_CHECK_TARGET = 'format.rust.check';
 const TARGET_FLAG = '--target';
 
 //endregion Constants
+
+//region Reading a crate's task file
+
+/**
+ Whether a failed read found no file.
+
+ @param error - what the read threw
+
+ @returns whether the file is absent
+
+ @example
+ ```ts
+ isMissingFile({ code: 'ENOENT' }); // true
+ ```
+ */
+function isMissingFile(error: unknown,): boolean {
+  return ((typeof error) === 'object')
+    && (error !== null)
+    && ('code' in error)
+    && (error.code === 'ENOENT');
+}
+
+/**
+ One crate's `BUILD` file, or an empty string when the folder holds none.
+
+ @param folder - the crate folder
+
+ @param cwd - the checkout root
+
+ @returns the file's text
+
+ @example
+ ```ts
+ await crateBuildText({ folder: 'package/a/b', cwd: process.cwd() });
+ ```
+ */
+export async function crateBuildText({
+  folder,
+  cwd,
+}: {
+  readonly folder: string;
+  readonly cwd: string;
+},): Promise<string> {
+  try {
+    return await readFile(
+      join(
+        cwd,
+        folder,
+        'BUILD',
+      ),
+      'utf8',
+    );
+  }
+  catch (error) {
+    // A crate with no BUILD file declares no target, which the run reports as its problem.
+    if (isMissingFile(error,)) return '';
+    throw error;
+  }
+}
+
+//endregion Reading a crate's task file
 
 //region Reading a target and the steps it runs first
 

@@ -22,6 +22,7 @@ export const RUST_LINT_SHARED_INPUT_PATTERNS: readonly string[] = [
   'package/monorepo-task/core-exec/src/ci-push-checks-rust-lint-job*',
   'package/monorepo-task/core-exec/src/package-test-kinds-excuses.ts',
   'package/monorepo-task/core-exec/src/package-test-kinds-rust-tokens.ts',
+  'package/monorepo-task/core-exec/src/rust-cfg-predicate-for-targets.ts',
   'package/monorepo-task/core-exec/src/rust-code-for-other-systems.ts',
   'package/monorepo-task/core-exec/src/rust-toolchain-setup.ts',
   'package/monorepo-task/core-exec/src/rust-ubuntu-packages.ts',

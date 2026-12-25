@@ -430,6 +430,28 @@ function compilerSaysOf(triple: string,): readonly string[] {
     },);
 }
 
+/**
+ Each compiler target the reader knows, with what its table says of it.
+ */
+const TABLES: readonly {
+  readonly triple: string;
+  readonly facts: CfgFacts;
+}[] = [
+  {
+    triple: LINUX_TRIPLE,
+    facts: LINUX_FACTS,
+  },
+  ...OTHER_SYSTEMS.map(function factsOf(system: OtherSystem,): {
+    readonly triple: string;
+    readonly facts: CfgFacts;
+  } {
+    return {
+      triple: system.triple,
+      facts: system.facts,
+    };
+  },),
+];
+
 //endregion Fixtures
 
 await describe({
@@ -558,58 +580,42 @@ await describe({
     },),
     describe({
       name: 'the table of what a compiler target sets',
-      children: [
-        ...[
-          {
-            triple: LINUX_TRIPLE,
-            facts: LINUX_FACTS,
-          },
-          ...OTHER_SYSTEMS.map(function factsOf(system: OtherSystem,): {
-            readonly triple: string;
-            readonly facts: CfgFacts;
-          } {
-            return {
-              triple: system.triple,
-              facts: system.facts,
-            };
-          },),
-        ].map(function tableCase({
-          triple,
-          facts,
-        }: {
-          readonly triple: string;
-          readonly facts: CfgFacts;
-        },) {
-          return it({
-            name: `says of ${triple} what rustc says`,
-            fn: async () => {
+      children: TABLES.map(function tableCase({
+        triple,
+        facts,
+      }: {
+        readonly triple: string;
+        readonly facts: CfgFacts;
+      },) {
+        return it({
+          name: `says of ${triple} what rustc says`,
+          fn: async () => {
               /**
                What the compiler says of the names the table decides.
                */
-              const said = compilerSaysOf(triple,);
+            const said = compilerSaysOf(triple,);
               /**
                The compiler's lines for the names the table holds.
                */
-              const decided = said.filter(function isDecided(line,): boolean {
-                return Object.hasOwn(
-                  facts,
-                  line.split('=',)[0] ?? '',
-                );
-              },);
-              expect(decided.toSorted(),).toStrictEqual(Object.entries(facts,)
-                .map(function asLine([name, value,]: readonly [
-                  string,
-                  string,
-                ],): string {
-                  return `${name}="${value}"`;
-                },)
-                .toSorted(),);
+            const decided = said.filter(function isDecided(line,): boolean {
+              return Object.hasOwn(
+                facts,
+                line.split('=',)[0] ?? '',
+              );
+            },);
+            expect(decided.toSorted(),).toStrictEqual(Object.entries(facts,)
+              .map(function asLine([name, value,]: readonly [
+                string,
+                string,
+              ],): string {
+                return `${name}="${value}"`;
+              },)
+              .toSorted(),);
               // The bare names follow the family, which is how the reader decides them.
-              expect(said.includes(facts.target_family ?? '',),).toBe(true,);
-            },
-          },);
-        },),
-      ],
+            expect(said.includes(facts.target_family ?? '',),).toBe(true,);
+          },
+        },);
+      },),
     },),
     describe({
       name: crateSourcePathsOf.name,

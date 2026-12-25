@@ -21,8 +21,10 @@ import {
 } from './ci-push-checks-fetch-locked-crates.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import { otherSystemLintsOfCrate, } from './ci-push-checks-rust-lint-job-other-systems.ts';
-import { crateBuildText, } from './ci-push-checks-rust-lint-job-run.ts';
-import { crateLintTargetsOf, } from './ci-push-checks-rust-lint-job-targets.ts';
+import {
+  crateBuildText,
+  crateLintTargetsOf,
+} from './ci-push-checks-rust-lint-job-targets.ts';
 import { rustLintShardFoldersOf, } from './ci-push-checks-rust-lint-shards.ts';
 import {
   requiredEnvironment,
@@ -77,8 +79,8 @@ await runStep(async function readyRustLintToolchain(): Promise<void> {
         ...otherSystems.filter(function isRun(lint,): boolean {
           return lint.kind === 'run';
         },)
-          .map(function tripleOf(lint,): string {
-            return lint.system.triple;
+          .map(function tripleOf({ system, },): string {
+            return system.triple;
           },),
       ];
     },),))

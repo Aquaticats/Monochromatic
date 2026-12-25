@@ -49,43 +49,43 @@ export type CratePlace = OtherSystemPlace & {
  */
 export type OtherSystemLint =
   & {
-    /**
-     The system.
-     */
+      /**
+       The system.
+       */
     readonly system: OtherSystem;
-    /**
-     The place that shows the crate has code for it.
-     */
+      /**
+       The place that shows the crate has code for it.
+       */
     readonly place: CratePlace;
   }
-  & (
+    & (
     | {
-      /**
-       The crate declares a Clippy target for the system, which its own tasks have run.
-       */
+        /**
+         The crate declares a Clippy target for the system, which its own tasks have run.
+         */
       readonly kind: 'declared';
     }
-    | {
-      /**
-       The excuse list leaves the system out.
-       */
-      readonly kind: 'excused';
-      /**
-       The reason it gives.
-       */
-      readonly why: string;
-    }
-    | {
-      /**
-       The job runs Clippy for the system.
-       */
-      readonly kind: 'run';
-      /**
-       The cargo arguments of each run.
-       */
-      readonly commands: readonly (readonly string[])[];
-    }
-  );
+      | {
+          /**
+           The excuse list leaves the system out.
+           */
+        readonly kind: 'excused';
+          /**
+           The reason it gives.
+           */
+        readonly why: string;
+      }
+      | {
+          /**
+           The job runs Clippy for the system.
+           */
+        readonly kind: 'run';
+          /**
+           The cargo arguments of each run.
+           */
+        readonly commands: readonly (readonly string[])[];
+      }
+    );
 
 /**
  The command run for a crate whose Clippy target names no cargo command, as one that starts cargo through a script.
@@ -280,6 +280,15 @@ export function otherSystemLintsOf({
 //endregion What a crate needs beside its own targets
 
 //region Reading one crate of the checkout
+
+/**
+ What the job does about each system one crate has its own code for.
+ */
+export type CrateOtherSystemReader = (request: {
+  readonly folder: string;
+  readonly cwd: string;
+  readonly targets: CrateLintTargets;
+},) => Promise<readonly OtherSystemLint[]>;
 
 /**
  The places of one crate's tracked sources that hold code for another system.
