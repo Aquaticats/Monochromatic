@@ -185,12 +185,6 @@ mod ui_files;
 /// so the window draws and answers while a track goes to the trash or comes back.
 mod ui_trash;
 
-/// Keyboard shortcuts for the player:
-/// each key becomes a `ShortcutRequest`,
-/// the `keymap` classifier names the action,
-/// and the action runs against the window and the host (D102,
-/// D106).
-mod ui_keys;
 /// What:
 ///     `mod main_window_leaving;` declares the sibling file that takes the window off the screen at the end.
 /// Why:
@@ -201,6 +195,12 @@ mod ui_keys;
 /// import { letTheWindowGo } from './main_window_leaving';
 /// ```
 mod main_window_leaving;
+/// Keyboard shortcuts for the player:
+/// each key becomes a `ShortcutRequest`,
+/// the `keymap` classifier names the action,
+/// and the action runs against the window and the host (D102,
+/// D106).
+mod ui_keys;
 
 /// What each classified shortcut does (D102,
 /// D106).
@@ -308,6 +308,9 @@ mod ui_folder_write_notice;
 /// Pure models for the first-run pane and the feedback messages.
 mod ui_overlays_model;
 
+/// The message while the system's question about notifications waits (D170).
+mod ui_notification_reason;
+
 /// The overlay's row list:
 /// one model the window keeps,
 /// rewritten row by row.
@@ -379,7 +382,6 @@ mod ui_font_scale;
 /// import * as uiDeckLabels from "./ui_deck_labels";
 /// ```
 mod ui_deck_labels;
-
 
 /// What:
 ///      `use anyhow::Result;` imports `anyhow`'s one-parameter application result alias.
@@ -1174,7 +1176,7 @@ fn main() -> Result<()> {
     // ```ts
     // mediaControlsFeed.start(app, engine);
     // ```
-    media_controls_feed::start(&app, Rc::clone(&engine) as Rc<dyn ui_host::Host>);
+    media_controls_feed::start(&app, Rc::clone(&engine) as Rc<dyn ui_host::Host>, engine.quit_handle());
 
     // What:     `if ... { } else { }` on `cli.paths.is_empty()`, whether the command line named nothing.
     // Why:      What is named takes precedence over the saved session, as a visit (D171).

@@ -123,6 +123,29 @@ await describe({
       },
     },),
     it({
+      name: 'raises a size whose base round is too short to read until it is not',
+      fn: async () => {
+        /**
+         Milliseconds each unit of size takes: a fifth of what the wall clock reads reliably.
+         */
+        const msPerUnit = 0.002;
+        const measurement = await measureTwoSizeRatioAsync({
+          grow: (size,) => size,
+          run: async (size,) => {
+            /**
+             Moment this call may end, so its time follows the size on every computer.
+             */
+            const until = performance.now() + (size * msPerUnit);
+            while (performance.now() < until);
+          },
+          size: 1,
+          clock: 'wall',
+        },);
+        verify(measurement.base.size > 1,).toBe(true,);
+        verify(measurement.doubled.size,).toBe(measurement.base.size * 2,);
+      },
+    },),
+    it({
       name: 'refuses no rounds and a bound that judges nothing',
       fn: async () => {
         const refused: unknown[] = [];
