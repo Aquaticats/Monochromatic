@@ -5764,6 +5764,14 @@
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
         "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
       }
     },
     "package/pnpm-override/stub-silent": {
@@ -6140,6 +6148,10 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
+      },
+      "nano-spawn": {
+        "kind": "store",
+        "version": "3.0.0"
       },
       "typebox": {
         "kind": "store",
@@ -6518,6 +6530,10 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
+      },
+      "nano-spawn": {
+        "kind": "store",
+        "version": "3.0.0"
       }
     },
     "package/terminal-recording/recorder": {
@@ -6578,6 +6594,10 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
+      },
+      "nano-spawn": {
+        "kind": "store",
+        "version": "3.0.0"
       }
     },
     "package/test-container/core": {

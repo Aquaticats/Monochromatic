@@ -185,16 +185,16 @@ Still open:
   which no longer proves it gone;
   their repository holds a file now.
   The program built here was copied in 15 s.
-- **A call to a machine at Google takes 12 to 16 s**,
-  also when its command does nothing.
-  The gate makes about a dozen before its first stage (`perf/mvm-cli-a-call-to-a-machine-at-google-takes-as-long-as-its-command`).
+- **A call to a machine at Google takes as long as its command** since 2026-12-24T18:22-05:00,
+  where it took 12 to 16 s before.
+  The gate makes about a dozen before its first stage;
+  the next gate shows what that saves.
 - A Claude subagent starts in the folder the session's shell stands in,
   whatever its brief names:
   one wrote into the collection branch's worktree on 2026-12-24.
   A brief therefore opens with the folder that is the writer's own.
 - **Being written beside it**,
   needed by no release (writers' ids in `keep/sonnet-writers.txt` of the session's scratch):
-  - a call to a machine at Google takes as long as its command (`perf/mvm-cli-a-call-to-a-machine-at-google-takes-as-long-as-its-command`);
   - `podman-lean` (`package/podman/lean`,
     issue 7277) is on `main` since 2026-12-24T17:45-05:00
     and is neither released nor installed.
@@ -215,23 +215,31 @@ Still open:
     passes again (`fix/git-policy-cli-container-tests-the-early-program-build-has-limits`);
     then tell the session "CI setup coverage and rule enforcement";
   - two tests of `cargo-shadow` hold on a busy computer (`test/cargo-shadow-two-tests-hold-on-a-busy-computer`);
-    the quota tests of `mvm` have the same fault,
-    five real seconds of waiting in which a second pass must come;
+  - a new worktree gets only the finished libraries it can use,
+    47,392 blocks instead of 1,967,003 (`perf/git-policy-cli-a-new-worktree-gets-only-the-finished-libraries-it-can-use`),
+    decided on 2026-12-24.
+    The filling as it is stretches the pool's write cycles to 49 s
+    ([page](../../package/git-policy/cli/doc/what-makes-a-write-cycle-of-the-pool-take-half-a-minute.md)),
+    which every add,
+    commit and push waits for.
+    After its release:
+    measure the cycles again,
+    and stop naming `CARGO_BUILD_BUILD_DIR` in the briefs of writers;
   - an ordinary worktree add takes less time:
     41 s at the median over 63 adds of 2026-12-24,
     15 of them for setting folders aside (`perf/git-policy-cli-an-ordinary-worktree-add-sets-folders-aside-quickly`);
-  - why a write cycle of the pool now and then takes half a minute,
-    so that an add on 2026-12-24 at 17:08 took 204 s
-    (an investigation on Pi,
-    `docs/git-policy-cli-why-a-worktree-add-waits-half-a-minute-for-the-pool`;
-    the guess to test is the service's filling of build folders with block clones);
   - an add that starts again reads the change times in a fraction of today's 46 s (issue 7264,
     `perf/git-policy-cli-a-restarted-add-reads-change-times-side-by-side`);
   - lock-holder records of a boot that is over go (issue 7276,
     `fix/git-policy-cli-lock-records-of-a-boot-that-is-over-go`);
-  - tests of `package/pi-shared/subagent-driver` and `package/mvm/cli` fail when what they need is absent
-    (`test/multi-a-test-fails-when-what-it-needs-is-absent-unless-that-is-said`);
-    the session "CI setup coverage and rule enforcement" waits for the names of its variables;
+  - one helper in the test harness for a test without what it needs,
+    and no skipped test under `[PASS]` (`refactor/test-harness-core-one-helper-for-a-test-without-what-it-needs`);
+  - the tests of `mvm` hold on a busy computer (`test/mvm-cli-tests-hold-on-a-busy-computer`):
+    four landings of 2026-12-24 met a test that only the speed of the computer decided;
+  - a Git object that is not there yet is looked for again
+    ([issue 7280](https://github.com/Aquaticats/Monochromatic/issues/7280),
+    `fix/git-policy-cli-an-object-that-is-not-there-yet-is-looked-for-again`):
+    a `worktree add` beside a landing commit called the tree of HEAD unreadable;
 
   The four answers the owner gave on 2026-12-24 stand in
   [their record](../decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md).

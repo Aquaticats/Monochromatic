@@ -8,7 +8,7 @@
  */
 
 const { spawn, spawnSync } = await import('node:child_process')
-const { existsSync, mkdirSync, rmSync, writeFileSync } = await import('node:fs')
+const { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, rmSync, writeFileSync } = await import('node:fs')
 const { userInfo } = await import('node:os')
 const { basename, join, resolve } = await import('node:path')
 
@@ -521,9 +521,35 @@ const main = async () => {
   return TESTS_LEFT_OUT_STATUS
 }
 
+// Removes a folder the tests filled. A test closes a folder on purpose and may end without opening it again, and a closed folder
+// keeps its entries, so every folder is opened first. What stays all the same is named on standard error and changes no status:
+// a run whose tests all passed once ended red because this removal met such a folder (GitHub run 51676775232, 2026-12-24).
+const removeWhatTheTestsLeft = (folder) => {
+  const closed = lstatSync(folder, { throwIfNoEntry: false })?.isDirectory() === true ? [folder] : []
+  while (closed.length > 0) {
+    const opened = closed.pop()
+    try {
+      chmodSync(opened, 0o700)
+      for (const entry of readdirSync(opened, { withFileTypes: true })) {
+        // An entry that is a link to a folder answers false here, so nothing outside the folder is opened.
+        if (entry.isDirectory()) {
+          closed.push(join(opened, entry.name))
+        }
+      }
+    } catch (error) {
+      console.error(`cargo-shadow tests: ${opened} could not be opened for its removal (${error})`)
+    }
+  }
+  try {
+    rmSync(folder, { recursive: true, force: true })
+  } catch (error) {
+    console.error(`cargo-shadow tests: ${folder} stays behind (${error}); it says nothing about the tests`)
+  }
+}
+
 const removeScratchFallback = () => {
   for (const parent of ['/var/tmp', '/dev/shm']) {
-    rmSync(join(parent, `cargo-shadow-test-scratch-${userInfo().uid}`), { recursive: true, force: true })
+    removeWhatTheTestsLeft(join(parent, `cargo-shadow-test-scratch-${userInfo().uid}`))
   }
 }
 
@@ -533,7 +559,7 @@ try {
 } finally {
   if (disposableRuntime !== undefined) {
     endOwnPauseProcess()
-    rmSync(disposableRuntime, { recursive: true, force: true })
+    removeWhatTheTestsLeft(disposableRuntime)
   }
   if (ranSuite && invokedAsScriptFile) {
     removeScratchFallback()

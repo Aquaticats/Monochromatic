@@ -474,6 +474,26 @@ fn one_folder_that_cannot_be_removed_whole_does_not_stop_others_and_is_not_retri
         1,
         "the folder that cannot be removed whole stays named for a person"
     );
+    // What:     The one claim in the trash is the folder this test made, and the folder inside it that nobody may write
+    //           gets its write permission back.
+    // Why:      A folder that cannot be written keeps its file, so the scratch folder could not go with this test,
+    //           and the clean-up after a whole run of the suite would meet it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(join(trash, readdirSync(trash)[0], 'debug', 'theirs'), 0o700);
+    // ```
+    let claim: PathBuf = fs::read_dir(&trash)
+        .expect("trash")
+        .next()
+        .expect("the claim that stayed")
+        .expect("an entry of the trash")
+        .path();
+    fs::set_permissions(
+        claim.join("debug").join("theirs"),
+        fs::Permissions::from_mode(0o700),
+    )
+    .expect("open the folder this test closed");
 }
 
 /// Keep a small start helper used by tests that only need the fast phase.
