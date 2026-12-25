@@ -14,6 +14,7 @@ import { CREATE_BOUNDS, } from './create-the-machine-step.ts';
 import {
   runTheCreateStep,
   SHORT_BOUNDS,
+  SLEEP_PAST_THE_CREATE_BOUND,
   type Scenario,
 } from './running-the-create-step.ts';
 import type { ListedMachine, } from './host-commands.ts';
@@ -71,7 +72,7 @@ const REFUSED_WHILE_BUILDING: Scenario = {
   bounds: SHORT_BOUNDS,
   controls: {
     'create-records-machine': 'yes',
-    'create-sleep-ms': '5000',
+    'create-sleep-ms': SLEEP_PAST_THE_CREATE_BOUND,
     'create-state': 'building',
     'destroy-refusal': DESTROY_REFUSED,
   },
@@ -86,7 +87,7 @@ const REFUSED_ON_LIBVIRT: Scenario = {
   bounds: SHORT_BOUNDS,
   controls: {
     'create-records-machine': 'yes',
-    'create-sleep-ms': '5000',
+    'create-sleep-ms': SLEEP_PAST_THE_CREATE_BOUND,
     'create-state': 'running',
     'destroy-refusal': DESTROY_REFUSED,
   },
@@ -101,7 +102,7 @@ const DISAPPEARS_LATER: Scenario = {
   bounds: SHORT_BOUNDS,
   controls: {
     'create-records-machine': 'yes',
-    'create-sleep-ms': '5000',
+    'create-sleep-ms': SLEEP_PAST_THE_CREATE_BOUND,
     'create-state': 'building',
     'disappear-after-listings': '3',
     'destroy-refusal': DESTROY_REFUSED,
@@ -117,7 +118,7 @@ const LISTING_UNREADABLE: Scenario = {
   bounds: SHORT_BOUNDS,
   controls: {
     'create-records-machine': 'yes',
-    'create-sleep-ms': '5000',
+    'create-sleep-ms': SLEEP_PAST_THE_CREATE_BOUND,
     'create-state': 'building',
     'destroy-refusal': DESTROY_REFUSED,
     'list-exit-after-destroy': '1',
