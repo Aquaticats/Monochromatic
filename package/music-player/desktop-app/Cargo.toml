@@ -236,8 +236,8 @@ libc = { workspace = true }
 # versions Slint's winit backend and arboard already pull.
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = { workspace = true }
-objc2-app-kit = { workspace = true, features = ["std", "NSWorkspace", "NSAccessibility"] }
-objc2-foundation = { workspace = true, features = ["std", "NSNotification", "NSOperation", "NSString", "block2"] }
+objc2-app-kit = { workspace = true, default-features = false, features = ["std", "NSWorkspace", "NSAccessibility"] }
+objc2-foundation = { workspace = true, default-features = false, features = ["std", "NSNotification", "NSOperation", "NSString", "block2"] }
 
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = ["Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_Foundation", "Win32_Security", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Console", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }

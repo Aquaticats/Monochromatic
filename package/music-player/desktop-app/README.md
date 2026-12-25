@@ -2559,8 +2559,7 @@ The player follows the setting at the start and at every change while it runs:
 
 Slint 1.19.1 would on its own drop every animation on Windows while "Animation effects" is off,
 the small ones too.
-The player keeps Slint's preference at "no preference"
-([`src/system_motion.rs`](src/system_motion.rs)),
+The player keeps Slint's preference at "no preference" ([`src/system_motion.rs`](src/system_motion.rs)),
 so lists also glide after a flick on Windows as they do on Linux and macOS.
 
 ## How the heading fits

@@ -57,6 +57,7 @@ struct Listener {
     told: Cell<Option<bool>>,
 }
 
+/// What a listener does when it is made and at each changed setting.
 impl Listener {
     /// Asks and tells when the answer is new.
     fn ask(&self) {
