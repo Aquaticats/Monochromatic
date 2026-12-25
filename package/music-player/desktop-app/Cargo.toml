@@ -30,6 +30,9 @@ sound-output-recovery = { path = "../sound-output-recovery", version = "=0.1.0" 
 # System notifications: post, replace, withdraw, buttons and a job's progress (D154). Words and what is told when
 # stay here.
 monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0" }
+# The system's media controls and media keys (D160): MPRIS on Linux, through playwire. What is shown and what a
+# button does stay here (src/media_controls_feed.rs).
+monochromatic-media-controls = { path = "../../media-controls/core-rust", version = "=0.1.0" }
 swash = { workspace = true }
 # `anyhow` carries application-level startup and Slint event-loop errors.
 anyhow = { workspace = true }

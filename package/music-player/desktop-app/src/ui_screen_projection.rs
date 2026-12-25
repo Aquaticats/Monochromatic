@@ -213,6 +213,8 @@ pub(crate) fn project(app: &AppWindow) {
     crate::keystore_notices::refresh(app);
     crate::ui_overlays::project(app);
     crate::ui_settings::project_pages(app);
+    // The deck's texts were just set, also by a press that no engine update follows: the media controls get them.
+    crate::media_controls_feed::show(app);
     tracing::debug!(
         rows = screen.rows.len(),
         view_ms,

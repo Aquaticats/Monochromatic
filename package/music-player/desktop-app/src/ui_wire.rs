@@ -444,6 +444,42 @@ pub(crate) fn select_folder(
 /// and Play with nothing selected must start the first row of the page the user is looking at (EM2).
 pub(crate) fn toggle_play(engine: &dyn Host) {
     crate::keystore_notices::note_track_picked();
+    show_the_page_when_nothing_is_chosen(engine);
+    // What:     ask the engine to start or stop.
+    engine.send(Command::TogglePlay);
+}
+
+/// What:
+///     `press_play` is the start half of `toggle_play`:
+///     it asks to play,
+///     and never to pause.
+/// Why:
+///     A system's Play button is not a toggle;
+///     pressed twice before the window heard that the player plays,
+///     a
+///     toggle would pause again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pressPlay(engine: Host): void
+/// ```
+pub(crate) fn press_play(engine: &dyn Host) {
+    crate::keystore_notices::note_track_picked();
+    show_the_page_when_nothing_is_chosen(engine);
+    engine.send(Command::Play);
+}
+
+/// What:
+///     With tracks listed and none chosen,
+///     send the shown page before a press that starts the player.
+/// Why:
+///     The engine then starts in the page the person sees.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function showThePageWhenNothingIsChosen(engine: Host): void
+/// ```
+fn show_the_page_when_nothing_is_chosen(engine: &dyn Host) {
     let nothing_selected: bool = {
         let state = read_screen();
         state.current_index.is_none() && !state.names.is_empty()
@@ -451,5 +487,4 @@ pub(crate) fn toggle_play(engine: &dyn Host) {
     if nothing_selected {
         send_shown_page(engine);
     }
-    engine.send(Command::TogglePlay);
 }
