@@ -101,7 +101,7 @@ impl Controller {
         // The old folder gets its place and its facts before the source becomes this list.
         self.leave_the_folder();
         // As a visit (D171), the session keeps the folder the person chose and the place in it.
-        self.away_from_the_chosen_folder = true;
+        self.music_folder_start.away_from_the_chosen_folder = true;
         // The source is a list of songs; `source_root` stays `None`, which means no folder everywhere else.
         self.source_is_opened_songs = true;
         // A newly opened library starts with no keystore notice of the library before it.
