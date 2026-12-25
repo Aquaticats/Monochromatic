@@ -1122,6 +1122,7 @@ fn the_card_costs_no_more_with_four_readers_than_with_one_after() {
     // ```
     for round in 0..ROUNDS {
         let mut times = [[Duration::ZERO; 2]; 3];
+        let mut changes = [[0_usize; 2]; 3];
         // What:     `for step in 0..reader_counts.len()` walks the reader counts from a rotated start.
         // Why:      before and after arms alternate inside each round.
         //
@@ -1132,14 +1133,19 @@ fn the_card_costs_no_more_with_four_readers_than_with_one_after() {
         for step in 0..reader_counts.len() {
             let index = (step + round) % reader_counts.len();
             let readers = reader_counts[index];
-            times[index][0] = timed_card_run(&file, readers, false).0;
-            times[index][1] = timed_card_run(&file, readers, true).0;
+            let after = timed_card_run(&file, readers, false);
+            times[index][0] = after.0;
+            changes[index][0] = after.1;
+            let before = timed_card_run(&file, readers, true);
+            times[index][1] = before.0;
+            changes[index][1] = before.1;
         }
         after_ratios.push(times[2][0].as_secs_f64() / times[0][0].as_secs_f64());
         before_ratios.push(times[2][1].as_secs_f64() / times[0][1].as_secs_f64());
         eprintln!(
-            "card round {round}: after one {:?} two {:?} four {:?}; before one {:?} two {:?} four {:?}",
-            times[0][0], times[1][0], times[2][0], times[0][1], times[1][1], times[2][1],
+            "card round {round}: after one {:?}/{} two {:?}/{} four {:?}/{}; before one {:?}/{} two {:?}/{} four {:?}/{}",
+            times[0][0], changes[0][0], times[1][0], changes[1][0], times[2][0], changes[2][0],
+            times[0][1], changes[0][1], times[1][1], changes[1][1], times[2][1], changes[2][1],
         );
     }
     let median_after = median(after_ratios);
