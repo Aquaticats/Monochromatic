@@ -121,9 +121,9 @@ export function createGcloudRunCommitPort({
           message: `no Google Cloud run-commit machine named ${machineName} was recorded, so the disk holds no snapshot of its setup for template ${templateName}`,
         },);
       }
-      state.saving = (async function snapshotBeforeCommand(): Promise<void> {
+      state.saving = (async function snapshotTheDiskNow(): Promise<void> {
         /**
-         Snapshot holding setup's state before the caller's command starts.
+         Snapshot holding the disk's state at this save point.
          */
         const snapshotName = await snapshotGcloudRunCommitDisk({
           diskName: state.diskName,
@@ -131,6 +131,13 @@ export function createGcloudRunCommitPort({
           templateName,
           zone: state.zone,
         },);
+        if (state.snapshotName !== undefined) {
+          await deleteSnapshotQuietly({
+            name: state.snapshotName,
+            project: state.project,
+            rl,
+          },);
+        }
         state.snapshotName = snapshotName;
       })();
       await state.saving;

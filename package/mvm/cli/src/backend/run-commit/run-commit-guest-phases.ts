@@ -175,21 +175,13 @@ export async function runRunCommitGuestPhases({
       lost: false,
     };
   }
-  if (!interrupted.flag) {
+  if ((!templatePresent) && (!interrupted.flag)) {
     try {
-      /**
-       Whether this provider removes the old template before saving the new one.
-       */
-      const removesOldFirst = (port.templateIsTheMachineDisk !== true)
-        && (port.templateIsReplacedAtomically !== true)
-        && templatePresent;
-      if (removesOldFirst)
-        await port.removeTemplate({ templateName, },);
       await port.createTemplate({
         machineName,
         signal,
         templateName,
-        templatePresent,
+        templatePresent: false,
       },);
       earlyTemplate.created = true;
       if (port.templateIsStaged !== true)
@@ -223,8 +215,31 @@ export async function runRunCommitGuestPhases({
       }
     }
   }
-  else if (earlyTemplate.created) {
-    templateState.saved = true;
+  else {
+    try {
+      if (port.templateIsStaged !== true) {
+        /**
+         Whether this provider removes the old template before saving the new one.
+         */
+        const removesOldFirst = (port.templateIsTheMachineDisk !== true)
+          && (port.templateIsReplacedAtomically !== true)
+          && (templatePresent || earlyTemplate.created);
+        if (removesOldFirst)
+          await port.removeTemplate({ templateName, },);
+      }
+      await port.createTemplate({
+        machineName,
+        signal,
+        templateName,
+        templatePresent: templatePresent || earlyTemplate.created,
+      },);
+      templateState.saved = true;
+    }
+    catch (error: unknown) {
+      rl.info(`could not update the template ${templateName}: ${caughtValueText(error,)}`,);
+      if (earlyTemplate.created)
+        templateState.saved = true;
+    }
   }
   return {
     code: (ran.kind === 'connection-lost') ? 1 : ran.code,

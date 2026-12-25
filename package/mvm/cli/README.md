@@ -818,29 +818,30 @@ Every run makes a fresh ephemeral machine named under the same prefix with a ran
 on success,
 failure or a signal,
 so no machine stays alive between runs.
-The template holds the pinned toolchain,
-the checkout and what setup itself made:
+The template holds the pinned toolchain and the checkout:
 a run boots from the template when it exists.
 On Beam and Google Cloud the run executes setup as one guest phase and the
-typed command as the next,
-and saves the template between them,
-so the kept template holds the state after
-setup and before the command starts;
-a setup phase that fails,
+typed command as the next.
+When the worktree has no template yet,
+the template is saved after setup and before the command starts,
+so a first command that fails still leaves a warm setup;
+otherwise the template is saved after the command,
+when the command ended without an interruption or a lost connection.
+A setup phase that fails,
 or a run whose connection is lost,
 saves no template.
-Google Cloud snapshots the disk after setup and recreates the template disk
-from that snapshot only at a run's normal end.
+Google Cloud snapshots the disk at each save point and recreates the template
+disk from the last snapshot only at a run's normal end.
 The local libvirt port still saves its template after the command.
+What a run changes outside the checkout is still kept in the template that is
+saved after the command;
+keeping those changes out is a separate task that stays open.
 A listed template whose disk is gone is replaced in one line and the run makes
 a new one without asking other zones for it.
 The guest command's global Git configuration is an empty file under
 `/root/.mvm/gitconfig` of its own run,
 which `git config --global` may write,
 not `/dev/null`.
-Ignored files the command itself creates after setup are no longer kept in the
-template;
-delete the worktree's template with `mvm --backend <backend> remove-template <name>` when a template made by an earlier build carries them.
 The preparation installs the locked Pants release whose version,
 URL and SHA-256 digest `chromapm.lock.json` records,
 checks the download against that digest,
@@ -920,8 +921,7 @@ The kept disk's zone is tried first,
 then the standard model in that zone on a capacity refusal,
 then another zone preparing from the start.
 A failed command still keeps the template disk,
-which holds the state after
-its setup phase and before that command started;
+which holds the run's state after its command ended;
 a run that failed before its command started,
 during checkout or preparation,
 exits 125 and keeps no template,

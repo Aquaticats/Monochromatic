@@ -7,7 +7,7 @@
  */
 
 import { execFileSync, spawnSync, } from 'node:child_process';
-import { statSync, } from 'node:fs';
+import { chownSync, statSync, } from 'node:fs';
 import {
   mkdir,
   mkdtemp,
@@ -97,6 +97,11 @@ async function gitFixture(): Promise<{
   execFileSync(
     standingGitProgram,
     ['-C', work, 'commit', '--quiet', '--message', 'first', '--', 'file.txt',],
+    { env, },
+  );
+  execFileSync(
+    standingGitProgram,
+    ['-C', work, 'push', '--quiet', bare, 'HEAD:refs/heads/main',],
     { env, },
   );
   return {
@@ -211,6 +216,97 @@ await describe({
           configPath,
           'utf8',
         ),).toBe('',);
+      },
+    },),
+    it({
+      name: 'gives its prepared checkout back to the user it runs as and still checks out a new commit when the checkout belonged to another user',
+      fn: async () => {
+        const fixture = await gitFixture();
+        const repository = join(
+          fixture.root,
+          'machine',
+          'repository',
+        );
+        const configPath = join(
+          fixture.root,
+          'machine',
+          'gitconfig',
+        );
+        const setup = runCommitSetupScriptOf({
+          gitConfigPath: configPath,
+          repositoryDir: repository,
+          source: {
+            commit: fixture.commit,
+            remoteUrl: fixture.bare,
+          },
+        },);
+        expect(setup,).toContain('chown --recursive',);
+        expect(setup,).toContain(`-c safe.directory='${repository}'`,);
+        const env = {
+          ...fixtureGitEnvironment(),
+          HOME: fixture.root,
+        };
+        const first = spawnSync(
+          'sh',
+          ['-c', setup,],
+          { encoding: 'utf8', env, },
+        );
+        expect(first.stderr,).toBe('',);
+        expect(first.status,).toBe(0,);
+        if (process.getuid?.() === 0)
+          chownSync(repository, 65_534, 65_534);
+        await writeFile(
+          join(
+            fixture.work,
+            'file.txt',
+          ),
+          'two
+',
+        );
+        const gitEnv = {
+          ...fixtureGitEnvironment(),
+          HOME: fixture.root,
+        };
+        execFileSync(
+          standingGitProgram,
+          ['-C', fixture.work, 'add', 'file.txt',],
+          { env: gitEnv, },
+        );
+        execFileSync(
+          standingGitProgram,
+          ['-C', fixture.work, 'commit', '--quiet', '--message', 'second', '--', 'file.txt',],
+          { env: gitEnv, },
+        );
+        execFileSync(
+          standingGitProgram,
+          ['-C', fixture.work, 'push', '--quiet', fixture.bare, 'HEAD:refs/heads/main',],
+          { env: gitEnv, },
+        );
+        const secondCommit = execFileSync(
+          standingGitProgram,
+          ['-C', fixture.work, 'rev-parse', 'HEAD',],
+          { encoding: 'utf8', env: gitEnv, },
+        ).trim();
+        const secondSetup = runCommitSetupScriptOf({
+          gitConfigPath: configPath,
+          repositoryDir: repository,
+          source: {
+            commit: secondCommit,
+            remoteUrl: fixture.bare,
+          },
+        },);
+        const second = spawnSync(
+          'sh',
+          ['-c', secondSetup,],
+          { encoding: 'utf8', env, },
+        );
+        expect(second.stderr,).toBe('',);
+        expect(second.status,).toBe(0,);
+        expect(execFileSync(
+          standingGitProgram,
+          ['-C', repository, 'rev-parse', 'HEAD',],
+          { encoding: 'utf8', env: gitEnv, },
+        ).trim(),).toBe(secondCommit,);
       },
     },),
   ],

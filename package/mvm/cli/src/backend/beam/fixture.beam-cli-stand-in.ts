@@ -246,7 +246,6 @@ type StandInWorld = {
    */
   readonly execFailsOn?: string;
   /**
-  /**
    Replies keyed by text contained in the guest command body, each with its own
    exit status and streams, so setup and the caller's command can differ.
    */
