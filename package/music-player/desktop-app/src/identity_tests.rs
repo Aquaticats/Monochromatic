@@ -208,4 +208,8 @@ fn windows_setup_script_registers_the_drop_target_class() {
         script.contains(&format!("Subkey: \"Software\\Classes\\Monochromatic.MusicPlayer.Song\\shell\\open\\DropTarget\"; ValueType: string; ValueName: \"CLSID\"; ValueData: \"{escaped}\"")),
         "windows/music-player.iss must register the open verb's DropTarget CLSID"
     );
+    assert!(
+        script.contains("ValueName: \"MultiSelectModel\"; ValueData: \"Player\""),
+        "windows/music-player.iss must set MultiSelectModel=Player on the open verb"
+    );
 }
