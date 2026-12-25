@@ -6,7 +6,6 @@
  @module
  */
 
-import { readFile, } from 'node:fs/promises';
 import { homedir, } from 'node:os';
 import {
   argv,
@@ -25,8 +24,6 @@ const options = parseBinOptions({
   home: homedir(),
 },);
 
-// Planted extra read, to show the disk count fails.
-await readFile(options.identityFile, 'utf8',);
 /**
  The check's answer.
  */
