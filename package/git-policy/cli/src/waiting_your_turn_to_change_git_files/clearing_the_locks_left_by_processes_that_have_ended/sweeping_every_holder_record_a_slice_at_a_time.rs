@@ -13,23 +13,34 @@
 //!  Where it cannot see one of those Git directories whole,
 //!  it removes nothing:
 //!  unknown keeps.
+//!  One sweep of a repository's records runs at a time,
+//!  whatever the number of its services:
+//!  a sweep holds the note (an exclusive `flock`) from its beginning to its end,
+//!  and the system lets the hold go when its process ends.
+//!  Sweeps side by side each read the folder,
+//!  and each skips what another removed,
+//!  so they close up and then work through the same records.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! if (sweepIsDue(commonDir)) { const sweep = WholeFolderSweep.begin(commonDir); while (!sweep.slice(limit).ended); }
+//! const sweep = WholeFolderSweep.beginIfDue(commonDir, times); while (sweep && !sweep.slice(limit).ended);
 //! ```
 
-/// Import the records of one reading.
+/// Import the records of one reading and what a sweep of them did.
 /// What:
-///  `RecordedHolders` parses the records and removes the ones that explain nothing.
+///  `RecordedHolders` parses the records and removes the ones that explain nothing,
+///  and `Swept` says how many went and which boots stand in the way.
 /// Why:
 ///  A slice must judge by the very rule a command's pass judges by.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RecordedHolders } from './lock-holder-record-reads';
+/// import { RecordedHolders, type Swept } from './lock-holder-record-reads';
 /// ```
-use super::lock_holder_record_reads::RecordedHolders;
+use super::lock_holder_record_reads::{
+    RecordedHolders,
+    Swept,
+};
 /// Import the reading of one group of a listing.
 /// What:
 ///  `next_group` reads the next entries of an open listing.
@@ -109,21 +120,37 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 /// import { ENDED_BOOTS_FILE } from './boots-a-person-says-are-over';
 /// ```
 use super::boots_a_person_says_are_over::ENDED_BOOTS_FILE;
-/// Import the read and the write of a plain file.
+/// Import the read,
+/// the write and the open of a plain file.
 /// What:
-///  Both open without waiting and without following a link,
+///  All open without waiting and without following a link,
 ///  and refuse a name that holds anything but a plain file.
+///  `open_plain_file_to_hold` changes nothing in the file.
 /// Why:
-///  The note stands at a fixed name where a pipe or a link must neither stall nor redirect the service.
+///  The note stands at a fixed name where a pipe or a link must neither stall nor redirect the service,
+///  and a sweep takes its hold on it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readPlainText, writePlainFile } from './plain-file';
+/// import { openPlainFileToHold, readPlainText, writePlainFile } from './plain-file';
 /// ```
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+    open_plain_file_to_hold,
     read_plain_text,
     write_plain_file,
 };
+/// Import the warning line of the service's log.
+/// What:
+///  `warn` writes what went wrong.
+/// Why:
+///  A sweep that can take no hold does not run,
+///  and nobody watches it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { warn } from './service-timing-log-entry';
+/// ```
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 /// Import the open of a folder that refuses a link.
 /// What:
 ///  `open_folder` keeps the directory open for the calls that follow.
@@ -208,6 +235,21 @@ use std::io::ErrorKind;
 use std::path::{
     Path,
     PathBuf,
+};
+/// Import a yes or no that threads share.
+/// What:
+///  `AtomicBool` is a boolean that several threads may change at once;
+///  `Ordering` says how strictly such a change is ordered against other memory.
+/// Why:
+///  A process says only once that it can take no hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a module-level `let told = false`, since one thread runs the code.
+/// ```
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
 };
 /// Import a length of time and a moment of the wall clock.
 /// What:
@@ -300,14 +342,16 @@ const PASSED_OVER_AT_THE_TOP: &[&str] = &[
 /// What:
 ///  One sweep in progress:
 ///  the repository,
-///  the open folder and the listing's place in it.
+///  the open folder,
+///  the listing's place in it and the hold on the note.
 /// Why:
 ///  Slices run one after another with pauses between,
 ///  and each goes on where the last one stopped.
+///  No other sweep begins while this value lives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WholeFolderSweep = { commonDir: string; folder: FileHandle; listing: Dir; stated: number };
+/// type WholeFolderSweep = { commonDir: string; folder: FileHandle; listing: Dir; hold: FileHandle; stated: number };
 /// ```
 pub(crate) struct WholeFolderSweep {
     /// The common Git directory whose records are swept.
@@ -317,6 +361,9 @@ pub(crate) struct WholeFolderSweep {
     folder: File,
     /// Where the listing stands.
     listing: Dir,
+    /// The note,
+    /// held exclusively until this value is gone.
+    hold: File,
     /// When the file of stated boots was written,
     /// as it was when this sweep began.
     stated: u128,
@@ -332,9 +379,11 @@ pub(crate) struct WholeFolderSweep {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Slice = { removed: number; unjudged: string[]; ended: boolean };
+/// type Slice = { read: number; removed: number; unjudged: string[]; ended: boolean };
 /// ```
 pub(crate) struct Slice {
+    /// How many records were read.
+    pub(crate) read: usize,
     /// How many records went.
     pub(crate) removed: usize,
     /// The boot of each record kept because no command can judge it.
@@ -343,13 +392,42 @@ pub(crate) struct Slice {
     pub(crate) ended: bool,
 }
 
+/// What:
+///  `impl Drop for ..` is code that runs when a value of the type goes out of scope,
+///  much like the end of a TS `using` block.
+/// Why:
+///  The hold is let go by name and not by closing the file alone:
+///  a child program that another thread starts at that moment shares the open file until it has started,
+///  and would keep the hold that long.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// [Symbol.dispose]() { flock(this.hold, LOCK_UN); }
+/// ```
+impl Drop for WholeFolderSweep {
+    /// What:
+    ///  Give up the hold.
+    ///  `let _released` discards the answer on purpose.
+    /// Why:
+    ///  A hold that cannot be given up goes with the file a moment later.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// try { flock(this.hold, LOCK_UN); } catch {}
+    /// ```
+    fn drop(&mut self) {
+        let _released: std::io::Result<()> = self.hold.unlock();
+    }
+}
+
 impl WholeFolderSweep {
     /// What:
     ///  Start a sweep of the records of `common_dir`,
-    ///  or nothing where there is no folder to sweep.
+    ///  or nothing where there is no folder to sweep or another sweep holds the note.
     ///  `Option<Self>` is `WholeFolderSweep | undefined`.
     /// Why:
-    ///  A link at the folder's name selects no files.
+    ///  A link at the folder's name selects no files,
+    ///  and one sweep at a time reads them.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -364,21 +442,59 @@ impl WholeFolderSweep {
         // let folder; try { folder = openFolder(folderOf(commonDir)); } catch { return undefined; }
         // ```
         let folder: File = open_folder(folder_of(common_dir).as_path()).ok()?;
+        // What: `?` on an `Option` returns `None` at once when there is no hold.
+        // Why:  It is asked after the folder, so a repository without records gets no note.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const hold = holdOfTheSweep(commonDir); if (!hold) return undefined;
+        // ```
+        let hold: File = hold_of_the_sweep(common_dir)?;
         let listing: Dir = Dir::read_from(&folder).ok()?;
         // What: `Some(Self { ... })` is "here is a sweep"; `.to_path_buf()` makes an owned copy of the path.
         // Why:  The sweep keeps what it needs for later slices.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { commonDir, folder, listing, stated: statedAt(commonDir) };
+        // return { commonDir, folder, listing, hold, stated: statedAt(commonDir) };
         // ```
         return Some(Self {
             common_dir: common_dir.to_path_buf(),
             folder,
             listing,
+            hold,
             stated: stated_at(common_dir),
             most_entries: MOST_ENTRIES_OF_ONE_GIT_DIRECTORY,
         });
+    }
+
+    /// What:
+    ///  `begin`,
+    ///  and nothing where the note says no sweep is due.
+    ///  `Duration` is a length of time.
+    /// Why:
+    ///  The note is asked while the hold is taken,
+    ///  so a service that asked as another one finished reads that one's last word,
+    ///  and no half-written note of this release is read.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static beginIfDue(commonDir: string, betweenSweeps: number, abandonedAfter: number): WholeFolderSweep | undefined
+    /// ```
+    pub(crate) fn begin_if_due(
+        common_dir: &Path,
+        between_sweeps: Duration,
+        abandoned_after: Duration,
+    ) -> Option<Self> {
+        let sweep: Self = Self::begin(common_dir)?;
+        // What: `.then_some(x)` is `condition ? x : undefined`; the value not handed out is dropped here.
+        // Why:  Dropping the sweep lets its hold go.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return sweepIsDue(...) ? sweep : release(sweep);
+        // ```
+        return sweep_is_due(common_dir, between_sweeps, abandoned_after).then_some(sweep);
     }
 
     /// What:
@@ -400,6 +516,14 @@ impl WholeFolderSweep {
         limit: usize,
     ) -> Slice {
         let group: Group = next_group(&self.folder, &mut self.listing, limit);
+        // What: `.len()` is the list's length.
+        // Why:  The names are moved into the records next, so they are counted first.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const read = group.names.length;
+        // ```
+        let read: usize = group.names.len();
         // What: `try_clone` makes a second handle to the same open folder; `let Ok(..) else` leaves on failure.
         // Why:  The records take a handle of their own. Without one the sweep stops.
         //
@@ -409,6 +533,7 @@ impl WholeFolderSweep {
         // ```
         let Ok(folder) = self.folder.try_clone() else {
             return Slice {
+                read: 0,
                 removed: 0,
                 unjudged: Vec::new(),
                 ended: true,
@@ -418,28 +543,29 @@ impl WholeFolderSweep {
             RecordedHolders::of_names(self.common_dir.as_path(), folder, group.names);
         let search: LockSearch =
             locks_of_the_repository(self.common_dir.as_path(), self.most_entries);
-        // What: `let mut` declares a count that may change; the `if` leaves it zero when the search was not whole.
-        // Why:  Unknown keeps.
+        // What: `.then(..)` runs the closure `|| ...` (TS `() => ...`) only when the flag is true,
+        //       and gives its answer inside `Some`, else `None`.
+        // Why:  Unknown keeps: without a whole search there is no list of numbers, and nothing goes.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const removed = search.whole ? records.sweep(standingLockPids(search.locks)) : 0;
+        // const pids = search.whole ? standingLockPids(search.locks) : undefined;
         // ```
-        let mut removed: usize = 0;
-        if search.whole {
-            // What: `.as_slice()` lends the list without copying it.
-            // Why:  Both calls only read it.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // removed = records.sweep(standingLockPids(search.locks));
-            // ```
-            let pids: Vec<i64> = standing_lock_pids(search.locks.as_slice());
-            removed = records.sweep(pids.as_slice());
-        }
+        let pids: Option<Vec<i64>> = search
+            .whole
+            .then(|| return standing_lock_pids(search.locks.as_slice()));
+        // What: `.as_deref()` lends the list inside the `Option` without copying it.
+        // Why:  The records only read it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const swept = records.sweepNamingUnjudgedBoots(pids);
+        // ```
+        let swept: Swept = records.sweep_naming_unjudged_boots(pids.as_deref());
         return Slice {
-            removed,
-            unjudged: records.unjudged_boots(),
+            read,
+            removed: swept.removed,
+            unjudged: swept.unjudged,
             ended: group.ended,
         };
     }
@@ -464,6 +590,9 @@ impl WholeFolderSweep {
 ///  or is half written,
 ///  costs a sweep too many or too late and never a record,
 ///  so nothing is made durable and a failure is passed over.
+///  Only the sweep that holds the note writes it.
+///  A service of an earlier release takes no hold and goes by the words alone,
+///  which is why a running sweep still writes that it runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -726,6 +855,93 @@ fn number_of(word: &str) -> Option<u128> {
 }
 
 /// What:
+///  The hold that lets one sweep of a repository's records run at a time:
+///  an exclusive `flock` on the note,
+///  or nothing while another sweep holds it.
+///  `Option<File>` is the open,
+///  held file or `undefined`;
+///  closing the file lets the hold go.
+/// Why:
+///  A note's words are read and written in two steps,
+///  so services that look together all read that no sweep runs.
+///  The system gives the hold to one of them and takes it back from a process that ends,
+///  so no service waits for a note to grow old.
+///  Nobody waits for the hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function holdOfTheSweep(commonDir: string): FileHandle | undefined
+/// ```
+fn hold_of_the_sweep(common_dir: &Path) -> Option<File> {
+    let note: PathBuf = common_dir.join(SWEEP_NOTE_FILE);
+    // What: `match` takes the file out of `Ok`, or the reason out of `Err`.
+    // Why:  A name that cannot be held is told once and not swept around.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let held; try { held = openPlainFileToHold(note); } catch (error) { sayNoHold(note, error); return undefined; }
+    // ```
+    let held: File = match open_plain_file_to_hold(note.as_path()) {
+        Ok(opened) => opened,
+        Err(error) => {
+            say_no_hold(note.as_path(), &error);
+            return None;
+        }
+    };
+    // What: `try_lock` asks for an exclusive hold without waiting.
+    //       `WouldBlock` is "another open file holds it", which also covers another one in this process.
+    // Why:  A sweep that runs is left alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return tryFlock(held) ? held : undefined;
+    // ```
+    return match held.try_lock() {
+        Ok(()) => Some(held),
+        Err(std::fs::TryLockError::WouldBlock) => None,
+        Err(std::fs::TryLockError::Error(error)) => {
+            say_no_hold(note.as_path(), &error);
+            None
+        }
+    };
+}
+
+/// What:
+///  Say in the log,
+///  once a process,
+///  that no hold could be taken on `note`.
+///  `&std::io::Error` lends the reason.
+/// Why:
+///  A service asks every minute and the reason stays the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sayNoHold(note: string, error: Error): void
+/// ```
+fn say_no_hold(
+    note: &Path,
+    error: &std::io::Error,
+) {
+    static TOLD: AtomicBool = AtomicBool::new(false);
+    // What: `swap` sets the flag and gives its earlier value in one step; `Relaxed` orders nothing else.
+    // Why:  Only the first caller sees `false`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!told) { told = true; warn(...); }
+    // ```
+    if !TOLD.swap(true, Ordering::Relaxed) {
+        warn(
+            format!(
+                "the lock-holder records are not swept whole: no hold can be taken on {}: {error}",
+                note.display()
+            )
+            .as_str(),
+        );
+    }
+}
+
+/// What:
 ///  When the file of stated boots was last written,
 ///  in nanoseconds since 1970,
 ///  or zero where there is none.
@@ -758,12 +974,15 @@ fn stated_at(common_dir: &Path) -> u128 {
 }
 
 /// What:
-///  Whether a sweep of the records of `common_dir` should start now.
+///  Whether a sweep of the records of `common_dir` should start now,
+///  asked by the holder of the note.
 /// Why:
 ///  Every service of a repository asks,
 ///  and one of them sweeping once in `between_sweeps` is enough.
-///  A note that says a sweep runs is believed while it is fresher than `abandoned_after`,
-///  because a service can end in the middle of a sweep.
+///  A note that says a sweep runs is believed while it is fresher than `abandoned_after`:
+///  its writer may be a service of an earlier release,
+///  which takes no hold,
+///  and either kind of service can end in the middle of a sweep.
 ///  No clock decides what a record says:
 ///  a clock set back only makes a sweep start early.
 ///
@@ -771,7 +990,7 @@ fn stated_at(common_dir: &Path) -> u128 {
 /// ```ts
 /// function sweepIsDue(commonDir: string, betweenSweeps: number, abandonedAfter: number): boolean
 /// ```
-pub(crate) fn sweep_is_due(
+fn sweep_is_due(
     common_dir: &Path,
     between_sweeps: Duration,
     abandoned_after: Duration,

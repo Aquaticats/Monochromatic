@@ -22,6 +22,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_w
     identity_of_process,
     record_text,
 };
+use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::sweeping_every_holder_record_a_slice_at_a_time::WholeFolderSweep;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::path::{
@@ -95,5 +96,42 @@ fn the_task_sweeps_the_whole_folder_and_then_leaves_it_until_a_sweep_is_due() {
     plant_finished(common.as_path(), 99_100_000);
     std::thread::sleep(SHORT.between_looks * 10);
     assert_eq!(left(common.as_path()), 1);
+    remove(root.as_path());
+}
+
+/// A service leaves the folder alone while another sweep of the repository runs,
+/// even one whose words have grown old,
+/// and sweeps once that one is gone.
+#[test]
+fn the_task_leaves_the_folder_to_the_sweep_that_runs() {
+    let root: PathBuf = fixture("holder-sweep-task-beside-another");
+    let common: PathBuf = root.join("git");
+    std::fs::create_dir_all(folder_of(common.as_path())).expect("the record folder");
+    for number in 0..PLANTED {
+        plant_finished(common.as_path(), 99_000_000 + number);
+    }
+    let other: WholeFolderSweep =
+        WholeFolderSweep::begin(common.as_path()).expect("a folder to sweep");
+    other.note_running();
+    // To this task the other sweep's words are old the moment they are written.
+    let impatient: SweepTimes = SweepTimes {
+        abandoned_after: Duration::ZERO,
+        ..SHORT
+    };
+    start_sweeping_holder_records_beside_the_service(common.as_path(), impatient);
+    std::thread::sleep(SHORT.between_looks * 10);
+    assert_eq!(
+        left(common.as_path()),
+        usize::try_from(PLANTED).expect("a count")
+    );
+    drop(other);
+    let started: Instant = Instant::now();
+    while left(common.as_path()) != 0 {
+        assert!(
+            started.elapsed() < CEILING,
+            "the task never swept the folder"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
     remove(root.as_path());
 }

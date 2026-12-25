@@ -605,7 +605,8 @@ fn one_sweep_reads_each_record_and_asks_about_its_holder_once() {
     }
     // What the reader learns about itself is read once a process, so it is read before anything is counted.
     assert_eq!(holder_state(Some(&holder)), HolderState::Running);
-    let folder: std::fs::File = open_folder(folder_of(common).as_path()).expect("the record folder");
+    let folder: std::fs::File =
+        open_folder(folder_of(common).as_path()).expect("the record folder");
     let before_reading: u64 = read_calls();
     for name in &names {
         let mut file: std::fs::File =
@@ -646,5 +647,127 @@ fn a_sweep_is_not_begun_while_another_one_of_the_repository_runs() {
         WholeFolderSweep::begin(common).is_some(),
         "the next sweep begins once the first is gone"
     );
+    remove(root.as_path());
+}
+
+/// One sweep over many records reads each of them once,
+/// no slice more than it was given:
+/// the listing goes on where the slice before stopped.
+#[test]
+fn one_sweep_reads_each_record_once_a_slice_at_a_time() {
+    let root: PathBuf = fixture("holder-sweep-records-read");
+    let common: &Path = root.as_path();
+    let (dead_pid, dead) = ended_process();
+    for number in 0..MANY_RECORDS {
+        // Half go as the sweep passes them, so the listing changes under it.
+        let identity: String = if number % 2 == 0 {
+            dead.clone()
+        } else {
+            elsewhere(OTHER_BOOT)
+        };
+        let _record: PathBuf = plant(
+            common,
+            format!("record-{number}").as_str(),
+            dead_pid,
+            identity.as_str(),
+        );
+    }
+    let mut sweep: WholeFolderSweep = WholeFolderSweep::begin(common).expect("a folder to sweep");
+    let mut read: usize = 0;
+    loop {
+        let slice: Slice = sweep.slice(A_SLICE);
+        assert!(slice.read <= A_SLICE, "a slice read {}", slice.read);
+        read += slice.read;
+        assert!(read <= MANY_RECORDS, "a record was read again");
+        if slice.ended {
+            break;
+        }
+    }
+    assert_eq!(read, MANY_RECORDS);
+    remove(root.as_path());
+}
+
+/// Services that all ask for a sweep before any of them has said that one runs make one sweep between them,
+/// which reads each record once.
+#[test]
+fn of_several_services_that_ask_together_one_reads_the_folder() {
+    let root: PathBuf = fixture("holder-sweep-several-services");
+    let common: &Path = root.as_path();
+    for number in 0..MANY_RECORDS {
+        let _record: PathBuf = plant(
+            common,
+            format!("unjudged-{number}").as_str(),
+            UNGIVEN_PID,
+            elsewhere(OTHER_BOOT).as_str(),
+        );
+    }
+    let services: usize = 8;
+    let day: Duration = Duration::from_secs(24 * 60 * 60);
+    // Every answer is kept, so no sweep gives up its hold before all have asked.
+    let mut answers: Vec<Option<WholeFolderSweep>> = Vec::new();
+    for _service in 0..services {
+        answers.push(WholeFolderSweep::begin_if_due(common, day, day));
+    }
+    let mut read_by_each_sweep: Vec<usize> = Vec::new();
+    for mut sweep in answers.into_iter().flatten() {
+        let mut read: usize = 0;
+        loop {
+            let slice: Slice = sweep.slice(A_SLICE);
+            read += slice.read;
+            if slice.ended {
+                break;
+            }
+        }
+        read_by_each_sweep.push(read);
+    }
+    assert_eq!(
+        read_by_each_sweep,
+        vec![MANY_RECORDS],
+        "the records each sweep read"
+    );
+    remove(root.as_path());
+}
+
+/// A note that has grown old starts no second sweep while its writer holds it.
+/// Once the holder is gone,
+/// the words decide as before,
+/// for a service of an earlier release holds nothing.
+#[test]
+fn a_held_note_is_left_alone_however_old_its_words_are() {
+    let root: PathBuf = fixture("holder-sweep-held-note");
+    let common: &Path = root.as_path();
+    let _record: PathBuf = plant(common, "one", UNGIVEN_PID, elsewhere(OTHER_BOOT).as_str());
+    let day: Duration = Duration::from_secs(24 * 60 * 60);
+    let running: WholeFolderSweep =
+        WholeFolderSweep::begin_if_due(common, day, day).expect("no note: a sweep is due");
+    running.note_running();
+    assert!(
+        WholeFolderSweep::begin_if_due(common, day, Duration::ZERO).is_none(),
+        "a sweep began beside one that still runs"
+    );
+    drop(running);
+    assert!(
+        WholeFolderSweep::begin_if_due(common, day, day).is_none(),
+        "words this fresh may be of a service that holds nothing"
+    );
+    assert!(
+        WholeFolderSweep::begin_if_due(common, day, Duration::ZERO).is_some(),
+        "old words nobody holds are of a service that ended"
+    );
+    remove(root.as_path());
+}
+
+/// A note that cannot be held,
+/// here a folder at its name,
+/// starts no sweep,
+/// since nothing would keep the services from sweeping side by side.
+#[test]
+fn a_note_that_cannot_be_held_starts_no_sweep() {
+    let root: PathBuf = fixture("holder-sweep-note-not-held");
+    let common: &Path = root.as_path();
+    let record: PathBuf = plant(common, "one", UNGIVEN_PID, elsewhere(OTHER_BOOT).as_str());
+    std::fs::create_dir(common.join(SWEEP_NOTE_FILE)).expect("a folder at the note's name");
+    assert!(WholeFolderSweep::begin(common).is_none());
+    assert!(record.exists());
     remove(root.as_path());
 }
