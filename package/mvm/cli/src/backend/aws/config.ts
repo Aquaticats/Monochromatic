@@ -47,6 +47,39 @@ export const AWS_ACCOUNT_REGION = 'us-east-1';
 export const AWS_CALL_DEADLINE_ENV = 'MVM_AWS_CALL_DEADLINE_MS';
 
 /**
+ The AWS CLI's own variable for how many times it sends a request that Amazon
+ refuses for coming too fast, waiting longer before each.
+ */
+const CLI_ATTEMPTS_ENV = 'AWS_MAX_ATTEMPTS';
+
+/**
+ Attempts mvm lets the AWS CLI make, where the environment names none.
+
+ The CLI's own three were not enough on 2026-12-25: a first listing of the day
+ asked for the on-demand price lists of 17 regions at once, and Amazon answered
+ `ThrottlingException` to 15 of them after the third attempt.
+ */
+export const AWS_CALL_ATTEMPTS = 10;
+
+/**
+ The variables each `aws` call gets beside this process's own: the attempts
+ mvm lets the CLI make, unless the environment says how many itself.
+
+ @returns the variables to add
+
+ @example
+ ```ts
+ awsCallEnvironment(); // { AWS_MAX_ATTEMPTS: '10' }
+ ```
+ */
+export function awsCallEnvironment(): Readonly<Record<string, string>> {
+  return ((process.env[CLI_ATTEMPTS_ENV]
+    ?? '') === '')
+    ? { [CLI_ATTEMPTS_ENV]: String(AWS_CALL_ATTEMPTS,), }
+    : {};
+}
+
+/**
  Longest one `aws` call may take before mvm treats it as never ending. It is a
  last resort: the AWS CLI bounds each of its own requests, and a slow computer
  is to cost time and not a region.

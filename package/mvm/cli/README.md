@@ -917,8 +917,8 @@ One command is built,
 `mvm --backend aws sizes`,
 which prints which machines a request may get and what each costs an hour.
 Every other command of the backend is refused with a sentence saying it is not built yet.
-Nothing here was tried against an AWS account:
-the tests answer every call with a stand-in `aws`
+`sizes` was run against a real account on 2026-12-25 and renting nothing is all it does.
+The tests answer every call with a stand-in `aws`
 (`src/backend/aws/fixture.aws-cli-stand-in.ts`),
 whose JSON shapes and error lines are those AWS CLI 2.37.9 printed when a server on the same computer answered it.
 
@@ -952,27 +952,69 @@ What the permission set of that profile may do is in
 It searches every region enabled for the account,
 or those `--location` names,
 separated by commas.
-In each it asks:
 
-- the account's vCPU limits for the Standard families,
+Asked at every listing:
+
+- the enabled regions;
+- in each region,
+  the account's vCPU limit for the Standard families,
   spot and on-demand,
-  from Service Quotas
+  each by its quota code from Service Quotas
   (the default of a quota when the applied value is not available);
   `mvm` holds no number of its own and asks for no raise,
   and where both are zero it asks nothing more there;
-- the instance types the region offers;
-- the spot price history from this moment on,
-  where each type takes its latest price in its cheapest zone;
-- the on-demand price of Linux on shared hardware,
-  from the Price List Query API,
-  kept as `aws-ec2-on-demand-<region>.json` beside the other price lists and read anew after a day.
+- in each region,
+  the spot price history from this moment on,
+  for the types the spot limit there allows,
+  where each type takes its latest price in its cheapest zone.
 
-That is one call for the regions,
-then up to four for each region on the first listing of a day and up to three afterwards,
-one more for each limit whose default has to be asked.
-No more calls run at once than the computer has processors.
-The `aws` command is slow to start,
-and no listing has been timed against Amazon.
+Kept for a day beside the other price lists,
+and read anew after it
+(a copy that cannot be read anew stays in use):
+
+- every instance type there is,
+  as `aws-ec2-instance-types.json`,
+  from one question to `us-east-1` with `--include-unsupported-in-region`;
+- the on-demand price of Linux on shared hardware in each region,
+  as `aws-ec2-on-demand-<region>.json`,
+  from the Price List Query API.
+
+A region offers a type when it names a price for it.
+Where a region's price list cannot be read,
+only the types with a spot price are listed there on demand,
+and a line says so.
+
+### How long a listing takes
+
+On a default account,
+which has 17 regions enabled,
+the first listing of a day starts `aws` 70 times
+(the regions,
+the instance types,
+and in each region two quotas,
+the spot prices and the price list)
+and a later one 52 times,
+plus one for each quota whose default has to be asked.
+No more run at once than the computer has processors.
+
+Measured against Amazon on 2026-12-25,
+from one computer with a load average between 83 and 95:
+41 s and 47 s for a first listing of a day,
+57 s for a later one.
+The time there is mostly `aws` starting,
+three starts one after another,
+so it follows how busy the computer is;
+no idle computer was measured.
+
+Amazon answers `ThrottlingException` when the price lists of all regions are asked at once
+and the CLI gives up after its three attempts,
+so `mvm` sets `AWS_MAX_ATTEMPTS` to 10 for its calls,
+unless the environment names a number.
+
+A call is ended after 30 minutes,
+as a last resort,
+and `MVM_AWS_CALL_DEADLINE_MS` gives another limit.
+A region whose call passes it is left out and named.
 
 ### What is listed
 

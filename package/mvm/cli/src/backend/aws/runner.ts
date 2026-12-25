@@ -18,6 +18,7 @@ import {
   AWS_CALL_DEADLINE_ENV,
   AWS_REMEDY,
   awsCallDeadlineMs,
+  awsCallEnvironment,
   awsCommand,
   awsProfile,
 } from './config.ts';
@@ -111,6 +112,7 @@ export async function runAws({
       ],
       command: awsCommand(),
       deadlineMs,
+      env: awsCallEnvironment(),
       remedy: AWS_REMEDY,
     },);
     return {

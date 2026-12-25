@@ -20,7 +20,10 @@ import {
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { createCallLine, } from '../../../dist/final/node/index.mjs';
+import {
+  AWS_CALL_ATTEMPTS,
+  createCallLine,
+} from '../../../dist/final/node/index.mjs';
 import {
   createSandbox,
   runCli,
@@ -34,6 +37,7 @@ import {
   LAST_RESORT_MS,
 } from '../../fixture.test-limits.ts';
 import {
+  awsCallRecords,
   awsCalls,
   awsEnv,
   prepareAwsWorld,
@@ -516,6 +520,22 @@ await describe({
           return call[call.indexOf('--profile',) + 1] === 'mvm';
         },),).toBe(true,);
         expect(named.length,).toBeGreaterThan(0,);
+      },
+    },),
+    it({
+      name: 'lets the CLI try a refused request longer than its three attempts, unless told how long',
+      fn: async () => {
+        await using made = await awsCase({ regions: { 'eu-west-1': WEST, }, },);
+        await made.mvm(['sizes',],);
+        const given = async function given() {
+          return new Set((await awsCallRecords({ state: made.state, },)).map(function attempts(call,) {
+            return call.attempts;
+          },),);
+        };
+        expect([...await given(),],).toEqual([String(AWS_CALL_ATTEMPTS,),],);
+        const ownAttempts = '2';
+        await made.mvm(['sizes',], { AWS_MAX_ATTEMPTS: ownAttempts, },);
+        expect([...await given(),],).toEqual([String(AWS_CALL_ATTEMPTS,), ownAttempts,],);
       },
     },),
     it({

@@ -360,7 +360,12 @@ await appendFile(
     stateDirectory,
     'calls.jsonl',
   ),
-  `${JSON.stringify({ args: argv, },)}\n`,
+  `${JSON.stringify({
+    args: argv,
+    attempts: process.env
+      .AWS_MAX_ATTEMPTS
+      ?? '',
+  },)}\n`,
 );
 /**
  The case's world.

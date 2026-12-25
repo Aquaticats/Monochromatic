@@ -2,17 +2,44 @@
 
 **Written by Claude**,
 2026-12-25.
-Not reviewed or accepted by the owner.
-No policy here has been tried against an AWS account:
-each action,
+No acceptance or rejection of these files by the owner is recorded here.
+Each action,
 resource form and condition key was compared with
 [Amazon's service authorization reference](https://docs.aws.amazon.com/service-authorization/latest/reference/reference.html)
 in its
 [machine-readable form](https://servicereference.us-east-1.amazonaws.com/)
 on 2026-12-25,
 which shows that a name exists and not that a call passes.
+
+## What was tried against an account
+
+On 2026-12-25 at 02:55-05:00 an account was set up with both files.
+The session that started the round 1 writer reported
+(the writer did not see the account's console):
+
+- the permission set `mvm` holds `permission-set-inline-policy.json`,
+  `mvm-role-boundary` holds `mvm-role-boundary.json`,
+  and the profile `mvm` signs in with them,
+  which was seen to hold and to refuse `iam list-users`;
+- [IAM Access Analyzer's policy check](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-validation.html)
+  found no error in either,
+  only two resources that a wider wildcard already covers
+  (image and snapshot),
+  and a note on `iam:PutRolePolicy` that the boundary condition answers.
+  The two redundant resources grant nothing more and are still in the file.
+
+The same day `mvm --backend aws sizes` ran with that profile and was refused nothing:
+of `AskWhatMayBeRentedAndItsPrice` that shows
+`ec2:DescribeRegions`,
+`ec2:DescribeInstanceTypes`,
+`ec2:DescribeSpotPriceHistory`,
+`pricing:GetProducts` and `servicequotas:ListServiceQuotas`.
+`servicequotas:GetAWSDefaultServiceQuota` was not called,
+since the account's list held every quota asked.
+
 Only `sizes` is built,
-so every statement for rounds 2 and 3 is a forecast of what they will call.
+so no other statement has been used by a call,
+and each for rounds 2 and 3 is a forecast of what they will call.
 
 ## The two files
 
@@ -94,6 +121,12 @@ A role or instance profile that already exists with a name starting `mvm-` falls
   `GiveAMachineItsRole` and `HandTheRolesToEc2AndTheScheduler`:
   round 2,
   the machine's role for Session Manager and the scheduler's role.
+  Amazon says
+  [adding a role to an instance profile needs `iam:PassRole` too](https://docs.aws.amazon.com/IAM/latest/APIReference/API_AddRoleToInstanceProfile.html),
+  and does not say that this check carries `iam:PassedToService`,
+  which `HandTheRolesToEc2AndTheScheduler` requires:
+  if round 2 is refused there,
+  that condition is why.
 - `MakeAmazonsSpotRole`:
   round 2,
   the first spot request of an account needs

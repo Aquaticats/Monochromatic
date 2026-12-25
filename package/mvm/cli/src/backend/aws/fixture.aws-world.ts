@@ -152,18 +152,41 @@ export function awsEnv({ state, }: { readonly state: string; },): Readonly<Recor
 }
 
 /**
+ What the stand-in recorded of one call.
+ */
+export type RecordedCall = {
+  readonly args: readonly string[];
+  /**
+   Value of `AWS_MAX_ATTEMPTS` the call was given, empty when none.
+   */
+  readonly attempts: string;
+};
+
+/**
+ Whether a parsed value is a recorded call.
+
+ @param value - parsed JSON value
+
+ @returns whether it holds the words and the attempts
+ */
+function isRecordedCall(value: unknown,): value is RecordedCall {
+  return isRecord(value,) && Array.isArray(value.args,)
+    && ((typeof value.attempts) === 'string');
+}
+
+/**
  Every call the stand-in recorded, oldest first.
 
  @param state - state directory
 
- @returns one argument list per call
+ @returns each call
 
  @example
  ```ts
- const calls = await awsCalls({ state });
+ const records = await awsCallRecords({ state });
  ```
  */
-export async function awsCalls({ state, }: { readonly state: string; },): Promise<readonly (readonly string[])[]> {
+export async function awsCallRecords({ state, }: { readonly state: string; },): Promise<readonly RecordedCall[]> {
   try {
     return (await readFile(
       join(
@@ -180,12 +203,9 @@ export async function awsCalls({ state, }: { readonly state: string; },): Promis
          Parsed call record.
          */
         const parsed: unknown = JSON.parse(line,);
-        if ((!isRecord(parsed,)) || (!Array.isArray(parsed.args,)))
+        if (!isRecordedCall(parsed,))
           throw new Error(`the stand-in wrote a call record this helper cannot read: ${line}`,);
-        return parsed.args
-          .filter(function isText(word: unknown,): word is string {
-            return (typeof word) === 'string';
-          },);
+        return parsed;
       },);
   }
   catch (error) {
@@ -194,4 +214,22 @@ export async function awsCalls({ state, }: { readonly state: string; },): Promis
       return [];
     throw error;
   }
+}
+
+/**
+ The words of every call the stand-in recorded, oldest first.
+
+ @param state - state directory
+
+ @returns one argument list per call
+
+ @example
+ ```ts
+ const calls = await awsCalls({ state });
+ ```
+ */
+export async function awsCalls({ state, }: { readonly state: string; },): Promise<readonly (readonly string[])[]> {
+  return (await awsCallRecords({ state, },)).map(function wordsOf(call,) {
+    return call.args;
+  },);
 }
