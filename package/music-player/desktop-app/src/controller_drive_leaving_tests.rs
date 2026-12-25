@@ -252,17 +252,19 @@ fn a_notice_while_a_folder_is_being_opened_opens_nothing_on_it() {
     rig.controller.tend_drive_watch();
     let (notice, answered) = unmount_requested();
     assert!(rig.tell(1, notice));
+    assert_eq!(answered.recv_timeout(PATIENCE).expect("answered"), 0, "the listing of the folder stands still");
+    let loaded = rig.controller.loaded_file.as_ref().map(|(path, _key)| return path.starts_with(&inside));
+    assert_ne!(loaded, Some(true), "no track of the folder is loaded");
+    assert!(!rig.controller.playing);
+    assert_eq!(crate::files_on_the_drive::open_now(), 0);
+    // The eject is called off, and the folder that was being opened shows.
+    rig.tell(1, DriveNotice::RemovalCancelled);
     let deadline = Instant::now() + PATIENCE;
     while !rig.controller.queue.tracks().first().is_some_and(|track| return track.starts_with(&inside)) {
         assert!(Instant::now() < deadline, "the folder is listed");
         rig.controller.poll_folder_answers();
         std::thread::sleep(Duration::from_millis(5));
     }
-    assert_eq!(answered.recv_timeout(PATIENCE).expect("answered"), 0);
-    let loaded = rig.controller.loaded_file.as_ref().map(|(path, _key)| return path.starts_with(&inside));
-    assert_ne!(loaded, Some(true), "no track of the folder is loaded");
-    assert!(!rig.controller.playing);
-    assert_eq!(crate::files_on_the_drive::open_now(), 0);
 }
 
 /// A pulled drive is told as a gone folder at once.

@@ -154,11 +154,12 @@ impl OpenOnTheDrive {
             return None;
         }
         open.open += 1;
-        // Why: not `Some(..).filter`: a value made and thrown away would count down.
         return Some(OpenOnTheDrive(()));
     }
 
-    /// Count one more open file.
+    /// Count one more open file,
+    /// for a test that holds one open.
+    #[cfg(test)]
     pub(crate) fn new() -> OpenOnTheDrive {
         // What: `lock` waits for sole access; `unwrap_or_else(PoisonError::into_inner)` takes the number also
         // when another thread panicked while holding it; `*` writes through the guard to the number.
