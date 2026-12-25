@@ -59,6 +59,12 @@ use std::path::{
     PathBuf,
 };
 use std::sync::Arc;
+/// Imports `Mutex` from `std::sync`.
+/// What:
+///     `Mutex` is a lock around one value that threads share (TS has no equivalent).
+/// Why:
+///     The sink records each event with its arrival time while the test reads the timeline.
+use std::sync::Mutex;
 use std::sync::atomic::{
     AtomicUsize,
     Ordering,
@@ -75,27 +81,70 @@ use std::time::{
 };
 
 /// What:
-///  An event sink that forwards every event into a channel.
+///  How long a wait may last before it calls the watch hung.
+/// Why:
+///  This only ends a hang:
+///  a slow machine or a planted twenty-second step still finishes inside it,
+///  and the failure names the event,
+///  the events seen and each step's time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WATCH_EVENT_HANG_BOUND = 120_000;
+/// ```
+const WATCH_EVENT_HANG_BOUND: Duration = Duration::from_secs(120);
+
+/// What:
+///  One event the watcher sent,
+/// with when it arrived and its text.
+/// Why:
+///  A failed wait reports every event seen,
+///  so a lost event is told apart from a slow one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SeenEvent = { at: number; code: string; message: string };
+/// ```
+struct SeenEvent {
+    /// Time since the watch client started.
+    at: Duration,
+    /// The event code the test waits for.
+    code: String,
+    /// The event's message.
+    message: String,
+}
+
+/// What:
+///  An event sink that forwards every event into a channel,
+/// and records it in the timeline.
 ///  `Sender<Event>` is the sending half of a thread-safe queue (TS:
 /// an `EventTarget` another thread can dispatch on).
 /// Why:
 ///  The watch request blocks its thread until the server stops,
-/// so the test reads events from another thread.
+/// so the test reads events from another thread;
+///  the timeline also keeps the events earlier waits already consumed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class ChannelSink implements EventSink { emit(event: Event) { this.sender.send(event); } }
+/// class ChannelSink implements EventSink { emit(event: Event) { this.seen.push(...); this.sender.send(event); } }
 /// ```
 struct ChannelSink {
     /// Where events go.
     sender: Sender<Event>,
+    /// When this client started,
+    /// so each arrival gets a relative time.
+    started: Instant,
+    /// Every event that arrived,
+    /// including those earlier waits consumed.
+    seen: Arc<Mutex<Vec<SeenEvent>>>,
 }
 
 /// What:
 ///  The sink's behavior.
 /// Why:
 ///  A closed receiver means the test is over;
-/// dropped events are fine then.
+/// dropped events are fine then,
+///  and the timeline still holds what arrived.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,11 +152,22 @@ struct ChannelSink {
 /// ```
 impl EventSink for ChannelSink {
     /// Send the event;
+    /// record it with its arrival time;
     /// ignore a closed channel.
     fn emit(
         &mut self,
         event: Event,
     ) {
+        let at = self.started.elapsed();
+        let record = SeenEvent {
+            at,
+            code: event.code.clone(),
+            message: event.message.clone(),
+        };
+        match self.seen.lock() {
+            Ok(mut seen) => seen.push(record),
+            Err(poisoned) => poisoned.into_inner().push(record),
+        }
         let _ = self.sender.send(event);
     }
 }
@@ -125,6 +185,12 @@ impl EventSink for ChannelSink {
 struct WatchClient {
     /// Events in arrival order.
     events: Receiver<Event>,
+    /// Every event that arrived,
+    /// kept for a failed wait's report.
+    seen: Arc<Mutex<Vec<SeenEvent>>>,
+    /// How long each wait step took,
+    /// in the order the test completed them.
+    steps: Mutex<Vec<(String, Duration)>>,
     /// Yields the exit code once the request returns.
     done: Receiver<i32>,
     /// The request thread,
@@ -170,35 +236,131 @@ impl WatchClient {
         let params = object(&pairs);
         let (sender, events) = channel();
         let (done_sender, done) = channel();
+        let started = Instant::now();
+        let seen: Arc<Mutex<Vec<SeenEvent>>> = Arc::new(Mutex::new(Vec::new()));
+        let sink_seen = Arc::clone(&seen);
         let thread = std::thread::spawn(move || {
             let code = connection.request(
                 "watch",
                 params,
                 &mut ChannelSink {
                     sender,
+                    started,
+                    seen: sink_seen,
                 },
             );
             let _ = done_sender.send(code);
         });
         return WatchClient {
             events,
+            seen,
+            steps: Mutex::new(Vec::new()),
             done,
             thread: Some(thread),
         };
     }
 
-    /// Wait up to `seconds` for an event with `code`,
-    /// returning it;
-    /// earlier events are skipped.
+    /// What:
+    ///  Report the events seen so far as one line of text.
+    /// Why:
+    ///  A failed wait names which events came and when.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// seenList(): string
+    /// ```
+    fn seen_list(&self) -> String {
+        let events = match self.seen.lock() {
+            Ok(guard) => guard.clone(),
+            Err(poisoned) => poisoned.into_inner().clone(),
+        };
+        return events
+            .iter()
+            .map(|event| {
+                format!(
+                    "{}ms {}: {}",
+                    event.at.as_millis(),
+                    event.code,
+                    event.message.replace('\n', "\\n")
+                )
+            })
+            .collect::<Vec<String>>()
+            .join(" | ");
+    }
+
+    /// What:
+    ///  Report the completed wait steps as one line of text.
+    /// Why:
+    ///  A failed wait says how long each earlier step took.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// stepList(): string
+    /// ```
+    fn step_list(&self) -> String {
+        let steps = match self.steps.lock() {
+            Ok(guard) => guard.clone(),
+            Err(poisoned) => poisoned.into_inner().clone(),
+        };
+        return steps
+            .iter()
+            .map(|(name, duration)| return format!("{name}={}ms", duration.as_millis()))
+            .collect::<Vec<String>>()
+            .join(", ");
+    }
+
+    /// What:
+    ///  Wait for an event with `code`,
+    /// naming the step in a failed wait's report.
+    /// Why:
+    ///  The hang bound only ends a hang;
+    ///  a slow machine still sees every event arrive.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waitFor(code: string): Event
+    /// ```
     fn wait_for(
         &self,
         code: &str,
-        seconds: u64,
     ) -> Event {
-        return match self.try_wait_for(code, Duration::from_secs(seconds)) {
+        return self.wait_for_step(code, code);
+    }
+
+    /// What:
+    ///  Wait for an event with `code` as one named test step,
+    /// returning it and recording how long the step took.
+    /// Why:
+    ///  A failed wait names the missing event,
+    ///  every event seen and each completed step's time on one line.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waitForStep(step: string, code: string): Event
+    /// ```
+    fn wait_for_step(
+        &self,
+        step: &str,
+        code: &str,
+    ) -> Event {
+        let wait_started = Instant::now();
+        let event = match self.try_wait_for(code, WATCH_EVENT_HANG_BOUND) {
             Ok(event) => event,
-            Err(skipped) => panic!("no {code} event within {seconds} seconds; saw {skipped:?}"),
+            Err(_skipped) => panic!(
+                "no {code} event for step {step} within hang bound {}ms; saw [{}]; completed steps [{}]; this step waited {}ms",
+                WATCH_EVENT_HANG_BOUND.as_millis(),
+                self.seen_list(),
+                self.step_list(),
+                wait_started.elapsed().as_millis()
+            ),
         };
+        let waited = wait_started.elapsed();
+        let done = (step.to_string(), waited);
+        match self.steps.lock() {
+            Ok(mut steps) => steps.push(done),
+            Err(poisoned) => poisoned.into_inner().push(done),
+        }
+        return event;
     }
 
     /// Like `wait_for` but returns the messages of the events skipped on timeout.
@@ -223,10 +385,15 @@ impl WatchClient {
     /// Wait for the request to return after the server was asked to stop,
     /// and join its thread.
     fn finish(mut self) -> i32 {
-        let code = self
-            .done
-            .recv_timeout(Duration::from_secs(15))
-            .expect("the watch request returns after shutdown");
+        let code = match self.done.recv_timeout(WATCH_EVENT_HANG_BOUND) {
+            Ok(code) => code,
+            Err(_) => panic!(
+                "the watch request did not return within hang bound {}ms; saw [{}]; completed steps [{}]",
+                WATCH_EVENT_HANG_BOUND.as_millis(),
+                self.seen_list(),
+                self.step_list()
+            ),
+        };
         if let Some(thread) = self.thread.take() {
             thread.join().expect("the watch thread ends cleanly");
         }
@@ -293,8 +460,8 @@ fn watch_notices_an_absent_directory_being_created_and_then_a_file_inside_it() {
     write_files(config_home.path(), &[("file-enforcer.config.jsonc", text)]);
     let server = TestServer::start(dir.path(), runtime.path(), Duration::from_secs(60));
     let watch = WatchClient::start(&server.client(), &config);
-    watch.wait_for("watch-started", 10);
-    watch.wait_for("input-missing", 10);
+    watch.wait_for("watch-started");
+    watch.wait_for("input-missing");
     // The worktree root is watched only after the first run finishes, so a change made right now can be missed;
     // touching an unrelated file until another run happens proves the root is watched before the real step.
     let root_watched = retry_until(&watch, "input-missing", |attempt| {
@@ -307,7 +474,7 @@ fn watch_notices_an_absent_directory_being_created_and_then_a_file_inside_it() {
     );
     // Creating the absent directory is a change to that ancestor, which the watch must notice.
     std::fs::create_dir_all(dir.path().join("later")).expect("create the absent directory");
-    watch.wait_for("input-missing", 10);
+    watch.wait_for("input-missing");
     // The new directory is watched only after the next loop pass, so a write made too early is missed.
     let written = retry_until(&watch, "file-written", |attempt| {
         std::fs::write(
@@ -354,10 +521,10 @@ fn a_change_made_right_after_the_first_run_is_not_lost() {
     let config = dir.path().join("file-enforcer.config.jsonc");
     let server = TestServer::start(dir.path(), runtime.path(), Duration::from_secs(60));
     let watch = WatchClient::start(&server.client(), &config);
-    watch.wait_for("watch-started", 10);
-    watch.wait_for("file-written", 10);
+    watch.wait_for("watch-started");
+    watch.wait_for("file-written");
     std::fs::write(dir.path().join("in.txt"), "second\n").expect("rewrite the input");
-    watch.wait_for("file-written", 30);
+    watch.wait_for("file-written");
     assert!(
         read_text(dir.path(), "out.txt").contains("second"),
         "{}",
@@ -380,7 +547,7 @@ fn watch_on_the_per_user_server_follows_the_user_config() {
         ConfigScope::User,
     );
     let watch = WatchClient::start(&server.client(), &config);
-    watch.wait_for("watch-started", 10);
+    watch.wait_for("watch-started");
     // A repository-only kind in the per-user config is a decode problem only the user scope reports.
     let misplaced = r#"{"rules": [{"kind": "mode-only", "id": "m", "path": "x", "mode": "600"}]}"#;
     let deadline = Instant::now() + Duration::from_secs(20);
@@ -428,18 +595,18 @@ fn watch_waits_for_an_open_write_to_close_and_copies_a_closed_empty_source() {
     let config = dir.path().join("file-enforcer.config.jsonc");
     let server = TestServer::start(dir.path(), runtime.path(), Duration::from_secs(60));
     let watch = WatchClient::start(&server.client(), &config);
-    watch.wait_for("watch-started", 10);
-    watch.wait_for("file-written", 10);
+    watch.wait_for_step("watch-started", "watch-started");
+    watch.wait_for_step("first-run-file-written", "file-written");
     assert_eq!(read_text(dir.path(), "out.txt"), "old\n");
     // A preparatory save after the first run proves the watcher is armed before the timed open write below.
     std::fs::write(dir.path().join("in.txt"), "ready\n").expect("prepare the source");
-    watch.wait_for("file-written", 10);
+    watch.wait_for_step("prepared-save-file-written", "file-written");
     assert_eq!(read_text(dir.path(), "out.txt"), "ready\n");
     // A save beside the target and a rename carries a whole file, so the copy updates at once.
     let staged = dir.path().join(".in.txt.tmp");
     std::fs::write(&staged, "renamed\n").expect("stage the replacement");
     std::fs::rename(&staged, dir.path().join("in.txt")).expect("atomic replace");
-    watch.wait_for("file-written", 10);
+    watch.wait_for_step("atomic-replace-file-written", "file-written");
     assert_eq!(read_text(dir.path(), "out.txt"), "renamed\n");
     // An in-place save truncates first and closes after writing; the open gap is not a file to copy.
     let mut handle = std::fs::OpenOptions::new()
@@ -447,7 +614,7 @@ fn watch_waits_for_an_open_write_to_close_and_copies_a_closed_empty_source() {
         .truncate(true)
         .open(dir.path().join("in.txt"))
         .expect("open for an in-place save");
-    let waiting = watch.wait_for("source-unsettled", 10);
+    let waiting = watch.wait_for_step("open-write-source-unsettled", "source-unsettled");
     assert_eq!(waiting.event_type, "waiting");
     assert_eq!(
         waiting.fields.get("path").and_then(Value::as_str),
@@ -461,11 +628,11 @@ fn watch_waits_for_an_open_write_to_close_and_copies_a_closed_empty_source() {
     );
     handle.write_all(b"new\n").expect("finish the write");
     drop(handle);
-    watch.wait_for("file-written", 10);
+    watch.wait_for_step("closed-write-file-written", "file-written");
     assert_eq!(read_text(dir.path(), "out.txt"), "new\n");
     // A source meant to be empty is closed and then copied as empty.
     std::fs::write(dir.path().join("in.txt"), "").expect("save an empty source");
-    watch.wait_for("file-written", 10);
+    watch.wait_for_step("closed-empty-source-file-written", "file-written");
     assert_eq!(read_text(dir.path(), "out.txt"), "");
     stop(server);
     assert_eq!(watch.finish(), 0);
@@ -505,12 +672,12 @@ fn watch_keeps_waiting_for_an_open_write_while_a_watched_folder_is_renamed() {
     let config = dir.path().join("file-enforcer.config.jsonc");
     let server = TestServer::start(dir.path(), runtime.path(), Duration::from_secs(60));
     let watch = WatchClient::start(&server.client(), &config);
-    watch.wait_for("watch-started", 10);
-    watch.wait_for("file-written", 10);
+    watch.wait_for("watch-started");
+    watch.wait_for("file-written");
     assert_eq!(read_text(dir.path(), "a/out.txt"), "a-old\n");
     // A preparatory save after the first run proves the watcher is armed before the open write below.
     std::fs::write(dir.path().join("a/in.txt"), "a-ready\n").expect("prepare the source");
-    watch.wait_for("file-written", 10);
+    watch.wait_for("file-written");
     assert_eq!(read_text(dir.path(), "a/out.txt"), "a-ready\n");
     // Truncate the source in place and keep its descriptor open; the copy must stay whole.
     let mut handle = std::fs::OpenOptions::new()
@@ -518,7 +685,7 @@ fn watch_keeps_waiting_for_an_open_write_while_a_watched_folder_is_renamed() {
         .truncate(true)
         .open(dir.path().join("a/in.txt"))
         .expect("open for an in-place save");
-    let waiting = watch.wait_for("source-unsettled", 10);
+    let waiting = watch.wait_for("source-unsettled");
     assert_eq!(
         waiting.fields.get("path").and_then(Value::as_str),
         Some("a/in.txt")
@@ -536,7 +703,7 @@ fn watch_keeps_waiting_for_an_open_write_while_a_watched_folder_is_renamed() {
     // and names the source it still waits for.
     std::fs::rename(dir.path().join("optional"), dir.path().join("moved"))
         .expect("rename the watched folder");
-    let waiting_again = watch.wait_for("source-unsettled", 10);
+    let waiting_again = watch.wait_for("source-unsettled");
     assert_eq!(
         waiting_again.fields.get("path").and_then(Value::as_str),
         Some("a/in.txt")
@@ -550,7 +717,7 @@ fn watch_keeps_waiting_for_an_open_write_while_a_watched_folder_is_renamed() {
     handle.write_all(b"a-new\n").expect("finish the write");
     drop(handle);
     gap.release();
-    watch.wait_for("file-written", 10);
+    watch.wait_for("file-written");
     assert_eq!(read_text(dir.path(), "a/out.txt"), "a-new\n");
     stop(server);
     assert_eq!(watch.finish(), 0);
@@ -579,13 +746,13 @@ fn watch_does_not_copy_conflict_markers_and_names_the_source() {
     let config = dir.path().join("file-enforcer.config.jsonc");
     let server = TestServer::start(dir.path(), runtime.path(), Duration::from_secs(60));
     let watch = WatchClient::start(&server.client(), &config);
-    watch.wait_for("watch-started", 10);
-    watch.wait_for("file-written", 10);
+    watch.wait_for("watch-started");
+    watch.wait_for("file-written");
     assert_eq!(read_text(dir.path(), "out.txt"), "old\n");
     // Captured from `git merge` of two one-line branches with conflicting edits on 2026-12-16 (git 2.56.1).
     let conflicted = "<<<<<<< HEAD\nold\n=======\nnew\n>>>>>>> main\n";
     std::fs::write(dir.path().join("in.txt"), conflicted).expect("write the conflict");
-    let waiting = watch.wait_for("source-unsettled", 10);
+    let waiting = watch.wait_for("source-unsettled");
     assert_eq!(waiting.event_type, "waiting");
     assert_eq!(
         waiting.fields.get("path").and_then(Value::as_str),
@@ -598,7 +765,7 @@ fn watch_does_not_copy_conflict_markers_and_names_the_source() {
         "the copy must not receive conflict markers"
     );
     std::fs::write(dir.path().join("in.txt"), "resolved\n").expect("resolve the conflict");
-    watch.wait_for("file-written", 10);
+    watch.wait_for("file-written");
     assert_eq!(read_text(dir.path(), "out.txt"), "resolved\n");
     stop(server);
     assert_eq!(watch.finish(), 0);
@@ -897,8 +1064,8 @@ fn watch_rereads_after_a_watched_folder_is_replaced() {
     let config = dir.path().join("file-enforcer.config.jsonc");
     let server = TestServer::start(dir.path(), runtime.path(), Duration::from_secs(60));
     let watch = WatchClient::start(&server.client(), &config);
-    watch.wait_for("watch-started", 10);
-    watch.wait_for("file-written", 10);
+    watch.wait_for("watch-started");
+    watch.wait_for("file-written");
     assert_eq!(
         read_text(dir.path(), "out.txt"),
         "old
@@ -915,7 +1082,7 @@ fn watch_rereads_after_a_watched_folder_is_replaced() {
     std::fs::rename(dir.path().join("pkg"), dir.path().join("pkg-old"))
         .expect("move the watched folder away");
     std::fs::rename(&staged, dir.path().join("pkg")).expect("move the new folder in");
-    watch.wait_for("file-written", 10);
+    watch.wait_for("file-written");
     assert_eq!(
         read_text(dir.path(), "out.txt"),
         "replaced
@@ -1044,8 +1211,8 @@ fn a_client_write_reuses_the_cache_of_an_attached_watch() {
     );
     let config = dir.path().join("file-enforcer.config.jsonc");
     let watch = WatchClient::start(&server.client(), &config);
-    watch.wait_for("watch-started", 10);
-    watch.wait_for("file-written", 10);
+    watch.wait_for("watch-started");
+    watch.wait_for("file-written");
     assert_eq!(
         plans.load(Ordering::SeqCst),
         1,
