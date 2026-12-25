@@ -884,16 +884,8 @@ await describe({
     //region Not built
 
     ...[
-      { args: ['create', 'x',], command: 'create', },
       { args: ['create', 'x', '--from', 'y',], command: 'create --from', },
-      { args: ['destroy', 'x',], command: 'destroy', },
-      { args: ['destroy', '--all',], command: 'destroy --all', },
-      { args: ['list',], command: 'list', },
-      { args: ['leftovers',], command: 'leftovers', },
-      { args: ['exec', 'x', 'true',], command: 'exec', },
       { args: ['run', '--', 'true',], command: 'run', },
-      { args: ['push', 'x', 'PUSHED', '/tmp/there',], command: 'push', },
-      { args: ['pull', 'x', '/tmp/there', 'PULLED',], command: 'pull', },
       { args: ['shell', 'x',], command: 'shell', },
       { args: ['update',], command: 'update', },
       { args: ['run-commit', '--', 'true',], command: 'run-commit', },
@@ -909,16 +901,10 @@ await describe({
         name: `refuses ${command} as not built, asking Amazon nothing`,
         fn: async () => {
           await using made = await awsCase(WORLD,);
-          const pushed = join(made.sandbox.home, 'pushed',);
-          await writeFile(pushed, 'x',);
-          const result = await made.mvm(args.map(function fill(word,) {
-            if (word === 'PUSHED')
-              return pushed;
-            return (word === 'PULLED') ? join(made.sandbox.home, 'pulled',) : word;
-          },),);
+          const result = await made.mvm(args,);
           expect(result.exitCode,).toBe(1,);
           expect(said(result.stderr,),).toEqual([
-            `mvm: mvm ${command} is not built yet for the aws backend: so far only \`mvm --backend aws sizes\` works there`,
+            `mvm: mvm ${command} is not built yet for the aws backend: create, exec, push, pull, list, destroy, leftovers and sizes work there`,
           ],);
           expect(result.stdout,).toBe('',);
           expect(await made.calls(),).toEqual([],);
