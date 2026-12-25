@@ -61,9 +61,11 @@ private const val OPENED_EVENT_KIND: Int = 1
 internal class MusicFolderCacheFacade(
     context: Context,
     folder: Uri,
+    /** Rust's side of the cache; a test stands in for it. */
+    native: MusicFolderNativeCalls = RustMusicFolderCalls,
 ) : MusicFolderFacade {
     /** Facade over the native owner; making it asks no provider. */
-    private val cache = MusicFolderCache(context = context, openedTreeUri = folder)
+    private val cache = MusicFolderCache(context = context, openedTreeUri = folder, native = native)
 
     /** Hands the held addresses to the native owner's path translation. */
     override fun remember(tracks: List<Pair<String, String>>) {

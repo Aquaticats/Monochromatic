@@ -228,6 +228,12 @@ internal class MusicFolderKnownLevels(
     /** Told the tracks whose level or length changed. */
     var changed: (List<String>) -> Unit = {}
 
+    /** Told each list the app holds once its columns have the levels, on the thread that took it up. */
+    var tookUp: (PackedTracks) -> Unit = {}
+
+    /** The list the app holds, as last taken up, or null while none is. */
+    fun listHeld(): PackedTracks? = synchronized(lock) { current?.list }
+
     /** Forgets everything about the earlier folder; [next] is null without a chosen folder. */
     fun switched(next: String?) {
         synchronized(lock) {
@@ -555,6 +561,9 @@ internal class MusicFolderKnownLevels(
                 releaseOffered = false
             }
             takeUp(next)
+            if (next != null) {
+                tookUp(next)
+            }
         }
     }
 

@@ -417,6 +417,10 @@ class MusicFolderCache(
      */
     fun remember(tracks: List<Pair<String, String>>) {
         // `(uri, path)` takes each pair apart.
+        if (tracks is PackedFileList) {
+            trackPaths.rememberRows(tracks.tracks, whole = false)
+            return
+        }
         for ((uri, path) in tracks) {
             if (trackPaths.trackUriOfOpenedPath(path) == null) {
                 trackPaths.rememberWalkTrack(path, uri)
@@ -431,8 +435,14 @@ class MusicFolderCache(
      * A walk that is not whole marks no file as gone.
      */
     fun look(walk: FolderWalkResult) {
-        for (track in walk.tracks) {
-            trackPaths.rememberWalkTrack(track.displayPath, track.uri)
+        /** The walk's rows when it has them packed, which the addresses are then read from. */
+        val walked: PackedTracks? = walk.tracks.packedRows()
+        if (walked != null) {
+            trackPaths.rememberRows(walked, whole = walk.complete)
+        } else {
+            for (track in walk.tracks) {
+                trackPaths.rememberWalkTrack(track.displayPath, track.uri)
+            }
         }
         withOwner { owner -> sendLook(owner, walk) }
     }

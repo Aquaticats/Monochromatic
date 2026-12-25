@@ -126,6 +126,14 @@ internal class MusicFolderPaths(
     /** Path of the opened folder below the cache root, or empty when both are the same folder. */
     val openedPrefix: String = openedPrefixOf(openedDocumentId, baseDocumentId, externalAuthority)
 
+    /**
+     * The songs of the last whole walk or held list, by path and by address, for providers whose addresses cannot be
+     * made from paths. It is the list the app holds when the walk changed nothing, so it takes no room of its own.
+     * The two maps hold only what these rows do not answer.
+     */
+    @Volatile
+    private var rows: PackedTracks? = null
+
     /** Track URIs the walk revealed, by opened-folder relative path, for opaque providers. */
     private val uriByOpenedPath: MutableMap<String, String> = ConcurrentHashMap()
 
@@ -167,7 +175,7 @@ internal class MusicFolderPaths(
             }
             return DocumentsContract.buildDocumentUriUsingTree(openedTreeUri, fileId).toString()
         }
-        return uriByOpenedPath[openedPath]
+        return uriByOpenedPath[openedPath] ?: uriInRows(rows, openedPath)
     }
 
     /** Returns the opened-folder relative path of one track URI, or null when it is outside that folder. */
@@ -185,7 +193,7 @@ internal class MusicFolderPaths(
             return null
         }
         if (!externalAuthority) {
-            return openedPathByDocumentId[documentId]
+            return openedPathByDocumentId[documentId] ?: pathInRows(trackUri, documentId)
         }
         if (documentId == openedDocumentId) {
             return ""
@@ -218,6 +226,59 @@ internal class MusicFolderPaths(
         return cachePathOfOpenedPath(openedPath)
     }
 
+    /**
+     * Remembers the songs of [next] without keeping a string for any of them. A [whole] list, and the first one,
+     * answers in place of the list before it; only what the older list alone knew is kept in the maps. A list that is
+     * not whole adds to the maps what the one held does not answer.
+     */
+    fun rememberRows(next: PackedTracks, whole: Boolean) {
+        /** What is held so far. */
+        val before: PackedTracks? = rows
+        if (externalAuthority || before === next) {
+            return
+        }
+        if (before != null && !whole) {
+            for (at in 0 until next.size) {
+                if (trackUriOfOpenedPath(next.pathAt(at)) != next.uriAt(at)) {
+                    rememberWalkTrack(next.pathAt(at), next.uriAt(at))
+                }
+            }
+            return
+        }
+        uriByOpenedPath.keys.removeIf { path -> next.positionOfPath(path) >= 0 }
+        openedPathByDocumentId.values.removeIf { path -> next.positionOfPath(path) >= 0 }
+        rows = next
+        if (before != null) {
+            // A song that left the folder is still named, so that its level can be forgotten.
+            for (at in 0 until before.size) {
+                if (next.positionOfPath(before.pathAt(at)) < 0) {
+                    rememberWalkTrack(before.pathAt(at), before.uriAt(at))
+                }
+            }
+        }
+    }
+
+    /** The address [held] gives the song at [openedPath], or null. */
+    private fun uriInRows(held: PackedTracks?, openedPath: String): String? {
+        /** Its place in the rows. */
+        val at: Int = held?.positionOfPath(openedPath) ?: -1
+        return if (at < 0) null else held!!.uriAt(at)
+    }
+
+    /** The path the rows give the song at [trackUri], or at this tree's own address of [documentId], or null. */
+    private fun pathInRows(trackUri: String, documentId: String): String? {
+        /** The rows held. */
+        val held: PackedTracks = rows ?: return null
+        /** The song's place, asked for under the address as given first. */
+        var at: Int = held.byAddress.positionOf(trackUri)
+        if (at < 0) {
+            at = held.byAddress.positionOf(
+                DocumentsContract.buildDocumentUriUsingTree(openedTreeUri, documentId).toString(),
+            )
+        }
+        return if (at < 0) null else held.pathAt(at)
+    }
+
     /** Remembers one walk track so an opaque provider's URI can be found from its relative path. */
     fun rememberWalkTrack(relativePath: String, trackUri: String) {
         // What:     `return` leaves before anything is stored.
@@ -234,7 +295,7 @@ internal class MusicFolderPaths(
         }
         /** Parsed track address. */
         val uri: Uri = Uri.parse(trackUri)
-        if (uri.authority != openedTreeUri.authority) {
+        if (uri.authority != openedTreeUri.authority || uriInRows(rows, relativePath) == trackUri) {
             return
         }
         /** Document id the walk track carries. */

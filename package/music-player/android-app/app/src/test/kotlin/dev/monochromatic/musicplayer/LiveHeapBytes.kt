@@ -9,7 +9,23 @@ package dev.monochromatic.musicplayer
  * thread buffer at a time, and dead room the collector left in place. In a JVM that has run many tests, that moved a
  * count of 100,000 songs by about 18 bytes a song. The histogram holds neither.
  */
-internal fun liveHeapBytes(): Long {
+internal fun liveHeapBytes(): Long =
+    // The last line reads "Total", the number of instances, the number of bytes.
+    liveHeapHistogram().trimEnd().substringAfterLast(' ').toLong()
+
+/** Live bytes of each class of objects alive after full collections, as [liveHeapBytes] totals them. */
+internal fun liveHeapClasses(): Map<String, Long> =
+    liveHeapHistogram().lineSequence()
+        .mapNotNull { line ->
+            // A row reads "1:", the number of instances, the number of bytes, the class.
+            val fields: List<String> = line.trim().split(Regex("\\s+"))
+            if (fields.size < 4 || !fields[0].endsWith(':')) null else fields[3] to fields[2].toLong()
+        }
+        .groupingBy { row -> row.first }
+        .fold(0L) { held, row -> held + row.second }
+
+/** The JVM's class histogram after full collections. */
+private fun liveHeapHistogram(): String {
     // An object with a finalizer, as a cursor is, stays reachable after the collection that finds it until the
     // finalizer has run: a few collections with a pause between them give it the time.
     repeat(4) {
@@ -29,6 +45,5 @@ internal fun liveHeapBytes(): Long {
             arrayOf<Any>(emptyArray<String>()),
             arrayOf(Array<String>::class.java.name),
         ) as String
-    // The last line reads "Total", the number of instances, the number of bytes.
-    return histogram.trimEnd().substringAfterLast(' ').toLong()
+    return histogram
 }
