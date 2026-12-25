@@ -11,6 +11,8 @@
  @module
  */
 
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
 import { VM_PREFIX, } from '../../config.ts';
 import { machineMayStillStandSentence, } from '../../machine-may-still-stand.ts';
 import type {
@@ -30,6 +32,12 @@ import {
 } from './run-commit-failure.ts';
 import { pullFileFromAwsMachine, } from './run-commit-pull.ts';
 import { streamAwsCommand, } from './run-commit-stream.ts';
+import { startAwsDevToolsImageBake, } from './stored-image-bake-worker.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
 
 //region Port
 
@@ -47,15 +55,41 @@ export function createAwsRunCommitPort(): RunCommitPort {
   return {
     kind: 'aws',
     async createMachine(request,): Promise<CreatedMachine> {
-      return await awsCreate({
+      /**
+       Region the machine stood in and whether it booted a stored dev-tools image.
+       */
+      const choice: { used?: boolean; region?: string; } = {};
+      /**
+       The machine Amazon made.
+       */
+      const machine = await awsCreate({
         ...((request.awsMarket === undefined) ? {} : { awsMarket: request.awsMarket, }),
         ...((request.location === undefined) ? {} : { location: request.location, }),
         ...((request.memoryGiB === undefined) ? {} : { memoryGiB: request.memoryGiB, }),
         name: request.name,
         ...((request.needs === undefined) ? {} : { needs: request.needs, }),
         ...((request.serverType === undefined) ? {} : { serverType: request.serverType, }),
+        onStoredImageChoice: function rememberChoice(stored,) {
+          choice.used = stored.used;
+          choice.region = stored.region;
+        },
+        storedDevToolsImage: true,
         ...((request.vcpus === undefined) ? {} : { vcpus: request.vcpus, }),
       },);
+      if (((choice.used) === false) && (choice.region !== undefined)) {
+        /**
+         Logger of the background bake start.
+         */
+        const rl = tagged({
+          tag: 'awsRunCommitStoredImageBake',
+          l,
+        },);
+        startAwsDevToolsImageBake({
+          region: choice.region,
+          rl,
+        },);
+      }
+      return machine;
     },
     createTemplate(): Promise<void> {
       // The machine starts fresh each run: AWS keeps no template between runs.
@@ -122,7 +156,6 @@ export function createAwsRunCommitPort(): RunCommitPort {
         detail: `aws ssh exited ${String(code,)}`,
       },);
     },
-    templateBeforeCommand: true,
     validateName(name: string,): void {
       validateAwsName(name,);
     },

@@ -16,6 +16,7 @@ import {
 } from './destroy.ts';
 import { awsLeftovers, } from './leftovers.ts';
 import { awsList, } from './list.ts';
+import { awsRemoveStoredImage, } from './remove-image.ts';
 import { awsRunCommit, } from './run-commit.ts';
 import { awsSizes, } from './sizes.ts';
 import {
@@ -82,7 +83,7 @@ export const awsBackend: Backend = {
   list: awsList,
   pullFile: awsPull,
   pushFile: awsPush,
-  removeImage: notBuilt('remove-image',),
+  removeImage: awsRemoveStoredImage,
   removeNetwork: notBuilt('remove-network',),
   removeTemplate: notBuilt('remove-template',),
   run: notBuilt('run',),

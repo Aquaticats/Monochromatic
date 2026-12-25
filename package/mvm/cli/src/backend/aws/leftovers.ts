@@ -10,7 +10,14 @@ import {
   awsKeptLeftover,
   awsLeftByCreateLeftover,
   machineFolderLeftover,
+  storedImageLeftover,
 } from '../../leftover-removal.ts';
+import {
+  isStoredCloudImageExpired,
+  storedImageAgeWords,
+  storedImagesAt,
+} from '../stored-cloud-images/index.ts';
+import { listAwsStoredImages, } from './stored-image-store.ts';
 import { cloudLeftoverNames, } from '../cloud-machine-folder.ts';
 import type { Leftover, } from '../types.ts';
 import { AWS_ACCOUNT_REGION, } from './config.ts';
@@ -147,6 +154,17 @@ async function standingInRegion({
     awsMachinesIn({ region, },),
   ],);
   /**
+   Dev-tools images mvm stored in the region, aged at this listing.
+   */
+  const nowMs = Date.now();
+  /**
+   Stored images split by age, all left in place.
+   */
+  const storedImages = storedImagesAt({
+    images: await listAwsStoredImages(region,),
+    nowMs,
+  },);
+  /**
    Names of the schedules whose machine stands.
    */
   const live: ReadonlySet<string> = new Set(machines.map(function scheduleOf(machine,) {
@@ -189,6 +207,24 @@ async function standingInRegion({
         return awsLeftByCreateLeftover({
           display: `schedule ${schedule} in ${region}, whose machine is gone (it deletes itself at its time)`,
           name: machineOfSchedule(schedule,),
+        },);
+      },),
+    ...[...storedImages.fresh, ...storedImages.expired]
+      .map(function storedImageEntry(image,) {
+        return storedImageLeftover({
+          backend: 'aws',
+          display: `stored dev-tools image ${image.name} in ${region} (digest ${image.digest}, ${storedImageAgeWords({
+            image,
+            nowMs,
+          },)}${
+            isStoredCloudImageExpired({
+              image,
+              nowMs,
+            },)
+              ? ', expired: the next run-commit in the region removes it'
+              : ''
+          })`,
+          name: image.name,
         },);
       },),
   ];

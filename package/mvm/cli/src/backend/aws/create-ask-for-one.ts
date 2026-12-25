@@ -43,6 +43,7 @@ import {
   ensureAwsRoles,
   type AwsRoles,
 } from './aws-machine-roles.ts';
+import { awsBootImageForRegion, } from './stored-image-choice.ts';
 import {
   ensureAwsSecurityGroup,
   newestUbuntuImage,
@@ -162,7 +163,9 @@ export async function askForOne({
   progress,
   publicKey,
   requestWord,
+  storedDevToolsImage = false,
   templates,
+  onStoredImageChoice,
 }: {
   readonly afterSeconds: number;
   readonly endsAt: string;
@@ -173,7 +176,9 @@ export async function askForOne({
   readonly progress: Progress;
   readonly publicKey: string;
   readonly requestWord: string;
+  readonly storedDevToolsImage?: boolean;
   readonly templates: Map<string, string>;
+  readonly onStoredImageChoice?: (choice: { readonly used: boolean; readonly region: string; }) => void;
 },): Promise<Made> {
   /**
    The loop's state: the offers open, what was refused, and until when a role
@@ -223,17 +228,36 @@ export async function askForOne({
           region,
         },),
         ensureAwsSecurityGroup(region,),
-        newestUbuntuImage(region,),
+        (storedDevToolsImage)
+          ? awsBootImageForRegion({
+            nowMs: Date.now(),
+            region,
+            rl: l,
+          },)
+          : undefined,
         roles,
       ],);
       /**
-       The region's machines of the name, security group and image.
+       The region's machines of the name, security group and image choice.
        */
       const [
         namesakes,
         securityGroupId,
-        imageId,
+        storedChoice,
       ] = needed;
+      /**
+       Image the machine boots.
+       */
+      const imageId = ((storedChoice?.imageId) === undefined)
+        ? await newestUbuntuImage(region,)
+        : storedChoice.imageId;
+      if (storedChoice !== undefined) {
+        l.info(storedChoice.note,);
+        onStoredImageChoice?.({
+          region,
+          used: storedChoice.imageId !== undefined,
+        },);
+      }
       if (namesakes.length > 0) {
         throw new AwsCreateFailureError({
           kind: 'name-taken',
