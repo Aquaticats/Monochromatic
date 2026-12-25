@@ -23,7 +23,8 @@ and the evidence matters for what this decision changes:
   every `nws-*` job named in this record is now an entry of the shared `publish-crate`,
   `build-binary` and `create-release` jobs,
   and the tag lookup of `nws-release-state` is part of `detect`;
-  the names in this record stay as they were.)
+  the names in this record stay as they were,
+  the `ml-*` and `gpc-*` jobs it compares with included.)
 - `.github/workflows/cargo-publish.yml` already had the jobs `nws-detect`,
   `nws-publish-crate`,
   `nws-build-binary` and `nws-create-release`

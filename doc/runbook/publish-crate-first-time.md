@@ -590,11 +590,9 @@ version `0.1.0`,
 path `package/cargo-shadow/cli`,
 license `LGPL-3.0-or-later`.
 Workflow jobs:
-`cgs-detect`,
-`cgs-publish-crate`,
-`cgs-release-state`,
-`cgs-build-binary`,
-`cgs-create-release`.
+the `monochromatic-cargo-shadow` entries of `publish-crate`,
+`build-binary` and `create-release` in `cargo-publish.yml`,
+which replaced the crate's own jobs on 2026-12-24.
 
 What happened,
 as measured:
@@ -613,10 +611,10 @@ as measured:
   repository `Monochromatic`,
   workflow `cargo-publish.yml` and no environment returned config `30988` with `repository_owner_id` 343218767,
   and `GET` with `?crate=monochromatic-cargo-shadow` lists it.
-- A dispatched dry run (run `41893310452`) passed `cgs-detect`,
-  `cgs-release-state`,
-  `cgs-publish-crate` and both `cgs-build-binary` targets,
-  and skipped `cgs-create-release`.
+- A dispatched dry run (run `41893310452`) passed the crate's detection,
+  release lookup,
+  publish job and both build targets,
+  and skipped the release job.
 - The dispatch with dry-run off (run `41893318423`) authenticated through Trusted Publishing
   (`rust-lang/crates-io-auth-action`),
   skipped the upload that exists,

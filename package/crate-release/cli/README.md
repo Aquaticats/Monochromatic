@@ -225,7 +225,8 @@ The binary builds still check out the source and install Rust.
 Their checksums and attestations follow the same rules for every label.
 
 Before the jobs were shared on 2026-12-24,
-the [Git alpha.101 run](https://github.com/Aquaticats/Monochromatic/actions/runs/49195699900) took five seconds in `gpc-publish-crate` and skipped twelve steps.
+the [Git alpha.101 run](https://github.com/Aquaticats/Monochromatic/actions/runs/49195699900) took five seconds in the Git wrapper's publish job
+and skipped twelve steps.
 The [alpha.100 run](https://github.com/Aquaticats/Monochromatic/actions/runs/49186014279) spent 48 seconds in that job.
 The times give context for two separate jobs.
 The workflow still builds and verifies both Git archives.
@@ -479,7 +480,9 @@ Each entry holds
   each moved with the crate and committed with the `Cargo.lock` beside it;
 - `checkBins`,
   the binaries the check builds,
-  empty to check the whole crate;
+  empty to check the whole crate.
+  A release builds and packs exactly these,
+  so for a crate with a `githubRelease` they are every binary its `Cargo.toml` declares;
 - `lockDirs`,
   the directories whose lockfile records the changed version of a workspace member,
   each refreshed with `cargo update --workspace` and committed with its `Cargo.lock`
@@ -563,7 +566,7 @@ Add one entry to `releasable-crates.json`.
 For a tool that ships binaries,
 copy the `monochromatic-cargo-shadow` entry and change `crateDir`,
 `scope`,
-`checkBins` (the binary's name) and `githubRelease.platforms` (a sentence of the release notes).
+`checkBins` (every binary its `Cargo.toml` declares) and `githubRelease.platforms` (a sentence of the release notes).
 For a library,
 copy the `monochromatic-xml-edit` entry.
 
