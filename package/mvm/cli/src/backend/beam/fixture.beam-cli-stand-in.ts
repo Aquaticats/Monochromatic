@@ -236,6 +236,10 @@ type StandInWorld = {
   readonly newHangs?: boolean;
   readonly rmFails?: boolean;
   readonly rmLeaves?: boolean;
+  /**
+   Whether `vm rm` waits until the case releases the stand-ins before it removes anything.
+   */
+  readonly rmHeld?: boolean;
   readonly execReply?: {
     readonly exit_code: number;
     readonly stdout: string;
@@ -1033,6 +1037,8 @@ async function vmRemove({
       .write('Removing VM...\n✓ VM removed\n',);
     return;
   }
+  if (world.rmHeld === true)
+    await heldUntilReleased(stateDirectory,);
   /**
    Machines left after this remove.
    */

@@ -26,6 +26,8 @@ export type RunSettingKey =
     | 'model'
     | 'turnCap'
     | 'idleSeconds'
+    | 'lastStretchSeconds'
+    | 'reportReserveSeconds'
     | 'runsFolder'
     | 'checkoutFolder'
     | 'scratchFolder'
@@ -99,6 +101,8 @@ export type RunSettingsToCheck = {
   readonly model?: unknown;
   readonly turnCap?: unknown;
   readonly idleSeconds?: unknown;
+  readonly lastStretchSeconds?: unknown;
+  readonly reportReserveSeconds?: unknown;
   readonly runsFolder?: unknown;
   readonly checkoutFolder?: unknown;
   readonly scratchFolder?: unknown;
@@ -134,6 +138,8 @@ export type CheckedRunSettings = {
   readonly model?: string;
   readonly turnCap?: number;
   readonly idleSeconds?: number;
+  readonly lastStretchSeconds?: number;
+  readonly reportReserveSeconds?: number;
   readonly runsFolder?: string;
   readonly checkoutFolder?: string;
   readonly scratchFolder?: string;
@@ -168,6 +174,8 @@ export type MutableChecked = {
   model?: string;
   turnCap?: number;
   idleSeconds?: number;
+  lastStretchSeconds?: number;
+  reportReserveSeconds?: number;
   runsFolder?: string;
   checkoutFolder?: string;
   scratchFolder?: string;
@@ -209,6 +217,8 @@ export type RunOptionNames = {
   readonly model?: string;
   readonly turnCap?: string;
   readonly idleSeconds?: string;
+  readonly lastStretchSeconds?: string;
+  readonly reportReserveSeconds?: string;
   readonly runsFolder?: string;
   readonly checkoutFolder?: string;
   readonly scratchFolder?: string;
@@ -312,6 +322,8 @@ export const DEFAULT_OPTION_NAMES: Readonly<Record<RunSettingKey, string>> = {
   model: 'model',
   turnCap: 'turn-cap',
   idleSeconds: 'idle-seconds',
+  lastStretchSeconds: 'last-stretch-seconds',
+  reportReserveSeconds: 'report-reserve-seconds',
   runsFolder: 'runs-folder',
   checkoutFolder: 'checkout-folder',
   scratchFolder: 'scratch-folder',

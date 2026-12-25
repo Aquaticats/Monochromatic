@@ -182,6 +182,10 @@ export type BeamWorld = {
   readonly newHangs?: boolean;
   readonly rmFails?: boolean;
   readonly rmLeaves?: boolean;
+  /**
+   Whether `beam vm rm` waits until the case releases the stand-ins before it removes anything.
+   */
+  readonly rmHeld?: boolean;
   readonly execReply?: {
     readonly exit_code: number;
     readonly stdout: string;

@@ -242,6 +242,7 @@ its words are `own-kernel`,
 `kvm`,
 `nested-podman` and `container-kernel-missing-system-call`.
 A local-only request (ReactOS,
+a Windows image,
 `--screen on`,
 `--network none`,
 a local custom template) is also one only a virtual machine meets.
@@ -265,6 +266,10 @@ Each host that offers containers has its route:
    `podman ps --all --filter label=mvm=true` lists what mvm may sweep;
    `MVM_PODMAN_COMMAND` names a stand-in command;
    the image is Alpine unless `--image` names another;
+   a create that writes neither `--vcpus` nor `--memory` gives the container the
+   default floors 4 vCPUs and 8 GiB,
+   and a caller writing one number gets that number and the default floor for the other
+   (`DEFAULT_CONTAINER_ALLOCATION` in `src/backend/size-request.ts`);
    `--image cachyos-plain` makes the container from CachyOS's own image
    for the x86-64 level this host's processor runs
    (`docker.io/cachyos/cachyos-v4:latest`,
@@ -286,6 +291,10 @@ Each host that offers containers has its route:
    `beam container cp`,
    `beam container list` and `beam container stop`;
    a plain container sandbox and never `use_vm=True`;
+   a create that writes no number gets the default floors 4 vCPUs and 8 GiB,
+   which at Beam's published rates cost 0.0360 USD per hour on the spot tier a create asks first
+   and 0.2800 USD per hour on the performance tier,
+   where 1 vCPU and 1 GiB cost 0.0077 USD per hour on spot and 0.0600 USD per hour on performance;
    the sandbox's identifier is the provider name stored in its route record;
    `--image cachyos-plain` makes the container from CachyOS:
    `mvm` has `beam image build` build it from
@@ -418,11 +427,13 @@ mvm --backend local-beam-gcloud run --needs-vm kvm -- ls -l /dev/kvm
    ([which ones](doc/which-google-machines-can-run-virtual-machines-inside.md)).
    A named machine type of another series is refused before anything is rented,
    because Google Cloud makes such a machine without a word about the missing KVM.
-- **Beam** has no `/dev/kvm` on any machine,
-   so the job is not sent there,
-   and `--backend beam` refuses it.
-- **Hetzner** and **OVHcloud** were not looked at:
-   the need keeps the job on a virtual machine there and promises no KVM.
+- **OVHcloud** is looked at after the machine answers:
+   `mvm` opens `/dev/kvm` to the login account,
+   and deletes a machine that has none and says so.
+   Its `d2-4` was seen to have the device.
+- **Beam** and **Hetzner** have no `/dev/kvm` on any machine that was tried,
+   so `--backend beam` and `--backend hetzner` refuse the job before anything is rented,
+   and `--backend local-beam-gcloud` does not send it to Beam.
 
 ## Prerequisites
 
@@ -846,6 +857,11 @@ The preparation installs the locked Pants release whose version,
 URL and SHA-256 digest `chromapm.lock.json` records,
 checks the download against that digest,
 and links it as `pants`.
+It also installs the locked `cargo-shadow` release the same way and puts its
+folder before the toolchain on `PATH`,
+with the host's shared build folders and private Cargo state turned off.
+[What `cargo-shadow` does on a `run-commit` machine](doc/what-cargo-shadow-does-on-a-run-commit-machine.md)
+says what holds there.
 It also puts the checkout's `node_modules/.bin` on `PATH`,
 so a package task runs as
 `pants --no-pantsd export-codegen //package/<path>:<task with later colons as dots>`
@@ -1589,6 +1605,7 @@ The record's `version`,
 `createdAt`,
 `pid`,
 `processStart`,
+`owner`,
 `zone`,
 `project`,
 `providerName` and `note` fields are written through a temporary file and an
@@ -1600,6 +1617,22 @@ adopting a machine the crashed create made or refusing that the create was
 interrupted and left none.
 A lost or corrupt record is not fatal to cleanup because the provider listings
 are the authority for which machines exist.
+A machine a `run` or `run-commit` makes for itself carries `owner: "run"`,
+written before the provider is asked for the machine and removed only after the
+provider confirmed its end.
+A later `mvm` command for that provider starts a worker of its own that ends each such machine whose owner
+process has ended and removes its record,
+one worker for a provider at a time;
+the command does not wait for it,
+and asks the provider nothing while every owner lives.
+What was ended,
+or could not be,
+the next command after that says once on standard error;
+a record whose owner still runs,
+a record of a machine a person created,
+and a
+machine with no record are never ended,
+and a refusal keeps the record for the next command.
 
 Before local is tried,
 the request must be one a local guest can run
@@ -1656,6 +1689,7 @@ the price walk ends there and the job runs here.
 Every refusal for a reason other than room is still told to the person in one line.
 A name that is taken stops the job as always.
 A local-only request (ReactOS,
+a Windows image,
 `--screen on`,
 `--network none`,
 a local custom template) has no other place,
@@ -2042,7 +2076,8 @@ and the Google Cloud backend takes the cheapest fitting type and model by the sp
 or the smallest by vCPUs and then memory when no row was priced.
 The virtual provider orders every fitting Beam and Google Cloud offer by hourly price
 from each provider's price list,
-after this workstation while `LXO` admits it.
+after this workstation while its room admits the job,
+and tries this workstation last when only its load sent the job away.
 
 ### Seeing what a create would take, without creating it
 
@@ -2110,8 +2145,15 @@ What each backend prints:
   with the one a create would take marked the same way;
   a type with no price row names the price-list read date or the named fallback.
 - **local-beam-gcloud**:
-  every priced Beam and Google Cloud offer in hourly price order,
-  each naming its price,
+  every priced Beam and Google Cloud offer of the kind a create asks for,
+  in the order a create asks them,
+  and a header line saying which place comes when,
+  read from the same order a create follows
+  (`src/backend/local-beam-gcloud/creation-order.ts`):
+  this workstation first while its room allows it,
+  last when only its load sent the job away,
+  or not asked when its route cannot run the job;
+  each offer naming its price,
   region and price-list read date,
   with any stale or unreadable price-list fallback named.
 - **libvirt**:
@@ -3901,13 +3943,29 @@ leaves the machine to whatever the provider does by itself.
 - **libvirt** and **Podman** run on this computer,
    and mvm sets no end on them.
 
+Every provider without an end of its own for a machine
+(Beam,
+Beam containers,
+Hetzner Cloud,
+OVHcloud,
+libvirt,
+Podman,
+and Google Cloud when its own day has not come)
+is covered by the run-owned provider record:
+a later `mvm` command for that provider has the machine a killed run left ended in the background,
+and the next one says so once.
+A record whose process still runs,
+a process number another program reused,
+a machine a person made with `create` and a machine of another computer are
+never ended.
+The provider listings remain the authority for whether the machine still
+stands.
 On Google Cloud,
 a `run-commit` also removes the machine that a killed `run-commit` of the same
 worktree and computer left,
 before it makes its own:
 its lock on the worktree shows that run is gone,
 and the machine carries that run's name and this computer's mark.
-No other command looks for abandoned machines.
 
 ## Available images
 
@@ -4213,10 +4271,17 @@ pnpm,
 Pants,
 Rust through rustup,
 `cargo-nextest`,
+`cargo-shadow`,
 `monochromatic-lint`,
 static Podman,
 git-lfs,
 Git and OpenSSH.
+`cargo-shadow` is the locked release archive from `chromapm.lock.json`;
+its
+folder stands before the toolchain on `PATH`,
+so `cargo` asks it first,
+and a failed download or checksum stops the preparation with a sentence saying
+the command does not start.
 Git and OpenSSH are built from source in the pinned releases,
 and the full set of Ubuntu packages is installed on Ubuntu,
 or of pacman packages on CachyOS.
