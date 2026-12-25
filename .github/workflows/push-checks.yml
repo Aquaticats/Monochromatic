@@ -750,7 +750,7 @@ jobs:
         with:
           tools: file-enforcer ${{ steps.needs.outputs.tools }}
       - name: Install the locked Rust toolchain for the packages that need it
-        if: ${{ steps.needs.outputs.rust != '' }}
+        if: ${{ steps.needs.outputs.toolchain != '' }}
         uses: ./.github/actions/rust-toolchain-setup
         with:
           components: ${{ steps.needs.outputs.rust }}
@@ -770,6 +770,16 @@ jobs:
       - name: record package-tests ci-push-checks-package-tests-v2 ${{ steps.package-tests.outputs.record-state }}
         if: ${{ !cancelled() && needs.quick.outputs.check-package-tests-record != 'never' && needs.quick.outputs.check-package-tests-runs == 'true' && steps.package-tests.outputs.record-state != '' }}
         run: echo The package tests check recorded its state at this commit
+# A picture of the screen of each window test that failed, to see why. The program's and the compositor's lines are in
+# the job's log. Only a red run uploads it.
+      - name: Keep what a red window test left
+        if: ${{ !cancelled() && steps.package-tests.outcome == 'failure' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: window-test-evidence-package-tests-${{ matrix.shard }}-of-${{ matrix.shards }}
+          path: target/window-test-evidence/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         env:

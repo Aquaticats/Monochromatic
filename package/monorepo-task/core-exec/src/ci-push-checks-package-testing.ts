@@ -14,6 +14,10 @@ export {
   type PackageTestOutcome,
 } from './ci-push-checks-package-tests-run.ts';
 export {
+  WINDOW_BOUNDARY_PASSED_MARK,
+  windowTestRedReasonOf,
+} from './ci-push-checks-package-tests-window.ts';
+export {
   buildLayoutOf,
   type PackageNeeds,
   type PackageNeedsReader,

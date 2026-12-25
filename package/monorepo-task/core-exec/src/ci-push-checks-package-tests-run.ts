@@ -103,6 +103,8 @@ const MILLISECONDS_PER_SECOND = 1_000;
 
  @param runTest - runs one package's unit test task
 
+ @param runWindowTest - runs one package's window test task
+
  @param print - where the step's lines go
 
  @param printError - where the step's error lines go
@@ -131,6 +133,7 @@ export async function testPackages({
   },),
   runTypeCheck = runNeededStep,
   runTest = runPackageTest,
+  runWindowTest = runNeededStep,
   print = say,
   printError = sayOnStandardError,
 }: {
@@ -147,6 +150,7 @@ export async function testPackages({
   readonly leftOutAddresses?: ReadonlySet<string>;
   readonly runTypeCheck?: NeededStepRunner;
   readonly runTest?: PackageTestRunner;
+  readonly runWindowTest?: NeededStepRunner;
   readonly print?: (line: string,) => void;
   readonly printError?: (line: string,) => void;
 },): Promise<readonly PackageTestOutcome[]> {
@@ -196,6 +200,15 @@ export async function testPackages({
     },
     runTypeCheck: async function typeChecking(task: string,): Promise<PackageTestRun> {
       return await runTypeCheck({
+        step: {
+          kind: 'task',
+          target: task,
+        },
+        cwd,
+      },);
+    },
+    runWindowTest: async function windowTesting(task: string,): Promise<PackageTestRun> {
+      return await runWindowTest({
         step: {
           kind: 'task',
           target: task,
