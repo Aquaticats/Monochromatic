@@ -271,8 +271,8 @@ impl WatchClient {
     /// ```
     fn seen_list(&self) -> String {
         let events = match self.seen.lock() {
-            Ok(guard) => guard.clone(),
-            Err(poisoned) => poisoned.into_inner().clone(),
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
         };
         return events
             .iter()
@@ -299,8 +299,8 @@ impl WatchClient {
     /// ```
     fn step_list(&self) -> String {
         let steps = match self.steps.lock() {
-            Ok(guard) => guard.clone(),
-            Err(poisoned) => poisoned.into_inner().clone(),
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
         };
         return steps
             .iter()
