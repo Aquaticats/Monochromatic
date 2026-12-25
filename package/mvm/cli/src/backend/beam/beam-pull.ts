@@ -93,7 +93,10 @@ export async function beamPull({
   /**
    The size command's result.
    */
-  const sizeResult = execResultOf(sizeAnswer,);
+  const sizeResult = execResultOf({
+    answer: sizeAnswer,
+    command: `stat --format=%s -- ${guestPath}`,
+  },);
   if (sizeResult.exitCode !== 0) {
     throw new Error(
       `pulling ${guestPath} from ${name} exited ${String(sizeResult.exitCode,)}: ${
@@ -146,7 +149,10 @@ export async function beamPull({
         /**
          The chunk command's result.
          */
-        const result = execResultOf(answer,);
+        const result = execResultOf({
+          answer,
+          command: `dd if="${guestPath}" bs=${String(PULL_CHUNK_BYTES,)} skip="${String(block,)}" count=1 2>/dev/null | gzip -c | base64`,
+        },);
         if (result.exitCode !== 0) {
           throw new Error(
             `pulling ${guestPath} from ${name} block ${String(block,)} exited ${String(result.exitCode,)}: ${

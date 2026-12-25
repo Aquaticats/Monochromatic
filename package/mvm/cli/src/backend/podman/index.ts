@@ -101,6 +101,7 @@ export {
 } from './dev-tools-image.ts';
 export {
   listedContainerNames,
+  podmanAllocation,
   podmanCreate,
 } from './create.ts';
 export {
@@ -117,6 +118,7 @@ export {
   podmanSizes,
 } from './lifecycle.ts';
 export {
+  podmanOutputExcerpt,
   runPodman,
   type PodmanAnswer,
 } from './runner.ts';

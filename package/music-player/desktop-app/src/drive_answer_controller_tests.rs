@@ -368,7 +368,7 @@ fn a_restore_lists_the_silent_saved_track_without_the_controller_preparing_the_l
     }
     let root: PathBuf = rig.tree.path("library");
     let _ = crate::walked::taken();
-    rig.controller.begin_restore_now(root, Some(saved.clone()), 0.0, 1.0, crate::command::PlaybackMode::InOrder);
+    rig.controller.begin_restore_now(root, Some(saved.clone()), 0.0, crate::command::PlaybackMode::InOrder);
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
     while rig.controller.restore_run.is_some() {
         assert!(std::time::Instant::now() < deadline, "the restore did not end");

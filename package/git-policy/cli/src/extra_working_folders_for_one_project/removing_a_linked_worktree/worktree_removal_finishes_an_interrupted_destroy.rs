@@ -46,7 +46,7 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 };
 use crate::converting_the_main_checkout::subvolume_file_write_steps::is_a_rename_staging_name;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::emptying_a_held_folder_step_by_step::{
-    empty_directory,
+    empty_directory_taking_last,
     verify_below,
 };
 use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::worktree_clean_a_removals_proof::the_registration_holds_a_submodule_repository;
@@ -231,7 +231,7 @@ fn remove_recorded_registration(
         "it holds something this command does not delete",
     )?;
     step_reason(
-        empty_directory(&held, admin),
+        empty_directory_taking_last(&held, admin, "gitdir"),
         admin,
         "its content cannot be removed",
     )?;

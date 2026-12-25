@@ -9,6 +9,7 @@ import {
   millisecondsPerSecond,
 } from './constants.ts';
 import {
+  foundValue,
   type Lookup,
   missingValue,
 } from './lookup.ts';
@@ -23,11 +24,15 @@ import {
   describeRunOutcome,
   isRunCompleted,
   jobsStillGoing,
+  parseJobsPage,
   parseRunOutcome,
   type RunOutcome,
   runPassed,
 } from './run-outcome.ts';
-import { buildRunViewArguments, } from './service-arguments.ts';
+import {
+  buildRunArguments,
+  buildRunJobsArguments,
+} from './run-request-arguments.ts';
 import { startJobsWithoutMachineAgain } from './start-again-jobs-that-got-no-machine.ts';
 import type { WaitOptions, } from './wait-options.ts';
 
@@ -151,7 +156,7 @@ function describeStillGoing({
 }
 
 /**
- Read what one run says about itself from a single `gh run view` call.
+ Read the jobs of a run, page by page until GitHub has listed as many as it says the run has.
 
  @param options - the repository scope and the bounds of the wait
 
@@ -159,7 +164,86 @@ function describeStillGoing({
 
  @param runId - numeric identifier of the run
 
- @returns what the run says about itself, or a miss that says why the call or its answer could not be read
+ @param page - page to read, from 1
+
+ @param read - the jobs of the pages before it
+
+ @returns the jobs, or a miss that says why a page could not be read
+
+ @example
+ ```ts
+ await readJobs({ options, run, runId: '77', page: 1, read: [] });
+ ```
+ */
+async function readJobs({
+  options,
+  run,
+  runId,
+  page,
+  read,
+}: {
+  readonly options: FollowInput['options'];
+  readonly run: WaitRunner;
+  readonly runId: string;
+  readonly page: number;
+  readonly read: readonly unknown[];
+}): Promise<Lookup<readonly unknown[]>> {
+  /**
+   Answer about one page of the jobs.
+   */
+  const answer = await run({
+    program: ghProgram,
+    args: buildRunJobsArguments({
+      runId,
+      page,
+      ...repositoryScope(options)
+    }),
+    cwd: options.root,
+  });
+  if (answer.status !== 0)
+    return missingValue(failureReason(answer));
+  /**
+   The page read out of the answer.
+   */
+  const listed = parseJobsPage(answer.stdout);
+  if (!listed.found)
+    return listed;
+  /**
+   How many jobs the run has, and those of this page.
+   */
+  const {
+    total,
+    jobs: ofPage,
+  } = listed.value;
+  /**
+   The jobs of every page so far.
+   */
+  const jobs = [
+    ...read,
+    ...ofPage,
+  ];
+  // An empty page ends the reading too, so a total GitHub never reaches cannot keep it going.
+  if ((jobs.length >= total) || (ofPage.length === 0))
+    return foundValue(jobs);
+  return await readJobs({
+    options,
+    run,
+    runId,
+    page: page + 1,
+    read: jobs,
+  });
+}
+
+/**
+ Read what one run says about itself: the run and the jobs of its latest attempt.
+
+ @param options - the repository scope and the bounds of the wait
+
+ @param run - runs a program call and reports its status and output
+
+ @param runId - numeric identifier of the run
+
+ @returns what the run says about itself, or a miss that says why a request or its answer could not be read
 
  @example
  ```ts
@@ -176,25 +260,40 @@ export async function readRunOutcome({
   readonly runId: string;
 }): Promise<Lookup<RunOutcome>> {
   /**
-   Answer of `gh run view`.
+   Answer about the run.
    */
   const view = await run({
     program: ghProgram,
-    args: buildRunViewArguments({
+    args: buildRunArguments({
       runId,
       ...repositoryScope(options)
     }),
     cwd: options.root,
   });
-  return view.status === 0
-    ? parseRunOutcome(view.stdout)
-    : missingValue(failureReason(view));
+  if (view.status !== 0)
+    return missingValue(failureReason(view));
+  /**
+   The jobs of the run.
+   */
+  const jobs = await readJobs({
+    options,
+    run,
+    runId,
+    page: 1,
+    read: [],
+  });
+  if (!jobs.found)
+    return jobs;
+  return parseRunOutcome({
+    run: view.stdout,
+    jobs: jobs.value,
+  });
 }
 
 /**
  Look at a run from one look on, sleeping between the looks, until the run says it ended.
 
- The answer of `gh run view` is the only verdict read here. A look that cannot be read costs one look, not the whole
+ The run's own answer is the only verdict read here. A look that cannot be read costs one look, not the whole
  wait: a release must not be reported as failed because the GitHub API failed once while the run was still going.
 
  @param input - the run, the settings and the readers

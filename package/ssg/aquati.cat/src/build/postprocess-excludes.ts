@@ -9,6 +9,13 @@
  @module
  */
 
+import {
+  join,
+  relative,
+} from 'node:path';
+
+import { SITE_FOLDER, } from './site-build-folder.ts';
+
 /**
  Suffix-match exclusions; paths ending in any of these are skipped.
  */
@@ -100,4 +107,37 @@ export function isLeafExcluded(filePath: string,): boolean {
   },))
     return true;
   return containsHiddenDirectory(filePath,);
+}
+
+/**
+ The path a file has in the site, `dist/` in front, wherever the folder the build writes into is.
+
+ The exclusions above are about the site's own folders. Judged on a full path, a checkout under a hidden folder
+ (a worktree under `.claude/`) or a build collected in one had every file excluded, so nothing was fingerprinted.
+
+ @param filePath - file, as a full path or one from the working folder
+
+ @param siteFolder - folder the build writes into
+
+ @returns the file's path as the deployed site has it
+
+ @example
+ ```ts
+ pathInTheSite({ filePath: '/repo/.dist.building-1-x/a.css', siteFolder: '.dist.building-1-x' }); // 'dist/a.css' from /repo
+ ```
+ */
+export function pathInTheSite({
+  filePath,
+  siteFolder,
+}: {
+  readonly filePath: string;
+  readonly siteFolder: string;
+},): string {
+  return join(
+    SITE_FOLDER,
+    relative(
+      siteFolder,
+      filePath,
+    ),
+  );
 }

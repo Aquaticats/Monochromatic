@@ -44,6 +44,8 @@
 //!   and the clearing of a lock a killed Git left.
 //! - `merge_isolation_recovery_notice.rs`:
 //!   the line a recovery writes when it changes the branch or keeps a saved merge.
+//! - `notices_of_saved_merges_not_made_again.rs`:
+//!   the line a worktree hears when a saved merge of its branch was not made again.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -87,3 +89,6 @@ pub mod merge_isolation_recovery_index_lock;
 
 /// The line a recovery writes when it changes the branch or keeps a saved merge.
 pub mod merge_isolation_recovery_notice;
+
+/// The line a worktree hears when a saved merge of its branch was not made again.
+pub mod notices_of_saved_merges_not_made_again;

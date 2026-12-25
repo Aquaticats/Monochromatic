@@ -111,16 +111,17 @@ fn parents(
 ///  "A merge waits for another agent's live index holder",
 ///  found the minute of waiting this replaces).
 ///  The fixture is that rule at its hardest:
-///  an empty lock with no PID file,
-///  which is what a killed Git leaves and what a person's own `git commit` holds through its editor
+///  a lock with content and no PID file,
+///  which is what a person's own `git commit --all` holds through its editor
 ///  (`service_index_unheld_removal.rs`,
 ///  the measurement of 2026-11-07),
 ///  so nothing can tell that owner from another program's live command,
 ///  and a merge that waited for it would wait a minute for the person at the machine.
+///  An empty lock that nothing holds is removed before the merge begins (`binary_dead_index_lock_tests.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// write('.git/index.lock', '')
+/// write('.git/index.lock', 'an index')
 /// const saved = await wrapped(['merge', '--no-edit', 'feature'])
 /// expect(saved.code).toBe(0)
 /// expect(saved.stderr).toContain('this merge does not wait for it')
@@ -140,7 +141,7 @@ fn a_merge_that_meets_a_lock_no_process_proves_saves_itself_and_the_next_command
         }
         let before = snapshot(&fixture, repo.as_path());
         let lock: PathBuf = repo.join(".git/index.lock");
-        std::fs::write(&lock, b"").expect("a lock nothing proves the owner of");
+        std::fs::write(&lock, b"an index").expect("a lock nothing proves the owner of");
         let saved =
             super::commit::run_commit(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
         let said: String = String::from_utf8_lossy(&saved.stderr).into_owned();
@@ -1353,7 +1354,7 @@ const HOW_LONG_A_HOLDER_MAY_TAKE_TO_APPEAR: std::time::Duration =
 ///  and a shell that has not reached its redirect yet is a process holding nothing.
 ///  The scan is the one the wrapper reads,
 ///  so the control waits on the same fact.
-fn hold_the_index_open_until_the_scan_sees_it(lock: &Path) -> std::process::Child {
+pub(super) fn hold_the_index_open_until_the_scan_sees_it(lock: &Path) -> std::process::Child {
     let holder: std::process::Child = spawn_owned(
         std::process::Command::new("sh")
             .args([
@@ -2157,9 +2158,8 @@ fn a_commit_that_concludes_the_open_merge_lets_the_held_merge_be_made_again_on_i
     assert_eq!(looked.code, Some(0), "the command exits 0: {told}");
     assert!(
         told.contains(&format!("the merge saved on {side} was made again"))
-            && told.contains(&format!(
-                "feature merges cleanly into what main now holds, so main now names"
-            ))
+            && told.contains("feature merges cleanly into what main now holds")
+            && told.contains("main now names")
             && told.contains("the merge commit saved earlier")
             && told.contains(held.as_str()),
         "the line says the merge was made again, names what it merged, and names the commit saved first: {told}"

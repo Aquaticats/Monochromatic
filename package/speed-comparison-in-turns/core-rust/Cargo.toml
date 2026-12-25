@@ -1,0 +1,40 @@
+[package]
+name = "monochromatic-speed-comparison-in-turns"
+version = "0.1.0-alpha.1"
+authors = ["Aquaticat"]
+categories = ["development-tools", "development-tools::testing"]
+edition = "2024"
+homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/speed-comparison-in-turns/core-rust"
+include = [
+  "src/**/*.rs",
+  "Cargo.toml",
+  "Cargo.lock",
+  "README.md",
+  "LICENSES/*.txt",
+]
+keywords = ["test-support", "timing", "benchmark"]
+license = "LGPL-3.0-or-later"
+publish = false
+readme = "README.md"
+repository = "https://github.com/Aquaticats/Monochromatic.git"
+description = "Lets programs take turns and judges how many times one took what another took, or says that the run says nothing."
+
+[lints.clippy]
+complexity = { level = "allow", priority = -1 }
+disallowed_methods = "deny"
+implicit_return = "deny"
+needless_return = "allow"
+shadow_reuse = "deny"
+shadow_same = "deny"
+shadow_unrelated = "deny"
+
+[lib]
+name = "monochromatic_speed_comparison_in_turns"
+path = "src/lib.rs"
+
+# Only the standard library.
+[dependencies]
+
+# Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
+# Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
+[workspace]

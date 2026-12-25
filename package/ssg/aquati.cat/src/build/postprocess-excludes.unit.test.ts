@@ -13,6 +13,7 @@ import {
 import {
   containsHiddenDirectory,
   isLeafExcluded,
+  pathInTheSite,
 } from '../../dist/final/node/index.mjs';
 
 /**
@@ -121,6 +122,28 @@ await describe({
           },
         },);
       },),
+    },),
+    describe({
+      name: pathInTheSite.name,
+      children: [
+        it({
+          name: 'judges a file on its path inside the site, wherever the folder being built is',
+          fn: async function inTheSite(): Promise<void> {
+            // A checkout under a hidden folder, and a build collected in one: neither makes every file excluded.
+            for (const siteFolder of ['/work/.claude/worktrees/x/package/site/dist', '/work/package/site/.dist.building-1-x',]) {
+              /**
+               A font of the site, and a file of a folder that is excluded for what it is.
+               */
+              const [font, library,] = ['fonts/inter.woff2', 'final/node/index.mjs',].map(function judged(name,) {
+                return pathInTheSite({ filePath: `${siteFolder}/${name}`, siteFolder, },);
+              },);
+              expect(font,).toBe('dist/fonts/inter.woff2',);
+              expect(isLeafExcluded(font ?? '',),).toBe(false,);
+              expect(isLeafExcluded(library ?? '',),).toBe(true,);
+            }
+          },
+        },),
+      ],
     },),
   ],
 },);

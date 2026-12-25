@@ -16,6 +16,10 @@ import {
   recordedReleaseRunFailed,
   recordedRunStillGoing,
 } from './fixture/recorded-run-answers.ts';
+import {
+  githubPrints,
+  runRequestsFrom,
+} from './fixture/github-stand-in.ts';
 import type {
   ProgramCall,
   ProgramResult,
@@ -56,7 +60,7 @@ const followBound = describeDuration(options.followAttempts * options.pollInterv
 /**
  Run listing that holds the commit.
  */
-const foundListing = JSON.stringify([{ databaseId: 42, headSha: 'abcdef0123456789abcdef0123456789abcdef01' }]);
+const foundListing = JSON.stringify({ workflow_runs: [{ id: 42, head_sha: 'abcdef0123456789abcdef0123456789abcdef01' }] });
 
 /**
  Complete release, as the GitHub REST release route prints it.
@@ -144,6 +148,9 @@ async function record({
   const printed: string[] = [];
   const listings = [...(script.listings ?? [])];
   const views = [...(script.views ?? [])];
+  const aboutRun = runRequestsFrom(function viewOf() {
+    return (views.length > 1 ? views.shift() : views[0]) ?? passedRunAnswer();
+  });
   const status = await waitForPublish({
     options: waitOptions,
     run: async function run(call) {
@@ -153,17 +160,16 @@ async function record({
           return { status: 0, stdout: script.crates, stderr: '' };
         return script.crates ?? { status: 0, stdout: publishedVersion, stderr: '' };
       }
-      if ((call.args[0] === 'run') && (call.args[1] === 'list')) {
+      const about = aboutRun(call);
+      if (about !== undefined)
+        return about;
+      if (call.args[1]?.includes('/runs?') === true) {
         const next = listings.length > 1 ? listings.shift() : listings[0];
-        return next ?? answer(foundListing);
-      }
-      if ((call.args[0] === 'run') && (call.args[1] === 'view')) {
-        const next = views.length > 1 ? views.shift() : views[0];
-        return next ?? passedRunAnswer();
+        return githubPrints({ call, result: next ?? answer(foundListing) });
       }
       if ((typeof script.release) === 'function')
         return script.release(call);
-      return script.release ?? { status: 0, stdout: completeRelease, stderr: '' };
+      return githubPrints({ call, result: script.release ?? { status: 0, stdout: completeRelease, stderr: '' } });
     },
     sleep: async function sleep(milliseconds) {
       sleeps.push(milliseconds);
@@ -178,7 +184,7 @@ async function record({
 /**
  Listing answer that holds no run yet.
  */
-const emptyListing = { status: 0, stdout: '[]', stderr: '' };
+const emptyListing = { status: 0, stdout: '{"workflow_runs":[]}', stderr: '' };
 
 await describe({
   name: '',
@@ -207,10 +213,11 @@ await describe({
             expect(result.calls).toEqual([
               {
                 program: 'gh',
-                args: ['run', 'list', '--workflow=cargo-publish.yml', '--limit=10', '--json=databaseId,headSha'],
+                args: ['api', 'repos/{owner}/{repo}/actions/workflows/cargo-publish.yml/runs?per_page=10', '--include'],
                 cwd: '/repo',
               },
-              { program: 'gh', args: ['run', 'view', '42', '--json=attempt,createdAt,status,conclusion,jobs,workflowName'], cwd: '/repo' },
+              { program: 'gh', args: ['api', 'repos/{owner}/{repo}/actions/runs/42', '--include'], cwd: '/repo' },
+              { program: 'gh', args: ['api', 'repos/{owner}/{repo}/actions/runs/42/jobs?per_page=100&page=1', '--include'], cwd: '/repo' },
               {
                 program: 'curl',
                 args: [
@@ -224,7 +231,7 @@ await describe({
                 ],
                 cwd: '/repo',
               },
-              { program: 'gh', args: ['api', 'repos/{owner}/{repo}/releases/tags/c-v0.4.10'], cwd: '/repo' },
+              { program: 'gh', args: ['api', 'repos/{owner}/{repo}/releases/tags/c-v0.4.10', '--include'], cwd: '/repo' },
             ]);
           },
         }),
@@ -235,13 +242,10 @@ await describe({
             const ghCalls = result.calls.filter(function isGh(call) {
               return call.program === 'gh';
             });
-            expect(ghCalls).toHaveLength(3);
-            for (const call of ghCalls) {
-              if (call.args[0] === 'api')
-                expect(call.args[1]?.startsWith('repos/o/n/')).toBe(true);
-              else
-                expect(call.args).toContain('--repo=o/n');
-            }
+            // The listing, the run, its jobs and the release, each a request that names the repository.
+            expect(ghCalls).toHaveLength(4);
+            for (const call of ghCalls)
+              expect(call.args[1]?.startsWith('repos/o/n/')).toBe(true);
           },
         }),
         it({
@@ -263,7 +267,7 @@ await describe({
               'last result: No listed run was built from abcdef0.',
             ]);
             expect(result.calls.filter(function isList(call) {
-              return call.args[1] === 'list';
+              return call.args[1]?.includes('/runs?') === true;
             })).toHaveLength(options.attempts);
           },
         }),
@@ -495,7 +499,7 @@ await describe({
             const result = await record({ script: {}, waitOptions: libraryOptions });
             expect(result.status).toBe(0);
             expect(result.calls.some(function isRelease(call) {
-              return (call.program === 'gh') && (call.args[0] === 'release');
+              return call.args[1]?.includes('/releases/tags/') === true;
             })).toBe(false);
             expect(result.printed).toContain('release monochromatic-file-enforcer-v0.4.10: none, a library crate has no GitHub release');
             expect(result.printed.at(-1)).toBe('PUBLISHED monochromatic-file-enforcer-v0.4.10');
@@ -516,7 +520,7 @@ await describe({
               return call.program === 'curl';
             })).toBe(false);
             expect(result.calls.some(function isRelease(call) {
-              return (call.program === 'gh') && (call.args[0] === 'release');
+              return call.args[1]?.includes('/releases/tags/') === true;
             })).toBe(false);
             expect(result.printed.at(-1)).toBe('PUBLISHED monochromatic-file-enforcer-v0.4.10-alpha.1');
           },

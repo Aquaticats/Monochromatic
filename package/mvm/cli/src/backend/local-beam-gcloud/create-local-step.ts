@@ -15,7 +15,7 @@ import {
   discardFailedAttempt,
   isLocalCapacityFailure,
   providerLabel,
-  thresholdRefusalReason,
+  localRefusalReason,
 } from './chain.ts';
 import type { VirtualContext, } from './chain-types.ts';
 import {
@@ -23,6 +23,7 @@ import {
   type VirtualCreateRequest,
 } from './create-attempt.ts';
 import type { ImageExclusions, } from './image-exclusions.ts';
+import { jobAsk, } from './job-ask.ts';
 
 /**
  What the local step answered.
@@ -34,13 +35,19 @@ export type LocalStepOutcome =
   }
     | {
       readonly capacityRefusal: boolean;
-      readonly kind: 'continue'
+      readonly kind: 'continue';
+      /**
+       Whether this machine was passed over only for how full it is, so that it
+       still takes the job when no other place can.
+       */
+      readonly passedOverForLoad: boolean
     };
 
 //region Local step
 
 /**
- Tries the local backend when the `LXO` probe and local-only rules admit it.
+ Tries the local backend when the `LXO` lines admit the job, when the job is
+ local only, or when no other place took it.
 
  @param ctx - virtual context
 
@@ -53,6 +60,8 @@ export type LocalStepOutcome =
  @param refusals - sentences naming each provider's refusal, appended to
 
  @param rl - logger
+
+ @param whateverTheLoad - whether no other place took the job, so it runs here however full this machine is
 
  @param exclusions - places that cannot make the request's image
 
@@ -75,6 +84,7 @@ export async function runLocalStep({
   name,
   refusals,
   rl,
+  whateverTheLoad,
 }: {
   readonly args: VirtualCreateRequest;
   readonly ctx: VirtualContext;
@@ -83,6 +93,7 @@ export async function runLocalStep({
   readonly name: string;
   readonly refusals: string[];
   readonly rl: { readonly info: (message: string,) => void; };
+  readonly whateverTheLoad: boolean;
 },): Promise<LocalStepOutcome> {
   /**
    This step's decisions.
@@ -90,6 +101,7 @@ export async function runLocalStep({
   const local = {
     admitted: false,
     capacityRefusal: false,
+    passedOverForLoad: false,
   };
   /**
    Why libvirt cannot make this image, when it cannot.
@@ -103,12 +115,35 @@ export async function runLocalStep({
     return {
       capacityRefusal: false,
       kind: 'continue',
+      passedOverForLoad: false,
     };
   }
   /**
    What the local toolchain check answered.
    */
   const toolchain = await ctx.toolchain();
+  /**
+   Why this machine's readings pass it over, or empty text; asked only of a
+   machine whose toolchain can run the job.
+
+   @returns the sentence, or empty text
+   */
+  async function loadReason(): Promise<string> {
+    /**
+     This machine's readings at the moment of the create.
+     */
+    const probe = await ctx.probeResources();
+    ctx.logReadings(probe,);
+    return localRefusalReason({
+      ask: jobAsk({
+        kind: 'virtual-machine',
+        ...((args.image === undefined) ? {} : { image: args.image, }),
+        ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
+        ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
+      },),
+      probe,
+    },);
+  }
   if (localOnly !== '') {
     if (!toolchain.usable) {
       throw new Error(
@@ -116,25 +151,11 @@ export async function runLocalStep({
       );
     }
     /**
-     This machine's readings at the moment of the create.
+     Why the machine would be passed over for a job another place could take.
      */
-    const probe = await ctx.probeResources();
-    ctx.logReadings(probe,);
-    if (probe.atOrAboveThreshold) {
-      /**
-       The reading that sent the work away.
-       */
-      const reading = probe.thresholdResource;
-      /**
-       Sentence naming the resource and fraction.
-       */
-      const reason = (reading === undefined)
-        ? 'a local resource is at or above the 60% LXO threshold'
-        : thresholdRefusalReason(reading,);
-      throw new Error(
-        `creating ${name} needs this machine (${localOnly}), but this machine is at or above the LXO threshold: ${reason}; work never waits for room and no cloud provider can run this request`,
-      );
-    }
+    const reason = await loadReason();
+    if (reason !== '')
+      rl.info(`running ${VM_PREFIX}${name} here because no other place can take it (${localOnly}), although ${reason}`,);
     local.admitted = true;
   }
   else if (!toolchain.usable) {
@@ -148,33 +169,27 @@ export async function runLocalStep({
   }
   else {
     /**
-     This machine's readings at the moment of the create.
+     Why the machine is passed over, or empty text.
      */
-    const probe = await ctx.probeResources();
-    ctx.logReadings(probe,);
-    if (probe.atOrAboveThreshold) {
-      local.capacityRefusal = true;
-      /**
-       The reading that sent the work away.
-       */
-      const reading = probe.thresholdResource;
-      /**
-       Sentence naming the resource and fraction.
-       */
-      const reason = (reading === undefined)
-        ? 'a local resource is at or above the 60% LXO threshold'
-        : thresholdRefusalReason(reading,);
-      rl.info(`not trying local for ${VM_PREFIX}${name}: ${reason}`,);
-      refusals.push(`local: ${reason}`,);
+    const reason = await loadReason();
+    if (reason === '')
+      local.admitted = true;
+    else if (whateverTheLoad) {
+      rl.info(`running ${VM_PREFIX}${name} here because no other place took it, although ${reason}`,);
+      local.admitted = true;
     }
     else {
-      local.admitted = true;
+      local.capacityRefusal = true;
+      local.passedOverForLoad = true;
+      rl.info(`not trying local for ${VM_PREFIX}${name} while another place may take it: ${reason}`,);
+      refusals.push(`local: ${reason}`,);
     }
   }
   if (!local.admitted) {
     return {
       capacityRefusal: local.capacityRefusal,
       kind: 'continue',
+      passedOverForLoad: local.passedOverForLoad,
     };
   }
   /**
@@ -232,6 +247,7 @@ export async function runLocalStep({
   return {
     capacityRefusal: true,
     kind: 'continue',
+    passedOverForLoad: false,
   };
 }
 

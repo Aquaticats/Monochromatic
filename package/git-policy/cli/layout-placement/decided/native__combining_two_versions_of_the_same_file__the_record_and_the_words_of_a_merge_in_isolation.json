@@ -10,5 +10,11 @@
     "folder": "the_record_and_the_words_of_a_merge_in_isolation",
     "file": "merge_install_guard_waiting",
     "why": "It is the bounded wait a second merge makes for an install mark, its notices and its ceiling, split out of the mark file by role."
+  },
+  "native/combining_two_versions_of_the_same_file/the_record_and_the_words_of_a_merge_in_isolation/notices_of_saved_merges_not_made_again.rs": {
+    "crate": "cli",
+    "folder": "the_record_and_the_words_of_a_merge_in_isolation",
+    "file": "notices_of_saved_merges_not_made_again",
+    "why": "It is the words a worktree hears when a saved merge of its branch was not made again, kept until that worktree's next command, so it stands with the other words of a merge in isolation."
   }
 }

@@ -1802,7 +1802,7 @@ impl Fixture {
     fn doctor_report(&self) -> String {
         let output: Output = self.run_wrapper_at_without_handler(
             self.root.as_path(),
-            &["monochromatic-git-policy-cli", "doctor"],
+            &["monochromatic-git-policy-cli", "doctor", "--every-line"],
         );
         let mut text: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
         text.push_str(String::from_utf8_lossy(output.stderr.as_slice()).as_ref());
