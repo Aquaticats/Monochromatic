@@ -103,7 +103,7 @@ export function describeAskOrder({
    */
   const clouds = (kind === 'container')
     ? "Beam's and Google Cloud's fitting offers, in the order they are worth trying (a container that costs no more than the machine it replaces first, then cheapest first)"
-    : "Beam's and Google Cloud's fitting virtual machines, cheapest first";
+    : "Beam's, Google Cloud's and AWS's fitting virtual machines, cheapest first";
   /**
    One phrase per place, in the order the chain asks them.
    */

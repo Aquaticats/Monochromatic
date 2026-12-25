@@ -165,12 +165,25 @@ dependencies = [
 name = "monochromatic-opened-files"
 version = "0.1.0"
 dependencies = [
+ "monochromatic-speed-comparison-in-turns",
+ "monochromatic-time-growth-with-input-size",
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",
  "tracing",
  "zbus",
  "zruntime",
+]
+
+[[package]]
+name = "monochromatic-speed-comparison-in-turns"
+version = "0.1.0-alpha.1"
+
+[[package]]
+name = "monochromatic-time-growth-with-input-size"
+version = "0.1.0"
+dependencies = [
+ "rustix",
 ]
 
 [[package]]

@@ -44,7 +44,8 @@ export const NO_PROVIDER_RECORD: unique symbol = Symbol('returned when no provid
  Provider a machine was made on within the auto chain.
  */
 export type ProviderName =
-  | 'beam'
+  | 'aws'
+    | 'beam'
     | 'beam-container'
     | 'gcloud'
     | 'gcloud-run'
@@ -55,7 +56,7 @@ export type ProviderName =
  Provider a machine record may name, including the rented backends outside the
  auto chain.
  */
-export type RecordProviderName = ProviderName | 'aws' | 'hetzner' | 'ovh';
+export type RecordProviderName = ProviderName | 'hetzner' | 'ovh';
 
 /**
  Every provider a machine record may name that belongs to the virtual provider
@@ -65,6 +66,7 @@ export const PROVIDER_NAMES: readonly ProviderName[] = [
   'libvirt',
   'beam',
   'gcloud',
+  'aws',
   'podman',
   'beam-container',
   'gcloud-run',
@@ -75,7 +77,6 @@ export const PROVIDER_NAMES: readonly ProviderName[] = [
  */
 export const RECORD_PROVIDER_NAMES: readonly RecordProviderName[] = [
   ...PROVIDER_NAMES,
-  'aws',
   'hetzner',
   'ovh',
 ];
@@ -90,7 +91,7 @@ export const RECORD_PROVIDER_NAMES: readonly RecordProviderName[] = [
  @example
  ```ts
  isProviderName('podman'); // true
- isProviderName('aws'); // false
+ isProviderName('aws'); // true
  ```
  */
 export function isProviderName(value: string,): value is ProviderName {

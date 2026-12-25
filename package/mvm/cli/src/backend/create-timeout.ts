@@ -7,6 +7,7 @@
  */
 
 import { CREATE_TIMEOUT_MS as BEAM_CREATE_TIMEOUT_MS, } from './beam/create.ts';
+import { AWS_CALL_DEADLINE_MS, } from './aws/config.ts';
 import { ASK_TIMEOUT_MS as BEAM_CONTAINER_CREATE_TIMEOUT_MS, } from './beam-container/sandbox-on-a-tier.ts';
 import { GCLOUD_CREATE_TIMEOUT_MS, } from './gcloud/create-limits.ts';
 import { ACTION_TIMEOUT_MS as HETZNER_CREATE_TIMEOUT_MS, } from './hetzner/api.ts';
@@ -18,7 +19,7 @@ import type { RecordProviderName, } from './provider-records.ts';
  Create bound of each provider that keeps run-owned records, in milliseconds.
  */
 const CREATE_TIME_LIMIT_MS: Readonly<Record<RecordProviderName, number>> = {
-  aws: GCLOUD_CREATE_TIMEOUT_MS,
+  aws: AWS_CALL_DEADLINE_MS,
   beam: BEAM_CREATE_TIMEOUT_MS,
   'beam-container': BEAM_CONTAINER_CREATE_TIMEOUT_MS,
   gcloud: GCLOUD_CREATE_TIMEOUT_MS,

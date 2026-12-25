@@ -16,6 +16,7 @@
  @module
  */
 
+import type { AwsChainOffer, } from '../aws/chain-offers.ts';
 import type { GcloudPricedOffer, } from '../gcloud/create-offers.ts';
 import {
   gcloudRunPricedOffers,
@@ -37,6 +38,7 @@ import type {
 import type { VirtualCreateRequest, } from './create-attempt.ts';
 import type { ImageExclusions, } from './image-exclusions.ts';
 import {
+  awsMachineOffers,
   beamContainerOffers,
   beamMachineOffers,
   cloudRunJobOffers,
@@ -113,6 +115,7 @@ function priceListFallbackNote({
  */
 export function planCloudOffers({
   args,
+  awsOffers = [],
   beamPrices,
   cloudRunOffers,
   cloudRunPrices = {
@@ -124,6 +127,7 @@ export function planCloudOffers({
   gcloudPrices,
 }: {
   readonly args: VirtualCreateRequest;
+  readonly awsOffers?: readonly AwsChainOffer[];
   readonly beamPrices: BeamPriceListRead;
   readonly cloudRunOffers?: readonly CloudRunPricedOffer[];
   readonly cloudRunPrices?: CloudRunPriceListRead;
@@ -181,6 +185,10 @@ export function planCloudOffers({
       },)
       : []),
     ...(beamMachinesWillDo ? beamMachines : []),
+    ...awsMachineOffers({
+      args,
+      offers: awsOffers,
+    },),
     ...gcloudMachineOffers({
       args,
       offers: gcloudOffers,
@@ -221,6 +229,7 @@ export function planCloudOffers({
         ]
         : []),
       exclusions.get('beam',) ?? '',
+      exclusions.get('aws',) ?? '',
       exclusions.get('gcloud',) ?? '',
     ].filter(function nonEmpty(note,) {
       return note !== '';
