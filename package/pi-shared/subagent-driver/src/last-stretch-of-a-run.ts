@@ -259,6 +259,7 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
    @returns once this look's work is done
    */
   async function look(): Promise<void> {
+    return;
     /**
      Whether this look reached the report reserve.
      */
