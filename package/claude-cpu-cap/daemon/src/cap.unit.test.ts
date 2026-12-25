@@ -10,14 +10,21 @@ import {
 import {
   desiredThreads,
   reconcileCap,
-  DEFAULT_THREADS,
+  MIN_THREADS,
   PERIOD_USEC,
+  THREADS_LEFT_UNCAPPED,
 } from '../dist/final/node/index.mjs';
 
 import {
   makeHost,
   recordingLogger,
 } from './test-fixture.ts';
+
+/**
+ Hardware threads of a host smaller than the one the watcher was written for, so a default that ignores the host's size
+ shows.
+ */
+const SMALL_HOST_THREADS = 4;
 
 await describe({
   name: 'cap',
@@ -44,13 +51,26 @@ await describe({
              */
             await using host = await makeHost({ threads: '28', cpuPressure: 0, },);
             const { root, } = host;
-            expect(await desiredThreads({ capFile: `${root}/missing`, totalThreads: 32, l: recordingLogger(), },),).toBe(DEFAULT_THREADS,);
+            expect(await desiredThreads({ capFile: `${root}/missing`, totalThreads: SMALL_HOST_THREADS, l: recordingLogger(), },),)
+              .toBe(SMALL_HOST_THREADS - THREADS_LEFT_UNCAPPED,);
+          },
+        },),
+        it({
+          name: 'keeps the default at one thread or more on a host with none to spare',
+          fn: async function keepsOneThread() {
+            /**
+             Host with an unrelated cap file path.
+             */
+            await using host = await makeHost({ threads: '28', cpuPressure: 0, },);
+            const { root, } = host;
+            expect(await desiredThreads({ capFile: `${root}/missing`, totalThreads: MIN_THREADS, l: recordingLogger(), },),)
+              .toBe(MIN_THREADS,);
           },
         },),
         it({
           name: 'uses the default and warns on zero, too many, or non-integer values',
           fn: async function warnsOnInvalid() {
-            await Promise.all(['0', '33', 'abc', '2.5',].map(async function checkBad(bad,) {
+            await Promise.all(['0', String(SMALL_HOST_THREADS + 1,), 'abc', '2.5',].map(async function checkBad(bad,) {
               /**
                Host whose cap file holds the bad value.
                */
@@ -60,7 +80,8 @@ await describe({
                Recorder for this case.
                */
               const l = recordingLogger();
-              expect(await desiredThreads({ capFile: paths.capFile, totalThreads: 32, l, },),).toBe(DEFAULT_THREADS,);
+              expect(await desiredThreads({ capFile: paths.capFile, totalThreads: SMALL_HOST_THREADS, l, },),)
+                .toBe(SMALL_HOST_THREADS - THREADS_LEFT_UNCAPPED,);
               expect(l.messages.warn[0],).toContain('CAP-FILE-INVALID',);
             },),);
           },

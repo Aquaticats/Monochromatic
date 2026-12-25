@@ -5,8 +5,9 @@ import {
 } from '@monochromatic-dev/logger-core/ts';
 import {
   ABSENT,
-  DEFAULT_THREADS,
+  MIN_THREADS,
   PERIOD_USEC,
+  THREADS_LEFT_UNCAPPED,
 } from './constants.ts';
 import { readTextOrEmpty, } from './files.ts';
 
@@ -25,7 +26,8 @@ export type CapResult = Readonly<{
 }>;
 
 /**
- Reads the wanted thread count; an absent, empty or invalid file yields the default.
+ Reads the wanted thread count; an absent, empty or invalid file yields the default, all of the host's threads but
+ `THREADS_LEFT_UNCAPPED`, so it caps something on a host of any size.
 
  @param capFile - file holding one integer
  
@@ -57,12 +59,19 @@ export async function desiredThreads({
     l,
   },);
   /**
+   Thread count used when the cap file gives none.
+   */
+  const fallback = Math.max(
+    MIN_THREADS,
+    totalThreads - THREADS_LEFT_UNCAPPED,
+  );
+  /**
    Contents of the cap file, empty when it does not exist.
    */
   const text = (await readTextOrEmpty(capFile,)).trim();
   if (text === ABSENT) {
-    rl.debug(`cap file ${capFile} absent or empty; using ${DEFAULT_THREADS}`,);
-    return DEFAULT_THREADS;
+    rl.debug(`cap file ${capFile} absent or empty; using ${fallback}`,);
+    return fallback;
   }
   /**
    The file's integer, NaN when it holds anything else.
@@ -70,8 +79,8 @@ export async function desiredThreads({
   const parsed = Number(text,);
   if ((!Number.isInteger(parsed,)) || (parsed < 1)
     || (parsed > totalThreads)) {
-    rl.warn(`CAP-FILE-INVALID ${capFile} must hold an integer from 1 to ${totalThreads}; using ${DEFAULT_THREADS}`,);
-    return DEFAULT_THREADS;
+    rl.warn(`CAP-FILE-INVALID ${capFile} must hold an integer from 1 to ${totalThreads}; using ${fallback}`,);
+    return fallback;
   }
   return parsed;
 }
