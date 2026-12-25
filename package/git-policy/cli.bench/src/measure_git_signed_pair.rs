@@ -70,7 +70,10 @@ use crate::measure_git_shape::make_fixture;
 /// ```ts
 /// import { join, isAbsolute } from 'node:path';
 /// ```
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// The workstation permits disposable signing keys under Cargo's build directory.
 /// The guest and portable command may have no Cargo installation.
@@ -80,8 +83,13 @@ fn key_folder(root: &Path) -> Result<tempfile::TempDir, MeasureGitError> {
         .map(PathBuf::from)
         .filter(|path| return path.is_absolute())
         .map(|cargo| return cargo.join("build"));
-    let parent = build.as_deref().filter(|folder| return folder.is_dir()).unwrap_or(root);
-    let keys = tempfile::Builder::new().prefix("git-benchmark-signing-").tempdir_in(parent)?;
+    let parent = build
+        .as_deref()
+        .filter(|folder| return folder.is_dir())
+        .unwrap_or(root);
+    let keys = tempfile::Builder::new()
+        .prefix("git-benchmark-signing-")
+        .tempdir_in(parent)?;
     return Ok(keys);
 }
 

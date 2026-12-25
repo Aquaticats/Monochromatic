@@ -53,9 +53,9 @@ fn is_instance_name(text: &str) -> bool {
     if text.len() != 32 {
         return false;
     }
-    return text
-        .bytes()
-        .all(|byte| { return byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte); });
+    return text.bytes().all(|byte| {
+        return byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte);
+    });
 }
 
 /// Normalize the service argument array with its instance and path placeholders.
@@ -119,8 +119,14 @@ async fn make_service_matches_captured_cases() {
                 None,
             )
             .expect("service factory succeeds");
-            service.serve(first.as_path()).await.expect("first worktree serves");
-            service.serve(second.as_path()).await.expect("second worktree serves");
+            service
+                .serve(first.as_path())
+                .await
+                .expect("first worktree serves");
+            service
+                .serve(second.as_path())
+                .await
+                .expect("second worktree serves");
             let first_name: String = instance_of(first.as_path());
             let second_name: String = instance_of(second.as_path());
             assert_ne!(first_name, second_name, "{}", case_id(case));
@@ -133,7 +139,12 @@ async fn make_service_matches_captured_cases() {
                 JsonValue::Bool(value) => *value,
                 _ => panic!("distinctInstances is a boolean"),
             };
-            assert_eq!(first_name != second_name, diff_expected, "{}", case_id(case));
+            assert_eq!(
+                first_name != second_name,
+                diff_expected,
+                "{}",
+                case_id(case)
+            );
             let runtime_text: String = service.runtime.to_string_lossy().into_owned();
             let root_text: String = root.to_string_lossy().into_owned();
             for index in 0..2 {
@@ -148,10 +159,12 @@ async fn make_service_matches_captured_cases() {
                     .runtime
                     .join("monochromatic-git-policy-cli")
                     .join(format!("{}.sock", names[index]));
-                let accepted: bool =
-                    UnixStream::connect(socket.as_path()).is_ok();
+                let accepted: bool = UnixStream::connect(socket.as_path()).is_ok();
                 let recorded: Vec<String> = serde_json::from_str(
-                    read_text(Path::new(format!("{}.arguments", socket.to_string_lossy()).as_str())).as_str(),
+                    read_text(Path::new(
+                        format!("{}.arguments", socket.to_string_lossy()).as_str(),
+                    ))
+                    .as_str(),
                 )
                 .expect("service arguments are JSON");
                 let normalized = normalize_service_args(
@@ -168,8 +181,7 @@ async fn make_service_matches_captured_cases() {
                     JsonValue::Bool(value) => *value,
                     _ => panic!("accepted is a boolean"),
                 };
-                let expected_arguments: Vec<String> =
-                    from_json(field(expected_entry, "arguments"));
+                let expected_arguments: Vec<String> = from_json(field(expected_entry, "arguments"));
                 let expected_shape: bool = match field(expected_entry, "instanceShape") {
                     JsonValue::Bool(value) => *value,
                     _ => panic!("instanceShape is a boolean"),
