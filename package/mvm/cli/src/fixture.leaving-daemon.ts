@@ -40,7 +40,7 @@ import {
   fixtureSocketListing,
   fixtureUnitProperties,
 } from './fixture.session-listener.ts';
-import { LAST_RESORT_MS, } from './fixture.test-limits.ts';
+import { LAST_RESORT_MS, } from './fixture.test-limits-values.ts';
 import {
   listenThatCloses,
   type ListenerThatCloses,

@@ -291,7 +291,7 @@ const NO_ROOM_LEFT = 'monochromatic-mvm-no-room-left';
 
 await describe({
   name: 'a full provider and run-commit on the virtual provider',
-  concurrency: 1,
+  concurrency: 8,
   children: [
     it({
       name: 'runs on Beam when Google Cloud refuses for its quota, asking Google Cloud once',

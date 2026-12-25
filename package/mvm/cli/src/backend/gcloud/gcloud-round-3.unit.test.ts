@@ -512,7 +512,7 @@ await describe({
 
 await describe({
   name: 'Google Cloud create through the stand-in',
-  concurrency: 1,
+  concurrency: 8,
   children: [
     it({
       name: 'creates the cheapest fitting type on spot with credential-less metadata, labels and the IAP no-address route',
@@ -1333,7 +1333,7 @@ await describe({
 
 await describe({
   name: 'Google Cloud remote commands, clone, run and update through the stand-in',
-  concurrency: 1,
+  concurrency: 8,
   children: [
     it({
       name: 'runs exec through gcloud compute ssh with explicit host-key options and forwards the exit code',

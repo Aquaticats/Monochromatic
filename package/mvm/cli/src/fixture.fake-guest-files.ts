@@ -50,7 +50,7 @@ import {
   isRecord,
 } from '@monochromatic-dev/type-guard-core/ts';
 
-import { GUEST_BAKE_READY_MARKER_PATH, } from '../dist/final/node/index.mjs';
+import { GUEST_BAKE_READY_MARKER_PATH, } from './guest-bake-ready-marker-path.ts';
 
 //region Shapes
 
