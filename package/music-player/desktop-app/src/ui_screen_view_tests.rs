@@ -290,3 +290,87 @@ fn the_opened_folder_name_arriving_later_does_not_change_the_pages_or_the_select
     assert_eq!(label_at(&state, 0), "Rock");
     assert_eq!(state.selected_page_position(), 0);
 }
+
+/// What:
+/// `one_page_state` builds an opened-songs screen state with its one page and paths.
+/// Why:
+/// the supporting line of a repeated name reads the folder of its queue path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function onePageState(names: string[], paths: string[]): ScreenState { /* one page named Opened songs */ }
+/// ```
+fn one_page_state(names: &[&str], paths: &[&str]) -> ScreenState {
+    let mut state = ScreenState {
+        names: std::sync::Arc::new(names.iter().map(|name| return (*name).to_string()).collect()),
+        paths: std::sync::Arc::new(paths.iter().map(|path| return std::path::PathBuf::from(path)).collect()),
+        ..ScreenState::default()
+    };
+    state.page_index = std::sync::Arc::new(music_player::page_index::PageIndex::one_page(
+        "Opened songs",
+        names.len(),
+    ));
+    state.selected_key = "folder:Opened songs".to_string();
+    return state;
+}
+
+/// What:
+/// `supporting_lines` reads the supporting line of every track row shown.
+/// Why:
+/// the tests compare the repeated names' lines with their folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const supportingLines = (view: ScreenView): string[] => view.rows.filter(r => r.kind === 0).map(r => r.supporting);
+/// ```
+fn supporting_lines(shown: &ScreenView) -> Vec<String> {
+    return shown
+        .rows
+        .iter()
+        .filter(|row| return row.kind == 0)
+        .map(|row| return row.supporting.clone())
+        .collect();
+}
+
+#[test]
+fn two_opened_songs_of_one_name_are_told_apart_by_their_folders_only_for_those_names() {
+    let state = one_page_state(
+        &["same.flac", "same.flac", "only.flac"],
+        &["/a/same.flac", "/b/same.flac", "/a/only.flac"],
+    );
+    let line = music_player::track_supporting_line::supporting_line_from_template("$mi(file)$");
+    let shown = view(&state, &line);
+    assert_eq!(
+        supporting_lines(&shown),
+        vec![
+            "A · same".to_string(),
+            "B · same".to_string(),
+            "only".to_string(),
+        ],
+        "only the repeated name gains its folder"
+    );
+}
+
+#[test]
+fn a_repeated_name_whose_folder_has_no_name_invents_none() {
+    let state = one_page_state(&["same.flac", "same.flac"], &["/same.flac", "/b/same.flac"]);
+    let line = music_player::track_supporting_line::supporting_line_from_template("$mi(file)$");
+    let shown = view(&state, &line);
+    assert_eq!(
+        supporting_lines(&shown),
+        vec!["same".to_string(), "B · same".to_string()],
+        "a root path has no folder name to show"
+    );
+}
+
+#[test]
+fn a_template_that_shows_the_folder_gains_no_second_folder() {
+    let state = one_page_state(&["same.flac", "same.flac"], &["/a/same.flac", "/b/same.flac"]);
+    let line = music_player::track_supporting_line::supporting_line_from_template("$mi(folder)$ / $mi(file)$");
+    let shown = view(&state, &line);
+    assert_eq!(
+        supporting_lines(&shown),
+        vec!["A / same".to_string(), "B / same".to_string()],
+        "the template already names the folder"
+    );
+}

@@ -364,50 +364,152 @@ fn another_folder_opened_is_sent_from_a_folder_to_a_list_and_back() {
 }
 
 #[test]
-fn rescan_and_a_gone_file_keep_the_opened_list() {
+fn rescan_drops_a_gone_song_keeps_an_answering_one_and_the_playing_song_goes_on() {
     let mut rig = Rig::new("opened-rescan-gone");
     rig.name(&["one/a.flac", "two/b.flac"], false, true);
     let first: PathBuf = rig.tree.path("one/a.flac");
+    let second: PathBuf = rig.tree.path("two/b.flac");
     rig.turn_until("the list did not arrive", |controller| {
         return controller.queue.len() == 2 && controller.queue.current_path() == Some(&first);
     });
-    let names_before = rig.controller.queue.names().to_vec();
+    let loaded_generation: u64 = rig.controller.peak_generation;
+    std::fs::remove_file(&second).expect("the other song is gone");
     rig.controller.handle_command(Command::Rescan);
-    rig.turn();
-    assert_eq!(rig.controller.queue.names().to_vec(), names_before, "rescan changes no list");
-    assert!(rig.controller.source_is_opened_songs, "still the list");
-    // A file gone from disk is answered when reached; the list is not replaced by a folder.
-    std::fs::remove_file(&first).expect("the file is gone");
-    let second: PathBuf = rig.tree.path("two/b.flac");
-    rig.controller.handle_command(Command::Next);
-    rig.turn_until("the next song was not reached", |controller| {
-        return controller.queue.current_path() == Some(&second);
+    rig.turn_until("the gone song did not leave the list", |controller| {
+        return controller.queue.names().to_vec() == vec!["a.flac".to_string()];
     });
-    assert_eq!(rig.controller.queue.names().to_vec(), names_before, "the list stays the list");
+    assert!(rig.controller.playing, "the playing song goes on");
+    assert_eq!(rig.controller.queue.current_path(), Some(&first));
+    assert_eq!(
+        rig.controller.peak_generation, loaded_generation,
+        "the playing song was not loaded again"
+    );
     assert!(rig.controller.source_is_opened_songs);
     assert!(rig.controller.source_root.is_none());
+    // Undo brings the song back at its remembered place in the list.
+    std::fs::copy("fixture/tone.flac", &second).expect("the song is back");
+    rig.controller.handle_command(Command::Rescan);
+    rig.turn_until("the restored song did not return at its place", |controller| {
+        return controller.queue.names().to_vec() == vec!["a.flac".to_string(), "b.flac".to_string()];
+    });
+    assert!(rig.controller.playing, "the playing song still goes on");
+    assert_eq!(rig.controller.queue.current_path(), Some(&first));
 }
 
 #[test]
-fn a_trash_move_leaves_the_list_and_the_moved_song_where_undo_can_find_it() {
-    let mut rig = Rig::new("opened-trash");
-    rig.name(&["one/a.flac", "two/b.flac"], false, true);
+fn a_rescan_and_a_change_told_by_the_drive_ask_each_opened_song_once() {
+    let mut rig = Rig::new("opened-ask-once");
+    rig.name(&["one/a.flac", "two/b.flac", "two/c.flac"], false, false);
     let first: PathBuf = rig.tree.path("one/a.flac");
     rig.turn_until("the list did not arrive", |controller| {
-        return controller.queue.len() == 2 && controller.queue.current_path() == Some(&first);
+        return controller.queue.len() == 3 && controller.queue.current_path() == Some(&first);
     });
-    let names_before = rig.controller.queue.names().to_vec();
-    let trash: PathBuf = rig.tree.path(".Trash/a.flac");
-    std::fs::create_dir_all(trash.parent().expect("a trash folder")).expect("trash folder");
-    std::fs::rename(&first, &trash).expect("moved aside as a trash move does");
-    let dirty = monochromatic_debounced_folder_watch::DirtyPaths::single(first.clone(), true);
+    let asked: Arc<Mutex<Vec<PathBuf>>> = Arc::default();
+    let log = Arc::clone(&asked);
+    let ask: Ask = Arc::new(move |path: &Path| {
+        log.lock().expect("asked log").push(path.to_path_buf());
+        return crate::named_paths::kind_of(path);
+    });
+    rig.controller.named_paths_how = Some(HowToLook {
+        mount_points: vec![rig.tree.path("one"), rig.tree.path("two")],
+        ask,
+        wait: Duration::from_secs(5),
+    });
+    let mut expected: Vec<PathBuf> = vec![
+        rig.tree.path("one/a.flac"),
+        rig.tree.path("two/b.flac"),
+        rig.tree.path("two/c.flac"),
+    ];
+    expected.sort();
+    rig.controller.handle_command(Command::Rescan);
+    let deadline = Instant::now() + PROMPT;
+    while asked.lock().expect("asked log").len() < 3 {
+        assert!(Instant::now() < deadline, "a rescan did not ask each song");
+        rig.turn();
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let mut first_round = asked.lock().expect("asked log").clone();
+    first_round.sort();
+    assert_eq!(first_round, expected, "each song is asked once by a rescan");
+    asked.lock().expect("asked log").clear();
+    let dirty = monochromatic_debounced_folder_watch::DirtyPaths::single(rig.tree.path("two/b.flac"), true);
     rig.controller
         .handle_command(Command::SourceChanged(monochromatic_debounced_folder_watch::Change::Paths(dirty)));
-    rig.turn();
+    let deadline = Instant::now() + PROMPT;
+    while asked.lock().expect("asked log").len() < 3 {
+        assert!(Instant::now() < deadline, "a change told by the drive did not ask each song");
+        rig.turn();
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let mut second_round = asked.lock().expect("asked log").clone();
+    second_round.sort();
+    assert_eq!(second_round, expected, "each song is asked once by a change told by the drive");
+}
+
+#[test]
+fn a_silent_drive_holds_up_no_other_and_its_song_stays() {
+    let mut rig = Rig::new("opened-silent-refresh");
+    rig.name(&["two/c.flac", "one/a.flac", "two/b.flac"], false, true);
+    let playing: PathBuf = rig.tree.path("two/c.flac");
+    rig.turn_until("the list did not arrive", |controller| {
+        return controller.queue.len() == 3 && controller.queue.current_path() == Some(&playing);
+    });
+    let silent: Ask = Arc::new(move |path: &Path| {
+        if path.ends_with("two/b.flac") {
+            loop {
+                std::thread::park();
+            }
+        }
+        if path.ends_with("one/a.flac") {
+            return Kind::Missing;
+        }
+        return crate::named_paths::kind_of(path);
+    });
+    rig.controller.named_paths_how = Some(HowToLook {
+        mount_points: vec![rig.tree.path("one"), rig.tree.path("two")],
+        ask: silent,
+        wait: Duration::from_secs(5),
+    });
+    rig.controller.handle_command(Command::Rescan);
+    rig.turn_until("the silent drive held up another drive's gone song", |controller| {
+        return controller.queue.names().to_vec() == vec!["c.flac".to_string(), "b.flac".to_string()];
+    });
+    assert!(rig.controller.playing, "the playing song goes on");
+    assert_eq!(rig.controller.queue.current_path(), Some(&playing));
+}
+
+#[test]
+fn a_trash_move_leaves_the_list_and_undo_puts_the_song_back_at_its_place() {
+    let mut rig = Rig::new("opened-trash");
+    rig.name(&["two/b.flac", "one/a.flac", "two/c.flac"], false, true);
+    let playing: PathBuf = rig.tree.path("two/b.flac");
+    let moved: PathBuf = rig.tree.path("one/a.flac");
+    rig.turn_until("the list did not arrive", |controller| {
+        return controller.queue.len() == 3 && controller.queue.current_path() == Some(&playing);
+    });
+    let trash: PathBuf = rig.tree.path(".Trash/a.flac");
+    std::fs::create_dir_all(trash.parent().expect("a trash folder")).expect("trash folder");
+    std::fs::rename(&moved, &trash).expect("moved aside as a trash move does");
+    let dirty = monochromatic_debounced_folder_watch::DirtyPaths::single(moved.clone(), true);
+    rig.controller
+        .handle_command(Command::SourceChanged(monochromatic_debounced_folder_watch::Change::Paths(dirty)));
+    rig.turn_until("the moved song did not leave the list", |controller| {
+        return controller.queue.names().to_vec() == vec!["b.flac".to_string(), "c.flac".to_string()];
+    });
     assert!(trash.exists(), "the moved song still lies where Undo can put it back");
-    assert_eq!(rig.controller.queue.names().to_vec(), names_before, "the list stays the list");
+    assert!(rig.controller.playing, "the playing song goes on");
+    std::fs::rename(&trash, &moved).expect("Undo puts the song back");
+    let dirty = monochromatic_debounced_folder_watch::DirtyPaths::single(moved.clone(), true);
+    rig.controller
+        .handle_command(Command::SourceChanged(monochromatic_debounced_folder_watch::Change::Paths(dirty)));
+    rig.turn_until("Undo did not put the song back at its place", |controller| {
+        return controller.queue.names().to_vec()
+            == vec!["b.flac".to_string(), "a.flac".to_string(), "c.flac".to_string()];
+    });
     assert!(rig.controller.source_is_opened_songs);
     assert!(rig.controller.source_root.is_none());
+    assert!(rig.controller.playing, "the playing song still goes on");
+    assert_eq!(rig.controller.queue.current_path(), Some(&playing));
 }
 
 #[test]

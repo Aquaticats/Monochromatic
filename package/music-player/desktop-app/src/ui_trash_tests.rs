@@ -589,3 +589,91 @@ fn a_text_field_keeps_its_own_undo_while_the_message_shows() {
     std::thread::sleep(OVERTAKING_TIME);
     assert_eq!(trash.calls(), MOVED);
 }
+
+/// What:
+/// `RestoreWrites` gives a test folder its write bits back and removes it when the test ends.
+/// Why:
+/// a folder that refuses writes cannot be cleaned up before its bits are given back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class RestoreWrites { constructor(private folder: string, private root: string) {} [Symbol.dispose]() { chmod(); rmSync(); } }
+/// ```
+#[cfg(unix)]
+struct RestoreWrites {
+    /// The folder whose mode was taken away.
+    folder: PathBuf,
+    /// The temporary root holding that folder.
+    root: PathBuf,
+}
+
+/// Giving write bits back and removing the temporary root.
+#[cfg(unix)]
+impl Drop for RestoreWrites {
+    /// What:
+    /// `drop` restores the folder's mode and removes the test's temporary root.
+    /// Why:
+    /// the fixture must not stay read-only or behind.
+    fn drop(&mut self) {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&self.folder, std::fs::Permissions::from_mode(0o755));
+        let _ = std::fs::remove_dir_all(&self.root);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_song_in_a_folder_that_may_not_be_written_has_no_trash_row() {
+    use std::os::unix::fs::PermissionsExt;
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| return elapsed.as_nanos())
+        .unwrap_or(0);
+    let root: PathBuf = crate::test_scratch::scratch_root()
+        .join(format!("mp-trash-offer-{}-{nanos}", std::process::id()));
+    let folder: PathBuf = root.join("songs");
+    std::fs::create_dir_all(&folder).expect("the test folder is made");
+    let song: PathBuf = folder.join("a.flac");
+    std::fs::write(&song, b"not audio").expect("the song file is made");
+    std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o555)).expect("writes are taken away");
+    if std::fs::write(folder.join("probe"), b"x").is_ok() {
+        let _ = std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o755));
+        let _ = std::fs::remove_dir_all(&root);
+        eprintln!("skipped: this account writes into any folder, as root does");
+        return;
+    }
+    let cleanup = RestoreWrites {
+        folder: folder.clone(),
+        root: root.clone(),
+    };
+    let (app, _host) = crate::ui_test_support::fresh_window_at(850.0, 900.0);
+    crate::ui_screen::apply_update(&app, &Update::Library(vec![song.clone()].into()));
+    crate::ui_screen::apply_update(&app, &Update::Queue(vec!["a.flac".to_string()].into()));
+    crate::ui_test_support::settle();
+    app.invoke_menu_request(0);
+    crate::ui_test_support::settle();
+    let labels: Vec<String> = app
+        .get_menu_items()
+        .iter()
+        .map(|item| return item.label.to_string())
+        .collect();
+    let trash_label: &str = music_player::system_trash_name::move_to_trash_label(music_player::system_trash_name::THIS_SYSTEM);
+    assert!(
+        !labels.iter().any(|label| return label == trash_label),
+        "no trash entry is offered where the folder may not be written: {labels:?}"
+    );
+    assert_eq!(labels.len(), 5, "the other five entries stay: {labels:?}");
+    std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o755)).expect("writes come back");
+    app.invoke_menu_request(0);
+    crate::ui_test_support::settle();
+    let labels: Vec<String> = app
+        .get_menu_items()
+        .iter()
+        .map(|item| return item.label.to_string())
+        .collect();
+    assert!(
+        labels.iter().any(|label| return label == trash_label),
+        "a writable folder offers the trash entry again: {labels:?}"
+    );
+    drop(cleanup);
+}
