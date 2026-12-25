@@ -258,12 +258,12 @@ pub(crate) fn queued_push_notices(
         InHand::Running {
             commit,
             branch,
-            since,
+            last_sign,
         } => (
             Found::Behind {
                 commit,
                 branch,
-                since,
+                last_sign,
             },
             None,
         ),
@@ -377,12 +377,12 @@ pub(crate) fn doctor_queued_push_lines(
         InHand::Running {
             commit,
             branch,
-            since,
+            last_sign,
         } => (
             Found::Behind {
                 commit,
                 branch,
-                since,
+                last_sign,
             },
             None,
         ),

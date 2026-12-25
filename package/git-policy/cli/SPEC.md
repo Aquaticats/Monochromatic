@@ -23375,7 +23375,8 @@ The rest of the line is what was looked at
   the line names that commit,
   names the branch that push sends,
   says this push waits behind it,
-  says since when that push has run from the claim's own stamped time,
+  says when its service last gave a sign of life,
+  which is when it last renewed its claim,
   and says there is nothing to do.
   A claim whose claimant ended is not such a push,
   also while a `git push` it started still runs.
@@ -23399,7 +23400,7 @@ The rest of the line is what was looked at
 from the same queue claims and the same sentence,
 without waking a service,
 settling a record or changing anything:
-when a push of the repository runs it names that push's branch and since when it has run,
+when a push of the repository runs it names that push's branch and the last sign of life of its service,
 when no push runs and a service process of the repository is alive it says the service has not taken the push up yet,
 and otherwise it says no service has looked at this repository since the record was written,
 with the command that shows whether the service answers.

@@ -38,8 +38,10 @@ pub(crate) enum Found {
         commit: String,
         /// The branch being pushed.
         branch: String,
-        /// When that push's claim was stamped.
-        since: std::time::SystemTime,
+        /// When the service last renewed its claim on that push:
+        /// a sign of life,
+        /// and not the start of the push.
+        last_sign: std::time::SystemTime,
     },
     /// A service read this command's wake.
     Read,
@@ -103,15 +105,15 @@ pub(crate) fn queued_push_line(
         Found::Behind {
             commit: earlier,
             branch,
-            since,
+            last_sign,
         } => {
             let branch_clause: String = match branch.is_empty() {
                 true => String::new(),
                 false => format!(" from {branch}"),
             };
-            let since_text: String = since_words(*since);
+            let last_sign_of_life: String = moment_words(*last_sign);
             format!(
-                "it waits behind the push of {earlier}{branch_clause}, which has run since {since_text}, and which a running commit service of this worktree has in hand and takes this one after, so the push needs no further commit and there is nothing to do"
+                "it waits behind the push of {earlier}{branch_clause}, which a running commit service of this worktree has in hand (its last sign of life: {last_sign_of_life}) and takes this one after, so the push needs no further commit and there is nothing to do"
             )
         }
         Found::Read => String::from(
@@ -150,14 +152,14 @@ pub(crate) fn queued_push_line(
 /// What:
 ///  A moment as an ISO 8601 UTC stamp with milliseconds.
 /// Why:
-///  A running push names since when it has run in a form a person can compare with a clock.
+///  A running push names the last sign of life of its service in a form a person can compare with a clock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const sinceWords = (time: Date) => time.toISOString();
+/// const momentWords = (time: Date) => time.toISOString();
 /// ```
-fn since_words(since: std::time::SystemTime) -> String {
-    let millis: i64 = since
+fn moment_words(moment: std::time::SystemTime) -> String {
+    let millis: i64 = moment
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |elapsed| {
             return i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX);

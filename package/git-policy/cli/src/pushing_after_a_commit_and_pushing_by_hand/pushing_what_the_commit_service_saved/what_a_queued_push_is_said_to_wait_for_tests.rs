@@ -245,7 +245,7 @@ fn a_push_behind_one_a_running_service_holds_is_said_to_wait_behind_it() {
         "{line}"
     );
     assert!(line.contains("refs/heads/main"), "{line}");
-    assert!(line.contains("has run since "), "{line}");
+    assert!(line.contains("its last sign of life: "), "{line}");
     assert!(line.contains("needs no further commit"), "{line}");
     assert!(line.contains("has waited"), "{line}");
     assert!(!line.contains("no service"), "{line}");
@@ -420,7 +420,7 @@ fn the_doctor_names_a_living_claims_branch_and_since_when_it_ran() {
         lines[0]
     );
     assert!(lines[0].contains("refs/heads/main"), "{}", lines[0]);
-    assert!(lines[0].contains("has run since "), "{}", lines[0]);
+    assert!(lines[0].contains("its last sign of life: "), "{}", lines[0]);
     remove(queue.root.as_path());
 }
 

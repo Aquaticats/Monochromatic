@@ -137,8 +137,8 @@ pub(crate) enum InHand {
         commit: String,
         /// The branch that push sends.
         branch: String,
-        /// When the claim stamped the push as running.
-        since: std::time::SystemTime,
+        /// When the service last renewed its claim on that push.
+        last_sign: std::time::SystemTime,
     },
     /// The push of `commit` is claimed and nothing tells whether its holder runs.
     Unjudged {
@@ -201,7 +201,7 @@ pub(crate) fn push_in_hand(
                 return InHand::Running {
                     commit: commit.to_string(),
                     branch,
-                    since: modified,
+                    last_sign: modified,
                 };
             }
             found = InHand::Unjudged {
