@@ -142,6 +142,56 @@ function checkoutInstall(): CheckoutInstall {
 }
 
 /**
+ The part of an installed package's manifest the bin links are made from.
+ */
+type InstalledManifest = {
+  readonly bin?: string | Record<string, string>;
+};
+
+/**
+ Manifests read so far by package directory: many importers ask for one package, and each file is read once.
+ */
+const installedManifests = new Map<string, InstalledManifest>();
+
+/**
+ Read the manifest of one installed package.
+
+ @param packageDir - installed package directory
+
+ @returns its manifest, empty when the directory holds none
+ */
+function installedManifestOf(packageDir: string,): InstalledManifest {
+  /**
+   The manifest when it was read before.
+   */
+  const known = installedManifests.get(packageDir,);
+  if (known !== undefined) {
+    return known;
+  }
+  /**
+   Path of the installed package manifest.
+   */
+  const packageJsonPath = join(
+    packageDir,
+    'package.json',
+  );
+  /**
+   What the file holds.
+   */
+  const read = existsSync(packageJsonPath,)
+    ? JSON.parse(readFileSync(
+      packageJsonPath,
+      'utf8',
+    ),) as InstalledManifest
+    : {};
+  installedManifests.set(
+    packageDir,
+    read,
+  );
+  return read;
+}
+
+/**
  Read the bin map of one installed package.
 
  @param packageDir - installed package directory
@@ -158,24 +208,9 @@ function binOf({
   readonly name: string;
 },): Record<string, string> {
   /**
-   Path of the installed package manifest.
+   Manifest of the installed package.
    */
-  const packageJsonPath = join(
-    packageDir,
-    'package.json',
-  );
-  if (!existsSync(packageJsonPath,)) {
-    return {};
-  }
-  /**
-   Value of packageJson.
-   */
-  const packageJson = JSON.parse(readFileSync(
-    packageJsonPath,
-    'utf8',
-  ),) as {
-    bin?: string | Record<string, string>;
-  };
+  const packageJson = installedManifestOf(packageDir,);
   if (packageJson.bin === undefined) {
     return {};
   }

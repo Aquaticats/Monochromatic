@@ -806,6 +806,55 @@ await describe({
       name: 'disk work',
       children: [
         it({
+          name: 'reads the manifest of a package once, however many importers ask for it',
+          timeout: TEST_TIMEOUT_MS,
+          fn: async () => {
+            await using fixture = await checkoutFixture();
+            /**
+             The one store folder, linked at the root.
+             */
+            const folder = await installOnePackage(fixture,);
+            await fixture.describeInstall({
+              importers: {
+                ...ROOT_IMPORTERS,
+                'package/a': { pkg: '1.0.0', },
+                'package/b': { pkg: '1.0.0', },
+              },
+              locked: ROOT_LOCKED,
+            },);
+            /**
+             What the run did to the store.
+             */
+            const run = await countDiskWork({
+              command: process.execPath,
+              args: [
+                '-e',
+                STAND_IN_FOR_PANTS,
+                fixture.sandbox,
+                SETUP_PROGRAM,
+              ],
+              env: {
+                PATH: process.env
+                  .PATH
+                  ?? '',
+                HOME: fixture.home,
+              },
+              cwd: fixture.checkout,
+              folders: [fixture.home,],
+            },);
+            /**
+             The manifest as the kernel names it.
+             */
+            const manifest = await realpath(join(
+              folder,
+              'package.json',
+            ),);
+            expect(run.paths
+              .get(manifest,)
+              ?.opens,).toBe(1,);
+          },
+        },),
+        it({
           name: 'is the same over a store with many folders of one package as over one with a single folder',
           timeout: TEST_TIMEOUT_MS,
           fn: async () => {
