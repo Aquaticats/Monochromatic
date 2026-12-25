@@ -80,23 +80,31 @@ function tasksOfCheck(check: PushCheck,): readonly string[] {
 }
 
 /**
- The TypeScript type checks a job of the workflow runs among its own steps' `TASKS`, which the catalogue does not name:
- the logger fuzz check and the toml-edit fuzz check.
+ The type checks and test tasks a job runs among its own steps, which the catalogue does not name: in the workflow, the
+ logger fuzz check, the toml-edit fuzz check and the host-evidence checks; the Kotlin linter's publish workflow; and the
+ pnpr configuration drift check.
  */
-const TYPE_CHECKS_RUN_AMONG_OTHER_STEPS: readonly string[] = [
+const TASKS_RUN_AMONG_OTHER_STEPS: readonly string[] = [
   '//package/logger/core.fuzz:lint:types',
   '//package/toml-edit/core:lint:types',
   '//package/toml-edit/core.conformance:lint:types',
   '//package/toml-edit/core.fuzz:lint:types',
+  '//package/logger/core:test:burst-capacity',
+  '//package/toml-edit/core.conformance:test:conformance',
+  '//package/oxlint-plugin/prefer-readonly-parameter-type:test:external-consumer-host',
+  '//package/test-harness/core-matrix:test',
+  '//package/search-fetch/pi-plugin:verify:extension',
+  '//package/linter/kotlin:verify:publication',
+  '//package/config/pnpr:check:config',
 ];
 
 /**
- The tasks other checks run, which the package tests check leaves to them: the ones the catalogue names, the type checks
- other checks' steps run, and the Android app's host checks, whose list is its own.
+ The tasks other checks run, which the package tests check leaves to them: the ones the catalogue names, the ones other
+ jobs' steps run, and the Android app's host checks, whose list is its own.
  */
 export const OTHER_CHECKS_TASKS: readonly string[] = [
   ...CHECK_CATALOGUE.flatMap(tasksOfCheck,),
-  ...TYPE_CHECKS_RUN_AMONG_OTHER_STEPS,
+  ...TASKS_RUN_AMONG_OTHER_STEPS,
   ...ANDROID_APP_TASKS.map(function taskOfHostCheck(hostCheck: { readonly task: string; },): string {
     return hostCheck.task;
   },),

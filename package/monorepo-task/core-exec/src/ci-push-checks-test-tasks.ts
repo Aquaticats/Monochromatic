@@ -58,6 +58,26 @@ const TASK_KINDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ The words that say a task tests or checks in a way the package tests job can run on every push.
+ */
+const PACKAGE_JOB_WORDS: ReadonlySet<string> = new Set([
+  'test',
+  'check',
+  'verify',
+]);
+
+/**
+ The words of the tasks a push cannot pay for unless someone says so: each has its own time budget or needs more than a
+ package's folder, so a new one is run by no job until it is wired in or listed.
+ */
+const NOT_A_PACKAGE_JOB_WORDS: ReadonlySet<string> = new Set([
+  'smoke',
+  'fuzz',
+  'mutation',
+  'e2e',
+]);
+
+/**
  The mark that starts the name of a step of a composite task, which is no task of its own.
  */
 const STEP_MARK = '_';
@@ -97,6 +117,33 @@ export function isTestTaskName(name: string,): boolean {
   return (!OTHER_FAMILIES.has(words[0] ?? '',)) && words.some(function saysSo(word: string,): boolean {
     return TEST_WORDS.has(word,);
   },);
+}
+
+/**
+ Whether the package tests job runs a test task of this name, unless the task runs Cargo, another job runs it or the list
+ of tasks no job runs names it.
+
+ @param name - the target's name
+
+ @returns whether it does
+
+ @example
+ ```ts
+ isPackageJobTaskName('verify.extension'); // true
+ isPackageJobTaskName('test.mutation'); // false
+ ```
+ */
+export function isPackageJobTaskName(name: string,): boolean {
+  /**
+   The name's words.
+   */
+  const words = name.split('.',);
+  return isTestTaskName(name,) && words.some(function isRunnable(word: string,): boolean {
+    return PACKAGE_JOB_WORDS.has(word,);
+  },)
+    && (!words.some(function isBeyondAPush(word: string,): boolean {
+      return NOT_A_PACKAGE_JOB_WORDS.has(word,);
+    },));
 }
 
 /**

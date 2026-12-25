@@ -1,11 +1,11 @@
 /**
  Which packages the package tests check can type check and test, read from their `BUILD` files.
 
- A package is found by its own `test.unit` target and by the target that runs the TypeScript compiler over it, so a
- package added later is checked without anyone naming it. A target that runs `cargo` is Rust's and another check's. A
- task another check already runs is left to that check, and a task that cannot run on a hosted runner is left out only by
- an exemption that says why. What a check of a package reads is what its targets and everything they run after declare,
- and what its `tsconfig.json` names outside the package.
+ A package is found by its own test, check and verify targets and by the target that runs the TypeScript compiler over
+ it, so a package or a task added later is checked without anyone naming it. A target that runs `cargo` is Rust's and
+ another check's. A task another check already runs is left to that check, and a task that cannot run on a hosted runner
+ is left out only by an entry that says why. What a check of a package reads is what its targets and everything they run
+ after declare, and what its `tsconfig.json` names outside the package.
 
  This module runs inside the push-checks quick job, so it imports `node:` builtins and sibling modules only.
 
@@ -13,6 +13,12 @@
  */
 
 import { pantsTargetAddressOf, } from './pants-task-invocation.ts';
+import {
+  isPackageJobTaskName,
+  runsRust,
+  testTaskNamesOf,
+} from './ci-push-checks-test-tasks.ts';
+import { isListedTestTask, } from './ci-push-checks-test-tasks-no-job-runs.ts';
 import {
   addressOf,
   closureInputsOf,
@@ -54,6 +60,12 @@ const UNIT_TEST_TARGET = 'test.unit';
  */
 const CARGO_RUNNABLE = '//:cargo';
 
+/**
+ The name of a target that runs a package's whole suite: the Rust tests check runs a crate's, through Cargo or a program
+ that starts it, and a TypeScript package's is its `test.unit`, so this check runs neither.
+ */
+const WHOLE_SUITE_TARGET = 'test';
+
 //endregion Constants
 
 //region Reading one package's targets
@@ -75,6 +87,10 @@ export type PackageTestTarget = {
    The task reference of its TypeScript type check, or an empty string when it declares none or it is left out.
    */
   readonly typeCheckTask: string;
+  /**
+   The task references of its test, check and verify tasks beside the unit tests, ordered.
+   */
+  readonly testTasks: readonly string[];
   /**
    The other package folders whose tasks those targets run first, so a change to them changes what the package reads.
    */
@@ -164,11 +180,15 @@ export type PackageTasks = {
    */
   readonly typeCheckTask: string;
   /**
-   The Pants targets those two tasks name.
+   The task references of its other test, check and verify tasks, ordered.
+   */
+  readonly testTasks: readonly string[];
+  /**
+   The Pants targets all of them name.
    */
   readonly targetNames: readonly string[];
   /**
-   Whether a task the package declares is left to another check or to an exemption.
+   Whether a task the package declares is left to another check, to an exemption or to the list of tasks no job runs.
    */
   readonly leftOut: boolean;
   /**
@@ -178,7 +198,8 @@ export type PackageTasks = {
 };
 
 /**
- The tasks of one package that are this check's to run: its TypeScript unit tests and its TypeScript type check.
+ The tasks of one package that are this check's to run: its TypeScript unit tests, its TypeScript type check, and every
+ other test, check and verify task that does no work with Cargo.
 
  A task is compared by the Pants address it names, so `test:unit` in one spelling and `test.unit` in the other are one
  task, and a package whose other task a check runs keeps the rest here.
@@ -188,6 +209,8 @@ export type PackageTasks = {
  @param targets - the targets of the package's `BUILD` file
 
  @param leftOutAddresses - the Pants addresses that are not this check's to run
+
+ @param isListed - whether the list of tasks no job runs names an address
 
  @returns the tasks, each empty when the package has none for this check
 
@@ -200,10 +223,14 @@ export function packageTasksOf({
   folder,
   targets,
   leftOutAddresses,
+  isListed = function isOnTheList(address: string,): boolean {
+    return isListedTestTask({ address, },);
+  },
 }: {
   readonly folder: string;
   readonly targets: ReadonlyMap<string, BuildTarget>;
   readonly leftOutAddresses: ReadonlySet<string>;
+  readonly isListed?: (address: string,) => boolean;
 },): PackageTasks {
   /**
    The unit test target, when it runs TypeScript.
@@ -217,34 +244,64 @@ export function packageTasksOf({
     targets,
   },);
   /**
+   The type check's target name, or an empty string.
+   */
+  const declaredTypeCheck = typeCheck.present
+    ? typeCheck.value
+      .name
+    : '';
+  /**
+   The package's other test, check and verify targets that do no work with Cargo.
+   */
+  const declaredTests = testTaskNamesOf({ targets, },)
+    .filter(function isThisJobs(name: string,): boolean {
+      return (name !== UNIT_TEST_TARGET) && (name !== WHOLE_SUITE_TARGET) && (name !== declaredTypeCheck)
+        && isPackageJobTaskName(name,)
+        && (!runsRust({
+          targets,
+          name,
+        },));
+    },);
+  /**
    The targets the package declares for this check, before any is left out.
    */
   const declaredNames = [
     ...((unitTest === undefined) || (unitTest.runnable === CARGO_RUNNABLE) ? [] : [UNIT_TEST_TARGET,]),
-    ...(typeCheck.present ? [typeCheck.value
-      .name,] : []),
+    ...(declaredTypeCheck === '' ? [] : [declaredTypeCheck,]),
+    ...declaredTests,
   ];
   /**
    Those that are this check's to run.
    */
   const targetNames = declaredNames.filter(function isThisChecks(target: string,): boolean {
-    return !leftOutAddresses.has(pantsTargetAddressOf({ task: taskReferenceOf({
+    /**
+     The address the target is run by.
+     */
+    const address = pantsTargetAddressOf({ task: taskReferenceOf({
       folder,
       target,
-    },), },),);
+    },), },);
+    return (!leftOutAddresses.has(address,)) && (!isListed(address,));
   },);
   /**
    The type check's target name among them, or an empty string.
    */
-  const typeCheckName = targetNames.find(function isTypeCheck(target: string,): boolean {
-    return target !== UNIT_TEST_TARGET;
-  },) ?? '';
+  const typeCheckName = targetNames.includes(declaredTypeCheck,) ? declaredTypeCheck : '';
   return {
     unitTestTask: targetNames.includes(UNIT_TEST_TARGET,) ? packageUnitTestTaskOf({ folder, },) : '',
     typeCheckTask: typeCheckName === '' ? '' : taskReferenceOf({
       folder,
       target: typeCheckName,
     },),
+    testTasks: targetNames.filter(function isAnotherTest(name: string,): boolean {
+      return (name !== UNIT_TEST_TARGET) && (name !== typeCheckName);
+    },)
+      .map(function referenceOf(target: string,): string {
+        return taskReferenceOf({
+          folder,
+          target,
+        },);
+      },),
     targetNames,
     leftOut: targetNames.length < declaredNames.length,
     typeCheckPrints: typeCheck.present
@@ -307,6 +364,7 @@ export function packageTestTargetOf({
     folder,
     unitTestTask: tasks.unitTestTask,
     typeCheckTask: tasks.typeCheckTask,
+    testTasks: tasks.testTasks,
     taskDependencyFolders: dependencyFoldersOfAddresses({
       addresses: tasks.targetNames
         .flatMap(function dependenciesOfTarget(name: string,): readonly string[] {

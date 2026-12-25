@@ -1,7 +1,8 @@
 /**
  The package tests check of `.github/workflows/push-checks.yml`: for each package of a shard, the tasks its needs name
  are run, the workspace packages whose built output it imports are built, the package is built as its `buildAndTest`
- target would, its TypeScript type check is run once and its `test.unit` target is run once.
+ target would, and its TypeScript type check, its `test.unit` target and each of its other test, check and verify tasks
+ are run once.
 
  A package that is red at the end of a run is named in the run's last lines and carried in the state token the record step
  takes, so the next push looks at it again even when it changed nothing. A package the run had no time left to start is
@@ -101,6 +102,8 @@ const MILLISECONDS_PER_SECOND = 1_000;
 
  @param runTest - runs one package's unit test task
 
+ @param runTestTask - runs one of a package's other test tasks
+
  @param print - where the step's lines go
 
  @param printError - where the step's error lines go
@@ -129,6 +132,7 @@ export async function testPackages({
   },),
   runTypeCheck = runNeededStep,
   runTest = runPackageTest,
+  runTestTask = runNeededStep,
   print = say,
   printError = sayOnStandardError,
 }: {
@@ -145,6 +149,7 @@ export async function testPackages({
   readonly leftOutAddresses?: ReadonlySet<string>;
   readonly runTypeCheck?: NeededStepRunner;
   readonly runTest?: PackageTestRunner;
+  readonly runTestTask?: NeededStepRunner;
   readonly print?: (line: string,) => void;
   readonly printError?: (line: string,) => void;
 },): Promise<readonly PackageTestOutcome[]> {
@@ -207,7 +212,17 @@ export async function testPackages({
     cwd,
     needsOf,
     runTest,
+    now,
     print,
+    runTestTask: async function runningTestTask(task: string,): Promise<PackageTestRun> {
+      return await runTestTask({
+        step: {
+          kind: 'task',
+          target: task,
+        },
+        cwd,
+      },);
+    },
     checksOf: async function checking(folder: string,): Promise<PackageTasks> {
       return packageTasksOf({
         folder,

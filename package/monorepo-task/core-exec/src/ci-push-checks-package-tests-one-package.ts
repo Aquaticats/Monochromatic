@@ -1,6 +1,6 @@
 /**
- One package of a shard: the tasks and images its needs name, the builds before its checks, its TypeScript type check and
- its `test.unit` target, judged.
+ One package of a shard: the tasks and images its needs name, the builds before its checks, its TypeScript type check, its
+ `test.unit` target and its other test, check and verify tasks, judged.
 
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's own Node.
 
@@ -48,7 +48,7 @@ export type PackageTestOutcome = {
    */
   readonly folder: string;
   /**
-   Whether its type check and tests passed, one of them failed, or neither was run.
+   Whether its type check and tests passed, one of them failed, or none was run.
    */
   readonly verdict: 'passed' | 'failed' | 'not-looked-at';
   /**
@@ -224,6 +224,14 @@ export type ShardTools = {
    */
   readonly runTest: PackageTestRunner;
   /**
+   Runs one of a package's other test, check or verify tasks.
+   */
+  readonly runTestTask: (task: string,) => Promise<PackageTestRun>;
+  /**
+   Reads the moment, in milliseconds since the epoch.
+   */
+  readonly now: () => number;
+  /**
    Where the step's lines go.
    */
   readonly print: (line: string,) => void;
@@ -280,8 +288,50 @@ function judgedRunOf({
 }
 
 /**
- Runs a package's type check and then its tests, the tests whatever the type check answered, so one push names everything
- red.
+ Runs one of a package's other test, check or verify tasks, says how long it took and judges it. The line that says how
+ long is what a change of the list of tasks no job runs is decided by.
+
+ @param task - the task reference
+
+ @param tools - what the shard checks with
+
+ @returns the run judged, its reason naming the task
+
+ @example
+ ```ts
+ await judgedTestTaskOf({ task: '//package/a/core:test:scripts', tools });
+ ```
+ */
+async function judgedTestTaskOf({
+  task,
+  tools,
+}: {
+  readonly task: string;
+  readonly tools: ShardTools;
+},): Promise<JudgedRun> {
+  /**
+   When the task started.
+   */
+  const startedAt = tools.now();
+  /**
+   What the task left.
+   */
+  const run = await tools.runTestTask(task,);
+  tools.print(`task-time ${task} ${String(tools.now() - startedAt,)}`,);
+  /**
+   Why it is red, or an empty string.
+   */
+  const reason = redReasonOf({ run, },);
+  return judgedRunOf({
+    run,
+    reason: reason === '' ? '' : `${task}: ${reason}`,
+    task,
+  },);
+}
+
+/**
+ Runs a package's type check, then its unit tests, then its other test tasks, each whatever the one before answered, so
+ one push names everything red.
 
  @param folder - the package
 
@@ -291,13 +341,22 @@ function judgedRunOf({
 
  @param runsTests - whether its unit test task runs
 
+ @param testTasks - its other test, check and verify tasks
+
  @param tools - what the shard checks with
 
  @returns each run judged, in the order they ran
 
  @example
  ```ts
- await judgedRunsOf({ folder: 'package/a/core', typeCheckTask: '', typeCheckPrints: false, runsTests: true, tools });
+ await judgedRunsOf({
+   folder: 'package/a/core',
+   typeCheckTask: '',
+   typeCheckPrints: false,
+   runsTests: true,
+   testTasks: [],
+   tools,
+ });
  ```
  */
 async function judgedRunsOf({
@@ -305,12 +364,14 @@ async function judgedRunsOf({
   typeCheckTask,
   typeCheckPrints,
   runsTests,
+  testTasks,
   tools,
 }: {
   readonly folder: string;
   readonly typeCheckTask: string;
   readonly typeCheckPrints: boolean;
   readonly runsTests: boolean;
+  readonly testTasks: readonly string[];
   readonly tools: ShardTools;
 },): Promise<readonly JudgedRun[]> {
   /**
@@ -345,6 +406,14 @@ async function judgedRunsOf({
       task: packageUnitTestTaskOf({ folder, },),
     },),);
   }
+  /* oxlint-disable eslint/no-await-in-loop -- the tasks share the checkout's build outputs, so they run one after another. */
+  for (const task of testTasks) {
+    runs.push(await judgedTestTaskOf({
+      task,
+      tools,
+    },),);
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
   return runs;
 }
 
@@ -376,12 +445,13 @@ export async function outcomeOf({
     typeCheckTask,
     typeCheckPrints,
     unitTestTask,
+    testTasks,
   } = await tools.checksOf(folder,);
-  // A package with neither task is run as if it had tests, which fails, so a red package stays red when its targets go.
+  // A package with no task is run as if it had tests, which fails, so a red package stays red when its targets go.
   /**
    Whether the package's unit test task runs.
    */
-  const runsTests = (unitTestTask !== '') || (typeCheckTask === '');
+  const runsTests = (unitTestTask !== '') || ((typeCheckTask === '') && (testTasks.length === 0));
   /**
    The builds of the workspace packages this one imports, in order.
    */
@@ -394,7 +464,7 @@ export async function outcomeOf({
    The builds of the package itself: what its tests are built by, or, for a package only type checked here, what its own
    imports read.
    */
-  const ownBuilds: readonly (() => Promise<OxlintProgramAnswer>)[] = runsTests
+  const ownBuilds: readonly (() => Promise<OxlintProgramAnswer>)[] = (runsTests || (testTasks.length > 0))
     ? await tools.ownBuildsOf(folder,)
     : layout.filter(function isOwn(buildFolder: string,): boolean {
       return buildFolder === folder;
@@ -487,6 +557,7 @@ export async function outcomeOf({
     typeCheckTask,
     typeCheckPrints,
     runsTests,
+    testTasks,
     tools,
   },);
   /**
