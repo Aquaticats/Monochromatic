@@ -208,12 +208,15 @@ pants --no-pantsd export-codegen //:slopo.analyze
     The library that programs of the checkout load is built by
     `pants --no-pantsd export-codegen //package/desktop-notification/core:build`,
     last on 2026-12-25 at 03:06.
-    The real-shell tests of `before-enter` run on a rented machine with fish 4.9.3,
-    because fish before 4.0 does not know a key by its name and runs every line unchecked;
-    they have to pass before an alpha of it goes out.
-    The run borrows the worktree `hardware-error-watch-gives-notify-send-a-limit`,
+    The real-shell and notification tests of `before-enter` passed on its merge,
+    52 of 52,
+    on a rented machine with fish 4.9.3 at 2026-12-25T03:45.
+    With fish 3.7.0,
+    which does not know a key by its name,
+    36 of them fail on the old program and the new one alike.
+    The run borrowed the worktree `hardware-error-watch-gives-notify-send-a-limit`,
     which goes,
-    with its branch,
+    with its branch and its Beam template `wt-b705f36187a9`,
     once the hardware watcher is on `main`.
     `feat/the-notification-crate-joins-the-release-pipeline-for-alphas` sets up the alphas on GitHub.
     The texts of Plasma's job view are encoded too since `4b5a6a85fb7`.
