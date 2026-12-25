@@ -69,11 +69,17 @@ because the wait starts when a write ends.
   1 opening for appending,
   0 new files,
   3 reads of 524,340 bytes (the 12-byte start and two tail frames),
-  16,384,
-  32,768 or 131,072 writes of 2,425,088,
-  4,850,176 or 19,402,752 bytes,
+  2,425,088,
+  4,850,176 or 19,402,752 bytes in 3,
+  5 or 19 writes,
   and 1 sync;
   those records have 52-byte paths and no content id.
+  The records are gathered into pieces of 1 MiB,
+  the most one request carries on Linux to a file system that runs as a program
+  (Android's shared storage,
+  many USB sticks,
+  network mounts);
+  one by one they had been one write for each level.
   The processor time of one write grew 3.95 times for four times the levels
   (32,768:
   40 to 44 ms;
@@ -94,7 +100,7 @@ because the wait starts when a write ends.
   is written at once.
 - On Android,
   a write's answer releases the written levels from
-  `MusicFolderKnownLevels.local` and `MusicFolderMeasuring.unwritten` at once;
+  `MusicFolderKnownLevels.local` and `MusicFolderMeasuring.unwritten` at once.
   In the trial at a million songs a pending facts note appeared at 18:31 and still stood
   when the app crashed at 18:39,
   eight minutes later,

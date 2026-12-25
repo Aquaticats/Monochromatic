@@ -17,7 +17,10 @@ use super::super::test_folder::{
     InMemoryApp,
     InMemoryCache,
 };
-use crate::appended_records::TrackFact;
+use crate::appended_records::{
+    BYTES_IN_ONE_WRITE,
+    TrackFact,
+};
 use crate::decision::{
     Decision,
     DecisionKind,
@@ -176,7 +179,11 @@ fn a_facts_write_of_waiting_levels_is_linear_in_them_and_never_rewrites_the_mill
         assert_eq!(counts.creates, 0, "an append writes no new file");
         assert_eq!(counts.open_appends, 1);
         assert!(counts.open_reads <= 2, "one owner check and one tail frame");
-        assert_eq!(counts.writes, waiting, "one positioned write for each waiting level");
+        assert!(
+            counts.writes as u64 <= counts.write_bytes / BYTES_IN_ONE_WRITE as u64 + 1,
+            "the levels are written in large pieces, not one by one: {} writes",
+            counts.writes,
+        );
         assert_eq!(counts.syncs, 1);
         assert!(
             counts.read_bytes < 1_000_000,

@@ -54,14 +54,8 @@ const WAIT_PER_UPLOAD_TIME: u64 = 10;
 ///     1 for appending,
 ///     0 new files,
 ///     3 reads of 524,340 bytes (the start and two last frames),
-///     32,768 writes of 4,850,176 bytes for 32,768 levels,
-///     and 1 sync;
-///     16,384 and 131,072 levels wrote 2,425,088 and 19,402,752 bytes,
-///     and the processor time grew 3.95 times for four times the levels
-///     (32,768:
-///     40 to 44 ms;
-///     131,072:
-///     162 to 165 ms).
+///     4,850,176 bytes in pieces of 1 MiB for 32,768 levels,
+///     and 1 sync.
 ///     One append every 2 to 3 minutes at a phone's 12,000 to 16,000 songs a minute.
 ///     A cloud drive at 2 songs a second reaches the time rule first,
 ///     because 32,768 levels take 4.5 hours there while the time wait is shorter.
