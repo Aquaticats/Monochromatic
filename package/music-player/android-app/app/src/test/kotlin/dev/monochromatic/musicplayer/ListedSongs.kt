@@ -83,9 +83,13 @@ internal class ListedScan(
 
 /** Runs [source] through a scan as the service does, on a worker, with the main looper running. */
 @OptIn(DelicateCoroutinesApi::class)
-internal fun scanListing(source: suspend (suspend (List<Track>) -> Unit) -> List<Track>): ListedScan {
-    val search = SearchHost()
-    val controller = PlayerController(FakeAudioEngine())
+internal fun scanListing(
+    into: ListedScan? = null,
+    source: suspend (suspend (List<Track>) -> Unit) -> List<Track>,
+): ListedScan {
+    // The same player and search for a second scan, as the app has one of each.
+    val search: SearchHost = into?.search ?: SearchHost()
+    val controller: PlayerController = into?.controller ?: PlayerController(FakeAudioEngine())
     val answer = arrayOfNulls<List<Track>>(1)
     val scanner = LibraryScanner(controller, search)
     val scanning = GlobalScope.async(Dispatchers.Default) {
