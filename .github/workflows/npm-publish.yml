@@ -39,7 +39,6 @@ jobs:
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - run: pants --no-pantsd export-codegen "//package/$NPM_PACKAGE:build"
-      - run: pants --no-pantsd export-codegen "//package/$NPM_PACKAGE:test.unit"
       - run: pnpm --filter "./package/$NPM_PACKAGE" pack --pack-destination "$NPM_PACK_DIR"
         env:
           NPM_PACK_DIR: ${{ runner.temp }}/npm-pack
@@ -47,6 +46,13 @@ jobs:
         env:
           NPM_PACK_DIR: ${{ runner.temp }}/npm-pack
       - run: pants --no-pantsd export-codegen //package/config/pnpr:smoke.tarballs
+        env:
+          NPM_PACK_DIR: ${{ runner.temp }}/npm-pack
+      # Every test target the package and its .fuzz and .conformance siblings declare, and their browser tests, with the
+      # package's built files replaced by the ones in the tarball and compared again after every task. Nothing is
+      # uploaded unless all of them pass.
+      - name: Test the packed package
+        run: node package/monorepo-task/core-exec/src/test-packed-npm-package.ts
         env:
           NPM_PACK_DIR: ${{ runner.temp }}/npm-pack
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
