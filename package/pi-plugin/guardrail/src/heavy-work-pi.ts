@@ -9,7 +9,6 @@
 
 import type {
   ExtensionAPI,
-  ExtensionContext,
   ToolCallEvent,
   ToolResultEvent,
 } from '@earendil-works/pi-coding-agent';
@@ -78,7 +77,8 @@ function commandStartedBy({
 //region Registration
 
 /**
- Registers the handlers that give the note.
+ Sets the note up in Pi: registers the handler that puts waiting notes on results,
+ and returns what reads a call the guards let through.
 
  A call another tool makes, such as a script's, has no result the agent reads by itself,
  and changing it would change what the script reads; its note waits for the outer call's result.
@@ -87,9 +87,11 @@ function commandStartedBy({
 
  @param sources - what making a note reads, this computer by default
 
+ @returns reader of one tool call, which keeps its note until the result
+
  @example
  ```ts
- registerHeavyWorkNote({ pi });
+ const noteCall = registerHeavyWorkNote({ pi });
  ```
  */
 function registerHeavyWorkNote({
@@ -98,7 +100,10 @@ function registerHeavyWorkNote({
 }: {
   readonly pi: ExtensionAPI;
   readonly sources?: NoteSources;
-},): void {
+},): (call: {
+  readonly event: ForeignBorrowed<ToolCallEvent>;
+  readonly cwd: string;
+},) => Promise<void> {
   /**
    Notes waiting for the result of a call, by call id.
    */
@@ -110,10 +115,13 @@ function registerHeavyWorkNote({
 
    @param notes - notes to keep
    */
-  function keep(
-    callId: string,
-    notes: readonly string[],
-  ): void {
+  function keep({
+    callId,
+    notes,
+  }: {
+    readonly callId: string;
+    readonly notes: readonly string[];
+  },): void {
     waiting.set(
       callId,
       [
@@ -122,38 +130,6 @@ function registerHeavyWorkNote({
       ],
     );
   }
-
-  pi.on(
-    'tool_call',
-    async function noteHeavyWork(
-      event: ForeignBorrowed<ToolCallEvent>,
-      ctx: ExtensionContext,
-    ) {
-      /**
-       Command the call starts, if it starts one.
-       */
-      const started = commandStartedBy({
-        event,
-        cwd: ctx.cwd,
-      },);
-      if (started === NO_COMMAND)
-        return undefined;
-      /**
-       Note of the command, if it is heavy and the computer loaded.
-       */
-      const note = await noteBeforeHeavyWork({
-        ...started,
-        ...((sources === undefined) ? {} : { sources, }),
-      },);
-      if (note !== NO_NOTE) {
-        keep(
-          event.parentToolCallId ?? event.toolCallId,
-          [note,],
-        );
-      }
-      return undefined;
-    },
-  );
 
   pi.on(
     'tool_result',
@@ -166,10 +142,10 @@ function registerHeavyWorkNote({
         return undefined;
       waiting.delete(event.toolCallId,);
       if (event.parentToolCallId !== undefined) {
-        keep(
-          event.parentToolCallId,
+        keep({
+          callId: event.parentToolCallId,
           notes,
-        );
+        },);
         return undefined;
       }
       return {
@@ -185,6 +161,34 @@ function registerHeavyWorkNote({
       };
     },
   );
+
+  return async function noteCall({
+    event,
+    cwd,
+  },): Promise<void> {
+    /**
+     Command the call starts, if it starts one.
+     */
+    const started = commandStartedBy({
+      event,
+      cwd,
+    },);
+    if (started === NO_COMMAND)
+      return;
+    /**
+     Note of the command, if it is heavy and the computer loaded.
+     */
+    const note = await noteBeforeHeavyWork({
+      ...started,
+      ...((sources === undefined) ? {} : { sources, }),
+    },);
+    if (note !== NO_NOTE) {
+      keep({
+        callId: event.parentToolCallId ?? event.toolCallId,
+        notes: [note,],
+      },);
+    }
+  };
 }
 
 //endregion Registration

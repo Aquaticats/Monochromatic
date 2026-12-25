@@ -134,6 +134,14 @@ async function registerGuardrail(
     `blockBunTest=${String(blockBunTest,)}`,
   ].join('; ',),);
 
+  /**
+   Reads each call the guards let through for heavy work on a loaded computer.
+   */
+  const noteCall = registerHeavyWorkNote({
+    pi,
+    ...((noteSources === undefined) ? {} : { sources: noteSources, }),
+  },);
+
   pi.on(
     'tool_call',
     async function handleToolCall(
@@ -149,8 +157,14 @@ async function registerGuardrail(
         config,
         pathMatcher,
       },);
-      if (decision === GUARDRAIL_NOT_BLOCKED)
+      if (decision === GUARDRAIL_NOT_BLOCKED) {
+        // Only a call that runs gets the note before heavy work.
+        await noteCall({
+          event,
+          cwd: ctx.cwd,
+        },);
         return undefined;
+      }
 
       innerL.warn(
         `blocked ${event.toolName} tool call: ${decision.reason}`,
@@ -165,12 +179,6 @@ async function registerGuardrail(
       return decision;
     },
   );
-
-  // Registered after the guards, so a refused call never gets a note: Pi asks no later handler about it.
-  registerHeavyWorkNote({
-    pi,
-    ...((noteSources === undefined) ? {} : { sources: noteSources, }),
-  },);
 }
 
 /**

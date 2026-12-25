@@ -1,0 +1,130 @@
+/**
+ What the note before heavy work adds to an ordinary command: the reading of its words, and no reading of the computer.
+
+ @module
+ */
+
+import { analyzeShellCommand, } from '@monochromatic-dev/agent-harness-shared-shell-command-analyzer/ts';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
+  noteBeforeHeavyWork,
+  NO_NOTE,
+} from '../dist/final/node/index.mjs';
+import { standInComputer, } from './fixture.stand-in-computer.ts';
+
+//region Measure
+
+/**
+ A command of the usual kind: nothing heavy, several programs, and a search that names a folder.
+ */
+const ORDINARY = 'git status --short && rg --line-number "foo" package/a/src | head -20';
+
+/**
+ Calls timed together, enough that the processor time of them is far above the clock's step.
+ */
+const CALLS = 2_000;
+
+/**
+ Turns of the control and the measured calls, of which the middle one counts.
+ */
+const TURNS = 7;
+
+/**
+ Most processor time the note may take for an ordinary command, as a multiple of parsing that command once,
+ which every guard of a shell call does anyway.
+ */
+const MOST_TIMES_A_PARSE = 6;
+
+/**
+ Processor time one piece of work takes.
+
+ @param work - what to run
+
+ @returns microseconds of processor time, in the process and in the system for it
+
+ @example
+ ```ts
+ await processorTimeOf(async function run() {});
+ ```
+ */
+async function processorTimeOf(work: () => Promise<void>,): Promise<number> {
+  /**
+   Time used before the work.
+   */
+  const before = process.cpuUsage();
+  await work();
+  /**
+   Time the work used.
+   */
+  const used = process.cpuUsage(before,);
+  return used.user + used.system;
+}
+
+//endregion Measure
+
+await describe({
+  name: 'what the note before heavy work adds to an ordinary command',
+  concurrency: 1,
+  children: [
+    it({
+      name: `takes at most ${String(MOST_TIMES_A_PARSE,)} times the processor time of parsing it, and reads nothing of the computer`,
+      fn: async function testCost() {
+        /**
+         A loaded computer, whose reading would show.
+         */
+        const computer = standInComputer({ memory: 90, },);
+        /**
+         Calls of the note.
+         */
+        async function note(): Promise<void> {
+          for (let call = 0; call < CALLS; call += 1) {
+            expect(await noteBeforeHeavyWork({
+              command: ORDINARY,
+              cwd: '/repo',
+              sources: computer.sources,
+            },),).toBe(NO_NOTE,);
+          }
+        }
+        /**
+         The same number of parses, each awaited as a note is.
+         */
+        async function parse(): Promise<void> {
+          for (let call = 0; call < CALLS; call += 1)
+            expect((await analyzeShellCommand(ORDINARY,)).parsed,).toBe(true,);
+        }
+        await parse();
+        await note();
+        /**
+         Ratio of each turn, the control and the note taking turns so that both meet the same load.
+         */
+        const ratios: number[] = [];
+        for (let turn = 0; turn < TURNS; turn += 1) {
+          /**
+           Time of the parses of this turn.
+           */
+          const parses = await processorTimeOf(parse,);
+          ratios.push((await processorTimeOf(note,)) / parses,);
+        }
+        /**
+         The middle ratio, which one disturbed turn cannot move.
+         */
+        const middle = ratios.toSorted(function ascending(
+          left,
+          right,
+        ) {
+          return left - right;
+        },)[Math.floor(TURNS / 2,)] ?? Number.POSITIVE_INFINITY;
+        console.log(`ratios of the note to one parse: ${ratios.map(function rounded(ratio,) {
+          return ratio.toFixed(2,);
+        },)
+          .join(' ',)}`,);
+        expect(middle,).toBeLessThanOrEqual(MOST_TIMES_A_PARSE,);
+        expect(computer.reads,).toStrictEqual([],);
+      },
+    },),
+  ],
+},);

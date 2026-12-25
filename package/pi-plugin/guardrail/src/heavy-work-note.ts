@@ -125,12 +125,9 @@ function noteSourcesOfThisComputer(): NoteSources {
 //region Note
 
 /**
- Writes the note of one command line, when it starts heavy work on a loaded computer.
+ Writes the note of the heavy work a command starts, when the computer is loaded.
 
- A command that starts no heavy work pays for the reading of its words and nothing else:
- the computer is read only afterwards.
-
- @param command - command line of the call
+ @param work - heavy work the command's words start
 
  @param cwd - folder the call starts in
 
@@ -140,34 +137,24 @@ function noteSourcesOfThisComputer(): NoteSources {
 
  @example
  ```ts
- await writeNote({ command: 'cargo test', cwd: '/repo', sources });
+ await writeNote({ work, cwd: '/repo', sources });
  ```
  */
 async function writeNote({
-  command,
+  work,
   cwd,
   sources,
 }: {
-  readonly command: string;
+  readonly work: readonly HeavyWork[];
   readonly cwd: string;
   readonly sources: NoteSources;
 },): Promise<string | typeof NO_NOTE> {
   /**
-   Heavy work the words start.
-   */
-  const spelled = await readHeavyWork({
-    command,
-    cwd,
-    files: sources.files,
-  },);
-  if (spelled.length === 0)
-    return NO_NOTE;
-  /**
    Whether a `git worktree add` runs already, asked only when the command starts one:
    alone, one is not heavy.
    */
-  const addRuns = spelled.some(function addsAWorktree(work,) {
-    return work.kind === 'worktree-add';
+  const addRuns = work.some(function addsAWorktree(one,) {
+    return one.kind === 'worktree-add';
   },)
     && await aWorktreeAddRuns({
       sources: sources.load,
@@ -176,8 +163,8 @@ async function writeNote({
   /**
    Heavy work of this call.
    */
-  const heavy = spelled.filter(function isHeavyNow(work: HeavyWork,) {
-    return (work.kind !== 'worktree-add') || addRuns;
+  const heavy = work.filter(function isHeavyNow(one,) {
+    return (one.kind !== 'worktree-add') || addRuns;
   },);
   const [first,] = heavy;
   if (first === undefined)
@@ -195,9 +182,9 @@ async function writeNote({
   /**
    Where each heavy work can run, each said once.
    */
-  const places = new Set(await Promise.all(heavy.map(async function place(work,) {
+  const places = new Set(await Promise.all(heavy.map(async function place(one,) {
     return await elsewhereOf({
-      work,
+      work: one,
       callCwd: cwd,
       files: sources.files,
     },);
@@ -206,8 +193,58 @@ async function writeNote({
 }
 
 /**
- {@inheritDoc writeNote}
+ Waits for a note, and no longer than its bound.
 
+ @param note - note being written
+
+ @param deadlineMs - longest to wait
+
+ @returns the note, or {@link NO_NOTE} when the bound ends first
+
+ @example
+ ```ts
+ await withinBound({ note: writeNote({ work, cwd, sources }), deadlineMs: 5_000 });
+ ```
+ */
+async function withinBound({
+  note,
+  deadlineMs,
+}: {
+  readonly note: Promise<string | typeof NO_NOTE>;
+  readonly deadlineMs: number;
+},): Promise<string | typeof NO_NOTE> {
+  /**
+   Ends the wait for the bound once the note is made.
+   */
+  const made = new AbortController();
+  /**
+   Waits out the bound.
+   */
+  async function bound(): Promise<typeof NO_NOTE> {
+    await setTimeout(
+      deadlineMs,
+      undefined,
+      { signal: made.signal, },
+    );
+    l.warn(`no note: the computer was not read within ${String(deadlineMs,)} ms`,);
+    return NO_NOTE;
+  }
+  try {
+    return await Promise.race([
+      note,
+      bound(),
+    ],);
+  }
+  finally {
+    made.abort();
+  }
+}
+
+/**
+ The note of one command line, when it starts heavy work on a loaded computer.
+
+ A command that starts no heavy work pays for the reading of its words and nothing else:
+ the computer is read only afterwards.
  Never fails and never outlasts its bound: a note that cannot be made is no note.
 
  @param command - command line of the call
@@ -232,38 +269,29 @@ async function noteBeforeHeavyWork({
   readonly cwd: string;
   readonly sources?: NoteSources;
 },): Promise<string | typeof NO_NOTE> {
-  /**
-   Ends the wait for the bound once the note is made.
-   */
-  const made = new AbortController();
-  /**
-   Waits out the bound.
-   */
-  async function bound(): Promise<typeof NO_NOTE> {
-    await setTimeout(
-      sources.deadlineMs,
-      undefined,
-      { signal: made.signal, },
-    );
-    l.warn(`no note: the computer was not read within ${String(sources.deadlineMs,)} ms`,);
-    return NO_NOTE;
-  }
   try {
-    return await Promise.race([
-      writeNote({
-        command,
+    /**
+     Heavy work the words start.
+     */
+    const work = await readHeavyWork({
+      command,
+      cwd,
+      files: sources.files,
+    },);
+    if (work.length === 0)
+      return NO_NOTE;
+    return await withinBound({
+      note: writeNote({
+        work,
         cwd,
         sources,
       },),
-      bound(),
-    ],);
+      deadlineMs: sources.deadlineMs,
+    },);
   }
   catch (error: unknown) {
     l.warn(`no note: ${caughtValueText(error,)}`,);
     return NO_NOTE;
-  }
-  finally {
-    made.abort();
   }
 }
 
