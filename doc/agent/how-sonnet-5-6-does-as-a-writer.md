@@ -1749,6 +1749,31 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Android opens songs from another app, 2026-12-25
+
+- **Asked:**
+  to let the Android player open songs another app hands over,
+  in their real folder where it was given one,
+  and to try on an emulator first what apps really send.
+- **Time:**
+  an hour and eight minutes for this last part,
+  ended by itself.
+- **Done:**
+  took the captured intents as test fixtures,
+  opened the deepest given folder that holds all songs,
+  kept the read permission with the playback service,
+  and found on the emulator that a rescan replaced the opened songs
+  and that the second of two shared songs never started.
+- **Report against diff:**
+  held.
+  It also found a fault that was on main before it:
+  the place in a song is lost at the second restart.
+- **Found by the session:**
+  three comments that had moved away from their code.
+- **Rounds:**
+  more than one,
+  the trial and the building apart.
+
 ### A million songs in the running Android app, 2026-12-25
 
 - **Asked:**
@@ -8111,3 +8136,29 @@ which did the same for the container tests.
   one;
   the landing took two tries,
   because the session's own check left out a build step.
+
+### A restarted worktree add waits for a busy copy, 2026-12-25
+
+- **Asked:**
+  a worktree add that starts again waits for a program that still sits in its first copy,
+  and gets a finished worktree also when that program stays.
+- **Time:**
+  232 minutes,
+  a restart of the harness and a local machine of its own included;
+  829,360 tokens.
+- **Done:**
+  that,
+  for each way a copy can be held,
+  shown in a guest with ZFS:
+  93 of 93 tests of the add,
+  11 of them new.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it took each guard out and named the test that failed,
+  and it names the one guard that has no test.
+  It found an error of its own first version that way.
+  It did not run its four red unit tests on the base and says so.
+  It listed what it had run on the owner's computer for over a minute.
+- **Rounds:**
+  one.
