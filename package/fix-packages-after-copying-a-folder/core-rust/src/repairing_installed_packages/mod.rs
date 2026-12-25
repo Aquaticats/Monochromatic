@@ -137,6 +137,10 @@
 //! - `package_repair_pnpm.rs`:
 //!   the pnpm repair of a new worktree:
 //!   relink the copied `node_modules` offline against the frozen lockfile.
+//! - `package_repair_toolchain_record_set_aside.rs`:
+//!   a launcher record taken aside,
+//!   put back,
+//!   and recovered after a killed pass.
 //! - `package_repair_toolchain_copy_removal.rs`:
 //!   the removal of the launcher records,
 //!   and the launchers beside them,
