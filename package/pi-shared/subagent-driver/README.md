@@ -8889,6 +8889,9 @@ the test runs.
 
 - `PI_SUBAGENT_USER_MANAGER_ABSENT_ACKNOWLEDGED`:
   no systemd user manager answers `systemd-run --user`.
+- `PI_SUBAGENT_GIT_WRAPPER_ABSENT_ACKNOWLEDGED`:
+  the `git` on the test process's `PATH` is not this repository's wrapper,
+  so no commit service starts.
 - `PI_SUBAGENT_PODMAN_ABSENT_ACKNOWLEDGED`:
   no account `podman` is on the test process's `PATH`,
   or it does not answer.
