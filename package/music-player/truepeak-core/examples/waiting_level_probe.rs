@@ -8,13 +8,13 @@ use std::collections::HashMap;
 use std::ffi::{OsStr, OsString};
 use std::fs::{self, File, OpenOptions};
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use truepeak_core::appended_records::{RecordFile, TrackFact};
-use truepeak_core::decision::{Decision, DecisionKind};
+use truepeak_core::{Decision, DecisionKind};
 use truepeak_core::facts_of_a_library::{FolderLook, ObservedFile};
 use truepeak_core::music_folder_library::{
     AppFolder, CacheFileEntry, CacheFolder, MusicFolderLibrary,
@@ -193,7 +193,7 @@ fn observed_of(index: u64, path: &[u8]) -> ObservedFile {
 fn main() {
     let base = std::env::temp_dir().join(format!("waiting-level-probe-{}", std::process::id()));
     let cache = Arc::new(DirCache::new(base.join("cache")));
-    let identity = truepeak_core::policy::default_policy().cache_identity(101);
+    let identity = truepeak_core::default_policy().cache_identity(101);
     let mut library = MusicFolderLibrary::open(Box::new(Arc::clone(&cache)), Box::new(MemoryApp::new(7)), identity)
         .expect("opens")
         .0;
