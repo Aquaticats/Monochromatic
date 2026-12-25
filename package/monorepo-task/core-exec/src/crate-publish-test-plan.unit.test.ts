@@ -16,9 +16,9 @@ import {
 import { readFile, } from 'node:fs/promises';
 
 import {
-  cratePublishRunnerNeedsOf,
-  cratePublishTestOf,
-} from '../dist/final/node/testing-crate-release.mjs';
+  crateLegNeedsOf,
+} from '../dist/final/node/ci-push-checks-rust-tests-testing.mjs';
+import { cratePublishTestOf, } from '../dist/final/node/testing-crate-release.mjs';
 
 /**
  What one entry of the publish registry tells these tests.
@@ -26,7 +26,6 @@ import {
 type Entry = {
   readonly crateDir: string;
   readonly notTestedBecause?: string;
-  readonly systemPackages?: readonly string[];
 };
 
 /**
@@ -197,6 +196,24 @@ await describe({
       ],
     },),
     describe({
+      name: 'the runner of cargo-shadow',
+      children: [
+        it({
+          name: 'gets a user manager, the namespace setting and the programs its tests drive from the preparing step',
+          fn: async () => {
+            /**
+             What the table says of cargo-shadow.
+             */
+            const needs = crateLegNeedsOf({ folders: ['package/cargo-shadow/cli',], },);
+            expect(needs.userManager,).toBe(true,);
+            expect(needs.userNamespaces,).toBe(true,);
+            expect(needs.libraries,).toContain('strace',);
+            expect(needs.libraries,).toContain('sqlite3',);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: 'every crate of the publish registry',
       children: Object.entries(registry,)
         .map(function crateCase([crate, entry,],) {
@@ -236,87 +253,12 @@ await describe({
                   '.',
                   ),
               },),).toBe('adhoc_tool',);
-              // The needs of the runner must be ones the test job meets, or the crate could never be released.
-              /**
-               What the crate needs of the runner.
-               */
-              const needs = cratePublishRunnerNeedsOf({
-                folder: entry.crateDir,
-                systemPackages: entry.systemPackages ?? [],
-              },);
-              expect(needs.tools,).toContain('nextest',);
+              // The needs of the runner must be ones the preparing step meets, or the crate could never be released.
+              expect(crateLegNeedsOf({ folders: [entry.crateDir,], },)
+                .tools,).toContain('nextest',);
             },
           },);
         },),
-    },),
-    describe({
-      name: cratePublishRunnerNeedsOf.name,
-      children: [
-        it({
-          name: 'gives cargo-shadow a user manager, the namespace setting and the programs its tests drive',
-          fn: async () => {
-            /**
-             What the table says of cargo-shadow.
-             */
-            const needs = cratePublishRunnerNeedsOf({
-              folder: 'package/cargo-shadow/cli',
-              systemPackages: [],
-            },);
-            expect(needs.userManager,).toBe(true,);
-            expect(needs.userNamespaces,).toBe(true,);
-            expect(needs.libraries,).toContain('strace',);
-            expect(needs.libraries,).toContain('sqlite3',);
-          },
-        },),
-        it({
-          name: 'joins the compile packages, the packages of the crate\'s registry entry and what its tests need, each once',
-          fn: async () => {
-            /**
-             What a crate with one need of its own gets beside one registry package the table repeats.
-             */
-            const needs = cratePublishRunnerNeedsOf({
-              folder: 'package/a/cli',
-              systemPackages: ['clang', 'fish',],
-              needs: [{
-                folder: 'package/a/cli',
-                needs: [
-                  'apt:fish',
-                  'tool:zig',
-                ],
-                reason: 'its tests start fish and zig',
-              },],
-            },);
-            expect(needs,).toEqual({
-              userManager: false,
-              userNamespaces: false,
-              tools: [
-                'nextest',
-                'zig',
-              ],
-              libraries: [
-                'clang',
-                'fish',
-              ],
-            },);
-          },
-        },),
-        it({
-          name: 'refuses a need the test job does not meet, rather than run the tests without it',
-          fn: async () => {
-            expect(function planWithHistory() {
-              cratePublishRunnerNeedsOf({
-                folder: 'package/a/cli',
-                systemPackages: [],
-                needs: [{
-                  folder: 'package/a/cli',
-                  needs: ['history',],
-                  reason: 'its tests read the history',
-                },],
-              },);
-            },).toThrow('meets no such runner need',);
-          },
-        },),
-      ],
     },),
   ],
 },);

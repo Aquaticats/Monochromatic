@@ -87,6 +87,10 @@ export type CrateLegNeeds = {
    */
   readonly userManager: boolean;
   /**
+   Whether a crate of the leg needs unprivileged user namespaces, which Ubuntu's AppArmor restricts.
+   */
+  readonly userNamespaces: boolean;
+  /**
    The repository tools to install.
    */
   readonly tools: readonly string[];
@@ -130,8 +134,8 @@ export function crateLegNeedsOf({
     folders,
     needs,
   },);
-  // The job's steps meet a user manager, repository tools, Ubuntu packages and the steps before a crate's tests. A need
-  // of another kind would be passed over, so it is refused.
+  // The job's steps meet a user manager, the namespace setting, repository tools, Ubuntu packages and the steps before a
+  // crate's tests. A need of another kind would be passed over, so it is refused.
   /**
    The tools of the lock and the Rust components the needs name, none of which the job's steps install.
    */
@@ -142,13 +146,13 @@ export function crateLegNeedsOf({
   /**
    Whether any need of the leg is one the job does not meet.
    */
-  const unmet = testNeeds.userNamespaces || testNeeds.history
-    || (unmetNames.length > 0);
+  const unmet = testNeeds.history || (unmetNames.length > 0);
   if (unmet) {
     throw new Error(`the Rust tests check meets no such runner need yet: ${JSON.stringify(testNeeds,)}`,);
   }
   return {
     userManager: testNeeds.userManager,
+    userNamespaces: testNeeds.userNamespaces,
     tools: [...new Set([
       TEST_RUNNER_TOOL,
       ...testNeeds.tools,

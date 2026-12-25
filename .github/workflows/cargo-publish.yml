@@ -163,9 +163,9 @@ jobs:
   # is a job of its own that holds no publishing credential: a crate's tests and everything they compile run as code, and
   # a publish job holds the token crates.io trusts. One entry per crate and no fail-fast, so one crate's failure stops that
   # crate alone: its publish job and its release job refuse without the record its entry uploads here, and every other
-  # crate's go on. The steps are those of the Rust crate tests of push-checks.yml for one crate, read from the same tables
-  # (package/monorepo-task/core-exec/src/crate-publish-test-plan.ts). A crate no hosted runner can test, and a crate the
-  # registry names in notTestedBecause, is published all the same and named NOT TESTED in a warning of the run.
+  # crate's go on. The runner is prepared and the crate tested by the programs of the Rust crate tests of push-checks.yml,
+  # from the same tables. A crate no hosted runner can test, and a crate the registry names in notTestedBecause, is
+  # published all the same and named NOT TESTED in a warning of the run.
   test-crate:
     needs: detect
     if: ${{ needs.detect.outputs.crate_tests != '[]' }}
@@ -191,32 +191,40 @@ jobs:
     - name: Set up node, pnpm and the task CLI
       uses: ./.github/actions/pants-setup
 
-    - name: Say what the crate's tests need of the runner
-      id: needs
+    - name: Say whether a hosted runner can test the crate
+      id: plan
       env:
         LEG: ${{ toJSON(matrix) }}
-      run: node package/monorepo-task/core-exec/src/crate-publish-test-step.ts prepare
+      run: node package/monorepo-task/core-exec/src/crate-publish-test-step.ts plan
+
+    # The step the push checks prepare a runner with, for this one crate, so both prepare it the same way.
+    - name: Say what the crate's tests need of the runner
+      id: needs
+      if: ${{ steps.plan.outputs.runs == 'true' }}
+      env:
+        PACKAGES: ${{ matrix.directory }}
+      run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-prepare-runner.ts
 
     - name: Install the system libraries the crate's tests need
-      if: ${{ steps.needs.outputs.runs == 'true' }}
+      if: ${{ steps.plan.outputs.runs == 'true' }}
       env:
         LIBRARIES: ${{ steps.needs.outputs.libraries }}
       run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
 
     - name: Install the pinned Rust toolchain and the components the crate tests read
-      if: ${{ steps.needs.outputs.runs == 'true' }}
+      if: ${{ steps.plan.outputs.runs == 'true' }}
       uses: ./.github/actions/rust-toolchain-setup
       with:
         components: rust-src clippy rustfmt rustc-dev llvm-tools
 
     - name: Install the repository tools the crate's tests run
-      if: ${{ steps.needs.outputs.runs == 'true' }}
+      if: ${{ steps.plan.outputs.runs == 'true' }}
       uses: ./.github/actions/repo-tools-setup
       with:
         tools: ${{ steps.needs.outputs.tools }}
 
     - name: Test the crate
-      if: ${{ steps.needs.outputs.runs == 'true' }}
+      if: ${{ steps.plan.outputs.runs == 'true' }}
       env:
         LEG: ${{ toJSON(matrix) }}
       run: node package/monorepo-task/core-exec/src/crate-publish-test-step.ts test

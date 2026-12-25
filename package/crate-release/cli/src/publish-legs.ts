@@ -26,10 +26,6 @@ export type TestLeg = {
   readonly crate: string;
   readonly version: string;
   readonly directory: string;
-  /**
-   The Ubuntu packages the crate's publish compile needs, which its tests are compiled with too.
-   */
-  readonly systemPackages: readonly string[];
 };
 
 /**
@@ -181,7 +177,6 @@ export function testLegsOf({
     crate,
     version: state.version,
     directory: entry.crateDirectory,
-    systemPackages: settings.systemPackages,
   }];
 }
 

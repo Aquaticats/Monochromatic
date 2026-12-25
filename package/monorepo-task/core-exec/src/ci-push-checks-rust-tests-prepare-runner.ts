@@ -3,7 +3,8 @@
 /**
  The step of the Rust tests check that says what this leg's crates need of the runner before their tests start: the Ubuntu
  packages their compile and tests need, written as the `libraries` output the install step reads, and the repository tools,
- as the `tools` output the tools step reads.
+ as the `tools` output the tools step reads. The test job of the publish workflow runs it too, with one crate as
+ `PACKAGES`, so a crate's runner is prepared the same way before its release as after its push.
 
  The Ubuntu packages a crate's compile needs are the closure check's own list, and what its tests need beyond that is
  `ci-push-checks-rust-tests-runner-needs.data.ts`. Reads the plan's `PACKAGES` list and the leg's `SHARD` as environment
@@ -25,6 +26,7 @@ import {
   appendToRunnerFile,
   pathFacts,
   requiredEnvironment,
+  runProgram,
   runProgramOrEnd,
   runStep,
   say,
@@ -95,8 +97,18 @@ async function prepareRunner(): Promise<void> {
    */
   const libraries = needs.libraries
     .join(' ',);
-  say(`This leg needs: user manager ${String(needs.userManager,)}, tools [${tools}], Ubuntu packages [${libraries}]`,);
+  say(`This leg needs: user manager ${String(needs.userManager,)}, user namespaces ${String(needs.userNamespaces,)}, tools [${tools}], Ubuntu packages [${libraries}]`,);
   await closeZshFolders(needs.libraries,);
+  // A refusal is left to the tests, which say what they could not do, as in the heavy Linux checks.
+  if (needs.userNamespaces) await runProgram({
+    file: 'sudo',
+    args: [
+      'sysctl',
+      '--write',
+      'kernel.apparmor_restrict_unprivileged_userns=0',
+    ],
+    cwd: process.cwd(),
+  },);
   if (needs.userManager) {
     await runProgramOrEnd({
       file: 'sudo',

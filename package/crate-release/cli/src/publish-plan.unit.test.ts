@@ -430,7 +430,7 @@ await describe({
           },
         }),
         it({
-          name: 'gives a test job the folder of its crate and the packages its publish compile needs',
+          name: 'gives a test job the folder of its crate, for an alpha too',
           fn: async () => {
             const plan = await planOf({ publishing: { 'monochromatic-nested-wayland-session': '0.1.0-alpha.1' } });
             // An alpha goes to GitHub releases alone, and is tested before it gets there.
@@ -438,7 +438,6 @@ await describe({
               crate: 'monochromatic-nested-wayland-session',
               version: '0.1.0-alpha.1',
               directory: 'package/nested-wayland-session/cli',
-              systemPackages: registry.get('monochromatic-nested-wayland-session')?.publishSettings.systemPackages,
             }]);
           },
         }),

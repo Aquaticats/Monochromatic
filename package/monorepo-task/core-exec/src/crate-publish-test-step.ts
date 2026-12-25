@@ -4,9 +4,8 @@
  The step program of the `test-crate` job of `.github/workflows/cargo-publish.yml`, which runs one crate's tests before
  anything of the crate is attested, uploaded or released:
 
- - `prepare`: say what the runner needs before the tests, install nothing but a user manager and the namespace setting,
-   and write the outputs `runs`, `libraries` and `tools` the next steps read. For a crate no hosted runner can test it
-   writes the record that says so, says it as a warning, and writes `runs=false`.
+ - `plan`: say whether the crate's tests can run on a hosted runner, and write the output `runs` the next steps are
+   gated on. For a crate no hosted runner can test it writes the record that says so and says it as a warning.
  - `test`: run the crate's test task through the runner of the Rust tests check, and write the record when it passed. A
    failing test, a test task that runs no test and a failing step before the tests end the step red and write nothing.
 
@@ -18,8 +17,6 @@
  ```
  */
 
-import { userInfo, } from 'node:os';
-
 import { summaryLinesOf, } from './ci-push-checks-package-tests-run.ts';
 import {
   runStreamed,
@@ -27,21 +24,14 @@ import {
 } from './ci-push-checks-package-tests-task.ts';
 import { testCrates, } from './ci-push-checks-rust-tests-run.ts';
 import { settleToolchain, } from './ci-push-checks-rust-tests-toolchain.ts';
-import { publishUserManagerEnvironment, } from './ci-push-checks-user-manager.ts';
+import { cratePublishTestOf, } from './crate-publish-test-plan.ts';
 import {
-  cratePublishRunnerNeedsOf,
-  cratePublishTestOf,
-} from './crate-publish-test-plan.ts';
-import {
-  legList,
   legText,
   readLeg,
 } from './crate-release-leg.ts';
 import { writeTestedRecord, } from './crate-tested-record.ts';
 import {
   appendToRunnerFile,
-  runProgram,
-  runProgramOrEnd,
   runStep,
   say,
   sayOnStandardError,
@@ -53,15 +43,14 @@ import {
 } from './pants-task-invocation.ts';
 
 /**
- Writes what the crate's tests need of the runner, and gives the runner the user manager and the namespace setting when
- they ask for one.
+ Says whether the crate's tests run in this job. For a crate no hosted runner can test, writes the record that says why.
 
  @example
  ```ts
- await prepare();
+ await plan();
  ```
  */
-async function prepare(): Promise<void> {
+async function plan(): Promise<void> {
   /**
    The job's facts.
    */
@@ -74,75 +63,23 @@ async function prepare(): Promise<void> {
     key: 'crate',
   },);
   /**
-   Its folder.
-   */
-  const folder = legText({
-    leg,
-    key: 'directory',
-  },);
-  /**
    Whether its tests can run here, and through which task.
    */
-  const plan = cratePublishTestOf({ folder, },);
-  if (!plan.runs) {
-    say(`::warning::${crate} is published NOT TESTED by this run: ${plan.reason}`,);
+  const planned = cratePublishTestOf({ folder: legText({
+    leg,
+    key: 'directory',
+  },), },);
+  if (planned.runs) say(`${crate} is tested through ${planned.task}.`,);
+  else {
+    say(`::warning::${crate} is published NOT TESTED by this run: ${planned.reason}`,);
     await writeTestedRecord({
       crate,
-      notTestedBecause: plan.reason,
+      notTestedBecause: planned.reason,
     },);
-    await appendToRunnerFile({
-      variable: 'GITHUB_OUTPUT',
-      text: 'runs=false\n',
-    },);
-    return;
-  }
-  /**
-   What the runner needs before the tests.
-   */
-  const needs = cratePublishRunnerNeedsOf({
-    folder,
-    systemPackages: legList({
-      leg,
-      key: 'systemPackages',
-    },),
-  },);
-  /**
-   The tools, as the tools step takes them.
-   */
-  const tools = needs.tools
-    .join(' ',);
-  /**
-   The Ubuntu packages, as the install step takes them.
-   */
-  const libraries = needs.libraries
-    .join(' ',);
-  say(`${crate} is tested through ${plan.task}. The runner gets: user manager ${String(needs.userManager,)}, user namespaces ${String(needs.userNamespaces,)}, tools [${tools}], Ubuntu packages [${libraries}]`,);
-  // A refusal is left to the tests, which say what they could not do, as in the heavy Linux checks of the push checks.
-  if (needs.userNamespaces) await runProgram({
-    file: 'sudo',
-    args: [
-      'sysctl',
-      '--write',
-      'kernel.apparmor_restrict_unprivileged_userns=0',
-    ],
-    cwd: process.cwd(),
-  },);
-  if (needs.userManager) {
-    await runProgramOrEnd({
-      file: 'sudo',
-      args: [
-        'loginctl',
-        'enable-linger',
-        userInfo()
-          .username,
-      ],
-      cwd: process.cwd(),
-    },);
-    await publishUserManagerEnvironment();
   }
   await appendToRunnerFile({
     variable: 'GITHUB_OUTPUT',
-    text: `runs=true\nlibraries=${libraries}\ntools=${tools}\n`,
+    text: `runs=${String(planned.runs,)}\n`,
   },);
 }
 
@@ -178,9 +115,9 @@ async function test(): Promise<void> {
   /**
    Whether its tests can run here, and through which task.
    */
-  const plan = cratePublishTestOf({ folder, },);
-  if (!plan.runs) {
-    sayOnStandardError(`::error::No hosted runner can test ${crate}, so the step before this one should have written its record: ${plan.reason}`,);
+  const planned = cratePublishTestOf({ folder, },);
+  if (!planned.runs) {
+    sayOnStandardError(`::error::No hosted runner can test ${crate}, so the step before this one should have written its record: ${planned.reason}`,);
     throw new StepExitError(1,);
   }
   /**
@@ -197,7 +134,7 @@ async function test(): Promise<void> {
     runTest: async function runPublishTest(request,): Promise<PackageTestRun> {
       return await runStreamed({
         file: PANTS_PROGRAM,
-        args: pantsExportCodegenArgsOf({ task: plan.task, },),
+        args: pantsExportCodegenArgsOf({ task: planned.task, },),
         cwd: request.cwd,
       },);
     },
@@ -219,7 +156,7 @@ async function test(): Promise<void> {
  The subcommands of this program.
  */
 const STEPS: Readonly<Record<string, () => Promise<void>>> = {
-  prepare,
+  plan,
   test,
 };
 

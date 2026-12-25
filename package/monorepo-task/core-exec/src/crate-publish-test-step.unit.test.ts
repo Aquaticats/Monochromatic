@@ -264,7 +264,6 @@ function legOf(
     crate,
     version: '1.0.0',
     directory: `package/${crate}/cli`,
-    systemPackages: [],
     locked: false,
     notTestedBecause: '',
     // As forbidden-strings and monochromatic-lint: the release does not wait for the publish job.
@@ -593,23 +592,24 @@ await describe({
       ],
     },),
     describe({
-      name: 'prepare',
+      name: 'plan',
       children: [
         it({
-          name: 'tells the next steps what to install for a crate that runs',
+          name: 'tells the next steps to run for a crate a hosted runner can test, and writes no record for it',
           fn: async () => {
             await using fixture = await createStepFixture();
             const run = await runStepOf({
               fixture,
               program: TEST_PROGRAM,
-              step: 'prepare',
-              leg: legOf({
-                crate: 'a',
-                changes: { systemPackages: ['clang',], },
-              },),
+              step: 'plan',
+              leg: legOf({ crate: 'a', },),
             },);
             expect(run.status,).toBe(0,);
-            expect(run.githubOutput,).toBe('runs=true\nlibraries=clang\ntools=nextest\n',);
+            expect(run.githubOutput,).toBe('runs=true\n',);
+            expect(await carryRecord({
+              fixture,
+              crate: 'a',
+            },),).toBe('',);
           },
         },),
         it({
@@ -626,7 +626,7 @@ await describe({
             const run = await runStepOf({
               fixture,
               program: TEST_PROGRAM,
-              step: 'prepare',
+              step: 'plan',
               leg,
             },);
             expect(run.status,).toBe(0,);

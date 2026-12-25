@@ -283,8 +283,9 @@ are tested like every other version.
   a crate's tests and everything they compile run as code,
   and the publish jobs hold the token crates.io trusts.
   It saves no cache.
-- It runs the crate's `test` target through the runner of the Rust tests check of the push checks,
-  and takes what the runner needs from that check's tables
+- It prepares the runner and runs the crate's `test` target through the programs of the Rust tests check
+  of the push checks,
+  from that check's tables
   (`package/monorepo-task/core-exec/src/crate-publish-test-plan.ts`):
   a crate another check covers is tested through that check's task
   (`cargo-shadow` through `test.push-check`,
