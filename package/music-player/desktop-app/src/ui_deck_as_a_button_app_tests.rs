@@ -367,3 +367,66 @@ fn a_card_taller_than_the_window_brings_every_control_into_view() {
         assert!(top >= -0.5 && top + tall <= 260.5, "{control}: {top} {tall}");
     }
 }
+
+#[test]
+fn a_press_beside_the_card_where_the_button_stood_does_not_open_it_again() {
+    // Wide enough for the card to leave the button's place free, and still narrow.
+    let window = (590.0, 427.0);
+    let (app, _host) = app_at(window);
+    let (x, y, width, height) = box_of(&button(&app).expect("the button"));
+    open(&app);
+    press(&app, x + width / 2.0, y + height / 2.0);
+    advance(SETTLED_MS);
+    assert!(!app.get_deck_open(), "the press closes the deck and is the list's");
+}
+
+#[test]
+fn search_hides_the_button_where_it_covers_the_deck_and_nowhere_else() {
+    for (window, shown) in [(SHORT, false), ((900.0, 360.0), true)] {
+        let (app, _host) = app_at(window);
+        open(&app);
+        crate::ui_search::open_search_route(&app);
+        advance(SETTLED_MS);
+        assert!(!app.get_deck_open(), "{window:?}: leaving the player page closes the deck");
+        assert_eq!(button(&app).is_some(), shown, "{window:?}");
+    }
+}
+
+#[test]
+fn a_ringed_row_stays_clear_of_the_button() {
+    let (app, _host) = app_at(SHORT);
+    load_many(&app);
+    let (_, button_top, _, _) = box_of(&button(&app).expect("the button"));
+    while focus_label(&app) != "track-list" {
+        tap(&app, "Tab");
+    }
+    tap(&app, "End");
+    advance(SETTLED_MS);
+    let last = named(&app, "39 Song").into_iter().next().expect("the last row is shown");
+    let (_, top, _, height) = box_of(&last);
+    assert!(top + height <= button_top + 0.5, "{top} {height} {button_top}");
+}
+
+#[test]
+fn the_last_folder_scrolls_clear_of_the_button_in_the_wide_form() {
+    let (app, _host) = app_at((900.0, 360.0));
+    let paths: Vec<std::path::PathBuf> = (0..30)
+        .map(|index| return std::path::PathBuf::from(format!("/nonexistent-library/Folder {index:02}/a.flac")))
+        .collect();
+    let names: Vec<String> = (0..30).map(|index| return format!("Folder {index:02}/a.flac")).collect();
+    crate::ui_screen::apply_update(&app, &music_player::command::Update::Library(paths.into()));
+    crate::ui_screen::apply_update(&app, &music_player::command::Update::Queue(names.into()));
+    advance(SETTLED_MS);
+    let (_, button_top, _, _) = box_of(&button(&app).expect("the button"));
+    for _ in 0..100 {
+        app.window().dispatch_event(WindowEvent::PointerScrolled {
+            position: LogicalPosition::new(200.0, TOP_ROW + 40.0),
+            delta_x: 0.0,
+            delta_y: -200.0,
+        });
+        advance(100);
+    }
+    let last = named(&app, "Folder 29").into_iter().next().expect("the last folder is shown");
+    let (_, top, _, height) = box_of(&last);
+    assert!(top + height <= button_top + 0.5, "{top} {height} {button_top}");
+}
