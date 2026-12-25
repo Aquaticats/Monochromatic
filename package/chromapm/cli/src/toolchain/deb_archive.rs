@@ -574,9 +574,11 @@ fn open_data_stream(
     };
     let temporary: PathBuf = into.join(".deb-data-member");
     copy_member(deb, member, &temporary)?;
-    let temporary_text: String = temporary.to_string_lossy().to_string();
     let started = Command::new(program)
-        .args(["--decompress", "--stdout", "--", &temporary_text])
+        .arg("--decompress")
+        .arg("--stdout")
+        .arg("--")
+        .arg(&temporary)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -700,9 +702,10 @@ fn member_path(header: &[u8]) -> Result<String, ToolchainError> {
         ));
     }
     if raw[0] == b'/' {
+        let shown_raw: String = String::from_utf8_lossy(&raw).to_string();
         return Err(ToolchainError::failure(format!(
-            "data.tar holds the absolute path {:?}, which is refused",
-            String::from_utf8_lossy(&raw)
+            "data.tar holds the absolute path {}, which is refused",
+            shown_in_a_sentence(Path::new(&shown_raw))
         )));
     }
     let mut parts: Vec<String> = Vec::new();
@@ -711,9 +714,10 @@ fn member_path(header: &[u8]) -> Result<String, ToolchainError> {
             continue;
         }
         if segment == b".." {
+            let shown_raw: String = String::from_utf8_lossy(&raw).to_string();
             return Err(ToolchainError::failure(format!(
-                "data.tar holds the path {:?}, which leaves the version directory",
-                String::from_utf8_lossy(&raw)
+                "data.tar holds the path {}, which leaves the version directory",
+                shown_in_a_sentence(Path::new(&shown_raw))
             )));
         }
         let Ok(text) = std::str::from_utf8(segment) else {
@@ -744,20 +748,24 @@ fn check_link_target(
 ) -> Result<(), ToolchainError> {
     if target.is_empty() {
         return Err(ToolchainError::failure(format!(
-            "data.tar member {link_path:?} is a link with no target"
+            "data.tar member {} is a link with no target",
+            shown_in_a_sentence(Path::new(link_path))
         )));
     }
+    let shown_target: String = String::from_utf8_lossy(target).to_string();
     if target[0] == b'/' {
         return Err(ToolchainError::failure(format!(
-            "data.tar member {link_path:?} links to the absolute path {:?}, which is refused",
-            String::from_utf8_lossy(target)
+            "data.tar member {} links to the absolute path {}, which is refused",
+            shown_in_a_sentence(Path::new(link_path)),
+            shown_in_a_sentence(Path::new(&shown_target))
         )));
     }
     for segment in target.split(|byte| return *byte == b'/') {
         if segment == b".." {
             return Err(ToolchainError::failure(format!(
-                "data.tar member {link_path:?} links to {:?}, which leaves the version directory",
-                String::from_utf8_lossy(target)
+                "data.tar member {} links to {}, which leaves the version directory",
+                shown_in_a_sentence(Path::new(link_path)),
+                shown_in_a_sentence(Path::new(&shown_target))
             )));
         }
     }
@@ -814,7 +822,7 @@ fn parse_data_tar(
         let mode: u64 = header_octal(&header[100..108], "mode")?;
         if mode & 0o6000 != 0 {
             return Err(ToolchainError::failure(format!(
-                "data.tar member {path:?} carries a setuid or setgid bit, which is refused"
+                "data.tar member {} carries a setuid or setgid bit, which is refused", shown_in_a_sentence(Path::new(&path))
             )));
         }
         let size: u64 = header_octal(&header[124..136], "size")?;
@@ -824,12 +832,13 @@ fn parse_data_tar(
         let link: bool = flag == b'1' || flag == b'2';
         if flag == b'3' || flag == b'4' || flag == b'6' {
             return Err(ToolchainError::failure(format!(
-                "data.tar member {path:?} is a device or special file, which is refused"
+                "data.tar member {} is a device or special file, which is refused", shown_in_a_sentence(Path::new(&path))
             )));
         }
         if !regular && !directory && !link {
             return Err(ToolchainError::failure(format!(
-                "data.tar member {path:?} has the unsupported type {:?}",
+                "data.tar member {} has the unsupported type {:?}",
+                shown_in_a_sentence(Path::new(&path)),
                 flag as char
             )));
         }
@@ -846,7 +855,8 @@ fn parse_data_tar(
             }
             if size > DEFAULT_MAX_DOWNLOAD_BYTES {
                 return Err(ToolchainError::failure(format!(
-                    "data.tar member {program:?} declares {size} bytes, more than any download this command accepts"
+                    "data.tar member {} declares {size} bytes, more than any download this command accepts",
+                    shown_in_a_sentence(Path::new(program))
                 )));
             }
             let bytes: Vec<u8> = read_exact_bytes(reader, size as usize, &path)?;
@@ -856,7 +866,8 @@ fn parse_data_tar(
         }
         if size > DEFAULT_MAX_DOWNLOAD_BYTES {
             return Err(ToolchainError::failure(format!(
-                "data.tar member {path:?} declares {size} bytes, more than any download this command accepts"
+                "data.tar member {} declares {size} bytes, more than any download this command accepts",
+                shown_in_a_sentence(Path::new(&path))
             )));
         }
         skip_exact(reader, size, &path)?;

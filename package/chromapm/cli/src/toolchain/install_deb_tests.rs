@@ -328,7 +328,7 @@ fn the_named_program_is_the_only_file_unpacked() {
     let listed: Vec<String> = fs::read_dir(&into)
         .expect("list the unpack directory")
         .flatten()
-        .map(|entry| return entry.file_name().to_string_lossy().to_string())
+        .map(|entry| return entry.file_name().to_str().expect("a UTF-8 name").to_string())
         .collect();
     assert_eq!(listed, vec![DEB_BIN.to_string()]);
     let program: PathBuf = into.join(DEB_BIN);
