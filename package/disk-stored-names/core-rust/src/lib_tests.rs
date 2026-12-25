@@ -2,9 +2,10 @@
 //! on the build folder and on a volume named by the environment.
 
 use super::*;
-use std::ffi::OsString;
-#[cfg(unix)]
-use std::ffi::OsStr;
+use std::ffi::{
+    OsStr,
+    OsString,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -194,6 +195,53 @@ fn a_linked_folder_keeps_the_name_it_was_named_with() {
     });
 }
 
+#[test]
+fn a_song_in_a_subfolder_with_an_umlaut_is_named_as_the_listing_lists_it() {
+    on_every_base("subfolder-umlaut", |base, tag| {
+        let scratch: Scratch = Scratch::new(base, tag);
+        let folder: PathBuf = scratch.path("M\u{fc}sik");
+        std::fs::create_dir_all(&folder).expect("the folder is made");
+        std::fs::write(folder.join("Lied f\u{fc}r Tokyo.flac"), b"x").expect("the song is written");
+        let stored_folder: PathBuf = scratch.root.join(only_name(&scratch.root));
+        let stored_song_name: OsString = only_name(&stored_folder);
+        let stored: PathBuf = stored_folder.join(&stored_song_name);
+        let asked: PathBuf = scratch.path("Mu\u{308}sik").join("Lied fu\u{308}r Tokyo.flac");
+        if std::fs::symlink_metadata(&asked).is_err() {
+            eprintln!("the volume does not find another normalization; skipped");
+            return;
+        }
+        assert_eq!(stored_names(&asked), stored);
+    });
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn two_names_differing_only_in_case_are_told_apart_on_a_case_sensitive_volume() {
+    let Some(volume) = std::env::var_os("MONOCHROMATIC_DISK_STORED_NAMES_CASE_VOLUME") else {
+        eprintln!("no case-sensitive volume; skipped");
+        return;
+    };
+    let scratch: Scratch = Scratch::new(&PathBuf::from(volume), "case-sensitive");
+    let upper: PathBuf = scratch.path("\u{c4}pfel.flac");
+    let lower: PathBuf = scratch.path("\u{e4}pfel.flac");
+    std::fs::write(&upper, b"x").expect("the upper-case song is written");
+    if std::fs::write(&lower, b"y").is_err() {
+        eprintln!("the volume is not case-sensitive; skipped");
+        return;
+    }
+    let mut entries: usize = 0;
+    for entry in std::fs::read_dir(&scratch.root).expect("the folder lists") {
+        let _ = entry.expect("the entry reads");
+        entries += 1;
+    }
+    if entries < 2 {
+        eprintln!("the volume kept one name for two cases; skipped");
+        return;
+    }
+    assert_eq!(stored_names(&upper), upper);
+    assert_eq!(stored_names(&lower), lower);
+}
+
 #[cfg(unix)]
 #[test]
 fn a_linked_folder_spelled_differently_still_keeps_its_link_name() {
@@ -245,18 +293,38 @@ fn a_hundred_songs_of_one_folder_ask_its_parent_once() {
                 parent_parts += 1;
             }
         }
+        let mut listed_names: Vec<OsString> = Vec::new();
+        for index in 0..100 {
+            let name: String = format!("song-{index:03} f\u{fc}r.flac");
+            let path: PathBuf = folder.join(&name);
+            std::fs::write(&path, b"x").expect("the song is written");
+        }
+        for entry in std::fs::read_dir(&folder).expect("the folder lists") {
+            listed_names.push(entry.expect("the entry reads").file_name());
+        }
         forget_questions();
         let mut names: StoredNames = StoredNames::new();
         for index in 0..100 {
-            let name: String = format!("song-{index:03}.flac");
+            let name: String = format!("song-{index:03} f\u{fc}r.flac");
             let path: PathBuf = folder.join(&name);
-            std::fs::write(&path, b"x").expect("the song is written");
-            assert_eq!(names.stored_names(&path), path);
+            let stored: PathBuf = names.stored_names(&path);
+            assert_eq!(stored.parent(), Some(folder.as_path()));
+            let stored_name: &OsStr = stored.file_name().expect("a stored name");
+            let mut found: bool = false;
+            for listed in &listed_names {
+                if listed.as_os_str() == stored_name {
+                    found = true;
+                    break;
+                }
+            }
+            assert!(found, "the stored name is one the folder lists: {stored_name:?}");
         }
         assert_eq!(
             questions_asked(),
             parent_parts + 100,
             "the parent folder once and each song's own part once"
         );
+        #[cfg(target_os = "macos")]
+        assert_eq!(listings_read(), 1, "the folder is listed once for all songs");
     }
 }

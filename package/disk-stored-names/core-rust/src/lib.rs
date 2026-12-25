@@ -2,18 +2,15 @@
 //! A path comes in and the same path with each part named as the folder lists it goes out.
 //! Symbolic links keep the names they were named with.
 
-/// Import the part of a path,
-/// the borrowed path type and the owned path type.
+/// Import the borrowed and owned path types.
 /// What:
-///     `Component` is one part of a path;
 ///     `Path` is a borrowed file path;
 ///     `PathBuf` is an owned file path.
 /// Why:
-///     The path is built part by part and the answers outlive the borrows they were made from.
+///     The passed path is only read and the answer outlives the borrows it was made from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Component = string;
 /// type Path = string;
 /// type PathBuf = string;
 /// ```
@@ -46,20 +43,10 @@ use std::path::Component;
 /// type OsString = string;
 /// ```
 #[cfg(any(target_os = "macos", windows))]
-use std::ffi::OsString;
-
-/// Import the borrowed operating-system string on macOS.
-/// What:
-///     `OsStr` is a borrowed operating-system string.
-/// Why:
-///     Matching a folder entry against the wanted name compares both as strings.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type OsStr = string;
-/// ```
-#[cfg(target_os = "macos")]
-use std::ffi::OsStr;
+use std::ffi::{
+    OsStr,
+    OsString,
+};
 
 /// Import the Unicode normalization iterator on macOS.
 /// What:
@@ -74,6 +61,36 @@ use std::ffi::OsStr;
 #[cfg(target_os = "macos")]
 use unicode_normalization::UnicodeNormalization;
 
+/// Import the map from each normalized name key to the entries of one folder on macOS.
+/// What:
+///     `HashMap` is the standard library's key-to-value table.
+/// Why:
+///     A folder's listing is read once and each song looks its key up in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: new Map<string, string[]>().
+/// ```
+#[cfg(target_os = "macos")]
+use std::collections::HashMap;
+
+/// Import the listing counter used by the tests on macOS.
+/// What:
+///     `AtomicUsize` is a number changed and read from any thread without a lock,
+///     and `Ordering` names the memory order of an access.
+/// Why:
+///     Test threads count the folder listings together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in on the main thread only; a test is single-threaded by default.
+/// ```
+#[cfg(all(test, target_os = "macos"))]
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
+};
+
 /// The macOS reader of one stored name.
 #[cfg(target_os = "macos")]
 #[path = "macos.rs"]
@@ -83,6 +100,26 @@ mod macos;
 #[cfg(windows)]
 #[path = "windows.rs"]
 mod windows;
+
+/// How many folder listings the macOS tests have read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let listings = 0;
+/// ```
+#[cfg(all(test, target_os = "macos"))]
+static LISTINGS: AtomicUsize = AtomicUsize::new(0);
+
+/// How many folder listings the macOS tests read so far.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function listingsRead(): number { return listings; }
+/// ```
+#[cfg(all(test, target_os = "macos"))]
+pub(crate) fn listings_read() -> usize {
+    return LISTINGS.load(Ordering::Relaxed);
+}
 
 /// Ask the system for the stored name of one path's last part.
 /// `None` when the system does not answer or the path cannot be asked.
@@ -103,59 +140,52 @@ fn stored_part(path: &Path) -> Option<OsString> {
     }
 }
 
-/// Ask each part of `path` for its stored name and put the answers back into one path.
+/// Normalize a name so composed and decomposed spellings and letter case compare equal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function storedNamesUncached(path: string): string {
-///   let built = ""; let asked = "";
-///   for (const part of parts(path)) { ... }
-///   return built;
-/// }
+/// const key = (name: string): string => name.normalize('NFC').toLowerCase();
 /// ```
-#[cfg(any(target_os = "macos", windows))]
-fn stored_names_uncached(path: &Path) -> PathBuf {
-    // The path built so far with stored names.
-    let mut stored: PathBuf = PathBuf::new();
-    // The same path with stored names, used to ask the next part.
-    let mut asked: PathBuf = PathBuf::new();
-    for part in path.components() {
-        // `match` picks the handling by the kind of path part.
-        match part {
-            // A root or drive prefix is copied as it is and is not an entry a folder can list.
-            Component::Prefix(prefix) => {
-                stored.push(prefix.as_os_str());
-                asked.push(prefix.as_os_str());
-            }
-            Component::RootDir => {
-                let root: &Path = Path::new(std::path::MAIN_SEPARATOR_STR);
-                stored.push(root);
-                asked.push(root);
-            }
-            // A `.` or `..` is kept and the system resolves it while asking about the parts after it.
-            Component::CurDir => {
-                stored.push(".");
-                asked.push(".");
-            }
-            Component::ParentDir => {
-                stored.push("..");
-                asked.push("..");
-            }
-            Component::Normal(name) => {
-                asked.push(name);
-                // A part the system does not answer keeps the name it was given.
-                let found: OsString = match stored_part(&asked) {
-                    Some(stored_part) => stored_part,
-                    None => name.to_os_string(),
-                };
-                stored.push(&found);
-                // The next question uses the stored name so later parts see the same folder.
-                asked.pop();
-                asked.push(&found);
-            }
+#[cfg(target_os = "macos")]
+fn matching_key(name: &OsStr) -> Option<String> {
+    let text: &str = name.to_str()?;
+    let composed: String = text.nfc().collect();
+    return Some(composed.to_lowercase());
+}
+
+/// Pick the listed spelling for `wanted` from one folder's entry map.
+/// An exact listed name wins,
+/// a single matching entry gives its listed spelling,
+/// and several entries with one key leave the decision to `asked_name`.
+/// `None` when no listed entry matches,
+/// so the caller keeps what the system answered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function listedName(map: Map<string, string[]>, wanted: string, asked?: string): string | undefined
+/// ```
+#[cfg(target_os = "macos")]
+fn listed_name(
+    entries: &HashMap<String, Vec<OsString>>,
+    wanted: &OsStr,
+    asked_name: Option<&OsString>,
+) -> Option<OsString> {
+    let key: String = matching_key(wanted)?;
+    let Some(candidates) = entries.get(&key) else {
+        return None;
+    };
+    for entry in candidates {
+        if entry.as_os_str() == wanted {
+            return Some(entry.clone());
         }
     }
-    return stored;
+    if candidates.len() == 1 {
+        return Some(candidates[0].clone());
+    }
+    if let Some(asked) = asked_name {
+        return Some(asked.clone());
+    }
+    return None;
 }
 
 /// What:
@@ -176,13 +206,13 @@ pub struct StoredNames {
     /// That parent folder with every part as the disk stores it.
     #[cfg(any(target_os = "macos", windows))]
     last_parent_stored: Option<PathBuf>,
-    /// The folder whose listed entry names were read last on macOS.
+    /// The folder whose listing was read last on macOS.
     #[cfg(target_os = "macos")]
     last_listed_parent: Option<PathBuf>,
-    /// Those listed entry names on macOS,
-    /// as the folder listing gives them.
+    /// That folder's listed names on macOS,
+    /// keyed by their normalized and lowercased spelling.
     #[cfg(target_os = "macos")]
-    last_listed_entries: Option<Vec<OsString>>,
+    last_listed_entries: Option<HashMap<String, Vec<OsString>>>,
 }
 
 /// What:
@@ -226,6 +256,120 @@ impl StoredNames {
         };
     }
 
+    /// Read `folder`'s listing once on macOS and keep its entries by normalized key.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// listedEntriesIn(folder: string): Map<string, string[]>
+    /// ```
+    #[cfg(target_os = "macos")]
+    fn listed_entries_in(
+        &mut self,
+        folder: &Path,
+    ) -> Option<&HashMap<String, Vec<OsString>>> {
+        if self.last_listed_parent.as_deref() != Some(folder) {
+            LISTINGS.fetch_add(1, Ordering::Relaxed);
+            let mut entries: HashMap<String, Vec<OsString>> = HashMap::new();
+            if let Ok(listing) = std::fs::read_dir(folder) {
+                for entry in listing {
+                    let Ok(entry) = entry else {
+                        continue;
+                    };
+                    let name: OsString = entry.file_name();
+                    let Some(key) = matching_key(name.as_os_str()) else {
+                        continue;
+                    };
+                    // `entry` gives the list for the key and makes an empty one first when absent.
+                    entries.entry(key).or_default().push(name);
+                }
+            }
+            self.last_listed_parent = Some(folder.to_path_buf());
+            self.last_listed_entries = Some(entries);
+        }
+        return self.last_listed_entries.as_ref();
+    }
+
+    /// Give one path part the name its folder stores,
+    /// asking `getattrlist` for an ASCII name or taking a folder listing entry for a name with another letter on macOS.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// storedPartName(parentStored: string, name: string): string
+    /// ```
+    #[cfg(any(target_os = "macos", windows))]
+    fn stored_part_name(
+        &mut self,
+        parent_stored: &Path,
+        name: &OsStr,
+    ) -> OsString {
+        // The path to ask is the stored parent with the name as it was given.
+        let candidate: PathBuf = if parent_stored.as_os_str().is_empty() {
+            PathBuf::from(name)
+        } else {
+            parent_stored.join(name)
+        };
+        let asked_name: Option<OsString> = stored_part(&candidate);
+        #[cfg(target_os = "macos")]
+        {
+            if !name.is_ascii() {
+                let folder: &Path = if parent_stored.as_os_str().is_empty() {
+                    Path::new(".")
+                } else {
+                    parent_stored
+                };
+                if let Some(entries) = self.listed_entries_in(folder)
+                    && let Some(listed) = listed_name(entries, name, asked_name.as_ref())
+                {
+                    return listed;
+                }
+            }
+        }
+        match asked_name {
+            Some(found) => found,
+            None => name.to_os_string(),
+        }
+    }
+
+    /// Give this whole path every part as the disk stores it,
+    /// without the parent cache.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// storedNamesWhole(path: string): string
+    /// ```
+    #[cfg(any(target_os = "macos", windows))]
+    fn stored_names_whole(
+        &mut self,
+        path: &Path,
+    ) -> PathBuf {
+        // The path built so far with stored names.
+        let mut stored: PathBuf = PathBuf::new();
+        for part in path.components() {
+            match part {
+                // A root or drive prefix is copied as it is and is not an entry a folder can list.
+                Component::Prefix(prefix) => {
+                    stored.push(prefix.as_os_str());
+                }
+                Component::RootDir => {
+                    let root: &Path = Path::new(std::path::MAIN_SEPARATOR_STR);
+                    stored.push(root);
+                }
+                // A `.` or `..` is kept and the system resolves it while asking about the parts after it.
+                Component::CurDir => {
+                    stored.push(".");
+                }
+                Component::ParentDir => {
+                    stored.push("..");
+                }
+                Component::Normal(name) => {
+                    let found: OsString = self.stored_part_name(&stored, name);
+                    stored.push(&found);
+                }
+            }
+        }
+        return stored;
+    }
+
     /// Give `path` with every part named as its folder stores the entry.
     ///
     /// In TS you'd write (pseudocode):
@@ -239,15 +383,15 @@ impl StoredNames {
     ) -> PathBuf {
         // A path without a parent such as a root is asked whole.
         let Some(parent) = path.parent() else {
-            return stored_names_uncached(path);
+            return self.stored_names_whole(path);
         };
         // A path without its own name such as `.` or `..` is asked whole.
         let Some(name) = path.file_name() else {
-            return stored_names_uncached(path);
+            return self.stored_names_whole(path);
         };
         // A single relative part has no parent folder to remember.
         if parent.as_os_str().is_empty() {
-            return stored_names_uncached(path);
+            return self.stored_names_whole(path);
         }
         // The parent folder's answer is reused while the songs of one folder are asked.
         let stored_parent: PathBuf =
@@ -257,76 +401,16 @@ impl StoredNames {
                     None => parent.to_path_buf(),
                 }
             } else {
-                let found: PathBuf = stored_names_uncached(parent);
+                let found: PathBuf = self.stored_names_whole(parent);
                 self.last_parent = Some(parent.to_path_buf());
                 self.last_parent_stored = Some(found.clone());
                 found
             };
-        // Only the entry's own part is asked now.
-        let candidate: PathBuf = stored_parent.join(name);
-        let found_name: OsString = match stored_part(&candidate) {
-            Some(stored_part) => stored_part,
-            None => return candidate,
-        };
-        // On macOS an exFAT folder lists decomposed letters while `getattrlist` may answer composed ones.
-        #[cfg(target_os = "macos")]
-        if found_name.as_os_str() != name {
-            if self.last_listed_parent.as_deref() != Some(stored_parent.as_path()) {
-                let mut listed: Vec<OsString> = Vec::new();
-                if let Ok(entries) = std::fs::read_dir(&stored_parent) {
-                    for entry in entries {
-                        if let Ok(entry) = entry {
-                            listed.push(entry.file_name());
-                        }
-                    }
-                }
-                self.last_listed_parent = Some(stored_parent.clone());
-                self.last_listed_entries = Some(listed);
-            }
-            if let Some(entries) = self.last_listed_entries.as_ref()
-                && let Some(listed_name) = listed_name_matching(entries, name)
-            {
-                return stored_parent.join(listed_name);
-            }
-        }
+        let found_name: OsString = self.stored_part_name(&stored_parent, name);
         return stored_parent.join(found_name);
     }
 
-    /// Normalize a name so composed and decomposed spellings and letter case compare equal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const key = (name: string): string => name.normalize('NFC').toLowerCase();
-/// ```
-#[cfg(target_os = "macos")]
-fn matching_key(name: &OsStr) -> Option<String> {
-    let text: &str = name.to_str()?;
-    let composed: String = text.nfc().collect();
-    return Some(composed.to_lowercase());
-}
-
-/// Find the listed entry of a folder that matches `wanted` up to normalization and case.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function listedNameMatching(entries: string[], wanted: string): string | undefined
-/// ```
-#[cfg(target_os = "macos")]
-fn listed_name_matching(
-    entries: &[OsString],
-    wanted: &OsStr,
-) -> Option<OsString> {
-    let wanted_key: String = matching_key(wanted)?;
-    for entry in entries {
-        let entry_key: Option<String> = matching_key(entry.as_os_str());
-        if entry_key.as_deref() == Some(wanted_key.as_str()) {
-            return Some(entry.clone());
-        }
-    }
-    return None;
-}
-
-/// The path itself is the stored spelling on the usual Linux file systems;
+    /// The path itself is the stored spelling on the usual Linux file systems;
     /// a FAT,
     /// exFAT,
     /// NTFS or share volume mounted here may store another case,
@@ -379,7 +463,7 @@ pub(crate) fn questions_asked() -> usize {
     }
 }
 
-/// Forget the parts asked about so far in a test.
+/// Forget the parts asked about and the listings read so far in a test.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -390,6 +474,7 @@ pub(crate) fn forget_questions() {
     #[cfg(target_os = "macos")]
     {
         macos::forget_questions();
+        LISTINGS.store(0, Ordering::Relaxed);
     }
     #[cfg(windows)]
     {
