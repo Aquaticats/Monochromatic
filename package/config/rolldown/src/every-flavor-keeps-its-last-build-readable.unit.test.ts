@@ -50,9 +50,14 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 const PACKAGE_ROOT = join(import.meta.dirname, '..',);
 
 /**
+ The bundler's own built entry point.
+ */
+const ROLLDOWN_ENTRY = fileURLToPath(import.meta.resolve('rolldown',),);
+
+/**
  The command a package's build task runs.
  */
-const ROLLDOWN_COMMAND = join(dirname(fileURLToPath(import.meta.resolve('rolldown',),),), '..', 'bin', 'cli.mjs',);
+const ROLLDOWN_COMMAND = join(dirname(ROLLDOWN_ENTRY,), '..', 'bin', 'cli.mjs',);
 
 /**
  Longest one build of a two-module fixture may take before it is stopped.
@@ -185,10 +190,17 @@ async function filesOf(folder: string,): Promise<ReadonlyMap<string, string>> {
    Names in the folder.
    */
   const names = await readdir(folder,);
-  return new Map(await Promise.all(names.toSorted()
+  /**
+   Each name with its text.
+   */
+  const texts = await Promise.all(names.toSorted()
     .map(async function withText(name: string,) {
-      return [name, await readFile(join(folder, name,), 'utf8',),] as const;
-    },),),);
+      return [
+        name,
+        await readFile(join(folder, name,), 'utf8',),
+      ] as const;
+    },),);
+  return new Map(texts,);
 }
 
 /**
@@ -317,12 +329,13 @@ async function buildWhileReading({
   /**
    Read at each stop, then let the build go on.
    */
-  build.on('message', function atStop(hook,): void {
-    stops.push(String(hook,),);
+  build.on('message', function atStop(hook: unknown,): void {
+    if ((typeof hook) !== 'string') return;
+    stops.push(hook,);
     void (async function readAllThenContinue(): Promise<void> {
       // Every file of the last build is still there at a stop: what this build no longer makes goes at its very end.
       await Promise.all([...last.keys(),].map(async function readAtStop(name,) {
-        await readOne({ name, moment: `at ${String(hook,)}`, },);
+        await readOne({ name, moment: `at ${hook}`, },);
       },),);
       build.send('continue',);
     })();
@@ -348,9 +361,13 @@ async function buildWhileReading({
    */
   async function awaitEnd(): Promise<void> {
     /**
+     What the process's end reported: its exit code first.
+     */
+    const exit: readonly unknown[] = await once(build, 'exit',);
+    /**
      How the build ended.
      */
-    const [code,] = await once(build, 'exit',);
+    const [code,] = exit;
     ended.abort();
     if (code !== 0) throw new Error(`the fixture's build ended with ${String(code,)}`,);
   }

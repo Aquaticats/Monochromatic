@@ -1,5 +1,6 @@
 /**
  Puts a build's output in place by renaming it there, never by deleting it first.
+ `output-renamed-into-place.ts` is how every flavor's config asks for it.
 
  Rolldown's `output.cleanDir` deletes every file of the output directory at the start of its
  write phase, and writes each one again after the render phase,
