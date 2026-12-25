@@ -632,6 +632,8 @@ await describe({
                 `${CRATE}/tests/a.rs`,
                 `${CRATE}/fixtures/inner/Cargo.toml`,
                 `${CRATE}/fixtures/inner/src/lib.rs`,
+                `${CRATE}/fixtures/planted/Cargo.toml.fixture`,
+                `${CRATE}/fixtures/planted/src/lib.rs`,
                 'package/a/other/src/lib.rs',
               ],
             },),).toStrictEqual([

@@ -346,6 +346,15 @@ export function otherSystemPlacesOf({ sourceText, }: { readonly sourceText: stri
 //region The sources of one crate
 
 /**
+ The names a crate's manifest goes by: the second is a planted crate's, which Cargo must not take for a crate of the
+ repository.
+ */
+const MANIFEST_NAMES: ReadonlySet<string> = new Set([
+  'Cargo.toml',
+  'Cargo.toml.fixture',
+],);
+
+/**
  The Rust sources one crate compiles for its target, among the tracked paths: every `.rs` file of its folder that is not
  another crate's and not its build script, which is compiled for the machine that builds and never for the target.
 
@@ -368,10 +377,10 @@ export function crateSourcePathsOf({
   readonly paths: readonly string[];
 },): readonly string[] {
   /**
-   The folders inside this one that hold a crate of their own.
+   The folders inside this one that hold a crate of their own, a test's planted crate with its manifest set aside included.
    */
   const nested = paths.filter(function isNestedManifest(path,): boolean {
-    return path.startsWith(`${folder}/`,) && (posix.basename(path,) === 'Cargo.toml')
+    return path.startsWith(`${folder}/`,) && MANIFEST_NAMES.has(posix.basename(path,),)
       && (posix.dirname(path,) !== folder);
   },)
     .map(function folderOfManifest(path,): string {
