@@ -93,7 +93,7 @@
     "type-fest": "catalog:",
     "@monochromatic-dev/computer-load-core": "workspace:*"
   },
-  "version": "0.0.324",
+  "version": "0.0.328",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

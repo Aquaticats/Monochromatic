@@ -1,7 +1,7 @@
 // Splits the text of the license notices asset into the blocks the Licenses page lists. The notice file is about 1.7 MB
 // and 35,000 lines, so the page cannot hold it in one text node: each block is one list item of bounded size.
-// Format of the file, written by `desktop-app/bin/third-party-notices.mjs`: a title between two rules of 78 equal signs
-// opens a section, a title above a rule of 78 hyphens opens a subsection, and blank lines end paragraphs.
+// Format of the file, written by `desktop-app/bin/third-party-notices.mjs`: a title between two rules of 40 equal signs
+// opens a section, a title above a rule of 40 hyphens opens a subsection, and blank lines end paragraphs.
 
 // What:     `package dev.monochromatic.musicplayer.core` places the splitter beside the other pure rules.
 // Why:      The splitter needs no Android type, so the JVM unit tests run it without Robolectric.
@@ -12,16 +12,16 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
-// What:     `private const val RULE_LENGTH: Int = 78` is the width of every rule line in the notice file.
-// Why:      The file draws each rule at exactly 78 characters; matching the width keeps a license text that happens to
+// What:     `private const val RULE_LENGTH: Int = 40` is the width of every rule line in the notice file.
+// Why:      The file draws each rule at exactly 40 characters; matching the width keeps a license text that happens to
 //           contain a shorter line of equal signs or hyphens from being read as a heading.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const RULE_LENGTH = 78;
+// const RULE_LENGTH = 40;
 // ```
 /** Width of the equal-sign and hyphen rules that frame headings in the notice file. */
-private const val RULE_LENGTH: Int = 78
+private const val RULE_LENGTH: Int = 40
 
 // What:     `internal const val LICENSE_BLOCK_MAX_LINES: Int = 40` is the most source lines one block holds.
 // Why:      A license text without blank lines (a list of 121 library coordinates, or a pasted legal block) must still

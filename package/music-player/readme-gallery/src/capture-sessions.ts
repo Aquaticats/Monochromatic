@@ -37,6 +37,7 @@ import {
   emptyLibrarySteps,
   narrowSteps,
   playerAndSearchSteps,
+  shortSteps,
   templateNoneSteps,
   twoPaneSteps,
 } from './capture-step-sessions.ts';
@@ -166,6 +167,15 @@ export const SESSIONS: readonly CaptureSession[] = [
       scheme,
       library: 'gallery',
       steps: narrowSteps(),
+    },);
+  },),
+  ...SCHEMES.map(function shortOf(scheme,) {
+    return session({
+      label: `short-${scheme}`,
+      shape: 'short',
+      scheme,
+      library: 'gallery',
+      steps: shortSteps(),
     },);
   },),
   ...([

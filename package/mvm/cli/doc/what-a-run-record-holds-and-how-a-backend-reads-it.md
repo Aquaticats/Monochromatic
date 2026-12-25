@@ -9,9 +9,20 @@ because its caller is gone:
 its numbers would go into this same run-records folder,
 written by the sweep under the job stored in the run-owned provider record and only if that record also kept the job key.
 
-No backend reads these records today:
-the package prints the report and saves the record,
-and deliberately makes no size choice.
+`mvm run` and `mvm run-commit` on a rented machine read these records when the caller
+writes neither `--vcpus` nor `--memory`:
+they take the size at which the job cost least so far,
+setup included,
+through one pure choice every rented provider shares
+(`chooseSizeFromRunRecords` in `src/backend/run-report/size-choice-from-run-records.ts`).
+A caller's number always wins,
+both numbers and each alone,
+and containers and local machines (podman,
+libvirt,
+beam-container,
+gcloud-run)
+keep their defaults because nothing is rented there.
+With no record of the job the default floors of 4 vCPUs and 8 GiB stay as they were.
 
 ## The file
 
@@ -94,21 +105,54 @@ else the checkout folder name.
 The package folder is relative to the checkout top,
 `.` at the top.
 
-## How a future backend would read it
+## How a rented run reads it
 
-A backend that wants to choose a size for a job reads
+Both shared run helpers read
 `~/.local/share/mvm/run-records/` (or `runRecordsDir()`),
-computes the job key with `jobKeyOf` from the job's repository,
+compute the job key with `jobKeyOf` from the job's repository,
 package folder and normalized command,
-and reads `<job key>.json`.
-It should treat missing,
-unreadable or malformed files as no history,
-match only records with the same job,
-and prefer recent records on the same provider and kind.
+and read `<job key>.json`.
+A missing,
+unreadable,
+malformed or foreign record file is no history and never an error;
+only records whose job matches the asked job are kept.
+A container or local machine keeps its defaults and reads none of this.
 
-A size choice would compare `usage.averageProcessors` and `usage.highestProcessors` with `size.vcpus` across several records,
-using `cost.amount` only when `cost.currency` matches the candidate's currency.
-One record is a single observation at one size and is no proof that another size will cost less or run faster.
-The record carries no advice line:
-the printed advice uses fixed thresholds and says so,
-and a backend choosing a size owns its own rule.
+Only records with `status` zero (runs whose command did not fail),
+a measured `usage`
+and a `cost` count.
+Costs are compared in one currency:
+the caller's when named,
+else the newest usable record's,
+and a record priced in another currency is ignored.
+Each processor count's records are reduced to their median cost and median whole-run time
+(`setupSeconds + commandSeconds`,
+so setup is included).
+The cheapest count wins,
+except that a count within `NEARLY_EQUAL_COST_SHARE` (5%) of the cheapest cost gives way to the faster one.
+
+Two neighbours are tried while those records stand:
+when the cheapest count had `highestProcessors` at or below half its processors
+(`SMALLER_SIZE_HIGHEST_SHARE`,
+0.5) the next run asks for half,
+never below `MINIMUM_CHOSEN_VCPUS` (2);
+when its `averageProcessors` reached `LARGER_SIZE_AVERAGE_SHARE` (0.8) of its processors
+the next run asks for double,
+never above the largest processor count the provider's own list offers.
+A neighbour with records that cost more than the cheapest,
+or no less and no faster,
+is not tried again while those records stand.
+
+Memory is at least the memory the cheapest recorded size had,
+at least the highest measured `usage.peakMemoryBytes` plus `MEMORY_HEADROOM_SHARE` (25%),
+and twice the memory of the largest machine on which `usage.memoryKills` grew (`MEMORY_AFTER_KILL_FACTOR`),
+whether that run succeeded or failed:
+a run that dies for want of memory says nothing about its cost and everything about the memory,
+rounded up to whole gibibytes.
+
+One plain line on standard error says which size was taken,
+why,
+the median cost and time it rests on,
+and that `--vcpus` and `--memory` name another size.
+One record is a single observation at one size and is no proof another size costs less;
+the printed advice after a run still uses its own fixed thresholds.

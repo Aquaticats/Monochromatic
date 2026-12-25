@@ -37,15 +37,17 @@ pub(crate) fn open_summary(
     library: &MusicFolderLibrary,
     opened_prefix: &[u8],
 ) -> OpenSummary {
-    // What:     `and_then` is TS's `?.`: nothing stays nothing.
-    let last_place: Option<ListeningState> = library.last_listening_state().and_then(|state| {
-        let path: Vec<u8> = to_opened_path(opened_prefix, &state.path)?;
-        return Some(ListeningState {
+    // The saved place is kept only when it lies inside the opened folder.
+    let mut last_place: Option<ListeningState> = None;
+    if let Some(state) = library.last_listening_state()
+        && let Some(path) = to_opened_path(opened_prefix, &state.path)
+    {
+        last_place = Some(ListeningState {
             path,
             position_secs: state.position_secs,
             written_at_nanos: state.written_at_nanos,
         });
-    });
+    }
     return OpenSummary {
         launch_list: opened_entries(opened_prefix, &library.launch_list()).into(),
         more_follows: false,
@@ -99,8 +101,14 @@ pub(crate) fn opened_paths<'a>(
     opened_prefix: &[u8],
     paths: impl Iterator<Item = &'a Vec<u8>>,
 ) -> Vec<Vec<u8>> {
-    // `.filter_map` keeps the paths the closure turns into something.
-    return paths.filter_map(|path| return to_opened_path(opened_prefix, path)).collect();
+    // `for` keeps the paths `to_opened_path` turns into a path below the opened folder.
+    let mut out: Vec<Vec<u8>> = Vec::new();
+    for path in paths {
+        if let Some(opened) = to_opened_path(opened_prefix, path) {
+            out.push(opened);
+        }
+    }
+    return out;
 }
 
 /// The rows of the touched tracks,
