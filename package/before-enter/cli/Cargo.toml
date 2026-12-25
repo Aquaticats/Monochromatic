@@ -65,6 +65,10 @@ tree-sitter-zsh = { workspace = true }
 unicode-width = { workspace = true }
 
 [dev-dependencies]
+# A private bus with a notification service that records each call, for the tests of a rule's notification
+# (tests/desktop_notification.rs).
+monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0", features = ["recording-server"] }
+
 # Real bash, zsh and fish sessions through a pseudo-terminal in the hook tests.
 portable-pty = { workspace = true }
 

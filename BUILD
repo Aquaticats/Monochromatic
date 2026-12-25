@@ -555,7 +555,10 @@ files(
 
 files(
     name="workspace_sources_package_before-enter_cli",
-    sources=["package/jsonc-edit/core-rust/**"],
+    sources=[
+        "package/desktop-notification/core-rust/**",
+        "package/jsonc-edit/core-rust/**",
+    ],
 )
 
 files(
