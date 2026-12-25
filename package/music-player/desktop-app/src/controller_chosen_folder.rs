@@ -50,7 +50,7 @@ use crate::session::Session;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const sessionNamingTheFolder = (stored: Session, root: string): Session | undefined =>
-///   stored.sourceRoot === root ? undefined : { ...stored, sourceRoot: root, selected: undefined, position: 0 };
+///   stored.sourceRoot === root ? undefined : { ...stored, sourceRoot: root, selectedSealed: undefined, position: 0 };
 /// ```
 fn session_naming_the_folder(stored: Session, root: &Path) -> Option<Session> {
     // What:     `as_deref` lends the stored `PathBuf` as `&Path`; `Some(root)` wraps ours to compare like with like.
@@ -66,11 +66,10 @@ fn session_naming_the_folder(stored: Session, root: &Path) -> Option<Session> {
     // Why:      The rest of the session (the settings) stays as it was.
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { ...stored, sourceRoot: root, selected: undefined, selectedSealed: undefined, position: 0 };
+    // return { ...stored, sourceRoot: root, selectedSealed: undefined, position: 0 };
     // ```
     let mut next: Session = stored;
     next.source_root = Some(root.to_path_buf());
-    next.selected = None;
     next.selected_sealed = None;
     next.position_secs = 0.0;
     next.position_written_at_nanos = None;

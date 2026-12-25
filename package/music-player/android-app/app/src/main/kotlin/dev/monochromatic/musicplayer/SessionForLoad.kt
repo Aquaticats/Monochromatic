@@ -48,7 +48,7 @@ internal suspend fun sessionForLoad(
 ): SessionForLoad {
     // What:     `val sealed: ByteArray = read.sealedSelection ?: return SessionForLoad(...)` ends a store with no
     //           sealed selection at the plain session.
-    // Why:      a legacy plaintext selection or no selection needs no cache opening at all.
+    // Why:      no selection needs no cache opening at all.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -93,7 +93,7 @@ internal fun sessionForLoadNow(
 ): SessionForLoad {
     // What:     `val sealed: ByteArray = read.sealedSelection ?: return SessionForLoad(...)` ends a store with no
     //           sealed selection at the plain session without touching the cache.
-    // Why:      a legacy plaintext selection or no selection needs no cache opening at all.
+    // Why:      no selection needs no cache opening at all.
     //
     // In TS you'd write (pseudocode):
     // ```ts

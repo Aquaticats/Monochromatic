@@ -1033,7 +1033,15 @@ it starts detached there with
 its output and exit status kept in files while it runs,
 so a dropped SSH connection reconnects from the last byte the caller read
 instead of ending the command.
-A machine that is gone ends the run with status 121 and a sentence naming it.
+Before a reconnect the machine is looked up again;
+a listing that got no answer is asked again with pauses for a bounded time,
+and the connection keeps trying,
+while only an answer that named no machine,
+or named it stopped or terminated,
+ends the run with status 121 and a sentence naming it.
+A wait in which every listing try stayed without an answer says this computer
+got no answer from gcloud,
+not that the machine is gone.
 [What a dropped connection does to a command](doc/what-a-dropped-connection-does-to-a-command.md)
 names what each backend's source does and why a silent Google Cloud session
 broke off after about twenty minutes before the keep-alive option was added.
@@ -1633,9 +1641,16 @@ reading the quota through `gcloud quotas info describe` and counting running mac
 the one-second destroy listing poll interval and the two-second SSH readiness
 poll interval when they hold positive whole numbers,
 for a slow host or a test that supplies its own waits.
+`MVM_GCLOUD_LIST_TIMEOUT_MS`,
+`MVM_GCLOUD_ANSWER_WAIT_MS` and `MVM_GCLOUD_ANSWER_PAUSE_MS` override the one-minute listing deadline,
+the two-minute bounded wait for an answer and the two-second pause between two tries
+the same way.
 A command on a fresh instance is tried again every two seconds while IAP answers
 `4047: 'Failed to lookup instance'` or `4003: 'failed to connect to backend'`,
 up to 120 seconds;
+a readiness probe that ended without an exit status,
+its deadline having ended it or a signal,
+is tried again the same way inside the time the readiness wait already has;
 the probe's first IAP connection took 31.335 seconds
 ([what the Google Cloud probe measured](doc/what-the-google-cloud-probe-measured.md),
 section `2. Startup`) and a real default `mvm run` on 2026-12-20 waited 31.729
@@ -1645,6 +1660,11 @@ seconds from its first attempt,
 Any other SSH failure ends at once with its own words.
 A failed,
 interrupted or unreadable create removes its instance and any labelled disk it left;
+a create command that gave no answer is answered for by the instance listing:
+a machine the listing names as standing is kept as the created one,
+and only a listing that answered with none standing removes the candidate disk
+and reports the create failed,
+while a listing that never answered says this computer got no answer from gcloud;
 a name-conflict refusal leaves another caller's machine alone.
 A create may name `--delete-after DURATION` to have Google Cloud delete the machine
 whatever happens here,
@@ -1838,6 +1858,16 @@ or its JSON stops in the middle)
 is asked for once more before the listing is given up,
 and a message that quotes `gcloud` shows the beginning,
 the end and the length of a long output.
+An `instances list` or `disks list` that ended without an answer
+(at its deadline,
+by a signal,
+or with JSON that stops in the middle)
+is asked again with pauses until it answers or two minutes pass;
+only an answer that came and named no machine,
+or named it stopped or terminated,
+says a machine is gone,
+and a wait in which every try stayed without an answer says this computer got
+no answer from gcloud instead.
 Under `auto` a zone that does not answer is said,
 and a create goes on unless the name may stand in that zone.
 A listing or create also removes the folders under the vms directory named for

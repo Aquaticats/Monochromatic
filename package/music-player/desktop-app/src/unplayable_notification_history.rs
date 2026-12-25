@@ -3,7 +3,7 @@
 //! Entries are keyed with the OS-keystore peak-cache secret so offline readers cannot
 //! test guessed filenames against the stored hashes.
 //! When no secret is available in production,
-//! deduplication stays in memory and any legacy unkeyed file is removed.
+//! deduplication stays in memory.
 
 /// Map from a file's keyed opaque identifier to the version last announced.
 use std::collections::BTreeMap;
@@ -49,22 +49,11 @@ pub(super) fn entry_key() -> Option<[u8; 32]> {
     return Some([0x42_u8; 32]);
 }
 
-/// Remove any legacy unkeyed history file when persistence has no keystore secret.
-fn remove_legacy_if_present(path: &Path) {
-    if path.exists() {
-        match std::fs::remove_file(path) {
-            Ok(()) => tracing::info!(path = %path.display(), "deleted unkeyed unplayable-notices.json"),
-            Err(error) => tracing::warn!(path = %path.display(), %error, "could not delete unkeyed unplayable-notices.json"),
-        }
-    }
-}
-
 /// The last successfully announced version of each file.
 /// A corrupt record must not hide a failure.
 pub(super) fn load(key: Option<[u8; 32]>) -> BTreeMap<u64, u64> {
     let Some(path) = file() else { return BTreeMap::new() };
     if key.is_none() {
-        remove_legacy_if_present(&path);
         return BTreeMap::new();
     }
     let loaded = std::fs::read(&path).and_then(parse_versions);
@@ -86,7 +75,6 @@ pub(super) fn save(
 ) {
     let Some(path) = file() else { return };
     if key.is_none() {
-        remove_legacy_if_present(&path);
         return;
     }
     if let Err(error) = write_versions(&path, versions) {
