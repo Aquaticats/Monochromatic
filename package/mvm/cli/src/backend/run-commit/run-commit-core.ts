@@ -15,7 +15,10 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import { keepCleaningUpThroughSignals, } from './keep-cleaning-up-through-signals.ts';
-import { runRunCommitGuestPhases, } from './run-commit-guest-phases.ts';
+import {
+  runRunCommitGuestPhases,
+  saveRunCommitTemplateAfterCommand,
+} from './run-commit-guest-phases.ts';
 import { acquireRunCommitLock, } from './run-commit-lock.ts';
 import { chooseAttempt, } from './run-commit-choose-attempt.ts';
 import {
@@ -368,26 +371,15 @@ async function runOnChosenPort({
   if ((port.templateBeforeCommand !== true)
     && (!interrupted.flag)
     && (commandExitCode !== RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS)) {
-    try {
-      /**
-       Whether this provider removes the old template before saving the new one.
-       */
-      const removesOldFirst = (port.templateIsTheMachineDisk !== true)
-        && (port.templateIsReplacedAtomically !== true)
-        && chosen.templatePresent;
-      if (removesOldFirst)
-        await port.removeTemplate({ templateName, },);
-      await port.createTemplate({
-        machineName,
-        signal: abort.signal,
-        templateName,
-        templatePresent: chosen.templatePresent,
-      },);
-      templateState.saved = true;
-    }
-    catch (error: unknown) {
-      rl.info(`could not update the template ${templateName}: ${caughtValueText(error,)}`,);
-    }
+    await saveRunCommitTemplateAfterCommand({
+      machineName,
+      port,
+      rl,
+      signal: abort.signal,
+      templateName,
+      templatePresent: chosen.templatePresent,
+      templateState,
+    },);
   }
   /**
    The command's status, or 1 when it succeeded but a named file did not come back.

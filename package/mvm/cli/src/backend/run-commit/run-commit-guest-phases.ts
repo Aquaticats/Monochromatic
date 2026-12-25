@@ -223,4 +223,63 @@ export async function runRunCommitGuestPhases({
   };
 }
 
+/**
+ Saves the worktree template after the command of a provider that keeps the
+ one-script flow; a failure leaves the command's own status and output alone.
+
+ @param machineName - ephemeral machine name without mvm's prefix
+
+ @param port - chosen provider port
+
+ @param rl - logger
+
+ @param signal - abort signal stopping an interrupted save
+
+ @param templateName - worktree template name
+
+ @param templatePresent - whether a template existed before this run
+
+ @param templateState - flag destroy reads to decide whether to keep the template
+
+ @example
+ ```ts
+ await saveRunCommitTemplateAfterCommand({ machineName, port, rl, signal, templateName, templatePresent, templateState });
+ ```
+ */
+export async function saveRunCommitTemplateAfterCommand({
+  machineName,
+  port,
+  rl,
+  signal,
+  templateName,
+  templatePresent,
+  templateState,
+}: {
+  readonly machineName: string;
+  readonly port: RunCommitPort;
+  readonly rl: PhaseLogger;
+  readonly signal: AbortSignal;
+  readonly templateName: string;
+  readonly templatePresent: boolean;
+  readonly templateState: { saved: boolean; };
+},): Promise<void> {
+  try {
+    const removesOldFirst = (port.templateIsTheMachineDisk !== true)
+      && (port.templateIsReplacedAtomically !== true)
+      && templatePresent;
+    if (removesOldFirst)
+      await port.removeTemplate({ templateName, },);
+    await port.createTemplate({
+      machineName,
+      signal,
+      templateName,
+      templatePresent,
+    },);
+    templateState.saved = true;
+  }
+  catch (error: unknown) {
+    rl.info(`could not update the template ${templateName}: ${caughtValueText(error,)}`,);
+  }
+}
+
 //endregion Phases

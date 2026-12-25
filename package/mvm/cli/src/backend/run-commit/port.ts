@@ -12,6 +12,7 @@
 import type {
   CreatedMachine,
 } from '../types.ts';
+import type { GuestCommandOutcome, } from './connection-lost.ts';
 
 //region Shapes
 
@@ -123,7 +124,7 @@ export type RunCommitPort = {
     readonly name: string;
     readonly signal?: AbortSignal;
     readonly words: readonly string[];
-  },) => Promise<import('./connection-lost.ts').GuestCommandOutcome>;
+  },) => Promise<GuestCommandOutcome>;
   /**
    Removes the named worktree template, on providers that replace it by removing.
    */
