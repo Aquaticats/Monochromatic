@@ -85,3 +85,5 @@ It writes a file for a small build against a repository on this machine,
 under each build's Gradle,
 then replaces,
 damages and updates the library and checks what Gradle and this program do.
+
+It also checks that reading and comparing checksum files takes time in proportion to the libraries they record.
