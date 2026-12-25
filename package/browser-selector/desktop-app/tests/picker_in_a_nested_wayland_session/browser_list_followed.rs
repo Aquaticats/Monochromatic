@@ -572,7 +572,7 @@ fn running_firefox_and_desktop_files_cause_no_reading() {
     show_and_close(&mut server, "https://example.test/quiet-start", "Firefox · Personal", &[]);
 
     let before = reads_again(&server);
-    let ignored_before = ignored_changes(&server);
+    let ignored_before_profile = ignored_changes(&server);
     let places_wal = profile.join("places.sqlite-wal");
     std::fs::write(&places_wal, "wal").expect("write places.sqlite-wal");
     std::fs::remove_file(&places_wal).expect("remove places.sqlite-wal");
@@ -581,15 +581,24 @@ fn running_firefox_and_desktop_files_cause_no_reading() {
     std::fs::write(&cookies, "cookie database").expect("make cookies.sqlite");
     std::fs::remove_file(&cookies).expect("remove cookies.sqlite");
     std::fs::write(&cookies, "cookie database again").expect("write cookies.sqlite again");
+    wait_for_a_reading_or_an_ignored_change(&mut server, before, ignored_before_profile);
+    assert_eq!(
+        reads_again(&server),
+        before,
+        "profile database files read the list again:\n{}",
+        server.server_log()
+    );
+
+    let ignored_before_home = ignored_changes(&server);
     let home_temporary = home.join("desktop-file-coming");
     std::fs::write(&home_temporary, "temporary").expect("make a file in the home folder");
     std::fs::rename(&home_temporary, home.join("desktop-file-renamed"))
         .expect("rename the home file");
-    wait_for_a_reading_or_an_ignored_change(&mut server, before, ignored_before);
+    wait_for_a_reading_or_an_ignored_change(&mut server, before, ignored_before_home);
     assert_eq!(
         reads_again(&server),
         before,
-        "profile and home files read the list again:\n{}",
+        "files made and renamed in the home folder read the list again:\n{}",
         server.server_log()
     );
 
@@ -605,7 +614,7 @@ fn running_firefox_and_desktop_files_cause_no_reading() {
     assert_eq!(
         reads_again(&server),
         before,
-        "files in the configuration folder read the list again:\n{}",
+        "files made and renamed in the configuration folder read the list again:\n{}",
         server.server_log()
     );
 

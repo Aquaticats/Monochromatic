@@ -31,6 +31,31 @@ use rusqlite::{
 };
 
 /// What:
+/// The role of a folder the browser list is read from.
+/// `FirefoxRoot` holds `profiles.ini`,
+/// `ProfileGroups` holds the group databases,
+/// `Profile` holds `compatibility.ini`,
+/// and `HeliumRoot` holds `Local State`.
+/// Why:
+/// The waiting server judges a changed path against the exact source files of its role.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SourceFolder = 'firefoxRoot' | 'profileGroups' | 'profile' | 'heliumRoot';
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum SourceFolder {
+    /// A Firefox root folder.
+    FirefoxRoot,
+    /// A Firefox root's `Profile Groups` folder.
+    ProfileGroups,
+    /// One Firefox profile folder.
+    Profile,
+    /// Helium's root folder.
+    HeliumRoot,
+}
+
+/// What:
 /// A counter that names each copy of a Firefox profile database.
 /// Why:
 /// Two readings of one folder at a time must not write the same temporary file.
@@ -150,10 +175,10 @@ pub(crate) struct FirefoxProfile {
 /// ```
 fn last_platform(
     profile: &Path,
-    follow: &mut dyn FnMut(&Path),
+    follow: &mut dyn FnMut(&Path, SourceFolder),
 ) -> Option<PathBuf> {
     // Tell the watcher about the profile folder before reading its compatibility file.
-    follow(profile);
+    follow(profile, SourceFolder::Profile);
     // Load the existing compatibility file. A new profile may have no such file.
     let metadata = KeyFile::new();
     metadata
@@ -211,17 +236,17 @@ fn group_profiles(path: &Path) -> Vec<(String, String)> {
 fn profile_directory(
     root: &Path,
     stored_path: &str,
-    follow: &mut dyn FnMut(&Path),
+    follow: &mut dyn FnMut(&Path, SourceFolder),
 ) -> Option<PathBuf> {
     if stored_path.is_empty() {
         return None;
     }
     // Joining an absolute path preserves it. Firefox also supports profiles outside the data root.
     let candidate = root.join(stored_path);
-    follow(&candidate);
+    follow(&candidate, SourceFolder::Profile);
     let path = fs::canonicalize(&candidate).ok()?;
     if path.is_dir() {
-        follow(&path);
+        follow(&path, SourceFolder::Profile);
         return Some(path);
     }
     return None;
@@ -251,9 +276,9 @@ fn single_component(name: &str) -> bool {
 /// The picker needs current profiles from either storage format without duplicate paths.
 pub(crate) fn firefox_profiles_at_following(
     root: &Path,
-    follow: &mut dyn FnMut(&Path),
+    follow: &mut dyn FnMut(&Path, SourceFolder),
 ) -> Vec<FirefoxProfile> {
-    follow(root);
+    follow(root, SourceFolder::FirefoxRoot);
     let index = KeyFile::new();
     // A missing legacy catalog can coexist with readable modern profile databases.
     let _ = index.load_from_file(root.join("profiles.ini"), KeyFileFlags::NONE);
@@ -296,7 +321,7 @@ pub(crate) fn firefox_profiles_at_following(
         }
     }
     // Firefox can leave selectable group metadata with no StoreID in the legacy catalog.
-    follow(&group_root);
+    follow(&group_root, SourceFolder::ProfileGroups);
     if let Ok(entries) = fs::read_dir(&group_root) {
         for directory_entry in entries.flatten() {
             let path = directory_entry.path();
@@ -351,7 +376,7 @@ pub(crate) fn firefox_profiles_at_following(
 /// a profile listed in two of them appears once.
 pub(crate) fn firefox_profiles_in_following(
     folders: &[PathBuf],
-    follow: &mut dyn FnMut(&Path),
+    follow: &mut dyn FnMut(&Path, SourceFolder),
 ) -> Vec<FirefoxProfile> {
     let mut profiles: Vec<FirefoxProfile> = Vec::new();
     for folder in folders {
@@ -416,13 +441,13 @@ pub(crate) fn profiles_for_firefox(
 /// Passing a name in place of the directory key can create a new Chromium profile.
 pub(crate) fn helium_profiles_following(
     root: &Path,
-    follow: &mut dyn FnMut(&Path),
+    follow: &mut dyn FnMut(&Path, SourceFolder),
 ) -> Vec<Profile> {
-    follow(root);
+    follow(root, SourceFolder::HeliumRoot);
     let Ok(canonical_root) = fs::canonicalize(root) else {
         return Vec::new();
     };
-    follow(&canonical_root);
+    follow(&canonical_root, SourceFolder::HeliumRoot);
     let Ok(content) = fs::read(canonical_root.join("Local State")) else {
         return Vec::new();
     };

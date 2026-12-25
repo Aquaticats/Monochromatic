@@ -79,6 +79,17 @@ use crate::browser_choices::Opening;
 /// import * as profiles from './profiles.ts';
 /// ```
 use crate::profiles;
+/// What:
+///     The role of a folder the browser list is read from,
+///     handed on from `profiles` to the server's watcher.
+/// Why:
+///     The server matches each changed path to the exact source file of its folder's role.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type { SourceFolder } from './profiles';
+/// ```
+pub use crate::profiles::SourceFolder;
 /// The desktop's registered web browsers.
 /// What:
 ///     The module `registered_applications` of this crate.
@@ -275,25 +286,26 @@ pub(crate) fn helium_root() -> PathBuf {
 /// export function findChoices(): Choice[];
 /// ```
 pub fn find_choices() -> Vec<Choice> {
-    return find_choices_following(&mut |_| {});
+    return find_choices_following(&mut |_, _| {});
 }
 
 /// What:
-///     The picker's rows,
-///     telling `follow` of each folder before reading it.
+///     The picker's rows for a given map of registered applications,
+///     telling `follow` of each folder and its role before reading it.
 /// Why:
-///     The server's watcher must watch every folder it reads before a change in it could be missed.
+///     The server keeps the GIO map it last read and passes it in without asking GIO twice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function findChoicesFollowing(follow: (folder: string) => void): Choice[];
+/// export function findChoicesWithBrowsers(
+///   browsers: Map<string, RegisteredApplication>,
+///   follow: (folder: string, role: SourceFolder) => void,
+/// ): Choice[];
 /// ```
-pub fn find_choices_following(
-    follow: &mut dyn FnMut(&Path),
+pub fn find_choices_with_browsers(
+    browsers: BTreeMap<String, registered_applications::RegisteredApplication>,
+    follow: &mut dyn FnMut(&Path, SourceFolder),
 ) -> Vec<Choice> {
-    follow_browser_folders(follow);
-    let browsers = registered_applications::web_browsers();
-
     // What:     `BTreeMap::new()` is an empty map; the loop walks `&browsers`, lending each entry as a name and an
     //           application. `if ... && let Some(launcher) = ... && ...` runs the block when all three hold and
     //           names the launcher. `.clone()` copies the name into the map.
@@ -365,35 +377,19 @@ pub fn find_choices_following(
 }
 
 /// What:
-///     Tells `follow` of every folder GIO reads the desktop's browsers from,
-///     and of each folder directly inside an applications folder.
+///     The picker's rows,
+///     telling `follow` of each folder and its role before reading it.
 /// Why:
-///     A desktop entry,
-///     `mimeapps.list` or a browser's desktop entry is followed there.
+///     The server's watcher must watch every folder it reads before a change in it could be missed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function followBrowserFolders(follow: (folder: string) => void): void;
+/// export function findChoicesFollowing(follow: (folder: string, role: SourceFolder) => void): Choice[];
 /// ```
-fn follow_browser_folders(follow: &mut dyn FnMut(&Path)) {
-    follow(&gio::glib::user_config_dir());
-    for folder in gio::glib::system_config_dirs() {
-        follow(&folder);
-    }
-    let mut data_folders = vec![gio::glib::user_data_dir()];
-    data_folders.extend(gio::glib::system_data_dirs());
-    for data_folder in data_folders {
-        let applications = data_folder.join("applications");
-        follow(&applications);
-        // GIO reads desktop entries below an applications folder too; watch each such folder.
-        if let Ok(entries) = std::fs::read_dir(&applications) {
-            for entry in entries.flatten() {
-                if entry.path().is_dir() {
-                    follow(&entry.path());
-                }
-            }
-        }
-    }
+pub fn find_choices_following(
+    follow: &mut dyn FnMut(&Path, SourceFolder),
+) -> Vec<Choice> {
+    return find_choices_with_browsers(registered_applications::web_browsers(), follow);
 }
 
 /// What:
