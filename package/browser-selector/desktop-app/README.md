@@ -8,6 +8,63 @@ Click a browser or profile to open the target.
 Use the arrow keys and Enter to choose with the keyboard,
 or Escape to close.
 
+## Picker server
+
+`monochromatic-browser-selector-server` is the same picker as a program that stays running,
+so that a later link does not pay for starting Slint and loading fonts.
+Its client is not written yet,
+and the install task does not install it.
+The design and the owner's decisions are under "Startup budget for issue 6449"
+in [the browser selector plan](../../../doc/planning/browser-selector.md).
+
+The server opens one window for each request on its socket and answers with what the user chose.
+It never starts a browser itself:
+it tells the client what to start,
+so a browser never belongs to the server.
+For a named profile that is the browser with its profile arguments,
+which the client leaves running.
+For a plain browser row it is the server program with `--open-with-registered-application`,
+which opens one address through the desktop's own start and ends,
+and which the client waits for.
+
+The socket is an abstract Unix socket named from `XDG_RUNTIME_DIR`,
+so each login has its own server and nothing is left behind when a server dies.
+Both ends refuse a peer of another user.
+A second server in the same runtime folder ends at once with success.
+The server ends on its own:
+
+- after `--idle-seconds` without a window,
+  10800 by default (three hours,
+  as Bazel's `--max_idle_secs`),
+  and never with `0`;
+- after a client of another build,
+  once its open windows are closed.
+
+### What a client has to know
+
+[The messages](src/messages_between_client_and_server.rs) are lists of byte fields,
+and [the requests and answers](src/requests_and_answers_of_client_and_server.rs) name each field and answer;
+a client uses both through the package's library.
+
+- The server compares the build identity and the desktop session,
+  which on Linux is the full path of the Wayland socket.
+- A connection that ends before the first answer means the server left;
+  start a server and ask again.
+- "done" can arrive after "start",
+  when the user cancels while the client is still starting.
+- Wait for the program of a "wait" answer to exit,
+  not for its error output to close:
+  the browser it starts inherits that output.
+  Its status 0 means the desktop accepted the launch.
+  Where AppArmor does not let GIO's launch helper run the browser's program,
+  nothing starts and the status is still 0,
+  as with the picker on its own
+  ([the record](../../../doc/troubleshooting/glib-2-90-launch-succeeds-while-apparmor-refuses-the-application-program.md)).
+- Start the server with an error output that does not break when the client exits,
+  such as a file or `/dev/null`:
+  the server's own lines are dropped when they cannot be written,
+  and lines that Slint prints itself are not guarded that way.
+
 ## Install and set the defaults
 
 Builds use the system GIO 2.66 or newer and SQLite development libraries,
@@ -54,6 +111,49 @@ a profile's compatibility metadata or its group's last-used installation determi
 Helium profiles come from `Local State`.
 For Helium wrappers,
 the picker keeps the launcher's fixed arguments before the profile flags and target.
+
+## Other systems
+
+Only Linux is built.
+What a macOS or Windows version has to provide stands in the files named for Linux or Unix,
+each behind a module name that names no system:
+
+- the connection (`connection_between_client_and_server_on_linux.rs`):
+  an address for one login,
+  listening,
+  accepting,
+  connecting and the check of the other end's user;
+- the desktop session (`desktop_session_on_linux.rs`);
+- finding browsers and profiles (`browser_discovery_on_linux.rs`);
+  the readers of profile lists (`profiles.rs`) are shared;
+- opening with a registered application (`registered_applications_through_gio_on_linux.rs`);
+- the color scheme (`color_scheme_from_the_desktop_portal_on_linux.rs`);
+  following later changes is Slint's own on Linux;
+- the permission to take the focus (`focus_permission_through_winit_on_linux.rs`);
+- paths and arguments as bytes (`native_text_as_bytes_on_unix.rs`),
+  which macOS can use as it is.
+
+The message format and the request fields are the same everywhere:
+a request names the desktop session it came from and the permission to take the focus,
+and both may be empty on a system that has none.
+
+## Build and test
+
+```sh
+# From the repository root.
+pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test
+pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.wayland
+pants --no-pantsd export-codegen //package/browser-selector/desktop-app:lint
+```
+
+`test` runs the unit tests and the tests of what the programs do without a window.
+`test.wayland` builds the repository's nested compositor and runs both programs inside it,
+headless,
+each with a home and a runtime folder of its own.
+It needs what that compositor needs,
+`dbus-daemon`,
+`/usr/bin/ln` as a fixture browser,
+and `at-spi2-registryd` for reading a window's text.
 
 ## Uninstall
 
