@@ -95,7 +95,6 @@ pub(crate) fn list_files(
     });
 }
 
-/// `diff-index --cached` and `diff --cached --name-only`.
 /// What:
 ///  The pathspec of the manifest listing,
 ///  as bytes.
@@ -167,6 +166,7 @@ fn manifest_listing(
     });
 }
 
+/// `diff-index --cached` and `diff --cached --name-only`.
 pub(crate) fn diff_cached(
     context: &Context,
     parsed: &Parsed<'_>,
