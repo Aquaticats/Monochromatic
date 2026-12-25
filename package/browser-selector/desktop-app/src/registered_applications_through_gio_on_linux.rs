@@ -1,5 +1,6 @@
 //! The applications the desktop has registered for web addresses,
-//! listed and opened through GIO,
+//! listed from the applications folders and mimeapps lists,
+//! and opened through GIO,
 //! the library Linux desktops keep that register with.
 
 /// A map kept in the order of its keys.
@@ -45,19 +46,6 @@ use std::path::{
 /// import type { AppInfo } from 'gio';
 /// ```
 use gio::prelude::AppInfoExt;
-
-/// What:
-///     The desktop file name of this picker.
-///     `&str` is borrowed text,
-///     the sibling of the owned `String`.
-/// Why:
-///     The picker must not offer itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const SELECTOR_ID = 'monochromatic.browser-selector.desktop';
-/// ```
-const SELECTOR_ID: &str = "monochromatic.browser-selector.desktop";
 
 /// What:
 ///     One application the desktop can open a web address with.
@@ -211,56 +199,24 @@ fn app_info_with_identifier(identifier: &str) -> Option<gio::AppInfo> {
 /// Why:
 ///     HTML files are also handled by editors;
 ///     only the handlers of `http` and `https` are browsers.
+///     The desktop entries are read without GIO,
+///     so GIO does not create folder monitors in a waiting server.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function webBrowsers(): Map<string, RegisteredApplication>;
 /// ```
 pub fn web_browsers() -> BTreeMap<String, RegisteredApplication> {
-    // `BTreeMap::new()` is an empty map and `let mut` allows the loop to fill it.
     let mut browsers = BTreeMap::new();
-    // What:     `for scheme in [...]` walks a fixed list.
-    // Why:      A browser may register for one of the two only.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const scheme of ['x-scheme-handler/http', 'x-scheme-handler/https']) { }
-    // ```
-    for scheme in ["x-scheme-handler/http", "x-scheme-handler/https"] {
-        for application in gio::AppInfo::all_for_type(scheme) {
-            // What:     `let Some(id) = ... else { continue };` takes the name out of an `Option`, Rust's "a value
-            //           or nothing", or goes to the next application.
-            // Why:      An application without a registered name cannot be found again.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const id = application.getId(); if (id === undefined) continue;
-            // ```
-            let Some(id) = application.id() else {
-                continue;
-            };
-            // `||` is "or", as in TS; the picker leaves out itself, hidden entries and ones that take no address.
-            if id == SELECTOR_ID || !application.should_show() || !application.supports_uris() {
-                continue;
-            }
-            // What:     `.to_string()` copies GIO's text into owned text; `.insert` puts the entry into the map.
-            // Why:      The same name found under both schemes is one entry.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // browsers.set(id, { identifier: id, application });
-            // ```
-            let name = application.display_name().to_string();
-            let commandline = application.commandline();
-            browsers.insert(
-                id.to_string(),
-                RegisteredApplication {
-                    identifier: id.to_string(),
-                    name,
-                    commandline,
-                },
-            );
-        }
+    for (identifier, browser) in crate::desktop_browsers::web_browsers() {
+        let _ = browsers.insert(
+            identifier,
+            RegisteredApplication {
+                identifier: browser.identifier,
+                name: browser.name,
+                commandline: browser.commandline,
+            },
+        );
     }
     return browsers;
 }

@@ -26,6 +26,8 @@
 //!   which window may take the keyboard.
 //! - `profiles.rs`:
 //!   the profile lists of Firefox and Helium.
+//! - `desktop_browsers_on_linux.rs`:
+//!   the browser entries the desktop applications folders and mimeapps lists name.
 //! - `registered_applications_through_gio_on_linux.rs`:
 //!   the desktop's browsers,
 //!   and opening with one.
@@ -75,6 +77,20 @@ pub mod color_scheme;
 pub mod focus_permission;
 /// The text the client and the server of one build agree on.
 pub mod identity_of_this_build;
+/// The browser entries of the desktop applications folders and mimeapps lists.
+/// What:
+///     `#[path = "..."] pub(crate) mod name;` makes the named file a module of this crate under that
+///     module name,
+/// and offers it to this crate's files only.
+/// Why:
+///     The file's name says it is for Linux and the module's name does not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as desktopBrowsers from './desktop_browsers_on_linux.ts';
+/// ```
+#[path = "desktop_browsers_on_linux.rs"]
+pub(crate) mod desktop_browsers;
 /// The desktop's registered browsers.
 #[path = "registered_applications_through_gio_on_linux.rs"]
 pub mod registered_applications;

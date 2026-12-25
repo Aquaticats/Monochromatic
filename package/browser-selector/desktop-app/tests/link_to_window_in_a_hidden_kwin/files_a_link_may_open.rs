@@ -120,15 +120,21 @@ pub fn allowed_for_the_client() -> Vec<Allowed> {
 
 /// What:
 ///     What the server may open or look at for a link with a waiting server:
-///     nothing.
+///     only the window's in-memory image buffer.
 /// Why:
 ///     The server keeps the browser list in memory,
-///     so the traced links open no browser file and touch no file at all.
+///     so the traced links open no browser file and touch no file on disk.
+///     `softbuffer` looks at its anonymous memory file for the window's pixels;
+///     that file has no folder and sits in memory.
 ///
 /// In TS you would write (pseudocode):
 /// ```ts
 /// function allowedForTheServer(home: string): Allowed[];
 /// ```
 pub fn allowed_for_the_server(_home: &Path) -> Vec<Allowed> {
-    return Vec::new();
+    return vec![Allowed {
+        at: String::from("/memfd:softbuffer/"),
+        ending: "",
+        why: "the window's image buffer is an anonymous memory file, not a file on disk",
+    }];
 }

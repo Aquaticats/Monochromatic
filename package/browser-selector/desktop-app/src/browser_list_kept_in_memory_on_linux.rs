@@ -190,6 +190,27 @@ pub(crate) struct BrowserList {
     followable: Arc<AtomicBool>,
 }
 
+/// What:
+///     The folders whose direct changes can alter the list,
+///     and the folders that do not exist yet whose coming can.
+/// Why:
+///     A missing folder is watched through its nearest existing ancestor,
+///     whose other files must not cause a reading.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Followed = { targets: Set<string>; missing: Set<string> };
+/// ```
+#[derive(Default)]
+struct Followed {
+    /// Folders the list is read from,
+    /// which exist.
+    targets: BTreeSet<PathBuf>,
+    /// Folders the list is read from,
+    /// which do not exist yet.
+    missing: BTreeSet<PathBuf>,
+}
+
 /// Starting the list and asking for it.
 impl BrowserList {
     /// What:
@@ -213,6 +234,9 @@ impl BrowserList {
         let logged_fallback = Arc::new(AtomicBool::new(false));
         // `mpsc::channel` makes a sender and receiver; the watcher sends one message per settled burst.
         let (change_sender, change_receiver) = mpsc::channel::<()>();
+        // `Arc::new(RwLock::new(Followed::default()))` shares the followed folders with the watcher's callback.
+        let followed: Arc<RwLock<Followed>> = Arc::new(RwLock::new(Followed::default()));
+        let followed_for_changes = Arc::clone(&followed);
         // What:     `None` is "nothing" when the system gives no watcher.
         // Why:      Then no folder can be followed and the server reads the list for each link.
         //
@@ -224,7 +248,13 @@ impl BrowserList {
         // ```
         let folder_watcher: Option<FolderWatcher> =
             FolderWatcher::new(IgnoredFolders::NONE, move |change: Change| {
-                if change_matters(&change) {
+                let matters = {
+                    let state = followed_for_changes
+                        .read()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    change_matters(&change, &state)
+                };
+                if matters {
                     let _sent = change_sender.send(());
                 }
             });
@@ -256,7 +286,7 @@ impl BrowserList {
         // const initial = findChoicesFollowing((folder) => { if (!followFolder(known, told, folder)) failed = folder; });
         // ```
         let initial = browser_discovery::find_choices_following(&mut |folder: &Path| {
-            if !follow_folder(&known, &mut already_told, folder) && failed.is_none() {
+            if !follow_folder(&known, &mut already_told, &followed, folder) && failed.is_none() {
                 failed = Some(folder.to_path_buf());
             }
         });
@@ -294,6 +324,7 @@ impl BrowserList {
         let current_for_thread = Arc::clone(&current);
         let followable_for_thread = Arc::clone(&followable);
         let logged_for_thread = Arc::clone(&logged_fallback);
+        let followed_for_thread = Arc::clone(&followed);
         // What:     `thread::Builder::new().name(...).spawn(closure)` starts the reading thread.
         // Why:      A reading must never hold the event loop's thread or a link.
         //
@@ -312,6 +343,7 @@ impl BrowserList {
                     current_for_thread,
                     followable_for_thread,
                     logged_for_thread,
+                    followed_for_thread,
                 );
             });
         // `if let Err(error)` says in the log that no thread could be started.
@@ -372,6 +404,7 @@ fn read_again_on_changes(
     current: Arc<RwLock<Arc<Vec<Choice>>>>,
     followable: Arc<AtomicBool>,
     logged_fallback: Arc<AtomicBool>,
+    followed: Arc<RwLock<Followed>>,
 ) {
     // What:     `for () in changes` waits for the next message; the loop ends when the sender does.
     // Why:      The watcher owns the sender; its drop ends this thread.
@@ -394,7 +427,7 @@ fn read_again_on_changes(
         // const fresh = findChoicesFollowing((folder) => { if (!followFolder(known, told, folder)) failed = folder; });
         // ```
         let fresh = browser_discovery::find_choices_following(&mut |folder: &Path| {
-            if !follow_folder(&known, &mut already_told, folder) && failed.is_none() {
+            if !follow_folder(&known, &mut already_told, &followed, folder) && failed.is_none() {
                 failed = Some(folder.to_path_buf());
             }
         });
@@ -466,6 +499,7 @@ fn log_cannot_follow(
 fn follow_folder(
     known: &KnownFolders,
     already_told: &mut BTreeSet<PathBuf>,
+    followed: &RwLock<Followed>,
     folder: &Path,
 ) -> bool {
     // What:     Walk from `folder` up to the nearest folder that exists.
@@ -476,7 +510,10 @@ fn follow_folder(
     // let target = folder; while (!isDirectory(target)) target = dirname(target);
     // ```
     let mut target: &Path = folder;
-    while !target.is_dir() {
+    while std::fs::symlink_metadata(target)
+        .map(|found| return !found.is_dir())
+        .unwrap_or(true)
+    {
         let Some(parent) = target.parent() else {
             return false;
         };
@@ -484,6 +521,19 @@ fn follow_folder(
             return false;
         }
         target = parent;
+    }
+    let exists = target == folder;
+    {
+        let mut state = followed
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if exists {
+            let _ = state.missing.remove(folder);
+            let _ = state.targets.insert(folder.to_path_buf());
+        } else {
+            let _ = state.targets.remove(folder);
+            let _ = state.missing.insert(folder.to_path_buf());
+        }
     }
     if already_told.contains(target) {
         return !known.was_refused();
@@ -503,15 +553,18 @@ fn follow_folder(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function changeMatters(change: Change): boolean;
+/// function changeMatters(change: Change, followed: Followed): boolean;
 /// ```
-fn change_matters(change: &Change) -> bool {
+fn change_matters(
+    change: &Change,
+    followed: &Followed,
+) -> bool {
     // `match` picks by case: any path of a set must matter, and "everything" always does.
     let Change::Paths(dirty) = change else {
         return true;
     };
     for (path, structural) in dirty.sorted() {
-        if path_matters(&path, structural) {
+        if path_matters(&path, structural, followed) {
             return true;
         }
     }
@@ -526,17 +579,24 @@ fn change_matters(change: &Change) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function pathMatters(path: string, structural: boolean): boolean;
+/// function pathMatters(path: string, structural: boolean, followed: Followed): boolean;
 /// ```
 fn path_matters(
     path: &Path,
     structural: bool,
+    followed: &Followed,
 ) -> bool {
     // `.file_name()` is the last part of the path; `.to_str()` views it as UTF-8 or answers nothing.
     let Some(name) = path.file_name().and_then(|part| return part.to_str()) else {
         return true;
     };
-    if matches!(
+    let parent_is_target = path
+        .parent()
+        .is_some_and(|parent| return followed.targets.contains(parent));
+    let makes_missing = followed.missing.iter().any(|missing| {
+        return missing == path || missing.starts_with(path) || path.starts_with(missing);
+    });
+    let named = matches!(
         name,
         "profiles.ini"
             | "Local State"
@@ -545,19 +605,19 @@ fn path_matters(
             | "mimeinfo.cache"
             | "compatibility.ini"
             | "Profile Groups"
-    ) {
-        return true;
-    }
-    if name.ends_with("-mimeapps.list")
+    ) || name.ends_with("-mimeapps.list")
         || name.ends_with(".desktop")
         || name.ends_with(".sqlite")
         || name.ends_with(".sqlite-wal")
         || name.ends_with(".sqlite-shm")
-        || name.ends_with(".sqlite-journal")
-    {
+        || name.ends_with(".sqlite-journal");
+    if named && (parent_is_target || makes_missing) {
         return true;
     }
     // An entry that appeared, left or was renamed can be a folder a profile list will be read from.
     // A plain write to another file beside the list's own files cannot change the list.
-    return structural;
+    if !structural {
+        return false;
+    }
+    return parent_is_target || makes_missing || followed.targets.contains(path);
 }
