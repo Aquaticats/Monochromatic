@@ -48,11 +48,16 @@ const PACKAGE_FOLDER = join(
 );
 
 /**
- Bytes of the library the notification package's build made, which the command places when it is given no other.
+ Library the notification package's build made, which the command places when it is given no other.
  */
-const BUILT_LIBRARY_BYTES = await readFile(fileURLToPath(import.meta.resolve(
+const BUILT_LIBRARY = fileURLToPath(import.meta.resolve(
   `@monochromatic-dev/desktop-notification-core/native/${NOTIFICATION_LIBRARY_FILE_NAME}`,
-),),);
+),);
+
+/**
+ Bytes of that library.
+ */
+const BUILT_LIBRARY_BYTES = await readFile(BUILT_LIBRARY,);
 
 /**
  Name of the release that holds a bundle beside the built library.
@@ -245,13 +250,16 @@ await describe({
          */
         const currentLink = currentReleaseLinkOf(installedDaemonDirectory(home.path,),);
         expect(await readlink(currentLink,),).toBe(`releases/${expectedName}`,);
-        // The library stands beside the installed watcher, which is where the watcher looks for it.
-        expect(await readFile(join(
+        /**
+         Library beside the installed watcher, which is where the watcher looks for it.
+         */
+        const placedLibrary = join(
           installedDaemonDirectory(home.path,),
           'releases',
           expectedName,
           NOTIFICATION_LIBRARY_FILE_NAME,
-        ),),).toEqual(BUILT_LIBRARY_BYTES,);
+        );
+        expect(await readFile(placedLibrary,),).toEqual(BUILT_LIBRARY_BYTES,);
       },
     },),
     it({
@@ -285,10 +293,14 @@ await describe({
         expect(result.stderr,).toContain('the notification library',);
         expect(result.stderr,).toContain('cannot be opened',);
         expect(result.stderr,).toContain('no copy was installed before this attempt',);
-        expect(await readdir(join(
+        /**
+         Releases folder the failed install must have left empty.
+         */
+        const releasesPath = join(
           installedDaemonDirectory(home.path,),
           'releases',
-        ),),).toEqual([],);
+        );
+        expect(await readdir(releasesPath,),).toEqual([],);
       },
     },),
     it({

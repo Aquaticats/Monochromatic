@@ -415,7 +415,20 @@ await describe({
         },);
         expect(error.message,).toContain('cannot read the built notification library',);
         expect(error.message,).toContain(missingLibraryPath,);
-        await expect(lstat(join(installedDaemonDirectory(home.path,), 'releases',),),).rejects.toThrow();
+        /**
+         Releases folder that must not exist.
+         */
+        const releasesPath = join(
+          installedDaemonDirectory(home.path,),
+          'releases',
+        );
+        /**
+         What looking for it ends with.
+         */
+        const lookup = await rejectionOf(async function lookForReleases() {
+          await lstat(releasesPath,);
+        },);
+        expect(lookup,).toBeInstanceOf(Error,);
       },
     },),
     it({
