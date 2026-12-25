@@ -21,36 +21,15 @@ use std::sync::{
     Arc,
     Mutex,
 };
-/// Import the one flag two threads read and write without taking turns.
-/// What:
-///     `AtomicBool` is a `bool` that several threads may read and write at once;
-///     `Ordering` says what else a reader of it is sure to see.
-/// Why:
-///     The thread that ends a stuck app asks whether the window got out of its event loop.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: there is one thread, so a plain boolean does.
-/// ```
-use std::sync::atomic::{
-    AtomicBool,
-    Ordering,
-};
-/// Import the handle that wakes a sleeping thread.
-/// What:
-///     `Thread` is the standard library's handle of one thread;
-/// its `unpark` ends that thread's sleep.
-/// Why:
-///     The engine sleeps between its turns,
-/// and a quit must not wait for it to wake by itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: a worker wakes on a message, so there is nothing to import.
-/// ```
-use std::thread::Thread;
 /// Import the parent module's controller.
 use crate::controller::Controller;
+/// The quit as a value any thread can hold.
+#[path = "engine_quit_from_any_thread.rs"]
+mod from_any_thread;
+/// Offered to the engine and,
+/// through it,
+/// to the app.
+pub use self::from_any_thread::EngineQuit;
 /// Import the cache handle,
 /// which seals a track's name.
 use crate::peakcache::CacheHandle;
@@ -427,178 +406,6 @@ pub fn end_the_process_after(wait: Duration) {
     });
 }
 
-
-/// Everything a quit needs,
-/// apart from the window that usually asks for it.
-///
-/// A window that waits for a compositor that stopped answering handles no press and no quit.
-/// A media control's quit arrives on a thread of its own,
-/// which holds one of these and can end the app without the window.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class EngineQuit { quit(): void; endUnlessTheWindowLeaves(wait, left, end): void }
-/// ```
-/// What:
-///     `#[derive(Clone)]` writes the method `clone`,
-///     which copies each field.
-/// Why:
-///     The engine and the media controls' thread each hold one.
-#[derive(Clone)]
-pub struct EngineQuit {
-    /// The sending end of the engine's commands.
-    tx: Sender<Command>,
-    /// The engine's thread,
-    /// to wake it.
-    worker: Thread,
-    /// A handle of the cache's thread,
-    /// asked to finish its writes and to seal a name.
-    cache: CacheHandle,
-    /// The stages the engine reports while it quits.
-    /// What:
-    ///     `Arc<Mutex<..>>` is a value several owners share and take turns on;
-    ///     a `Receiver` alone has exactly one owner.
-    /// Why:
-    ///     Whichever thread quits reads the stages.
-    stages: Arc<Mutex<Receiver<QuitStage>>>,
-    /// The place the engine last made known,
-    /// for a quit it does not answer.
-    /// `Option` is empty until the engine's first turn.
-    known_place: Arc<Mutex<Option<PlaceAtQuit>>>,
-    /// Whether the quit already ran;
-    /// whoever holds the lock is running it.
-    done: Arc<Mutex<bool>>,
-}
-
-/// What an `EngineQuit` does.
-impl EngineQuit {
-    /// Put the parts together.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// constructor(tx, worker, cache, stages, knownPlace)
-    /// ```
-    pub(super) fn new(
-        tx: Sender<Command>,
-        worker: Thread,
-        cache: CacheHandle,
-        stages: Receiver<QuitStage>,
-        known_place: Arc<Mutex<Option<PlaceAtQuit>>>,
-    ) -> EngineQuit {
-        // What:     `Arc::new(Mutex::new(x))` puts `x` behind a lock that several owners share.
-        //           A field written by its name alone takes the variable of that name.
-        // Why:      Every clone of this value must see the same stages and the same "already done".
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { tx, worker, cache, stages, knownPlace, done: false };
-        // ```
-        return EngineQuit {
-            tx,
-            worker,
-            cache,
-            stages: Arc::new(Mutex::new(stages)),
-            known_place,
-            done: Arc::new(Mutex::new(false)),
-        };
-    }
-
-    /// Stop the sound and save the session,
-    /// within a stated short time whatever any thread does.
-    /// Only the first call does anything;
-    /// a call during the first returns when that one has.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// quit(): void
-    /// ```
-    pub fn quit(&self) {
-        // What:     The lock gives turns; `mut done` is a handle through which the flag can be written,
-        //           and the turn ends when `done` goes out of scope, at the end of this function.
-        // Why:      The window's close, the engine's drop and a media control's quit all come here,
-        //           and a second one must not leave while the first is still saving.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (this.hasQuit) return;
-        // ```
-        let mut done = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.done);
-        // `*done` is the flag behind the handle.
-        if *done {
-            return;
-        }
-        // `let _ =` drops the answer: a worker that has ended needs no quit.
-        let _ = self.tx.send(Command::Quit);
-        self.worker.unpark();
-        // What:     The lock gives turns on the shared slot; `clone()` copies the place out and frees the lock at once.
-        // Why:      The worker may be held by a drive while it is not holding this lock.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const place = this.knownPlace.current;
-        // ```
-        let place: Option<PlaceAtQuit> =
-            crate::mutex_poison_recovery::lock_recovering_from_poison(&self.known_place).clone();
-        let started = Instant::now();
-        // `&` lends what the lock holds; only the thread that runs the quit reads it.
-        wait_for_the_engine(
-            &crate::mutex_poison_recovery::lock_recovering_from_poison(&self.stages),
-            place,
-            &self.cache,
-        );
-        // Nothing waits for the cache's thread when the process ends, so it is asked here.
-        // It gets what the engine thread left of its own two waits, so the quit takes no longer than before.
-        // What is not written by then is measured again at a later start.
-        // `saturating_sub` stops at nothing instead of going below it.
-        let left: Duration = (SESSION_SAVE_WAIT + ENGINE_END_WAIT).saturating_sub(started.elapsed());
-        if !self.cache.finish_writes_within(left) {
-            tracing::warn!(
-                wait_ms = left.as_millis(),
-                "the private cache did not finish writing before the quit"
-            );
-        }
-        *done = true;
-    }
-
-    /// Called when a quit is asked from outside the window.
-    /// Waits on a thread of its own;
-    /// when the window has not left its event loop by then,
-    /// quits the engine from that thread and calls `end`.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// endUnlessTheWindowLeaves(wait: number, left: { value: boolean }, end: () => void): void
-    /// ```
-    pub fn end_unless_the_window_leaves(
-        &self,
-        wait: Duration,
-        left: &'static AtomicBool,
-        end: impl FnOnce() + Send + 'static,
-    ) {
-        // What:     `clone()` makes another handle on the same engine for the new thread to own.
-        //           `&'static AtomicBool` is a borrow that lasts as long as the program.
-        // Why:      The thread may outlive the caller.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // setTimeout(() => { if (!left.value) { quit.quit(); end(); } }, wait);
-        // ```
-        let quit: EngineQuit = self.clone();
-        // `move ||` is an arrow function that takes what it uses with it to the thread.
-        std::thread::spawn(move || {
-            std::thread::sleep(wait);
-            // `Ordering::Acquire` sees everything the window did before it set the flag.
-            if left.load(Ordering::Acquire) {
-                return;
-            }
-            tracing::warn!(
-                wait_ms = wait.as_millis(),
-                "a quit was asked and the window did not answer it; ending the app without the window"
-            );
-            quit.quit();
-            end();
-        });
-    }
-}
 
 /// The quit of the engine as the window sees it.
 impl Engine {

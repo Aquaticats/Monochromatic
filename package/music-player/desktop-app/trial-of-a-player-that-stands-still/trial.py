@@ -45,7 +45,7 @@ def stacks(label):
 
 def planted():
     """Stops one of the player's surroundings, sees whether the player stands still, and then whether it quits."""
-    open(f"/run/mp/freeze-{PLANT}", "w").close()
+    open(f"/run/mp/freeze-{PLANT.split('-')[0]}", "w").close()
     last, since = None, time.monotonic()
     began = since
     stood = False
@@ -59,6 +59,10 @@ def planted():
     stacks("stalled")
     asked = time.monotonic()
     answer = bus("org.mpris.MediaPlayer2.Quit")
+    if PLANT.endswith("-stack"):
+        time.sleep(0.5)
+        if player.poll() is None:
+            stacks("during-quit")
     while player.poll() is None and time.monotonic() - asked < 10:
         time.sleep(0.05)
     print(f"PLANTED run={RUN} plant={PLANT} quit_ended={player.poll() is not None} after={time.monotonic() - asked:.2f}s answer={answer[:80]}", flush=True)

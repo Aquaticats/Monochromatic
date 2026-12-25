@@ -5,7 +5,7 @@ here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 app="$(dirname -- "$here")"
 root="$(git -C "$app" rev-parse --show-toplevel)"
 export SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types
-bash "$here/run.sh" 0 'window:10 sound:2'
+bash "$here/run.sh" 0 'window-stack:1 window:10 sound:2'
 as_root() { if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@"; fi; }
 as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends fonts-noto-cjk dbus xdg-user-dirs strace gcc-mingw-w64-x86-64 >/dev/null
 cd -- "$app" || exit 1
@@ -23,12 +23,13 @@ SLINT_EMIT_DEBUG_INFO=1 XDG_RUNTIME_DIR=/run/mp cargo nextest run --locked -E 't
 cp /tmp/engine_quit.rs.kept src/engine_quit.rs
 rustup target add x86_64-pc-windows-gnu && cargo check --locked --target x86_64-pc-windows-gnu 2>&1 | tail -8; echo "WINDOWS-CHECK status=$?"
 cd -- "$root" || exit 1
-pants --no-pantsd export-codegen //:check.files 2>&1 | tail -20; echo "CHECK-FILES status=$?"
-command -v monochromatic-lint >/dev/null || pants --no-pantsd run //:chromapm.install 2>&1 | tail -5
+pants --no-pantsd run //:chromapm.install 2>&1 | tail -5; echo "TOOLS status=$?"
 export PATH="$root/.cache/chromapm-bin:$PATH"
-for file in engine.rs engine_quit.rs engine_quit_tests.rs main.rs media_controls_feed.rs; do
+pants --no-pantsd export-codegen //:check.files 2>&1 | tail -20; echo "CHECK-FILES status=$?"
+for file in engine.rs engine_quit.rs engine_quit_from_any_thread.rs engine_quit_tests.rs main.rs media_controls_feed.rs; do
   echo "LINT $file"
-  monochromatic-lint "package/music-player/desktop-app/src/$file" 2>&1 | tail -15
-  echo "LINT $file status=$?"
+  monochromatic-lint "package/music-player/desktop-app/src/$file" > /tmp/lint.out 2>&1; status=$?
+  grep -v 'avoidable-closure' /tmp/lint.out | grep '"severity":"error"\|"severity":"warn"' | cut -c1-260 | head -12
+  echo "LINT $file status=$status"
 done
 echo VERIFY_DONE
