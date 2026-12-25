@@ -37,9 +37,15 @@ so the songs of one folder ask that folder's parts once and only each song's own
 - Symbolic links,
   also a link as the last part,
   keep the name they were named with.
-- On macOS `getattrlist` with `ATTR_CMN_NAME` and `FSOPT_NOFOLLOW` answers one name at a time;
-  the case and Unicode normalization the volume stores are returned.
-- On Windows each folder is listed and the entry that matches without regard to case gives its stored name.
+- On macOS a part in plain ASCII is asked with `getattrlist` (`ATTR_CMN_NAME`,
+  `FSOPT_NOFOLLOW`),
+  which answers the case the volume stores.
+  A part with any other letter takes the spelling of its folder's listing,
+  read once for each folder,
+  because exFAT stores every such name decomposed whatever it was named.
+  Where two entries differ only in case (a case-sensitive volume),
+  the exact name wins.
+- On Windows `FindFirstFileW` answers the stored name of one part at a time.
 - On Linux and other systems the path is returned unchanged:
   that holds for the usual Linux file systems,
   while a FAT,
