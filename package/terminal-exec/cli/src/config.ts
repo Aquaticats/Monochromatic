@@ -120,6 +120,11 @@ export async function parseConfigFiles(
         path,
         'utf8',
       );
+      // Planted for a red disk-work run: one extra read of the same config file.
+      await readFile(
+        path,
+        'utf8',
+      );
     }
     catch (error) {
       if (!(Error.isError(error,)))
