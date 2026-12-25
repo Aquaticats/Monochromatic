@@ -43,7 +43,6 @@
   },
   "package/monorepo-task/core-exec": {
     "starts-the-command": {
-      "task-daily-update-status": "open gap found on 2026-12-24, no branch closes it: only a README recording starts it",
       "task-daily-update-timer-install": "open gap found on 2026-12-24, no branch closes it: its test calls the modules in its own process"
     }
   },
