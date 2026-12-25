@@ -54,6 +54,11 @@ const OPTION_VALUE_ENDINGS: ReadonlySet<string> = new Set([
   '\'',
 ],);
 
+/**
+ The lower-case characters that can sit inside a command word or a file name.
+ */
+const WORD_CHARACTERS = 'abcdefghijklmnopqrstuvwxyz0123456789-_';
+
 //endregion The words and options the scan looks for
 
 //region The linear scan
@@ -72,14 +77,7 @@ const OPTION_VALUE_ENDINGS: ReadonlySet<string> = new Set([
  ```
  */
 function isWordCharacter(character: string,): boolean {
-  /**
-   The character's code point.
-   */
-  const code = character.charCodeAt(0,);
-  return ((code >= 48) && (code <= 57))
-    || ((code >= 97) && (code <= 122))
-    || (character === '-')
-    || (character === '_');
+  return WORD_CHARACTERS.includes(character,);
 }
 
 /**
