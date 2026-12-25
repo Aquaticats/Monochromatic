@@ -23867,6 +23867,10 @@ on both layers,
 is named on standard error with that earlier commit's short name,
 its merge's version stays in the merge commit,
 and the merge still lands with exit status 0.
+When a question of that look at history goes unanswered,
+the merge goes on and treats the file as any edit of the person's.
+A merge that Git can fast-forward is Git's own,
+and over such a file it ends with Git's refusal.
 
 The notice names two commands that work:
 `git reset -- <paths>` to take the branch's content,

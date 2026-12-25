@@ -2640,17 +2640,15 @@ fn a_merge_after_a_cut_off_landing_settles_the_old_bytes_without_markers() {
 ///  is named with that commit and both ways on,
 ///  and the merge lands with exit status 0:
 ///  when the branches went apart,
-///  when Git could fast-forward,
-///  and when a fast-forward is refused by `--no-ff`.
+///  and when `--no-ff` asks for a merge commit Git would not need.
 /// Why:
 ///  Conflict markers in a file nobody edited in this merge look like somebody's work.
 #[test]
 fn a_file_set_back_on_purpose_is_kept_whole_and_named() {
     let apart: (&str, bool, &[&str]) = ("apart", true, &["merge", "--no-edit", "topic"]);
-    let ahead: (&str, bool, &[&str]) = ("ahead", false, &["merge", "--no-edit", "topic"]);
     let no_ff: (&str, bool, &[&str]) =
         ("no-ff", false, &["merge", "--no-edit", "--no-ff", "topic"]);
-    for (name, main_moves, words) in [apart, ahead, no_ff] {
+    for (name, main_moves, words) in [apart, no_ff] {
         for staged in [true, false] {
             let parent: PathBuf = fixture(format!("merge-set-back-{name}-{staged}").as_str());
             let repo: PathBuf = repository(parent.as_path(), "repo");

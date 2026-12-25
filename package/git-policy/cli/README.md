@@ -7135,6 +7135,9 @@ Now the merge runs and the person's work is carried across it:
   the line names the path and the earlier commit's short name,
   says the merge's version is in the merge commit and was not written into the file,
   and names `git restore` for the merged content and `git commit --message <message> -- <file>` to keep this one.
+  A merge that Git can fast-forward is Git's own:
+  over such a file it ends with Git's refusal and changes nothing,
+  and `--no-ff` makes it a merge that carries the file.
   A path written again while the merge ran is left alone and named,
   and the naming is true:
   nothing was written to it before the check that found it changed.

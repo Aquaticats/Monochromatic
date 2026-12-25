@@ -3115,7 +3115,20 @@ fn a_file_set_back_on_purpose_is_kept_whole_by_the_built_program() {
         )
         .trim()
         .to_owned();
-        let observed: Observed = run(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
+        // One of the two is typed beside the repository, with a relative `-C`.
+        let observed: Observed = if staged {
+            run(
+                &fixture,
+                repo.as_path(),
+                &["merge", "--no-edit", "--no-ff", "feature"],
+            )
+        } else {
+            run(
+                &fixture,
+                fixture.root.as_path(),
+                &["-C", "repo", "merge", "--no-edit", "--no-ff", "feature"],
+            )
+        };
         let said: String = text(&observed.stderr);
         assert_eq!(observed.code, Some(0), "{said}");
         assert!(said.contains("a.txt"), "names the file: {said}");
@@ -3245,7 +3258,7 @@ fn an_ordinary_commit_touches_no_file_on_disk() {
         let out: Observed = run_commit(
             &fixture,
             repo.as_path(),
-            &["commit", "--quiet", "--message=patch", "--", "a.txt"],
+            &["commit", "--no-only", "--quiet", "--message=patch"],
         );
         assert_eq!(out.code, Some(0), "{}", text(&out.stderr));
         assert_eq!(std::fs::read(repo.join("a.txt")).expect("file"), b"old\n");

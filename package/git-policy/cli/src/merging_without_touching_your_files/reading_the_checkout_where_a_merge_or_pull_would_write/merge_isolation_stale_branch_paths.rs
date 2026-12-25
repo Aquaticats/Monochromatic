@@ -1,23 +1,29 @@
 //! What:
-//!  Finds paths whose bytes equal an earlier commit's content of that path on this branch,
-//!  and the ones where carrying those bytes through the merge would write conflict markers.
+//!  Finds the paths of a merge that hold what an earlier commit of the branch held there,
+//!  and of those the ones the merge would write conflict markers into.
 //! Why:
-//!  A landed commit can leave its old bytes behind for a moment,
-//!  but a person may also set a file back to an earlier commit's content on purpose.
-//!  The wrapper never overwrites uncommitted work:
-//!  a record of the owed landing settles its own stale paths,
-//!  and without one the merge refuses before changing anything when carrying the path would write markers.
+//!  A landed commit can leave its old bytes on disk for a moment,
+//!  and a person may set a file back on purpose.
+//!  Nobody edited such a file in this merge,
+//!  so markers in it look like somebody's work:
+//!  the merge keeps the file whole and names it.
+//!  This is a kindness beside the merge and never a condition of it:
+//!  when a question here goes unanswered,
+//!  the merge goes on as if no such file stood there.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const stale = staleBranchPaths(session, root, head, candidatePaths);
-//! const conflict = aStalePathThatWouldGetMarkers(session, root, head, mergeTree, stale);
+//! const kept = pathsKeptWhole(git, root, head, target, pathsInTheWay);
 //! ```
 
-/// The questions a merge asks its configuration and repository.
-use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::Session;
-/// The failure a merge hands back to native Git.
-use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::Bail;
+/// One path the merge keeps whole,
+/// as the steps that write the merge take it.
+use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::{
+    KeptStalePath,
+    TAG,
+};
+/// Lines for the log of a person who asks for them.
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Reading the word-level result of a three-way text merge.
 use crate::combining_two_versions_of_the_same_file::merging_text_by_line_and_by_word::word_merge::{
     WordMerge,
@@ -29,6 +35,7 @@ use crate::the_background_commit_helper::landing_commits::owed_index_entries::tr
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
 /// The request and its answer.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+    GitContext,
     GitOutput,
     GitRequest,
 };
@@ -66,18 +73,22 @@ fn literal_spec(path: &[u8]) -> OsString {
 ///  Runs one Git question whose arguments carry exact path bytes.
 /// Why:
 ///  Paths that are not UTF-8 reach Git unchanged.
+///  Git starts at the top of the work tree,
+///  so `git` carries none of the options typed before the command:
+///  a relative `-C` would be applied there a second time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const output = await session.runBytes(arguments);
+/// const output = await git(arguments, { cwd: root });
 /// ```
 fn run_arguments(
-    session: &Session,
+    git: &GitContext,
+    root: &Path,
     arguments: Vec<OsString>,
 ) -> Result<GitOutput, String> {
-    let mut request: GitRequest = GitRequest::new::<&str>(Path::new("."), &[]).own_pathspecs();
+    let mut request: GitRequest = GitRequest::new::<&str>(root, &[]).own_pathspecs();
     request.arguments = arguments;
-    return match run_git(&session.context, &request) {
+    return match run_git(git, &request) {
         Ok(output) => Ok(output),
         Err(error) => Err(format!("git could not start: {error}")),
     };
@@ -93,7 +104,8 @@ fn run_arguments(
 /// const commits = (await git(['log', '--format=%H', '--max-count=2', head, '--', spec])).split('\n');
 /// ```
 fn earlier_commits(
-    session: &Session,
+    git: &GitContext,
+    root: &Path,
     head: &str,
     path: &[u8],
 ) -> Result<Vec<String>, String> {
@@ -105,7 +117,7 @@ fn earlier_commits(
         OsString::from("--"),
         literal_spec(path),
     ];
-    let output: GitOutput = run_arguments(session, arguments)?;
+    let output: GitOutput = run_arguments(git, root, arguments)?;
     if !output.succeeded() {
         return Err(format!("git log failed: {}", output.error_text()));
     }
@@ -126,13 +138,13 @@ fn earlier_commits(
 /// ```ts
 /// type StalePath = { path: Uint8Array; commit: string; object: string };
 /// ```
-pub(crate) struct StalePath {
+struct StalePath {
     /// The repository-relative path.
-    pub(crate) path: Vec<u8>,
+    path: Vec<u8>,
     /// The earlier commit whose content this path holds.
-    pub(crate) commit: String,
+    commit: String,
     /// The worktree content's object name.
-    pub(crate) object: String,
+    object: String,
 }
 
 /// The object format of a tree's entries,
@@ -146,9 +158,10 @@ fn object_format_of<'a>(mut oids: impl Iterator<Item = &'a (String, String)> + '
 
 /// Reads the index entries of all candidates in one Git start.
 fn index_entries_all(
-    session: &Session,
+    git: &GitContext,
+    root: &Path,
     candidates: &[Vec<u8>],
-) -> Result<std::collections::BTreeMap<Vec<u8>, (String, String)>, Bail> {
+) -> Result<std::collections::BTreeMap<Vec<u8>, (String, String)>, String> {
     let mut found: std::collections::BTreeMap<Vec<u8>, (String, String)> =
         std::collections::BTreeMap::new();
     if candidates.is_empty() {
@@ -164,12 +177,9 @@ fn index_entries_all(
     for path in candidates {
         arguments.push(literal_spec(path.as_slice()));
     }
-    let output: GitOutput = run_arguments(session, arguments).map_err(Bail::from)?;
+    let output: GitOutput = run_arguments(git, root, arguments)?;
     if !output.succeeded() {
-        return Err(Bail::from(format!(
-            "git ls-files failed: {}",
-            output.error_text()
-        )));
+        return Err(format!("git ls-files failed: {}", output.error_text()));
     }
     for record in output.stdout.split(|byte| {
         return *byte == 0;
@@ -236,21 +246,21 @@ fn disk_entry(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function staleBranchPaths(session, root, head, candidates): StalePath[];
+/// function staleBranchPaths(git, root, head, candidates): StalePath[];
 /// ```
-pub(crate) fn stale_branch_paths(
-    session: &Session,
+fn stale_branch_paths(
+    git: &GitContext,
     root: &Path,
     head: &str,
     candidates: &[Vec<u8>],
-) -> Result<Vec<StalePath>, Bail> {
+) -> Result<Vec<StalePath>, String> {
     let mut stale: Vec<StalePath> = Vec::new();
     if candidates.is_empty() {
         return Ok(stale);
     }
-    let head_entries = tree_entries(&session.context, root, head, candidates)
-        .map_err(|code| return Bail::from(format!("the branch tree cannot be read ({code:?})")))?;
-    let index_entries_map = index_entries_all(session, candidates)?;
+    let head_entries = tree_entries(git, root, head, candidates)
+        .map_err(|code| return format!("the branch tree cannot be read ({code:?})"))?;
+    let index_entries_map = index_entries_all(git, root, candidates)?;
     let format: crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat = object_format_of(head_entries.values());
     for path in candidates {
         let Some(worktree_entry) = disk_entry(root, path.as_slice(), format) else {
@@ -264,21 +274,15 @@ pub(crate) fn stale_branch_paths(
         if index_entry.as_ref() != Some(&worktree_entry) && index_entry != head_entry {
             continue;
         }
-        let commits: Vec<String> =
-            earlier_commits(session, head, path.as_slice()).map_err(Bail::from)?;
+        let commits: Vec<String> = earlier_commits(git, root, head, path.as_slice())?;
         for commit in commits {
             if commit == head {
                 continue;
             }
-            let entries = tree_entries(
-                &session.context,
-                root,
-                commit.as_str(),
-                std::slice::from_ref(path),
-            )
-            .map_err(|code| {
-                return Bail::from(format!("an earlier tree cannot be read ({code:?})"));
-            })?;
+            let entries = tree_entries(git, root, commit.as_str(), std::slice::from_ref(path))
+                .map_err(|code| {
+                    return format!("an earlier tree cannot be read ({code:?})");
+                })?;
             if entries.get(path) == Some(&worktree_entry) {
                 stale.push(StalePath {
                     path: path.clone(),
@@ -294,10 +298,11 @@ pub(crate) fn stale_branch_paths(
 
 /// Runs Git and requires success.
 fn git_text(
-    session: &Session,
+    git: &GitContext,
+    root: &Path,
     arguments: Vec<OsString>,
 ) -> Result<String, String> {
-    let output: GitOutput = run_arguments(session, arguments)?;
+    let output: GitOutput = run_arguments(git, root, arguments)?;
     if !output.succeeded() {
         return Err(format!("git failed: {}", output.error_text()));
     }
@@ -308,11 +313,13 @@ fn git_text(
 
 /// Reads one blob's bytes.
 fn blob_bytes(
-    session: &Session,
+    git: &GitContext,
+    root: &Path,
     oid: &str,
 ) -> Result<Vec<u8>, String> {
     let output: GitOutput = run_arguments(
-        session,
+        git,
+        root,
         vec![
             OsString::from("cat-file"),
             OsString::from("blob"),
@@ -326,40 +333,29 @@ fn blob_bytes(
 }
 
 /// What:
-///  The first stale path on which carrying the person's bytes through the merge would write markers.
+///  The stale paths on which carrying the bytes through the merge would write markers.
 /// Why:
-///  The merge then refuses before changing anything,
-///  naming the path,
-///  the commit whose content it holds,
-///  and both ways on.
+///  Only these are kept whole:
+///  on every other one the two sides fit together,
+///  and the merge writes the result as for any edit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function aStalePathThatWouldGetMarkers(session, root, head, mergeTree, stale): StalePath | undefined;
+/// function stalePathsThatWouldGetMarkers(git, root, head, mergeTree, stale): StalePath[];
 /// ```
-pub(crate) fn stale_paths_that_would_get_markers(
-    session: &Session,
+fn stale_paths_that_would_get_markers(
+    git: &GitContext,
     root: &Path,
     head: &str,
     merge_tree: &str,
     stale: &[StalePath],
-) -> Result<Vec<StalePath>, Bail> {
+) -> Result<Vec<StalePath>, String> {
     let mut found: Vec<StalePath> = Vec::new();
     for path in stale {
-        let head_entries = tree_entries(
-            &session.context,
-            root,
-            head,
-            std::slice::from_ref(&path.path),
-        )
-        .map_err(|code| return Bail::from(format!("the branch tree cannot be read ({code:?})")))?;
-        let merged_entries = tree_entries(
-            &session.context,
-            root,
-            merge_tree,
-            std::slice::from_ref(&path.path),
-        )
-        .map_err(|code| return Bail::from(format!("the merge tree cannot be read ({code:?})")))?;
+        let head_entries = tree_entries(git, root, head, std::slice::from_ref(&path.path))
+            .map_err(|code| return format!("the branch tree cannot be read ({code:?})"))?;
+        let merged_entries = tree_entries(git, root, merge_tree, std::slice::from_ref(&path.path))
+            .map_err(|code| return format!("the merge tree cannot be read ({code:?})"))?;
         let Some((_mode, head_oid)) = head_entries.get(&path.path) else {
             continue;
         };
@@ -369,9 +365,9 @@ pub(crate) fn stale_paths_that_would_get_markers(
         if head_oid == merged_oid {
             continue;
         }
-        let base: Vec<u8> = blob_bytes(session, head_oid.as_str()).map_err(Bail::from)?;
-        let ours: Vec<u8> = blob_bytes(session, path.object.as_str()).map_err(Bail::from)?;
-        let theirs: Vec<u8> = blob_bytes(session, merged_oid.as_str()).map_err(Bail::from)?;
+        let base: Vec<u8> = blob_bytes(git, root, head_oid.as_str())?;
+        let ours: Vec<u8> = blob_bytes(git, root, path.object.as_str())?;
+        let theirs: Vec<u8> = blob_bytes(git, root, merged_oid.as_str())?;
         if matches!(
             merge_by_word(base.as_slice(), ours.as_slice(), theirs.as_slice()),
             WordMerge::Conflict { .. }
@@ -391,15 +387,17 @@ pub(crate) fn stale_paths_that_would_get_markers(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function mergeTreeObject(session, head, target): string | undefined;
+/// function mergeTreeObject(git, root, head, target): string | undefined;
 /// ```
-pub(crate) fn merge_tree_object(
-    session: &Session,
+fn merge_tree_object(
+    git: &GitContext,
+    root: &Path,
     head: &str,
     target: &str,
-) -> Result<Option<String>, Bail> {
+) -> Result<Option<String>, String> {
     let output: GitOutput = run_arguments(
-        session,
+        git,
+        root,
         vec![
             OsString::from("merge-tree"),
             OsString::from("--write-tree"),
@@ -408,8 +406,7 @@ pub(crate) fn merge_tree_object(
             OsString::from(head),
             OsString::from(target),
         ],
-    )
-    .map_err(Bail::from)?;
+    )?;
     if !matches!(output.code, Some(0) | Some(1)) {
         return Ok(None);
     }
@@ -428,17 +425,90 @@ pub(crate) fn merge_tree_object(
 }
 
 /// The short name of a commit as Git writes it.
-pub(crate) fn short_commit(
-    session: &Session,
+fn short_commit(
+    git: &GitContext,
+    root: &Path,
     commit: &str,
-) -> Result<String, Bail> {
+) -> Result<String, String> {
     return git_text(
-        session,
+        git,
+        root,
         vec![
             OsString::from("rev-parse"),
             OsString::from("--short"),
             OsString::from(commit),
         ],
-    )
-    .map_err(Bail::from);
+    );
+}
+
+/// What:
+///  The paths of the merge that are kept whole,
+///  each with the short name of the commit whose content it holds,
+///  or an error that says which question Git did not answer.
+/// Why:
+///  The question mark ends every step early,
+///  and the one caller decides what an unanswered question means.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function findPathsKeptWhole(git, root, head, target, inTheWay): KeptStalePath[]; // throws
+/// ```
+fn find_paths_kept_whole(
+    git: &GitContext,
+    root: &Path,
+    head: &str,
+    target: &str,
+    in_the_way: &[Vec<u8>],
+) -> Result<Vec<KeptStalePath>, String> {
+    let mut kept: Vec<KeptStalePath> = Vec::new();
+    let stale: Vec<StalePath> = stale_branch_paths(git, root, head, in_the_way)?;
+    if stale.is_empty() {
+        return Ok(kept);
+    }
+    let Some(tree) = merge_tree_object(git, root, head, target)? else {
+        return Ok(kept);
+    };
+    for found in
+        stale_paths_that_would_get_markers(git, root, head, tree.as_str(), stale.as_slice())?
+    {
+        let short: String = short_commit(git, root, found.commit.as_str())?;
+        kept.push(KeptStalePath {
+            path: found.path,
+            short_commit: short,
+        });
+    }
+    return Ok(kept);
+}
+
+/// What:
+///  The paths of the merge that are kept whole,
+///  and none when a question to Git goes unanswered.
+/// Why:
+///  A merge must not fail,
+///  nor go to native Git which refuses it over the person's own files,
+///  because this look at history failed.
+///  Without the answer the merge treats those files as it treats every edit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pathsKeptWhole(git, root, head, target, inTheWay): KeptStalePath[];
+/// ```
+pub(crate) fn paths_kept_whole(
+    git: &GitContext,
+    root: &Path,
+    head: &str,
+    target: &str,
+    in_the_way: &[Vec<u8>],
+) -> Vec<KeptStalePath> {
+    return match find_paths_kept_whole(git, root, head, target, in_the_way) {
+        Ok(kept) => kept,
+        Err(reason) => {
+            debug(
+                TAG,
+                format!("files set back to an earlier commit were not looked for: {reason}")
+                    .as_str(),
+            );
+            Vec::new()
+        }
+    };
 }
