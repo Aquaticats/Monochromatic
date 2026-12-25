@@ -2031,3 +2031,37 @@ taken with the owner's veto open:
 How it is built,
 what it measured and what a cache would cost:
 [the Rust tests check](../../package/monorepo-task/core-exec/README.md#the-rust-tests-check).
+
+## Measured on 2026-12-25: leaving large files out of a checkout is not worth it
+
+Every job of the push checks downloads the whole tree,
+56,231 files and 930 MB of contents,
+in 38 to 73 s.
+The answer "The per-push checkouts fetch only what each check reads"
+was built for small jobs only,
+so the larger ones were measured next.
+
+A rented machine (2 processors,
+4 GB) made the checkout as `actions/checkout` does,
+in turns,
+two rounds:
+
+- the whole tree:
+  44.6 and 43.5 s;
+- without the design pages of the music player and the evidence of the audits,
+  28.6 percent of the bytes in 1,981 files:
+  47.7 and 47.4 s,
+  slower than the whole tree;
+- without all of `doc/` as well,
+  47 percent of the bytes in 12,456 files:
+  34.7 and 34.2 s,
+  21.8 percent less.
+
+So the time follows the number of files and the extra requests of a partial clone,
+not the bytes.
+Ten seconds in jobs of 2 to 20 minutes do not pay for a pattern in each of them
+that breaks a check whenever it starts to read a file the pattern leaves out.
+**Written by Claude**:
+the session dropped it at the limit it had set before measuring,
+a third of the step.
+The owner has not judged it.

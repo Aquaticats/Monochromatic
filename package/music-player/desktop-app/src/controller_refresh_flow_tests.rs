@@ -187,6 +187,12 @@ fn a_deleted_file_leaves_the_list_and_nothing_is_decoded() {
 
 #[test]
 fn the_selected_track_follows_its_path_when_files_are_added_before_it_and_a_removed_one_says_so() {
+    // Wine keeps a deleted file's name in the folder while a handle to it is open,
+    // so the removal is invisible until the decoder closes.
+    if crate::wine_for_tests::runs_under_wine() {
+        eprintln!("skipped: under Wine a deleted file the decoder still holds open keeps its name until the handle closes");
+        return;
+    }
     let mut rig = Rig::new(
         "flow-selected",
         &[("m.flac", "tone.flac"), ("n.flac", "tone.wav")],

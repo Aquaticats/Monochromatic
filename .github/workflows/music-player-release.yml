@@ -166,8 +166,9 @@ jobs:
         dry_run: ${{ steps.detect.outputs.dry_run }}
 
   # The push checks have passed the released commit's suites, or this job has them run. Nothing is attested, tagged or
-  # released before it succeeded: the builds run beside it, their files are workflow artifacts meanwhile, and the jobs
-  # that attest and publish need it. A dry run does the same, so it shows what a real release would do. The log and the run's summary name the runs that proved the commit
+  # released before it succeeded, and nothing is signed with the release key: the Android build and the jobs that attest and
+  # publish need it. The other builds run beside it, and their files are workflow artifacts meanwhile. A dry run does the
+  # same, so it shows what a real release would do. The log and the run's summary name the runs that proved the commit
   # (doc/decision/a-product-release-takes-a-commit-the-push-checks-passed.md).
   proof:
     needs: detect
@@ -364,7 +365,10 @@ jobs:
         retention-days: ${{ needs.detect.outputs.dry_run == 'true' && 1 || 7 }}
 
   build-android:
-    needs: detect
+    # Its APKs are signed with the release key, and anybody can fetch a public repository's workflow artifacts, so it starts
+    # once the commit is proven. That makes a release no later: a proof took 25 minutes and this job 22 at most, beside a
+    # Windows build of 61 (runs 51766965007 and 51723983874, 2026-12-24 and 25).
+    needs: [detect, proof]
     if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_android == 'true' }}
     runs-on: ubuntu-24.04
     # Longest of 9 successful runs: 21.6 minutes (2026-12-24).

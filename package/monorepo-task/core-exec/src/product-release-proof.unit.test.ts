@@ -913,6 +913,10 @@ type ReleaseJob = {
    */
   readonly publishes: boolean;
   /**
+   Whether it reads the key the released Android app is signed with.
+   */
+  readonly signs: boolean;
+  /**
    Whether it needs the proof job.
    */
   readonly waits: boolean;
@@ -980,6 +984,9 @@ function jobsOfWorkflow(text: string,): readonly ReleaseJob[] {
       ),
       publishes: own.some(function makes(line: string,): boolean {
         return line.includes('actions/attest-build-provenance',) || line.includes('create-github-pre-release.ts',);
+      },),
+      signs: own.some(function readsTheKey(line: string,): boolean {
+        return line.includes('secrets.MUSIC_PLAYER_KEYSTORE',);
       },),
       waits: listed
         .split(', ',)
@@ -1786,7 +1793,7 @@ await describe({
           },
         },),
         it({
-          name: 'make a job wait for the proof exactly when it attests or publishes, and let no build attest',
+          name: 'make a job wait for the proof exactly when it attests, publishes or signs, and let no build attest',
           fn: async () => {
             for (const file of ['ide-release.yml', 'music-player-release.yml',]) {
               // oxlint-disable-next-line eslint/no-await-in-loop -- one workflow after the other names the one that fails
@@ -1797,8 +1804,8 @@ await describe({
               /**
                The jobs beside the proof itself whose waiting for it does not match what they make.
                */
-              const mismatched = jobs.filter(function differs({ name, publishes, waits, }: ReleaseJob,): boolean {
-                return (name !== 'proof') && (publishes !== waits);
+              const mismatched = jobs.filter(function differs({ name, publishes, signs, waits, }: ReleaseJob,): boolean {
+                return (name !== 'proof') && ((publishes || signs) !== waits);
               },);
               expect(mismatched,).toEqual([],);
               /**

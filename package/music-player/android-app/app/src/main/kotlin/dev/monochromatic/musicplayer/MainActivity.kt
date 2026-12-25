@@ -1089,14 +1089,6 @@ class MainActivity : ComponentActivity() {
         // console.info(`[${LOG_TAG}] MainActivity.onCreate`);
         // ```
         Log.i(LOG_TAG, "MainActivity.onCreate")
-        // Drop the notification channel of builds before D107 on every launch, because an upgrade after the first
-        // analysis finished never starts the sweep service that would otherwise do it. The channel deletion is a
-        // binder call to the notification service, so it follows the first frame off the main thread.
-        lifecycleScope.launch {
-            withContext(Dispatchers.IO) {
-                deleteLegacyAnalysisChannel(this@MainActivity)
-            }
-        }
         // The one-time parallel true-peak index starts from the `onAudioGranted` callback that `appRoot` receives,
         // once a music source is readable, because a start here on a first launch finds no library before access.
         // Ask for the notification permission once, when the analysis that just started reports its first total.

@@ -66,8 +66,13 @@ fn session_before(root: &std::path::Path) -> Session {
     crate::session::disposable_session_path();
     let before = Session {
         source_root: Some(root.to_path_buf()),
-        selected: Some(PathBuf::from("tone.flac")),
+        last_place: Some(crate::session::PlaceByHash {
+            track: crate::session::hash_of_a_track(b"tone.flac"),
+            position_secs: 1.0,
+            written_at_nanos: 1,
+        }),
         position_secs: 1.0,
+        position_written_at_nanos: Some(1),
         playback_mode: PlaybackMode::Repeat,
         ..Session::default()
     };
@@ -88,20 +93,6 @@ fn engine() -> (Engine, Receiver<Update>) {
     return (engine, updates)
 }
 
-/// What a quit leaves of a session while the folder is away:
-/// all of it,
-/// but the readable name gives way to its hash.
-fn without_the_readable_name(before: &Session) -> Session {
-    let mut after: Session = before.clone();
-    after.last_place = Some(crate::session::PlaceByHash {
-        track: crate::session::hash_of_a_track(b"tone.flac"),
-        position_secs: before.position_secs,
-        written_at_nanos: 1,
-    });
-    after.selected = None;
-    return after;
-}
-
 /// The start a saved session asks for.
 fn start(
     engine: &Engine,
@@ -109,7 +100,6 @@ fn start(
 ) {
     engine.send(Command::RestoreWhenThere {
         root: session.source_root.clone().expect("a saved folder"),
-        selected: session.selected.clone(),
         position: session.position_secs,
         playback_mode: session.playback_mode,
     });
@@ -158,7 +148,7 @@ fn a_quit_while_the_folder_is_away_leaves_the_session_as_it_was() {
     wait_for(&updates, says_away);
     engine.quit();
     let after = Session::load();
-    assert_eq!(after, without_the_readable_name(&before));
+    assert_eq!(after, before);
 }
 
 #[test]
@@ -411,7 +401,7 @@ fn another_folder_at_the_saved_path_is_not_opened_and_nothing_is_written_into_it
     start(&engine, &before);
     wait_for(&updates, says_away);
     engine.quit();
-    assert_eq!(Session::load(), without_the_readable_name(&before));
+    assert_eq!(Session::load(), before);
     assert_eq!(std::fs::read_to_string(mark).expect("the mark"), "ffffffffffffffffffffffffffffffff\n");
     let hidden = std::fs::read_dir(root.join(crate::music_folder_cache::CACHE_FOLDER_NAME)).expect("listed");
     assert_eq!(hidden.count(), 1, "nothing was written beside it");
@@ -462,7 +452,7 @@ fn the_session_takes_the_new_path_before_the_restore_reads_it() {
     let _before = session_before(&before_path);
     remember_drive(&before_path, &now_real, Some(&mark));
     let mut controller = crate::controller::Controller::new(Box::new(|_update| {}), None, CacheHandle::open_degraded());
-    controller.restore_when_there(before_path, Some(PathBuf::from("tone.flac")), 1.0);
+    controller.restore_when_there(before_path, 1.0);
     let deadline = Instant::now() + Duration::from_secs(10);
     // The wait is over once the folder was found and its restore began.
     while controller.folder_wait.is_some() {

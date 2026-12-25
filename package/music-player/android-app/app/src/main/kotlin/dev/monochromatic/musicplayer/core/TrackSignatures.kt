@@ -11,7 +11,6 @@
 package dev.monochromatic.musicplayer.core
 
 import dev.monochromatic.musicplayer.HeldTrackFacts
-import dev.monochromatic.musicplayer.exactSignatureOfFacts
 import dev.monochromatic.musicplayer.signatureOfFacts
 
 // What:     `private const val MODIFIED_MIX: Long` is an odd 64-bit constant that spreads the modification time over
@@ -33,7 +32,7 @@ private const val MODIFIED_MIX: Long = -7046029254386353131L
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// export const TrackSignatures = { signatureOf(size, modifiedMs) {}, of(uri) {}, exactOf(uri) {}, clear() {} };
+// export const TrackSignatures = { signatureOf(size, modifiedMs) {}, of(uri) {}, clear() {} };
 // ```
 /** Signatures of the tracks of the lists held now, asked by URI. */
 object TrackSignatures {
@@ -49,10 +48,6 @@ object TrackSignatures {
     /** Returns the signature of [uri] over its whole second, or 0 when no held list has it. */
     fun of(uri: String): Long =
         HeldTrackFacts.factsOf(uri)?.let { facts -> signatureOfFacts(facts.sizeBytes, facts.modifiedMs) } ?: 0L
-
-    /** Returns the signature of [uri] with its time to the millisecond, or 0 when it has none of its own. */
-    fun exactOf(uri: String): Long =
-        HeldTrackFacts.factsOf(uri)?.let { facts -> exactSignatureOfFacts(facts.sizeBytes, facts.modifiedMs) } ?: 0L
 
     /** Forgets every held list; the tests use it between cases. */
     fun clear() {

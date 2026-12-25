@@ -134,6 +134,7 @@ function syntheticUsage(overrides: {
     machineCreateSeconds: 5,
     cpuSeconds: 60,
     highestProcessors: 3.5,
+    memoryKills: 0,
     peakMemoryBytes: 536_870_912,
     setupSeconds: 5,
     ...overrides,

@@ -8,11 +8,17 @@
  */
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import { LIST_TIMEOUT_MS, } from './config.ts';
 import { listGcloudDisks, } from './machine-presence.ts';
 import { maskGcloudText, } from './masking.ts';
+import {
+  endExpiredKeptDisksInBackground,
+  isExpiredKeptTemplateDisk,
+} from './run-commit-kept-disk-expiry.ts';
+import { RUN_COMMIT_TEMPLATE_LABEL, } from './run-commit-disk-owner.ts';
 import {
   runGcloud,
   type GcloudProject,
@@ -22,14 +28,14 @@ import type { GcloudDisk, } from './types.ts';
 //region Constants
 
 /**
- Label key marking a disk as a kept `run-commit` worktree template.
- */
-export const RUN_COMMIT_TEMPLATE_LABEL = 'mvm-template';
-
-/**
  Sentinel returned when no disk holds a named worktree template.
  */
 export const NO_RUN_COMMIT_TEMPLATE_DISK: unique symbol = Symbol('NO_RUN_COMMIT_TEMPLATE_DISK: no disk holds the named worktree template',);
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
 
 //endregion Constants
 
@@ -121,10 +127,19 @@ export async function listGcloudRunCommitTemplates({
    Template names collected so far.
    */
   const names: string[] = [];
+  /**
+   Time this listing ages kept disks at.
+   */
+  const nowMs = Date.now();
   for (const disk of await listRunCommitTemplateDisks({
     project,
     zones,
   },)) {
+    if (isExpiredKeptTemplateDisk({
+      disk,
+      nowMs,
+    },))
+      continue;
     /**
      Label value naming the template.
      */
@@ -161,13 +176,21 @@ export async function findGcloudRunCommitTemplateDisk({
   readonly zones: readonly string[];
 },): Promise<GcloudDisk | typeof NO_RUN_COMMIT_TEMPLATE_DISK> {
   /**
+   Time this find ages kept disks at.
+   */
+  const nowMs = Date.now();
+  /**
    Matching disks, in the zone order the caller gave.
    */
   const matches = (await listRunCommitTemplateDisks({
     project,
     zones,
   },)).filter(function sameName(disk,) {
-    return disk.labels[RUN_COMMIT_TEMPLATE_LABEL] === templateName;
+    return (disk.labels[RUN_COMMIT_TEMPLATE_LABEL] === templateName)
+      && (!isExpiredKeptTemplateDisk({
+        disk,
+        nowMs,
+      },));
   },);
   for (const zone of zones) {
     for (const disk of matches) {
@@ -201,12 +224,33 @@ export async function gcloudRunCommitTemplateLines({
   readonly project: GcloudProject;
   readonly zones: readonly string[];
 },): Promise<readonly string[]> {
-  return (await listRunCommitTemplateDisks({
+  /**
+   Kept template disks the listing holds now.
+   */
+  const disks = await listRunCommitTemplateDisks({
     project,
     zones,
-  },)).map(function lineOf(disk,) {
-    return `run-commit template disk ${disk.name} in ${disk.zone} (${RUN_COMMIT_TEMPLATE_LABEL}=${disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? ''})`;
   },);
+  /**
+   Time this listing ages kept disks at.
+   */
+  const nowMs = Date.now();
+  await endExpiredKeptDisksInBackground({
+    disks,
+    nowMs,
+    project,
+    rl: l,
+  },);
+  return disks
+    .filter(function isKept(disk,) {
+      return !isExpiredKeptTemplateDisk({
+        disk,
+        nowMs,
+      },);
+    },)
+    .map(function lineOf(disk,) {
+      return `run-commit template disk ${disk.name} in ${disk.zone} (${RUN_COMMIT_TEMPLATE_LABEL}=${disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? ''})`;
+    },);
 }
 
 /**
@@ -242,12 +286,27 @@ export async function refuseGcloudTemplateNameAsMachine({
   if (word.startsWith(VM_PREFIX,))
     candidates.push(word.slice(VM_PREFIX.length,),);
   /**
-   Template disk carrying the typed name, when one does.
+   Kept template disks the listing holds now.
    */
-  const templateDisk = (await listRunCommitTemplateDisks({
+  const disks = await listRunCommitTemplateDisks({
     project,
     zones,
-  },)).find(function sameTemplate(disk,) {
+  },);
+  /**
+   Time this refusal ages kept disks at.
+   */
+  const nowMs = Date.now();
+  await endExpiredKeptDisksInBackground({
+    disks,
+    exceptTemplateNames: candidates,
+    nowMs,
+    project,
+    rl: l,
+  },);
+  /**
+   Template disk carrying the typed name, when one does.
+   */
+  const templateDisk = disks.find(function sameTemplate(disk,) {
     return candidates.includes(disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? '',);
   },);
   if (templateDisk === undefined)

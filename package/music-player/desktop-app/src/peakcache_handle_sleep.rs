@@ -101,7 +101,6 @@ impl CacheHandle {
         });
         let (read_tx, write_tx, gains) = service::spawn_with_keystore_source(
             Some(path),
-            false,
             source,
             true,
             clock.clone(),

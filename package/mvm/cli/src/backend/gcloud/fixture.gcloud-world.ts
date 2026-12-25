@@ -67,6 +67,8 @@ export type WorldDisk = {
   readonly status?: string;
   readonly type?: string;
   readonly labels?: Readonly<Record<string, string>>;
+  readonly creationTimestamp?: string;
+  readonly lastDetachTimestamp?: string;
 };
 
 /**
@@ -183,6 +185,19 @@ export type GcloudWorld = {
   readonly diskCreateFails?: string;
   readonly diskCapacityZones?: readonly string[];
   readonly diskQuotaRegions?: readonly string[];
+  /**
+   How many disk creates each region refuses for its full disk quota before it
+   accepts one; a region absent here never refuses.
+   */
+  readonly diskQuotaRefusalsLeft?: Readonly<Record<string, number>>;
+  /**
+   Per-region disk quota usage and limit the stand-in answers for
+   `gcloud compute regions describe`, in gibibytes, keyed by quota metric.
+   */
+  readonly regionDiskQuotas?: Readonly<Record<string, Readonly<Record<string, {
+    readonly usage: number;
+    readonly limit: number
+  }>>>>;
   readonly diskUpdateFails?: string;
   readonly holdAfter?: string;
   readonly holdBefore?: string;

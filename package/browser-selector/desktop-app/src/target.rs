@@ -1,8 +1,20 @@
 //! Resolves the command-line input as either a web URL or a local file.
 
 /// Imports native command-line strings,
-/// which can hold paths that UTF-8 cannot represent.
+/// which can hold paths that UTF-8 cannot represent,
+/// and the borrowed path of the folder a relative one is read against.
 use std::ffi::OsStr;
+/// What:
+///     `Path` is a borrowed path,
+///     as `str` is to `String`.
+/// Why:
+///     The current folder is only read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a `string`.
+/// ```
+use std::path::Path;
 
 /// Imports GIO's file methods to turn native paths into escaped file URLs.
 use gio::prelude::FileExt;
@@ -25,15 +37,21 @@ pub(crate) struct Target {
 }
 
 /// What:
-/// Parses an argument borrowed from the command line.
+/// Parses an argument borrowed from the command line,
+/// reading a relative path against `current_folder`.
 /// Why:
 /// Browser dispatch needs a validated web URL or an existing native file URI.
+/// The server reads a path against its client's folder,
+/// not its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function parse(input: NativeString): Target;
+/// function parse(input: NativeString, currentFolder: Path): Target;
 /// ```
-pub(crate) fn parse(input: &OsStr) -> anyhow::Result<Target> {
+pub(crate) fn parse(
+    input: &OsStr,
+    current_folder: &Path,
+) -> anyhow::Result<Target> {
     // What: Test the UTF-8 view of the argument when one exists.
     // Why: URL schemes are UTF-8, while native paths can contain arbitrary bytes.
     //
@@ -59,7 +77,9 @@ pub(crate) fn parse(input: &OsStr) -> anyhow::Result<Target> {
     }
 
     // GIO handles both desktop file URIs and paths supplied directly to the CLI.
-    let file = gio::File::for_commandline_arg(input);
+    // What: `for_commandline_arg_and_cwd` joins a relative path onto the folder given to it.
+    // Why: The process's own current folder is not the client's.
+    let file = gio::File::for_commandline_arg_and_cwd(input, current_folder);
     // A missing path means GIO recognised a non-local URI. Stop before launching it.
     let path = file
         .path()
