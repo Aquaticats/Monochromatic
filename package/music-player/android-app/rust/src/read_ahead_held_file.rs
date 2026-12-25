@@ -721,3 +721,8 @@ fn lossless_without_bones() -> (TrackProvenance, Option<Vec<usize>>) {
         None,
     );
 }
+
+/// Tests of finding a held file and the probe inputs it gives.
+#[cfg(test)]
+#[path = "read_ahead_held_file_tests.rs"]
+mod tests;
