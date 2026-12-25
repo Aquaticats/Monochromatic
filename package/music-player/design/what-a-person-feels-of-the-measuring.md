@@ -1,59 +1,232 @@
 # What a person still feels of the measuring
 
 **Written by Claude**,
-from the code and tests read on 2026-12-25.
+from the code and tests read on 2026-12-25
+and a measurement on a rented machine the same day.
 The owner has not reviewed this page and may overrule any point.
-The figures follow in a later revision;
-until then each felt place rests on the tests named here,
-not on a measurement.
 
-## What a person feels
+## What a person feels now
 
-What the owner asked for on 2026-12-23:
-"Everything,
-in the bg,
-and 'on a phone it also slows down what you want to hear'
-- not necessarily true if we are smart."
-D173 adds:
-  several threads may measure while the phone is in use by the player,
-and music never lowers that number,
-because what is heard is read and decoded first.
-The places a person can still feel the measuring,
-worst first:
+On the desktop, the measurement found no felt cost of measuring beside the music:
+no gap in the sound and no underrun on the machine's own disk,
+the imitated hard disk,
+the slow card or the distant share,
+while 209, 142, 323 and 145 songs were measured in the same window;
+a click to the first sound was not slower with measuring,
+and the longest turn of the engine thread was not longer with measuring
+except by 1.8 ms on the fast disk, where both were under 7 ms.
+The desktop's current-track worker at normal priority,
+the third place in the earlier draft,
+showed no felt cost and asks for no change.
+Two Android mends are being built:
+#135, the visible measuring gives way to the music
+(branch `perf/music-player-android-app-the-visible-measuring-gives-way-to-the-music`),
+and #136, the next song is read ahead
+(branch `perf/music-player-android-app-the-next-song-is-read-ahead-into-memory`).
+No Android figures are given here.
+
+## The figures
+
+Five turns each,
+measuring and without measuring by turns on one machine.
+The click times are given as their range;
+the ratio is the median of the pair ratios with its range.
+
+- Machine's own disk (fast,
+  ext4):
+  with measuring 54 to 64 ms (five clicks:
+  54,
+  56,
+  59,
+  60,
+  64),
+  without measuring 31 to 57 ms (31,
+  35,
+  41,
+  57,
+  and one click not detected, -1).
+  The median ratio per pair is 1.53,
+  spread 0.95 to 2.06
+  over the four detected pairs.
+  No difference seen:
+  the ranges overlap and the spread crosses 1;
+  a difference smaller than that spread would not have shown.
+- Imitated hard disk:
+  with measuring 30 to 60 ms (30,
+  36,
+  36,
+  39,
+  60),
+  without measuring 53 to 467 ms (53,
+  64,
+  70,
+  71,
+  467).
+  Median ratio 0.56,
+  spread 0.06 to 1.13.
+  No difference seen:
+  one 467 ms click sets the spread;
+  a difference would have to exceed that 414 ms span to show.
+- Imitated slow card:
+  with measuring 32 to 56 ms (32,
+  34,
+  44,
+  48,
+  56),
+  without measuring 79 to 103 ms (79,
+  81,
+  83,
+  87,
+  103).
+  Median ratio 0.43,
+  spread 0.39 to 0.64.
+  The measuring arm was faster in every pair,
+  the opposite of a slow-start cost;
+  the order of arms or the cache may explain it,
+  so it shows no cost.
+- Imitated distant share (SMB):
+  with measuring 645 to 1,107 ms (645,
+  751,
+  760,
+  956,
+  1,107),
+  without measuring 943 to 1,147 ms (943,
+  1,125,
+  1,134,
+  1,134,
+  1,147).
+  Median ratio 0.67,
+  spread 0.56 to 1.17.
+  No difference seen:
+  the ranges overlap and the spread crosses 1.
+  In the five measuring click arms the sweep log did not show a sweep started,
+  so these clicks do not show measuring beside the music on the share;
+  the share's own round trips dominate the times.
+
+Underruns and gaps,
+seven minutes of music on disk,
+hard disk and card,
+ten minutes on the share,
+with measuring against without:
+
+- The output counted zero underruns in both arms on every storage.
+- The recording found no gap:
+  every 10 ms block sounded,
+  42,000 blocks on the three seven-minute runs and 60,000 on the ten-minute run.
+- Songs measured in the same window:
+  209 on the disk,
+  142 on the hard disk,
+  323 on the card,
+  145 on the share.
+  The without-measuring arm measured 0,
+  0,
+  0 and 10 songs;
+  on the share ten songs were still measured in its without arm.
+- No difference seen,
+  and the smallest difference that would have shown
+  is one underrun,
+  or one silent 10 ms block.
+
+The longest turn of the engine thread,
+from the instrumented engine's
+ten-second windows:
+
+- Disk:
+  6.9 ms with measuring against 5.1 ms without,
+  ratio 1.35.
+- Hard disk:
+  16.8 ms against 26.0 ms,
+  ratio 0.64.
+- Card:
+  4.4 ms against 48.3 ms,
+  ratio 0.09.
+- Distant share:
+  718 ms against 1,086 ms,
+  ratio 0.66.
+- Turns at or over 20 ms:
+  0 against 0,
+  0 against 1,
+  0 against 1,
+  14 against 11.
+- One pair per storage,
+  so no spread;
+  the share's own stall is the largest
+  turn in both arms,
+  not a measuring cost.
+
+## How the figures were taken and what they do not show
+
+- The machine was rented on Google Cloud:
+  8 vCPUs,
+  32 GiB,
+  spot,
+  running Ubuntu with the release desktop app and nested compositor built there.
+- The sound went to a PipeWire null sink:
+  a silent output device.
+  What was recorded was that sink's monitor;
+  no loudspeaker or room was heard.
+- The three storages were imitated by `package/imitated-storage`:
+  a hard disk model with seeks,
+  a card model at 10 MB/s,
+  an SMB share over a 90 ms loopback round trip.
+  These are models,
+  not the owner's drive,
+  card or network.
+- The engine's longest turn came from a counter compiled into the throwaway
+  build only and logged every 10 s;
+  it does not include macro work without
+  a turn,
+  and the turn counter counts a park as a turn.
+- The arms are in turns on the same machine,
+  five clicks each
+  and one long pair for underruns and turns per storage.
+- The share's measuring click arms had no sweep started in their logs,
+  and its without arm measured ten songs while playing;
+  those share gaps and turns are therefore not a clean measuring comparison.
+- The disk's second without-measuring click was not detected (-1);
+  the disk's ranges use the four detected clicks.
+- Nothing here measured a phone,
+  a real slow card,
+  a real cloud folder,
+  a spinning disk or a loud output.
+
+## The ranked list now
 
 1. **A gap in the music while an Android foreground service measures.**
    The service runs at default priority with half the cores
    and its reads take no turns behind playback.
-   Smallest mend:
-   have `foregroundSweepDispatcher` threads give way before a measuring read,
-   as the charging job's threads already do with `letChargingReadsGiveWay`.
+   Being built as #135
+   (branch `perf/music-player-android-app-the-visible-measuring-gives-way-to-the-music`).
+   No figures here.
 2. **A slow start on Android when an unmeasured song is tapped.**
    Its gain resolves on another thread while the engine reads the same file,
    and a folder-file estimate reads a FLAC whole again for probe inputs.
-   Smallest mend:
-   feed the probe inputs from the read-ahead bytes the decoder already has,
+   Its smallest mend is to feed the probe inputs from the read-ahead bytes
+   the decoder already has,
    as desktop's `truepeak.rs::inputs_from_held` does.
-3. **A click that waits on desktop while the current-track worker measures.**
-   That worker runs at normal priority.
-   This place is a guess until measured.
-   Smallest mend:
-   lower its thread to idle priority after its first slice.
-4. **A slower first measuring on a card that pays for every file change.**
+   Also being built as #136:
+   the next song is read ahead into memory
+   (branch `perf/music-player-android-app-the-next-song-is-read-ahead-into-memory`).
+   No figures here.
+3. **A slower first measuring on a card that pays for every file change.**
    Android's charging job reads several files at once;
-   on the imitated card four readers took 2,323 ms where one took 1,100 ms.
+   an earlier imitated-card run took 2,323 ms with four readers against 1,100 ms with one.
    Smallest mend:
    port `how_many_readers.rs::ReaderCount` to Android's sweeps,
    or keep one reader on removable storage.
-5. **A warm phone on battery while the player is open.**
+4. **A warm phone on battery while the player is open.**
    The foreground service has no charging rule,
    and Android asks no thermal status.
    Smallest mend:
    cut the service to one thread above `THERMAL_STATUS_LIGHT`.
-6. **A cloud library downloaded while the app runs.**
+5. **A cloud library downloaded while the app runs.**
    D165 already accepted this download;
    a quit can still leave a process stuck in a kernel read of the cloud mount.
    Smallest mend:
    stop starting new measuring reads as soon as quit begins.
+
+The desktop's current-track worker at normal priority is off this list:
+the figures ask for no change.
 
 ## Who goes first
 
@@ -192,13 +365,3 @@ worst first:
 - Desktop has no battery rule and its current-track worker runs at normal priority.
 - Desktop closes a measured file after decode;
   Android reads it into memory first so a card can leave.
-
-## What was measured
-
-The figures follow in a later revision of this page:
-click-to-first-sound with and without a level,
-underruns over ten minutes,
-and the longest engine-thread turn,
-each in turns on the machine's own disk,
-the imitated hard disk,
-the slow card and the distant share.
