@@ -25,7 +25,6 @@ import {
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -40,6 +39,7 @@ import {
   writeQemuImg,
   writeTemplate,
 } from './fixture.local-create.ts';
+import { it, } from './fixture.test-limits.ts';
 
 //region Fixtures
 
