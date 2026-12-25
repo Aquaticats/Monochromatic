@@ -171,6 +171,7 @@ fn run(
             plan,
             common_dir: common_dir.as_path(),
             last_look: None,
+            remote_fetch_is_no_reason: false,
         },
     );
 }

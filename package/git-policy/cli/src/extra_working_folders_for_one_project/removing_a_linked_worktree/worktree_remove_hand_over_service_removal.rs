@@ -416,6 +416,7 @@ pub(crate) fn remove_the_worktree_of(
             );
         }
     };
+    let remote_fetch_is_no_reason: bool = landed_on.is_some();
     let look: SecondLook<'_> = SecondLook {
         context: &context,
         common_dir: item.git_dir.as_path(),
@@ -547,6 +548,7 @@ pub(crate) fn remove_the_worktree_of(
             item,
             target.as_path(),
             &registration,
+            remote_fetch_is_no_reason,
         );
     }
     return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_git_or_cut_off_add_removal::remove_the_worktree_with_git_or_as_a_cut_off_add(
@@ -558,6 +560,7 @@ pub(crate) fn remove_the_worktree_of(
             pool,
             branch: branch.as_str(),
             kept_said: kept.said.as_slice(),
+            remote_fetch_is_no_reason,
         },
     );
 }

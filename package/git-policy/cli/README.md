@@ -2231,6 +2231,18 @@ A landed worktree is removed provided all of these hold:
    because Git records no owner of a commit,
    and a landed worktree whose tip another branch's history passed through stays the same way,
    with the notice saying so;
+- no commit only its own records name is left named by nothing,
+   except that the lines of `FETCH_HEAD` proven to come from a network remote
+   (`https://`,
+   `ssh://`,
+   `git@host:path`) are filtered out for a landed worktree before its object names are asked of:
+   fetching that commit again costs nothing.
+   Every other line stays and is asked of as before,
+   including one whose address is a path on this computer (`.`,
+   a folder,
+   `file://`),
+   because the other place may be gone,
+   and one that cannot be read or understood.
 - the worktree does not hold another worktree this repository registers,
    whose files and whose own record a removal would take with it,
    and the registrations are read again inside the removal,
@@ -2543,6 +2555,17 @@ and the records an operation leaves
 `NOTES_MERGE_PARTIAL` and `NOTES_MERGE_REF` of a `git notes merge` that stopped,
 and the files of `rebase-merge/`,
 `rebase-apply/` and `sequencer/`).
+For a landed worktree,
+the lines of `FETCH_HEAD` proven to come from a network remote
+(`https://`,
+`ssh://`,
+`git@host:path`) are filtered out before its object names are asked of,
+because fetching that commit again costs nothing;
+every other line,
+including one from a path on this computer (`.`,
+a folder,
+`file://`) and one that cannot be read or understood,
+stays and is asked of as before.
 A detached `HEAD` is read in both stores:
 a repository whose references are files keeps the object name in that record,
 and a reftable repository keeps `ref: refs/heads/.invalid` in a linked worktree's record whatever its state,
