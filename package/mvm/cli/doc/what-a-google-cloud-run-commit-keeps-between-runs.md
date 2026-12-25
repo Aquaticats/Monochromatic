@@ -54,7 +54,11 @@ later runs save the template after the command,
 when it ended without an interruption or a lost connection.
 A run whose setup phase fails,
 or whose connection is lost,
-saves no template.
+saves no template and deletes the template disk with its machine:
+the run boots the kept disk itself,
+because copying it (snapshot plus new disk) measured over ten seconds
+and a publish of the snapshot alone took 61 s on 2026-12-25.
+The next run makes a new template when one was thrown away.
 Google Cloud snapshots the boot disk at each save point
 (`gcloud compute snapshots create`),
 and at a normal end deletes the old disk and creates the template disk from the

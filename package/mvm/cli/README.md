@@ -920,8 +920,19 @@ ephemeral instance leaves the template disk.
 The kept disk's zone is tried first,
 then the standard model in that zone on a capacity refusal,
 then another zone preparing from the start.
-A failed command still keeps the template disk,
+A normal end,
+including a failed command,
+keeps the template disk,
 which holds the run's state after its command ended;
+a run that ends without a clean end (interrupted or lost connection,
+or a setup failure)
+deletes the template disk with its machine,
+because the run boots the kept disk itself rather than a copy:
+copying the 20 GB template disk was measured over ten seconds
+(snapshot and publish alone took 61 s,
+11:57:44 to 11:58:45 on 2026-12-25),
+so the run boots the kept disk directly and the next run makes a new template
+when one was thrown away;
 a run that failed before its command started,
 during checkout or preparation,
 exits 125 and keeps no template,
