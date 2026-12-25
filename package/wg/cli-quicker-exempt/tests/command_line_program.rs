@@ -805,16 +805,17 @@ mod how_fast_listing_targets_is {
     /// Why:
     ///     One and a half times the highest ratio measured on unchanged code,
     ///     rounded up to a hundredth.
-    ///     Measured 2026-12-25 (rented Google Cloud machine,
-    ///     4 processors,
-    ///     with nothing else to do):
-    ///     ratios 9.206 to 9.535 over five runs.
+    ///     Measured 2026-12-25 on GitHub's machines,
+    ///     where this test runs:
+    ///     16.083 in run 51843381525.
+    ///     A rented Google Cloud machine with 4 processors and nothing else to do gave 9.206 to 9.535 over five runs,
+    ///     so the machine alone moves this ratio by more than half.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const MOST_TIMES_DOING_NOTHING = 14.31;
+    /// const MOST_TIMES_DOING_NOTHING = 24.13;
     /// ```
-    const MOST_TIMES_DOING_NOTHING: f64 = 14.31;
+    const MOST_TIMES_DOING_NOTHING: f64 = 24.13;
 
     /// What:
     ///     Starts one program in the seal with both streams thrown away,
