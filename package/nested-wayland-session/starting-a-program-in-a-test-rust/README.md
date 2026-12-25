@@ -72,6 +72,30 @@ pants --no-pantsd export-codegen //package/nested-wayland-session/starting-a-pro
 
 A program that does what it should is covered by the window tests of the terminal and of the file manager.
 
+## Timing a first window
+
+`CompositorForTimedStarts` hosts only a sleeping script
+and starts programs into it one at a time,
+as further clients of the same compositor,
+so the compositor's own start is in none of the times.
+A time runs from a program's start until the compositor lists its window,
+which it does once the program has drawn into it.
+`expect_first_window_within_times_of` takes turns between the program under test and the smallest window
+of its toolkit (`smallest_gtk_window`,
+`smallest_qt_window`,
+`smallest_slint_window`),
+after one uncounted turn of each,
+compares the fastest turn of each,
+and goes on to fifteen turns before it fails.
+It prints every turn's time,
+so a passing run leaves its numbers in the log.
+
+A control of the same toolkit is compared with,
+because a window of no toolkit,
+`wev`,
+opened in 4 ms on GitHub's runner (run 51753276083),
+where one millisecond of its time is a quarter of it.
+
 ## What the host needs
 
 The `test.wayland` task needs what the compositor's build needs (`pkg-config` finding `wayland-server`,
