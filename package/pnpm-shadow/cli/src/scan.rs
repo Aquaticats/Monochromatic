@@ -503,8 +503,6 @@ fn canonical_home() -> Option<PathBuf> {
 pub fn store_directory_of_workspace(start: &Path) -> Option<PathBuf> {
     let root: PathBuf = find_workspace_root(start)?;
     let text: String = std::fs::read_to_string(root.join(WORKSPACE_MARKER)).ok()?;
-    // Planted fault: one extra read of the workspace marker, which the disk work test must refuse.
-    let _second_read: String = std::fs::read_to_string(root.join(WORKSPACE_MARKER)).ok()?;
     let setting: String = store_dir_value(text.as_str())?;
     let home: Option<PathBuf> = if setting.contains(HOME_PLACEHOLDER) {
         canonical_home()
