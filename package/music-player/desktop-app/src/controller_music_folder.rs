@@ -137,6 +137,8 @@ pub(crate) struct SessionPlace {
     pub position_secs: f64,
     /// Writing time of the saved position.
     pub written_at_nanos: Option<u64>,
+    /// Whether a visit may have written a newer place than this into a shared record (D171).
+    pub visited_since: bool,
 }
 
 /// Methods of the session place.
@@ -151,6 +153,7 @@ impl SessionPlace {
             holds_sealed_track: session.selected_sealed.is_some(),
             position_secs: session.position_secs,
             written_at_nanos: session.position_written_at_nanos,
+            visited_since: session.visited_since_the_place,
         };
     }
 

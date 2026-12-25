@@ -94,6 +94,9 @@ pub(super) struct PlaceAtQuit {
     volume: f32,
     /// Playback mode.
     playback_mode: PlaybackMode,
+    /// Whether the open folder is a visit (D171),
+    /// whose place the session does not take.
+    away: bool,
 }
 
 /// The quit methods of the controller.
@@ -109,6 +112,7 @@ impl Controller {
             written_at_nanos: self.time_of_the_present_place(),
             volume: self.volume,
             playback_mode: self.queue.playback_mode(),
+            away: self.away_from_the_chosen_folder,
         }
     }
 
@@ -201,8 +205,19 @@ fn session_with_place(
     place: &PlaceAtQuit,
     sealed: Option<Option<String>>,
 ) -> Session {
+    // During a visit only the settings are the player's: the folder and the place in it stay as stored.
+    if place.away {
+        let mut kept: Session = stored;
+        kept.volume = place.volume;
+        kept.playback_mode = place.playback_mode;
+        return kept;
+    }
     let before: Option<PathBuf> = stored.source_root.clone();
     let mut next: Session = session_with_named_place(stored, place, sealed);
+    // A track of the stored folder was written, so no visit is newer than the stored place.
+    if place.track.is_some() && next.source_root == place.root {
+        next.visited_since_the_place = false;
+    }
     // What:     `if let (Some(a), Some(b)) = (x, y) && ...` runs when both are present and the folder is the stored one.
     // Why:      A hash is only good for the folder it was taken in.
     // In TS you'd write (pseudocode):

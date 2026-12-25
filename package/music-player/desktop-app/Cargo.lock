@@ -3189,6 +3189,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-common-folder"
+version = "0.1.0"
+
+[[package]]
 name = "monochromatic-debounced-folder-watch"
 version = "0.1.0"
 dependencies = [
@@ -3340,6 +3344,7 @@ dependencies = [
  "i-slint-core",
  "icu_provider",
  "libc",
+ "monochromatic-common-folder",
  "monochromatic-debounced-folder-watch",
  "monochromatic-desktop-notification",
  "monochromatic-drive-answer",

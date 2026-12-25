@@ -1,0 +1,318 @@
+//! Visits:
+//! what is opened from outside (D171),
+//! through the controller,
+//! over real folders.
+
+use crate::command::{Command, PlaybackMode, Update};
+use crate::controller::Controller;
+use crate::peakcache::CacheHandle;
+use crate::refresh_test_support::TempTree;
+use crate::session::Session;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+const PROMPT: Duration = Duration::from_secs(20);
+/// The volume the stored session holds,
+/// and the one the player is given.
+const LEVEL: f32 = 0.25;
+/// The place stored for the chosen folder.
+const PLACE: f64 = 41.0;
+
+struct Rig {
+    tree: TempTree,
+    controller: Controller,
+    updates: Arc<Mutex<Vec<Update>>>,
+}
+
+fn controller_of(tree: &TempTree) -> (Controller, Arc<Mutex<Vec<Update>>>) {
+    let updates: Arc<Mutex<Vec<Update>>> = Arc::default();
+    let sink = Arc::clone(&updates);
+    let mut controller = Controller::new(
+        Box::new(move |update| return sink.lock().expect("sink").push(update)),
+        None,
+        CacheHandle::open_degraded(),
+    );
+    controller.music_folder_test_paths = Some((tree.path("app"), tree.path("home")));
+    controller.folder_questions.answers_are_polled_in_a_test = true;
+    controller.volume = LEVEL;
+    return (controller, updates);
+}
+
+fn put_songs(folder: &Path, names: &[&str]) {
+    std::fs::create_dir_all(folder).expect("folder");
+    for name in names {
+        std::fs::copy("fixture/tone.flac", folder.join(name)).expect("copied");
+    }
+}
+
+/// The stored session of a person who chose `music` and stopped in it.
+fn chose(folder: PathBuf) -> Session {
+    let stored = Session {
+        source_root: Some(folder),
+        selected_sealed: Some("00ff".to_string()),
+        position_secs: PLACE,
+        position_written_at_nanos: Some(5),
+        volume: LEVEL,
+        ..Session::default()
+    };
+    stored.save().expect("the session is written");
+    return stored;
+}
+
+impl Rig {
+    fn new(tag: &str) -> Rig {
+        crate::session::disposable_session_path();
+        let tree = TempTree::new(tag);
+        put_songs(&tree.path("music"), &["a.flac", "b.flac"]);
+        put_songs(&tree.path("music/sub"), &["s.flac"]);
+        put_songs(&tree.path("other"), &["o.flac", "p.flac"]);
+        std::fs::create_dir_all(tree.path("home")).expect("home");
+        let (controller, updates) = controller_of(&tree);
+        return Rig { tree, controller, updates };
+    }
+
+    fn turn_until(&mut self, what: &str, done: impl Fn(&Controller) -> bool) {
+        turn_until(&mut self.controller, what, done);
+    }
+
+    fn name(&mut self, paths: &[&str], start_playing: bool, auto_play: bool) {
+        let paths: Vec<PathBuf> = paths.iter().map(|path| return self.tree.path(path)).collect();
+        self.controller.handle_command(Command::OpenNamed {
+            paths,
+            start_playing,
+            auto_play,
+            volume: LEVEL,
+            playback_mode: PlaybackMode::InOrder,
+        });
+    }
+
+    /// Name paths and wait until `song` is current.
+    fn visit(&mut self, song: &str, start_playing: bool, auto_play: bool) {
+        self.name(&[song], start_playing, auto_play);
+        let wanted = self.tree.path(song);
+        self.turn_until("the named song was not selected", |controller| {
+            return controller.queue.current_path() == Some(&wanted);
+        });
+    }
+
+    fn choose(&mut self, folder: &str) {
+        let root = self.tree.path(folder);
+        self.controller.handle_command(Command::OpenRoot { root, select: None, play: false });
+        self.turn_until("the folder was not listed", |controller| return !controller.queue.is_empty());
+    }
+
+    fn lists_read(&self) -> usize {
+        let seen = self.updates.lock().expect("sink");
+        return seen.iter().filter(|update| return matches!(update, Update::Queue(_))).count();
+    }
+}
+
+fn turn_until(controller: &mut Controller, what: &str, done: impl Fn(&Controller) -> bool) {
+    let deadline = Instant::now() + PROMPT;
+    while !done(controller) {
+        assert!(Instant::now() < deadline, "{what}");
+        controller.poll_folder_wait();
+        controller.poll_music_folder_events();
+        controller.poll_restore_events();
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
+fn quit(mut controller: Controller) {
+    controller.save_session();
+    controller.close();
+    assert!(Session::finish_saves(PROMPT), "the saving thread is done");
+}
+
+fn assert_the_place_is_kept(stored: &Session) {
+    let kept = Session::load();
+    assert_eq!(kept.source_root, stored.source_root);
+    assert_eq!(kept.selected_sealed, stored.selected_sealed);
+    assert_eq!(kept.position_secs, stored.position_secs);
+    assert_eq!(kept.position_written_at_nanos, stored.position_written_at_nanos);
+    assert_eq!(kept.last_place, stored.last_place);
+}
+
+#[test]
+fn a_visit_leaves_the_chosen_folder_and_its_place_and_saves_the_settings() {
+    let mut rig = Rig::new("visit-keeps");
+    let stored = chose(rig.tree.path("music"));
+    rig.visit("other/p.flac", false, true);
+    assert!(rig.controller.playing, "Auto-play on select plays it");
+    rig.controller.handle_command(Command::SetPlaybackMode(PlaybackMode::Repeat));
+    // A place kept while playing, as at each change of track and each loss of the window's front.
+    rig.controller.handle_command(Command::WindowLostFront);
+    quit(rig.controller);
+    assert_the_place_is_kept(&stored);
+    assert_eq!(Session::load().playback_mode, PlaybackMode::Repeat);
+    assert!(!Session::load().visited_since_the_place, "the folders share no record");
+}
+
+#[test]
+fn auto_play_off_selects_the_song_and_start_playing_plays_it_anyway() {
+    let mut rig = Rig::new("visit-select-only");
+    chose(rig.tree.path("music"));
+    rig.visit("other/p.flac", false, false);
+    assert!(!rig.controller.playing);
+    let (controller, updates) = controller_of(&rig.tree);
+    (rig.controller, rig.updates) = (controller, updates);
+    rig.visit("other/o.flac", true, false);
+    assert!(rig.controller.playing);
+}
+
+#[test]
+fn a_folder_named_alone_selects_nothing_and_does_not_play_by_auto_play() {
+    let mut rig = Rig::new("visit-folder");
+    chose(rig.tree.path("music"));
+    rig.name(&["other"], false, true);
+    rig.turn_until("the folder was not listed", |controller| return !controller.queue.is_empty());
+    assert_eq!(rig.controller.queue.current_path(), None);
+    assert!(!rig.controller.playing);
+}
+
+#[test]
+fn a_folder_chosen_during_a_visit_is_the_chosen_one_from_then_on() {
+    let mut rig = Rig::new("visit-then-choose");
+    chose(rig.tree.path("music"));
+    rig.visit("other/p.flac", false, true);
+    rig.choose("music/sub");
+    quit(rig.controller);
+    assert_eq!(Session::load().source_root, Some(rig.tree.path("music/sub")));
+}
+
+#[test]
+fn a_song_of_the_open_folder_is_selected_without_reading_it_again() {
+    let mut rig = Rig::new("visit-open-folder");
+    chose(rig.tree.path("music"));
+    rig.choose("music");
+    rig.visit("music/a.flac", false, true);
+    assert!(rig.controller.playing);
+    let read = rig.lists_read();
+    let generation = rig.controller.restore_generation;
+    // Current already: it goes on, and Auto-play on select neither pauses nor restarts it.
+    rig.visit("music/a.flac", false, false);
+    assert!(rig.controller.playing);
+    // Another song: selected, and with Auto-play on select off not started.
+    rig.visit("music/b.flac", false, false);
+    assert!(!rig.controller.playing);
+    // Current and paused: only `--start-playing` starts it.
+    rig.visit("music/b.flac", false, true);
+    assert!(!rig.controller.playing);
+    rig.visit("music/b.flac", true, false);
+    assert!(rig.controller.playing);
+    rig.visit("music/a.flac", false, true);
+    assert!(rig.controller.playing);
+    assert_eq!(rig.lists_read(), read, "no list came again");
+    assert_eq!(rig.controller.restore_generation, generation, "no folder was opened again");
+    // The chosen folder is no visit: its place is saved as ever.
+    assert!(!rig.controller.away_from_the_chosen_folder);
+}
+
+#[test]
+fn a_folder_alone_and_a_song_not_in_the_list_change_nothing_in_the_open_folder() {
+    let mut rig = Rig::new("visit-open-nothing");
+    chose(rig.tree.path("music"));
+    rig.choose("music");
+    rig.visit("music/a.flac", false, false);
+    rig.controller.visit_the_folder(rig.tree.path("music"), None, false, true);
+    assert!(!rig.controller.playing);
+    rig.controller.visit_the_folder(rig.tree.path("music"), Some(rig.tree.path("music/none.flac")), false, true);
+    assert_eq!(rig.controller.queue.current_path(), Some(&rig.tree.path("music/a.flac")));
+    rig.controller.visit_the_folder(rig.tree.path("music"), None, true, false);
+    assert!(rig.controller.playing, "--start-playing starts what is selected");
+}
+
+#[test]
+fn a_song_named_while_the_list_is_on_its_way_is_selected_when_it_comes() {
+    let mut rig = Rig::new("visit-pending");
+    chose(rig.tree.path("music"));
+    let root = rig.tree.path("other");
+    rig.controller.visit_the_folder(root.clone(), Some(root.join("o.flac")), false, false);
+    rig.controller.visit_the_folder(root.clone(), Some(root.join("p.flac")), false, true);
+    let wanted = root.join("p.flac");
+    rig.turn_until("the later song was not selected", |controller| {
+        return controller.queue.current_path() == Some(&wanted);
+    });
+    assert!(rig.controller.playing);
+}
+
+#[test]
+fn several_songs_open_their_common_folder_with_the_first_selected() {
+    let mut rig = Rig::new("visit-several");
+    chose(rig.tree.path("other"));
+    rig.name(&["music/sub/s.flac", "music/b.flac"], false, true);
+    let first = rig.tree.path("music/sub/s.flac");
+    rig.turn_until("the first song was not selected", |controller| {
+        return controller.queue.current_path() == Some(&first);
+    });
+    assert_eq!(rig.controller.source_root, Some(rig.tree.path("music")));
+    assert_eq!(rig.controller.queue.len(), 3);
+}
+
+#[test]
+fn the_next_start_shows_the_chosen_place_although_a_visit_wrote_the_shared_record() {
+    let mut rig = Rig::new("visit-shared-record");
+    let music = rig.tree.path("music");
+    chose(music.clone());
+    rig.choose("music");
+    // The hidden folder stands at the music root, so the folder below it writes into the same record.
+    rig.turn_until("the record folder was not made", |controller| {
+        return controller.source_root.as_ref().is_some_and(|root| {
+            return root.join(crate::music_folder_cache::CACHE_FOLDER_NAME).is_dir();
+        });
+    });
+    rig.visit("music/b.flac", false, true);
+    let chosen_song = rig.tree.path("music/b.flac");
+    quit(rig.controller);
+    let stored = Session::load();
+    std::thread::sleep(Duration::from_millis(5));
+    let (mut visitor, _updates) = controller_of(&rig.tree);
+    visitor.handle_command(Command::OpenNamed {
+        paths: vec![rig.tree.path("music/sub/s.flac")],
+        start_playing: false,
+        auto_play: true,
+        volume: LEVEL,
+        playback_mode: PlaybackMode::InOrder,
+    });
+    let visited = rig.tree.path("music/sub/s.flac");
+    turn_until(&mut visitor, "the visit was not opened", |controller| {
+        return controller.queue.current_path() == Some(&visited);
+    });
+    quit(visitor);
+    assert!(Session::load().visited_since_the_place);
+    assert_eq!(Session::load().last_place, stored.last_place);
+    assert!(
+        crate::drive_of_the_folder::remembered_for(&rig.tree.path("app"), &music).is_some(),
+        "the drive remembered is still the chosen folder's"
+    );
+    let (mut again, _updates) = controller_of(&rig.tree);
+    let next = Session::load();
+    again.handle_command(Command::Restore {
+        root: music.clone(),
+        selected: next.selected.clone(),
+        position: next.position_secs,
+        volume: next.volume,
+        playback_mode: next.playback_mode,
+    });
+    turn_until(&mut again, "no track came back", |controller| return controller.queue.current_path().is_some());
+    assert_eq!(again.queue.current_path(), Some(&chosen_song));
+    quit(again);
+    assert!(!Session::load().visited_since_the_place, "a place saved since ends it");
+}
+
+#[test]
+fn a_visited_drive_back_under_another_path_keeps_its_own_track() {
+    let mut rig = Rig::new("visit-follow");
+    let stored = chose(rig.tree.path("music"));
+    rig.visit("other/p.flac", false, false);
+    let moved = rig.tree.path("moved");
+    std::fs::rename(rig.tree.path("other"), &moved).expect("renamed");
+    rig.controller.rejoin_or_follow(moved.clone());
+    let wanted = moved.join("p.flac");
+    rig.turn_until("the visit's track did not come back", |controller| {
+        return controller.queue.current_path() == Some(&wanted);
+    });
+    quit(rig.controller);
+    assert_the_place_is_kept(&stored);
+}

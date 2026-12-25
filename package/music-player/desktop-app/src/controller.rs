@@ -563,6 +563,17 @@ pub(crate) struct Controller {
     pub(crate) folder_questions: crate::controller_folder_questions::FolderQuestions,
     /// The wait for a folder that has not answered or is not there.
     pub(crate) folder_wait: Option<crate::controller_waiting_for_the_folder::FolderWait>,
+    /// What:
+    ///     `bool` is true or false.
+    /// Why:
+    ///     During a visit (D171) the folder shown is not the one the person chose,
+    ///     so the session keeps the chosen folder and the place in it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// awayFromTheChosenFolder: boolean;
+    /// ```
+    pub(crate) away_from_the_chosen_folder: bool,
     /// The watch that tells when the open folder goes away.
     pub(crate) folder_presence: Option<crate::folder_presence::FolderPresence>,
     /// The watch on the drive of the opened folder and what was let go for an eject.
@@ -693,6 +704,7 @@ impl Controller {
             music_folder_start: crate::controller_music_folder::MusicFolderStart::new(),
             folder_questions: crate::controller_folder_questions::FolderQuestions::default(),
             folder_wait: None,
+            away_from_the_chosen_folder: false,
             folder_presence: None,
             drive: Default::default(),
             waiting_failures: Default::default(),

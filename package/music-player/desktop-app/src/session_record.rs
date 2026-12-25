@@ -84,6 +84,24 @@ pub struct Session {
     /// Hex-encoded AES-256-GCM sealed relative path of the selected track.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub selected_sealed: Option<String>,
+    /// What:
+    ///     `bool` is true or false.
+    /// Why:
+    ///     A visit (D171) to a folder inside the chosen one,
+    ///     or holding it,
+    ///     may write a newer place into the
+    ///     music folder's record that the chosen folder reads too.
+    ///     While this is set,
+    ///     the next opening of the chosen folder takes the place saved here over that record.
+    ///     The next place saved here clears it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// visitedSinceThePlace?: boolean;
+    /// ```
+    // `std::ops::Not::not` is `!value` as a function: the key is left out of the file while it is false.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub visited_since_the_place: bool,
     /// Resume position in seconds.
     pub position_secs: f64,
     /// Time the saved position and track were written in nanoseconds since the Unix epoch,
@@ -139,6 +157,8 @@ pub(super) struct StoredSession {
     pub(super) selected: Option<PathBuf>,
     /// Hex-encoded sealed selected track relative path.
     pub(super) selected_sealed: Option<String>,
+    /// Whether a visit may have written a newer place than this one into a shared record.
+    pub(super) visited_since_the_place: bool,
     /// Current resume position.
     pub(super) position_secs: f64,
     /// Time the position was written,
@@ -190,6 +210,7 @@ impl Default for StoredSession {
             source_root: None,
             selected: None,
             selected_sealed: None,
+            visited_since_the_place: false,
             position_secs: 0.0,
             position_written_at_nanos: None,
             volume: 1.0,
@@ -215,6 +236,7 @@ impl Default for Session {
             source_root: None,
             selected: None,
             selected_sealed: None,
+            visited_since_the_place: false,
             position_secs: 0.0,
             position_written_at_nanos: None,
             volume: 1.0,

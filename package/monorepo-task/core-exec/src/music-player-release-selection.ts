@@ -132,6 +132,7 @@ const DESKTOP_INPUTS: readonly string[] = [
   'package/debounced-folder-watch/core-rust/',
   'package/drive-answer/core-rust/',
   'package/desktop-notification/core-rust/',
+  'package/common-folder/core-rust/',
   'package/drive-unmount-notice/core-rust/',
   'package/fs-id/core-rust/',
   'package/media-controls/core-rust/',
