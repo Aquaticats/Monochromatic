@@ -261,6 +261,7 @@ fn a_saved_merge_with_a_closing_word_is_made_again_and_warns() {
         side_ref: Some(String::from(THE_SIDE_REF)),
         carried: None,
         typed_ref: Some(String::from(THE_TYPED_REF)),
+        saved_behind_index_lock: false,
         conflict_paths: None,
     };
     let record: PathBuf =
@@ -417,6 +418,7 @@ fn a_record_that_names_no_typed_ref_stays_on_its_side_ref() {
         side_ref: Some(String::from(THE_SIDE_REF)),
         carried: None,
         typed_ref: None,
+        saved_behind_index_lock: false,
         conflict_paths: None,
     };
     let record: PathBuf =
@@ -522,6 +524,7 @@ fn a_saved_merge_that_captured_the_persons_work_stays_on_its_side_ref() {
         side_ref: Some(String::from(THE_SIDE_REF)),
         carried: Some(capture),
         typed_ref: Some(String::from(THE_TYPED_REF)),
+        saved_behind_index_lock: false,
         conflict_paths: None,
     };
     let record: PathBuf =
@@ -561,5 +564,50 @@ fn a_saved_merge_the_branch_moved_past_after_the_pass_waits_for_the_next_command
     let next = recover_as_a_command_does(&world, &mut said);
     assert_eq!(next[0].action, MergeRecoveryAction::Completed);
     assert!(!record.exists(), "the record is gone");
+    remove(world.parent.as_path());
+}
+
+/// A Git process that cannot start leaves the saved merge waiting,
+/// says what it waits for once,
+/// and does not end the record.
+#[test]
+fn a_saved_merge_waits_when_a_git_process_cannot_start() {
+    let world: World = world("merge-recovery-made-again-git-missing");
+    let record: PathBuf =
+        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF);
+    let _concluded: String = a_conclusion_on(&world, "z.txt");
+    let at = place(&world);
+    let mut git: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext = at.git.clone();
+    git.real_git = world.parent.join("no-git-program");
+    let environment: Vec<(OsString, OsString)> = Vec::new();
+    let where_it_is: WhereTheSavedMergesAre<'_> = WhereTheSavedMergesAre {
+        git: &git,
+        root: world.repo.as_path(),
+        git_dir: world.git_dir.as_path(),
+        common_dir: world.git_dir.as_path(),
+        repository: &[],
+        environment: environment.as_slice(),
+        write_corrections: &stage_corrections_in_the_private_index,
+    };
+    let mut said: Vec<u8> = Vec::new();
+    let _made: bool = make_saved_merges_again(&where_it_is, &mut said);
+    let text: String = String::from_utf8(said).expect("the notices are UTF-8");
+    assert!(
+        text.contains("waits for a Git process"),
+        "the line says what it waits for: {text}"
+    );
+    assert!(
+        !text.contains("was not made again"),
+        "the merge is not ended for good: {text}"
+    );
+    assert!(record.exists(), "the record stays for the next command");
+    let mut again: Vec<u8> = Vec::new();
+    let _made_again: bool = make_saved_merges_again(&where_it_is, &mut again);
+    let again_text: String = String::from_utf8(again).expect("the notices are UTF-8");
+    assert!(
+        !again_text.contains("waits for a Git process"),
+        "the wait line is not repeated by every command: {again_text}"
+    );
+    assert!(record.exists(), "the record still waits");
     remove(world.parent.as_path());
 }

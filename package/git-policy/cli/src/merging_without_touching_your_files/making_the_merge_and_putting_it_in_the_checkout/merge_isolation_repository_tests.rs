@@ -829,6 +829,7 @@ fn an_attempt_recovers_a_dead_merge_before_it_checks_the_staged_work() {
         side_ref: None,
         carried: None,
         typed_ref: None,
+        saved_behind_index_lock: false,
         conflict_paths: None,
     };
     let record: PathBuf =
@@ -2419,6 +2420,7 @@ fn a_dead_merge_settled_before_another_merge_has_its_push_handed_over() {
             side_ref: None,
             carried: None,
             typed_ref: None,
+            saved_behind_index_lock: false,
             conflict_paths: None,
         },
     )
@@ -2494,6 +2496,7 @@ fn a_push_is_owed_for_a_branch_the_worktree_no_longer_has_checked_out() {
         side_ref: None,
         carried: None,
         typed_ref: None,
+        saved_behind_index_lock: false,
         conflict_paths: None,
     };
     owe_the_push_of_a_merge(&git_context(), git_dir.as_path(), &intent, new_oid.as_str())

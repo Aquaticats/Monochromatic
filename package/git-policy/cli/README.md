@@ -7719,18 +7719,29 @@ when it is not.
 The wrapper keeps the ref that was typed with every merge it saves.
 When the branch the merge was to land on has only moved forward since the save,
 the first command in that worktree that finds the index free and no merge open
-makes the merge again from that ref as it then points,
+makes the merge again,
 with the saved commit's message,
 through the steps of a first merge:
 built files,
 the word-level second pass,
 the version rises and the checks of the paths it writes.
+A merge saved behind another program's held index lock is made again from the commit that was typed,
+the second parent of the saved merge,
+even when the branch that was typed has moved on,
+was deleted or was made anew;
+the line names that commit and says when the branch has moved on since.
+A merge saved beside an open merge is made again from the ref that was typed as it then points,
+so it may merge a commit newer than the one the person asked for.
 It then lands it,
 owes its push once,
 sweeps the worktrees whose branches it landed,
 and says that the merge was made again.
 Until such a command,
 a held index or an open merge leaves the record waiting.
+
+The pass takes the worktree's install mark so one pass runs at a time,
+and it lists and reads the records under that mark.
+A record that is gone is never written back.
 
 A branch that already holds the typed ref gets no second merge,
 and the record ends as it did before.
@@ -7741,10 +7752,16 @@ The merge is not made again when:
 - the typed ref is gone,
   or would only fast-forward,
   or the branch no longer holds the commit the merge was saved on;
-- there are uncommitted changes to files it writes,
-  or the save itself holds captured uncommitted edits;
+- the save itself holds captured uncommitted edits;
 - the saved commit is signed or cannot be read,
   or a check of a first merge refuses its tree.
+
+Two causes leave the record rather than ending it:
+uncommitted changes to files the merge writes in the target worktree,
+and a Git process that does not start.
+The next command tries the merge again,
+and one line on standard error says what it waits for,
+said once beside the record rather than by every command.
 
 The command that tried says which merge did not land,
 why,

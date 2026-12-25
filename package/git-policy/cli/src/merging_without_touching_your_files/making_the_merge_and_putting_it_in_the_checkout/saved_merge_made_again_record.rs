@@ -25,6 +25,7 @@
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::{
     MergeIntent,
     replace_merge_intent,
+    waiting_marker,
 };
 /// The notice the worktree of the merged branch hears.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::notices_of_saved_merges_not_made_again::{
@@ -72,9 +73,12 @@ use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_
 pub(super) fn rewrite_the_record(
     session: &Session,
     place: &WhereTheSavedMergesAre<'_>,
+    record: &std::path::Path,
     intent: &MergeIntent,
     old_side_ref: &str,
     made: (String, String, String),
+    typed_commit: &str,
+    branch_moved_note: &str,
 ) -> Attempt {
     let (head, merged, report): (String, String, String) = made;
     let Some(side_ref) = keep_on_a_side_ref(session, merged.as_str()) else {
@@ -89,8 +93,16 @@ pub(super) fn rewrite_the_record(
         ..intent.clone()
     };
     if let Err(error) = replace_merge_intent(place.git_dir, &again) {
+        if error.kind() == std::io::ErrorKind::NotFound {
+            let _dropped = answer(
+                session,
+                &["update-ref", "-d", "--no-deref", side_ref.as_str(), merged.as_str()],
+            );
+            return Attempt::Leave;
+        }
         return Attempt::Not(format!("its record could not be rewritten ({error})"));
     }
+    let _waiting: Result<(), _> = std::fs::remove_file(waiting_marker(record));
     // What: `update-ref -d` with the commit the ref is expected to hold.
     // Why:  a ref another command repointed is not deleted.
     //
@@ -98,18 +110,19 @@ pub(super) fn rewrite_the_record(
     // ```ts
     // git(['update-ref', '-d', '--no-deref', oldSideRef, intent.newOid]);
     // ```
-    if answer(
-        session,
-        &[
-            "update-ref",
-            "-d",
-            "--no-deref",
-            old_side_ref,
-            intent.new_oid.as_str(),
-        ],
-    )
-    .is_none()
-    {
+    if !matches!(
+        answer(
+            session,
+            &[
+                "update-ref",
+                "-d",
+                "--no-deref",
+                old_side_ref,
+                intent.new_oid.as_str(),
+            ],
+        ),
+        Ok(Some(_))
+    ) {
         debug(
             "savedMergeMadeAgain",
             format!("the earlier side ref {old_side_ref} was not deleted").as_str(),
@@ -117,6 +130,14 @@ pub(super) fn rewrite_the_record(
     }
     let typed: &str = short(intent.typed_ref.as_deref().unwrap_or("the typed branch"));
     let target: &str = short(intent.target_ref.as_deref().unwrap_or("HEAD"));
+    if intent.saved_behind_index_lock {
+        return Attempt::Made(format!(
+            "monochromatic-git-policy-cli: the merge saved on {old_side_ref} was made again: {target} has moved since it was saved, \
+             and {typed} at the commit {typed_commit} that was typed merges cleanly into what {target} now holds. {branch_moved_note}The new merge commit {merged} is kept on {side_ref}, and the \
+             merge commit saved earlier ({saved}) is named by nothing any more, so a collection may drop it.\n{report}",
+            saved = intent.new_oid
+        ));
+    }
     return Attempt::Made(format!(
         "monochromatic-git-policy-cli: the merge saved on {old_side_ref} was made again: {target} has moved since it was saved, \
          and {typed} merges cleanly into what {target} now holds. The new merge commit {merged} is kept on {side_ref}, and the \
@@ -153,14 +174,67 @@ pub(super) fn return_to_recovery(
     // ```
     let ended: MergeIntent = MergeIntent {
         typed_ref: None,
+        saved_behind_index_lock: false,
         ..intent.clone()
     };
     if let Err(error) = replace_merge_intent(place.git_dir, &ended) {
+        if error.kind() != std::io::ErrorKind::NotFound {
+            debug(
+                "savedMergeMadeAgain",
+                format!("the record could not be rewritten: {error}").as_str(),
+            );
+        }
+    } else {
+        let path: std::path::PathBuf =
+            crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::intent_path(
+                place.git_dir,
+                intent.owner.transaction_id.as_str(),
+            );
+        let _waiting: Result<(), _> = std::fs::remove_file(waiting_marker(path.as_path()));
+    }
+}
+
+/// What:
+///  Say once that a saved merge waits for a cause that may go away,
+///  and leave its record for the next command.
+/// Why:
+///  The record stays so the next command tries again,
+///  and the line is written to a marker beside the record so every command does not repeat it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function tellThatItWaits(place, record, intent, why, out): void;
+/// ```
+pub(super) fn tell_that_it_waits<W: Write + ?Sized>(
+    place: &WhereTheSavedMergesAre<'_>,
+    record: &std::path::Path,
+    intent: &MergeIntent,
+    why: &str,
+    out: &mut W,
+) {
+    let marker: std::path::PathBuf = waiting_marker(record);
+    let already_said: bool = std::fs::read_to_string(marker.as_path())
+        .map(|text| return text == why)
+        .unwrap_or(false);
+    if already_said {
+        return;
+    }
+    let source: &str = intent.typed_ref.as_deref().unwrap_or_default();
+    let target: &str = intent.target_ref.as_deref().unwrap_or_default();
+    let line: String = format!(
+        "monochromatic-git-policy-cli: the merge of {typed} into {branch}, saved for a later command, waits for {why}. It is not in \
+         {branch}, its record stays, and the next git command in this worktree tries it again.\n",
+        typed = short(source),
+        branch = short(target)
+    );
+    let _noted = out.write_all(line.as_bytes());
+    if let Err(error) = std::fs::write(marker.as_path(), why.as_bytes()) {
         debug(
             "savedMergeMadeAgain",
-            format!("the record could not be rewritten: {error}").as_str(),
+            format!("the wait marker {} could not be written: {error}", marker.display()).as_str(),
         );
     }
+    let _ = place;
 }
 
 /// What:

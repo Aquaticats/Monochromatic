@@ -472,6 +472,7 @@ fn killed_after_the_checkout(
         side_ref: None,
         carried: None,
         typed_ref: None,
+        saved_behind_index_lock: false,
         conflict_paths: None,
     };
     let record: PathBuf =
@@ -2487,6 +2488,7 @@ fn a_record_that_names_no_typed_branch_stays_on_its_ref() {
         side_ref: Some(side.clone()),
         carried: None,
         typed_ref: None,
+        saved_behind_index_lock: false,
         conflict_paths: None,
     };
     git_policy_cli::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::write_merge_intent(

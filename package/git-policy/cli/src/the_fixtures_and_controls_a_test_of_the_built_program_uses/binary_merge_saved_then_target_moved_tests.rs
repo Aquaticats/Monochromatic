@@ -459,9 +459,12 @@ fn a_saved_merge_whose_target_was_taken_back_is_not_made_again() {
     remove_settled(&fixture);
 }
 
-/// The person's uncommitted edit on a path the merge changes is never written over.
+/// The person's uncommitted edit on a path the merge changes is never written over,
+/// the record stays,
+/// the line is said once,
+/// and the next command after the edit goes makes the merge again.
 #[test]
-fn a_saved_merge_over_an_edit_on_the_moved_target_is_not_made_again() {
+fn a_saved_merge_over_an_edit_waits_and_is_made_again_after_the_edit_goes() {
     let fixture: Fixture = fixture("merge-saved-target-moved-edited");
     let repo: PathBuf = diverged(&fixture, "repo");
     save_behind_a_held_lock(&fixture, repo.as_path());
@@ -478,7 +481,87 @@ fn a_saved_merge_over_an_edit_on_the_moved_target_is_not_made_again() {
         "mine\n",
         "{text}"
     );
-    assert!(text.contains("was not made again"), "{text}");
+    assert!(
+        text.contains("waits for uncommitted changes"),
+        "the line says what it waits for: {text}"
+    );
+    assert!(
+        !text.contains("was not made again"),
+        "the saved merge is not ended for good: {text}"
+    );
+    assert_eq!(records_of(repo.as_path()).len(), 1, "the record stays: {text}");
+    let again: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert!(
+        !again.contains("waits for uncommitted changes"),
+        "the wait line is not repeated by every command: {again}"
+    );
+    assert_eq!(records_of(repo.as_path()).len(), 1, "the record still waits: {again}");
+    git(&fixture, repo.as_path(), &["checkout", "--", "g.txt"]);
+    let landed: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_landed_on(&fixture, repo.as_path(), moved.as_str(), landed.as_str());
+    remove_settled(&fixture);
+}
+
+/// A merge saved behind a lock is made again with the commit that was typed,
+/// even when the typed branch has moved on since,
+/// and the line names that commit and says the branch moved on.
+#[test]
+fn a_saved_merge_behind_a_lock_uses_the_typed_commit_after_the_branch_moved_on() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-typed-commit-moved");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    let typed_at_save: String = answer(&fixture, repo.as_path(), &["rev-parse", "feature"]);
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "feature"]);
+    let typed_now: String =
+        commit_of_another_session(&fixture, repo.as_path(), "later.txt", "later\n");
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    release_held_lock(repo.as_path());
+    let moved: String = commit_of_another_session(&fixture, repo.as_path(), "moved.txt", "moved\n");
+    let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["log", "-1", "--format=%P", "main"]),
+        format!("{moved} {typed_at_save}"),
+        "the merge lands the commit that was typed, not the branch's newer commit: {text}"
+    );
+    assert!(
+        text.contains(typed_at_save.as_str()),
+        "the line names the typed commit: {text}"
+    );
+    assert!(
+        text.contains("has moved on since the merge was typed") && text.contains(typed_now.as_str()),
+        "the line says the branch moved on since: {text}"
+    );
+    assert!(
+        !repo.join("later.txt").exists(),
+        "the newer commit of the branch is not in the checkout: {text}"
+    );
+    assert_eq!(records_of(repo.as_path()), Vec::<PathBuf>::new(), "{text}");
+    assert_eq!(kept_refs(&fixture, repo.as_path()), "", "{text}");
+    remove_settled(&fixture);
+}
+
+/// A merge saved behind a lock is made again with the commit that was typed
+/// even when the typed branch was deleted since.
+#[test]
+fn a_saved_merge_behind_a_lock_uses_the_typed_commit_after_the_branch_was_deleted() {
+    let fixture: Fixture = fixture("merge-saved-target-moved-typed-commit-deleted");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    let typed_at_save: String = answer(&fixture, repo.as_path(), &["rev-parse", "feature"]);
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    git(&fixture, repo.as_path(), &["branch", "--delete", "--force", "feature"]);
+    release_held_lock(repo.as_path());
+    let moved: String = commit_of_another_session(&fixture, repo.as_path(), "moved.txt", "moved\n");
+    let text: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["log", "-1", "--format=%P", "main"]),
+        format!("{moved} {typed_at_save}"),
+        "the merge lands the commit that was typed: {text}"
+    );
+    assert!(
+        text.contains(typed_at_save.as_str()) && text.contains("is gone since the merge was typed"),
+        "the line names the typed commit and says the branch is gone: {text}"
+    );
+    assert_eq!(records_of(repo.as_path()), Vec::<PathBuf>::new(), "{text}");
     remove_settled(&fixture);
 }
 

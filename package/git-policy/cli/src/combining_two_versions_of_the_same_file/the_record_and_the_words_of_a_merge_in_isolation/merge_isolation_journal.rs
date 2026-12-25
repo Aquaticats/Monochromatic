@@ -93,19 +93,24 @@ pub const MERGE_INTENT_DIRECTORY: &str = MERGE_INTENT_FOLDER.current;
 /// which the next command merges again on a branch that moved;
 /// version 4 adds the conflicted paths of a merge parked on a side ref,
 /// whose presence means the merge is parked because it conflicts;
+/// version 5 adds whether the merge was saved behind a held index lock,
+/// which makes it again from the commit that was typed rather than from the branch name;
 /// a record of an earlier version holds none of them,
 /// and every version is read.
-pub const MERGE_INTENT_SCHEMA_VERSION: i64 = 4;
+pub const MERGE_INTENT_SCHEMA_VERSION: i64 = 5;
 
 /// The versions an earlier release wrote,
 /// which this one still recovers.
-pub const EARLIER_MERGE_INTENT_SCHEMA_VERSIONS: &[i64] = &[1, 2, 3];
+pub const EARLIER_MERGE_INTENT_SCHEMA_VERSIONS: &[i64] = &[1, 2, 3, 4];
 
 /// Suffix of an intent record's file name.
 const RECORD_SUFFIX: &str = ".json";
 
 /// The extension of the sibling that says a record's carry has finished.
 const SETTLED_SUFFIX: &str = "settled";
+
+/// The extension of the sibling that says a waiting record's line was already said.
+const WAITING_SUFFIX: &str = "waiting";
 
 /// What:
 ///  One isolated merge that has created its commit and is about to move the branch to it.
@@ -159,6 +164,16 @@ pub struct MergeIntent {
     ///  A name that names no ref when the merge is saved is kept as nothing,
     ///  so a `FETCH_HEAD` another fetch repoints is never merged again.
     pub typed_ref: Option<String>,
+    /// What:
+    ///  Whether the merge was saved while another program held the index lock,
+    ///  which makes it again from the commit that was typed rather than from the branch name.
+    /// Why:
+    ///   A merge saved behind a lock keeps the commit the person's branch named when they typed the merge,
+    ///  even when that branch moves,
+    ///  is deleted or is made anew before the next command
+    ///  (,
+    ///  contrasted with issue 7290).
+    pub saved_behind_index_lock: bool,
     /// What:
     ///  The paths in conflict of a merge parked on its side ref,
     ///  and nothing for every merge that is not parked for a conflict.
@@ -241,6 +256,9 @@ pub fn encode_merge_intent(intent: &MergeIntent) -> String {
     }
     if let Some(typed) = &intent.typed_ref {
         writer.string("typedRef", typed.as_str());
+    }
+    if intent.saved_behind_index_lock {
+        writer.boolean("savedBehindIndexLock", true);
     }
     if let Some(paths) = &intent.conflict_paths {
         writer.string(
@@ -340,6 +358,11 @@ pub fn parse_merge_intent(bytes: &[u8]) -> Option<MergeIntent> {
             Some(name) if !name.is_empty() => Some(String::from(name)),
             _ => None,
         },
+        // A record of a version before 5 holds none, and a merge it names is made again from the branch name.
+        saved_behind_index_lock: map
+            .get("savedBehindIndexLock")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false),
         // A record of a version before 4 holds none, and a merge it names is not parked for a conflict.
         conflict_paths: decode_conflict_paths(&map)?,
     });
@@ -370,6 +393,12 @@ pub(crate) fn replace_merge_intent(
     // return replacePrivateFile(intentPath(gitDir, intent.owner.transactionId), encodeMergeIntent(intent));
     // ```
     let path: PathBuf = intent_path(git_dir, intent.owner.transaction_id.as_str());
+    if !path.exists() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            "the merge record is gone",
+        ));
+    }
     return replace_private_file(path.as_path(), encode_merge_intent(intent).as_bytes());
 }
 
@@ -443,6 +472,7 @@ pub fn remove_merge_intent(path: &Path) -> std::io::Result<()> {
     //  finished.
     let _settled: Result<(), _> = std::fs::remove_file(settled_marker(path));
     let _check: Result<(), _> = std::fs::remove_file(conflict_check_marker(path));
+    let _waiting: Result<(), _> = std::fs::remove_file(waiting_marker(path));
     return Ok(());
 }
 
@@ -465,6 +495,20 @@ pub fn remove_merge_intent(path: &Path) -> std::io::Result<()> {
 /// ```
 pub fn settled_marker(record: &Path) -> PathBuf {
     return record.with_extension(SETTLED_SUFFIX);
+}
+
+/// What:
+///  The sibling file that says a waiting record's line was already said.
+/// Why:
+///   A record that waits for an uncommitted edit or a Git process that can start stays for the next command,
+///  and its line is said once rather than by every command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const waitingMarker = (record: string) => record.replace(/\.json$/, '.waiting');
+/// ```
+pub fn waiting_marker(record: &Path) -> PathBuf {
+    return record.with_extension(WAITING_SUFFIX);
 }
 
 /// What:

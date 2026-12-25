@@ -79,12 +79,32 @@ pub(super) enum Attempt {
     /// The record names the new merge,
     /// and these lines say so.
     Made(String),
+    /// The merge waits for a cause that can go away,
+    /// so the record stays and the next command tries again.
+    Wait(String),
     /// The merge cannot be made again,
     /// for this reason.
     Not(String),
     /// This record is not one to make again now,
     /// and nothing is said.
     Leave,
+}
+
+/// What:
+///  Why the merge of a saved record stopped while being made again.
+/// Why:
+///  A cause that can go away leaves the record for the next command,
+///  and only a permanent reason takes the typed ref off the record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AgainStop = { kind: 'wait'; why: string } | { kind: 'not'; why: string };
+/// ```
+pub(super) enum AgainStop {
+    /// The merge waits for this cause to go away.
+    Wait(String),
+    /// The merge cannot be made again for this reason.
+    Not(String),
 }
 
 /// What:
@@ -100,23 +120,23 @@ pub(super) enum Attempt {
 pub(super) fn answer(
     session: &Session,
     arguments: &[&str],
-) -> Option<String> {
-    // What: `.ok()?` turns a failed start into `None`.
-    // Why:  no answer is no ground to make a merge on.
+) -> Result<Option<String>, String> {
+    // What: `?` hands a Git start failure to the caller; a nonzero answer is `Ok(None)`.
+    // Why:  a Git that could not start leaves the record waiting, while a Git that answered no is a fact.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const output = session.run(args); if (!output.succeeded) return undefined;
     // ```
-    let output: GitOutput = session.run(arguments).ok()?;
+    let output: GitOutput = session.run(arguments)?;
     if !output.succeeded() {
-        return None;
+        return Ok(None);
     }
-    return Some(
+    return Ok(Some(
         String::from_utf8_lossy(output.stdout.as_slice())
             .trim()
             .to_owned(),
-    );
+    ));
 }
 
 /// What:
@@ -133,8 +153,8 @@ pub(super) fn is_behind(
     session: &Session,
     older: &str,
     newer: &str,
-) -> bool {
-    return answer(session, &["merge-base", "--is-ancestor", older, newer]).is_some();
+) -> Result<bool, String> {
+    return Ok(answer(session, &["merge-base", "--is-ancestor", older, newer])?.is_some());
 }
 
 /// What:

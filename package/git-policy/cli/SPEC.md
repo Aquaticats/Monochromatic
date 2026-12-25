@@ -16841,7 +16841,7 @@ on the commit path:
   The record of every saved merge keeps the ref that was typed.
   When the branch has only moved forward,
   the first command of that worktree that finds the index free and no merge open
-  works the merge of that ref out again before recovery reads the records,
+  works the merge out again before recovery reads the records,
   with the saved commit's message and the steps of a first merge
   (built files,
   the word-level second pass,
@@ -16851,13 +16851,25 @@ on the commit path:
   and recovery finishes it as any saved merge,
   so it is pushed once and landed worktrees are swept
   (`src/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merges_made_again_on_a_moved_target.rs`).
+  A merge saved behind another program's held index lock is made again from the commit that was typed,
+  the second parent of the saved merge,
+  also when the typed branch has moved,
+  was deleted or was made anew;
+  the line names that commit and says when the branch has moved on since.
+  A merge saved beside an open merge is made again from the typed ref as it then points.
+  The pass holds the worktree's install mark so one pass runs at a time,
+  lists and reads the records under that mark,
+  and never writes back a record that is gone.
   A held index or an open merge leaves the record waiting,
   and so does a branch that moves again between that step and recovery.
+  Uncommitted changes to a file the merge writes and a Git process that does not start
+  leave the record for the next command to try again,
+  with one line saying what it waits for,
+  said once beside the record rather than by every command.
   Where it cannot be made again
   (a conflict,
   a typed ref that is gone or would only fast-forward,
   a branch that no longer holds the commit the merge was saved on,
-  uncommitted changes to a file it writes,
   captured edits in the save,
   a signed or unreadable saved commit,
   or a refusing tree check) the command says which merge did not land and why,
