@@ -37,7 +37,13 @@ fn quoted_words(line: &str) -> Vec<String> {
 /// Extract every `BUILD` argument list that starts the container test runner.
 fn container_test_commands() -> Vec<Vec<String>> {
     let mut commands: Vec<Vec<String>> = Vec::new();
-    for line in BUILD_FILE.lines() {
+    // The formatter puts each item of a long list on its own line; this puts the list back on one.
+    let joined: String = BUILD_FILE
+        .replace(",\n    ]", "]")
+        .replace("\n    ]", "]")
+        .replace("\n        \"", " \"")
+        .replace("\n        '", " '");
+    for line in joined.lines() {
         if !line.contains("\"bin/test-container.ts\"") {
             continue;
         }

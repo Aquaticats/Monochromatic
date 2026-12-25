@@ -47,7 +47,9 @@ Keep tests and callers working during the change.
 The current task system is [Pants][pants].
 The reference to Mise in the historical plan no longer describes a live task file.
 
-The [mutation campaign pause][pause] and the [native Windows and Mac hold][hosts] remain independent.
+The [mutation campaign pause][pause] remains independent.
+The [native Windows and Mac hold][hosts] did too,
+until the owner ended it on 2026-12-25.
 Porting the code does not by itself start a campaign.
 The accepted proof procedure requires a stable comparison before removing the old implementation.
 The [current implementation record][progress] names checks,

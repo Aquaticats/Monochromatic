@@ -160,11 +160,48 @@ pants --no-pantsd export-codegen //:slopo.analyze
     in the order the decision gives.
     The Rust crate has channels and a critical urgency,
     and `package/desktop-notification/core` posts from TypeScript.
-    Two writers are at work:
-    `feat/desktop-notification-a-program-creates-its-channel` (the crate creates a channel by itself)
-    and `fix/desktop-notification-text-with-markup-characters` (`<` and `&` in a text).
-    A third writes the troubleshooting page on `kwriteconfig6 --notify`,
-    which the decision and the CPU watcher's runbook link to.
+    The crate creates a channel by itself and sends `<` and `&` so that they show.
+    Why `kwriteconfig6 --notify` loses its signal stands in
+    [its page](../troubleshooting/kwriteconfig6-notify-sometimes-loses-its-change-signal.md):
+    the defect is Qt's,
+    nothing was posted,
+    and the page names what is missing before anyone could.
+    Its writer saw a Fedora 44 container fail to install a package with
+    `/usr/bin/fc-cache-64: Permission denied`,
+    and suspects AppArmor;
+    nobody has read the audit log for it.
+    Ten briefs are written,
+    in `~/temp/agent/briefs-ten-programs-off-notify-send-2026-12-25/keep/`
+    (that folder expires a day after its last change).
+    The eight TypeScript programs depend on the package since `ef37c54e5d7`,
+    on `main` since 02:07 on 2026-12-25.
+    Ten worktree copies at once were a large part of the disk load that made the owner's typing lag
+    in the night of 2026-12-25:
+    one took 23 minutes and more,
+    and one alone takes under a minute.
+    Worktrees are therefore made one after the other,
+    and builds and tests run on rented machines with `mvm run-commit`.
+    All ten programs have a Sonnet writer since 02:24 on 2026-12-25,
+    each in a worktree and on a branch of its own:
+    `feat/hardware-error-watch-posts-its-findings`,
+    and `feat/<package>-moves-off-notify-send` for
+    `claude-cpu-cap-daemon`,
+    `garage-file-sync-linux-client`,
+    `pi-plugin-agent-settled-notification`,
+    `pi-shared-subagent-driver`,
+    `claude-code-plugin-source`,
+    `mvm-cli`,
+    `monorepo-task-core-exec`,
+    `before-enter-cli`,
+    `file-enforcer-core-rust`.
+    `feat/the-notification-crate-joins-the-release-pipeline-for-alphas` sets up the alphas on GitHub.
+    A writer on `main` encodes the texts of Plasma's job view.
+    Left over:
+    Plasma's job view reads markup too,
+    so a `<` in a job's message can lose words
+    (`package/desktop-notification/core-rust/README.md`,
+    "Title and body").
+    The notification crate still has to join the release pipeline for its alphas.
 
 The owner said on 2026-12-24 that the DeepSeek Harness writer of the cost-dismissal log is off too,
 and it was removed from the `web` profile.

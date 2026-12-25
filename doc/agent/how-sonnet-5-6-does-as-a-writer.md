@@ -1749,6 +1749,88 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The desktop player's media controls looked at in a Windows guest, 2026-12-25
+
+- **Asked:**
+  what a person sees and does with the media panel,
+  the keys and the notifications on Windows,
+  in a guest and not on the owner's laptop,
+  and the player's name and icon in the panel.
+- **Time:**
+  three hours and 17 minutes,
+  ended by itself.
+- **Done:**
+  everything a guest can show,
+  with pictures,
+  a control for the claim that a short notification does not flash,
+  and the code it had written for the name taken back once the guest showed that it does nothing.
+- **Report against diff:**
+  held.
+  It named what was injected and not typed,
+  and which Windows the pictures are of.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The deck of the desktop player as a round button in a short window, 2026-12-25
+
+- **Asked:**
+  decision D162:
+  the deck becomes a round button in a short window and opens in its usual place,
+  with the motion of the owner's video and a page for the owner.
+  The owner's correction of the opened deck's place arrived while it ran.
+- **Time:**
+  three hours,
+  and 47 minutes for the second round,
+  each ended by itself.
+- **Done:**
+  everything that was asked,
+  the correction included,
+  with the geometry checked at every millisecond of the motion,
+  the frames of an opening counted,
+  and tall windows compared with the build before to the pixel.
+  The owner approved the page.
+- **Report against diff:**
+  held in both rounds.
+  It named the one place where a pointer could not close the deck and left it to the owner,
+  though the owner's sentence already answered it.
+- **Found by the session:**
+  in the smallest window the open deck covered the top row,
+  so nothing was left beside it to press;
+  sent back,
+  and mended with a fault of the keyboard found on the way.
+  It closed a browser session that another run was using,
+  and said so.
+- **Rounds:**
+  two.
+
+### A start with a million songs fits the heap of a phone, 2026-12-25
+
+- **Asked:**
+  steps of `package/music-player/design/plan-a-million-tracks-on-android.md`:
+  a start with a kept folder holds one list of songs,
+  shown by a test at a million.
+- **Time:**
+  two hours and 18 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  each of its mends undone once with a test seen failing,
+  and what it did not reach named with figures
+  (the folder pane,
+  a second list of other songs,
+  one changed file).
+- **Report against diff:**
+  held.
+  It marked what was computed and not measured,
+  and gave the one step that became slower.
+- **Found by the session:**
+  one sentence of the plan without its joining word;
+  corrected by hand.
+- **Rounds:**
+  one.
+
 ### The next missing piece of a held file is found without looking at each held one, 2026-12-25
 
 - **Asked:**
@@ -6536,3 +6618,298 @@ which did the same for the container tests.
   Plain `cargo` called outside the repository's environment started an update of the shared toolchain,
   which broke two builds of other sessions;
   every brief forbids it since.
+
+### A saved merge whose target moved is made again, 2026-12-24
+
+- **Asked:**
+  Let a merge that was saved behind a held index lock land after its target branch moved.
+- **Time:**
+  173 minutes,
+  705 tool calls.
+- **Done:**
+  Nine commits.
+  The typed branch is recorded with the saved merge,
+  the next command makes the merge again on what the target holds,
+  and where it cannot,
+  both worktrees are told why.
+  Twelve tests of the built program,
+  ten guards switched off one after another.
+- **Report against diff:**
+  They agree.
+  It names what is never made again,
+  what it did not test,
+  and that it split the files after the switch-off runs without repeating them.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  Nearly three times the hour.
+  The change itself stood after the second commit;
+  the rest went into the package's rules for its sources and the guards.
+
+### The gate reads its crates from the manifests, 2026-12-24
+
+- **Asked:**
+  Let the release gate copy the crates the wrapper depends on without a list kept by hand.
+- **Time:**
+  144 minutes,
+  455 tool calls.
+- **Done:**
+  Five commits.
+  The crates are read from the manifests,
+  starting at the wrapper's;
+  one old table stays for recorded cases that name it.
+- **Report against diff:**
+  They agree.
+  It showed that the test the brief asked for would have passed on the broken state,
+  and wrote the one that does not.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  It ran the whole package several times on this computer though the brief asked for rented machines,
+  and says so.
+
+### One red check of the gate stops no other, 2026-12-24
+
+- **Asked:**
+  Let each check of the release gate end by itself and say its result.
+- **Time:**
+  63 minutes,
+  317 tool calls.
+- **Done:**
+  Four commits.
+  Each check is its own command,
+  because Pants cancels what still runs at the first failure;
+  it read that in the source of Pants.
+- **Report against diff:**
+  They agree.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  The task was one hour's work and took one hour.
+
+### A machine made for one command has an end, 2026-12-24
+
+- **Asked:**
+  Let no machine run on when the program that rented it is killed.
+- **Time:**
+  79 minutes,
+  467 tool calls.
+- **Done:**
+  Five commits.
+  Google Cloud ends every such machine after a day by itself,
+  and the next run of the same worktree removes what a killed one left.
+  Shown on a real machine:
+  the program killed,
+  the machine deleted by Google at the second it had named.
+- **Report against diff:**
+  They agree.
+  The brief asked for one real machine in one place and for none in another;
+  it followed the first and named the contradiction.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  A brief that contradicts itself costs the writer a decision:
+  the common rules said "rent nothing" and the task did not lift it.
+
+### A full provider sends the run to the next, 2026-12-24
+
+- **Asked:**
+  Let `run-commit` go on to Beam when Google Cloud is full,
+  and name every provider in a refusal.
+- **Time:**
+  67 minutes,
+  238 tool calls.
+- **Done:**
+  Three commits.
+  A provider whose quota refuses gives way to the others,
+  and once all are full the run waits for whichever has room first and tells the owner once.
+  Eight tests,
+  all red with the old order.
+- **Report against diff:**
+  They agree.
+  It had left a removed guard in the build when it ran the whole suite,
+  found it,
+  and says which runs count.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  It found the cause in the code before it wrote anything,
+  with the lines,
+  as asked.
+
+### A fetch that would make the shared repository shallow is refused, 2026-12-24
+
+- **Asked:**
+  Refuse `git fetch --depth` and its kin in a repository whose history worktrees share,
+  and name `.git/shallow` where the wrapper stands down because of it.
+- **Time:**
+  79 minutes,
+  463 tool calls.
+- **Done:**
+  Seven commits.
+  A check that reads the options with Git's own table,
+  with its own override,
+  and a sentence that names the cause in place of "a layout the reader does not know".
+  Shown with the built program in the main checkout and a linked worktree.
+- **Report against diff:**
+  They agree.
+  It names what is not covered:
+  `git fetch-pack`,
+  a push into such a repository,
+  submodules.
+- **Found by the session:**
+  Nothing to change.
+  The session read it whole.
+- **Rounds:**
+  It added three options Git hides from its help,
+  because an unknown one before `--depth` would have hidden that too.
+
+### One library call that starts a server and waits until it answers, 2026-12-25
+
+- **Asked:**
+  move the order of the Git wrapper's two starts into `starting-and-watching-programs`,
+  so that the browser picker's client needs one call.
+- **Time:**
+  41 minutes,
+  ended by itself.
+- **Done:**
+  the call,
+  the wrapper on it,
+  and a source rule that finds such a call on the wrapper's runtime.
+- **Report against diff:**
+  the call bore it out,
+  and the wrapper's checks passed on a rented machine at the first try,
+  though the writer could not compile it.
+- **What to watch:**
+  it read 709,000 tokens.
+  An earlier start of the same agent met a half-made worktree,
+  because its brief named the wrong sign of a finished one.
+- **Rounds:**
+  one.
+
+### A picker server that opens a window for each request, 2026-12-25
+
+- **Asked:**
+  a server program for the browser picker,
+  with tests in the nested session.
+- **Time:**
+  159 minutes,
+  ended after the session closed its scope.
+- **Done:**
+  all of it,
+  a record of a GLib fault it met,
+  and a mend of an older test that read the owner's browser profiles.
+- **Report against diff:**
+  the parts the session read bore it out;
+  the review of the whole is still to come.
+- **What to watch:**
+  it ran far past an hour and read 785,000 tokens.
+  Program,
+  tests and record could have been three tasks.
+- **Rounds:**
+  one.
+
+### Markup characters in a notification, 2026-12-25
+
+- **Asked:**
+  a notification's text arrives as the caller wrote it,
+  also with `<`,
+  `>` and `&`,
+  tests first.
+- **Time:**
+  31 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked.
+  It ran Plasma's own function to see what is lost,
+  and asks the server once for each connection.
+- **Report against diff:**
+  the diff bore it out.
+  It named the one place it left,
+  Plasma's job view,
+  because the brief had limited it to notifications.
+- **Rounds:**
+  one.
+
+### A program creates its notification channel, 2026-12-25
+
+- **Asked:**
+  the crate creates the channel a program posts on,
+  and never overwrites the person's choice.
+- **Time:**
+  80 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  tried on a real Plasma at the end.
+  It rejected the brief's suggestion to start `kwriteconfig6`,
+  after measuring writes of 3 to 91 seconds here,
+  and took KConfig's own lock instead.
+- **Report against diff:**
+  the diff bore it out.
+- **What to watch:**
+  it read 740,000 tokens and ran past the hour.
+  Writing the file and switching the pop-up off could have been two tasks.
+- **Rounds:**
+  one.
+
+### The page on `kwriteconfig6 --notify`, 2026-12-25
+
+- **Asked:**
+  one troubleshooting page after its skill,
+  with the cause shown by a run and not only read.
+- **Time:**
+  two and a half hours,
+  ended after the session told it to start nothing more on the overloaded computer.
+- **Done:**
+  the page and a patch.
+  It showed the cause three ways and that a patched QtDBus loses nothing.
+- **What to watch:**
+  the page was committed only at the end,
+  so for two and a half hours two documents linked to nothing.
+  The brief should have asked for the workaround first and the cause after it.
+- **Rounds:**
+  one.
+
+### Three troubleshooting records on KDE System Monitor, 2026-12-25
+
+- **Asked:**
+  one record each on the page the program saves by itself,
+  on saved widget presets and on a crash,
+  each from the session's findings "to check,
+  not to copy".
+  Two fresh writers then closed the open checks of the first two records.
+- **Time:**
+  65,
+  67 and 65 minutes,
+  then 35 and 90,
+  the last one mostly waiting for its harness.
+  The first two ended when the session asked them to commit and report,
+  because nothing was committed at the hour.
+- **Done:**
+  all three records,
+  with harnesses that run when copied out of the page,
+  and one patch that removes both faults its harness shows.
+- **Report against diff:**
+  they agree.
+  Each report listed what had not run,
+  which is what the second round then closed.
+- **Found by the writers:**
+  four of the session's findings on the crash were wrong,
+  and so were four void steps of its page test.
+  One writer found that its own harness caused the delay it had recorded as unexplained.
+- **Found by a review:**
+  a filing recommendation without its evidence,
+  a patch whose hunk header did not apply,
+  and a harness result the text did not explain.
+  Behind that last one lay the worst defect of the three,
+  a page saved without its charts.
+- **Rounds:**
+  two for two of the records,
+  one for the third,
+  with small corrections by the session.

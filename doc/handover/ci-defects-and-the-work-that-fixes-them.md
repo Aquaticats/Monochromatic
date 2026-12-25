@@ -50,12 +50,16 @@ With a writer:
 - `feat/electron-infra-core-window-tests-run-without-a-parent-session`:
   the window tests of the two Electron programs.
   The Rust programs' run in the Rust tests job on `main` since 2026-12-25T00:40-05:00.
-- `fix/multi-no-task-lists-a-folder-while-it-is-built`:
-  838 tasks in 215 packages listed a folder that a step of theirs can be rebuilding,
-  and a test keeps new ones out.
-  Written,
-  lands next.
-  That turned `logger-fuzz` red in run 51706823465 on `main` before any of its tests ran.
+- `feat/monorepo-task-core-exec-code-for-other-systems-is-linted`:
+  Clippy over code that only Windows or macOS compiles.
+- `feat/monorepo-task-core-exec-a-product-release-takes-a-commit-the-push-checks-passed`:
+  the releases of the IDE and the music player.
+- `test/multi-the-programs-before-every-command-count-their-disk-work`:
+  the next piece of the speed tests.
+- `fix/async-prompt-cli-the-fish-speed-test-tells-a-slower-build-from-chance`
+  and `fix/advisor-claude-code-mcp-its-deadline-test-holds-on-a-busy-machine`:
+  two tests that fail now and then with nothing changed
+  (runs 51733104844 and 51727000959).
 - `test/gradle-switch-library-sites-its-test-runs-on-github`,
   then the checksums of
   [the owner's answer](../decision/gradle-builds-switch-to-the-other-library-site-by-themselves-and-check-every-library.md),
@@ -63,20 +67,21 @@ With a writer:
 - `feat/monorepo-task-core-exec-the-browser-job-runs-the-end-to-end-files`:
   the five end-to-end files of `dom/core` in the browser job,
   and a deploy of `player-page.yml` that waits for its page's test.
-- `feat/monorepo-task-core-exec-the-root-build-file-is-read-by-its-content`:
-  an edit of the root `BUILD` selects what the changed targets reach,
-  and not every package.
+- the second bundle,
+  on `fix/ci-every-workflow-follows-the-repository-rules`:
+  a change of `core-exec` selects everything only for what a job runs,
+  the end-to-end files in the browser job,
+  three more silent forms of a rule file refused,
+  browser builds that rename their files into place,
+  the advisor's deadline test,
+  and two slow orders of TypeScript code.
+- `perf/monorepo-task-pants-build-a-build-step-finds-its-packages-without-reading-the-whole-store`:
+  each step that uses `sandbox_setup` reads every entry a package has in pnpm's store,
+  6,039 for one package,
+  because entries of removed working folders stay.
 - `perf/multi-two-slow-orders-take-linear-time`:
   the lint plugin on helpers written before their callers,
   and one comparison in `session-transcript`.
-- `feat/music-player-release-holds-the-flatpak`
-  ([what its entry needs](../audit/music-player-desktop-as-a-flatpak-in-gnome-and-plasma-on-wayland-2026-12-24.md),
-  section "What a release entry for this Flatpak needs").
-
-- `feat/config-pnpr-a-package-is-tested-before-it-is-published`:
-  a package goes to the private registry once the push checks passed its tests
-  ([the owner's decision](../decision/a-package-goes-to-our-registry-once-the-push-checks-passed-its-tests.md)).
-
 - `feat/crate-release-cli-a-release-publishes-the-commit-that-was-tested`:
   a crate release takes the tested commit and not whatever `main` holds,
   so nothing on `main` waits for a release and no release is refused because `main` moved
@@ -92,19 +97,21 @@ With a writer:
   a build that never leaves a listed file missing.
 - `fix/ci-every-workflow-follows-the-repository-rules`:
   the prompt's speed test checks who built the release it starts.
-- `test/multi-hooks-and-programs-count-their-disk-work`:
-  counts of file work and started programs for five hooks and programs.
-  Written,
-  landing.
 
 
-This computer is what the work waits for most
-(load 111 on 30 threads at 2026-12-24T22:47-05:00,
-while GitHub had 17 jobs running and none waiting),
-so heavy checks run on GitHub:
+Both this computer and GitHub are full
+(load 96 on 30 threads and all 20 machines running with 12 jobs waiting,
+2026-12-25T00:49-05:00),
+because most landings change what selects every package,
+and then `main`'s run tests nearly everything for about 48 minutes.
+So finished branches land in bundles:
+one round of checks here and one run on GitHub for all of them.
+A run that GitHub lists as queued can have most of its jobs running;
+count jobs,
+not runs.
+Checks of one branch run on GitHub for the packages it changes only:
 `gh workflow run push-checks.yml --ref <branch> --field checks=package-tests --field packages='<folders>'`.
-Branches land side by side,
-each tested on `main` as it is.
+A landing that finds `main` moved in the same area merges and checks again before it pushes.
 A landing that changes a file other tests import runs every test that imports it:
 on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixture and nobody had run it.
 
@@ -134,27 +141,21 @@ Counted on 2026-12-24 over 309 package folders,
 by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name
 ([the counts](../audit/ci-package-and-job-counts-of-2026-12-24.md)).
 
-- **No finished run on `main` has shown every TypeScript package green yet.**
-  15 were red in the first run of 2026-12-24.
-  Each is mended on `main` since 23:23
-  and passed on GitHub,
-  `mvm/cli` in `main`'s run 51712529308 and the others in runs of their branches
-  (51707350633,
-  51714066850 and 51718245011).
-- **The test of `hardware-error/watch` that failed now and then is mended**
-  on `main` since 2026-12-25T00:34-05:00,
-  with two faults of the program it had shown.
-  No finished run on `main` has shown it yet.
-- **No finished run on `main` has shown every Rust crate green yet.**
-  Ten were red when the push checks first tested them on 2026-12-24.
-  Each has passed on GitHub since,
-  in runs of their branches
-  (51715573653,
-  51719161868,
-  51722348891,
-  51723623954 and 51725832442).
-  The mend of `git-policy/cli.bench` is landing by the wrapper's session,
-  the others are on `main`.
+- **Three TypeScript packages were red in run 51733266028**:
+  `config/pnpr`,
+  mended on `main` since 01:28,
+  `crate-release/cli`,
+  whose table of crates lacked the secret store (lands with the second bundle),
+  and `mvm/cli`,
+  which hangs until its time limit and has a writer in its own session.
+- **Every Rust crate passed its tests,
+  Clippy and rustfmt on `main`** in run 51733266028 (2026-12-25T00:37-05:00),
+  for the first time,
+  with every package's Oxlint,
+  the closure rule and the browser tests.
+  The Git wrapper's own check `unit-git-policy-cli` was red there
+  (`accepted_cases_match_evidence_and_cleanup`),
+  with the wrapper's session.
 - **Some crates have no format check yet.**
   `unit_test_exempt_packages.json` names each with its reason (`rust-format-check`),
   and `package-test-kinds.ts` fails for one that has neither the check nor a reason.
@@ -285,9 +286,9 @@ Found by a review on 2026-12-24 and confirmed at the source.
   `folders_read_ahead_tests.rs`),
   and every other platform passed in that dry run.
   With the session that owns the app.
-- **The pnpr registry gets every package version after a build alone**
-  (`package/config/pnpr/src/publish-planned-package.ts`).
-  In work.
+- **The private registry takes a package once the push checks passed its tests**,
+  on `main` since 2026-12-25T01:28-05:00.
+  The first publish of that kind has not run yet.
 - **The music player's Linux and Android files ship without their suites**;
   Windows,
   macOS and Alpine run theirs.
@@ -331,6 +332,15 @@ and names each one it left out.
   Open.
 
 ## Left over
+
+- **The root's own aggregate tasks can still read a folder while it is built**
+  (`//:test.unit`,
+  `//:lint` and their steps).
+  The other 838 such tasks are mended on `main` since 2026-12-25T00:50-05:00,
+  and a test in `package/monorepo-task/pants-build` keeps new ones out.
+  In work,
+  at its cause:
+  the browser builds empty their folder before they write it.
 
 - **Many tests and checks run in no workflow**
   ([the list of 2026-12-24](../audit/test-tasks-that-no-workflow-runs-2026-12-24.md)).

@@ -30,6 +30,8 @@ import {
   type CommitTextReader,
 } from './ci-push-checks-package-tests-check.ts';
 import { jobFilesOf, } from './ci-push-checks-package-tests-job-files.ts';
+import { rootImpactReadersOf, } from './ci-push-checks-root-build-reading-of-each-check.ts';
+import type { RootBuildImpactReader, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
 import {
   testedPackagesOf,
   type TestablePackages,
@@ -112,15 +114,28 @@ function tasksOfCheck(check: PushCheck,): readonly string[] {
 }
 
 /**
- The TypeScript type checks a job of the workflow runs among its own steps' `TASKS`, which the catalogue does not name:
- the logger fuzz check and the toml-edit fuzz check.
+ The TypeScript type checks a job of the workflow runs among its own steps' `TASKS`, which the catalogue does not name,
+ each with the check whose step runs it: the logger fuzz check and the toml-edit fuzz check. A publish to the private
+ registry asks that check's record whether the type check passed.
  */
-const TYPE_CHECKS_RUN_AMONG_OTHER_STEPS: readonly string[] = [
-  '//package/logger/core.fuzz:lint:types',
-  '//package/toml-edit/core:lint:types',
-  '//package/toml-edit/core.conformance:lint:types',
-  '//package/toml-edit/core.fuzz:lint:types',
-];
+export const CHECK_OF_TYPE_CHECK_AMONG_OTHER_STEPS: ReadonlyMap<string, string> = new Map([
+  [
+    '//package/logger/core.fuzz:lint:types',
+    'logger-fuzz',
+  ],
+  [
+    '//package/toml-edit/core:lint:types',
+    'toml-edit-fuzz',
+  ],
+  [
+    '//package/toml-edit/core.conformance:lint:types',
+    'toml-edit-fuzz',
+  ],
+  [
+    '//package/toml-edit/core.fuzz:lint:types',
+    'toml-edit-fuzz',
+  ],
+],);
 
 /**
  The tasks other checks run, which the package tests check leaves to them: the ones the catalogue names, the type checks
@@ -128,7 +143,7 @@ const TYPE_CHECKS_RUN_AMONG_OTHER_STEPS: readonly string[] = [
  */
 export const OTHER_CHECKS_TASKS: readonly string[] = [
   ...CHECK_CATALOGUE.flatMap(tasksOfCheck,),
-  ...TYPE_CHECKS_RUN_AMONG_OTHER_STEPS,
+  ...CHECK_OF_TYPE_CHECK_AMONG_OTHER_STEPS.keys(),
   ...ANDROID_APP_TASKS.map(function taskOfHostCheck(hostCheck: { readonly task: string; },): string {
     return hostCheck.task;
   },),
@@ -150,8 +165,8 @@ export const OTHER_CHECKS_TASKS: readonly string[] = [
 
  @param namedPackages - the package folders a manual run names, as the workflow's input gives them, or an empty text
 
- @returns the testable packages and crates, the browser suites, the file reader, the named checks and packages and the
-   folders the Oxlint check lints
+ @returns the testable packages and crates, the browser suites, the file reader, the named checks and packages, the
+   folders the Oxlint check lints, and a reader of the root `BUILD`'s changes for each check that reads it by content
 
  @example
  ```ts
@@ -178,6 +193,7 @@ export async function packageInputsOf({
   readonly namedChecks: readonly string[];
   readonly namedPackages: readonly string[];
   readonly lintedFolders: ReadonlySet<string>;
+  readonly rootImpactReaders: ReadonlyMap<string, RootBuildImpactReader>;
 }> {
   /**
    Every package's `BUILD` file, by its folder.
@@ -262,6 +278,88 @@ export async function packageInputsOf({
     otherChecksTasks: OTHER_CHECKS_TASKS,
     exemptions: PACKAGE_TEST_EXEMPTIONS,
   },);
+  /**
+   Reads files of the commit under test.
+
+   @param paths - the files
+
+   @returns each file's text, leaving out what the commit does not hold
+
+   @example
+   ```ts
+   await textsOf(['BUILD']);
+   ```
+   */
+  async function textsOf(paths: readonly string[],): Promise<ReadonlyMap<string, string>> {
+    return await fileTextsOf({
+      runner,
+      commit,
+      paths,
+    },);
+  }
+  /**
+   The text of one folder's `BUILD` file, the root's under the empty folder.
+
+   @param folder - the folder
+
+   @returns the text, empty for a folder without one
+
+   @example
+   ```ts
+   buildTextOf('package/a/b');
+   ```
+   */
+  function buildTextOf(folder: string,): string {
+    return folder === '' ? rootBuildText : buildFiles.get(folder,) ?? '';
+  }
+  /**
+   Reads one file at one commit.
+
+   @param commit - the commit
+
+   @param path - the file
+
+   @returns the file as that commit holds it, or an empty text when it holds no such file
+
+   @example
+   ```ts
+   await textAt({ commit: head, path: 'BUILD' });
+   ```
+   */
+  async function textAt({
+    commit: at,
+    path,
+  }: {
+    readonly commit: string;
+    readonly path: string;
+  },): Promise<string> {
+    /**
+     The file there, when there is one.
+     */
+    const text = await fileTextOf({
+      runner,
+      commit: at,
+      path,
+    },);
+    return text.present ? text.value : '';
+  }
+  /**
+   The folder of each workspace package by name, which the programs a job runs import some by.
+   */
+  const { folderOfName, } = manifestGraphOf(manifests,);
+  /**
+   What the package tests check can test, with the files its job runs.
+   */
+  const testablePackages: TestablePackages = {
+    ...testable,
+    jobFiles: await jobFilesOf({
+      job: PACKAGE_TESTS_CHECK_ID,
+      testable,
+      buildTextOf,
+      textsOf,
+      folderOfName,
+    },),
+  };
   return {
     testableCrates: testedCratesOf({
       buildFiles,
@@ -282,42 +380,16 @@ export async function packageInputsOf({
         routes: harnessRoutes,
       },
     },),
-    testablePackages: {
-      ...testable,
-      jobFiles: await jobFilesOf({
-        job: PACKAGE_TESTS_CHECK_ID,
-        testable,
-        buildTextOf: function buildTextOf(folder: string,): string {
-          return folder === '' ? rootBuildText : buildFiles.get(folder,) ?? '';
-        },
-        textsOf: async function textsOf(paths: readonly string[],): Promise<ReadonlyMap<string, string>> {
-          return await fileTextsOf({
-            runner,
-            commit,
-            paths,
-          },);
-        },
-        folderOfName: manifestGraphOf(manifests,)
-          .folderOfName,
-      },),
-    },
-    textAt: async function textAt({
-      commit: at,
-      path,
-    }: {
-      readonly commit: string;
-      readonly path: string;
-    },): Promise<string> {
-      /**
-       The file as that commit holds it, or nothing when it holds no such file.
-       */
-      const text = await fileTextOf({
-        runner,
-        commit: at,
-        path,
-      },);
-      return text.present ? text.value : '';
-    },
+    testablePackages,
+    textAt,
+    rootImpactReaders: rootImpactReadersOf({
+      testable: testablePackages,
+      folders: [...buildFiles.keys(),],
+      buildTextOf,
+      textsOf,
+      textAt,
+      folderOfName,
+    },),
     namedChecks: listedFoldersOf({ packages: namedChecks, },),
     namedPackages: listedFoldersOf({ packages: namedPackages, },),
     lintedFolders: new Set([...buildFiles.keys(),].filter(function isLinted(folder: string,): boolean {

@@ -4,7 +4,7 @@
   "description": "Validation of virtual machine names shared by mvm and vmsync.",
   "type": "module",
   "private": true,
-  "version": "0.0.3",
+  "version": "0.0.5",
   "module": "dist/final/node/index.mjs",
   "exports": {
     ".": {

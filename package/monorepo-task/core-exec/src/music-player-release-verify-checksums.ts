@@ -26,11 +26,6 @@ import {
 import { CHECKSUMS_RELEASE_FILE, } from './music-player-release-platforms.ts';
 
 /**
- Start of the name of every release file the checksums file lists.
- */
-const RELEASE_FILE_PREFIX = 'music-player-';
-
-/**
  The first line of the checksums file that differs from what `sha256sum` printed, to name in the complaint.
 
  @param actual - What `sha256sum` printed
@@ -90,6 +85,9 @@ export function firstDifference(
  @throws {@link StepExitError} With status 1 when no release file is there or the checksums differ, or with
  `sha256sum`'s status when a file cannot be hashed
 
+ Every file of the folder but the checksums file itself is hashed, whatever its name: the Flatpak's carries no
+ `music-player-` start.
+
  @example
  ```ts
  await verifyReleaseChecksums();
@@ -103,16 +101,16 @@ export async function verifyReleaseChecksums(): Promise<void> {
     .ASSETS
     ?? 'assets';
   /**
-   The release files, in byte order of their names, as the C locale's `*` expands.
+   The release files, in byte order of their names, the order the checksums file lists them in.
    */
   const names = (await readdir(assets,))
     .filter(function isReleaseFile(name: string,): boolean {
-      return name.startsWith(RELEASE_FILE_PREFIX,);
+      return name !== CHECKSUMS_RELEASE_FILE;
     },)
     .toSorted();
   if (names.length === 0) {
     failWith({
-      message: `::error::${assets} holds no ${RELEASE_FILE_PREFIX}* file, so there is nothing to compare with ${CHECKSUMS_RELEASE_FILE}.`,
+      message: `::error::${assets} holds no release file, so there is nothing to compare with ${CHECKSUMS_RELEASE_FILE}.`,
       status: 1,
     },);
   }

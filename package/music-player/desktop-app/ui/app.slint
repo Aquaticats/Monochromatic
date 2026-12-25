@@ -23,3 +23,7 @@ export { DeckGeometryWindow } from "deck_geometry_window.slint";
 // One shared number stepper filling a window, so its window tests build the stepper alone without exporting a
 // component that inherits no Window (`src/ui_number_stepper_window_tests.rs`). The app never instantiates it.
 export { NumberStepperWindow } from "number_stepper_window.slint";
+// The deck as a round button filling a window, for the tests of its motion (`src/ui_deck_as_a_button_tests.rs`). The app
+// never instantiates it.
+export { DeckAsAButtonWindow } from "deck_as_a_button_window.slint";
+export { DeckStatus } from "round_button_face.slint";

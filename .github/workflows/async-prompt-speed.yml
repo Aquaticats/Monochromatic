@@ -59,8 +59,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ steps.last.outputs.tag }}
+        run: gh release download "$TAG" --pattern '*-x86_64-unknown-linux-gnu.tar.gz' --output last-release.tar.gz
+
+      # cargo-publish.yml signs every archive it builds. Anything else under that name is neither unpacked nor started.
+      - name: Check who built the last release, then unpack it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          gh release download "$TAG" --pattern '*-x86_64-unknown-linux-gnu.tar.gz' --output last-release.tar.gz
+          gh attestation verify last-release.tar.gz --repo "$GH_REPO" --signer-workflow "$GH_REPO/.github/workflows/cargo-publish.yml"
           tar --extract --one-top-level=last-release --strip-components=1 --file last-release.tar.gz
 
       - name: Show the machine and the last release
