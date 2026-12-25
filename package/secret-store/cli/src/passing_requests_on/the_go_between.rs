@@ -85,6 +85,17 @@ use tokio::{
 };
 
 /// What:
+/// Writes a line beside the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::remark;
+
+/// What:
 /// Texts on their way and answers of the service itself.
 /// Why:
 /// The answers here are all its own.
@@ -161,7 +172,7 @@ pub async fn answer_connection(
     // Without this,
     // Linux waits a moment to collect small pieces.
     if let Err(problem) = connection.set_nodelay(true) {
-        eprintln!("a program is already gone: {problem}");
+        remark(&format!("a program is already gone: {problem}"));
         return;
     }
     let answering = service_fn(move |request: Request<Incoming>| {
@@ -172,7 +183,7 @@ pub async fn answer_connection(
         .with_upgrades()
         .await;
     if let Err(problem) = result {
-        eprintln!("a program broke off: {}", with_causes(&problem));
+        remark(&format!("a program broke off: {}", with_causes(&problem)));
     }
 }
 
@@ -246,7 +257,9 @@ fn is_in_the_rules(
         Ok(rules) => !rules.for_site(&site.name).is_empty(),
         Err(mistakes) => {
             for mistake in mistakes {
-                eprintln!("no secret is given out because of a mistake: {mistake}");
+                remark(&format!(
+                    "no secret is given out because of a mistake: {mistake}"
+                ));
             }
             false
         }
@@ -285,12 +298,12 @@ async fn open(
     let program = match program_side.await {
         Ok(program) => program,
         Err(problem) => {
-            eprintln!("{name}: a program broke off: {problem}");
+            remark(&format!("{name}: a program broke off: {problem}"));
             return;
         }
     };
     if let Err(problem) = talk(held, site, TokioIo::new(program)).await {
-        eprintln!("{name}: {}", with_causes(problem.as_ref()));
+        remark(&format!("{name}: {}", with_causes(problem.as_ref())));
     }
 }
 

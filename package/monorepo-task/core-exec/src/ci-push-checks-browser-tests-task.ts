@@ -1,6 +1,6 @@
 /**
- Reading one package's browser suite from the checkout, and running its test files through the root task
- `//:test.browser`.
+ Reading one package's suite from the checkout, its browser and end-to-end test files, and running the files of one kind
+ through the root task of that kind.
 
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's own Node.
 
@@ -10,7 +10,10 @@
 import { join, } from 'node:path';
 
 import {
-  BROWSER_TEST_SUFFIX,
+  isPlaywrightTestPath,
+  type PlaywrightTestKind,
+} from './ci-push-checks-browser-tests-kinds.ts';
+import {
   HARNESS_PAGE_PATH,
   HARNESS_ROUTES_PATH,
   pageFoldersOf,
@@ -31,13 +34,8 @@ import {
 //region Constants
 
 /**
- The root task that runs browser test files in the three browsers inside the repository's Playwright image.
- */
-export const BROWSER_TEST_TASK = '//:test.browser';
-
-/**
- The words given to Playwright before the files: the reporter whose lines the check reads, and no retry, so a test that
- fails once is a failure and not a flake that a second attempt hides.
+ The words given to Playwright before the files, of either kind: the reporter whose lines the check reads, and no retry,
+ so a test that fails once is a failure and not a flake that a second attempt hides.
  */
 export const BROWSER_TEST_FLAGS: readonly string[] = [
   '--reporter=list',
@@ -49,11 +47,11 @@ export const BROWSER_TEST_FLAGS: readonly string[] = [
 //region What a suite holds
 
 /**
- One package's browser suite as the job reads it from its checkout.
+ One package's suite as the job reads it from its checkout.
  */
 export type BrowserSuite = {
   /**
-   Its browser test files, from the repository root.
+   Its browser and end-to-end test files, from the repository root.
    */
   readonly files: readonly string[];
   /**
@@ -71,13 +69,13 @@ export type BrowserSuiteReader = (request: {
 },) => Promise<BrowserSuite>;
 
 /**
- One package's browser test files and what its pages load, read from the checkout.
+ One package's browser and end-to-end test files and what its pages load, read from the checkout.
 
  @param folder - the package
 
  @param cwd - the checkout root
 
- @returns the suite, with no file for a package that holds no browser test
+ @returns the suite, with no file for a package that holds no test of either kind
 
  @example
  ```ts
@@ -106,12 +104,12 @@ export async function browserSuiteOf({
   },);
   if (listed.status !== 0) throw new Error(`git ls-files of ${folder} ended with status ${String(listed.status,)}`,);
   /**
-   Its browser test files.
+   Its browser and end-to-end test files.
    */
   const files = listed.stdout
     .split('\n',)
-    .filter(function isBrowserTest(path: string,): boolean {
-      return path.endsWith(BROWSER_TEST_SUFFIX,);
+    .filter(function isSuiteTest(path: string,): boolean {
+      return isPlaywrightTestPath(path,);
     },);
   /**
    Their texts, and the harness server's page and routes.
@@ -149,15 +147,18 @@ export async function browserSuiteOf({
 //region Running the tests
 
 /**
- Runs the browser test files of one package.
+ Runs the test files of one kind that one package holds.
  */
 export type BrowserTestRunner = (request: {
+  readonly kind: PlaywrightTestKind;
   readonly files: readonly string[];
   readonly cwd: string;
 },) => Promise<PackageTestRun>;
 
 /**
- The words of the task line that runs some browser test files, as `pants run` takes them.
+ The words of the task line that runs some test files, as `pants run` takes them.
+
+ @param task - the root task that runs files of their kind
 
  @param files - the files, from the repository root
 
@@ -167,18 +168,20 @@ export type BrowserTestRunner = (request: {
 
  @example
  ```ts
- browserTestWordsOf({ files: ['package/a/core/src/x.browser.test.ts'], flags: [] });
+ browserTestWordsOf({ task: '//:test.browser', files: ['package/a/core/src/x.browser.test.ts'], flags: [] });
  ```
  */
 export function browserTestWordsOf({
+  task,
   files,
   flags,
 }: {
+  readonly task: string;
   readonly files: readonly string[];
   readonly flags: readonly string[];
 },): readonly string[] {
   return [
-    BROWSER_TEST_TASK,
+    task,
     '--',
     ...flags,
     ...files,
@@ -186,7 +189,10 @@ export function browserTestWordsOf({
 }
 
 /**
- Runs some browser test files through the root task, which pulls the image if needed and runs Playwright in it.
+ Runs some test files of one kind through that kind's root task, which pulls the image if needed and runs Playwright
+ in it.
+
+ @param kind - the files' kind
 
  @param files - the files, from the repository root
 
@@ -196,19 +202,22 @@ export function browserTestWordsOf({
 
  @example
  ```ts
- await runBrowserTests({ files: ['package/a/core/src/x.browser.test.ts'], cwd: process.cwd() });
+ await runBrowserTests({ kind: BROWSER_TEST_KIND, files: ['package/a/core/src/x.browser.test.ts'], cwd: process.cwd() });
  ```
  */
 export async function runBrowserTests({
+  kind,
   files,
   cwd,
 }: {
+  readonly kind: PlaywrightTestKind;
   readonly files: readonly string[];
   readonly cwd: string;
 },): Promise<PackageTestRun> {
   return await runStreamed({
     file: PANTS_PROGRAM,
     args: pantsTaskInvocationOf({ words: browserTestWordsOf({
+      task: kind.task,
       files,
       flags: BROWSER_TEST_FLAGS,
     },), },)

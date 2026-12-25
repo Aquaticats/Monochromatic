@@ -38,6 +38,11 @@ and [its ledger](../artifact/slopo-cluster-review-ledger.md).
   spent on work that could not be used.
 - The owner said on 2026-12-24 that Sonnet writes and DeepSeek reviews,
   and "Use your own Claude Code native sonnet subagents as writers."
+  Another session passed on that the owner swapped this back on 2026-12-25 at about 03:40:
+  "Swap back now and notify everyone else.
+  Applies from the next writer/reviewer launch."
+  So the next writer is Pi's virtual writer,
+  and the next long review goes to a native Sonnet subagent.
 - Asked what happens next,
   the owner chose "All open issues" on 2026-12-24:
   one native Sonnet subagent for each of the 33 issues of the October review that are still open
@@ -161,19 +166,62 @@ pants --no-pantsd export-codegen //:slopo.analyze
     The Rust crate has channels and a critical urgency,
     and `package/desktop-notification/core` posts from TypeScript.
     The crate creates a channel by itself and sends `<` and `&` so that they show.
-    A writer writes the troubleshooting page on `kwriteconfig6 --notify`,
-    which the decision and the CPU watcher's runbook link to.
-    Ten writers move the ten programs,
-    each on a branch `feat/<package>-posts-through-the-notification-package` or `-crate`
-    (the hardware watcher:
-    `feat/hardware-error-watch-shows-its-findings`).
-    They start from `chore/eight-programs-may-use-the-notification-package` (`ef37c54e5d7`),
-    which `main` could not take while another session's lock file changes were uncommitted.
+    Why `kwriteconfig6 --notify` loses its signal stands in
+    [its page](../troubleshooting/kwriteconfig6-notify-sometimes-loses-its-change-signal.md):
+    the defect is Qt's,
+    nothing was posted,
+    and the page names what is missing before anyone could.
+    Its writer saw a Fedora 44 container fail to install a package with
+    `/usr/bin/fc-cache-64: Permission denied`,
+    and suspects AppArmor;
+    nobody has read the audit log for it.
+    Ten briefs are written,
+    in `~/temp/agent/briefs-ten-programs-off-notify-send-2026-12-25/keep/`
+    (that folder expires a day after its last change).
+    The eight TypeScript programs depend on the package since `ef37c54e5d7`,
+    on `main` since 02:07 on 2026-12-25.
+    Ten worktree copies at once were a large part of the disk load that made the owner's typing lag
+    in the night of 2026-12-25:
+    one took 23 minutes and more,
+    and one alone takes under a minute.
+    Worktrees are therefore made one after the other,
+    and builds and tests run on rented machines with `mvm run-commit`.
+    State at 2026-12-25T03:57.
+    On `main` and running here:
+    `claude-cpu-cap/daemon`,
+    `garage-file-sync/linux-client`,
+    `hardware-error/watch`,
+    `claude-code-plugin/stop-reminder`,
+    `monorepo-task/core-exec` (the daily update,
+    whose timer starts it next at 00:37 on 2026-12-26)
+    and `pi-shared/subagent-driver` (from the next start of a batch).
+    On `main` and waiting for an alpha:
+    `file-enforcer` and `before-enter/cli`.
+    With a Sonnet writer,
+    each in a worktree and on a branch of its own,
+    `feat/<package>-moves-off-notify-send`:
+    `pi-plugin-agent-settled-notification` and `mvm-cli`.
+    These end on the model they started with.
+    Both declare the package on `main` already,
+    which keeps a test of `core-exec` red:
+    the declaration of each that has not landed by 06:00 is taken out,
+    as was promised to the session that asked.
+    The library that programs of the checkout load is built by
+    `pants --no-pantsd export-codegen //package/desktop-notification/core:build`,
+    last on 2026-12-25 at 03:17.
+    The real-shell and notification tests of `before-enter` passed on its merge,
+    52 of 52,
+    on a rented machine with fish 4.9.3 at 2026-12-25T03:45.
+    With fish 3.7.0,
+    which does not know a key by its name,
+    36 of them fail on the old program and the new one alike.
+    `feat/the-notification-crate-joins-the-release-pipeline-for-alphas` sets up the alphas on GitHub.
+    The texts of Plasma's job view are encoded too since `4b5a6a85fb7`.
     Left over:
-    Plasma's job view reads markup too,
-    so a `<` in a job's message can lose words
+    nobody has seen that on a running desktop,
+    and a screen reader is given the entities
     (`package/desktop-notification/core-rust/README.md`,
-    "Title and body").
+    "A Plasma job view").
     The notification crate still has to join the release pipeline for its alphas.
 
 The owner said on 2026-12-24 that the DeepSeek Harness writer of the cost-dismissal log is off too,

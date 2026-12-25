@@ -37,6 +37,7 @@
   "private": true,
   "sideEffects": true,
   "dependencies": {
+    "@monochromatic-dev/desktop-notification-core": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*"
   },
   "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/hardware-error/watch"

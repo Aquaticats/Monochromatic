@@ -397,6 +397,43 @@ moved rules keep their codes there.
    "Change the 60% rule to 50% and make it explicitly spell out disk (as in `busy`) too."
    `busy` is the share of time a disk has work to do,
    the `%util` of `iostat -x`.
+   Half an hour later the owner added the work itself to what is looked at:
+   "Change the 50% rule to also send out when someeething would push a resource hereee over 75%."
+   [What had filled the computer that night](../decision/owner-answers-of-2026-12-25-on-the-overloaded-computer.md).
+- `SNB`:
+   The limits for this computer were read backwards.
+   The owner,
+   2026-12-25:
+   "subagents are not to be blocked from starting by the rule,
+   because a competent subagent would know to follow the rule too and send work to the cloud.
+   And I'm seeing many agents interpreting that rule backwards,
+   holding on starting subagents but not holding on running more (bash) things on this pc."
+   And minutes later:
+   "And work should always go on,
+   because we have ( soon to be 3 vendors) in mvm."
+   "And mvm's stuff are turing complete."
+   Beam,
+   Google Cloud and AWS rent machines with graphics cards too.
+   So a thing stays here only for this very hardware:
+   a connected device,
+   or a timing that is about this computer.
+   One large build on an idle computer passes the first line and would still fill it.
+- `CPF`:
+   The owner,
+   2026-12-25:
+   "And the cpus we ask for should be suited for each task."
+   A first message to the sessions then said to ask for what a job uses,
+   and the owner answered:
+   "that's not the full picture.
+   Sometimes it's better to ask for a stronger machine because it finishes faster and therefore drains less compute and money overall."
+   Measured before that:
+   77 machines at Google in two hours,
+   6,195 processor-minutes rented and 1,996 used.
+   Low use alone does not say which size was wrong:
+   the idle part of a compile's machine is its setup,
+   which a smaller machine would not shorten,
+   while a job that waits for a person idles on any size.
+   Time times price of the whole job tells them apart.
 - `RNT`:
    The Git wrapper's rented gate leaves its machine up after a run,
    because its images shorten the next one.

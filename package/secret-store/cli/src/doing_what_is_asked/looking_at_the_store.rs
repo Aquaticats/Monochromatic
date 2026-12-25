@@ -1,13 +1,12 @@
 //! What:
-//! `secret list`,
-//! `secret status` and `secret check`.
+//! `secret list` and `secret status`.
 //! Why:
 //! They show names and rules and never a value,
 //! so they need no confirmation.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function list(): number; function status(): number; function check(): number;
+//! function list(): number; function status(): number;
 //! ```
 
 /// What:
@@ -45,6 +44,17 @@ use std::path::{
 /// // Built in: `process.getuid()`.
 /// ```
 use rustix::process::getuid;
+
+/// What:
+/// Writes a line of the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { say } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::say;
 
 /// What:
 /// Asking the service.
@@ -157,15 +167,17 @@ pub fn whose_secrets() -> Result<Person, String> {
 /// ```ts
 /// type Store = { found: WhatIsThere; rules: Rules; mistakes: string[] };
 /// ```
-struct Store {
+pub struct Store {
     /// The names of the secrets and what does not belong there.
-    found: WhatIsThere,
+    pub found: WhatIsThere,
     /// The rules,
     /// or none if there are mistakes.
-    rules: Rules,
+    pub rules: Rules,
     /// The mistakes,
     /// each in one line.
-    mistakes: Vec<String>,
+    pub mistakes: Vec<String>,
+    /// The files with a hash of each app password.
+    pub app_passwords: Vec<String>,
 }
 
 /// What:
@@ -177,7 +189,7 @@ struct Store {
 /// ```ts
 /// function look(): Store
 /// ```
-fn look() -> Result<Store, String> {
+pub fn look() -> Result<Store, String> {
     let person: Person = whose_secrets()?;
     let folder: PathBuf = folder_of(&person);
     let secrets: FolderOfSecrets = FolderOfSecrets::at(folder.join(folder_files::SECRETS));
@@ -194,11 +206,13 @@ fn look() -> Result<Store, String> {
         Ok(source) => source,
         Err(problem) => return Err(format!("{} cannot be read: {problem}", path.display())),
     };
+    let app_passwords: Vec<String> = files_in(&folder.join(folder_files::APP_PASSWORDS))?;
     return Ok(match Rules::read(&source, &person.home.to_string_lossy()) {
         Ok(rules) => Store {
             found,
             rules,
             mistakes: Vec::new(),
+            app_passwords,
         },
         Err(wrong) => {
             let mut mistakes: Vec<String> = Vec::new();
@@ -209,9 +223,34 @@ fn look() -> Result<Store, String> {
                 found,
                 rules: Rules::default(),
                 mistakes,
+                app_passwords,
             }
         }
     });
+}
+
+/// What:
+/// The names of the files in a folder.
+/// Why:
+/// Only the names are needed to see which app passwords there are.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const filesIn = (folder: string) => readdirSync(folder);
+/// ```
+fn files_in(folder: &Path) -> Result<Vec<String>, String> {
+    let mut names: Vec<String> = Vec::new();
+    let entries: fs::ReadDir = match fs::read_dir(folder) {
+        Ok(entries) => entries,
+        Err(problem) => return Err(format!("{} cannot be read: {problem}", folder.display())),
+    };
+    for entry in entries {
+        match entry {
+            Ok(found) => names.push(found.file_name().to_string_lossy().into_owned()),
+            Err(problem) => return Err(format!("{} cannot be read: {problem}", folder.display())),
+        }
+    }
+    return Ok(names);
 }
 
 /// What:
@@ -231,15 +270,15 @@ pub fn list() -> Result<i32, String> {
         widest = widest.max(name.as_text().len());
     }
     for name in &store.found.names {
-        let about: String = match rule_for(&store.rules, name) {
-            Some(rule) => in_words(rule),
-            None if store.mistakes.is_empty() => String::from("no program gets it"),
-            None => String::from("the rules have a mistake, see: secret check"),
+        let about: String = if store.mistakes.is_empty() {
+            who_gets_it(&store.rules, name)
+        } else {
+            String::from("the rules have a mistake, see: secret check")
         };
-        println!("{:widest$}  {about}", name.as_text());
+        say(&format!("{:widest$}  {about}", name.as_text()));
     }
     if store.found.names.is_empty() {
-        println!("There are no secrets yet. To add one, type: secret set NAME");
+        say("There are no secrets yet. To add one, type: secret set NAME");
     }
     return Ok(0);
 }
@@ -254,7 +293,7 @@ pub fn list() -> Result<i32, String> {
 /// ```ts
 /// const ruleFor = (rules: Rules, name: SecretName) => rules.secrets.find(rule => rule.name === name);
 /// ```
-fn rule_for<'a>(
+pub fn rule_for<'a>(
     rules: &'a Rules,
     name: &SecretName,
 ) -> Option<&'a SecretRule> {
@@ -267,18 +306,55 @@ fn rule_for<'a>(
 }
 
 /// What:
-/// A rule in one line.
+/// What the rules say about a secret,
+/// in one line.
 /// Why:
-/// The three ways to get a secret are named by how strict they are.
+/// The ways to get a secret are named by how strict they are.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function inWords(rule: SecretRule): string
+/// function whoGetsIt(rules: Rules, name: SecretName): string
 /// ```
-fn in_words(rule: &SecretRule) -> String {
+fn who_gets_it(
+    rules: &Rules,
+    name: &SecretName,
+) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    if let Some(rule) = rule_for(rules, name) {
+        parts.extend(in_words(rule));
+    }
+    for app_password in &rules.app_passwords {
+        if any_fits(&app_password.read, name.as_text()) {
+            parts.push(format!(
+                "{} gets it with the app password {}",
+                as_written(&app_password.apps),
+                app_password.name
+            ));
+        }
+    }
+    if parts.is_empty() {
+        return String::from("no program gets it");
+    }
+    return parts.join("; ");
+}
+
+/// What:
+/// What one rule allows,
+/// each way by itself.
+/// Why:
+/// App passwords are named elsewhere in the rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function inWords(rule: SecretRule): string[]
+/// ```
+fn in_words(rule: &SecretRule) -> Vec<String> {
     let mut parts: Vec<String> = Vec::new();
     if rule.gets_a_stand_in() {
         parts.push(format!("goes to {}", as_written(&rule.goes_to)));
+    }
+    if rule.ssh_key {
+        parts.push(String::from("signs in over SSH and is never given out"));
     }
     if !rule.real_value_for.is_empty() {
         parts.push(format!(
@@ -293,10 +369,7 @@ fn in_words(rule: &SecretRule) -> String {
             as_written(&rule.real_value_without_limits_for)
         ));
     }
-    if parts.is_empty() {
-        return String::from("no program gets it");
-    }
-    return parts.join("; ");
+    return parts;
 }
 
 /// What:
@@ -335,130 +408,20 @@ pub fn status() -> Result<i32, String> {
     else {
         return Err(unexpected(&answer));
     };
-    println!("The service works. It is version {version}.");
+    say(&format!("The service works. It is version {version}."));
     if version != env!("CARGO_PKG_VERSION") {
-        println!(
+        say(&format!(
             "This command is version {}. To bring them together, type: sudo secret install",
             env!("CARGO_PKG_VERSION")
-        );
+        ));
     }
     if stand_ins.is_empty() {
-        println!("No rule gives a shell a stand-in.");
+        say("No rule gives a shell a stand-in.");
     } else {
-        println!(
+        say(&format!(
             "A secret shell gets stand-ins for {}.",
             stand_ins.join(", ")
-        );
+        ));
     }
     return Ok(0);
-}
-
-/// What:
-/// Looks for everything that is wrong or of no use.
-/// The exit code is 1 when there is something.
-/// Why:
-/// Most of these would otherwise show only as a program that cannot sign in.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function check(): number
-/// ```
-pub fn check() -> Result<i32, String> {
-    let store: Store = look()?;
-    let mut findings: Vec<String> = store.mistakes.clone();
-    for file in &store.found.other_files {
-        findings.push(format!("{file} is among the secrets and is none"));
-    }
-    if store.mistakes.is_empty() {
-        for rule in &store.rules.secrets {
-            if !store.found.names.contains(&rule.name) {
-                findings.push(format!(
-                    "secrets.{0}: there is no such secret; to add it, type: secret set {0}",
-                    rule.name
-                ));
-            }
-            for program in missing_programs(rule) {
-                findings.push(format!(
-                    "secrets.{}: there is no program {program}",
-                    rule.name
-                ));
-            }
-        }
-        for name in &store.found.names {
-            if rule_for(&store.rules, name).is_none()
-                && !is_read_with_a_password(&store.rules, name)
-            {
-                findings.push(format!("{name}: no rule names it, so no program gets it"));
-            }
-        }
-    }
-    if findings.is_empty() {
-        println!("Everything is in order.");
-        return Ok(0);
-    }
-    for finding in &findings {
-        println!("{finding}");
-    }
-    return Ok(1);
-}
-
-/// What:
-/// Whether an app password is good for a secret.
-/// Why:
-/// Such a secret is of use without a rule of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isReadWithAPassword = (rules: Rules, name: SecretName) => rules.appPasswords.some(one => anyFits(one.read, name));
-/// ```
-fn is_read_with_a_password(
-    rules: &Rules,
-    name: &SecretName,
-) -> bool {
-    for app_password in &rules.app_passwords {
-        if any_fits(&app_password.read, name.as_text()) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// What:
-/// The programs in a rule that are not there.
-/// Only plain paths can be looked for,
-/// and not patterns that stand for many.
-/// Why:
-/// A path that leads to another file is a common mistake.
-/// The rules are compared with the file at the end,
-/// so the message names that one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function missingPrograms(rule: SecretRule): string[]
-/// ```
-fn missing_programs(rule: &SecretRule) -> Vec<String> {
-    let mut missing: Vec<String> = Vec::new();
-    for pattern in rule
-        .real_value_for
-        .iter()
-        .chain(&rule.real_value_without_limits_for)
-    {
-        // A dot is always written as `[.]` or with a backslash.
-        let plain: String = pattern.written().replace("[.]", ".").replace("\\.", ".");
-        let is_plain: bool = plain
-            .chars()
-            .all(|sign| return sign.is_alphanumeric() || "/._-+@".contains(sign));
-        if !is_plain || !plain.starts_with('/') {
-            continue;
-        }
-        match fs::canonicalize(&plain) {
-            Ok(real) if real == Path::new(&plain) => {}
-            Ok(real) => missing.push(format!(
-                "at {plain} itself, it leads to {}, so the rule has to name that",
-                real.display()
-            )),
-            Err(_) => missing.push(plain),
-        }
-    }
-    return missing;
 }

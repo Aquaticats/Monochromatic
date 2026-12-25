@@ -1303,6 +1303,10 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
+      "@monochromatic-dev/find-many-included-strings-core": {
+        "kind": "workspace",
+        "path": "package/find-many-included-strings/core"
+      },
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
         "path": "package/logger/core"
@@ -1368,6 +1372,10 @@
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
         "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/desktop-notification-core": {
+        "kind": "workspace",
+        "path": "package/desktop-notification/core"
       },
       "@monochromatic-dev/env-local-json-core": {
         "kind": "workspace",
@@ -1500,6 +1508,10 @@
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
         "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/desktop-notification-core": {
+        "kind": "workspace",
+        "path": "package/desktop-notification/core"
       },
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
@@ -2808,6 +2820,28 @@
         "version": "1.5.1"
       }
     },
+    "package/find-many-included-strings/core": {
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/firewall/ivpn-ipv6-rule-repair": {
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -3051,6 +3085,10 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
+      "@monochromatic-dev/desktop-notification-core": {
+        "kind": "workspace",
+        "path": "package/desktop-notification/core"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -3188,6 +3226,10 @@
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
         "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/desktop-notification-core": {
+        "kind": "workspace",
+        "path": "package/desktop-notification/core"
       },
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
@@ -3827,6 +3869,10 @@
         "kind": "workspace",
         "path": "package/container-limit/core"
       },
+      "@monochromatic-dev/desktop-notification-core": {
+        "kind": "workspace",
+        "path": "package/desktop-notification/core"
+      },
       "@monochromatic-dev/terminal-recording-recorder": {
         "kind": "workspace",
         "path": "package/terminal-recording/recorder"
@@ -4142,6 +4188,10 @@
       "@monochromatic-dev/container-limit-core": {
         "kind": "workspace",
         "path": "package/container-limit/core"
+      },
+      "@monochromatic-dev/desktop-notification-core": {
+        "kind": "workspace",
+        "path": "package/desktop-notification/core"
       },
       "@monochromatic-dev/env-local-json-core": {
         "kind": "workspace",
@@ -4770,6 +4820,10 @@
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
         "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/desktop-notification-core": {
+        "kind": "workspace",
+        "path": "package/desktop-notification/core"
       },
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
@@ -5760,6 +5814,10 @@
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
         "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/desktop-notification-core": {
+        "kind": "workspace",
+        "path": "package/desktop-notification/core"
       },
       "@monochromatic-dev/env-local-json-core": {
         "kind": "workspace",

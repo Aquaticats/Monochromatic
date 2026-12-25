@@ -492,7 +492,7 @@ with 30 running spot vCPUs in the account,
 a one-vCPU shared create answered
 `Error: concurrency_limit_reached: cpu quota exceeded`.
 So that refusal is not a capacity refusal and mvm asks for no other tier:
-it waits for room and retries the same request on the same tier every second
+it waits for room and retries the same request on the same tier every 20 seconds
 until Beam accepts it or the caller's deadline passes.
 `mvm create`,
 `mvm run` and `mvm run-commit` take `--quota-wait-seconds <SECONDS>`
@@ -512,8 +512,8 @@ No ceiling for shared is written in mvm:
 Beam's own refusal is what tells a size refusal
 apart,
 so a ceiling Beam raises or lowers needs no change here.
-`MVM_BEAM_QUOTA_RETRY_MS` and `MVM_BEAM_DESTROY_POLL_MS` override the one-second
-quota retry interval and destroy listing poll interval when they hold positive
+`MVM_BEAM_QUOTA_RETRY_MS` and `MVM_BEAM_DESTROY_POLL_MS` override the 20-second
+quota retry interval and the one-second destroy listing poll interval when they hold positive
 whole numbers,
 for a slow host or a test that supplies its own waits.
 The line a create
@@ -668,7 +668,11 @@ reaches mvm's output.
 
 `mvm run-commit` runs one command line in a checkout of the current worktree's commit on a fresh machine and returns that command's output and exit code.
 It knows nothing of tasks,
-so any shell command line works:
+so any shell command line works.
+A line of several steps goes on after one that fails,
+as in any shell,
+and the exit code is that of the last step:
+join steps with `&&` when a failure is to end the line.
 
 ```sh
 # Run one command line on a fresh machine from the worktree's prepared template
@@ -767,12 +771,16 @@ the preparation installs the locked Android SDK and JDK from `chromapm.lock.json
 checking each archive against the lock's SHA-256 digest,
 and exports `ANDROID_HOME`,
 `ANDROID_SDK_ROOT` and `JAVA_HOME` for the command.
-It also writes a Gradle init script into `init.d` of the machine's Gradle user home,
-on every run:
-repositories that point at Maven Central load from Google's mirror of it,
-with Maven Central as the last repository
-(what it does not cover:
-`src/backend/run-commit/run-commit-gradle-mirror.ts`).
+It also writes the repository's [switch of library sites](../../gradle/switch-library-sites/README.md)
+into `init.d` of the machine's Gradle user home,
+on every run,
+as `switch-library-sites.init.gradle.kts`,
+and removes the script earlier releases wrote there:
+each download from Maven Central is asked of Google's copy first
+and of Maven Central second
+(what it covers and does not,
+and the Gradle releases it is tested with,
+is in that README).
 An Android emulator needs KVM,
 which Beam machines do not offer,
 so a Beam run cannot start one.
@@ -1043,7 +1051,7 @@ repeats all options until one is accepted,
 and says in its waiting line when other options had no place,
 reading the quota through `gcloud quotas info describe` and counting running machines.
 `MVM_GCLOUD_QUOTA_RETRY_MS`,
-`MVM_GCLOUD_DESTROY_POLL_MS` and `MVM_GCLOUD_SSH_READY_POLL_MS` override the one-second quota retry interval,
+`MVM_GCLOUD_DESTROY_POLL_MS` and `MVM_GCLOUD_SSH_READY_POLL_MS` override the 20-second quota retry interval,
 the one-second destroy listing poll interval and the two-second SSH readiness
 poll interval when they hold positive whole numbers,
 for a slow host or a test that supplies its own waits.

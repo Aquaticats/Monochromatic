@@ -9,9 +9,10 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
 import dev.monochromatic.musicplayer.FeedbackHostState
@@ -83,8 +84,12 @@ class OpeningTrackWiringTest {
         .fetchSemanticsNodes()
         .size
 
+    /** Where the list and the deck show [text]; the message about a failed track names it too and is left out. */
     private fun boundsOf(text: String): List<Rect> = composeTestRule
-        .onAllNodesWithText(text, substring = true, useUnmergedTree = true)
+        .onAllNodes(
+            hasText(text, substring = true) and !hasTestTag(feedbackPartTag(TRACK_LOAD_ERROR_ID)),
+            useUnmergedTree = true,
+        )
         .fetchSemanticsNodes()
         .map { node -> node.boundsInRoot }
 
@@ -162,6 +167,13 @@ class OpeningTrackWiringTest {
             playerTheme {
                 playerHost(controller = controller, feedback = FeedbackHostState(), onChooseFolder = { })
             }
+        }
+        // The host words the failure off the main thread, which waiting for idle does not wait for.
+        composeTestRule.waitUntil(WAIT_LIMIT_MS) {
+            composeTestRule
+                .onAllNodesWithTag(feedbackPartTag(TRACK_LOAD_ERROR_ID), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         }
         composeTestRule.waitForIdle()
     }

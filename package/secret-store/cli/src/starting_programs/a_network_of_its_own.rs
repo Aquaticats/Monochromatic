@@ -154,6 +154,17 @@ use rustix::{
 };
 
 /// What:
+/// Writes a line beside the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::remark;
+
+/// What:
 /// The port of secure connections and of HTTP/3.
 /// Why:
 /// It is the number that the standard for `https` sets.
@@ -297,7 +308,10 @@ impl Drop for SettingsFiles {
     /// Deletes what `write` made.
     fn drop(&mut self) {
         if let Err(problem) = fs::remove_dir_all(&self.folder) {
-            eprintln!("secret: {} is left over: {problem}", self.folder.display());
+            remark(&format!(
+                "secret: {} is left over: {problem}",
+                self.folder.display()
+            ));
         }
     }
 }

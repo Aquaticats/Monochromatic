@@ -333,10 +333,13 @@ and so does the push checks' file check
 (`.github/workflows/push-checks.yml`,
 steps `committed-file-drift` and `local-file-drift`).
 
-The unit runs `<repository>/.cache/chromapm-bin/file-enforcer watch` with
-`WorkingDirectory=<repository>` and `Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin`,
-which finds `notify-send`,
+The unit runs `<repository>/.cache/chromapm-bin/file-enforcer watch` with `WorkingDirectory=<repository>`,
 and asks the login target to start it (`WantedBy=default.target`).
+It confines the process in nothing but the two limits of this section,
+so the watch reaches the session bus the user manager supplies,
+and writes its notification's channel file under the home folder
+(`knotifications6/monochromatic-generated-file-put-back.notifyrc` in the data folder,
+on Plasma).
 That checkout link is the only path the install uses:
 when it is missing,
 the install refuses with a diagnostic naming it and writes no unit.
@@ -404,12 +407,12 @@ The tests run the built binary in scratch worktrees with their own runtime direc
 and a guard stops any server a test leaves.
 The watch notification test runs the binary on the private session bus of
 `package/nested-wayland-session/cli`'s notification recorder
-(`pants --no-pantsd export-codegen //package/nested-wayland-session/cli:build.debug`),
-with a stand-in `notify-send` that records the watcher's arguments and forwards one `dbus-send` `Notify` call,
-and reads the notification back from that recorder's log.
-The stand-in keeps the test off the real desktop because this workstation's AppArmor profile for `/usr/bin/notify-send`
-refuses a bus socket on the private path
-(`doc/troubleshooting/notify-send-apparmor-refuses-a-private-session-bus.md`).
+(`pants --no-pantsd export-codegen //package/nested-wayland-session/cli:build.debug`)
+and reads the watcher's `Notify` call from that recorder's log.
+Every other command of the tests is given a session bus address that leads nowhere,
+and its own home,
+config and data folders,
+so no test reaches the desktop of the person who runs it.
 
 ## Closure lint suppression
 

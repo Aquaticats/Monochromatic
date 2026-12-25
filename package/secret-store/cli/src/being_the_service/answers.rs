@@ -34,6 +34,25 @@ use std::sync::Arc;
 use zeroize::Zeroizing;
 
 /// What:
+/// Who asks,
+/// and the answers for apps.
+/// Why:
+/// An app is checked in more ways than a shell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { forAnApp } from './answers_for_apps.ts';
+/// ```
+use crate::being_the_service::{
+    answers_for_apps::for_an_app,
+    who_asks::{
+        Around,
+        Caller,
+        ONLY_THE_COMMAND,
+    },
+};
+
+/// What:
 /// The checked name of a secret.
 /// Why:
 /// It is also the name of its variable.
@@ -109,48 +128,6 @@ use crate::speaking_with_the_service::questions_and_answers::{
 };
 
 /// What:
-/// Who asks,
-/// as Linux says it.
-/// Why:
-/// Nothing of this comes from the caller,
-/// so it cannot be a lie.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Caller = { process: number; person: number; group: number };
-/// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Caller {
-    /// The number of its process.
-    pub process: u32,
-    /// The number of the person it runs for.
-    pub person: u32,
-    /// The number of its group.
-    pub group: u32,
-}
-
-/// What:
-/// What an answer needs besides the secrets.
-/// Why:
-/// These come from the installation and from systemd.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Around = { person: number; groupOfTheCommand: number; goBetween: string; forHttp3: string };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Around {
-    /// The person whose secrets these are.
-    pub person: u32,
-    /// The group that only the installed command has.
-    pub group_of_the_command: u32,
-    /// Where programs send their connections.
-    pub go_between: String,
-    /// Where packets of HTTP/3 are led to.
-    pub for_http3: String,
-}
-
-/// What:
 /// Decides on an answer.
 /// Why:
 /// A refusal always says why.
@@ -177,6 +154,7 @@ pub fn answer_to(
         Question::ForAProgram {
             path,
         } => for_a_program(held, around, caller, &rules, path),
+        Question::ForAnApp(request) => for_an_app(held, around, caller, &rules, request),
         Question::Status {} => Ok(status(&rules)),
     };
     return match result {
@@ -250,8 +228,15 @@ fn for_a_shell(
             );
         }
     }
+    let mut for_ssh: Option<String> = None;
+    for secret in &rules.secrets {
+        if secret.ssh_key {
+            for_ssh = Some(around.for_ssh.clone());
+        }
+    }
     return Ok(Answer::Shell {
         variables,
+        for_ssh,
         go_between: around.go_between.clone(),
     });
 }
@@ -289,9 +274,7 @@ fn for_a_program(
         });
     }
     if caller.group != around.group_of_the_command {
-        return Err(String::from(
-            "real values are only given to the installed secret command; if you did start that one, something around it switches off new rights, as some sandboxes do",
-        ));
+        return Err(String::from(ONLY_THE_COMMAND));
     }
     if let (Some(limited), Some(unlimited)) = (with_limits.first(), without_limits.first()) {
         return Err(format!(
