@@ -47,6 +47,8 @@ use truepeak_core::facts_of_a_library::{
 };
 /// The saved place shape.
 use truepeak_core::appended_records::ListeningState;
+/// A measured gain with its peak and length.
+use truepeak_core::Decision;
 /// The answers.
 use crate::music_folder_library_events::{
     Event,
@@ -71,34 +73,61 @@ use crate::music_folder_paths::{
 /// Nanoseconds in one second.
 const NANOS_PER_SECOND: i128 = 1_000_000_000;
 
-/// The request shapes the owner serves.
-/// What:
-///     `Measured`,
-/// `Place` and `Request` are the values the worker sends its owner thread.
-/// Why:
-///     Callers keep naming them through this module,
-/// which re-exports them from their own file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { Measured, Place, Request } from "./music_folder_library_request_shapes";
-/// ```
-pub(crate) use crate::music_folder_library_request_shapes::{
-    Measured,
-    Place,
-    Request,
-};
+/// One level the app measured,
+/// with what the measurer knows about the file.
+pub(crate) struct Measured {
+    /// The track's address,
+    /// as the walk or the media index gave it.
+    pub(crate) track_uri: String,
+    /// File length in bytes.
+    pub(crate) size: u64,
+    /// Modification time in nanoseconds;
+    /// it may be known only to the second.
+    pub(crate) time_nanos: i128,
+    /// The gain,
+    /// peak,
+    /// kind and length measured.
+    pub(crate) decision: Decision,
+    /// The file's content ID when reading it revealed one.
+    pub(crate) content_id: Option<u128>,
+}
 
-/// Gives a track address's path below the opened folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface OpenedPathOf { openedPathOf(trackUri: string): Uint8Array | undefined; }
-/// ```
-pub(crate) trait OpenedPathOf: Send {
-    /// The path below the opened folder,
-    /// or nothing when the track lies outside it.
-    fn opened_path_of(&self, track_uri: &str) -> Option<Vec<u8>>;
+/// The last track and position,
+/// with the caller's time of writing.
+pub(crate) struct Place {
+    /// The track's address.
+    pub(crate) track_uri: String,
+    /// Playback position in seconds.
+    pub(crate) position_secs: f64,
+    /// Nanoseconds since 1970.
+    pub(crate) written_at_nanos: i128,
+}
+
+
+/// One request to the owner's thread.
+pub(crate) enum Request {
+    /// Apply one walk.
+    Look {
+        /// Names,
+        /// sizes and times below the opened folder.
+        look: FolderLook,
+        /// Day number for the gone rule.
+        day: u32,
+    },
+    /// Hold one measured level.
+    Record(
+        /// The level.
+        Measured,
+    ),
+    /// Write the listening place.
+    Listen(
+        /// The place.
+        Place,
+    ),
+    /// Write whatever waits.
+    Flush,
+    /// Write whatever waits and end.
+    Close,
 }
 
 
@@ -109,7 +138,7 @@ pub(crate) struct Session {
     /// The opened folder's path below the folder holding the cache.
     prefix: Vec<u8>,
     /// Gives a track address's path below the opened folder.
-    opened_path_of: Box<dyn OpenedPathOf>,
+    opened_path_of: Box<dyn Fn(&str) -> Option<Vec<u8>> + Send>,
     /// Levels of files no look or record has shown yet,
     /// by path below the folder holding the cache.
     unseen: HashMap<Vec<u8>, Measured>,
@@ -131,7 +160,7 @@ impl Session {
     pub(crate) fn new(
         library: MusicFolderLibrary,
         prefix: Vec<u8>,
-        opened_path_of: Box<dyn OpenedPathOf>,
+        opened_path_of: Box<dyn Fn(&str) -> Option<Vec<u8>> + Send>,
     ) -> Session {
         return Session {
             library,
@@ -205,20 +234,10 @@ impl Session {
         look: &FolderLook,
         day: u32,
     ) -> Report {
-        // What:     `for` builds one observed file per looked file, with its path inside the cache folder.
-        // Why:      The library works on the cache folder's paths, not the opened folder's.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const files = look.files.map((file) => ({ path: toCachePath(prefix, file.path), size: file.size, timeNanos: file.timeNanos }));
-        // ```
+        // `for` builds one observed file per looked file, with its path inside the cache folder.
         let mut files: Vec<ObservedFile> = Vec::with_capacity(look.files.len());
         for file in &look.files {
-            files.push(ObservedFile {
-                path: to_cache_path(&self.prefix, &file.path),
-                size: file.size,
-                time_nanos: file.time_nanos,
-            });
+            files.push(ObservedFile { path: to_cache_path(&self.prefix, &file.path), size: file.size, time_nanos: file.time_nanos });
         }
         let cache_look: FolderLook = FolderLook {
             opened_folder: self.prefix.clone(),
@@ -228,14 +247,6 @@ impl Session {
         let applied: LookReport = self.library.apply_look(&cache_look, day);
         // Every new record, among them that of each new and changed file, and every dropped file is another row.
         // A file that is missing again on the same day has no new record, so a look without changes adds nothing.
-        // What:     `for` adds a copy of each added record's path and of each dropped path to the touched set.
-        // Why:      The answer to a look names the tracks that changed since the last one.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (const record of applied.recordsToAdd) touched.add(record.path.clone());
-        // for (const path of applied.dropped) touched.add(path.clone());
-        // ```
         for record in &applied.records_to_add {
             self.touched.insert(record.path.clone());
         }
@@ -249,13 +260,6 @@ impl Session {
         match self.library.take_over(&cache_look.files) {
             Ok(taken) => {
                 // What another device's file brought is another row than before.
-                // What:     `for` takes each added record's path into the touched set.
-                // Why:      The answer to a look names the tracks that changed since the last one.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // for (const record of taken.recordsToAdd) touched.add(record.path);
-                // ```
                 for record in taken.records_to_add {
                     self.touched.insert(record.path);
                 }
@@ -273,7 +277,7 @@ impl Session {
 
     /// Hold one measured level.
     fn record(&mut self, measured: Measured) {
-        let Some(opened) = self.opened_path_of.opened_path_of(&measured.track_uri) else {
+        let Some(opened) = (self.opened_path_of)(&measured.track_uri) else {
             tracing::warn!("a measured track lies outside the opened folder; its level stays out");
             return;
         };
@@ -326,7 +330,7 @@ impl Session {
 
     /// Write the listening place into its own file.
     fn listen(&mut self, place: &Place) -> Report {
-        let Some(opened) = self.opened_path_of.opened_path_of(&place.track_uri) else {
+        let Some(opened) = (self.opened_path_of)(&place.track_uri) else {
             tracing::warn!("the playing track lies outside the opened folder; its place is not written");
             return self.report(0, None, Vec::new());
         };
@@ -352,32 +356,15 @@ impl Session {
     fn write_place(&mut self, state: ListeningState) -> Report {
         let result: ListeningFlushResult = self.library.write_listening_state(state);
         self.kept_place = result.kept.first().cloned();
-        // What:     `for` keeps the places whose paths lie inside the opened folder, named below it.
-        // Why:      The app knows only the paths below the opened folder.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const kept = result.kept.flatMap((held) => toOpenedPath(prefix, held.path) ?? []);
-        // ```
+        // `for` keeps the places whose paths lie inside the opened folder.
         let mut kept: Vec<Vec<u8>> = Vec::new();
         for held in &result.kept {
             if let Some(opened) = to_opened_path(&self.prefix, &held.path) {
                 kept.push(opened);
             }
         }
-        // What:     `match` names the problem of a failed write, or leaves nothing when it worked.
-        // Why:      The app shows the failure only when there is one.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const problem = result.failure ? problemOf(...) : undefined;
-        // ```
         let problem: Option<Problem> = match result.failure {
-            Some(failure) => Some(problem_of(
-                &failure.error,
-                failure.earlier_write_worked,
-                failure.bytes_needed,
-            )),
+            Some(failure) => Some(problem_of(&failure.error, failure.earlier_write_worked, failure.bytes_needed)),
             None => None,
         };
         return self.report(result.written.len(), problem, kept);
@@ -407,43 +394,19 @@ impl Session {
     fn answer_a_write(&mut self, result: FlushResult) -> Report {
         // `is_some` is true when there is a failure, as TS's `!== undefined`.
         self.facts_refused = result.failure.is_some();
-        // What:     `match` logs and names the problem of a failed write, or leaves nothing when it worked.
-        // Why:      The app shows the failure only when there is one, and the log keeps how many records waited.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // let problem = undefined;
-        // if (result.failure) { console.warn(result.failure, result.kept.length); problem = problemOf(...); }
-        // ```
         let problem: Option<Problem> = match result.failure.as_ref() {
             Some(failure) => {
-                tracing::warn!(
-                    kind = ?failure.error.kind(),
-                    kept = result.kept.len(),
-                    "the music folder facts could not be written; they are kept in memory"
-                );
-                Some(problem_of(
-                    &failure.error,
-                    failure.earlier_write_worked,
-                    failure.bytes_needed,
-                ))
+                tracing::warn!(kind = ?failure.error.kind(), kept = result.kept.len(),
+                    "the music folder facts could not be written; they are kept in memory");
+                Some(problem_of(&failure.error, failure.earlier_write_worked, failure.bytes_needed))
             }
             None => None,
         };
         // `std::mem::take` moves the set out and leaves an empty one behind.
         let touched: BTreeSet<Vec<u8>> = std::mem::take(&mut self.touched);
         // What:     Of the records that still wait, only the ones touched since the last answer are named.
-        //           `.filter` keeps the elements the closure says true for.
         // Why:      A folder that cannot be written holds more records with each batch.
         //           The app was told of the older ones when they were new and keeps them elsewhere since.
-        // What:     `for` keeps the waiting facts whose paths were touched since the last answer.
-        // Why:      Older waiting facts were already named in an earlier answer.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const waiting = new Set();
-        // for (const fact of result.kept) if (touched.has(fact.path)) waiting.add(fact.path);
-        // ```
         let mut waiting: BTreeSet<&Vec<u8>> = BTreeSet::new();
         for fact in &result.kept {
             if touched.contains(&fact.path) {

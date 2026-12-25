@@ -102,23 +102,13 @@ fn set_level_arrays<'local>(
     return Ok(());
 }
 
-/// What:
-///     `fn text_of_path(path: &Vec<u8>) -> String` turns one byte path into text Kotlin can compare.
-/// Why:
-///     `texts` passes this named function to `map`,
-///     so no closure stands in the loop.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const textOfPath = (path: Uint8Array): string => Buffer.from(path).toString("utf8");
-/// ```
+/// One byte path as the text Kotlin compares.
 fn text_of_path(path: &Vec<u8>) -> String {
     return String::from_utf8_lossy(path).into_owned();
 }
 
 /// Turn byte paths into the text Kotlin compares.
 fn texts<'a>(paths: impl Iterator<Item = &'a Vec<u8>>) -> Vec<String> {
-    // `text_of_path` is a named function; `map` takes its path.
     return paths.map(text_of_path).collect();
 }
 
@@ -164,15 +154,6 @@ fn set_rows<'local, 'rows>(
         sizes.push(i64::try_from(row.size).unwrap_or(i64::MAX));
         times.push(i64::try_from(row.time_nanos).unwrap_or(i64::MAX));
         durations.push(row.duration_secs.unwrap_or(f64::NAN));
-        // What:     `match` reads the level's fields, or takes the fallback when the row has no level.
-        // Why:      A row without a level gets NaN for its peak and gain and 0 for its kind.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // peaks.push(row.level ? row.level.measuredPeak : NaN);
-        // gains.push(row.level ? row.level.gain : NaN);
-        // kinds.push(row.level ? kindCode(row.level.kind) : 0);
-        // ```
         let level = row.level;
         peaks.push(match level {
             Some(found) => found.measured_peak,
@@ -222,13 +203,7 @@ fn set_problem<'local>(
         jni_sig!("J"),
         JValue::Long(i64::try_from(problem.bytes_needed).unwrap_or(i64::MAX)),
     )?;
-    // What:     `match` asks the exception for the global handle it holds, or leaves nothing when it is not one.
-    // Why:      Only a JNI-provided exception carries the Kotlin throwable back to Kotlin.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const thrown = problem.exception instanceof Global ? problem.exception : undefined;
-    // ```
+    // What:     `downcast_ref` recovers the hidden type from the caught exception.
     let thrown: Option<&Global<JObject<'static>>> = match problem.exception.as_ref() {
         Some(held) => held.downcast_ref::<Global<JObject<'static>>>(),
         None => None,
