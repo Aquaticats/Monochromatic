@@ -148,6 +148,9 @@ and the opt-out of each:
   written directly after `add` or `move`.
 - `forced-push`:
   `--no-enforce-forced-push`.
+- `shallow-fetch`:
+  `--no-enforce-shallow-fetch`,
+  written directly after `fetch` or `pull`.
 - Any shipped policy:
   the generic `--no-enforce-<policy-id>` of
   "Generic `--no-enforce-<policy-id>` escapes and the legacy safeguard aliases".
@@ -318,7 +321,8 @@ The optional policies (`markdown/autofix`,
 `security/forbidden-strings`,
 `name-description`,
 `worktree-place` and `forced-push`) run only where `monochromatic-git-policy-cli.config.jsonc` lists them.
-A no-config invocation therefore runs the built-ins only.
+A no-config invocation therefore runs the built-ins only,
+`shallow-fetch` among them.
 
 The forbidden-strings scanner is linked into the executable and needs no separate installation.
 `mono/catalog-specifiers` links the `monochromatic-catalog-specifier` crate the same way
@@ -21949,6 +21953,42 @@ a refusal by Git's own dry run adds nothing and Git's real refusal reaches the c
 The policy does not reach `/usr/bin/git` or the commit service's own push.
 An executable that predates the policy refuses a configuration that lists it,
 as for any unknown policy ID.
+
+### The shallow-fetch policy
+
+`shallow-fetch` refuses,
+at `pre-forward`,
+a `git fetch` or `git pull` with `--depth`,
+`--shallow-since`,
+`--shallow-exclude`,
+`--deepen` or `--update-shallow`
+in a repository that is not shallow and has a linked worktree
+(`src/running_every_check_in_order/the_built_in_policies/policy_shallow_fetch.rs`).
+It runs without being listed and accepts no options.
+The words are read with Git's own option tables
+(`src/understanding_the_git_command_you_typed/what_each_git_command_accepts/command_fetch.rs`),
+so attached and separate values,
+unambiguous beginnings of a long option,
+`--no-` forms and aliases are judged as Git judges them.
+Git 2.56.1 has no setting that asks for a depth.
+`--unshallow`,
+a repository that is shallow already,
+and one without linked worktrees pass.
+The finding code is `cuts-shared-history`,
+and its message names the options found,
+the shared Git directory,
+the ways on and `--no-enforce-shallow-fetch`.
+Where the repository location cannot be read,
+the command runs with one notice.
+
+While the shared Git directory holds `shallow`,
+the commit service's upkeep starts no `git maintenance`,
+because what the cut history does not reach could be dropped,
+and logs that once per service.
+A refusal that comes from the object reader standing down names `shallow`,
+grafts,
+replaced objects or an unreadable `packed-refs`,
+whichever applies (issue 7298).
 
 ## Whole-sequence fixing
 
