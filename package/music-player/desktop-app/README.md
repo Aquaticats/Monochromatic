@@ -485,8 +485,8 @@ and `music-player` takes any number of songs and folders there.
   A folder named on the command line is handed over like a song and opens as that folder,
   as a first start does.
   The running player takes the files as a visit with its own Auto-play on select setting and playback mode,
-  also when the later start passed `--start-playing`,
-  and gives the bus name up as the first step of its quit.
+  and plays at once when the later start passed `--start-playing`;
+  it gives the bus name up as the first step of its quit.
   `--licenses` prints the notices and exits before asking the session bus.
   A holder that refuses the call or does not answer within the bound leaves the later start its own program,
   so a hung player locks nobody out.

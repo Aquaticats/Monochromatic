@@ -344,6 +344,29 @@ fn a_song_handed_over_by_a_later_start_takes_the_saved_settings_the_engine_reads
 }
 
 #[test]
+fn a_later_start_with_start_playing_plays_even_when_auto_play_is_off() {
+    let mut rig = Rig::new("handed-over-start-playing");
+    let quiet = Session {
+        auto_play_on_select: false,
+        ..Session::default()
+    };
+    quiet.save().expect("the session is written");
+    let song = rig.tree.path("other/p.flac");
+    rig.controller
+        .handle_command(Command::OpenNamedWithSavedSettings {
+            paths: vec![song.clone()],
+            start_playing: true,
+        });
+    rig.turn_until("the handed-over song was not selected", |controller| {
+        return controller.folder_wait.is_none() && controller.queue.current_path() == Some(&song);
+    });
+    assert!(
+        rig.controller.playing,
+        "--start-playing plays even with Auto-play off"
+    );
+}
+
+#[test]
 fn a_folder_named_alone_selects_nothing_and_does_not_play_by_auto_play() {
     let mut rig = Rig::new("visit-folder");
     chose(rig.tree.path("music"));
