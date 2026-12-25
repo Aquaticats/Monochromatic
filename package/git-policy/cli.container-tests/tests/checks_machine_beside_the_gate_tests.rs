@@ -319,10 +319,7 @@ fn a_killed_gate_leaves_its_checks_call_to_destroy_its_machine() {
     // and the create takes long enough for the gate to be killed in it.
     let answers: Value = serde_json::from_str(
         r#"{"answers": {
-            "mvm": [
-                {"stdout": "zb-r1 running\n"},
-                {"stdout": "zb-r1 running\nzb-r1-checks running\n"}
-            ],
+            "mvm": [{"stdout": "zb-r1 running\nzb-r1-checks running\n"}],
             "node": [{"sleep_ms": 3000}, {}]
         }}"#,
     )
