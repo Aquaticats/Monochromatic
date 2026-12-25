@@ -390,6 +390,17 @@ fn a_second_process_reads_and_presses_the_controls() {
     };
     accepted(entry.TryPlayAsync().and_then(|asked| return asked.join()));
     assert_eq!(player.asked(), "request Play");
+    // Another track takes the first one's place in the same entry.
+    player.command("publish\tAnother\tpaused");
+    wait_for("the next track's title", || {
+        let title = player
+            .entry_now(&manager)?
+            .TryGetMediaPropertiesAsync()
+            .and_then(|asked| return asked.join())
+            .and_then(|read| return read.Title())
+            .ok()?;
+        return title.to_string_lossy().ends_with("Another").then_some(());
+    });
     player.command("publish\tSong\tplaying");
     let playing = entry_in_state(&player, &manager, Status::Playing);
     accepted(
