@@ -241,6 +241,10 @@ All runs used hidden sessions while other work loaded the machine.
   as `bazel run` leaves starting the program to its client.
   The browser then does not belong to the server,
   so stopping the server never closes it.
+- How a server is started (through the service manager where there is one,
+  plainly where there is none,
+  then waiting until it answers) is one call of the library `starting-and-watching-programs`.
+  The Git wrapper starts its commit service through the same call.
 - The server keeps the client's file in memory,
   so that starting the client does not wait for the disk.
 - **Other systems**:
