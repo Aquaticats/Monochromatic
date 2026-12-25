@@ -96,10 +96,7 @@ fn terraform_workspace_runs_no_command() {
         "terraform",
         &format!("echo ran > '{}'\n", terraform_marker.display()),
     );
-    scratch.write_stand_in(
-        "tofu",
-        &format!("echo ran > '{}'\n", tofu_marker.display()),
-    );
+    scratch.write_stand_in("tofu", &format!("echo ran > '{}'\n", tofu_marker.display()));
     let machine = scratch.machine_with_bin();
     assert_eq!(
         read_the_terraform_workspace(&folder, &machine).as_deref(),

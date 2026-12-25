@@ -1,0 +1,117 @@
+{
+  "secrets": {
+    "HCLOUD_TOKEN": {
+      "goesTo": [
+        "api[.]hetzner[.]cloud"
+      ],
+      "sentIn": [
+        "authorization"
+      ],
+      "alsoCalled": [
+        "TF_VAR_hcloud_token"
+      ]
+    },
+    "GH_TOKEN": {
+      "goesTo": [
+        "(api[.])?github[.]com"
+      ],
+      "sentIn": [
+        "authorization"
+      ]
+    },
+    "EXA_API_KEY": {
+      "goesTo": [
+        "api[.]exa[.]ai"
+      ],
+      "sentIn": [
+        "x-api-key"
+      ]
+    },
+    "STORAGE_KEY": {
+      "goesTo": [
+        "[a-z0-9-]+[.]storage[.]example"
+      ],
+      "sentIn": [
+        "authorization",
+        "x-api-key"
+      ]
+    },
+    "SLOPPY_KEY": {
+      "goesTo": [
+        ".*[.]example"
+      ],
+      "sentIn": [
+        "authorization"
+      ]
+    },
+    "SEARCH_KEY": {
+      "goesTo": [
+        "api[.]search[.]example"
+      ],
+      "sentInText": [
+        "api_key"
+      ]
+    },
+    "CLIENT_SECRET": {
+      "goesTo": [
+        "login[.]example"
+      ],
+      "sentInText": [
+        "client_secret"
+      ]
+    },
+    "NPM_TOKEN": {
+      "goesTo": [
+        "registry[.]npmjs[.]org"
+      ],
+      "sentIn": [
+        "authorization"
+      ]
+    },
+    "SIGNING_KEY": {
+      "goesTo": [
+        "s3[.]example"
+      ],
+      "sentIn": [
+        "authorization"
+      ]
+    },
+    "LIVE_KEY": {
+      "goesTo": [
+        "live[.]example"
+      ],
+      "sentIn": [
+        "authorization"
+      ]
+    }
+  },
+  "appPasswords": {
+    "database": {
+      "apps": [
+        "/usr/bin/psql"
+      ],
+      "read": [
+        "PGPASSWORD"
+      ],
+      "give": "environment"
+    },
+    "backup": {
+      "apps": [
+        "/usr/bin/restic"
+      ],
+      "read": [
+        "RESTIC_PASSWORD"
+      ],
+      "give": "environment"
+    },
+    "upload": {
+      "apps": [
+        "/usr/local/bin/upload"
+      ],
+      "read": [
+        "UPLOAD_KEY"
+      ],
+      "give": "environment"
+    }
+  }
+}

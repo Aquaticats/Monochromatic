@@ -141,8 +141,7 @@ pub fn read_the_setup_cfg_version(working_folder: &Path) -> Option<String> {
     // const fileContents = readACurrentFolderFile(working_folder, SETUP_CFG_FILE_NAME);
     // if (fileContents === undefined) return undefined;
     // ```
-    let file_contents: String =
-        read_a_current_folder_file(working_folder, SETUP_CFG_FILE_NAME)?;
+    let file_contents: String = read_a_current_folder_file(working_folder, SETUP_CFG_FILE_NAME)?;
     // What:
     // `Ini::load_from_str(&file_contents)` parses INI into `Result<Ini, _>`;
     // `.ok()` turns it into `Option`, and `?` returns `None` for malformed INI.

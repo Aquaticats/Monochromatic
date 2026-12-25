@@ -21,6 +21,11 @@ use std::sync::{
     Arc,
     Mutex,
 };
+/// Imports the counter of the questions about what the service can do.
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
+};
 /// Imports the duration type of the service's reply delay.
 use std::time::Duration;
 
@@ -82,7 +87,7 @@ pub type Calls = Arc<Mutex<Vec<Call>>>;
 /// shared with the test.
 pub type Closed = Arc<Mutex<Vec<u32>>>;
 
-/// What arrived at a service that stands in for Plasma,
+/// What arrived at a service that stands for a desktop,
 /// in the order it arrived.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Arrived {
@@ -105,21 +110,23 @@ pub enum Arrived {
     },
 }
 
-/// What a stand-in for Plasma has seen,
+/// What a service that stands for a desktop has seen,
 /// shared with the test.
 pub type Arrivals = Arc<Mutex<Vec<Arrived>>>;
 
-/// What a service that stands in for Plasma keeps.
+/// What a service that stands for a desktop keeps.
 #[derive(Clone)]
-struct PlasmaStandIn {
+struct Desktop {
+    /// Whether it says it is Plasma.
+    plasma: bool,
     /// The file looked for as each notification arrives.
     watched: PathBuf,
     /// What arrived.
     arrivals: Arrivals,
 }
 
-/// Methods of `PlasmaStandIn`.
-impl PlasmaStandIn {
+/// Methods of `Desktop`.
+impl Desktop {
     /// Keeps one thing that arrived.
     fn saw(
         &self,
@@ -160,6 +167,11 @@ fn changed_configuration(changes: HashMap<String, Vec<Vec<u8>>>) -> BTreeMap<Str
         })
         .collect();
 }
+
+/// How many times a recorder was asked what it can do (`GetCapabilities`),
+/// shared with the test.
+/// `AtomicUsize` is a whole number that the service's thread adds to while the test reads it.
+pub type Questions = Arc<AtomicUsize>;
 
 /// What the `Notify` call carries on the wire,
 /// in the order the specification gives.
@@ -225,8 +237,9 @@ fn answer_notify_calls(
     closed: &Closed,
     behavior: Behavior,
     refuse_replacements: bool,
-    capabilities: Vec<String>,
-    plasma: Option<PlasmaStandIn>,
+    capabilities: Option<Vec<String>>,
+    questions: &Questions,
+    desktop: Option<Desktop>,
 ) {
     zbus::block_on(answer_notify_calls_async(
         connection,
@@ -236,7 +249,8 @@ fn answer_notify_calls(
         behavior,
         refuse_replacements,
         capabilities,
-        plasma,
+        questions,
+        desktop,
     ));
 }
 
@@ -251,8 +265,9 @@ async fn answer_notify_calls_async(
     closed: &Closed,
     behavior: Behavior,
     refuse_replacements: bool,
-    capabilities: Vec<String>,
-    plasma: Option<PlasmaStandIn>,
+    capabilities: Option<Vec<String>>,
+    questions: &Questions,
+    desktop: Option<Desktop>,
 ) {
     let mut refused = 0;
     while let Some(received) = incoming.next().await {
@@ -264,8 +279,13 @@ async fn answer_notify_calls_async(
         // `GetCapabilities` is the freedesktop method through which a caller asks whether the server offers
         // action buttons ("actions") and other features. The recording service answers with the configured list.
         if member.as_deref() == Some("GetCapabilities") {
+            questions.fetch_add(1, Ordering::SeqCst);
+            // `None` is a service that never answers this question.
+            let Some(listed) = capabilities.as_ref() else {
+                continue;
+            };
             if connection
-                .reply(&header, &(capabilities.clone(),))
+                .reply(&header, &(listed.clone(),))
                 .await
                 .is_err()
             {
@@ -274,11 +294,12 @@ async fn answer_notify_calls_async(
             continue;
         }
         if member.as_deref() == Some("GetServerInformation") {
-            if let Some(stand_in) = plasma.as_ref() {
+            if let Some(stand_in) = desktop.as_ref() {
                 stand_in.saw(Arrived::ServerInformationAsked);
             }
+            let plasma = matches!(desktop, Some(Desktop { plasma: true, .. }));
             if connection
-                .reply(&header, &server_information(plasma.is_some()))
+                .reply(&header, &server_information(plasma))
                 .await
                 .is_err()
             {
@@ -286,9 +307,9 @@ async fn answer_notify_calls_async(
             }
             continue;
         }
-        // Only a stand-in for Plasma listens for this signal, so no other service is given one.
+        // Only a stand-in for a desktop listens for this signal, so no other service is given one.
         if member.as_deref() == Some("ConfigChanged") {
-            if let Some(stand_in) = plasma.as_ref()
+            if let Some(stand_in) = desktop.as_ref()
                 && let Some(path) = header.path()
                 && let Ok(changes) = message.body().deserialize::<HashMap<String, Vec<Vec<u8>>>>()
             {
@@ -317,7 +338,7 @@ async fn answer_notify_calls_async(
         let Ok(body) = message.body().deserialize::<NotifyBody>() else {
             continue;
         };
-        if let Some(stand_in) = plasma.as_ref() {
+        if let Some(stand_in) = desktop.as_ref() {
             stand_in.saw(Arrived::Notify {
                 watched_file_was_there: stand_in.watched.exists(),
             });
@@ -423,13 +444,27 @@ impl PrivateBus {
         behavior: Behavior,
         capabilities: &[&str],
     ) -> (Connection, Calls, Closed) {
-        return self.serve(behavior, capabilities, false, None);
+        let (connection, calls, closed, _questions) = self.serve(behavior, Some(capabilities), false, None);
+        return (connection, calls, closed);
+    }
+
+    /// The same service,
+    /// which also counts how often it is asked what it can do.
+    /// `None` is a service that never answers that question and takes every other call.
+    pub fn serve_counting_questions(
+        &self,
+        behavior: Behavior,
+        capabilities: Option<&[&str]>,
+    ) -> (Connection, Calls, Questions) {
+        let (connection, calls, _closed, questions) = self.serve(behavior, capabilities, false, None);
+        return (connection, calls, questions);
     }
 
     /// A service that takes a new notification and every close,
     /// and refuses with an error reply each call that would replace a notification already up.
     pub fn serve_refusing_replacements(&self) -> (Connection, Calls, Closed) {
-        return self.serve(Behavior::default(), &["actions"], true, None);
+        let (connection, calls, closed, _questions) = self.serve(Behavior::default(), Some(&["actions"]), true, None);
+        return (connection, calls, closed);
     }
 
     /// A service that says it is Plasma and keeps,
@@ -441,26 +476,47 @@ impl PrivateBus {
         &self,
         watched: PathBuf,
     ) -> (Connection, Calls, Arrivals) {
+        return self.serve_as_desktop(true, watched);
+    }
+
+    /// The same service saying that it is not Plasma.
+    pub fn serve_as_another_desktop(
+        &self,
+        watched: PathBuf,
+    ) -> (Connection, Calls, Arrivals) {
+        return self.serve_as_desktop(false, watched);
+    }
+
+    /// The service of the two methods above.
+    fn serve_as_desktop(
+        &self,
+        plasma: bool,
+        watched: PathBuf,
+    ) -> (Connection, Calls, Arrivals) {
         let arrivals: Arrivals = Arc::new(Mutex::new(Vec::new()));
-        let stand_in = PlasmaStandIn {
+        let desktop = Desktop {
+            plasma,
             watched,
             arrivals: Arc::clone(&arrivals),
         };
-        let (connection, calls, _closed) =
-            self.serve(Behavior::default(), &["actions"], false, Some(stand_in));
+        let (connection, calls, _closed, _questions) =
+            self.serve(Behavior::default(), Some(&["actions"]), false, Some(desktop));
         return (connection, calls, arrivals);
     }
 
-    /// Starts the recording service as the two methods above describe it.
+    /// Starts the recording service as the methods `serve_recording_closes`,
+    /// `serve_counting_questions` and `serve_refusing_replacements` describe it.
     fn serve(
         &self,
         behavior: Behavior,
-        capabilities: &[&str],
+        capabilities: Option<&[&str]>,
         refuse_replacements: bool,
-        plasma: Option<PlasmaStandIn>,
-    ) -> (Connection, Calls, Closed) {
+        desktop: Option<Desktop>,
+    ) -> (Connection, Calls, Closed, Questions) {
         let closed: Closed = Arc::new(Mutex::new(Vec::new()));
         let recorded_closed = Arc::clone(&closed);
+        let questions: Questions = Arc::new(AtomicUsize::new(0));
+        let counted = Arc::clone(&questions);
         let calls: Calls = Arc::new(Mutex::new(Vec::new()));
         let connection = crate::linux::dbus_step_bound::connect(
             zbus::connection::Builder::address(self.address.as_str())
@@ -472,14 +528,16 @@ impl PrivateBus {
         // The iterator is made here, before the thread starts: a call that arrives before an iterator exists is never
         // delivered to it, and a loaded host delayed the thread past the first call, which then timed out.
         let incoming = MessageStream::from(&connection);
-        if plasma.is_some() {
+        if desktop.is_some() {
             listen_for_changed_configuration(&connection);
         }
         let recorded = Arc::clone(&calls);
-        let answered: Vec<String> = capabilities
-            .iter()
-            .map(|capability| return (*capability).to_string())
-            .collect();
+        let answered: Option<Vec<String>> = capabilities.map(|listed| {
+            return listed
+                .iter()
+                .map(|capability| return (*capability).to_string())
+                .collect();
+        });
         std::thread::spawn(move || {
             answer_notify_calls(
                 &serving,
@@ -489,9 +547,10 @@ impl PrivateBus {
                 behavior,
                 refuse_replacements,
                 answered,
-                plasma,
+                &counted,
+                desktop,
             )
         });
-        return (connection, calls, closed);
+        return (connection, calls, closed, questions);
     }
 }

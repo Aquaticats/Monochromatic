@@ -456,13 +456,6 @@ pub(super) const ALLOWED: &[Allowed] = &[
               The entry goes when the commit's start is a task that awaits the address's freedom",
     },
     Allowed {
-        file: "what_the_wrapper_and_the_commit_helper_say_to_each_other/finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing/service_server_start_through_the_manager.rs",
-        rule: "thread-start",
-        why: "the ending and reaping of a probe child the bound overtook, on a thread of its own so a child inside an \
-              uninterruptible call cannot hold the command; a job of the blocking pool replaces it when the commit's start is a \
-              task",
-    },
-    Allowed {
         file: "what_the_wrapper_and_the_commit_helper_say_to_each_other/finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing/service_server_earlier_release_units_the_stop.rs",
         rule: "thread-start",
         why: "the ending and reaping of a manager's client the bound overtook, on a thread of its own so a client inside an \
@@ -476,23 +469,6 @@ pub(super) const ALLOWED: &[Allowed] = &[
               start, and the whole stop ends at `PROBE_WAIT` (2 s), which the control \
               `a_stop_ask_whose_client_cannot_be_reaped_answers_within_its_bound` shows. The entry goes when the commit's start \
               is a task that awaits the stop",
-    },
-    Allowed {
-        file: "what_the_wrapper_and_the_commit_helper_say_to_each_other/finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing/service_server_start_through_the_manager.rs",
-        rule: "blocking-sleep",
-        why: "the pause between two looks at the probe child, on the synchronous commit command's own thread: the start runs \
-              where `provision` ran, no task awaits it, and the whole wait ends at `PROBE_WAIT` (2 s), which the control \
-              `a_probe_that_does_not_answer_in_time_is_no_manager` shows. The entry goes when the commit's start is a task that \
-              awaits the probe",
-    },
-    Allowed {
-        file: "what_the_wrapper_and_the_commit_helper_say_to_each_other/finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing/service_server_start_spawns_a_detached_process.rs",
-        rule: "blocking-sleep",
-        why: "the pause between looks at the middle process, which forks and exits in a few system calls, and the pause of the \
-              bounded read of the number it wrote, both on the synchronous commit command's own thread and both bounded by \
-              `MIDDLE_PROCESS_WAIT` (2 s). `fork` is not a wait the runtime can end: nothing awaits the child, so the pause is \
-              the caller's own and ends at its bound. The entry goes when the start is a task, where the middle process is \
-              awaited",
     },
     Allowed {
         file: "waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_prestage_making_control_window.rs",

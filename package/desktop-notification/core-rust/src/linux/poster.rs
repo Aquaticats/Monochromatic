@@ -29,6 +29,9 @@ use crate::linux::hints_of_a_notify_call::hints;
 use crate::linux::channel_folders::ChannelFolders;
 /// Imports what creates a channel before its notification.
 use crate::linux::creating_a_channel::create_channel;
+/// Imports what is remembered of the server of one connection,
+/// which also gives a body the form that server has to get.
+use crate::linux::what_the_server_can_do::ServerAnswer;
 /// Imports the time-bounded step that stops a bus call from blocking its thread for ever.
 use crate::linux::dbus_step_bound::step;
 /// Imports the service's names,
@@ -129,6 +132,7 @@ impl Shown {
 ///     `Poster` holds who the app is,
 ///     the way to connect,
 ///     the connection once made,
+///     what the server on it can do,
 ///     and whether a failure was reported.
 /// Why:
 ///     A notifier connects when it first has something to say,
@@ -137,7 +141,7 @@ impl Shown {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Poster = { identity: AppIdentity; connect: Connect; connection?: Connection; warned: boolean };
+/// type Poster = { identity: AppIdentity; connect: Connect; connection?: Connection; server: ServerAnswer; warned: boolean };
 /// ```
 pub struct Poster {
     /// The names with which the app introduces itself.
@@ -147,6 +151,10 @@ pub struct Poster {
     /// The open connection;
     /// `None` before the first use and after a failure.
     connection: Option<Connection>,
+    /// What the server on this connection can do,
+    /// forgotten with the connection;
+    /// `pub(super)` because a failed job's notification goes over a connection that asked already.
+    pub(super) server: ServerAnswer,
     /// The one warning of this poster.
     warning: OneWarning,
     /// Where channels are created;
@@ -171,6 +179,8 @@ impl Poster {
             connect,
             // `None`: no connection yet.
             connection: None,
+            // `default()` is the value that has not asked the server.
+            server: ServerAnswer::default(),
             // `default()` is the value that has not warned.
             warning: OneWarning::default(),
             // The variables of this process say where the person's files are.
@@ -294,9 +304,10 @@ impl Poster {
             create_channel(&connection, channel, self.folders.as_ref());
         }
         let outcome = self.notify(&connection, shown, notice);
-        // A failed call drops the connection.
+        // A failed call drops the connection, and with it what was learnt of its server.
         if outcome.is_err() {
             self.connection = None;
+            self.server = ServerAnswer::default();
         }
         return outcome.map_err(explain);
     }
@@ -319,13 +330,14 @@ impl Poster {
 
     /// The `Notify` call with all that goes around it:
     /// ask what the server can do,
+    /// write the body in the form it has to get,
     /// subscribe when buttons are offered,
     /// post,
     /// and start the listener.
     /// The subscription comes before the post,
     /// so a quick press is not lost.
     fn notify(
-        &self,
+        &mut self,
         connection: &Connection,
         shown: &mut Shown,
         notice: &Notice,
@@ -336,8 +348,11 @@ impl Poster {
         let stays = notice.after_press == AfterPress::Stays;
         // A click on the notification itself is offered to the server as the action it calls "default".
         let click_wanted = body_clicks::somebody_hears();
-        // The server is asked only when its answer changes what is sent.
-        let actions = (buttons_wanted || stays || click_wanted) && offers_actions(&proxy);
+        // The server is asked only when its answer changes what is sent, and once for the connection.
+        let actions =
+            (buttons_wanted || stays || click_wanted) && self.server.abilities(&proxy).actions;
+        // The caller's body is plain text; a server that reads markup has to get it encoded.
+        let body = self.server.body_to_send(&proxy, &notice.body);
         // A listener from an earlier post of the same notification goes on hearing it.
         let hearing = shown.listener_finished() == Some(false);
         let listen = if (buttons_wanted || click_wanted) && actions && !hearing {
@@ -364,8 +379,9 @@ impl Poster {
                 self.identity.app_name.as_str(),
                 shown.id(),
                 self.identity.app_icon.as_str(),
+                // The specification allows markup in the body only, so the title goes as it is.
                 notice.title.as_str(),
-                notice.body.as_str(),
+                body.as_str(),
                 offered,
                 hints(&self.identity, notice, actions),
                 expiry(notice.lifetime),
@@ -417,21 +433,6 @@ pub fn capabilities(connection: &Connection) -> zbus::Result<Vec<String>> {
     let proxy = notification_proxy(connection)?;
     // `&()` is an empty argument list.
     return step(proxy.call("GetCapabilities", &()));
-}
-
-/// Whether the server draws buttons.
-/// A server whose list cannot be read counts as one that draws none,
-/// so it still gets the text.
-fn offers_actions(proxy: &Proxy<'_>) -> bool {
-    let listed: zbus::Result<Vec<String>> = step(proxy.call("GetCapabilities", &()));
-    match listed {
-        // `.iter().any(...)` is TypeScript's `.some(...)`.
-        Ok(names) => return names.iter().any(|name| return name == "actions"),
-        Err(error) => {
-            tracing::debug!(%error, "the notification server's capabilities could not be read");
-            return false;
-        }
-    }
 }
 
 /// The subscription and the service's unique name that a button listener needs,

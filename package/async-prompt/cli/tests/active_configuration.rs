@@ -354,7 +354,8 @@ fn none_configuration_has_no_properties_file() {
     assert_eq!(from_file_result.region, None);
     let mut from_environment: GoogleCloudEnvironment = environment_for(folder.path());
     from_environment.cloudsdk_active_config_name = Some(String::from("NONE"));
-    let from_environment_result: GoogleCloudAccountAndRegion = google_cloud_fixtures::resolve(&from_environment);
+    let from_environment_result: GoogleCloudAccountAndRegion =
+        google_cloud_fixtures::resolve(&from_environment);
     assert_eq!(from_environment_result.account, None);
     assert_eq!(from_environment_result.region, None);
 }

@@ -82,8 +82,11 @@ with System Settings driven for real and a control that popped up beside each "d
   which Plasma's own `/etc/xdg/plasmanotifyrc` keeps out of the history:
   they pop up once and are gone.
 - `ShowPopups=false` in `[Services][<name>]` of `plasmanotifyrc` keeps a notification off the screen and in the history.
-  A running Plasma takes it at once when `kwriteconfig6 --notify` writes it,
-  and not before a restart of `plasmashell` when it is written without `--notify`.
+  A running Plasma takes it at once when it hears KConfig's change signal,
+  and otherwise not before a restart of `plasmashell`.
+  `kwriteconfig6 --notify` sends that signal and lost it in 16 of 120 tries
+  ([why](../troubleshooting/kwriteconfig6-notify-sometimes-loses-its-change-signal.md)),
+  so a program of ours sends it on its own connection.
 - **That switch hides a critical notification too.**
   So hardware errors and program crashes need a channel each.
 - A critical notification that does not expire stays until it is dismissed,
