@@ -54,15 +54,16 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 /// What:
-///     `delivery` holds the queue and callback used by Linux and macOS.
+///     `delivery` holds the queue and callback used by Linux,
+///     macOS and Windows.
 /// Why:
-///     Both systems receive opens while the program runs and hand them on the same way.
+///     Those systems receive opens while the program runs and hand them on the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // import * as delivery from "./delivery";
 /// ```
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 mod delivery;
 /// What:
 ///     `linux` holds the Linux implementation,
@@ -91,15 +92,29 @@ mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
 /// What:
-///     `not_linux` holds the stand-in for every other system.
+///     `windows` holds the Windows implementation,
+///     which serves a named pipe for a later start of the same person's session.
 /// Why:
-///     The crate must compile on Windows and the other systems without a bus or AppKit.
+///     The Windows code needs the `windows` crate,
+///     which no other target compiles.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import * as notLinux from "./not_linux"; // Windows and others
+/// // import * as windows from "./windows"; // Windows only
 /// ```
-#[cfg(all(not(target_os = "linux"), not(target_os = "macos")))]
+#[cfg(target_os = "windows")]
+mod windows;
+/// What:
+///     `not_linux` holds the stand-in for every other system.
+/// Why:
+///     The crate must compile on the systems without a bus,
+///     AppKit or a Windows named pipe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import * as notLinux from "./not_linux"; // other systems
+/// ```
+#[cfg(all(not(target_os = "linux"), not(target_os = "macos"), not(target_os = "windows")))]
 mod not_linux;
 
 /// What:
@@ -117,8 +132,11 @@ use linux as platform;
 /// The same name on macOS.
 #[cfg(target_os = "macos")]
 use macos as platform;
+/// The same name on Windows.
+#[cfg(target_os = "windows")]
+use windows as platform;
 /// The same name on every other system.
-#[cfg(all(not(target_os = "linux"), not(target_os = "macos")))]
+#[cfg(all(not(target_os = "linux"), not(target_os = "macos"), not(target_os = "windows")))]
 use not_linux as platform;
 
 /// What:
@@ -260,17 +278,18 @@ pub fn hand_over_or_serve(
 }
 
 /// What:
-///     `#[cfg(all(test, not(target_os = "linux"), not(target_os = "macos")))]` compiles the
-///     stub's tests only for test builds on the other systems;
+///     `#[cfg(all(test, not(target_os = "linux"), not(target_os = "macos"), not(target_os = "windows")))]`
+///     compiles the stub's tests only for test builds on the other systems;
 ///     `#[path]` names the sidecar file they live in.
 /// Why:
-///     Linux and macOS have no stub to test,
+///     Linux,
+///     macOS and Windows have no stub to test,
 ///     and their tests live beside their own modules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // if (!isLinux && !isMacos && isTest) import './lib_tests';
+/// // if (!isLinux && !isMacos && !isWindows && isTest) import './lib_tests';
 /// ```
-#[cfg(all(test, not(target_os = "linux"), not(target_os = "macos")))]
+#[cfg(all(test, not(target_os = "linux"), not(target_os = "macos"), not(target_os = "windows")))]
 #[path = "lib_tests.rs"]
 mod tests;

@@ -158,12 +158,17 @@ pub(crate) fn way_for_token(token: Option<&str>) -> Way {
     };
 }
 
-/// How long the window waits for a focus event before asking for attention.
+/// How long the window waits for a focus event before asking for attention on non-Windows systems.
 /// A choice,
 /// not a measurement:
 /// long enough for a compositor to deliver focus after an activation request,
 /// and short against the time a person notices that nothing moved.
+#[cfg(not(windows))]
 const FRONT_WAIT: Duration = Duration::from_secs(1);
+/// Windows raises the window directly and asks for attention as soon as Windows refuses.
+#[cfg(windows)]
+#[path = "ui_window_focus_windows.rs"]
+mod windows_front;
 
 thread_local! {
     /// Whether the window last heard that it has the front.
@@ -178,7 +183,8 @@ fn ask_for_attention(window: &winit::window::Window) {
     window.request_user_attention(Some(winit::window::UserAttentionType::Informational));
 }
 
-/// Gives focus to winit's window where the window system allows it.
+/// Gives focus to winit's window where the window system allows it on non-Windows systems.
+#[cfg(not(windows))]
 fn focus_window_now(window: &winit::window::Window) {
     window.focus_window();
 }
@@ -200,6 +206,7 @@ pub(crate) fn front_lost() {
 }
 
 /// Asks for attention when no focus event arrived within `FRONT_WAIT`.
+#[cfg(not(windows))]
 fn wait_for_focus_then_ask_attention(app: &AppWindow) {
     let weak = app.as_weak();
     front_fallback().start(slint::TimerMode::SingleShot, FRONT_WAIT, move || {
@@ -271,6 +278,49 @@ pub(crate) fn front_for_a_later_start(app: AppWindow, token: Option<String>) {
     if let Err(error) = app.window().show() {
         tracing::warn!(%error, "the window could not be shown for songs from a later start");
     }
+    // What:     On Windows the later start gave this process the foreground right.
+    // Why:      Restore a minimized window, call `SetForegroundWindow` directly,
+    //           and flash in the taskbar immediately when Windows refuses.
+    #[cfg(windows)]
+    {
+        // What:     Restores the window if it was minimized before raising it.
+        // Why:      `SetForegroundWindow` cannot bring a minimized window forward.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // app.window().setMinimized(false);
+        // ```
+        app.window().set_minimized(false);
+        // What:     `raised` is true when Windows brought the window to the foreground.
+        // Why:      A refusal is answered with the taskbar flash.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const raised = app.window().withWinitWindow(windowsFront.raiseStandingWindow);
+        // ```
+        let raised: bool = app
+            .window()
+            .with_winit_window(windows_front::raise_standing_window)
+            .unwrap_or(false);
+        // What:     `if !raised` asks Windows for attention in the taskbar.
+        // Why:      Windows refused the foreground change, so the person still sees the window flash.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!raised) app.window().withWinitWindow(askForAttention);
+        // ```
+        if !raised {
+            let _ = app.window().with_winit_window(ask_for_attention);
+        }
+        // What:     Ends the Windows bring-forward after its immediate outcome.
+        // Why:      The Windows path does not use the Wayland/X11 token logic or the focus timer.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return;
+        // ```
+        return;
+    }
     // What:     The pure rule picks activation only for a non-empty token.
     // Why:      An empty or missing token would do nothing, so attention is asked after the wait.
     //
@@ -278,6 +328,7 @@ pub(crate) fn front_for_a_later_start(app: AppWindow, token: Option<String>) {
     // ```ts
     // const way = wayForToken(token);
     // ```
+    #[cfg(not(windows))]
     let way = way_for_token(token.as_deref());
     // What:     `wayland_raised` is true when a Wayland activation was sent.
     // Why:      Only then must the X11 unminimize and focus_window calls be skipped.
@@ -286,17 +337,20 @@ pub(crate) fn front_for_a_later_start(app: AppWindow, token: Option<String>) {
     // ```ts
     // const waylandRaised = way.kind === 'withToken' && raisedOnWayland(app, way.token);
     // ```
+    #[cfg(not(windows))]
     let wayland_raised: bool = match way {
         Way::WithToken(text) => raised_on_wayland(&app, text),
         Way::Attention => false,
     };
     // X11 and other platforms use winit's focus_window; Wayland has no such call.
+    #[cfg(not(windows))]
     if !wayland_raised {
         // On X11 an iconic window must be restored before it can take focus.
         app.window().set_minimized(false);
         let _ = app.window().with_winit_window(focus_window_now);
     }
     // Wait one short while for the focus event, then ask for attention if none came.
+    #[cfg(not(windows))]
     wait_for_focus_then_ask_attention(&app);
 }
 
