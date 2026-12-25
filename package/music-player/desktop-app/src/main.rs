@@ -1278,8 +1278,8 @@ fn main() -> Result<()> {
     // ```ts
     // if (holder) deliverOpensTo(holder, engine.sender());
     // ```
-    if let Some(holder) = holder.as_ref() {
-        songs_from_a_later_start::deliver_opens_to(holder, engine.sender());
+    if let Some(running_holder) = holder.as_ref() {
+        songs_from_a_later_start::deliver_opens_to(running_holder, engine.sender());
     }
 
     // What:     `app.run()?; Ok(())`. Show the window and run the event loop until
