@@ -19,10 +19,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -190,11 +192,17 @@ class DeckButtonPlaceWiringTest {
             MaterialTheme {
                 outline = MaterialTheme.colorScheme.outline.toArgb()
                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                    Box(
-                        modifier = Modifier.testTag(SCREEN_TAG).fillMaxWidth().height(heightDp.dp)
-                            .closesDeckButton(state),
-                    ) {
-                        if (search) searchDeck() else player()
+                    // The app draws every page on a Surface, which hands icons their colour. The window's content stands
+                    // at the bottom, so a shorter window leaves the deck at the same pixels of the screen.
+                    Surface {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) {
+                            Box(
+                                modifier = Modifier.testTag(SCREEN_TAG).fillMaxWidth().height(heightDp.dp)
+                                    .closesDeckButton(state),
+                            ) {
+                                if (search) searchDeck() else player()
+                            }
+                        }
                     }
                 }
             }
@@ -275,16 +283,6 @@ class DeckButtonPlaceWiringTest {
         val xs: List<Int> = differ.map { at -> at % width }
         val ys: List<Int> = differ.map { at -> at / width }
         val first: Int = differ.first()
-        val height: Int = expected.size / width
-        val all = android.graphics.Bitmap.createBitmap(width * 3, height, android.graphics.Bitmap.Config.ARGB_8888)
-        for (at in expected.indices) {
-            all.setPixel(at % width, at / width, expected[at])
-            all.setPixel(width + at % width, at / width, actual[at])
-            all.setPixel(width * 2 + at % width, at / width, if (expected[at] == actual[at]) expected[at] else -65536)
-        }
-        java.io.File("build/deck-diff-$width.png").outputStream().use { out ->
-            all.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
-        }
         throw AssertionError(
             "${differ.size} pixels differ in x ${xs.min()}..${xs.max()}, y ${ys.min()}..${ys.max()}; " +
                 "first ${Integer.toHexString(expected[first])} became ${Integer.toHexString(actual[first])}",
@@ -498,7 +496,7 @@ class DeckButtonPlaceWiringTest {
             last.bottom > bounds(DECK_BUTTON_TAG).top,
         )
         repeat(8) {
-            rule.onRoot().performTouchInput {
+            rule.onNodeWithTag(SCREEN_TAG).performTouchInput {
                 down(Offset(200f, SIDEWAYS_DP * 0.75f))
                 moveTo(Offset(200f, SIDEWAYS_DP * 0.25f))
                 up()
