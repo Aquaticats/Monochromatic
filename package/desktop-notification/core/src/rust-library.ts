@@ -59,6 +59,18 @@ const FUNCTION_TYPES = {
 } as const;
 
 /**
+ Name and types of the function that withdraws, looked up when a program withdraws and not when the library is
+ opened: a library file built before this function existed goes on posting.
+ */
+const WITHDRAWING = {
+  name: 'desktop_notification_start_withdrawing',
+  types: {
+    arguments: ['uint32',],
+    return: 'pointer',
+  },
+} as const;
+
+/**
  Which library file a caller wants.
  */
 type LibraryLocation = {
@@ -159,35 +171,28 @@ async function openedLibrary({ libraryFile, }: LibraryLocation,): Promise<Opened
 }
 
 /**
- Hands one request to the library and gives its answer. A caller also gives `libraryFile` when the file to
- open is not the one this package's build made.
+ Waits for the answer of a post or a withdrawal that was started.
 
- @param request - JSON text as `package/desktop-notification/c-library/src/request.rs` reads it
+ @param library - the opened library that started it
+
+ @param ticket - what the library gave for it, used up by the first answer
 
  @returns lines written by `package/desktop-notification/c-library/src/answer_text.rs`
-
- @throws DesktopNotificationError when the library cannot be opened
-
- @example
- ```ts
- await libraryAnswer({ request: JSON.stringify(fields,), },);
- ```
  */
-export async function libraryAnswer({
-  request,
-  ...location
-}: LibraryLocation & { readonly request: string; },): Promise<string> {
+async function answerOf({
+  library,
+  ticket,
+}: {
+  readonly library: OpenedLibrary;
+  readonly ticket: bigint;
+},): Promise<string> {
   /**
    The opened functions.
    */
   const {
     functions,
     textAt,
-  } = await openedLibrary(location,);
-  /**
-   Post that was started, used up by the first answer.
-   */
-  const ticket = functions.desktop_notification_start(request,);
+  } = library;
   /**
    Asks until the answer is there. The timers of the pauses keep Node running meanwhile, so a program that
    only awaits its notification does not end before it is posted.
@@ -216,4 +221,77 @@ export async function libraryAnswer({
     },
   };
   return textAt(borrowed.address,) ?? '';
+}
+
+/**
+ Hands one request to the library and gives its answer. A caller also gives `libraryFile` when the file to
+ open is not the one this package's build made.
+
+ @param request - JSON text as `package/desktop-notification/c-library/src/request.rs` reads it
+
+ @returns lines written by `package/desktop-notification/c-library/src/answer_text.rs`
+
+ @throws DesktopNotificationError when the library cannot be opened
+
+ @example
+ ```ts
+ await libraryAnswer({ request: JSON.stringify(fields,), },);
+ ```
+ */
+export async function libraryAnswer({
+  request,
+  ...location
+}: LibraryLocation & { readonly request: string; },): Promise<string> {
+  /**
+   The library that posts.
+   */
+  const library = await openedLibrary(location,);
+  /**
+   Its functions.
+   */
+  const { functions, } = library;
+  return await answerOf({
+    library,
+    ticket: functions.desktop_notification_start(request,),
+  },);
+}
+
+/**
+ Has the library withdraw a notification and gives its answer. A caller also gives `libraryFile` when that is
+ how the notification was posted: a number means something to the library that gave it alone.
+
+ @param number - number in the answer to a post that asked to be withdrawable
+
+ @returns lines written by `package/desktop-notification/c-library/src/answer_text.rs`
+
+ @throws when the library cannot be opened, or has no function that withdraws
+
+ @example
+ ```ts
+ await libraryWithdrawalAnswer({ number: 1, },);
+ ```
+ */
+export async function libraryWithdrawalAnswer({
+  number,
+  ...location
+}: LibraryLocation & { readonly number: number; },): Promise<string> {
+  /**
+   The library that posted.
+   */
+  const library = await openedLibrary(location,);
+  /**
+   Node's hold on the file, which finds functions by name.
+   */
+  const { lib, } = library;
+  /**
+   The function that starts a withdrawal.
+   */
+  const startWithdrawing = lib.getFunction(
+    WITHDRAWING.name,
+    WITHDRAWING.types,
+  );
+  return await answerOf({
+    library,
+    ticket: startWithdrawing(number,),
+  },);
 }

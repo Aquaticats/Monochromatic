@@ -4,6 +4,8 @@
 
 /// Everything in the file under test.
 use super::*;
+/// Withdrawing by the number a post answered with.
+use crate::kept_notifications::withdraw;
 /// Where the crate would create a channel.
 use monochromatic_desktop_notification::linux::ChannelFolders;
 /// The bound the crate puts on a step of its own.
@@ -18,6 +20,9 @@ use monochromatic_desktop_notification::linux::dbus_step_bound::DBUS_STEP_BOUND;
 /// import { PrivateBus } from 'monochromatic-desktop-notification';
 /// ```
 use monochromatic_desktop_notification::linux::recording_server::PrivateBus;
+/// How the recording service misbehaves,
+/// for one that does not.
+use monochromatic_desktop_notification::linux::recording_server::Behavior;
 /// What:
 ///     `PathBuf` is an owned path.
 /// Why:
@@ -31,14 +36,19 @@ use std::path::PathBuf;
 /// What:
 ///     `Arc` is a shared pointer:
 ///     every holder keeps the value alive.
+///     `Weak` points at the same value without keeping it alive.
 /// Why:
-///     The poster's connect function holds the bus beside the test.
+///     The poster's connect function holds the bus beside the test,
+///     and one test ends the bus before the poster.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: every object is shared.
 /// ```
-use std::sync::Arc;
+use std::sync::{
+    Arc,
+    Weak,
+};
 /// A length of time,
 /// for a service that answers at once.
 use std::time::Duration;
@@ -110,6 +120,73 @@ fn a_request_is_posted_with_its_channel() {
     assert_eq!(recorded[0].expire_timeout, 0);
     // This service is not Plasma, so nothing was made for the channel.
     assert!(!folder_of_the_test().exists());
+}
+
+/// The request again,
+/// asking to be withdrawable.
+fn withdrawable_request() -> String {
+    // `.replace` makes a changed copy of the request.
+    return REQUEST.replace("\"stays\"", "\"withdrawable\":true,\"stays\"");
+}
+
+/// The number in the answer to a withdrawable post.
+fn number_in(answer: &str) -> u32 {
+    // `.strip_prefix` gives what follows the word, and `.parse` reads it as the number the function returns.
+    return answer
+        .strip_prefix("shown\n")
+        .expect("a shown notification with a number")
+        .parse()
+        .expect("a whole number");
+}
+
+/// A post that asks for it is answered with a number,
+/// which withdraws that notification and no other,
+/// and only once.
+#[test]
+fn a_withdrawable_notification_is_withdrawn_once_by_its_number() {
+    let bus: Arc<PrivateBus> = Arc::new(PrivateBus::start());
+    // `closed` is the record of the notifications the service was asked to take away.
+    let (_service, _calls, closed) = bus.serve_recording_closes(Behavior::default(), &["actions"]);
+    let first: u32 = number_in(&post(&withdrawable_request(), poster_on(Arc::clone(&bus))));
+    let second: u32 = number_in(&post(&withdrawable_request(), poster_on(Arc::clone(&bus))));
+    assert_ne!(first, second);
+    // Nothing was withdrawn by posting alone.
+    assert!(closed.lock().expect("the closed ids lock").is_empty());
+    assert_eq!(withdraw(second), "withdrawn");
+    // The service numbers its notifications from one, so the second post is its 2.
+    assert_eq!(*closed.lock().expect("the closed ids lock"), [2]);
+    let again: String = withdraw(second);
+    assert!(again.starts_with("failed\nbad-request\n"), "{again}");
+    assert_eq!(withdraw(first), "withdrawn");
+    assert_eq!(*closed.lock().expect("the closed ids lock"), [2, 1]);
+}
+
+/// Withdrawing after the bus is gone is a failure in words.
+#[test]
+fn withdrawing_after_the_bus_is_gone_is_a_failure() {
+    let bus: Arc<PrivateBus> = Arc::new(PrivateBus::start());
+    let (_service, _calls, _closed) = bus.serve_recording_closes(Behavior::default(), &["actions"]);
+    // What:     `Arc::downgrade` gives a `Weak`, a hold that does not keep the bus alive, and
+    //           `.upgrade()` reaches the bus while it is there.
+    // Why:      The kept poster holds on to its connect function,
+    //           and the bus has to end while the poster is still kept.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const loose = new WeakRef(bus);
+    // ```
+    let loose: Weak<PrivateBus> = Arc::downgrade(&bus);
+    let answer: String = post(&withdrawable_request(), move |identity| {
+        return Poster::on_bus(
+            identity,
+            Box::new(move || return loose.upgrade().expect("the bus").connect(DBUS_STEP_BOUND)),
+        )
+        .with_channel_folders(folders_of_the_test());
+    });
+    // The last hold on the bus goes, which ends its daemon.
+    drop(bus);
+    let withdrawal: String = withdraw(number_in(&answer));
+    assert!(withdrawal.starts_with("failed\n"), "{withdrawal}");
 }
 
 /// A bus without a notification service is a failure in words.

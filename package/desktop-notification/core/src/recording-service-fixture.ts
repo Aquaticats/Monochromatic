@@ -49,13 +49,27 @@ function isCallList(value: unknown,): value is readonly RecordedCall[] {
 }
 
 /**
+ Checks a line the program printed.
+
+ @param value - the parsed line
+
+ @returns whether it is a list of ids
+ */
+function isIdList(value: unknown,): value is readonly number[] {
+  return Array.isArray(value,) && value.every(function isId(id: unknown,): boolean {
+    return Number.isSafeInteger(id,);
+  },);
+}
+
+/**
  Starts the service and waits for the address of its bus.
 
  @param program - the built program
 
  @param args - how the service is to misbehave, in the words the program reads
 
- @returns the address, a question for the calls so far, and the end of the service
+ @returns the address, questions for the calls so far and for the ids it was asked to take away, and the end of
+ the service
 
  @throws when the program ends without an address
 
@@ -73,6 +87,7 @@ export async function startRecordingService({
 },): Promise<{
   readonly address: string;
   readonly calls: () => Promise<readonly RecordedCall[]>;
+  readonly closed: () => Promise<readonly number[]>;
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 }> {
   /**
@@ -144,6 +159,16 @@ export async function startRecordingService({
       if (!isCallList(recorded,))
         throw new Error('the recording service printed no list of calls',);
       return recorded;
+    },
+    closed: async function closed(): Promise<readonly number[]> {
+      stdin.write('closed\n',);
+      /**
+       The ids so far, in the order the service was asked.
+       */
+      const ids: unknown = JSON.parse(await nextLine(),);
+      if (!isIdList(ids,))
+        throw new Error('the recording service printed no list of ids',);
+      return ids;
     },
     [Symbol.asyncDispose]: async function end(): Promise<void> {
       stdin.end();
