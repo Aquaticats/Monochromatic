@@ -9,7 +9,9 @@
 
 import {
   DEV_TOOLS_CACHYOS_PACKAGES,
+  DEV_TOOLS_CACHYOS_VIRTUALIZATION_PACKAGES,
   DEV_TOOLS_PACKAGES,
+  DEV_TOOLS_VIRTUALIZATION_PACKAGES,
 } from './dev-tools-recipe-pins.ts';
 
 //region Shapes
@@ -149,6 +151,24 @@ export function devToolsPackageInstallLinesOf(system: DevToolsSystem,): readonly
   return system === 'cachyos'
     ? cachyosInstallLinesOf(DEV_TOOLS_CACHYOS_PACKAGES,)
     : ubuntuInstallLinesOf(DEV_TOOLS_PACKAGES,);
+}
+
+/**
+ Lines that install the missing virtualization tools on one system.
+
+ @param system - system whose package manager installs the packages
+
+ @returns shell lines
+
+ @example
+ ```ts
+ virtualizationInstallLinesOf('ubuntu');
+ ```
+ */
+export function virtualizationInstallLinesOf(system: DevToolsSystem,): readonly string[] {
+  return system === 'cachyos'
+    ? cachyosInstallLinesOf(DEV_TOOLS_CACHYOS_VIRTUALIZATION_PACKAGES,)
+    : ubuntuInstallLinesOf(DEV_TOOLS_VIRTUALIZATION_PACKAGES,);
 }
 
 //endregion Install commands

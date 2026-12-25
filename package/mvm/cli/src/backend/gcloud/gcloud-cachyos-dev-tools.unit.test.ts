@@ -83,8 +83,11 @@ const REPOSITORY_ROOT = resolvePath(
 /**
  Digest of the CachyOS recipe this checkout makes.
  */
-const { digest: CURRENT_DIGEST, } = await devToolsRecipeOf({
-  root: REPOSITORY_ROOT,
+const { digest: CURRENT_DIGEST, } = withVirtualizationTools({
+  recipe: await devToolsRecipeOf({
+    root: REPOSITORY_ROOT,
+    system: 'cachyos',
+  },),
   system: 'cachyos',
 },);
 

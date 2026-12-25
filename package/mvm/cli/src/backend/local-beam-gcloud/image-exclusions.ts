@@ -88,7 +88,9 @@ export function imageExclusions({
 }
 
 /**
- Refuses a request whose image no place of its kind can make.
+ Refuses a request whose image no place that may run it can make. A virtual
+ machine runs a container's job too, so a container request is refused only when
+ no place of either kind can.
 
  @param exclusions - places that cannot make the image
 
@@ -117,17 +119,17 @@ export function refuseImageNoPlaceMakes({
   readonly name: string;
 },): void {
   /**
-   Places that make this kind of machine.
+   Places that may run the request.
    */
-  const places = PLACES.filter(function ofKind(place,) {
-    return KIND_OF_PLACE[place] === kind;
+  const places = PLACES.filter(function mayRun(place,) {
+    return (kind === 'container') || (KIND_OF_PLACE[place] === kind);
   },);
   if (!places.every(function isLeftOut(place,) {
     return exclusions.has(place,);
   },))
     return;
   throw new Error(
-    `creating ${name} failed: no place can make the image ${image} on a ${kind}, so nothing was asked for: ${
+    `creating ${name} failed: no place can make the image ${image}${(kind === 'container') ? '' : ' on a virtual machine'}, so nothing was asked for: ${
       places
         .map(function sentenceOf(place,) {
           return exclusions.get(place,);

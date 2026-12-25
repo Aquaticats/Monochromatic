@@ -1,10 +1,10 @@
 /**
  The virtual provider's create chain: validate the name, refuse a name already
- held, try this machine when the `LXO` probe admits it, and otherwise order every
- fitting Beam and Google Cloud machine offer by hourly price and make the
- cheapest that answers.
+ held, try this machine when the `LXO` probe admits it, and otherwise ask the
+ fitting Beam and Google Cloud offers in the order they are worth trying
+ (`offers-worth-their-price.ts`) until one answers.
 
- A capacity or quota refusal moves to the next price up; the all-full
+ A capacity or quota refusal moves to the next offer; the all-full
  notification fires only when every cloud offer refused for capacity or quota
  while this workstation also had no room.
 
@@ -17,8 +17,6 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import type { CreatedMachine, } from '../types.ts';
 import { kindOfBeamCreateFailure, } from '../beam/failure.ts';
-import type { GcloudPricedOffer, } from '../gcloud/create-offers.ts';
-import type { CloudRunPricedOffer, } from '../gcloud-run/offers.ts';
 import { kindOfGcloudCreateFailure, } from '../gcloud/failure.ts';
 import {
   machineKindForNeeds,
@@ -27,7 +25,6 @@ import {
 } from '../machine-kind.ts';
 import { kindOfContainerRouteFailure, } from '../route-failure.ts';
 import { localDateString, } from '../price-lists/price-list-types.ts';
-import type { CloudRunPriceListRead, } from '../price-lists/cloudrun-price-list.ts';
 import {
   allProvidersFull,
   tellOwnerAllFull,
@@ -41,6 +38,7 @@ import {
 import { runLocalStep, } from './create-local-step.ts';
 import {
   localPriceLine,
+  machineInsteadOfContainerLines,
   offerPriceLine,
 } from './create-offer-lines.ts';
 import {
@@ -48,7 +46,7 @@ import {
   providerWords,
   type OfferFailureKind,
 } from './create-failure-kinds.ts';
-import { planCloudOffers, } from './create-offers.ts';
+import { cloudOffersInTurn, } from './gather-offers.ts';
 import {
   imageExclusions,
   refuseImageNoPlaceMakes,
@@ -85,8 +83,8 @@ export type {
 
 /**
  Creates a machine through the chain: this workstation first while the `LXO`
- threshold admits it, then every fitting Beam and Google Cloud machine offer in
- hourly price order.
+ threshold admits it, then every fitting Beam and Google Cloud offer in the
+ order they are worth trying.
 
  @param ctx - virtual context
 
@@ -225,82 +223,9 @@ export async function createOverChain({
     };
   }
   /**
-   Beam's published tier prices read at this choice.
+   Fallback notes of the price lists the offers were read from.
    */
-  const beamPrices = await ctx.readBeamPriceList();
-  /**
-   Google Cloud's Compute Engine prices read at this choice, for virtual machines only.
-   */
-  const gcloudPrices = (kind === 'virtual-machine')
-    ? await ctx.readGcloudPriceList()
-    : {
-      reason: 'a container job uses no Compute Engine offer',
-      status: 'unavailable' as const,
-    };
-  /**
-   Cloud Run's job prices read at this choice, for containers only.
-   */
-  const cloudRunPrices: CloudRunPriceListRead = (kind === 'container')
-    ? await ctx.readCloudRunPriceList()
-    : {
-      reason: 'a virtual machine job uses no Cloud Run offer',
-      status: 'unavailable' as const,
-    };
-  /**
-   Google Cloud offers built from its catalogue and price list.
-   */
-  const gcloudOffers: readonly GcloudPricedOffer[] = ((kind === 'container') || exclusions.has('gcloud',))
-    ? []
-    : await (async function offersOrFailure(): Promise<readonly GcloudPricedOffer[]> {
-      try {
-        return await ctx.listGcloudOffers({
-          args,
-          prices: gcloudPrices,
-        },);
-      }
-      catch (error: unknown) {
-        refusals.push(`Google Cloud offer listing failed: ${caughtValueText(error,)}`,);
-        return [];
-      }
-    })();
-  /**
-   Cloud Run offers built from its price list.
-   */
-  const cloudRunOffers: readonly CloudRunPricedOffer[] = ((kind === 'container') && (!exclusions.has('gcloud-run',)))
-    ? await (async function runOffersOrFailure(): Promise<readonly CloudRunPricedOffer[]> {
-      try {
-        return await ctx.listCloudRunOffers({
-          args: {
-            ...args,
-            needs,
-          },
-          prices: cloudRunPrices,
-        },);
-      }
-      catch (error: unknown) {
-        refusals.push(`Cloud Run offer listing failed: ${caughtValueText(error,)}`,);
-        return [];
-      }
-    })()
-    : [];
-  /**
-   Every cloud offer in hourly price order and the named fallback notes.
-   */
-  const plan = planCloudOffers({
-    args: {
-      ...args,
-      needs,
-    },
-    beamPrices,
-    cloudRunOffers,
-    cloudRunPrices,
-    exclusions,
-    gcloudOffers,
-    gcloudPrices,
-  },);
-  for (const note of plan.notes) {
-    rl.info(note,);
-  }
+  const notes: string[] = [];
   /**
    Failure kinds collected per provider, so the all-full notification fires only
    when every offer of every provider refused for capacity or full quota.
@@ -312,7 +237,24 @@ export async function createOverChain({
     beam: [],
     gcloud: [],
   };
-  for (const offer of plan.offers) {
+  for await (const offer of cloudOffersInTurn({
+    args: {
+      ...args,
+      needs,
+    },
+    ctx,
+    exclusions,
+    listingFailed: function noteRefusal({
+      provider,
+      reason,
+    },) {
+      refusals.push(`${(provider === 'gcloud') ? 'Google Cloud' : 'Cloud Run'} offer listing failed: ${reason}`,);
+    },
+    note: function noteFallback(text,) {
+      notes.push(text,);
+      rl.info(text,);
+    },
+  },)) {
     /**
      Provider this offer would make the machine on.
      */
@@ -320,7 +262,6 @@ export async function createOverChain({
     /**
      What this priced offer's provider attempt answered.
      */
-    // oxlint-disable-next-line no-await-in-loop -- offers are tried one price at a time, stopping at the first that answers
     const attempt = await tryProvider({
       args: offer.args,
       ctx,
@@ -340,8 +281,12 @@ export async function createOverChain({
           ...(attempt.made
             .notes
             ?? []),
-          ...plan.notes,
+          ...notes,
           line,
+          ...machineInsteadOfContainerLines({
+            kind,
+            offer,
+          },),
         ],
       };
     }
@@ -426,10 +371,7 @@ export async function createOverChain({
   /**
    Joined named fallback notes, empty when both price lists were current.
    */
-  const fallbackNote = (plan.notes
-    .length
-    === 0) ? '' : ` ${plan.notes
-      .join(' ')}`;
+  const fallbackNote = (notes.length === 0) ? '' : ` ${notes.join(' ')}`;
   throw new Error(
     `creating ${name} failed: every machine offer refused: ${refusals.length === 0 ? 'no machine offer was available' : refusals.join('; ',)}${fallbackNote}${
       (noteLine === '') ? '' : ` ${noteLine}`

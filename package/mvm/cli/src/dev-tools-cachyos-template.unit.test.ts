@@ -411,8 +411,11 @@ await describe({
         /**
          CachyOS recipe the lock names.
          */
-        const recipe = await devToolsRecipeOf({
-          root: lockRoot,
+        const recipe = withVirtualizationTools({
+          recipe: await devToolsRecipeOf({
+            root: lockRoot,
+            system: 'cachyos',
+          },),
           system: 'cachyos',
         },);
         /**
@@ -587,3 +590,4 @@ await describe({
 //endregion
 
 await rm(home, { force: true, recursive: true, },);
+  withVirtualizationTools,

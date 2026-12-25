@@ -120,6 +120,19 @@ type StandInContainer = {
 };
 
 /**
+ What one ask for a container sandbox held, as mvm's handler reads it.
+ */
+type StandInContainerAsk = {
+  readonly cpu: number;
+  readonly image_id: string;
+  readonly memory_mib: number;
+  readonly name: string;
+  readonly start_seconds: number;
+  readonly tier: string;
+  readonly ttl_seconds: number;
+};
+
+/**
  What one `beam image build` was given.
  */
 type StandInImageBuild = {
@@ -161,9 +174,18 @@ type StandInWorld = {
    */
   readonly containerExecHeld?: boolean;
   /**
-   Text `beam container create` writes on standard error before exiting 1.
+   What Beam refuses every ask for a container sandbox with.
    */
   readonly containerCreateFails?: string;
+  /**
+   Capacity tiers without room for a container sandbox: the ask is taken, and the
+   sandbox never starts.
+   */
+  readonly containerTiersWithoutRoom?: readonly string[];
+  /**
+   What each ask for a container sandbox held, oldest first.
+   */
+  readonly containerAsks?: readonly StandInContainerAsk[];
   /**
    Words of a failed `beam image build`; absent for a build that succeeds.
    */
@@ -1452,85 +1474,6 @@ async function vmFork(args: readonly string[],): Promise<void> {
 }
 
 /**
- The container identifier and name flags one `container create` invocation carries.
- */
-type ContainerCreateWords = {
-  readonly name: string;
-};
-
-/**
- Reads the name flag of `container create`.
-
- @param args - words after `container create`
-
- @returns the parsed words
- */
-function containerCreateWordsOf(args: readonly string[],): ContainerCreateWords {
-  /**
-   Name flag value, empty when omitted.
-   */
-  const name = (function nameFromCreateArgs(): string {
-    /**
-     Name flag value, empty when omitted.
-     */
-    let found = '';
-    for (let index = 0; index < args.length; index += 1) {
-      if (args[index] === '--name') {
-        found = args[index + 1] ?? '';
-        index += 1;
-      }
-    }
-    return found;
-  })();
-  return { name, };
-}
-
-/**
- Runs the stand-in's `container create`.
-
- @param args - words after `container create`
- */
-async function containerCreate(args: readonly string[],): Promise<void> {
-  /**
-   Parsed flags.
-   */
-  const words = containerCreateWordsOf(args,);
-  /**
-   The world as it stood.
-   */
-  const world = await readWorld();
-  if (world.containerCreateFails !== undefined) {
-    process.stderr
-      .write(world.containerCreateFails,);
-    process.exitCode = 1;
-    return;
-  }
-  /**
-   Identifier of the sandbox this create makes.
-   */
-  const containerId = `container-${words.name}`;
-  /**
-   The record added to the world.
-   */
-  const container: StandInContainer = {
-    container_id: containerId,
-    name: words.name,
-    status: 'RUNNING',
-  };
-  await writeWorld({
-    ...world,
-    containers: {
-      ...world.containers,
-      [containerId]: container,
-    },
-  },);
-  answerJson({ value: {
-    container_id: containerId,
-    status: 'submitted',
-  }, },);
-}
-
-/**
  Reads the sandbox identifier of `container exec`.
 
  @param args - words after `container exec`
@@ -1743,6 +1686,69 @@ async function imageBuildSource(args: readonly string[],): Promise<{
 }
 
 /**
+ File name of the handler mvm asks for a container sandbox through.
+ */
+const CONTAINER_HANDLER = 'mvm_beam_container.py';
+
+/**
+ Stands in for the handler that makes a container sandbox when `image build`
+ imports it. The stand-in runs no Python: it reads the ask file the handler reads
+ and writes the answer file the handler writes, as real asks of 2026-12-25 did.
+ */
+async function containerThroughTheHandler(): Promise<void> {
+  /**
+   What the handler was asked to make.
+   */
+  const ask = JSON.parse(await readFile(
+    resolve('ask.json',),
+    'utf8',
+  ),) as StandInContainerAsk;
+  /**
+   The world as it stood.
+   */
+  const world = await readWorld();
+  /**
+   Identifier of the sandbox this ask makes.
+   */
+  const containerId = `container-${ask.name}`;
+  /**
+   What the ask is refused with, or undefined.
+   */
+  const refusal = world.containerCreateFails
+    ?? ((world.containerTiersWithoutRoom ?? []).includes(ask.tier,)
+      ? 'no_spare_capacity: the container did not start in time'
+      : undefined);
+  await writeWorld({
+    ...world,
+    containerAsks: [
+      ...world.containerAsks ?? [],
+      ask,
+    ],
+    ...((refusal === undefined)
+      ? {
+        containers: {
+          ...world.containers,
+          [containerId]: {
+            container_id: containerId,
+            name: ask.name,
+            status: 'RUNNING',
+          },
+        },
+      }
+      : {}),
+  },);
+  await writeFile(
+    resolve('answer.json',),
+    JSON.stringify((refusal === undefined) ? { container_id: containerId, } : { error: refusal, },),
+  );
+  answerJson({ value: {
+    error: '',
+    image_id: 'image-standin-default',
+    success: true,
+  }, },);
+}
+
+/**
  Runs the stand-in's `image build`. The answer's fields are those the installed
  `beam-client` 0.2.245 prints at `beta9/cli/image.py:43-46`, and a failure's
  title is `image.py:42`; the values are the stand-in's own unless said
@@ -1752,6 +1758,10 @@ async function imageBuildSource(args: readonly string[],): Promise<{
  @param args - words after `image build`
  */
 async function imageBuild(args: readonly string[],): Promise<void> {
+  if ((args[0] ?? '').startsWith(`${CONTAINER_HANDLER}:`,)) {
+    await containerThroughTheHandler();
+    return;
+  }
   /**
    What the command was asked to build.
    */
@@ -1858,10 +1868,7 @@ if ((containerAt !== (-1)) && ((at === (-1)) || (containerAt < at))) {
    The world the case wrote.
    */
   const world = await readWorld();
-  if (subcommand === 'create') {
-    await containerCreate(rest,);
-  }
-  else if (subcommand === 'exec') {
+  if (subcommand === 'exec') {
     await containerExec(rest,);
   }
   else if (subcommand === 'list') {

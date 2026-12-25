@@ -134,10 +134,13 @@ const BAKED: LinuxImageSpec = CACHYOS_DEV_TOOLS_IMAGES[LEVEL];
 /**
  Digest of the CachyOS recipe the lock names.
  */
-const RECIPE_DIGEST = (await devToolsRecipeOf({
-  root: LOCK_ROOT,
+const RECIPE_DIGEST = withVirtualizationTools({
+  recipe: await devToolsRecipeOf({
+    root: LOCK_ROOT,
+    system: 'cachyos',
+  },),
   system: 'cachyos',
-},)).digest;
+},).digest;
 /**
  Digest of a recipe an earlier lock named, written with a fixed letter.
  */

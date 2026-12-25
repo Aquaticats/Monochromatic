@@ -1,19 +1,17 @@
 /**
- Ordering every fitting offer of the kind a job needs by hourly price, naming
- each answer's price, region and read date, and naming the fallback when a
- provider's price list is stale or unreadable.
+ Collecting every offer that fits a job and handing them to the rule that orders
+ them by what they are worth (`offers-worth-their-price.ts`), naming the fallback
+ when a provider's price list is stale or unreadable.
 
- A job that declares no need runs only on container offers (this workstation's
- Podman, then Beam's container sandbox and Google Cloud Run jobs in price order);
- a job that declares a need only a virtual machine meets runs only on virtual
- machine offers (this workstation's libvirt, then Beam and Google Cloud Compute
- Engine in price order). No offer of the other kind is ever included.
+ A job that declares no need is offered containers and whole machines: a
+ container that costs no more than the same company's machine is tried first, and
+ a machine takes the job before a dearer container does. A job that declares a
+ need only a virtual machine meets is offered virtual machines alone, and only
+ those of the providers whose machines meet that need.
 
  This workstation is not one of these cloud offers: it is tried first while the
- `LXO` probe admits it and costs nothing by the hour. Among cloud offers of the
- needed kind, a priced offer precedes every unpriced one; priced offers sort
- cheapest first, with ties in provider order; unpriced offers follow in provider
- order and their own fallback order.
+ `LXO` probe admits it and costs nothing by the hour. Unpriced offers follow
+ every priced one, in the order they are handed in.
 
  @module
  */
@@ -40,17 +38,26 @@ import type {
 } from '../price-lists/cloudrun-price-list.ts';
 import type { GcloudPriceListRead, } from '../price-lists/gcloud-price-list.ts';
 import {
+  offersWorthTheirPrice,
+  type OfferLeftOut,
+  type OfferWithAPrice,
+} from '../offers-worth-their-price.ts';
+import { providersWithoutTheNeed, } from '../which-providers-meet-a-need.ts';
+import {
   NO_PRICE_RATE,
   type PriceListStatus,
 } from '../price-lists/price-list-types.ts';
 import {
+  PREFERRED_TIER,
+  type BeamTier,
+} from '../beam/config.ts';
+import {
   beamAllocation,
   beamTiersToTry,
+  type BeamAllocation,
 } from '../beam/size.ts';
-import {
-  machineKindForNeeds,
-  type MachineKind,
-} from '../machine-kind.ts';
+import type { SizeRequest, } from '../size-request.ts';
+import { machineKindForNeeds, } from '../machine-kind.ts';
 import type { VirtualCreateRequest, } from './create-attempt.ts';
 
 //region Types
@@ -60,14 +67,10 @@ import type { VirtualCreateRequest, } from './create-attempt.ts';
 
  @example
  ```ts
- const offer: CloudOffer = { args: { name: 'dev-01' }, description: 'Beam spot tier in region global', kind: 'virtual-machine', priceReadOn: '2026-12-19', priceStatus: 'current', priceUsdPerHour: 0.036, provider: 'beam', region: 'global' };
+ const offer: CloudOffer = { args: { name: 'dev-01' }, description: 'Beam spot tier in region global', kind: 'virtual-machine', priceReadOn: '2026-12-19', priceStatus: 'current', priceUsdPerHour: 0.036, provider: 'beam', region: 'global', company: 'Beam', memoryGiB: 8, oneLimitForContainersAndMachines: true, vcpus: 4 };
  ```
  */
-export type CloudOffer = {
-  /**
-   Whether this offer runs a container or a virtual machine.
-   */
-  readonly kind: MachineKind;
+export type CloudOffer = OfferWithAPrice & {
   /**
    Provider that would make the machine.
    */
@@ -80,10 +83,6 @@ export type CloudOffer = {
    Short words naming the machine and offer.
    */
   readonly description: string;
-  /**
-   Hourly rate in USD, absent when the provider's price list was unreadable.
-   */
-  readonly priceUsdPerHour?: number;
   /**
    Calendar day the price was read, absent when it was unreadable.
    */
@@ -107,57 +106,47 @@ export type CloudOffer = {
  */
 export type CloudOfferPlan = {
   readonly offers: readonly CloudOffer[];
+  /**
+   The containers among them that cost no more than the machine they replace,
+   which are tried before everything else.
+   */
+  readonly preferredContainers: readonly CloudOffer[];
+  /**
+   Containers never tried, because the same company's machine costs less.
+   */
+  readonly leftOut: readonly OfferLeftOut<CloudOffer>[];
   readonly notes: readonly string[];
 };
 
 //endregion Types
 
-//region Ordering
+//region Companies
 
 /**
- One cloud offer paired with its fallback sequence number.
+ How each company's offers are compared with one another.
+
+ Beam counts containers and machines against one limit ("Concurrent vCPUs is the
+ total CPU running at once across VMs, sandboxes, and serverless apps",
+ `https://www.beam.cloud/pricing.md`, read on 2026-12-25). Google counts Cloud Run
+ jobs apart from Compute Engine machines
+ (`https://cloud.google.com/run/quotas`).
  */
-type OrderedCloudOffer = {
-  readonly offer: CloudOffer;
-  readonly order: number;
-};
+const BEAM_COMPANY = {
+  company: 'Beam',
+  oneLimitForContainersAndMachines: true,
+} as const;
 
 /**
- Rank of a provider for a price tie, keeping Beam before Google Cloud and the
- container route of each provider before its virtual-machine route.
-
- @param provider - provider word
-
- @returns tie-break rank, smaller first
-
- @example
- ```ts
- providerRank('beam-container'); // 1
- ```
+ Google Cloud's side of the same comparison; see {@link BEAM_COMPANY}.
  */
-const PROVIDER_TIE_ORDER: readonly CloudOffer['provider'][] = [
-  'beam',
-  'beam-container',
-  'gcloud',
-  'gcloud-run',
-];
+const GOOGLE_COMPANY = {
+  company: 'Google Cloud',
+  oneLimitForContainersAndMachines: false,
+} as const;
 
-/**
- Rank of a provider for a price tie, keeping Beam before Google Cloud and the
- container route of each provider before its virtual-machine route.
+//endregion Companies
 
- @param provider - provider word
-
- @returns tie-break rank, smaller first
-
- @example
- ```ts
- providerRank('beam-container'); // 1
- ```
- */
-function providerRank(provider: CloudOffer['provider'],): number {
-  return PROVIDER_TIE_ORDER.indexOf(provider,);
-}
+//region Notes
 
 /**
  Builds the named fallback note for one provider's price list, or empty text when
@@ -194,88 +183,264 @@ function priceListFallbackNote({
   return '';
 }
 
+//endregion Notes
+
+//region Offers of one provider
+
 /**
- Orders cloud offers cheapest first by hourly price, with priced offers before
- unpriced ones and unpriced offers in their own fallback sequence.
+ What Beam's price list says about an offer, in an offer's own fields.
 
- @param offers - offers in provider fallback order
+ @param allocation - virtual CPUs and memory of the offer
 
- @returns offers sorted in the price order the create tries
+ @param prices - Beam price list answer
+
+ @param tier - capacity tier the offer asks for
+
+ @returns the price fields
 
  @example
  ```ts
- const ordered = orderCloudOffers({ offers });
+ beamPriceFields({ allocation: { memoryGiB: 8, vcpus: 4 }, prices, tier: 'spot' });
  ```
  */
-function orderCloudOffers(offers: readonly CloudOffer[],): readonly CloudOffer[] {
+function beamPriceFields({
+  allocation,
+  prices,
+  tier,
+}: {
+  readonly allocation: BeamAllocation;
+  readonly prices: BeamPriceListRead;
+  readonly tier: BeamTier;
+},): Pick<CloudOffer, 'priceReadOn' | 'priceReason' | 'priceStatus' | 'priceUsdPerHour'> {
   /**
-   Offers paired with their original fallback sequence.
+   Hourly rate at Beam's published rates, or the no-rate sentinel when unreadable.
    */
-  const entries: readonly OrderedCloudOffer[] = offers.map(function withOrder(
-    offer,
-    order,
-  ): OrderedCloudOffer {
-    return {
-      offer,
-      order,
-    };
+  const priceUsdPerHour = beamPriceUsd({
+    memoryGiB: allocation.memoryGiB,
+    prices,
+    tier,
+    vcpus: allocation.vcpus,
   },);
-  return entries
-    .toSorted(function compare(
-      left: OrderedCloudOffer,
-      right: OrderedCloudOffer,
-    ) {
-      if ((left.offer
-        .priceUsdPerHour
-        !== undefined)
-        && (right.offer
-          .priceUsdPerHour
-          !== undefined)) {
-        if (left.offer
-          .priceUsdPerHour
-          !== right.offer
-            .priceUsdPerHour) {
-          return left.offer
-            .priceUsdPerHour
-            - right.offer
-              .priceUsdPerHour;
-        }
-        /**
-         Tie rank between the two offers' providers.
-         */
-        const ranks = providerRank(left.offer
-          .provider,) - providerRank(right.offer
-            .provider,);
-        if (ranks !== 0)
-          return ranks;
-        return left.order - right.order;
-      }
-      if (left.offer
-        .priceUsdPerHour
-        !== undefined)
-        return -1;
-      if (right.offer
-        .priceUsdPerHour
-        !== undefined)
-        return 1;
-      /**
-       Tie rank between the two unpriced offers' providers.
-       */
-      const ranks = providerRank(left.offer
-        .provider,) - providerRank(right.offer
-          .provider,);
-      if (ranks !== 0)
-        return ranks;
-      return left.order - right.order;
+  return {
+    ...((priceUsdPerHour === NO_PRICE_RATE) ? {} : { priceUsdPerHour, }),
+    ...((prices.readOn === undefined) ? {} : { priceReadOn: prices.readOn, }),
+    ...((prices.reason === undefined) ? {} : { priceReason: prices.reason, }),
+    priceStatus: prices.status,
+  };
+}
+
+/**
+ Beam's container sandbox on each tier. Without a price list nothing shows that a
+ dearer tier is worth its price, so only the cheapest tier is offered then.
+
+ @param args - base virtual create request
+
+ @param beamPrices - Beam price list answer
+
+ @returns one offer per tier
+
+ @example
+ ```ts
+ beamContainerOffers({ args: { name: 'dev-01' }, beamPrices });
+ ```
+ */
+function beamContainerOffers({
+  args,
+  beamPrices,
+}: {
+  readonly args: VirtualCreateRequest;
+  readonly beamPrices: BeamPriceListRead;
+},): readonly CloudOffer[] {
+  /**
+   Numbers a Beam container sandbox would be made at.
+   */
+  const allocation = beamAllocation({ request: floorsOf(args,), },);
+  return beamTiersToTry()
+    .map(function onTier(tier,): CloudOffer {
+      return {
+        ...BEAM_COMPANY,
+        ...allocation,
+        ...beamPriceFields({
+          allocation,
+          prices: beamPrices,
+          tier,
+        },),
+        args: beamContainerOfferArgs({
+          args,
+          memoryGiB: allocation.memoryGiB,
+          tier,
+          vcpus: allocation.vcpus,
+        },),
+        description: `Beam container sandbox on the ${tier} tier for ${String(allocation.vcpus,)} vCPUs and ${String(allocation.memoryGiB,)} GiB`,
+        kind: 'container',
+        provider: 'beam-container',
+        region: 'global',
+      };
     },)
-    .map(function offerOf(entry: OrderedCloudOffer,) {
-      return entry.offer;
+    .filter(function worthOffering(offer,) {
+      return (offer.priceUsdPerHour !== undefined) || (offer.args
+        .cpuTier
+        === PREFERRED_TIER);
     },);
 }
 
 /**
- Builds the ordered offers of the kind this job needs and the named fallback
- notes for their price lists.
+ Beam's virtual machine on each tier.
+
+ @param args - base virtual create request
+
+ @param beamPrices - Beam price list answer
+
+ @returns one offer per tier
+
+ @example
+ ```ts
+ beamMachineOffers({ args: { name: 'dev-01' }, beamPrices });
+ ```
+ */
+function beamMachineOffers({
+  args,
+  beamPrices,
+}: {
+  readonly args: VirtualCreateRequest;
+  readonly beamPrices: BeamPriceListRead;
+},): readonly CloudOffer[] {
+  /**
+   Numbers a Beam machine would be made at.
+   */
+  const allocation = beamAllocation({ request: floorsOf(args,), },);
+  return beamTiersToTry()
+    .map(function onTier(tier,): CloudOffer {
+      return {
+        ...BEAM_COMPANY,
+        ...allocation,
+        ...beamPriceFields({
+          allocation,
+          prices: beamPrices,
+          tier,
+        },),
+        args: beamOfferArgs({
+          args,
+          tier,
+        },),
+        description: `Beam ${tier} tier for ${String(allocation.vcpus,)} vCPUs and ${String(allocation.memoryGiB,)} GiB`,
+        kind: 'virtual-machine',
+        provider: 'beam',
+        region: 'global',
+      };
+    },);
+}
+
+/**
+ Google Cloud's Compute Engine machines.
+
+ @param args - base virtual create request
+
+ @param offers - offers built from Google Cloud's catalogue and price list
+
+ @returns the same machines as cloud offers
+
+ @example
+ ```ts
+ gcloudMachineOffers({ args: { name: 'dev-01' }, offers });
+ ```
+ */
+function gcloudMachineOffers({
+  args,
+  offers,
+}: {
+  readonly args: VirtualCreateRequest;
+  readonly offers: readonly GcloudPricedOffer[];
+},): readonly CloudOffer[] {
+  return offers.map(function machine(offer,): CloudOffer {
+    return {
+      ...GOOGLE_COMPANY,
+      args: gcloudOfferArgs({
+        args,
+        offer,
+      },),
+      description: `Google Cloud ${offer.machineType}${offer.custom ? ' custom' : ''} on ${offer.model} in ${offer.zone}`,
+      ...((offer.priceUsdPerHour === undefined) ? {} : { priceUsdPerHour: offer.priceUsdPerHour, }),
+      ...((offer.priceReadOn === undefined) ? {} : { priceReadOn: offer.priceReadOn, }),
+      ...((offer.priceReason === undefined) ? {} : { priceReason: offer.priceReason, }),
+      kind: 'virtual-machine',
+      memoryGiB: offer.memoryGiB,
+      priceStatus: offer.priceStatus,
+      provider: 'gcloud',
+      region: offer.region,
+      vcpus: offer.vcpus,
+    };
+  },);
+}
+
+/**
+ Google Cloud Run's jobs.
+
+ @param args - base virtual create request
+
+ @param offers - offers built from the Cloud Run price list
+
+ @returns the same jobs as cloud offers
+
+ @example
+ ```ts
+ cloudRunJobOffers({ args: { name: 'dev-01' }, offers });
+ ```
+ */
+function cloudRunJobOffers({
+  args,
+  offers,
+}: {
+  readonly args: VirtualCreateRequest;
+  readonly offers: readonly CloudRunPricedOffer[];
+},): readonly CloudOffer[] {
+  return offers.map(function job(offer,): CloudOffer {
+    return {
+      ...GOOGLE_COMPANY,
+      args: gcloudRunOfferArgs({
+        args,
+        offer,
+      },),
+      description: `Google Cloud Run job for ${String(offer.vcpus,)} vCPUs and ${String(offer.memoryGiB,)} GiB in ${offer.region}`,
+      ...((offer.priceUsdPerHour === undefined) ? {} : { priceUsdPerHour: offer.priceUsdPerHour, }),
+      ...((offer.priceReadOn === undefined) ? {} : { priceReadOn: offer.priceReadOn, }),
+      ...((offer.priceReason === undefined) ? {} : { priceReason: offer.priceReason, }),
+      kind: 'container',
+      memoryGiB: offer.memoryGiB,
+      priceStatus: offer.priceStatus,
+      provider: 'gcloud-run',
+      region: offer.region,
+      vcpus: offer.vcpus,
+    };
+  },);
+}
+
+/**
+ The floors a request wrote, without the ones it left out.
+
+ @param args - virtual create request
+
+ @returns the written floors
+
+ @example
+ ```ts
+ floorsOf({ name: 'dev-01', vcpus: 4 }); // { vcpus: 4 }
+ ```
+ */
+function floorsOf(args: VirtualCreateRequest,): SizeRequest {
+  return {
+    ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
+    ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
+  };
+}
+
+//endregion Offers of one provider
+
+//region Plan
+
+/**
+ Collects every offer this job may run on, orders them by what they are worth,
+ and names the fallback notes of the price lists they were read from.
 
  @param args - base virtual create request
 
@@ -292,7 +457,7 @@ function orderCloudOffers(offers: readonly CloudOffer[],): readonly CloudOffer[]
  @param exclusions - places that cannot make the request's image: Beam and the container places are offered
  nothing, and the caller lists no Google Cloud offer for one
 
- @returns ordered offers and fallback notes
+ @returns ordered offers, the containers left out, and fallback notes
 
  @example
  ```ts
@@ -303,8 +468,11 @@ export function planCloudOffers({
   args,
   beamPrices,
   cloudRunOffers,
-  cloudRunPrices,
-  exclusions,
+  cloudRunPrices = {
+    reason: 'Cloud Run price list was not read',
+    status: 'unavailable',
+  },
+  exclusions: imageExclusions,
   gcloudOffers,
   gcloudPrices,
 }: {
@@ -317,75 +485,61 @@ export function planCloudOffers({
   readonly gcloudPrices: GcloudPriceListRead;
 },): CloudOfferPlan {
   /**
-   Machine kind the job's declared needs select.
+   Whether a container can run this job.
    */
-  const kind = machineKindForNeeds(args.needs ?? [],);
+  const aContainerWillDo = machineKindForNeeds(args.needs ?? [],) === 'container';
   /**
-   Offers collected of that kind only.
+   Places that cannot make the image or cannot meet a declared need, with why.
    */
-  const offers: CloudOffer[] = [];
+  const exclusions: ImageExclusions = new Map([
+    ...imageExclusions,
+    ...providersWithoutTheNeed(args.needs ?? [],),
+  ],);
   /**
-   Named fallback notes of the price lists this kind uses.
+   Whether the caller named a place; Beam places everything itself.
    */
-  const notes: string[] = [];
+  const placeNamed = (args.location ?? '') !== '';
   /**
-   Whether Beam can run this request: Beam has no named server types or locations.
+   Whether the caller named a machine type; Beam has none.
    */
-  const beamCanRun = (((args.serverType ?? '') === '') && ((args.location ?? '') === ''));
-  if (kind === 'virtual-machine') {
-    if (beamCanRun && (!exclusions.has('beam',))) {
-      /**
-       Numbers a Beam machine would be made at.
-       */
-      const allocation = beamAllocation({
-        request: {
-          ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
-          ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
-        },
-      },);
-      for (const tier of beamTiersToTry()) {
-        /**
-         Hourly rate at Beam's published rates, or the no-rate sentinel when unreadable.
-         */
-        const priceUsdPerHour = beamPriceUsd({
-          memoryGiB: allocation.memoryGiB,
-          prices: beamPrices,
-          tier,
-          vcpus: allocation.vcpus,
-        },);
-        offers.push({
-          args: beamOfferArgs({
-            args,
-            tier,
-          },),
-          description: `Beam ${tier} tier for ${String(allocation.vcpus,)} vCPUs and ${String(allocation.memoryGiB,)} GiB`,
-          ...((priceUsdPerHour === NO_PRICE_RATE) ? {} : { priceUsdPerHour, }),
-          ...((beamPrices.readOn === undefined) ? {} : { priceReadOn: beamPrices.readOn, }),
-          ...((beamPrices.reason === undefined) ? {} : { priceReason: beamPrices.reason, }),
-          kind,
-          priceStatus: beamPrices.status,
-          provider: 'beam',
-          region: 'global',
-        },);
-      }
-    }
-    for (const offer of gcloudOffers) {
-      offers.push({
-        args: gcloudOfferArgs({
-          args,
-          offer,
+  const typeNamed = (args.serverType ?? '') !== '';
+  /**
+   Containers and machines of every provider, containers first where prices tie
+   or are unknown, and Beam before Google Cloud.
+   */
+  const collected: readonly CloudOffer[] = [
+    ...((aContainerWillDo && (!placeNamed) && (!exclusions.has('beam-container',)))
+      ? beamContainerOffers({
+        args,
+        beamPrices,
+      },)
+      : []),
+    ...(((!placeNamed) && (!typeNamed) && (!exclusions.has('beam',)))
+      ? beamMachineOffers({
+        args,
+        beamPrices,
+      },)
+      : []),
+    ...gcloudMachineOffers({
+      args,
+      offers: gcloudOffers,
+    },),
+    ...((aContainerWillDo && (!exclusions.has('gcloud-run',)))
+      ? cloudRunJobOffers({
+        args,
+        offers: cloudRunOffers ?? gcloudRunPricedOffers({
+          args: {
+            name: args.name,
+            ...((args.location === undefined) ? {} : { location: args.location, }),
+            ...floorsOf(args,),
+          },
+          prices: cloudRunPrices,
         },),
-        description: `Google Cloud ${offer.machineType}${offer.custom ? ' custom' : ''} on ${offer.model} in ${offer.zone}`,
-        ...((offer.priceUsdPerHour === undefined) ? {} : { priceUsdPerHour: offer.priceUsdPerHour, }),
-        ...((offer.priceReadOn === undefined) ? {} : { priceReadOn: offer.priceReadOn, }),
-        ...((offer.priceReason === undefined) ? {} : { priceReason: offer.priceReason, }),
-        kind,
-        priceStatus: offer.priceStatus,
-        provider: 'gcloud',
-        region: offer.region,
-      },);
-    }
-    notes.push(
+      },)
+      : []),
+  ];
+  return {
+    notes: [
       priceListFallbackNote({
         prices: beamPrices,
         provider: 'Beam',
@@ -394,104 +548,26 @@ export function planCloudOffers({
         prices: gcloudPrices,
         provider: 'Google Cloud',
       },),
+      ...(aContainerWillDo
+        ? [
+          priceListFallbackNote({
+            prices: cloudRunPrices,
+            provider: 'Cloud Run',
+          },),
+          exclusions.get('beam-container',) ?? '',
+          exclusions.get('gcloud-run',) ?? '',
+          ...beamContainerLocationNotes(args,),
+        ]
+        : []),
       exclusions.get('beam',) ?? '',
       exclusions.get('gcloud',) ?? '',
-    );
-  }
-  else {
-    // Beam's container CLI takes no location.
-    if ((!exclusions.has('beam-container',)) && ((args.location ?? '') === '')) {
-      /**
-       Numbers a Beam container sandbox would be made at.
-       */
-      const allocation = beamAllocation({
-        request: {
-          ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
-          ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
-        },
-      },);
-      /**
-       Hourly sandbox rate at Beam's published performance rates.
-       */
-      const priceUsdPerHour = beamPriceUsd({
-        memoryGiB: allocation.memoryGiB,
-        prices: beamPrices,
-        tier: 'performance',
-        vcpus: allocation.vcpus,
-      },);
-      offers.push({
-        args: beamContainerOfferArgs({
-          args,
-          memoryGiB: allocation.memoryGiB,
-          vcpus: allocation.vcpus,
-        },),
-        description: `Beam container sandbox for ${String(allocation.vcpus,)} vCPUs and ${String(allocation.memoryGiB,)} GiB`,
-        ...((priceUsdPerHour === NO_PRICE_RATE) ? {} : { priceUsdPerHour, }),
-        ...((beamPrices.readOn === undefined) ? {} : { priceReadOn: beamPrices.readOn, }),
-        ...((beamPrices.reason === undefined) ? {} : { priceReason: beamPrices.reason, }),
-        kind,
-        priceStatus: beamPrices.status,
-        provider: 'beam-container',
-        region: 'global',
-      },);
-    }
-    /**
-     Cloud Run prices read for this kind, or the empty fallback when omitted.
-     */
-    const runPrices: CloudRunPriceListRead = cloudRunPrices ?? {
-      reason: 'Cloud Run price list was not read',
-      status: 'unavailable',
-    };
-    /**
-     Cloud Run offers built from the price list when the caller supplied none.
-     */
-    const runOffers = exclusions.has('gcloud-run',) ? [] : cloudRunOffers ?? gcloudRunPricedOffers({
-      args: {
-        name: args.name,
-        ...((args.location === undefined) ? {} : { location: args.location, }),
-        ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
-        ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
-      },
-      prices: runPrices,
-    },);
-    for (const offer of runOffers) {
-      offers.push({
-        args: gcloudRunOfferArgs({
-          args,
-          offer,
-        },),
-        description: `Google Cloud Run job for ${String(offer.vcpus,)} vCPUs and ${String(offer.memoryGiB,)} GiB in ${offer.region}`,
-        ...((offer.priceUsdPerHour === undefined) ? {} : { priceUsdPerHour: offer.priceUsdPerHour, }),
-        ...((offer.priceReadOn === undefined) ? {} : { priceReadOn: offer.priceReadOn, }),
-        ...((offer.priceReason === undefined) ? {} : { priceReason: offer.priceReason, }),
-        kind,
-        priceStatus: offer.priceStatus,
-        provider: 'gcloud-run',
-        region: offer.region,
-      },);
-    }
-    notes.push(
-      priceListFallbackNote({
-        prices: beamPrices,
-        provider: 'Beam',
-      },),
-      priceListFallbackNote({
-        prices: runPrices,
-        provider: 'Cloud Run',
-      },),
-      exclusions.get('beam-container',) ?? '',
-      exclusions.get('gcloud-run',) ?? '',
-      ...beamContainerLocationNotes(args,),
-    );
-  }
-  return {
-    notes: notes.filter(function nonEmpty(note,) {
+    ].filter(function nonEmpty(note,) {
       return note !== '';
     },),
-    offers: orderCloudOffers(offers,),
+    ...offersWorthTheirPrice(collected,),
   };
 }
 
-//endregion Ordering
+//endregion Plan
 
 export type { VirtualCreateRequest, } from './create-attempt.ts';

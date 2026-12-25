@@ -225,6 +225,7 @@ export {
   gcloudProvisioningArgs,
   roundPrefixOf,
 } from './create-arguments.ts';
+export { runCommitInstanceArgs, } from './run-commit-machine-args.ts';
 export {
   chooseGcloudCreatePlan,
   GCLOUD_CUSTOM_MACHINE_PREMIUM,

@@ -26,7 +26,9 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import type { NetworkMode, } from '../../network-mode.ts';
+import type { VirtualMachineNeed, } from '../machine-kind.ts';
 import type { CreatedMachine, } from '../types.ts';
+import { refuseANeedTheProviderLacks, } from '../which-providers-meet-a-need.ts';
 import type { BeamTier, } from './config.ts';
 import { prepareBeamCreate, } from './create-setup.ts';
 import {
@@ -131,6 +133,8 @@ const CREATE_TIMEOUT_MS = 300_000;
 
  @param cpuTier - capacity tier to pin when the virtual provider asks for one, or omitted to try every tier in Beam's order
 
+ @param needs - needs the job declared; one Beam's machines cannot meet is refused before anything is made
+
  @returns the line naming the size and tier the machine was made with
 
  @throws Error on an invalid name, a named size, a guest with no network device,
@@ -150,6 +154,7 @@ export async function beamCreate({
   location,
   memoryGiB,
   name,
+  needs,
   network,
   overrideFlag,
   quotaRetryDelayMs = beamQuotaRetryIntervalMs(),
@@ -164,6 +169,7 @@ export async function beamCreate({
   readonly image?: string;
   readonly location?: string;
   readonly memoryGiB?: number;
+  readonly needs?: readonly VirtualMachineNeed[];
   readonly network?: NetworkMode;
   readonly overrideFlag?: string;
   readonly quotaRetryDelayMs?: number;
@@ -172,6 +178,10 @@ export async function beamCreate({
   readonly template?: string;
   readonly vcpus?: number;
 },): Promise<CreatedMachine> {
+  refuseANeedTheProviderLacks({
+    ...((needs === undefined) ? {} : { needs, }),
+    provider: 'beam',
+  },);
   /**
    Prepared facts this create runs with: allocation, floors, full name, image and price list.
    */
