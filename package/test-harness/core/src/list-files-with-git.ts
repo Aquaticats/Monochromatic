@@ -19,9 +19,9 @@
 
  Neither holds an ignored file, a file deleted from the working folder, or one a
  sparse checkout left out. That is looked up here, a path at a time, and not
- asked of Git: with `--deleted` and a pathspec that excludes, Git stats every
- file of its index before it matches any, 40,247 stats for 317 `BUILD` files
- below `package/` on 2026-12-25.
+ asked of Git: with `--deleted`, Git stats every file of its index below the
+ fixed beginning its pathspecs share, before it matches any, once one of them
+ excludes: 40,247 stats for 317 `BUILD` files below `package/` on 2026-12-25.
 
  @module
  */
