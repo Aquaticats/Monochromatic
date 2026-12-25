@@ -1749,6 +1749,30 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The desktop player's media controls looked at in a Windows guest, 2026-12-25
+
+- **Asked:**
+  what a person sees and does with the media panel,
+  the keys and the notifications on Windows,
+  in a guest and not on the owner's laptop,
+  and the player's name and icon in the panel.
+- **Time:**
+  three hours and 17 minutes,
+  ended by itself.
+- **Done:**
+  everything a guest can show,
+  with pictures,
+  a control for the claim that a short notification does not flash,
+  and the code it had written for the name taken back once the guest showed that it does nothing.
+- **Report against diff:**
+  held.
+  It named what was injected and not typed,
+  and which Windows the pictures are of.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The deck of the desktop player as a round button in a short window, 2026-12-25
 
 - **Asked:**
@@ -6744,3 +6768,110 @@ which did the same for the container tests.
 - **Rounds:**
   It added three options Git hides from its help,
   because an unknown one before `--depth` would have hidden that too.
+
+### One library call that starts a server and waits until it answers, 2026-12-25
+
+- **Asked:**
+  move the order of the Git wrapper's two starts into `starting-and-watching-programs`,
+  so that the browser picker's client needs one call.
+- **Time:**
+  41 minutes,
+  ended by itself.
+- **Done:**
+  the call,
+  the wrapper on it,
+  and a source rule that finds such a call on the wrapper's runtime.
+- **Report against diff:**
+  the call bore it out,
+  and the wrapper's checks passed on a rented machine at the first try,
+  though the writer could not compile it.
+- **What to watch:**
+  it read 709,000 tokens.
+  An earlier start of the same agent met a half-made worktree,
+  because its brief named the wrong sign of a finished one.
+- **Rounds:**
+  one.
+
+### A picker server that opens a window for each request, 2026-12-25
+
+- **Asked:**
+  a server program for the browser picker,
+  with tests in the nested session.
+- **Time:**
+  159 minutes,
+  ended after the session closed its scope.
+- **Done:**
+  all of it,
+  a record of a GLib fault it met,
+  and a mend of an older test that read the owner's browser profiles.
+- **Report against diff:**
+  the parts the session read bore it out;
+  the review of the whole is still to come.
+- **What to watch:**
+  it ran far past an hour and read 785,000 tokens.
+  Program,
+  tests and record could have been three tasks.
+- **Rounds:**
+  one.
+
+### Markup characters in a notification, 2026-12-25
+
+- **Asked:**
+  a notification's text arrives as the caller wrote it,
+  also with `<`,
+  `>` and `&`,
+  tests first.
+- **Time:**
+  31 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked.
+  It ran Plasma's own function to see what is lost,
+  and asks the server once for each connection.
+- **Report against diff:**
+  the diff bore it out.
+  It named the one place it left,
+  Plasma's job view,
+  because the brief had limited it to notifications.
+- **Rounds:**
+  one.
+
+### A program creates its notification channel, 2026-12-25
+
+- **Asked:**
+  the crate creates the channel a program posts on,
+  and never overwrites the person's choice.
+- **Time:**
+  80 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  tried on a real Plasma at the end.
+  It rejected the brief's suggestion to start `kwriteconfig6`,
+  after measuring writes of 3 to 91 seconds here,
+  and took KConfig's own lock instead.
+- **Report against diff:**
+  the diff bore it out.
+- **What to watch:**
+  it read 740,000 tokens and ran past the hour.
+  Writing the file and switching the pop-up off could have been two tasks.
+- **Rounds:**
+  one.
+
+### The page on `kwriteconfig6 --notify`, 2026-12-25
+
+- **Asked:**
+  one troubleshooting page after its skill,
+  with the cause shown by a run and not only read.
+- **Time:**
+  two and a half hours,
+  ended after the session told it to start nothing more on the overloaded computer.
+- **Done:**
+  the page and a patch.
+  It showed the cause three ways and that a patched QtDBus loses nothing.
+- **What to watch:**
+  the page was committed only at the end,
+  so for two and a half hours two documents linked to nothing.
+  The brief should have asked for the workaround first and the cause after it.
+- **Rounds:**
+  one.

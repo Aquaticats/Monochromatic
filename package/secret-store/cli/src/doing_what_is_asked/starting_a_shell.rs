@@ -58,6 +58,17 @@ use std::process::Command;
 use rustix::process::getuid;
 
 /// What:
+/// Writes a line beside the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::remark;
+
+/// What:
 /// Asking the service.
 /// Why:
 /// It says what a program gets.
@@ -141,7 +152,18 @@ use crate::starting_programs::settings_for_programs::{
 /// ```ts
 /// const MARK = 'SECRET_SHELL';
 /// ```
-const MARK: &str = "SECRET_SHELL";
+pub const MARK: &str = "SECRET_SHELL";
+
+/// What:
+/// The variable that tells SSH programs where to ask.
+/// Why:
+/// It is an old agreement among them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SSH_ASKS_AT = 'SSH_AUTH_SOCK';
+/// ```
+const SSH_ASKS_AT: &str = "SSH_AUTH_SOCK";
 
 /// What:
 /// Starts the shell of the person.
@@ -158,6 +180,7 @@ pub fn start_a_shell() -> Result<i32, String> {
     let answer: Answer = ask_the_service(&Question::ForThisShell {})?;
     let Answer::Shell {
         variables,
+        for_ssh,
         go_between,
     } = answer
     else {
@@ -168,15 +191,20 @@ pub fn start_a_shell() -> Result<i32, String> {
         && value_of(&of_the_person, MARK).is_none()
         && !own.is_empty()
     {
-        eprintln!(
-            "secret: your own setting HTTPS_PROXY={} does not count in this shell",
-            own.display()
-        );
+        remark(&format!("secret: your own setting HTTPS_PROXY={} does not count in this shell",
+            own.display()));
     }
     let mut settings: Vec<Variable> = to_trust_the_service(&certificate_files());
     settings.extend(to_go_through_the_service(&go_between));
+    if let Some(place) = for_ssh {
+        remark("SSH programs in this shell sign in with your keys in secret.");
+        settings.push(Variable {
+            name: SSH_ASKS_AT.to_owned(),
+            value: place,
+        });
+    }
     let shell: OsString = shell_of_the_person(&of_the_person)?;
-    eprintln!("{}", what_this_shell_has(&variables));
+    remark(&format!("{}", what_this_shell_has(&variables)));
     let problem: std::io::Error = Command::new(&shell)
         .env_clear()
         .envs(of_the_person)

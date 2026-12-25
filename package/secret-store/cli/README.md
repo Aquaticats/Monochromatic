@@ -72,6 +72,14 @@ Write `[.]` for a dot.
   programs that get the real value and can reach everything.
   Start them with `secret run`.
 
+- `sshKey`:
+  it is a private key for SSH.
+  The service signs with it,
+  as an `ssh-agent` does,
+  and no program ever gets it.
+  Set it with `secret set NAME < ~/.ssh/id_ed25519`.
+  It must not have a passphrase of its own.
+
 With a mistake anywhere in the rules nothing is given out,
 and programs go on as if there were no `secret`.
 
@@ -80,6 +88,42 @@ such as the password of a backup,
 must never be a stand-in,
 because nobody can open what was locked with one.
 A secret without `goesTo` never gets one.
+
+## Apps that start by themselves
+
+A job at a certain time or a service has no `secret shell` around it.
+It can ask for one secret with an app password.
+
+```sh
+# in any folder
+secret app-password nightly          # shows it once, for the app to keep
+```
+
+```jsonc
+// ~/.config/secret/rules.jsonc
+{
+  "appPasswords": {
+    "nightly": {
+      "apps": ["/usr/local/bin/nightly-backup"],
+      "read": ["BACKUP_KEY"]
+    }
+  }
+}
+```
+
+```sh
+# what the app does
+secret get BACKUP_KEY --with nightly < ~/.config/nightly-backup/app-password
+```
+
+- The app gets the real value.
+- Only a hash of the app password is kept here.
+- `apps` names the program that starts `secret get`.
+  A script runs in the program of its language,
+  such as `/usr/bin/python3.14`,
+  and so does every other script.
+  Where AppArmor or SELinux is switched on,
+  `labels` can name the label of the right one.
 
 ## When a program does not work
 
@@ -100,6 +144,12 @@ A secret without `goesTo` never gets one.
 - A program can use your keys at the sites in your rules for as long as your shell is open.
 - A site that repeats what it receives shows the real value to the program.
 - A program that gets the real value can pass it on if it is made to.
+- Any of your programs can sign in with a key for SSH,
+  as with every `ssh-agent`.
+- Your own programs,
+  if `sudo` never asks for your password.
+  Any of them can then become the administrator and read the key.
+  `secret check` tells you when that is so.
 - Programs that can read each other's memory,
   and the administrator of the computer.
 - An overwritten value can stay on the disk for a while,

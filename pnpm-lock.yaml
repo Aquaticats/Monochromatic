@@ -1599,6 +1599,9 @@ importers:
       '@monochromatic-dev/claude-code-plugin-session-transcript':
         specifier: workspace:*
         version: link:../session-transcript
+      '@monochromatic-dev/desktop-notification-core':
+        specifier: workspace:*
+        version: link:../../desktop-notification/core
       '@monochromatic-dev/env-local-json-core':
         specifier: workspace:*
         version: link:../../env-local-json/core
@@ -1700,6 +1703,9 @@ importers:
       '@monochromatic-dev/caught-value-core':
         specifier: workspace:*
         version: link:../../caught-value/core
+      '@monochromatic-dev/desktop-notification-core':
+        specifier: workspace:*
+        version: link:../../desktop-notification/core
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
@@ -2994,6 +3000,10 @@ importers:
         version: link:../../terminal-recording/recorder
 
   package/garage-file-sync/linux-client:
+    dependencies:
+      '@monochromatic-dev/desktop-notification-core':
+        specifier: workspace:*
+        version: link:../../desktop-notification/core
     devDependencies:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
@@ -3108,6 +3118,9 @@ importers:
 
   package/hardware-error/watch:
     dependencies:
+      '@monochromatic-dev/desktop-notification-core':
+        specifier: workspace:*
+        version: link:../../desktop-notification/core
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
@@ -3625,6 +3638,9 @@ importers:
       '@monochromatic-dev/const-core':
         specifier: workspace:*
         version: link:../../const/core
+      '@monochromatic-dev/desktop-notification-core':
+        specifier: workspace:*
+        version: link:../../desktop-notification/core
       '@optique/core':
         specifier: 'catalog:'
         version: 1.4.0
@@ -3887,6 +3903,9 @@ importers:
       '@monochromatic-dev/container-limit-core':
         specifier: workspace:*
         version: link:../../container-limit/core
+      '@monochromatic-dev/desktop-notification-core':
+        specifier: workspace:*
+        version: link:../../desktop-notification/core
       '@monochromatic-dev/env-local-json-core':
         specifier: workspace:*
         version: link:../../env-local-json/core
@@ -4393,6 +4412,9 @@ importers:
       '@monochromatic-dev/caught-value-core':
         specifier: workspace:*
         version: link:../../caught-value/core
+      '@monochromatic-dev/desktop-notification-core':
+        specifier: workspace:*
+        version: link:../../desktop-notification/core
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
@@ -5195,6 +5217,9 @@ importers:
       '@monochromatic-dev/caught-value-core':
         specifier: workspace:*
         version: link:../../caught-value/core
+      '@monochromatic-dev/desktop-notification-core':
+        specifier: workspace:*
+        version: link:../../desktop-notification/core
       '@monochromatic-dev/env-local-json-core':
         specifier: workspace:*
         version: link:../../env-local-json/core

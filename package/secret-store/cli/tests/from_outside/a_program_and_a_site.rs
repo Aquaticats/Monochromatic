@@ -136,6 +136,7 @@ use secret_store::{
         new_authority,
     },
     keeping_secrets_in_files::{
+        app_passwords::FolderOfAppPasswords,
         names_of_secrets::SecretName,
         one_file_for_each_secret::FolderOfSecrets,
         the_key::TheKey,
@@ -277,6 +278,7 @@ impl Trial {
             rules: RulesOnDisk::new(folder.join("rules.jsonc"), String::from("/home/you")),
             stand_ins,
             secrets,
+            app_passwords: FolderOfAppPasswords::at(folder.clone()),
             key,
             certificates: SiteCertificates::from_text(&ours.certificate, &ours.key)
                 .expect("can be read"),

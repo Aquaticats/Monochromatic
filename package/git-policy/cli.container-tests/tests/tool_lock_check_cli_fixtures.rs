@@ -370,7 +370,12 @@ fn metadata_deadline_reports_the_deadline_sentence() {
 /// A Pants invocation with no checkout argument must find the same paths as the recorded list.
 #[test]
 fn lock_task_starts_in_the_checkout_containing_the_listed_manifests() {
-    let build: &str = include_str!("../../cli/BUILD");
+    // The formatter puts each item of a long list on its own line; this puts the list back on one.
+    let build: String = include_str!("../../cli/BUILD")
+        .replace(",\n    ]", "]")
+        .replace("\n    ]", "]")
+        .replace("\n        \"", " \"")
+        .replace("\n        '", " '");
     let task: &str = build
         .split_once("name=\"native.lock.check\",")
         .expect("lock check task")

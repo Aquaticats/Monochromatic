@@ -36,6 +36,7 @@ use crate::places_on_this_computer::{
     where_everything_is::{
         COMMAND,
         FILES_FOR_THE_SERVICE,
+        door_for_ssh_of,
         door_of,
         folder_files,
         folder_of,
@@ -218,6 +219,10 @@ pub fn door_for(
         &[
             ("NAME", &person.name),
             ("PERSON", &person.number.to_string()),
+            (
+                "DOOR_FOR_SSH",
+                &door_for_ssh_of(person.number).display().to_string(),
+            ),
             ("DOOR", &door_of(person.number).display().to_string()),
             ("PORT", &port.to_string()),
         ],

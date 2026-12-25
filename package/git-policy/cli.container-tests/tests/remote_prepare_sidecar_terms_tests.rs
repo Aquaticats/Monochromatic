@@ -29,7 +29,13 @@ fn target_words_of(
     text: &str,
     target: &str,
 ) -> Vec<String> {
-    let lines: Vec<&str> = text.split('\n').collect();
+    // The formatter puts each item of a long list on its own line; this puts the list back on one.
+    let joined: String = text
+        .replace(",\n    ]", "]")
+        .replace("\n    ]", "]")
+        .replace("\n        \"", " \"")
+        .replace("\n        '", " '");
+    let lines: Vec<&str> = joined.split('\n').collect();
     let name_line: String = format!("name=\"{target}\",");
     let at: usize = lines
         .iter()

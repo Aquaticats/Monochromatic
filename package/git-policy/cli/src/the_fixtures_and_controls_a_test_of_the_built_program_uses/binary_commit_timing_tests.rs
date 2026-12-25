@@ -4487,7 +4487,9 @@ fn a_commit_nothing_answers_states_the_bound_that_ran_out() {
 ///  (`server_start_through_the_service_manager_tests.rs` of the program library,
 ///  `a_probe_that_does_not_answer_in_time_is_no_manager`).
 ///  Nothing joined that to a commit:
-///  `start_seamed` (`service_server_start_by_the_wrapper.rs`) asks the manager only where the probe answered,
+///  the program library's `start_and_wait_until_it_answers`,
+///  which the wrapper's start is one call of,
+///  asks the manager only where the probe answered,
 ///  so a commit whose manager says nothing is served by the base's own start.
 ///  This control states that ending,
 ///  and it is what took the subject of

@@ -9,85 +9,56 @@
 //! ```
 
 /// What:
-/// The standard library's files.
-/// Why:
-/// The rules are read from a real file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { writeFile } from 'node:fs/promises';
-/// ```
-use std::fs;
-
-/// What:
-/// A value that several owners share.
-/// Why:
-/// The service counts its work in one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: every object can be shared.
-/// ```
-use std::sync::Arc;
-
-/// What:
-/// A function that makes a folder for one test,
-/// which is deleted when the test ends.
-/// Why:
-/// Every test has files of its own,
-/// and they are in the build folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { mkdtempDisposable } from 'node:fs/promises';
-/// ```
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
-
-/// What:
 /// The types and the function under test.
 /// Why:
 /// Every test asks one question.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { answerTo, Around, Caller } from './answers.ts';
+/// import { answerTo, Caller } from './answers.ts';
 /// ```
 use super::{
-    Around,
     Caller,
     answer_to,
 };
 
 /// What:
-/// The parts that the service holds.
+/// A service with rules and secrets.
 /// Why:
-/// The tests put it together with a new key.
+/// Every test asks it something.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Held /* ... */ } from '../passing_requests_on/index.ts';
+/// import { around, command, PERSON, service } from './a_service_for_tests.ts';
 /// ```
-use crate::{
-    certificates_for_sites::the_authority::{
-        SiteCertificates,
-        new_authority,
-    },
-    keeping_secrets_in_files::{
-        names_of_secrets::SecretName,
-        one_file_for_each_secret::FolderOfSecrets,
-        the_key::TheKey,
-    },
-    making_stand_ins::stand_ins::{
-        StandIns,
-        Worth,
-    },
-    passing_requests_on::{
-        how_busy_it_is::Work,
-        the_outside::Outside,
-        what_the_service_holds::Held,
-    },
-    reading_the_rules::rules_on_disk::RulesOnDisk,
+use crate::being_the_service::a_service_for_tests::{
+    PERSON,
+    around,
+    command,
+    service,
 };
+
+/// What:
+/// Whether a stand-in counts.
+/// Why:
+/// One test looks at the stand-ins that a shell gets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Worth } from '../making_stand_ins/stand_ins.ts';
+/// ```
+use crate::making_stand_ins::stand_ins::Worth;
+
+/// What:
+/// Everything that the service holds.
+/// Why:
+/// The questions go to it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Held } from '../passing_requests_on/what_the_service_holds.ts';
+/// ```
+use crate::passing_requests_on::what_the_service_holds::Held;
 
 /// What:
 /// Questions and answers.
@@ -104,12 +75,6 @@ use crate::speaking_with_the_service::questions_and_answers::{
     Variable,
 };
 
-/// The person whose secrets these are.
-const PERSON: u32 = 1000;
-
-/// The group of the installed command.
-const COMMAND: u32 = 777;
-
 /// What:
 /// Rules with every kind of secret in them.
 /// Why:
@@ -122,65 +87,6 @@ const RULES: &str = r#"{ "secrets": {
     "MISSING": { "realValueWithoutLimitsFor": ["/usr/bin/missing"] },
     "ZERO": { "realValueWithoutLimitsFor": ["/usr/bin/zero"] }
 } }"#;
-
-/// What:
-/// A service with these rules and a value for each secret but `MISSING`.
-/// Why:
-/// Nothing in it goes to the network.
-fn service(rules: &str) -> Held {
-    let folder = fixture("answers");
-    fs::write(folder.join("rules.jsonc"), rules).expect("writes");
-    let key: TheKey = TheKey::new_random();
-    let secrets: FolderOfSecrets = FolderOfSecrets::at(folder.clone());
-    for (name, value) in [
-        ("SENT", "real-sent"),
-        ("LIMITED", "real-limited"),
-        ("UNLIMITED", "real-unlimited"),
-        ("ZERO", "a\0b"),
-    ] {
-        let checked: SecretName = SecretName::from_text(name).expect("is a name");
-        secrets
-            .set(&checked, value.as_bytes(), &key.for_writing())
-            .expect("sets");
-    }
-    let authority = new_authority().expect("can be made");
-    return Held {
-        rules: RulesOnDisk::new(folder.join("rules.jsonc"), String::from("/home/you")),
-        stand_ins: StandIns::new(&key, "today"),
-        secrets,
-        key,
-        certificates: SiteCertificates::from_text(&authority.certificate, &authority.key)
-            .expect("can be read"),
-        outside: Outside::trusting(rustls::RootCertStore::empty()).expect("can be used"),
-        work: Arc::new(Work::default()),
-    };
-}
-
-/// What:
-/// What the installation and systemd say.
-/// Why:
-/// It is the same in every test.
-fn around() -> Around {
-    return Around {
-        person: PERSON,
-        group_of_the_command: COMMAND,
-        go_between: String::from("127.0.0.1:1"),
-        for_http3: String::from("127.0.0.1:2"),
-    };
-}
-
-/// What:
-/// The installed command,
-/// started by the right person.
-/// Why:
-/// Tests change one part of it.
-fn command() -> Caller {
-    return Caller {
-        process: std::process::id(),
-        person: PERSON,
-        group: COMMAND,
-    };
-}
 
 /// What:
 /// The answer about a program.
@@ -239,11 +145,13 @@ fn a_shell_gets_stand_ins_only() {
     let Answer::Shell {
         variables,
         go_between,
+        for_ssh,
     } = answer_to(&held, &around(), command(), &Question::ForThisShell {})
     else {
         panic!("is not for a shell");
     };
     assert_eq!(go_between, "127.0.0.1:1");
+    assert_eq!(for_ssh, None);
     let names: Vec<&str> = variables
         .iter()
         .map(|one| return one.name.as_str())
@@ -411,6 +319,26 @@ fn the_state_is_told() {
         Answer::Status {
             version: env!("CARGO_PKG_VERSION").to_owned(),
             stand_ins: vec![String::from("SENT")],
+        }
+    );
+}
+
+/// A shell learns where SSH programs can ask as soon as one secret is a key for SSH,
+/// and gets no variable for it.
+#[test]
+fn a_shell_learns_where_ssh_can_ask() {
+    let answer = answer_to(
+        &service(r#"{ "secrets": { "SENT": { "sshKey": true } } }"#),
+        &around(),
+        command(),
+        &Question::ForThisShell {},
+    );
+    assert_eq!(
+        answer,
+        Answer::Shell {
+            variables: vec![],
+            for_ssh: Some(String::from("/ssh")),
+            go_between: String::from("127.0.0.1:1")
         }
     );
 }
