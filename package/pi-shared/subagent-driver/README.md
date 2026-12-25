@@ -5735,6 +5735,15 @@ and the listing is the only place that machine appears.
 Each such prefix carries the round whose prompt names it,
 or the words `no prompt names it`.
 
+A rented machine can outlive its round:
+a Beam machine whose name began `fg-` stood paused from 2026-12-18
+until it was destroyed on 2026-12-19 at 23:13:02,
+and no record that is left names its maker.
+Its name and size are not what `run-commit` makes,
+so a direct `mvm create` made it,
+and a round's end deletes only the machines under the round's own prefix.
+Run this command at the end of any round that rents.
+
 The command prints no machine's name,
 no address and no identifier,
 no project,
