@@ -75,6 +75,8 @@
 //!   what a walk of the source finds,
 //!   what a clone made,
 //!   and which places its steps take.
+//! - `package_repair_prewarm_job_what_the_clone_leaves_out.rs`:
+//!   which folders of a source build directory a filling does not clone.
 //! - `package_repair_tree_clone_walk.rs`:
 //!   the walk,
 //!   the destination's directories,
@@ -248,6 +250,11 @@ pub mod package_repair_request;
 /// and which places its steps take.
 #[cfg(target_os = "linux")]
 pub mod package_repair_tree_clone_entries_and_places;
+
+/// Which folders of a source build directory a filling does not clone,
+/// because no build in the new worktree could use them.
+#[cfg(target_os = "linux")]
+pub mod package_repair_prewarm_job_what_the_clone_leaves_out;
 
 /// The walk,
 /// the destination's directories,
