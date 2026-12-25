@@ -29,10 +29,12 @@ export {
   rustTestsShardMatrixOf,
 } from './ci-push-checks-rust-tests-shards.ts';
 export {
-  crateTestTaskOf,
   foldersTestedByOtherChecks,
   targetsReaderOf,
   targetsRunBy,
+} from './ci-push-checks-rust-tests-other-checks.ts';
+export {
+  crateTestTaskOf,
   testedCratesOf,
   type TestableCrates,
 } from './ci-push-checks-rust-tests-targets.ts';

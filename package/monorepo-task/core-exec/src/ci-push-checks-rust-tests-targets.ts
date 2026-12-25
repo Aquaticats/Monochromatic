@@ -5,8 +5,7 @@
  target another check of the catalogue already runs is left to that check, and so is one an entry of
  `ci-push-checks-rust-tests-exemptions.data.ts` names with its reason.
 
- This module runs inside the push-checks quick job, so it imports `node:` builtins and sibling modules only and reads the
- generated `BUILD` layout line by line.
+ This module runs inside the push-checks quick job, so it imports `node:` builtins and sibling modules only.
 
  @module
  */
@@ -14,9 +13,13 @@
 import {
   addressOf,
   closureInputsOf,
-  targetsIn,
   type BuildTarget,
 } from './ci-push-checks-build-targets.ts';
+import {
+  CRATE_TEST_TARGET_NAME,
+  foldersTestedByOtherChecks,
+  targetsReaderOf,
+} from './ci-push-checks-rust-tests-other-checks.ts';
 import {
   inputsBeyondSharedBlockOf,
   rootDeclarationsOf,
@@ -27,7 +30,10 @@ import type {
   TestablePackages,
 } from './ci-push-checks-package-tests-targets.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
-import { isPackageFolder, } from './ci-push-checks-per-package-record-state.ts';
+import {
+  isPackageFolder,
+  PACKAGE_FOLDER_PART_COUNT,
+} from './ci-push-checks-per-package-record-state.ts';
 import {
   NOTHING_FOUND,
   present,
@@ -39,9 +45,9 @@ import { pantsTargetAddressOf, } from './pants-task-invocation.ts';
 //region Constants
 
 /**
- The name of a crate's test target in a generated `BUILD` file.
+ The runnable of a target that runs Cargo and nothing else.
  */
-export const CRATE_TEST_TARGET_NAME = 'test';
+const CARGO_RUNNABLE = '//:cargo';
 
 //endregion Constants
 
@@ -93,190 +99,109 @@ export function crateTestTaskOf({ folder, }: { readonly folder: string; },): str
 
 //endregion What the check can test
 
-//region What another check runs
+//region The tested crates
 
 /**
- Reads each folder's targets once, however many tasks run after them.
+ The package folders one folder reaches through the manifests' entries, directly or through other packages.
 
- @param buildFiles - each package folder's `BUILD` text
+ @param folder - the package folder
 
- @param rootBuildText - the root `BUILD` file's text
+ @param graph - the dependency graph of the manifests
 
- @returns the targets of one folder's `BUILD` file, the root's under the empty folder
+ @returns every folder reached
 
  @example
  ```ts
- targetsReaderOf({ buildFiles, rootBuildText: '' })('package/a/core');
+ reachedByManifests({ folder: 'package/a/core-rust', graph });
  ```
  */
-export function targetsReaderOf({
-  buildFiles,
-  rootBuildText,
+function reachedByManifests({
+  folder,
+  graph,
 }: {
-  readonly buildFiles: ReadonlyMap<string, string>;
-  readonly rootBuildText: string;
-},): (folder: string,) => ReadonlyMap<string, BuildTarget> {
-  /**
-   The folders read so far.
-   */
-  const parsed = new Map<string, ReadonlyMap<string, BuildTarget>>();
-  return function targetsOf(folder: string,): ReadonlyMap<string, BuildTarget> {
-    /**
-     The targets an earlier read of this folder gave.
-     */
-    const held = parsed.get(folder,);
-    if (held !== undefined) return held;
-    /**
-     This folder's targets.
-     */
-    const targets = targetsIn(folder === '' ? rootBuildText : buildFiles.get(folder,) ?? '',);
-    parsed.set(
-      folder,
-      targets,
-    );
-    return targets;
-  };
-}
-
-/**
- Every target one task runs, as `folder:name`: its own, and through its execution dependencies the ones those run.
-
- @param task - a task reference, as `//package/a/core:test:unit`
-
- @param targetsOf - reads the targets of one folder's `BUILD` file
-
- @returns every target the task runs, itself included
-
- @example
- ```ts
- targetsRunBy({ task: '//package/a/core:test:unit', targetsOf });
- ```
- */
-export function targetsRunBy({
-  task,
-  targetsOf,
-}: {
-  readonly task: string;
-  readonly targetsOf: (folder: string,) => ReadonlyMap<string, BuildTarget>;
+  readonly folder: string;
+  readonly graph: DependencyGraph;
 },): ReadonlySet<string> {
   /**
-   The targets reached so far.
+   The folders reached so far.
    */
   const reached = new Set<string>();
   /**
-   The targets still to follow.
+   The folders still to follow.
    */
-  const pending = [addressOf({
-    from: '',
-    address: pantsTargetAddressOf({ task, },),
-  },),];
+  const pending = [folder,];
   while (pending.length > 0) {
     /**
-     The next target to follow.
+     The next folder to follow.
      */
-    const next = pending.pop();
-    if (next === undefined) break;
-    /**
-     The target's full name, which is how it is remembered as followed.
-     */
-    const key = `${next.folder}:${next.name}`;
-    if (reached.has(key,)) continue;
-    reached.add(key,);
-    for (const dependency of targetsOf(next.folder,)
-      .get(next.name,)
-      ?.dependencies
+    const next = pending.pop() ?? '';
+    for (const dependency of graph.declares
+      .get(next,)
       ?? []) {
-      pending.push(addressOf({
-        from: next.folder,
-        address: dependency,
-      },),);
+      if (reached.has(dependency,)) continue;
+      reached.add(dependency,);
+      pending.push(dependency,);
     }
   }
   return reached;
 }
 
 /**
- Whether a check is started by a change in a folder, which the folder patterns it reads say.
+ What the check reads of the paths a crate's test declares outside its folder. A test that runs Cargo alone reads no
+ TypeScript package, yet its declared inputs hold the closure of the crate's `package.json` entries, which name tooling:
+ the paths in a package that holds no crate and that the manifests reach are left out.
 
- @param check - one check of the catalogue
+ @param folder - the crate's package folder
 
- @param folder - the package folder
+ @param runnable - what runs the test target
 
- @returns whether one of its folder patterns holds the folder
+ @param reads - the declared path patterns
+
+ @param graph - the dependency graph of every manifest
+
+ @param cargoFolders - every folder that holds a crate
+
+ @returns the patterns the check follows
 
  @example
  ```ts
- isStartedByFolder({ check, folder: 'package/a/core' });
+ readsOfCrate({ folder: 'package/a/core-rust', runnable: '//:cargo', reads: [], graph, cargoFolders });
  ```
  */
-function isStartedByFolder({
-  check,
+function readsOfCrate({
   folder,
+  runnable,
+  reads,
+  graph,
+  cargoFolders,
 }: {
-  readonly check: PushCheck;
   readonly folder: string;
-},): boolean {
-  return check.reads
-    .some(function holds(pattern: string,): boolean {
-      return pattern.endsWith('/',) && `${folder}/`.startsWith(pattern,);
-    },);
-}
-
-/**
- The crate folders whose test target another check runs and is started for: the check's task runs the target, and a change
- in the crate's folder starts that check.
-
- @param targetsOf - reads the targets of one folder's `BUILD` file
-
- @param otherChecks - the catalogue's other checks
-
- @returns the folders another check already tests
-
- @example
- ```ts
- foldersTestedByOtherChecks({ targetsOf, otherChecks: CHECK_CATALOGUE });
- ```
- */
-export function foldersTestedByOtherChecks({
-  targetsOf,
-  otherChecks,
-}: {
-  readonly targetsOf: (folder: string,) => ReadonlyMap<string, BuildTarget>;
-  readonly otherChecks: readonly PushCheck[];
-},): ReadonlySet<string> {
+  readonly runnable: string;
+  readonly reads: readonly string[];
+  readonly graph: DependencyGraph;
+  readonly cargoFolders: ReadonlySet<string>;
+},): readonly string[] {
+  if (runnable !== CARGO_RUNNABLE) return reads;
   /**
-   The folders found so far.
+   The packages the manifests reach from the crate.
    */
-  const folders = new Set<string>();
-  for (const check of otherChecks) {
-    if (check.task === undefined) continue;
-    for (const key of targetsRunBy({
-      task: check.task,
-      targetsOf,
-    },)) {
-      /**
-       The folder and target name of one target the task runs.
-       */
-      const {
-        folder,
-        name,
-      } = addressOf({
-        from: '',
-        address: `//${key}`,
-      },);
-      if (name !== CRATE_TEST_TARGET_NAME) continue;
-      if (isStartedByFolder({
-        check,
-        folder,
-      },)) folders.add(folder,);
-    }
-  }
-  return folders;
+  const reached = reachedByManifests({
+    folder,
+    graph,
+  },);
+  return reads.filter(function isRead(pattern: string,): boolean {
+    /**
+     The package folder the pattern starts with.
+     */
+    const named = pattern.split('/',)
+      .slice(
+      0,
+      PACKAGE_FOLDER_PART_COUNT,
+      )
+      .join('/',);
+    return (!reached.has(named,)) || cargoFolders.has(named,);
+  },);
 }
-
-//endregion What another check runs
-
-//region The tested crates
 
 /**
  The test target of one crate, or nothing when its `BUILD` file declares none: the package folders whose tasks run first
@@ -288,21 +213,29 @@ export function foldersTestedByOtherChecks({
 
  @param declared - what the root `BUILD` declares
 
+ @param graph - the dependency graph of every manifest
+
+ @param cargoFolders - every folder that holds a crate
+
  @returns the target, or nothing
 
  @example
  ```ts
- crateTargetOf({ folder: 'package/a/core-rust', targetsOf, declared });
+ crateTargetOf({ folder: 'package/a/core-rust', targetsOf, declared, graph, cargoFolders });
  ```
  */
 function crateTargetOf({
   folder,
   targetsOf,
   declared,
+  graph,
+  cargoFolders,
 }: {
   readonly folder: string;
   readonly targetsOf: (folder: string,) => ReadonlyMap<string, BuildTarget>;
   readonly declared: RootDeclarations;
+  readonly graph: DependencyGraph;
+  readonly cargoFolders: ReadonlySet<string>;
 },): Absence<PackageTestTarget> {
   /**
    The crate's own test target.
@@ -324,21 +257,31 @@ function crateTargetOf({
     .filter(function isOtherPackage(named: string,): boolean {
       return (named !== folder) && isPackageFolder(named,);
     },);
+  /**
+   Every path outside its folder that the test and the tasks before it declare.
+   */
+  const declaredReads = inputsBeyondSharedBlockOf({
+    folder,
+    invalidationSources: closureInputsOf({
+      starts: [
+        {
+          folder,
+          name: CRATE_TEST_TARGET_NAME,
+        },
+      ],
+      targetsOf,
+    },),
+    declared,
+  },);
   return present({
     folder,
     taskDependencyFolders: [...new Set(dependencyFolders,),],
-    outsideReads: inputsBeyondSharedBlockOf({
+    outsideReads: readsOfCrate({
       folder,
-      invalidationSources: closureInputsOf({
-        starts: [
-          {
-            folder,
-            name: CRATE_TEST_TARGET_NAME,
-          },
-        ],
-        targetsOf,
-      },),
-      declared,
+      runnable: target.runnable,
+      reads: declaredReads,
+      graph,
+      cargoFolders,
     },),
   },);
 }
@@ -354,6 +297,8 @@ function crateTargetOf({
  @param cargoFolders - every folder that holds a crate
 
  @param cargoGraph - the dependency graph of the crates
+
+ @param graph - the dependency graph of every manifest
 
  @param otherChecks - the catalogue's other checks
 
@@ -371,6 +316,7 @@ export function testedCratesOf({
   rootBuildText,
   cargoFolders,
   cargoGraph,
+  graph,
   otherChecks,
   exemptions,
 }: {
@@ -378,6 +324,7 @@ export function testedCratesOf({
   readonly rootBuildText: string;
   readonly cargoFolders: ReadonlySet<string>;
   readonly cargoGraph: DependencyGraph;
+  readonly graph: DependencyGraph;
   readonly otherChecks: readonly PushCheck[];
   readonly exemptions: readonly CrateTestExemption[];
 },): TestableCrates {
@@ -430,6 +377,8 @@ export function testedCratesOf({
       folder,
       targetsOf,
       declared,
+      graph,
+      cargoFolders,
     },);
     if (target.present) tested.set(
       folder,

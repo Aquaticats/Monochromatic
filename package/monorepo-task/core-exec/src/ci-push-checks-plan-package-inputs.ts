@@ -166,6 +166,7 @@ export async function packageInputsOf({
       rootBuildText,
       cargoFolders: cargoFoldersOf(cargoManifests,),
       cargoGraph: manifestGraphOf(cargoManifests,),
+      graph: manifestGraphOf(manifests,),
       otherChecks: CHECK_CATALOGUE,
       exemptions: CRATE_TEST_EXEMPTIONS,
     },),
