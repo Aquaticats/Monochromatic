@@ -61,6 +61,30 @@ import { spawnSync, } from 'node:child_process';
 import { chmodSync, closeSync, copyFileSync, mkdirSync, openSync, writeFileSync, } from 'node:fs';
 import { join, resolve, } from 'node:path';
 import { parseArgs, } from 'node:util';
+import {
+  ACCOUNT,
+  OPENZFS_PREFIX,
+  OPENZFS_SOURCE,
+  OPENZFS_RELEASE,
+  FIXTURE_ROOT,
+  CRATE_DIR,
+  ACCOUNT_POOL,
+  OPENZFS_PATH,
+  EXPECTED_KERNEL_RELEASE,
+  KERNEL_BTF,
+  MODULE_BTF,
+  OPENZFS_TARBALL_SHA256,
+  PREPARE_FOR_PREBUILT_TESTS,
+  DOWNLOAD_TIMEOUT_SECONDS,
+  DOWNLOAD_RETRIES,
+  PREPARE_PACKAGES_TIMEOUT_MS,
+  PREPARE_BUILD_TIMEOUT_MS,
+  PREPARE_TOOLCHAIN_TIMEOUT_MS,
+  CRATE_BUILD_TIMEOUT_MS,
+  SUITE_TIMEOUT_MS,
+  RECORD_TIMEOUT_MS,
+  GUEST_TIMEOUT_MARGIN_SECONDS,
+} from './the-guest-and-openzfs-paths.ts';
 
 import {
   createBoundsOf,
@@ -133,25 +157,6 @@ import { ubuntuGuestZfsDeviceLines, } from './expose-the-zfs-device-to-the-deleg
 
 //region Constants
 
-/** The guest user mvm's Ubuntu image creates; the delegated arms run as it. */
-const ACCOUNT = 'ubuntu';
-/** Where OpenZFS 2.4.4 is installed inside the guest. */
-const OPENZFS_PREFIX = '/opt/openzfs-2.4.4';
-/** Where the release tarball is unpacked inside the guest. */
-const OPENZFS_SOURCE = '/root/zfs-2.4.4';
-/** The release the design pins, which the module and userspace must report. */
-const OPENZFS_RELEASE = '2.4.4-1';
-/** The fixture's own directory inside the guest, above its pools' images. */
-const FIXTURE_ROOT = '/home/zfs-step-2-fixture';
-/**
- Where the crate is unpacked and built inside the guest.
- `/root` is unreadable to the delegated account,
- so the tree lives under `/opt`,
- which every account may traverse.
- */
-const CRATE_DIR = '/opt/zfs-step-2-crate';
-/** The pool the delegated-account arms use, which the root suite prepares. */
-const ACCOUNT_POOL = 'zfsstep2-account';
 /**
  The step 3 arm's own fixture root:
  the file-backed pool, its three datasets and the empty snapshot the wrapper's ZFS controls clone.
@@ -191,56 +196,6 @@ const STEP3_WRAPPER_PACKAGES: readonly string[] = [
   'package/starting-and-watching-programs/core-rust',
   'package/zfs/request-to-openzfs-kernel-device',
 ];
-/** The `PATH` the guest's OpenZFS 2.4.4 userspace needs. */
-const OPENZFS_PATH = `${OPENZFS_PREFIX}/sbin:${OPENZFS_PREFIX}/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
-/**
- The kernel release a prepared template (`--image`) must boot when the run names none.
- The module BTF the kernel exposes at {@link MODULE_BTF} exists only for the kernel whose headers the module is built
- against, and such a template brings its module along, so another release is refused here.
- `--kernel-release` names another one, which is what step 23's custom CachyOS template passes.
- */
-const EXPECTED_KERNEL_RELEASE = '6.8.0-147-generic';
-/** The running kernel's own BTF, which module BTF is built against. */
-const KERNEL_BTF = '/sys/kernel/btf/vmlinux';
-/** Where the running kernel exposes each loaded module's BTF. */
-const MODULE_BTF = '/sys/kernel/btf/zfs';
-/**
- sha256 of `zfs-2.4.4.tar.gz`,
- from the project's signed `zfs-2.4.4.sha256.asc` asset
- (`https://github.com/openzfs/zfs/releases/download/zfs-2.4.4/zfs-2.4.4.sha256.asc`).
- */
-const OPENZFS_TARBALL_SHA256 = '2a3c70d55a37cc71618a95a60e81ad66530201eb118d37741dc92efcf848c8b1';
-/**
- This step runs a prebuilt test without looking for a compiler or installing one.
- */
-const PREPARE_FOR_PREBUILT_TESTS = 'prepare-zfs';
-/** Seconds one guest download may take before `curl` gives up. */
-const DOWNLOAD_TIMEOUT_SECONDS = 300;
-/** How often `curl` retries a download that failed mid-transfer. */
-const DOWNLOAD_RETRIES = 2;
-/** Milliseconds the package install may take on a cold mirror. */
-const PREPARE_PACKAGES_TIMEOUT_MS = 1_900_000;
-/** Milliseconds the OpenZFS userspace and module build may take. */
-const PREPARE_BUILD_TIMEOUT_MS = 2_500_000;
-/** Milliseconds the Rust toolchain and `cargo-nextest` install may take. */
-const PREPARE_TOOLCHAIN_TIMEOUT_MS = 1_600_000;
-/**
- Milliseconds the crate's release build inside the guest may take.
- Measured 2026-12-17 in a two-vCPU guest with the one compiling job and swap file this recipe gives it: the cold
- release test build was still compiling after 24 minutes, and the same build on the tree it left finished in 13m 16s.
- 45 minutes leaves room for that cold build on the smallest guest.
- */
-const CRATE_BUILD_TIMEOUT_MS = 2_700_000;
-/** Milliseconds one live suite may take. */
-const SUITE_TIMEOUT_MS = 1_200_000;
-/** Milliseconds the version and teardown records may take. */
-const RECORD_TIMEOUT_MS = 180_000;
-/**
- Seconds the guest's own `timeout` fires before mvm's kill,
- so an overrun is written to
- the guest's log instead of losing the transport.
- */
-const GUEST_TIMEOUT_MARGIN_SECONDS = 60;
 
 //endregion Constants
 
