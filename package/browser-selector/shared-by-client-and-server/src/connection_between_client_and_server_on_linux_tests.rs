@@ -251,12 +251,16 @@ fn a_connection_says_when_the_other_end_has_left() -> std::io::Result<()> {
             // ```
             let before = connection.has_left();
             // `send(())` hands the unit value over the channel.
-            accepted_sender.send(()).expect("say the connection was accepted");
+            accepted_sender
+                .send(())
+                .expect("say the connection was accepted");
             // `.recv()` blocks until the test says the client is closed.
             dropped_receiver.recv().expect("wait until the client left");
             let after = connection.has_left();
             // `(before, after)` is a pair of the two answers.
-            answer_sender.send((before, after)).expect("send the two answers");
+            answer_sender
+                .send((before, after))
+                .expect("send the two answers");
             connection.finish();
         });
     });
