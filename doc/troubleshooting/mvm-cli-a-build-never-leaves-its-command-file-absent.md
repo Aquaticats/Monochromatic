@@ -92,12 +92,14 @@ and every build passes through both.
 `package/config/rolldown/src/atomic-output-dir.ts` holds a new rolldown plugin,
 `atomicOutputDirectoryPlugin`,
 and `nodeConfig` hands the bundler a staging directory beside the output directory
-(`<parent>/.<name>.building`) instead of the output directory itself.
+instead of the output directory itself.
+The directory is this build's own,
+`<parent>/.<name>.building-<process>-<random>`
+(`## Two builds of one package at once`).
 
-- `buildStart` removes what an earlier build left staged and creates the staging directory.
-  The name is derived from the output directory alone,
-  so a build that died before its write phase leaves one directory that the next build of the same package clears,
-  and nothing accumulates.
+- `buildStart` creates the staging directory,
+  and removes those of the same output directory whose process has ended.
+  A build that died before its write phase so leaves a directory only until the next build.
 - `writeBundle`,
   in the ordered `post` group,
   renames one staged file into place per emitted name,
@@ -188,5 +190,37 @@ and `package/config/rolldown:test:unit` passes.
   guarded by `package/config/rolldown/src/per-entry-atomic-output.unit.test.ts`;
   no path there is absent,
   because nothing deletes those files.
-- `package/config/rolldown/src/index.client.ts` and `src/index.ts` keep `cleanDir: true`.
-  No command the repository installs runs from `dist/client` or `dist/final/neutral`.
+- The client and neutral flavors kept `cleanDir: true` with this change.
+  Since 2026-12-25T00:43:00-05:00 (commit `95c71ae4fd1`) their files are renamed into place too,
+  through `package/config/rolldown/src/output-renamed-into-place.ts`,
+  which all three flavors use;
+  `src/every-flavor-keeps-its-last-build-readable.unit.test.ts` guards it.
+
+## Two builds of one package at once
+
+The staging directory of this change was named by the output directory alone (`<parent>/.<name>.building`),
+so two builds of one package running at once in one checkout shared it,
+and one of them failed:
+
+```text
+Error: ENOENT: no such file or directory, rename '<checkout>/package/<name>/dist/final/.node.building/index.d.mts'
+  -> '<checkout>/package/<name>/dist/final/node/index.d.mts'
+```
+
+The second build's `buildStart` cleared the directory,
+or its `writeBundle` moved the files and removed it,
+while the first still counted on what it had staged there.
+The in-place client and neutral builds of the time did not fail this way.
+
+Each build now stages in a directory of its own,
+named by its process and a random part,
+and removes a staging directory only when the process that made it has ended.
+Removing a file the other build had already removed is no failure either:
+with one folder per build alone,
+two builds that both found files of an earlier build ended with `ENOENT` on `unlink`.
+`package/config/rolldown/src/two-builds-at-once.unit.test.ts` runs both cases.
+
+One window is left open:
+a build that lists an old subfolder of the output directory while another build removes it can still end with `ENOENT`.
+It takes an output subfolder that the new build no longer writes,
+and running the build again succeeds.
