@@ -353,17 +353,20 @@ export function scanLineComment({
    stops at the comment's own terminator instead of reading the whole rest of
    the document for a terminator a short comment does not have.
    */
-  let end = source.length;
-  for (let cursor = index + 2; cursor < source.length; cursor += 1) {
-    /**
-     Character under the cursor.
-     */
-    const char = source[cursor];
-    if ((char === '\n') || (char === '\r')) {
-      end = cursor;
-      break;
+  const end = (function findCommentEnd() {
+    let found = source.length;
+    for (let cursor = index + 2; cursor < source.length; cursor += 1) {
+      /**
+       Character under the cursor.
+       */
+      const char = source[cursor];
+      if ((char === '\n') || (char === '\r')) {
+        found = cursor;
+        break;
+      }
     }
-  }
+    return found;
+  })();
   return {
     text: source.slice(
       index + 2,

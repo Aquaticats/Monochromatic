@@ -83,15 +83,15 @@ function hostRoutes({
       /**
        Second octet within the documentation block.
        */
-      const second = (number >>> 16) & 0xff;
+      const second = (number >>> 16) & 0xFF;
       /**
        Third octet within the documentation block.
        */
-      const third = (number >>> 8) & 0xff;
+      const third = (number >>> 8) & 0xFF;
       /**
        Last octet within the documentation block.
        */
-      const fourth = number & 0xff;
+      const fourth = number & 0xFF;
       return `10.${String(second,)}.${String(third,)}.${String(fourth,)}/32`;
     },
   )
@@ -125,7 +125,7 @@ function printMeasurement({
 }
 
 await describe({
-  name: 'generateAllowedIpsWithLookup',
+  name: generateAllowedIpsWithLookup.name,
   concurrency: 1,
   children: [
     it({

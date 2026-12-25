@@ -237,11 +237,15 @@ await describe({
             keys,
             entries,
           },) => {
-            for (const key of keys)
+            for (const key of keys) {
+              // Each write settles before the next, so the awaited backend
+              // path is timed one call at a time.
+              // oxlint-disable-next-line eslint/no-await-in-loop -- sequential writes are the timed shape
               await store.set(
                 key,
                 1,
               );
+            }
             expect(backend.size,).toBe(entries,);
             // Drop the entries this round made, so a collection during the
             // larger round does not scan the kept round before it.

@@ -65,7 +65,7 @@ const ADVERBIALS_PER_LEVEL = 8;
  Repeating the same render is independent of size and keeps each string in the
  ordinary heap.
  */
-const RENDERS_PER_TIMED_RUN = 1024;
+const RENDERS_PER_TIMED_RUN = 1_024;
 
 //endregion Bound
 
@@ -120,35 +120,38 @@ function sentenceWithNestedComplements(
   depth: number,
 ): Sentence<TestSubject, TestVerb, TestNoun> {
   /**
-   Innermost verb phrase every outer complement wraps.
+   Verb phrase with one level around each phrase below it.
    */
-  let phrase: VerbPhrase<TestSubject, TestVerb, TestNoun> = {
-    kind: 'verbPhrase',
-    verb: 'save',
-  };
-  for (let level = 0; level < depth; level += 1) {
-    phrase = {
-      kind: 'verbPhrase',
-      verb: 'want',
-      complement: {
-        kind: 'complement.infinitive',
-        phrase,
-      },
-      adverbials: Array.from(
-        { length: ADVERBIALS_PER_LEVEL, },
-        function adverbialAt() {
-          return {
-            kind: 'adverbial.location' as const,
-            relation: 'at' as const,
-            place: {
-              kind: 'noun.bare' as const,
-              noun: 'cat' as const,
+  const phrase = Array.from({ length: depth, },)
+    .reduce<VerbPhrase<TestSubject, TestVerb, TestNoun>>(
+      function wrapPhrase(inner,) {
+        return {
+          kind: 'verbPhrase',
+          verb: 'want',
+          complement: {
+            kind: 'complement.infinitive',
+            phrase: inner,
+          },
+          adverbials: Array.from(
+            { length: ADVERBIALS_PER_LEVEL, },
+            function adverbialAt() {
+              return {
+                kind: 'adverbial.location' as const,
+                relation: 'at' as const,
+                place: {
+                  kind: 'noun.bare' as const,
+                  noun: 'cat' as const,
+                },
+              };
             },
-          };
-        },
-      ),
-    };
-  }
+          ),
+        };
+      },
+      {
+        kind: 'verbPhrase',
+        verb: 'save',
+      },
+    );
   return {
     kind: 'sentence.declarative',
     subject: {

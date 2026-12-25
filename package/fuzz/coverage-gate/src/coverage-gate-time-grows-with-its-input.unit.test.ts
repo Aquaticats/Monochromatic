@@ -166,9 +166,9 @@ async function writeLineFixture({
     source,
   );
   /**
-   Offset of the line being encoded in a range.
+   Running offset of the line being encoded in a range.
    */
-  let offset = 0;
+  const cursor = { next: 0, };
   /**
    Coverage function entries, each covering one source line.
    */
@@ -176,8 +176,8 @@ async function writeLineFixture({
     /**
      Offset of this line's first character.
      */
-    const start = offset;
-    offset += line.length + 1;
+    const start = cursor.next;
+    cursor.next += line.length + 1;
     return {
       functionName: `value${String(index,)}`,
       ranges: [{

@@ -4,7 +4,7 @@ import { InvalidLruMaxSizeError, } from './errors.ts';
 /**
  Link to no neighbouring node in the LRU list.
  */
-const NO_NODE = Symbol('lru-key-set: no neighbour',);
+const NO_NODE: unique symbol = Symbol('lru-key-set: no neighbour node in list',);
 
 /**
  One key in the LRU list, with links to its older and newer neighbours.
@@ -97,13 +97,15 @@ export function createLruKeySet(
    */
   const nodes = new Map<string, LruNode>();
   /**
-   Newest tracked key, or {@link NO_NODE} while empty.
+   Ends of the recency list, each {@link NO_NODE} while empty.
    */
-  let newest: LruNode | typeof NO_NODE = NO_NODE;
-  /**
-   Oldest tracked key, or {@link NO_NODE} while empty.
-   */
-  let oldest: LruNode | typeof NO_NODE = NO_NODE;
+  const ends: {
+    newest: LruNode | typeof NO_NODE;
+    oldest: LruNode | typeof NO_NODE;
+  } = {
+    newest: NO_NODE,
+    oldest: NO_NODE,
+  };
 
   /**
    Detaches one node from the recency list without touching the map.
@@ -111,14 +113,18 @@ export function createLruKeySet(
    @param node - node to detach
    */
   function detach(node: LruNode,): void {
-    if (node.newer === NO_NODE)
-      newest = node.older;
+    const {
+      newer,
+      older,
+    } = node;
+    if (newer === NO_NODE)
+      ends.newest = older;
     else
-      node.newer.older = node.older;
-    if (node.older === NO_NODE)
-      oldest = node.newer;
+      newer.older = older;
+    if (older === NO_NODE)
+      ends.oldest = newer;
     else
-      node.older.newer = node.newer;
+      older.newer = newer;
     node.older = NO_NODE;
     node.newer = NO_NODE;
   }
@@ -129,13 +135,14 @@ export function createLruKeySet(
    @param node - node to attach
    */
   function attachNewest(node: LruNode,): void {
+    const { newest, } = ends;
     node.newer = NO_NODE;
     node.older = newest;
     if (newest === NO_NODE)
-      oldest = node;
+      ends.oldest = node;
     else
       newest.newer = node;
-    newest = node;
+    ends.newest = node;
   }
 
   return {
@@ -159,6 +166,7 @@ export function createLruKeySet(
 
       if (nodes.size
         > maxSize) {
+        const { oldest, } = ends;
         if (oldest === NO_NODE)
           return ABSENT;
         /**
@@ -186,8 +194,8 @@ export function createLruKeySet(
 
     clear(): void {
       nodes.clear();
-      newest = NO_NODE;
-      oldest = NO_NODE;
+      ends.newest = NO_NODE;
+      ends.oldest = NO_NODE;
     },
   };
 }

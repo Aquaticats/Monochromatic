@@ -124,11 +124,6 @@ function firstCodePointOf(
 }
 
 /**
- First UTF-16 code unit of a surrogate pair.
- */
-const HIGH_SURROGATE_MIN = 0xD8_00;
-
-/**
  Last UTF-16 code unit of a surrogate pair's lead half.
  */
 const HIGH_SURROGATE_MAX = 0xDB_FF;
@@ -168,20 +163,23 @@ function lastCodePointOf(
   /**
    Last UTF-16 code unit of the token.
    */
-  const lastUnit = token.charCodeAt(token.length - 1,);
-  if ((lastUnit >= LOW_SURROGATE_MIN) && (lastUnit <= LOW_SURROGATE_MAX) && (token.length >= 2)) {
+  const lastUnit = token.codePointAt(token.length - 1,);
+  if (lastUnit === undefined)
+    throw new Error('Cannot read last code point from empty token.',);
+  if (
+    (lastUnit >= LOW_SURROGATE_MIN)
+    && (lastUnit <= LOW_SURROGATE_MAX)
+    && (token.length >= 2)
+  ) {
     /**
-     Code unit before a trail surrogate, which completes the pair when it is a lead surrogate.
+     Code point at the code unit before a trail surrogate, which is astral when it leads a pair.
      */
-    const leadUnit = token.charCodeAt(token.length - 2,);
-    if ((leadUnit >= HIGH_SURROGATE_MIN) && (leadUnit <= HIGH_SURROGATE_MAX)) {
+    const pairCodePoint = token.codePointAt(token.length - 2,);
+    if ((pairCodePoint !== undefined) && (pairCodePoint > HIGH_SURROGATE_MAX)) {
       /**
        Astral code point spelled by the surrogate pair.
        */
-      const codePoint = token.codePointAt(token.length - 2,);
-      if (codePoint === undefined)
-        throw new Error('Cannot read code point from final token character.',);
-      return codePoint;
+      return pairCodePoint;
     }
   }
   return lastUnit;
@@ -258,20 +256,12 @@ export function applyCapitalization(
     0,
     firstSpace,
   );
-  /**
-   Whether the first token matches a protected case-invariant surface.
-   Length is compared before content so a long external name is not hashed and
-   compared against short invariants such as English `I`.
-   */
-  let matchesCaseInvariant = false;
+  // Length is compared before content so a long external name is not hashed
+  // and compared against short invariants such as English `I`.
   for (const invariant of caseInvariants) {
-    if ((invariant.length === firstToken.length) && (invariant === firstToken)) {
-      matchesCaseInvariant = true;
-      break;
-    }
+    if ((invariant.length === firstToken.length) && (invariant === firstToken))
+      return text;
   }
-  if (matchesCaseInvariant)
-    return text;
   /**
    First Unicode code point of the rendered text.
    */

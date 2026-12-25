@@ -67,7 +67,7 @@ type FakeTemplate = {
  Parent element stand-in holding the last fragment it received.
  */
 type FakeParent = {
-  last: FakeFragment | undefined;
+  last?: FakeFragment;
   readonly replaceChildren: (fragment: FakeFragment) => void;
 };
 
@@ -117,7 +117,6 @@ function fakeParent(): FakeParent {
    Parent the package is asked to fill.
    */
   const parent: FakeParent = {
-    last: undefined,
     replaceChildren: function replaceChildren(fragment: FakeFragment,): void {
       parent.last = fragment;
     },
@@ -184,7 +183,7 @@ await describe({
             expect(parent.last?.clones.length,).toBe(count,);
             // Drop the copies this round made, so a collection during the
             // larger round does not scan the forever-kept round before it.
-            parent.last = undefined;
+            delete parent.last;
           },
           size: 1_000_000,
           maxRatio: MAX_GROWTH_PER_DOUBLING,

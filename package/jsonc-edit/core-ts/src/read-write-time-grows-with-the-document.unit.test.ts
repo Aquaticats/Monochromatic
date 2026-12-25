@@ -167,15 +167,15 @@ function expectParseGrowsWithDocument({
       );
       return source;
     },
-    run: (source,) => {
+    run: (source,) => (function parseMany() {
       /**
        Last parsed document of this round.
        */
-      let parsed: ReturnType<typeof parseJsoncEdit> | undefined;
-      for (let parse = 0; parse < PARSES_PER_TIMED_RUN; parse += 1)
+      let parsed = parseJsoncEdit({ source, },);
+      for (let parse = 1; parse < PARSES_PER_TIMED_RUN; parse += 1)
         parsed = parseJsoncEdit({ source, },);
       return parsed;
-    },
+    })(),
     size,
     maxRatio: MAX_GROWTH_PER_DOUBLING,
   },);
