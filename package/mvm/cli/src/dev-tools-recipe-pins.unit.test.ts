@@ -283,6 +283,7 @@ await describe({
         }
         expect(DEV_TOOLS_CACHYOS_PACKAGES,).not.toContain('zlib',);
         expect(DEV_TOOLS_CACHYOS_PACKAGES,).toContain('zlib-ng-compat',);
+        expect(DEV_TOOLS_CACHYOS_PACKAGES,).toContain('zip',);
       },
     },),
     it({
@@ -315,6 +316,7 @@ await describe({
           'python3',
           'ca-certificates',
           'uidmap',
+          'zip',
         ]);
         expected.delete('git-lfs',);
         expect([...DEV_TOOLS_PACKAGES,].toSorted(),).toEqual([...expected,].toSorted(),);

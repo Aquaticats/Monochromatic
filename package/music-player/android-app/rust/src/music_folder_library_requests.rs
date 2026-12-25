@@ -16,6 +16,9 @@
 /// Levels that wait for the first look at their file;
 /// TS would use a `Map`.
 use std::collections::HashMap;
+/// The first-in-first-out row list of one answer,
+/// so its rows are cut into runs without moving the rest.
+use std::collections::VecDeque;
 /// A set that keeps its members sorted
 /// (its sibling `HashSet` has no order),
 /// for the tracks touched since the last answer:
@@ -412,7 +415,7 @@ impl Session {
             .collect();
         let kept: Vec<Vec<u8>> = opened_paths(&self.prefix, waiting.into_iter());
         let mut report: Report = self.report(result.written.len(), problem, kept);
-        report.rows = opened_rows(&self.prefix, &self.library, &touched);
+        report.rows = opened_rows(&self.prefix, &self.library, &touched).into();
         // What:     `take` moves the value out and leaves nothing behind; a failed write puts it back.
         if let Some(place) = self.kept_place.take() {
             let second: Report = self.write_place(place);
@@ -432,12 +435,13 @@ impl Session {
         kept: Vec<Vec<u8>>,
     ) -> Report {
         return Report {
-            rows: Vec::new(),
+            rows: VecDeque::new(),
             changed: Vec::new(),
             written,
             problem,
             kept,
             looked: false,
+            more_follows: false,
         };
     }
 }

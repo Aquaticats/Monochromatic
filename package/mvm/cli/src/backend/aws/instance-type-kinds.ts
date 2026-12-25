@@ -128,3 +128,48 @@ export function bootsImage({
     && type.architectures
       .includes(architecture.toLowerCase(),);
 }
+
+/**
+ Families of Amazon instance types whose guests can have `/dev/kvm`: the eighth
+ generation Intel types the EC2 API's `CpuOptions.NestedVirtualization` accepts
+ (c8i, m8i and r8i, and their flex variants), read from AWS CLI 2.37.9's
+ botocore service model for EC2 on 2026-12-25.
+ */
+const KVM_CAPABLE_FAMILIES: ReadonlySet<string> = new Set([
+  'c8i',
+  'c8i-flex',
+  'm8i',
+  'm8i-flex',
+  'r8i',
+  'r8i-flex',
+],);
+
+/**
+ Whether an instance type's guest can have `/dev/kvm`.
+
+ @param name - instance type name, such as `c8i.xlarge`
+
+ @returns whether Amazon enables nested virtualization on it
+
+ @example
+ ```ts
+ typeOffersKvm('c8i.xlarge'); // true
+ typeOffersKvm('m7i.xlarge'); // false
+ ```
+ */
+export function typeOffersKvm(name: string,): boolean {
+  /**
+   Where the type's size begins in its name, or absent.
+   */
+  const dot = name.indexOf('.',);
+  /**
+   Family letters of the type name.
+   */
+  const family = (dot === (-1))
+    ? name
+    : name.slice(
+      0,
+      dot,
+    );
+  return KVM_CAPABLE_FAMILIES.has(family,);
+}
