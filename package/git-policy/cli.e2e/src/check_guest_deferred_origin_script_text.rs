@@ -193,7 +193,7 @@ pub fn build_script() -> String {
 /// proves its markers and copies its log to the shared folder.
 ///
 /// `hostname` is the guest's expected hostname,
-/// which the virtual provider reads from its record when the backend is `local-beam-gcloud`.
+/// which the virtual provider reads from its record when the backend is `auto`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

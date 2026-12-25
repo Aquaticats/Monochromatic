@@ -47,7 +47,7 @@
       "expected": {
         "exitCode": 1,
         "stdout": "",
-        "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "calls": [],
         "logDir": "<case>/logs",
         "logDirExists": false,
@@ -128,7 +128,7 @@
       "expected": {
         "exitCode": 1,
         "stdout": "",
-        "stderr": "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "stderr": "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "calls": [],
         "logDir": "<case>/logs",
         "logDirExists": false,
@@ -155,7 +155,7 @@
       "expected": {
         "exitCode": 1,
         "stdout": "",
-        "stderr": "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "stderr": "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "calls": [],
         "logDir": "<case>/logs",
         "logDirExists": false,
@@ -182,7 +182,7 @@
       "expected": {
         "exitCode": 1,
         "stdout": "",
-        "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "calls": [],
         "logDir": "<case>/logs",
         "logDirExists": false,
@@ -267,7 +267,7 @@
       "expected": {
         "exitCode": 1,
         "stdout": "",
-        "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+        "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
         "calls": [],
         "logDir": "<case>/logs",
         "logDirExists": false,
@@ -483,12 +483,12 @@
       }
     },
     {
-      "name": "create-local-beam-gcloud",
+      "name": "create-auto",
       "input": {
         "argv": [
           "create",
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "--name",
           "guest-c",
           "--log-dir",
@@ -517,7 +517,7 @@
               "<recipe-driver>",
               "create",
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "--name",
               "guest-c",
               "--log-dir",
@@ -5488,12 +5488,12 @@
       }
     },
     {
-      "name": "arm-local-beam-gcloud-recorded-libvirt",
+      "name": "arm-auto-recorded-libvirt",
       "input": {
         "argv": [
           "arm",
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "--name",
           "guest-a",
           "--log-dir",
@@ -5544,7 +5544,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "guest-a",
               "<case>/logs/removal-force-arm-shell.log.step.sh",
@@ -5555,7 +5555,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "push",
               "guest-a",
               "<case>/logs/removal-force-arm-shell.log.launch.sh",
@@ -5566,7 +5566,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "guest-a",
               "--",
@@ -5581,7 +5581,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "exec",
               "guest-a",
               "--",
@@ -5594,7 +5594,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "pull",
               "guest-a",
               "/mnt/shared/removal-force-arm-shell.log",
@@ -5605,7 +5605,7 @@
             "program": "mvm",
             "args": [
               "--backend",
-              "local-beam-gcloud",
+              "auto",
               "pull",
               "guest-a",
               "/mnt/shared/removal-force-arm.log",

@@ -7,12 +7,13 @@
  */
 
 import { ephemeralRun, } from '../ephemeral-run.ts';
-import type {
-  Backend,
-  BackendKind,
-  RunOutcome,
-  SizesAnswer,
-  SizesRequest,
+import {
+  AUTO_BACKEND_KIND,
+  type Backend,
+  type BackendKind,
+  type RunOutcome,
+  type SizesAnswer,
+  type SizesRequest,
 } from '../types.ts';
 import {
   localOnlyReason,
@@ -247,7 +248,7 @@ export function runOverChain({
   /**
    Kind the virtual provider registers as, named in the may-still-stand sentence.
    */
-  const kind: BackendKind = 'local-beam-gcloud';
+  const kind: BackendKind = AUTO_BACKEND_KIND;
   return ephemeralRun({
     ...args,
     ops: {

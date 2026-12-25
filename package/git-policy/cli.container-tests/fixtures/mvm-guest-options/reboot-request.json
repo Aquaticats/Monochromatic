@@ -46,10 +46,10 @@
       "expected": "test \"$(hostname)\" = mvm-cl-guest-a && sudo --non-interactive -- timeout 60 sh -ec 'systemctl reboot'"
     },
     {
-      "kind": "local-beam-gcloud",
+      "kind": "auto",
       "input": {
         "name": "cl-guest-a",
-        "kind": "local-beam-gcloud"
+        "kind": "auto"
       },
       "expected": "test \"$(hostname)\" = mvm-cl-guest-a && sudo --non-interactive -- timeout 60 sh -ec 'systemctl reboot'"
     }
@@ -88,10 +88,10 @@
       "expected": "test \"$(hostname)\" = mvm-cl-guest-a && sudo --non-interactive -- timeout 0 sh -ec 'cat /proc/sys/kernel/random/boot_id'"
     },
     {
-      "kind": "local-beam-gcloud",
+      "kind": "auto",
       "input": {
         "name": "cl-guest-a",
-        "kind": "local-beam-gcloud"
+        "kind": "auto"
       },
       "expected": "test \"$(hostname)\" = mvm-cl-guest-a && sudo --non-interactive -- timeout 0 sh -ec 'cat /proc/sys/kernel/random/boot_id'"
     }
