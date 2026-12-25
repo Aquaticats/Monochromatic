@@ -12,7 +12,7 @@
 //! the user's Cargo configuration,
 //! the workspace's manifests and the record of the workspace are each read once;
 //! the folder and link that give the started program its own name are made and removed;
-//! and the shadow never opens its own file.
+//! and the shadow opens its own file once.
 //!
 //! The counting is the repository's own,
 //! in `package/test-harness/core`,
@@ -229,12 +229,13 @@ fn a_command_is_looked_up_once_and_the_real_cargo_started_once() -> io::Result<(
             &cargo_home.join(".global-cache"),
             &[("failedOpens", number(1))],
         ),
-        // The shadow knows its own file by device and inode, which a look gives without opening it.
+        // The shadow opens its own file to know itself by device and inode, so that it skips itself under any name.
+        // A copy that may not read its own file says so when it is stopped, which rests on this open failing.
         allowance(
             "path",
             &own_file,
             &[
-                ("opens", number(0)),
+                ("opens", number(1)),
                 ("stats", serde_json::Value::from("any")),
             ],
         ),
