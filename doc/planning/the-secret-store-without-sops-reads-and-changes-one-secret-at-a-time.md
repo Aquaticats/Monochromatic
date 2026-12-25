@@ -34,10 +34,18 @@ and the base for everything explored next.
 - "Each app should store its app password yourself",
   given as an impression;
   Claude agrees.
+- "What we are never defending against:
+  Programs reading each other's memory or env vars."
+- It has to work on Alpine,
+  Windows and macOS as well.
 - Working without a system keystore is paramount.
 - Working without a person having to act,
   in normal use,
   is paramount too.
+  "'Normal operation' - only counts starting apps,
+  working around,
+  doesn't count seeing/editing/updating individual secret manually as a human."
+  So viewing or changing a secret by hand may ask the owner to confirm.
 - "Not allowlisted = blocked."
 - "And we support regex matching in a lot of places."
 - App passwords are the top level of the rules file,
@@ -196,6 +204,199 @@ A wider search is running.
 - [systemd's credentials](https://systemd.io/CREDENTIALS/) call environment variables "problematic"
   for secrets,
   because child programs inherit them.
+
+### One shape for Alpine, macOS and Windows
+
+Written by Claude on 2026-12-25,
+not decided.
+
+A service that holds the key,
+and that apps reach through a local connection,
+exists on every system asked for.
+A program with an extra group right does not:
+Windows has nothing like it.
+
+- **Tried on Linux**,
+  under systemd and on Alpine without it.
+  The listed app got its secret,
+  also when started with `no_new_privs`,
+  and an unlisted program was refused.
+  The version with the group right worked on Alpine too,
+  but not with `no_new_privs`.
+- **Speed**,
+  the middle of 40 requests:
+  0.9 ms on Alpine for the service and 2.3 ms for the group right,
+  4.0 ms for the service under systemd on the same busy computer.
+  Starting the service anew for each request took 36.9 ms.
+- **macOS**:
+  a program without extra rights saw the path of the program that connected to it.
+  [launchd](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/CreatingLaunchdJobs.html)
+  starts such services.
+  An installed service was not tried,
+  since it needs the administrator.
+- **Windows**,
+  from documentation only:
+  a service can ask [which process is at the other end](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-getnamedpipeclientprocessid)
+  of a named pipe,
+  and [SPIRE](https://github.com/spiffe/spire/blob/main/doc/plugin_agent_workloadattestor_windows.md)
+  identifies Windows programs by path.
+  Chrome keeps its key with a privileged service there.
+- The service has to look at the asking program as that person,
+  or Linux hides the program's file from it.
+- On Alpine every shell script looks like `/bin/busybox`.
+
+`run0` cannot be the base:
+it belongs to systemd,
+which Alpine,
+macOS and Windows do not have,
+and it asks a person to confirm.
+It can be one way to confirm a change made by hand,
+beside `sudo`,
+`doas` and the Windows administrator prompt.
+`secret` only has to check that a change comes from the administrator,
+and should name none of them.
+
+Paths in the rules need one spelling for Windows,
+such as `C:/Users/you/tools/x`,
+since a backslash means something else in a pattern.
+
+### What the owner's limit changes
+
+- Putting a real value in an app's environment has no weak spot left that counts.
+- Claude's argument against `secret` starting an app was that the app's memory can be read.
+  That no longer counts.
+  Starting an app through `secret` leaves no app password in a file for others to copy.
+
+### What the wider search changes
+
+DeepSeek's search is in
+[a research page](../research/prior-art-for-a-local-secret-store-2026-12-24.md).
+The conclusions here are Claude's,
+and not decided.
+
+- **A service,
+  not a program with an extra right.**
+  bubblewrap,
+  which many sandboxes use,
+  [always sets `no_new_privs`](https://github.com/containers/bubblewrap/blob/main/README.md).
+  1Password,
+  the one product found that does this on Linux,
+  macOS and Windows,
+  uses a different check on each.
+- **Never believe what a program says about itself.**
+  SPIRE refused to use a program's command line,
+  because ["it might be used with a false sense of security"](https://github.com/spiffe/spire/issues/5860).
+  A tool that runs inside Node.js or Python can only be told apart by its command line.
+  So such a tool should be started by `secret`,
+  which then knows what it started,
+  and asking with an app password should be for apps that are a program file of their own.
+- **Hold on to the process,
+  not its number.**
+  polkit calls checking by process number alone
+  ["now known broken"](https://polkit.pages.freedesktop.org/polkit/PolkitUnixProcess.html),
+  since numbers are reused.
+  The trial does exactly that.
+- **A path in a folder your programs can write to proves little.**
+  Microsoft says to
+  ["avoid creating path conditions for standard user writable locations, such as a user profile"](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/applocker/working-with-applocker-rules).
+  An entry that begins with `~/` is such a path.
+- **Never fall back to something weaker.**
+  Chrome's protection was bypassed because it
+  ["silently falls back"](https://github.com/advisories/GHSA-763x-q553-5w8v)
+  when its service could not be reached.
+- **Hashes alone are fine for app passwords that `secret` makes itself.**
+  OWASP calls SHA-256
+  ["enough for a high-entropy random key"](https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html),
+  with at least 128 bits of randomness.
+- **A pattern also covers what is added later.**
+  Kubernetes warns about this for its wildcards,
+  [including things "created in the future"](https://kubernetes.io/docs/concepts/security/rbac-good-practices/).
+  In sudo and AppArmor a simple wildcard stops at a slash;
+  `.*` does not,
+  so `~/tools/.*` covers every folder under it.
+  `secret check` should list what each pattern covers now.
+
+### One trial of everything together
+
+Built and run by Claude on 2026-12-25,
+in containers with CachyOS and Alpine.
+Nothing here is decided.
+A service holds the key,
+the rules file has the owner's form,
+some tools are started by `secret` and some apps ask for themselves.
+
+What worked on both systems:
+
+- Both ways gave the right secret,
+  also with `no_new_privs`.
+  A started tool kept its arguments and input,
+  and got only the secrets its entry lists.
+- A running app got a replaced secret at its next request,
+  without a restart.
+- Reading a secret by hand was refused without administrator rights and worked with them.
+- An unlisted program,
+  a copied app password,
+  and a program claiming to be `secret` were blocked.
+- With a mistake in the rules,
+  or with the service stopped,
+  nothing was given out,
+  and the message said why.
+- `secret check` listed the files each pattern covers now,
+  and marked those that other programs could replace.
+- The middle of 40 requests took between 2.8 and 5.8 ms over two runs on each system.
+
+What it taught,
+on CachyOS:
+
+- **A path can be faked without administrator rights.**
+  A program can give itself a private view of the disk
+  and put its own file at a listed path there.
+  Checking the path alone gave it the secret.
+  Checking that the running file is the very file at that path stopped it.
+- **A tool started by `secret` can be attacked from below.**
+  In such a private view the listed tool stayed untouched,
+  but the shell that runs it was swapped,
+  and the thief got the secret.
+  It stopped when `secret` refused to start tools for a program with a private view.
+  The cost:
+  `secret run` does not work inside sandboxes that use one.
+  Asking with an app password still did.
+- **`secret` has to be built in one piece.**
+  Built the usual way,
+  another program's code could be loaded into it through the environment,
+  and the service trusts `secret`.
+  Built with everything inside,
+  that code did not load.
+
+What it does not show:
+
+- Encryption was left out,
+  and the service was started by hand.
+- An app that asks can still have code planted in it through its environment,
+  as an earlier trial showed.
+  `secret run` clears the environment first,
+  so it is the stronger way of the two.
+- macOS and Windows were not part of it.
+
+### There is no approve step
+
+The owner asked on 2026-12-25 what "approving rule changes" meant,
+since the rules have no approval workflow.
+They do not:
+it was one of Claude's three options for how the rules change,
+and Claude had begun to write about it as if it were settled.
+
+What remains is a question,
+not a workflow.
+If any program can write the rules file,
+any program can list itself,
+and "not allowlisted = blocked" stops holding.
+Claude now ranks this first:
+the one rules file is protected like the key,
+and changing it by hand asks the owner to confirm,
+as changing a secret may.
+Without an approve step,
+the system file that `secret approve` could overwrite is no longer at risk from it.
 
 ### What the layout leaves open
 
