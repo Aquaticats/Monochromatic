@@ -44,6 +44,20 @@ fn network_path_round_trips_through_unc_verbatim_form() {
     assert_eq!(plain_path_text(&verbatim), plain);
 }
 
+/// A path written with forward slashes gets backslashes in the verbatim form.
+#[test]
+fn forward_slashes_become_backslashes_in_verbatim_form() {
+    // Windows takes `/` for a separator in an ordinary path only, so `\\?\C:/Tools` names nothing.
+    assert_eq!(
+        verbatim_path_text(r"C:/Tools\new/app.exe"),
+        r"\\?\C:\Tools\new\app.exe"
+    );
+    assert_eq!(
+        verbatim_path_text(r"\\server\share/app.exe"),
+        r"\\?\UNC\server\share\app.exe"
+    );
+}
+
 /// Relative paths and already-verbatim paths are left as they are.
 #[test]
 fn relative_and_already_verbatim_paths_stay_unchanged() {
