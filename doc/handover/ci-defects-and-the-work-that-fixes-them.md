@@ -50,12 +50,16 @@ With a writer:
 - `feat/electron-infra-core-window-tests-run-without-a-parent-session`:
   the window tests of the two Electron programs.
   The Rust programs' run in the Rust tests job on `main` since 2026-12-25T00:40-05:00.
-- `fix/multi-no-task-lists-a-folder-while-it-is-built`:
-  838 tasks in 215 packages listed a folder that a step of theirs can be rebuilding,
-  and a test keeps new ones out.
-  Written,
-  lands next.
-  That turned `logger-fuzz` red in run 51706823465 on `main` before any of its tests ran.
+- `feat/monorepo-task-core-exec-code-for-other-systems-is-linted`:
+  Clippy over code that only Windows or macOS compiles.
+- `feat/monorepo-task-core-exec-a-product-release-takes-a-commit-the-push-checks-passed`:
+  the releases of the IDE and the music player.
+- `test/multi-the-programs-before-every-command-count-their-disk-work`:
+  the next piece of the speed tests.
+- `fix/async-prompt-cli-the-fish-speed-test-tells-a-slower-build-from-chance`
+  and `fix/advisor-claude-code-mcp-its-deadline-test-holds-on-a-busy-machine`:
+  two tests that fail now and then with nothing changed
+  (runs 51733104844 and 51727000959).
 - `test/gradle-switch-library-sites-its-test-runs-on-github`,
   then the checksums of
   [the owner's answer](../decision/gradle-builds-switch-to-the-other-library-site-by-themselves-and-check-every-library.md),
@@ -69,10 +73,6 @@ With a writer:
 - `perf/multi-two-slow-orders-take-linear-time`:
   the lint plugin on helpers written before their callers,
   and one comparison in `session-transcript`.
-- `feat/music-player-release-holds-the-flatpak`
-  ([what its entry needs](../audit/music-player-desktop-as-a-flatpak-in-gnome-and-plasma-on-wayland-2026-12-24.md),
-  section "What a release entry for this Flatpak needs").
-
 - `feat/config-pnpr-a-package-is-tested-before-it-is-published`:
   a package goes to the private registry once the push checks passed its tests
   ([the owner's decision](../decision/a-package-goes-to-our-registry-once-the-push-checks-passed-its-tests.md)).
@@ -92,19 +92,21 @@ With a writer:
   a build that never leaves a listed file missing.
 - `fix/ci-every-workflow-follows-the-repository-rules`:
   the prompt's speed test checks who built the release it starts.
-- `test/multi-hooks-and-programs-count-their-disk-work`:
-  counts of file work and started programs for five hooks and programs.
-  Written,
-  landing.
 
 
-This computer is what the work waits for most
-(load 111 on 30 threads at 2026-12-24T22:47-05:00,
-while GitHub had 17 jobs running and none waiting),
-so heavy checks run on GitHub:
+Both this computer and GitHub are full
+(load 96 on 30 threads and all 20 machines running with 12 jobs waiting,
+2026-12-25T00:49-05:00),
+because most landings change what selects every package,
+and then `main`'s run tests nearly everything for about 48 minutes.
+So finished branches land in bundles:
+one round of checks here and one run on GitHub for all of them.
+A run that GitHub lists as queued can have most of its jobs running;
+count jobs,
+not runs.
+Checks of one branch run on GitHub for the packages it changes only:
 `gh workflow run push-checks.yml --ref <branch> --field checks=package-tests --field packages='<folders>'`.
-Branches land side by side,
-each tested on `main` as it is.
+A landing that finds `main` moved in the same area merges and checks again before it pushes.
 A landing that changes a file other tests import runs every test that imports it:
 on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixture and nobody had run it.
 
@@ -331,6 +333,15 @@ and names each one it left out.
   Open.
 
 ## Left over
+
+- **The root's own aggregate tasks can still read a folder while it is built**
+  (`//:test.unit`,
+  `//:lint` and their steps).
+  The other 838 such tasks are mended on `main` since 2026-12-25T00:50-05:00,
+  and a test in `package/monorepo-task/pants-build` keeps new ones out.
+  In work,
+  at its cause:
+  the browser builds empty their folder before they write it.
 
 - **Many tests and checks run in no workflow**
   ([the list of 2026-12-24](../audit/test-tasks-that-no-workflow-runs-2026-12-24.md)).

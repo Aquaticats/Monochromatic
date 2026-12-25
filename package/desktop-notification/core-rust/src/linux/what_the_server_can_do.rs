@@ -1,4 +1,4 @@
-//! What the notification server says it can do,
+//! What the notification server says it can do and who it says it is,
 //! and the form the body of a notification takes for it,
 //! Linux only.
 
@@ -15,6 +15,20 @@
 /// ```
 use zbus::Proxy;
 
+/// A moment on a clock that never goes back.
+/// What:
+///     `Instant` is such a moment.
+/// Why:
+///     A question that belongs to a longer piece of work ends with that work's time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `performance.now()`.
+/// ```
+use std::time::Instant;
+
+/// Imports the bound on a wait that the caller chooses.
+use crate::linux::dbus_step_bound::within;
 /// What:
 ///     `step` runs one bus call and waits for it on this thread,
 ///     for a bounded time.
@@ -67,6 +81,9 @@ pub(crate) struct ServerAnswer {
     /// The answer,
     /// once there is one.
     known: Option<Abilities>,
+    /// Whether the server is Plasma,
+    /// once it said who it is.
+    plasma: Option<bool>,
 }
 
 /// Methods of `ServerAnswer`.
@@ -147,6 +164,63 @@ impl ServerAnswer {
         // Keep the answer for the next call.
         self.known = Some(found);
         return found;
+    }
+
+    /// What:
+    ///     `is_plasma` says whether the server is Plasma,
+    ///     asking it who it is with `GetServerInformation`,
+    ///     which answers its name,
+    ///     vendor,
+    ///     version and specification version.
+    ///     The question ends at `deadline`.
+    ///     `bool` is TypeScript's `boolean`.
+    /// Why:
+    ///     Plasma is the one server that reads a channel's file,
+    ///     so on another nothing is written.
+    ///     The server itself is asked,
+    ///     not the desktop's name in a variable:
+    ///     a service or a shell may lack that variable,
+    ///     and a Plasma session may run another notification server.
+    ///     Only an answer is kept.
+    ///     A question that failed is put again at the next need.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// isPlasma(proxy: Proxy, deadline: number): boolean
+    /// ```
+    pub(crate) fn is_plasma(
+        &mut self,
+        proxy: &Proxy<'_>,
+        deadline: Instant,
+    ) -> bool {
+        if let Some(known) = self.plasma {
+            return known;
+        }
+        // What:     `(String, String, String, String)` is the four texts of the answer as one value.
+        //           `within` ends the wait after the time left and `block_on` runs it on this thread.
+        // Why:      The call is bounded by the work it belongs to.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const [name, vendor] = await Promise.race([proxy.GetServerInformation(), sleep(deadline - now)]);
+        // ```
+        let asked: zbus::Result<(String, String, String, String)> = zbus::block_on(within(
+            deadline.saturating_duration_since(Instant::now()),
+            proxy.call("GetServerInformation", &()),
+        ));
+        // `(name, vendor, _, _)` takes the first two texts and ignores the others.
+        match asked {
+            Ok((name, vendor, _, _)) => {
+                // What Plasma answers (`libnotificationmanager/server_p.cpp` of Plasma 6.8.4).
+                let plasma: bool = name == "Plasma" && vendor == "KDE";
+                self.plasma = Some(plasma);
+                return plasma;
+            }
+            Err(error) => {
+                tracing::debug!(%error, "the notification server did not say who it is");
+                return false;
+            }
+        }
     }
 
     /// What:

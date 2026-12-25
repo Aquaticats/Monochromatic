@@ -1749,6 +1749,32 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A start with a million songs fits the heap of a phone, 2026-12-25
+
+- **Asked:**
+  steps of `package/music-player/design/plan-a-million-tracks-on-android.md`:
+  a start with a kept folder holds one list of songs,
+  shown by a test at a million.
+- **Time:**
+  two hours and 18 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  each of its mends undone once with a test seen failing,
+  and what it did not reach named with figures
+  (the folder pane,
+  a second list of other songs,
+  one changed file).
+- **Report against diff:**
+  held.
+  It marked what was computed and not measured,
+  and gave the one step that became slower.
+- **Found by the session:**
+  one sentence of the plan without its joining word;
+  corrected by hand.
+- **Rounds:**
+  one.
+
 ### The next missing piece of a held file is found without looking at each held one, 2026-12-25
 
 - **Asked:**

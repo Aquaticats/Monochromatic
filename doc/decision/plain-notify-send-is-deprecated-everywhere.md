@@ -171,6 +171,18 @@ and a user unit's `node` is 26.15.1.
 - A defect in the library can end the program that loaded it,
   which a program of its own could not.
 
+### The program that is on crates.io
+
+`file-enforcer` is published on crates.io and the notification crate is not,
+so a release of the one there would need the other there too.
+On 2026-12-25 the owner answered:
+"not necessarily true for now.
+You can move it and publish both's alphas to gh releases.
+We're not confident enough to cut a new stable release for file-enforcer yet anyway."
+So `file-enforcer` moves with the others,
+alphas of both go to GitHub releases,
+and neither gets a stable release or a new version on crates.io for now.
+
 ## How loud a channel is at first
 
 The owner chose "As today,
