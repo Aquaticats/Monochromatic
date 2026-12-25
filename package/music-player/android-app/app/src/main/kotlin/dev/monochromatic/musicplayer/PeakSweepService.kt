@@ -272,7 +272,7 @@ class PeakSweepService : Service() {
         // Held while the sweep lasts, for the measuring that asks by address.
         HeldTrackFacts.hold(this, rows)
         /** Every listed address, in the list's order. */
-        val listed: List<String> = library.map { track -> track.uri }
+        val listed: List<String> = sweepAddressesOf(library)
         if (loaded.complete) {
             TruePeakGain.registerViews(applicationContext, library)
         } else {

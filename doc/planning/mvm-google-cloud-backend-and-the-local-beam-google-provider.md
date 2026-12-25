@@ -1,5 +1,7 @@
 # mvm's Google Cloud backend and its local, Beam, Google Cloud provider
 
+On 2026-12-25 the owner renamed this backend to `auto`.
+
 Status:
 unapproved and non-final.
 A Pi run wrote this page on 2026-12-19T18:29:03-05:00.

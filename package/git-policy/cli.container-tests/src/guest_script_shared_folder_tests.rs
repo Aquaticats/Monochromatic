@@ -48,7 +48,7 @@ fn ovh_backend() -> GuestScriptBackendWords {
 /// for a machine it made on one provider.
 fn virtual_backend_on(provider: &str) -> GuestScriptBackendWords {
     let mut backend: GuestScriptBackendWords = ovh_backend();
-    backend.mvm_argument_words = vec![String::from("--backend"), String::from("local-beam-gcloud")];
+    backend.mvm_argument_words = vec![String::from("--backend"), String::from("auto")];
     backend.hostname_rule =
         crate::guest_script_backend_words::GuestHostnameRule::FromProvider(String::from(provider));
     return backend;

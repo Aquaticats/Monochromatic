@@ -2,8 +2,8 @@
  The Google Cloud port of the provider-neutral `run-commit` core: worktree
  template disks, a create that attaches the kept disk or prepares a fresh one,
  a root-started disk-weight scope for the guest command, a file pull that reads
- as root (`./run-commit-pull-file.ts`), and a destroy that keeps the template
- disk.
+ as root (`./gcloud-guest-file-transfer.ts`), and a destroy that keeps the
+ template disk.
 
  @module
  */
@@ -21,7 +21,7 @@ import {
   GCLOUD_RUN_COMMIT_DISK_SIZE_GB,
   validateGcloudName,
 } from './config.ts';
-import { gcloudPullRunCommitFile, } from './run-commit-pull-file.ts';
+import { pullFileFromGcloudMachine, } from './gcloud-guest-file-transfer.ts';
 import {
   GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,
 } from './run-commit-disk-weight.ts';
@@ -51,6 +51,10 @@ import {
   isGcloudRegionDiskQuotaNear,
   readGcloudRegionDiskQuota,
 } from './run-commit-disk-quota.ts';
+import {
+  guestCommandOutcomeOf,
+  type GuestCommandOutcome,
+} from '../run-commit/connection-lost.ts';
 import {
   streamGcloudCommand,
 } from './run-commit-stream.ts';
@@ -119,7 +123,7 @@ export function createGcloudRunCommitPort({
       if (state === undefined) {
         throw new GcloudRunCommitFailureError({
           kind: 'outage',
-          message: `no Google Cloud run-commit machine named ${machineName} was recorded, so its disk cannot be saved as the template ${templateName}`,
+          message: `no Google Cloud run-commit machine named ${machineName} was recorded, so its disk cannot be kept as the template ${templateName}`,
         },);
       }
       state.saving = (async function saveTheDiskAsTemplate(): Promise<void> {
@@ -149,28 +153,34 @@ export function createGcloudRunCommitPort({
             project: state.project,
             templateName,
           },);
+          state.templateSaved = true;
         }
-        await removeOtherGcloudRunCommitTemplateDisks({
-          keepZone: state.zone,
-          project: state.project,
-          rl,
-          templateName,
-          zones: state.zones,
-        },);
       })();
       await state.saving;
-      state.templateSaved = true;
     },
     async destroyMachine({
       name,
       templateSaved,
     },): Promise<void> {
+      /**
+       Recorded state of the machine this run made, when its create succeeded.
+       */
+      const state = machines.get(name,);
       await destroyGcloudRunCommitMachine({
         machines,
         name,
         rl,
         templateSaved,
       },);
+      if (templateSaved && (state !== undefined) && (state.templateDropped !== true)) {
+        await removeOtherGcloudRunCommitTemplateDisks({
+          keepZone: state.zone,
+          project: state.project,
+          rl,
+          templateName: state.templateName,
+          zones: state.zones,
+        },);
+      }
     },
     fullNameOf(name: string,): string {
       return `${VM_PREFIX}${name}`;
@@ -183,6 +193,7 @@ export function createGcloudRunCommitPort({
       return (kind === 'capacity') || (kind === 'outage');
     },
     kind: 'gcloud',
+    removesLeftMachinesItself: true,
     async listTemplates(): Promise<readonly string[]> {
       /**
        Project the listing runs in.
@@ -207,7 +218,7 @@ export function createGcloudRunCommitPort({
       guestPath,
       name,
     },): Promise<Buffer> {
-      return await gcloudPullRunCommitFile({
+      return await pullFileFromGcloudMachine({
         guestPath,
         name,
         project: machines.get(name,)
@@ -286,7 +297,32 @@ export function createGcloudRunCommitPort({
         words,
       },);
     },
-    templateIsTheMachineDisk: true,
+    async streamCommandOutcome({
+      name,
+      signal,
+      words,
+    },): Promise<GuestCommandOutcome> {
+      /**
+       Resolved machine and connection facts.
+       */
+      const target = await resolveGcloudTarget({ name, },);
+      /**
+       Exit status the streamed command reported.
+       */
+      const code = await streamGcloudCommand({
+        ioWeightAvailable,
+        name,
+        ...(signal === undefined ? {} : { signal, }),
+        target,
+        words,
+      },);
+      return guestCommandOutcomeOf({
+        code,
+        detail: `gcloud compute ssh exited ${String(code,)}`,
+      },);
+    },
+    templateBeforeCommand: true,
+    templateIsStaged: true,
     validateName(name: string,): void {
       validateGcloudName(name,);
     },

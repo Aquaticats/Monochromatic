@@ -101,6 +101,7 @@ const ROOT_CONFIGURATION_FILES: readonly string[] = [
   'chromapm.lock.json',
   'chromapm.plan.jsonc',
   'tsconfig.json',
+  'speed_test_entries.json',
   'unit_test_exempt_packages.json',
 ];
 
@@ -526,6 +527,9 @@ const QUICK_CHECKS: readonly PushCheck[] = [
       'package/monorepo-task/core-exec/src/repo-tools-setup-cargo-installs.ts',
       'package/monorepo-task/core-exec/src/repo-tools-setup-lock-rows.ts',
       'package/monorepo-task/core-exec/src/repo-tools-setup-npm-installs.ts',
+      'package/monorepo-task/core-exec/src/download-retry.ts',
+      'package/monorepo-task/core-exec/src/locked-tool-archive-download.ts',
+      'package/monorepo-task/core-exec/src/zig-community-mirror-download.ts',
       'package/monorepo-task/core-exec/src/github-actions-step-support.ts',
       'package/monorepo-task/core-exec/src/catalog-specifiers-negative-control.ts',
     ],
@@ -534,15 +538,16 @@ const QUICK_CHECKS: readonly PushCheck[] = [
   },
   {
     id: 'plugin-bundles',
-    title: 'build every committed plugin bundle and compare it with its commit',
+    title: 'build every committed bundle and compare it with its commit',
     tier: 'quick',
     platform: 'linux',
     job: 'quick',
-    marker: `${MARKER_MASTHEAD}-plugin-bundles-v1`,
+    marker: `${MARKER_MASTHEAD}-plugin-bundles-v2`,
     reads: [
       'package/claude-code-plugin/',
       'package/claude-code-plugin/source/',
       'package/config/rolldown/',
+      'package/environment/launcher/',
       '.browserslistrc',
       '**/bundle/node/**',
       '**/dist/**',
@@ -999,6 +1004,9 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   'package/monorepo-task/core-exec/src/cache-folder-paths.ts',
   'package/monorepo-task/core-exec/src/github-actions-step-support*',
   'package/monorepo-task/core-exec/src/repo-tools-setup*',
+  'package/monorepo-task/core-exec/src/download-retry.ts',
+  'package/monorepo-task/core-exec/src/locked-tool-archive-download.ts',
+  'package/monorepo-task/core-exec/src/zig-community-mirror-download.ts',
   'package/monorepo-task/core-exec/src/pants-task-invocation.ts',
   'package/monorepo-task/core-exec/src/pants-target-kind-of-build.ts',
   // The unit test runner reads the list of excused packages through this.

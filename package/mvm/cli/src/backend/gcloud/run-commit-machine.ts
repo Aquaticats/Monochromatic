@@ -43,6 +43,7 @@ import {
 import {
   NO_RUN_COMMIT_TEMPLATE_DISK,
 } from './run-commit-templates.ts';
+
 import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 
 //region Create
@@ -147,7 +148,6 @@ export async function createGcloudRunCommitMachine({
     try {
       await runGcloudOutOfSignalReach(async function removeOwnInstance(): Promise<void> {
         await removeRunCommitInstance({
-          ...(candidate.created ? { candidateZone: candidate.zone, } : {}),
           fullName: setup.fullName,
           name: request.name,
           project: setup.project,
@@ -176,6 +176,14 @@ export async function createGcloudRunCommitMachine({
     attempt?: { readonly error: unknown; };
     readiness?: { readonly error: unknown; };
   } = {};
+  /**
+   Kept template disk, or its sentinel when this run has none.
+   */
+  const { keptDisk, } = setup;
+  /**
+   Disk this run's machine boots from: the kept disk itself when one stands.
+   */
+  const bootDisk = keptDisk;
   try {
     /**
      Zones in which another disk already has the name this run would create.
@@ -205,19 +213,15 @@ export async function createGcloudRunCommitMachine({
       route: setup.route,
     },);
     /**
-     Kept template disk, or its sentinel when this run has none.
-     */
-    const { keptDisk, } = setup;
-    /**
      Options whose zone can hold this run's disk, the kept disk's zone among them.
      */
     const open = setup.ordered
       .filter(function zoneIsOpen(option,) {
         return (!takenZones.has(option.attempt
           .zone,))
-          || ((keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK) && (option.attempt
+          || ((bootDisk !== NO_RUN_COMMIT_TEMPLATE_DISK) && (option.attempt
             .zone
-            === keptDisk.zone));
+            === bootDisk.zone));
       },);
     if ((open.length === 0) && (setup.ordered
       .length
@@ -231,7 +235,7 @@ export async function createGcloudRunCommitMachine({
      Options ordered by effective hourly cost, keeping the kept template disk's
      zone first when one exists and ordering the rest with standing NAT pairs.
      */
-    const ordered = (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
+    const ordered = (bootDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
       ? orderGcloudOptionsByStandingNatPairs({
         options: open,
         ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
@@ -239,9 +243,9 @@ export async function createGcloudRunCommitMachine({
       : [
         ...orderGcloudOptionsByStandingNatPairs({
           options: open.filter(function bootsFromTheKeptDisk({ attempt, },) {
-            return (attempt.zone === keptDisk.zone)
+            return (attempt.zone === bootDisk.zone)
               && machineTypeBootsFromDiskType({
-                diskType: keptDisk.type,
+                diskType: bootDisk.type,
                 machineType: attempt.machineType,
               },);
           },),
@@ -251,7 +255,7 @@ export async function createGcloudRunCommitMachine({
           options: open.filter(function outsideKeptZone(option,) {
             return option.attempt
               .zone
-              !== keptDisk.zone;
+              !== bootDisk.zone;
           },),
           ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
         },),
@@ -268,6 +272,7 @@ export async function createGcloudRunCommitMachine({
         rl,
         setup: {
           ...setup,
+          keptDisk: bootDisk,
           ordered,
         },
         state,
@@ -344,17 +349,16 @@ export async function createGcloudRunCommitMachine({
     {
       bootDiskType: madeOption.attempt
         .bootDiskType,
-      diskName: ((setup.keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK)
+      diskName: ((bootDisk !== NO_RUN_COMMIT_TEMPLATE_DISK)
         && (madeOption.attempt
           .zone
-          === setup.keptDisk
-            .zone)) ? setup.keptDisk
+          === bootDisk
+            .zone)) ? bootDisk
               .name : setup.templateDiskName,
-      diskWasCreatedThisRun: (setup.keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
-        || (madeOption.attempt
-          .zone
-          !== setup.keptDisk
-            .zone),
+      diskType: madeOption.attempt
+        .bootDiskType,
+      templateDiskName: setup.templateDiskName,
+      diskWasCreatedThisRun: true,
       fullName: setup.fullName,
       hostMark: setup.hostMark,
       name: request.name,
@@ -369,10 +373,26 @@ export async function createGcloudRunCommitMachine({
     },
   );
   return {
+    machineKind: 'virtual-machine',
+    osFamily: 'linux',
     project: setup.project
       .id,
     provider: 'gcloud',
     providerName: setup.fullName,
+    size: {
+      ...((madeOption.priceUsdPerHour === undefined)
+        ? {}
+        : { hourlyPrice: {
+          amount: madeOption.priceUsdPerHour,
+          currency: 'USD',
+        }, }),
+      memoryGiB: madeOption.attempt
+        .memoryGiB,
+      name: madeOption.attempt
+        .machineType,
+      vcpus: madeOption.attempt
+        .vcpus,
+    },
     sizeLine: state.made
       .line,
     zone: madeOption.attempt

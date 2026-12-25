@@ -45,6 +45,7 @@ export const WINDOWS_FIREWALL_JOB_INPUT_PATTERNS: readonly string[] = [
   'package/monorepo-task/core-exec/src/ci-push-checks-per-package-record-state.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-windows-firewall-changed.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-windows-firewall-tests.ts',
+  'package/monorepo-task/core-exec/src/download-retry.ts',
   'package/monorepo-task/core-exec/src/github-actions-step-support.ts',
   'package/monorepo-task/core-exec/src/github-actions-step-support-program.ts',
   'package/monorepo-task/core-exec/src/github-actions-step-support-windows-program.ts',

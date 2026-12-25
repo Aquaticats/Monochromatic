@@ -80,6 +80,11 @@ export type GcloudMachine = {
    */
   readonly attachedDiskNames: readonly string[];
   /**
+   Accelerator types Compute Engine says the instance has attached, such as
+   `nvidia-tesla-t4`; empty when it has none.
+   */
+  readonly acceleratorTypes: readonly string[];
+  /**
    What only a connection to the instance needs, behind a function so that no
    printing of this record carries it.
    */

@@ -89,9 +89,12 @@ export async function listRunCommitTemplateDisks({
     project,
     zones,
   },)).filter(function isTemplate(disk,) {
-    return (disk.labels
-      .mvm
-      === 'true')
+    return (disk.status
+      .toUpperCase()
+      !== 'DELETING')
+      && (disk.labels
+        .mvm
+        === 'true')
       && ((disk.labels[RUN_COMMIT_TEMPLATE_LABEL] ?? '') !== '');
   },);
 }

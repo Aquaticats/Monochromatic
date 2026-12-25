@@ -25,14 +25,21 @@ Run one with `pants --no-pantsd export-codegen //package/electron-infra/app-coun
 
 The Wayland boundary test uses shared `@monochromatic-dev/electron-infra-core` helpers to run the app inside
 `package/nested-wayland-session/cli` instead of an external compositor such as cage or niri.
-The hosted Electron command is launched through `/usr/bin/env --unset=DISPLAY`,
-with `XDG_SESSION_TYPE=wayland`.
+The compositor is headless and the app gets none of the desktop's variables
+(see `package/electron-infra/core`,
+"Boundary tests").
 The app must draw into the nested Wayland compositor,
 accept synthetic keyboard input,
 update the counter,
 and write the observed state file through the shared `writeJsonFileAtomically`
 of `@monochromatic-dev/electron-infra-core`,
 which the main-process bundle inlines.
+
+## Speed
+
+The counter's first window takes the time of the smallest Electron window:
+1.04 times on GitHub's runner on 2026-12-25 (362.6 ms against 349.2 ms).
+`test.wayland` fails when it takes more than 1.35 times.
 
 ## Distribution target matrix
 

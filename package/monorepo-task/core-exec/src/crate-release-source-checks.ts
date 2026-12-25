@@ -20,6 +20,7 @@
 import { join, } from 'node:path';
 
 import { USER_AGENT_HEADER, } from './crate-publish-registry.ts';
+import { curlDownloadRetryFlags, } from './download-retry.ts';
 import {
   failWith,
   jsonAt,
@@ -133,7 +134,10 @@ function packagedCommit(record: string,): string {
     const parsed: unknown = JSON.parse(record,);
     if (jsonAt({
       value: parsed,
-      keys: ['git', 'dirty',],
+      keys: [
+        'git',
+        'dirty',
+      ],
     },) === true)
       return '';
     /**
@@ -141,7 +145,10 @@ function packagedCommit(record: string,): string {
      */
     const commit = jsonAt({
       value: parsed,
-      keys: ['git', 'sha1',],
+      keys: [
+        'git',
+        'sha1',
+      ],
     },);
     return (typeof commit) === 'string' ? commit : '';
   }
@@ -213,6 +220,7 @@ export async function requirePublishedFromRunCommit(
       '--silent',
       '--show-error',
       '--fail',
+      ...curlDownloadRetryFlags(),
       '--header',
       USER_AGENT_HEADER,
       '--output',

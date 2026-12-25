@@ -406,3 +406,39 @@ fn a_failed_test_keeps_the_logs_and_a_picture_of_the_window() {
     // ```
     std::fs::remove_dir_all(&evidence).expect("remove the evidence of an expected failure");
 }
+
+/// What:
+///     A program that is timed and ends before any window.
+/// Why:
+///     A timing that went on,
+///     or counted no window as one,
+///     would call a program that never shows one fast.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await expect(compositor.timeToFirstWindow({ path: '/bin/true' })).rejects.toThrow('before it showed a window');
+/// ```
+#[test]
+#[ignore = "needs the nested compositor; run through the test.wayland Pants target"]
+#[should_panic(expected = "before it showed a window")]
+fn a_timed_program_that_ends_without_a_window_fails_the_timing() {
+    // The test's folders.
+    let folder: headless::TestFolder =
+        headless::TestFolder::new(env!("CARGO_TARGET_TMPDIR"), "timed-without-window");
+    // The compositor programs are timed in.
+    let mut compositor: headless::CompositorForTimedStarts =
+        headless::CompositorForTimedStarts::open(&folder);
+    // What:     `"/bin/true".into()` turns the text into the path the field holds; `Vec::new()` is an empty list.
+    // Why:      `true` ends at once with status 0 and opens nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = { path: '/bin/true', arguments: [], environment: [] };
+    // ```
+    let program: headless::TimedProgram = headless::TimedProgram {
+        path: "/bin/true".into(),
+        arguments: Vec::new(),
+        environment: Vec::new(),
+    };
+    compositor.time_to_first_window(&program);
+}

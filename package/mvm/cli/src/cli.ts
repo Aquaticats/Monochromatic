@@ -12,6 +12,7 @@ import {
   resolveBackendKind,
   selectBackendWithStoredCredentials,
 } from './backend/registry.ts';
+import { AUTO_BACKEND_KIND, } from './backend/types.ts';
 import {
   describeSizeRequest,
   isEmptySizeRequest,
@@ -127,7 +128,7 @@ const args = runSync(
     aboveError: 'help',
     brief: message`mvm - ephemeral VM manager`,
     footer:
-      message`Pass --verbose before the subcommand to enable debug logging. Pass --backend <aws|beam|beam-container|gcloud|gcloud-run|hetzner|libvirt|local-beam-gcloud|ovh|podman> (or set MVM_BACKEND) to name the backend. There is no default. A branch scan with --live-listing needs no backend.`,
+      message`Pass --verbose before the subcommand to enable debug logging. Pass --backend <auto|aws|beam|beam-container|gcloud|gcloud-run|hetzner|libvirt|ovh|podman> (or set MVM_BACKEND) to name the backend. There is no default. A branch scan with --live-listing needs no backend.`,
   },
 );
 
@@ -179,7 +180,7 @@ async function dispatch(): Promise<void> {
    The backend kind the command line names.
    */
   const kind = resolveBackendKind(backendValue,);
-  if ((kind !== 'libvirt') && (kind !== 'local-beam-gcloud')
+  if ((kind !== 'libvirt') && (kind !== AUTO_BACKEND_KIND)
     && ((args.cmd === 'create') || (args.cmd === 'run'))) {
     refuseNetworkNoneOnRentedMachine({
       backend: kind,

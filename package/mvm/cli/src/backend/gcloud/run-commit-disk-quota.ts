@@ -218,7 +218,7 @@ export async function oldestUnusedKeptDiskInRegion({
    */
   const candidates: {
     readonly disk: GcloudDisk;
-    readonly usedAtMs: number;
+    readonly usedAtMs?: number;
   }[] = [];
   for (const disk of disks) {
     if (disk.region !== region)
@@ -238,11 +238,10 @@ export async function oldestUnusedKeptDiskInRegion({
     // oxlint-disable-next-line no-await-in-loop -- one disk at a time, each lock checked before it is chosen
     if (await isRunCommitLockHeld({ name: templateName, },))
       continue;
+    const { usedAtMs, } = lastUsedAtMsOf({ disk, },);
     candidates.push({
       disk,
-      usedAtMs: lastUsedAtMsOf({ disk, },)
-        .usedAtMs
-        ?? Number.NEGATIVE_INFINITY,
+      ...(usedAtMs === undefined ? {} : { usedAtMs, }),
     },);
   }
   if (candidates.length === 0)
@@ -252,13 +251,17 @@ export async function oldestUnusedKeptDiskInRegion({
     right,
   ) {
     /**
-     Last-used time of the left disk, with unknown last.
+     Time the left disk was made, when known.
      */
     const leftAt = left.usedAtMs;
     /**
-     Last-used time of the right disk, with unknown last.
+     Time the right disk was made, when known.
      */
     const rightAt = right.usedAtMs;
+    if (leftAt === undefined)
+      return rightAt === undefined ? 0 : 1;
+    if (rightAt === undefined)
+      return -1;
     return leftAt - rightAt;
   },);
   /**

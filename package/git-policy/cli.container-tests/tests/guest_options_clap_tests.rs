@@ -124,9 +124,9 @@ fn clap_accepts_every_backend_word() {
             GuestBackendChoice::Libvirt,
         ),
         (
-            "local-beam-gcloud",
-            GuestBackendKind::LocalBeamGcloud,
-            GuestBackendChoice::LocalBeamGcloud,
+            "auto",
+            GuestBackendKind::AsksEachPlaceInTurn,
+            GuestBackendChoice::AsksEachPlaceInTurn,
         ),
         ("ovh", GuestBackendKind::Ovh, GuestBackendChoice::Ovh),
     ];

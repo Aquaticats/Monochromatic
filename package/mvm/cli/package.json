@@ -90,9 +90,10 @@
     "nano-spawn": "catalog:",
     "@optique/core": "catalog:",
     "@optique/run": "catalog:",
-    "type-fest": "catalog:"
+    "type-fest": "catalog:",
+    "@monochromatic-dev/computer-load-core": "workspace:*"
   },
-  "version": "0.0.297",
+  "version": "0.0.311",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

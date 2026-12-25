@@ -320,22 +320,128 @@ export async function beamContainerCreate({
     ...((vcpus === undefined) ? {} : { vcpus, }),
   },);
   /**
+   Beam's ID of the image the sandbox starts from, empty for Beam's default
+   image. Built last, so a request refused for another reason builds nothing.
+   */
+  const imageId = (image === PLAIN_CACHYOS_IMAGE_NAME) ? await beamCachyosPlainImageId() : '';
+  return await createSandboxFromImageId({
+    ...((cpuTier === undefined) ? {} : { cpuTier, }),
+    ...((forOneCommand === undefined) ? {} : { forOneCommand, }),
+    imageId,
+    logTag: beamContainerCreate.name,
+    memoryMiB,
+    name,
+    vcpus: allocatedVcpus,
+  },);
+}
+
+/**
+ Creates one Beam container sandbox from a chosen Beam image ID and records it,
+ for callers whose image is one an exact base image reference built.
+
+ @param imageId - Beam's ID of the image the sandbox starts from
+
+ @param name - machine name without mvm's prefix
+
+ @param forOneCommand - whether the sandbox is made for one command
+
+ @param vcpus - virtual CPUs the sandbox gets
+
+ @param memoryGiB - least memory in gibibytes, or omitted for the default floor
+
+ @returns what the sandbox was made with
+
+ @throws {@link ContainerRouteFailureError} or {@link BeamCreateFailureError} when Beam refuses
+
+ @example
+ ```ts
+ await beamContainerCreateFromImageId({ imageId: 'img-1', name: 'build-01', forOneCommand: true, vcpus: 8, memoryGiB: 8 });
+ ```
+ */
+export async function beamContainerCreateFromImageId({
+  forOneCommand,
+  imageId,
+  memoryGiB,
+  name,
+  vcpus,
+}: {
+  readonly forOneCommand?: boolean;
+  readonly imageId: string;
+  readonly memoryGiB?: number;
+  readonly name: string;
+  readonly vcpus?: number;
+},): Promise<CreatedMachine> {
+  validateBeamContainerName(name,);
+  /**
+   Numbers this sandbox is made at.
+   */
+  const {
+    memoryMiB,
+    vcpus: allocatedVcpus,
+  } = beamContainerAllocation({
+    ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+    ...((vcpus === undefined) ? {} : { vcpus, }),
+  },);
+  return await createSandboxFromImageId({
+    ...((forOneCommand === undefined) ? {} : { forOneCommand, }),
+    imageId,
+    logTag: beamContainerCreateFromImageId.name,
+    memoryMiB,
+    name,
+    vcpus: allocatedVcpus,
+  },);
+}
+
+/**
+ Makes one sandbox from one image ID on the first capacity tier with room and
+ records where later calls find it.
+
+ @param cpuTier - capacity tier pinned, or omitted to ask every tier cheap first
+
+ @param forOneCommand - whether the sandbox is made for one command
+
+ @param imageId - Beam's ID of the image the sandbox starts from
+
+ @param logTag - logger tag for progress lines
+
+ @param memoryMiB - memory in mebibytes
+
+ @param name - machine name without mvm's prefix
+
+ @param vcpus - virtual CPUs
+
+ @returns what the sandbox was made with
+
+ @throws {@link ContainerRouteFailureError} or {@link BeamCreateFailureError} when Beam refuses
+ */
+async function createSandboxFromImageId({
+  cpuTier,
+  forOneCommand,
+  imageId,
+  logTag,
+  memoryMiB,
+  name,
+  vcpus: allocatedVcpus,
+}: {
+  readonly cpuTier?: BeamTier;
+  readonly forOneCommand?: boolean;
+  readonly imageId: string;
+  readonly logTag: string;
+  readonly memoryMiB: number;
+  readonly name: string;
+  readonly vcpus: number;
+},): Promise<CreatedMachine> {
+  /**
    Logger scoped to this create.
    */
   const rl = tagged({
-    tag: beamContainerCreate.name,
+    tag: logTag,
     l,
   },);
   /**
    Full sandbox name.
    */
   const fullName = beamContainerName(name,);
-  /**
-  /**
-   Beam's ID of the image the sandbox starts from, empty for Beam's default
-   image. Built last, so a request refused for another reason builds nothing.
-   */
-  const imageId = (image === PLAIN_CACHYOS_IMAGE_NAME) ? await beamCachyosPlainImageId() : '';
   /**
    The sandbox and the tier that had room for it.
    */
@@ -414,8 +520,17 @@ export async function beamContainerCreate({
   return {
     machineKind: 'container',
     notes: [`mvm: ${fullName} is a Beam container sandbox (beam-container) on the ${tier} tier at ${priceWords}`],
+    osFamily: 'linux',
     provider: 'beam-container',
     providerName: containerId,
+    size: {
+      ...((hour === NO_PRICE_RATE) ? {} : { hourlyPrice: {
+        amount: hour,
+        currency: 'USD',
+      }, }),
+      memoryGiB: memoryMiB / MEBIBYTES_PER_GIBIBYTE,
+      vcpus: allocatedVcpus,
+    },
     sizeLine: `size ${String(allocatedVcpus,)} vCPUs and ${String(memoryMiB,)} MiB of memory in a Beam container sandbox on the ${tier} tier at ${priceWords}, region ${BEAM_CONTAINER_REGION}`,
   };
 }

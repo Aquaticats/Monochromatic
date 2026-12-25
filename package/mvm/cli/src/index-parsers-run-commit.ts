@@ -15,10 +15,12 @@ import {
   map,
   multiple,
   optional,
+  withDefault,
 } from '@optique/core/modifiers';
 import {
   argument,
   command,
+  flag,
   option,
 } from '@optique/core/primitives';
 import {
@@ -38,6 +40,7 @@ import type {
   MvmArgs,
   SubcommandParser,
 } from './index-parsers.ts';
+import { noRunReportOption, } from './index-parsers-run-options.ts';
 
 /**
  TODO: deprecate Optique
@@ -108,7 +111,7 @@ const needsVmOption = multiple(
     ),
     {
       description:
-        message`A need only a virtual machine meets, keeping the job on virtual machines instead of containers: own-kernel, kernel-modules, kvm, nested-podman or container-kernel-missing-system-call; repeat for more needs, and omit it to run in a container where a host offers one`,
+        message`A need only a virtual machine meets, keeping the job on virtual machines instead of containers: own-kernel, kernel-modules, kvm, graphics-card, nested-podman or container-kernel-missing-system-call; repeat for more needs, and omit it to run in a container where a host offers one`,
     },
   ),
 );
@@ -163,6 +166,7 @@ export const runCommitCmd: SubcommandParser = command(
       vcpus: vcpusOption,
       memory: memoryOption,
       pull: pullOption,
+      noRunReport: noRunReportOption,
       args: multiple(argument(commandToken,),),
     },),
     function toRunCommitArgs(v,): MvmArgs {
@@ -175,6 +179,7 @@ export const runCommitCmd: SubcommandParser = command(
         ...(v.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: v.quotaWaitSeconds, }),
         ...(v.vcpus === undefined ? {} : { vcpus: v.vcpus, }),
         ...(v.memory === undefined ? {} : { memoryGiB: v.memory, }),
+        ...((v.noRunReport === true) ? { quietReport: true, } : {}),
         pull: v.pull,
       };
     },

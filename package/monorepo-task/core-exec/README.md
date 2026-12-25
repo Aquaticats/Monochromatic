@@ -1326,7 +1326,16 @@ a pnpm version is a version or a tag,
 and a folder is one absolute path on one line.
 `src/pants-setup.unit.test.ts` holds these.
 
-## The test step of an npm publish
+## The build and test steps of an npm publish
+
+The workflow offers every workspace package that is not private,
+and `src/npm-publish-offers-every-public-package.unit.test.ts` fails when its list says otherwise.
+npm takes a package from the workflow only once the package's trusted publisher names it
+([the first publish](../../../doc/runbook/publish-npm-package-first-time.md)).
+
+`src/npm-publish-build.ts` builds the chosen package through its `build` target,
+and does nothing for a package that declares none:
+its sources publish as they are.
 
 `src/test-packed-npm-package.ts` runs in the pack job of `.github/workflows/npm-publish.yml`,
 after the tarball is packed and before it is uploaded as an artifact.
@@ -1347,6 +1356,10 @@ after the tarball is packed and before it is uploaded as an artifact.
   the package's `dist/` folders are replaced with the ones in the tarball,
   and compared with them again after every task,
   because a task may rebuild the package and may write only the same bytes.
+  A package with no `build` target has no `dist/`:
+  every file of its tarball but the manifest has to be the folder's,
+  before the first task and after every one,
+  and the license `pnpm pack` takes from the repository's root has to be that one.
   The tarball's manifest is not put in place:
   it drops the `./ts` entries the repository's own imports use,
   and the pack job's tarball inspection and smoke test check it.
@@ -3937,6 +3950,26 @@ which is the case this guard is written for.
 [reuse]: https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations
 [github-merge-keys]: https://github.com/orgs/community/discussions/185877
 
+### The apt-get update check the lint step runs
+
+GitHub's Ubuntu runner images carry package lists of other vendors in `/etc/apt/sources.list.d`,
+and `apt-get update` fails when one of them does not answer
+([it happened][tests-red-audit]).
+So a workflow step writes
+`node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts`,
+which asks only Ubuntu's own lists and tries a failed one again;
+the CI programs that run the command take the same arguments from
+`src/apt-get-update-arguments-for-ubuntu-package-lists.ts`,
+which says what each option is for.
+
+The lint step refuses a workflow or composite action that writes `apt-get update` itself,
+and names the program to write instead
+(`src/ci-push-checks-workflow-apt-get-update.ts`).
+It reads line by line,
+so it does not see a command split over two lines.
+
+[tests-red-audit]: ../../../doc/audit/tests-red-now-and-then-on-github-2026-12-25.md
+
 ### The family this check stops counting
 
 Status:
@@ -4394,8 +4427,8 @@ range selection and report lines live in the `src/ci-push-checks-plugin-bundles-
 The subjects come from `git ls-files`,
 not from a list:
 every tracked file under a package's `bundle/node/` or `dist/` folder marks that package as a committed build.
-Today that finds the nine Claude Code plugin bundle folders and twenty files,
-and a plugin added later is found the same way.
+Today that finds the Claude Code plugin bundle folders and the environment launcher's committed bundle,
+and a package added later is found the same way.
 For each package the program runs its own `build` task through Pants,
 then asks `git status --porcelain=v1 -z` what the build changed under that built folder.
 A red line names the plugin,
@@ -4405,12 +4438,12 @@ a moved build folder would otherwise end green having built nothing.
 A build failure prints the task's output and names the plugin and the same command.
 
 The build is deterministic across folders and machines:
-all twenty committed files built byte for byte the same in a second checkout at another path,
+the committed files built byte for byte the same in a second checkout at another path,
 where the build ran again against a copy of the workspace packages and their node_modules links,
 and every bundle file's SHA-256 matched the worktree.
 No path,
 time or order appears in a bundle.
-A push whose range changes no plugin package,
+A push whose range changes no package with a committed bundle,
 no workspace dependency and no root build input runs no build:
 the program exits after `git ls-files`,
 `git diff` and the manifest reads.
@@ -4424,6 +4457,7 @@ and a document-only range (adding the manifest reads and matching) took 291,
 node startup alone was 21 to 34 ms.
 Its `reads` patterns name the plugin cluster,
 its source package,
+the environment launcher,
 the rolldown config,
 `.browserslistrc`,
 `**/bundle/node/**` and `**/dist/**`,
@@ -4436,6 +4470,7 @@ the dependency reads of the plugin source package,
 the range's no-build decision,
 the plugin,
 file and command in a red line,
+the environment launcher's committed bundle,
 and the workflow's step order and record.
 
 ### The package test kinds check
@@ -4448,6 +4483,7 @@ no review by another vendor has read it.
 
 `package-test-kinds` is one quick check.
 It fails for a package without a kind of test it needs,
+for a package without a speed test and no entry that says why (`HFM`),
 for an entry of the excuse list that no longer holds,
 for a test file no task runs,
 for a Rust crate without a format check,
@@ -4546,6 +4582,33 @@ A comment never counts.
   `parse`,
   `scan`,
   `toml` and their like).
+- Every package needs a speed test (`HFM`),
+  or an entry in `speed_test_entries.json` that says why not.
+  A speed test is a test file a task runs whose code uses one of the repository's speed-test helpers,
+  never a file named for speed:
+  - a command a person waits for (`A`):
+    `expectDiskWorkOfRunWithin`,
+    `countDiskWork`,
+    `expectDiskWorkWithin` or `readingEachFileOnce` for disk work,
+    `expectWithinTimesOfControl` or `timeAProgramRun` for processor time taken in turns,
+    or the crate `package/speed-comparison-in-turns/core-rust` in Rust;
+  - a hook or an on-call process (`B`):
+    `expectAnswerWithinTimesOfDoingNothing` for a Claude Code plugin,
+    `expectExtensionWithinTimesOfAnEmptyOne` for a Pi plugin,
+    `expectToolListWithinTimesOfAnEmptyServer` for an MCP server,
+    or `expectWithinTimesOfControl`;
+  - a function over large input (`C`):
+    `expectLinearTimeGrowth` or `expectLinearTimeGrowthAsync` in TypeScript,
+    the crate `package/time-growth-with-input-size/core-rust` in Rust,
+    or `countDiskWork` where disk work is the cost;
+  - a window's or page's first picture (`D`):
+    `expectWithinTimesOfControl` in TypeScript or `package/speed-comparison-in-turns/core-rust` in Rust;
+  - the Android app's cost tests:
+    `liveHeapBytes`,
+    `liveHeapClasses` or `allocatedBytes`.
+  A Rust test may also read `package/time-growth-with-input-size/core-rust` through a `#[path]` attribute,
+  or start `count-disk-work-for-a-test-in-another-language.ts` through Node.
+  A test named for speed that calls none of these does not count.
 
 #### The package's statement
 
@@ -4613,6 +4676,40 @@ The other kinds are `uses-the-built-file`,
 An entry that excuses nothing any more is refused,
 so it goes when its gap closes.
 
+#### The list of speed-test entries
+
+`speed_test_entries.json` at the repository root holds every package that has no speed test,
+read by this check and by the push-checks plan as a root configuration file.
+Each entry names exactly one of three kinds,
+with its reason in a sentence a stranger understands:
+
+```jsonc
+// speed_test_entries.json
+{
+  "package/a/b": {
+    "covered-by": {
+      "package": "package/c/d",
+      "reason": "its cost is the caller's: package/c/d's speed test runs through it"
+    }
+  },
+  "package/e/f": { "nothing-takes-time": "why nothing in it takes time" },
+  "package/g/h": { "test-still-to-be-written": "why its speed test is still to be written" }
+}
+```
+
+`covered-by` names the caller whose speed test runs through this package,
+`nothing-takes-time` says the package has no work of its own to time,
+and `test-still-to-be-written` says a speed test,
+of the package or of its caller,
+is still to be written.
+An entry for a package that has a speed test is refused,
+so is one that names a covering package without a speed test,
+and so is one for a package that is gone.
+Entries of the kind `test-still-to-be-written` are for the packages that were here before this rule,
+so their number only goes down:
+a speed test ends its package's entry,
+and a new package comes with its test.
+
 #### What it cannot see
 
 - Whether the program a test names is reached when the test runs,
@@ -4626,7 +4723,8 @@ so it goes when its gap closes.
   its file is compiled,
   so it counts.
 - A module a macro declares.
-- Speed tests (`HFM`) are not asked for.
+- A speed test that uses a package's own timing helper and none of the shared helpers above,
+  so the package still needs an entry until its test uses a shared helper.
 
 The controls are in `src/package-test-kinds.unit.test.ts`
 and `src/package-test-kinds-program.unit.test.ts`.
@@ -4639,6 +4737,8 @@ unrun files and stale entries let through,
 untracked files not seen,
 and both rules for `.expensive.` files.
 The browser and hostile-input rules have planted cases and were not broken on purpose.
+The speed-test rule was:
+a planted package without a speed test and without an entry ended the check red.
 
 #### Test tasks no job runs
 
@@ -4805,7 +4905,7 @@ and the id in the step's name is what tells their records apart:
   `local-file-drift`.
 - `ci-push-checks-pnpr-config-v1`:
   `pnpr-config-drift`.
-- `ci-push-checks-plugin-bundles-v1`:
+- `ci-push-checks-plugin-bundles-v2`:
   `plugin-bundles`.
 - `ci-push-checks-package-test-kinds-v1`:
   `package-test-kinds`.

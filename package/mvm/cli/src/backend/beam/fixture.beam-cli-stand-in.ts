@@ -250,11 +250,33 @@ type StandInWorld = {
    */
   readonly execFailsOn?: string;
   /**
+   Replies keyed by text contained in the guest command body, each with its own
+   exit status and streams, so setup and the caller's command can differ.
+   */
+  readonly execContainsReplies?: readonly {
+    readonly contains: string;
+    readonly exit_code: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  }[];
+  /**
    Text any `beam vm exec` writes on standard error before exiting 1, for a
    CLI failure such as Beam refusing an answer larger than its gRPC message.
    */
   readonly execRefusal?: string;
   readonly execHeld?: boolean;
+  /**
+   Piece of a pulled file that comes back empty with status 0, and how many
+   reads of it do.
+   */
+  readonly pieceThatComesEmpty?: {
+    readonly piece: number;
+    readonly times: number;
+  };
+  /**
+   Length `stat` answers for every file, as read before the file grew.
+   */
+  readonly sizeReadBeforeTheFileGrew?: number;
   /**
    Text `beam vm template create` writes on standard error before exiting 1.
    */
@@ -496,6 +518,33 @@ async function gzipBuffer(input: Buffer,): Promise<Buffer> {
   return await promisify(gzip,)(input,);
 }
 
+
+/**
+ How often one piece of a guest file was asked for, the running call included.
+
+ @param blockWord - index of the piece as the command named it
+
+ @param guestPath - file the pieces belong to
+
+ @returns number of recorded calls for that piece
+ */
+async function pieceReadsSoFar({
+  blockWord,
+  guestPath,
+}: {
+  readonly blockWord: string;
+  readonly guestPath: string;
+},): Promise<number> {
+  return (await readFile(
+    callsPath,
+    'utf8',
+  ))
+    .split('\n',)
+    .filter(function asksForThePiece(line,) {
+      return line.endsWith(`${JSON.stringify(guestPath,)},${JSON.stringify(blockWord,)}]}`,);
+    },)
+    .length;
+}
 
 /**
  Records one invocation.
@@ -1102,6 +1151,30 @@ function execWordsOf(args: readonly string[],): {
 }
 
 /**
+ Whether a scenario scripted this setup phase's answer.
+
+ @param command - guest command words
+
+ @param world - scenario's world
+
+ @returns whether one scripted reply answers this setup phase
+ */
+function setupReplyScripted({
+  command,
+  world,
+}: {
+  readonly command: readonly string[];
+  readonly world: StandInWorld;
+},): boolean {
+  if (world.execContainsReplies === undefined)
+    return false;
+  return world.execContainsReplies
+    .some(function matchesSetup(entry,) {
+      return (command[2] ?? '').includes(entry.contains,);
+    },);
+}
+
+/**
  Runs the stand-in's `vm exec`.
 
  @param args - words after `vm exec`
@@ -1161,6 +1234,54 @@ async function vmExec({
    Whatever this command wrote on standard input.
    */
   const input = await readStdin();
+  if (world.execContainsReplies !== undefined) {
+    /**
+     Reply matching this command body, when one is scripted.
+     */
+    const entry = world.execContainsReplies
+      .find(function matches(reply,) {
+        return (command[2] ?? '').includes(reply.contains,);
+      },);
+    if (entry !== undefined) {
+      if (!asJson) {
+        process.stdout
+          .write(entry.stdout,);
+        process.stderr
+          .write(entry.stderr,);
+      }
+      process.exitCode = entry.exit_code;
+      if (asJson) {
+        answerJson({
+          status: entry.exit_code,
+          value: {
+            exit_code: entry.exit_code,
+            stderr: entry.stderr,
+            stdout: entry.stdout,
+          },
+        },);
+      }
+      return;
+    }
+  }
+  /**
+   Whether a scenario scripted this setup phase's answer.
+   */
+  const setupReplyAlreadyScripted = setupReplyScripted({
+    command,
+    world,
+  },);
+  if (((command[2] ?? '').includes('mvm-run-commit-setup-phase',)) && (!setupReplyAlreadyScripted)) {
+    if (asJson)
+      answerJson({
+        status: 0,
+        value: {
+          exit_code: 0,
+          stderr: '',
+          stdout: '',
+        },
+      },);
+    return;
+  }
   if ((world.execFailsOn !== undefined) && (command[2] === world.execFailsOn)) {
     answerJson({
       status: 1,
@@ -1345,14 +1466,14 @@ async function vmExec({
       value: {
         exit_code: 0,
         stderr: '',
-        stdout: `${String(saved.length,)}\n`,
+        stdout: `${String(world.sizeReadBeforeTheFileGrew ?? saved.length,)}\n`,
       },
     },);
     return;
   }
   if ((command[0] === 'sh')
     && (command[1] === '-c')
-    && (command[2] === `dd if="$1" bs=${String(GUEST_PULL_CHUNK_BYTES,)} skip="$2" count=1 2>/dev/null | gzip -c | base64`)
+    && (command[2] === `dd if="$1" bs=${String(GUEST_PULL_CHUNK_BYTES,)} skip="$2" count=1 iflag=fullblock status=none | gzip -c | base64`)
     && (command[3] === 'sh')
     && ((typeof command[4]) === 'string')
     && ((typeof command[5]) === 'string')) {
@@ -1404,6 +1525,25 @@ async function vmExec({
       start,
       end,
     );
+    /**
+     Piece the case lets come back empty, as when `dd` failed inside its pipeline.
+     */
+    const emptyPiece = world.pieceThatComesEmpty;
+    if ((emptyPiece !== undefined) && (emptyPiece.piece === block)
+      && ((await pieceReadsSoFar({
+        blockWord,
+        guestPath,
+      },)) <= emptyPiece.times)) {
+      answerJson({
+        value: {
+          exit_code: 0,
+          stderr: `dd: error reading '${guestPath}': Input/output error\n`,
+          stdout: `${(await gzipBuffer(Buffer.alloc(0,),))
+            .toString('base64',)}\n`,
+        },
+      },);
+      return;
+    }
     answerJson({
       value: {
         exit_code: 0,

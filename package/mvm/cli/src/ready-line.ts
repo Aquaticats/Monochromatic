@@ -10,7 +10,10 @@
  @module
  */
 
-import type { BackendKind, } from './backend/types.ts';
+import type {
+  AUTO_BACKEND_KIND,
+  BackendKind,
+} from './backend/types.ts';
 import type { OsFamily, } from './registry.ts';
 
 //region Shapes
@@ -21,7 +24,7 @@ import type { OsFamily, } from './registry.ts';
  The virtual provider prints the ready line of the concrete provider that took
  the machine, so its own name never stands in this list.
  */
-export type ReadyBackendKind = Exclude<BackendKind, 'local-beam-gcloud'>;
+export type ReadyBackendKind = Exclude<BackendKind, typeof AUTO_BACKEND_KIND>;
 
 /**
  What a create or clone knows about the ready machine, from backend facts the
@@ -94,11 +97,12 @@ export type ReadyLineInput = {
  Backends whose interactive shell mvm refuses, so their next command runs `exec`
  instead.
 
- `beam` refuses a shell because its machines carry no SSH service
+ `aws` has no interactive shell built yet; `beam` refuses a shell because its machines carry no SSH service
  (`README.md`, "beam backend"); `beam-container` and `gcloud-run` refuse one
  because they have no interactive session to attach to.
  */
 const EXEC_ONLY_BACKENDS: ReadonlySet<ReadyBackendKind> = new Set<ReadyBackendKind>([
+  'aws',
   'beam',
   'beam-container',
   'gcloud-run',

@@ -165,9 +165,7 @@ export async function resolveGcloudRunCommitSetup({
     },)
     : NO_RUN_COMMIT_TEMPLATE_DISK;
   if ((request.templatePresent) && (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)) {
-    throw new Error(
-      `the worktree template ${request.templateName} was listed but its disk is no longer found in ${zones.join(', ',)}`,
-    );
+    rl.info(`the worktree template ${request.templateName} was listed but its disk is gone; making a new template disk`);
   }
   if (keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK) {
     rl.info(`trying the kept template disk ${keptDisk.name} in ${keptDisk.zone} first`,);

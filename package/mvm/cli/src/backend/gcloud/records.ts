@@ -37,6 +37,39 @@ import type {
 //region JSON parsing
 
 /**
+ The accelerator types an instance record names, in the order listed.
+
+ @param accelerators - `guestAccelerators` of the record
+
+ @returns accelerator type names, empty when none are attached
+ */
+function acceleratorTypesOf(accelerators: unknown,): readonly string[] {
+  if (!Array.isArray(accelerators,))
+    return [];
+  /**
+   Types collected from the attached accelerator records.
+   */
+  const types: string[] = [];
+  for (const accelerator of accelerators) {
+    if (!isRecord(accelerator,))
+      continue;
+    /**
+     Accelerator type as printed on the record, possibly a resource URL.
+     */
+    const type = accelerator.acceleratorType;
+    if ((typeof type) !== 'string')
+      continue;
+    /**
+     Type name without the resource URL around it.
+     */
+    const name = basenameOf(type,);
+    if ((name !== '') && (!types.includes(name,)))
+      types.push(name,);
+  }
+  return types;
+}
+
+/**
  The external address an instance record names, or empty text.
 
  @param interfaces - `networkInterfaces` of the record
@@ -137,6 +170,7 @@ export function machineOfRecord({
     connectionFacts: function connectionFacts(): GcloudConnectionFacts {
       return facts;
     },
+    acceleratorTypes: acceleratorTypesOf(value.guestAccelerators,),
     attachedDiskNames: attachedDiskNamesOf(value.disks,),
     fullName: name,
     labels: labelsOf(value.labels,),

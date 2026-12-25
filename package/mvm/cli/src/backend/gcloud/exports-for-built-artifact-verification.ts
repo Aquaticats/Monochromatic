@@ -252,6 +252,10 @@ export {
   GCLOUD_EXEC_TIMEOUT_MS,
 } from './ssh.ts';
 export {
+  pullFileFromGcloudMachine,
+  pushFileToGcloudMachine,
+} from './gcloud-guest-file-transfer.ts';
+export {
   gcloudPull,
   gcloudPush,
 } from './scp.ts';
@@ -283,3 +287,4 @@ export {
 } from './run-commit-templates.ts';
 export { RUN_COMMIT_TEMPLATE_LABEL, } from './run-commit-disk-owner.ts';
 export * from './exports-for-run-commit-built-artifact-verification.ts';
+export * from './exports-for-the-detached-stream-for-built-artifact-verification.ts';
