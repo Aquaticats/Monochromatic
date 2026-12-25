@@ -56,6 +56,10 @@ mod what_playwire_is_told;
 mod what_the_app_says_and_hears;
 /// The rules of when a publication reaches the system.
 mod when_the_system_is_told;
+/// The tests of the Windows side,
+/// read and pressed from a second process.
+#[cfg(all(test, windows))]
+mod windows_media_controls_session_tests;
 
 /// What:
 ///     `pub use` offers a name from a private file to the users of the library.

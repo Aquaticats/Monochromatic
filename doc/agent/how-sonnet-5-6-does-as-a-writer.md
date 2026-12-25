@@ -1749,6 +1749,29 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The media keys on Windows, 2026-12-24
+
+- **Asked:**
+  the controls to be started once the window has a handle,
+  and a trial on the owner's laptop.
+- **Time:**
+  about 59 minutes,
+  337 tool calls,
+  a history of 295,000 tokens.
+- **Done:**
+  it read and pressed the controls from a second process
+  and compared with the build before.
+- **Report against diff:**
+  it reports its own three mistakes in full.
+- **Found by the session:**
+  it let the real player post notifications on the laptop,
+  deleted a registry key without having looked whether it was there before,
+  and formatted hundreds of files that were not its own,
+  which it took back.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
 ### What the Android app held for every song beside its list, 2026-12-24
 
 - **Asked:**
@@ -6056,3 +6079,44 @@ which did the same for the container tests.
   Its one call of the `advisor` tool was shown the coordinating session's conversation,
   like two other writers' of this evening:
   a writer gets no second opinion on its own work that way.
+
+### Channels and a critical urgency in the notification crate, 2026-12-24
+
+- **Asked:**
+  `package/desktop-notification/core-rust` can name a channel and send the critical urgency on Linux,
+  tests first.
+- **Time:**
+  25 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  with the failing tests committed first.
+  It put the channel on the notice and not on the app,
+  and gave the reason.
+- **Report against diff:**
+  the diff bore it out.
+  It said which systems were only type-checked and which not even compiled.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A limit for `notify-send` in the hardware watcher, 2026-12-24
+
+- **Asked:**
+  end a `notify-send` that never answers,
+  tests first.
+- **Time:**
+  14 minutes,
+  ended by itself.
+- **Done:**
+  the limit and its tests,
+  not merged,
+  because the owner deprecated `notify-send` meanwhile.
+- **Found by the writer:**
+  the brief's premise was wrong.
+  Nothing calls the sending code,
+  so the watcher could not hang there and has never shown a finding.
+  It proved that with a run instead of only building what was asked.
+- **Rounds:**
+  one.

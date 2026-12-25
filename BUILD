@@ -533,6 +533,8 @@ files(name="external_inputs_package_done_app", sources=["package/done/variant-po
 
 files(name="external_inputs_package_done_variant-postcss", sources=["package/done/app/src/**"])
 
+files(name="external_inputs_package_electron-infra_core", sources=["package/*/*/package.json", "package/electron-infra/app-counter/src/main.ts", "package/file-manager/variant-electron/src/main.ts"])
+
 files(name="external_inputs_package_file-enforcer_core-rust", sources=["package/*/*/package.json"])
 
 files(name="external_inputs_package_forbidden-strings_cli", sources=[".github/**", ".github/workflows/push-checks.yml"])

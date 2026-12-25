@@ -234,6 +234,7 @@ dependencies = [
  "playwire",
  "tracing",
  "tracing-subscriber",
+ "windows",
  "zbus",
 ]
 
