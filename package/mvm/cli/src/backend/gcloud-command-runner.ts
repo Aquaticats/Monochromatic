@@ -12,6 +12,7 @@
 
 import { AsyncLocalStorage, } from 'node:async_hooks';
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
@@ -26,7 +27,10 @@ import {
   gcloudProjectOverride,
   LIST_TIMEOUT_MS,
 } from './gcloud-command-config.ts';
-import { shortProjectForm, } from './gcloud-command-masking.ts';
+import {
+  maskGcloudText,
+  shortProjectForm,
+} from './gcloud-command-masking.ts';
 
 //region Constants
 
@@ -479,7 +483,7 @@ export async function resolveGcloudProject(): Promise<GcloudProject> {
       }
       // Unreadable configuration files leave the project to gcloud, with one
       // line saying why.
-      l.warn('the Google Cloud project cannot be read from gcloud\'s configuration files, so gcloud config get-value project runs',);
+      l.warn(`the Google Cloud project cannot be read from gcloud's configuration files, so gcloud config get-value project runs: ${maskGcloudText({ text: caughtValueText(error,), },)}`,);
     }
   }
   /**
