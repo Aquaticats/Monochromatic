@@ -135,6 +135,15 @@ pub(crate) struct StalePath {
     pub(crate) object: String,
 }
 
+/// The object format of a tree's entries,
+/// by the length of their object names.
+fn object_format_of<'a>(mut oids: impl Iterator<Item = &'a (String, String)> + 'a) -> crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat{
+    if oids.any(|(_, oid)| oid.len() == 64) {
+        return crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha256;
+    }
+    return crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha1;
+}
+
 /// Reads the index entries of all candidates in one Git start.
 fn index_entries_all(
     session: &Session,
