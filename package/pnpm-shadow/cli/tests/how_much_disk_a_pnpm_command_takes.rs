@@ -148,6 +148,18 @@ const COUNTER: &str = concat!(
 /// so that nothing put there in between is started.
 const LOOKS_AT_THE_REAL_PNPM: u32 = 2;
 
+/// Reads one look at a candidate that carries no shadow identity makes:
+/// the ELF header,
+/// the section table,
+/// and the section names.
+/// A candidate that carried an identity text would need one read more,
+/// for the text itself.
+const READS_OF_ONE_ELF_CHECK: u32 = 3;
+
+/// Reads of the first four bytes the start check makes,
+/// to see whether the program is compiled.
+const READS_OF_THE_MAGIC: u32 = 1;
+
 /// Looks for a launcher record beside the real `pnpm`,
 /// where none is:
 /// while choosing it,
@@ -155,12 +167,13 @@ const LOOKS_AT_THE_REAL_PNPM: u32 = 2;
 /// and once at the moment of the start.
 const LOOKS_FOR_A_LAUNCHER_RECORD: u32 = 2;
 
-/// Names made under the runtime folder by one start in a fresh runtime folder:
+/// Changes each name made under a fresh runtime folder needs:
 /// the folder that holds every start's name,
 /// this start's own folder,
-/// and the link inside it that names the started program.
+/// and the link inside it that names the started program
+/// are each made once.
 /// A start that replaces this process with pnpm leaves them for the next start's sweep.
-const MADE_IN_A_FRESH_RUNTIME: u32 = 3;
+const MADE_ONCE: u32 = 1;
 
 /// The pnpm command that resolves or changes nothing,
 /// so the shadow only finds the workspace marker and hands the command to pnpm.
@@ -296,25 +309,32 @@ fn a_plain_start_is_looked_up_once_and_the_real_pnpm_started_once() -> io::Resul
         // The search and the start look at the folders and files on the way, and at the tree the workspace marker
         // is found in: which of those is a folder or a link is asked more than once.
         allowance("under", &root, &[("stats", any.clone())]),
-        // The two opens of the real pnpm read the ELF header and section names in pieces, which is how one file is
-        // asked what it is without reading every byte it holds.
+        // The two looks at the real pnpm each read the ELF header, section table and section names in pieces, and the
+        // start check reads the first four bytes: that is how one file is asked what it is without reading every byte
+        // it holds.
         allowance(
             "path",
             &real_pnpm,
             &[
                 ("opens", number(LOOKS_AT_THE_REAL_PNPM)),
-                ("reads", any.clone()),
+                (
+                    "reads",
+                    number(LOOKS_AT_THE_REAL_PNPM * READS_OF_ONE_ELF_CHECK + READS_OF_THE_MAGIC),
+                ),
             ],
         ),
+        // The launcher record beside the real pnpm is asked for once while choosing it and once at the start, where
+        // none is.
         allowance(
             "path",
             &real.join("pnpm.launch"),
             &[("failedOpens", number(LOOKS_FOR_A_LAUNCHER_RECORD))],
         ),
+        // Each name the start makes under the runtime folder is made once.
         allowance(
             "under",
             &runtime,
-            &[("changes", number(MADE_IN_A_FRESH_RUNTIME))],
+            &[("changes", number(MADE_ONCE))],
         ),
         // The shadow learns its own path from the running process, so it opens none of its own file.
         allowance(
