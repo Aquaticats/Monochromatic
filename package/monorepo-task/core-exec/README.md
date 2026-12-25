@@ -4703,7 +4703,7 @@ untracked files not seen,
 and both rules for `.expensive.` files.
 The browser,
 hostile-input and speed-test rules have planted cases;
-the speed-test rule also has its red check from a planted package with no speed test and no entry.
+they have not been run yet.
 
 #### Test tasks no job runs
 
