@@ -41,7 +41,7 @@ const ROUNDS_ENV_NAME = 'DEEPMERGE_FUZZ_ROUNDS';
 /**
  Sentinel for an endless campaign, when no round limit is set.
  */
-const NO_ROUND_LIMIT: unique symbol = Symbol('no-round-limit',);
+const NO_ROUND_LIMIT: unique symbol = Symbol('NO_ROUND_LIMIT for an endless campaign',);
 
 /**
  Exclusive upper bound of drawn seeds (2^31), the positive 32-bit range
@@ -210,8 +210,6 @@ function roundLimitOf(raw?: string,): number | typeof NO_ROUND_LIMIT {
 
 /**
  Run rounds until a property file fails, or for a configured number of rounds.
-
- @returns Nothing after the last requested round passed.
 
  @throws {@link CampaignFailureError} At the first counterexample, after writing its
    replay record.

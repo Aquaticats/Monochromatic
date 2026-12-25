@@ -14,9 +14,15 @@
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import { mkdir, } from 'node:fs/promises';
-import { dirname, join, resolve, } from 'node:path';
-import { pathToFileURL, } from 'node:url';
+import {
+  dirname,
+  join,
+  resolve,
+} from 'node:path';
 import { parseArgs, } from 'node:util';
+
+import { containerLimitArguments, } from '../../container-limit/core/src/index.ts';
+import { pnpmStoreMountArguments, } from '../../test-harness/core-matrix/src/pnpm-store-mount.ts';
 
 //region Container bounds
 
@@ -29,28 +35,19 @@ const NODE_CONTAINER_BOUND = {
   pidsLimit: 512,
 } as const;
 
-/**
- Shape of `containerLimitArguments` from the shared container-limit package.
- */
-type ContainerLimitModule = {
-  readonly containerLimitArguments: (bounds: typeof NODE_CONTAINER_BOUND,) => readonly string[];
-};
-
-/**
- Shape of `pnpmStoreMountArguments` from the shared test-harness package.
- */
-type PnpmStoreMountModule = {
-  readonly pnpmStoreMountArguments: () => readonly string[];
-};
-
 //endregion Container bounds
 
 //region Command line
 
 /**
+ This process's argument vector.
+ */
+const argv = process.argv;
+
+/**
  Words the task forwarded after its command.
  */
-const forwardedArgs = process.argv.slice(2,);
+const forwardedArgs = argv.slice(2,);
 
 /**
  Where a literal separator stands among the forwarded words, or -1 when absent.
@@ -91,7 +88,7 @@ const roundRuns = (values['round-runs'] ?? '10000').trim();
 /**
  Requested number of rounds, or undefined when the task asks for none.
  */
-const rounds = values.rounds;
+const { rounds, } = values;
 
 //endregion Command line
 
@@ -125,33 +122,21 @@ await mkdir(
 );
 
 /**
+ Node version whose major number tags the container image.
+ */
+const nodeVersion = process.versions.node;
+
+/**
  Node major version for the container image tag.
  */
-const [nodeMajor = '',] = process.versions.node.split('.',);
-
-/**
- Shared container-limit helper resolved by path because this package has no
- dependency on its package.
- */
-const { containerLimitArguments, } = await import(pathToFileURL(resolve(
-  process.cwd(),
-  '../../container-limit/core/src/index.ts',
-)).href) as ContainerLimitModule;
-
-/**
- Shared pnpm-store mount helper resolved by path for the same reason.
- */
-const { pnpmStoreMountArguments, } = await import(pathToFileURL(resolve(
-  process.cwd(),
-  '../../test-harness/core-matrix/src/pnpm-store-mount.ts',
-)).href) as PnpmStoreMountModule;
+const [nodeMajor = '',] = nodeVersion.split('.',);
 
 // DEEPMERGE_FUZZ_TARGET (src/target.ts) may point outside the repo, e.g. at a
 // fork build; forward it as an absolute path and mount its directory read-only.
 /**
  Target override passed into the container, when set.
  */
-const override = process.env.DEEPMERGE_FUZZ_TARGET;
+const { DEEPMERGE_FUZZ_TARGET: override, } = process.env;
 
 /**
  Mount and environment arguments forwarding the target override, if any.

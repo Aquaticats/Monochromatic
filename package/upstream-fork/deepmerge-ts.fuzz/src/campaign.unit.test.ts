@@ -257,9 +257,7 @@ async function writePassingMarkerProperty({
     file,
     `import { appendFileSync, } from 'node:fs';
 
-const markerPath = process.env.CAMPAIGN_FIXTURE_MARKER;
-if (markerPath !== undefined)
-  appendFileSync(markerPath, 'ran\\n');
+appendFileSync(${JSON.stringify(markerPath,)}, 'ran\\n');
 globalThis[Symbol.for(${JSON.stringify(TESTS_RUN_OUTSIDE_HARNESS,)})] = 1;
 `,
     'utf8',
@@ -430,10 +428,7 @@ await describe({
          */
         const result = runCampaignProcess({
           fixture,
-          env: {
-            CAMPAIGN_FIXTURE_MARKER: markerPath,
-            DEEPMERGE_FUZZ_ROUNDS: '3',
-          },
+          env: { DEEPMERGE_FUZZ_ROUNDS: '3', },
         },);
         expect(result.status,).not.toBe(0,);
         expect(existsSync(markerPath,),).toBe(false,);
