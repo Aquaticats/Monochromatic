@@ -389,7 +389,7 @@ fn interface_font_alone() -> Option<(fontique::Collection, Vec<fontique::QueryFo
     for generic in FAMILIES_SLINT_ASKS {
         collection.set_generic_families(generic, std::iter::once(family));
     }
-    // `SourceCache::default()` is an empty store of read font files, for the choosing below.
+    // `SourceCache::default()` is an empty store of read font files, for choosing each weight's face.
     let mut source_cache = fontique::SourceCache::default();
     let mut faces: Vec<fontique::QueryFont> = Vec::new();
     for weight in TEXT_WEIGHTS {

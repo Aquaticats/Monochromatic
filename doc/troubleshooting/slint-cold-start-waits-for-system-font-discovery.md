@@ -188,6 +188,10 @@ and browser names in several scripts
 nested compositor,
 Ubuntu's fonts,
 not this desktop's).
+On this desktop,
+both builds open only the two files of Adwaita Sans from the system's font folders
+before a first window of a Latin link,
+which is the family fontconfig sorts first for `system-ui` here.
 
 ### What else the first start waits for
 

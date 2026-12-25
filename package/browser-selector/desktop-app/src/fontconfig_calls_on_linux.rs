@@ -178,7 +178,7 @@ impl Configuration {
         // const handle = FcInitLoadConfig(); if (handle === null) return undefined;
         // ```
         let configuration = Self(NonNull::new(unsafe { FcInitLoadConfig() })?);
-        // SAFETY: the address is the live configuration made in the line above.
+        // SAFETY: the address is the live configuration `configuration` owns.
         let built = unsafe { FcConfigBuildFonts(configuration.0.as_ptr()) };
         // What:     `(built != 0).then_some(configuration)` is "the configuration when the condition holds, else
         //           nothing"; C writes "true" as a number that is not zero.
@@ -303,7 +303,7 @@ impl Configuration {
         }
         // What:     `set.fonts.add(place)` is the address `place` entries further on, and `*` reads the entry
         //           there, itself the address of a pattern.
-        //           SAFETY: `place` is below `nfont`, checked above.
+        //           SAFETY: `place` is less than `nfont`, as the `if` made sure.
         // Why:      This is how C indexes an array.
         //
         // In TS you'd write (pseudocode):

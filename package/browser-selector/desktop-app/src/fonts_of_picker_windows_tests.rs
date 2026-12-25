@@ -229,7 +229,7 @@ fn every_character_is_drawn_as_every_system_font_would_draw_it() {
         }
         eprintln!("{name}: the interface font draws every character");
         for c in text.chars() {
-            let chosen = face_every_font_draws(&mut every, c, script).expect("checked above");
+            let chosen = face_every_font_draws(&mut every, c, script).expect("a font has every character of this text");
             assert!(
                 same_face(&faces[0], &chosen) && glyph_of(&faces[0], c) == glyph_of(&chosen, c),
                 "{name}: every system font draws U+{:04X} from another font than the interface font",

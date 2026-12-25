@@ -23,7 +23,7 @@ use crate::running_server;
 ///     `RunningServer` holds the compositor,
 /// the test's folders and the program.
 /// Why:
-///     The helpers below take one.
+///     `picture` and the other helpers take one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
