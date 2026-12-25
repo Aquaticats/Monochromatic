@@ -2798,3 +2798,45 @@ fn an_owed_record_that_is_a_named_pipe_is_answered_at_once() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A landed policy correction reaches the worktree before the landing answers,
+///  so no old path is left behind for another command to read as uncommitted work.
+/// Why:
+///  The fixer writes the corrected bytes into the commit's index only,
+///  and the worktree copy still holds the bytes the commit before held.
+#[test]
+fn a_landed_correction_reaches_the_worktree_and_leaves_no_path_behind() {
+    let world: World = world("service-land-worktree-stale");
+    std::fs::write(world.repo.join("a.txt"), b"old bytes\n").expect("old bytes");
+    git(world.repo.as_path(), &["add", "--", "a.txt"]);
+    git(world.repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    let landed: CommitRequest = request(&world, "corrected", "a.txt", "new bytes\n");
+    // The policy changed only the commit's private index; the person's worktree still holds the old bytes.
+    std::fs::write(world.repo.join("a.txt"), b"old bytes\n").expect("restore old bytes");
+    let outcomes: Vec<Outcome> =
+        land_batch(&world.context, 1, &[landed]).expect("the correction lands");
+    assert!(
+        matches!(outcomes.first(), Some(Outcome::Landed { .. })),
+        "{outcomes:?}"
+    );
+    assert_eq!(
+        std::fs::read(world.repo.join("a.txt")).expect("the worktree copy"),
+        b"new bytes\n",
+        "the landed bytes reached the worktree"
+    );
+    let head_blob: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD:a.txt"]);
+    let index_entry: String = git_text(world.repo.as_path(), &["ls-files", "-s", "--", "a.txt"]);
+    assert!(
+        index_entry.contains(head_blob.as_str()),
+        "the index holds the landed entry: {index_entry}"
+    );
+    assert!(
+        crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::records_of(
+            world.repo.join(".git").as_path()
+        )
+        .is_empty(),
+        "both the index and the worktree settled the obligation"
+    );
+    remove(world.root.as_path());
+}

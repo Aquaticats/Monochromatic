@@ -51,6 +51,11 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_a_merge_that_is_open::AnOpenMerge;
 /// The paths a merge that writes or deletes them would discard.
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_dirty_paths::dirty_paths;
+/// The paths whose bytes are only an earlier commit's bytes on this branch.
+use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_stale_branch_paths::{
+    reset_stale_paths_to_branch,
+    stale_branch_paths,
+};
 /// The questions an isolated merge asks Git.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::{
     Session,
@@ -183,6 +188,19 @@ pub(crate) fn attempt_round(
             step_record: CurrentStepRecord::nothing(),
         },
     };
+    if let Err(reason) =
+        crate::the_background_commit_helper::landing_commits::owed_index_settle_before_a_command::settle_owed_index_updates(
+            &session.context,
+            root,
+            git_dir,
+            git_dir.join("index").as_path(),
+        )
+    {
+        debug(
+            TAG,
+            format!("the landed commit's owed update was not settled first: {reason}").as_str(),
+        );
+    }
     let shape: MergeShape = match parse_merge_shape(input.command.region()) {
         ParsedMerge::Supported(found) => found,
         ParsedMerge::Unsupported(reason) => {
@@ -354,6 +372,16 @@ pub(crate) fn attempt_round(
         root,
         touched.as_slice(),
     )?);
+    let candidates: Vec<Vec<u8>> =
+        overlapping_paths(dirty.as_slice(), touched.as_slice());
+    let stale: Vec<Vec<u8>> =
+        stale_branch_paths(&session, root, head, candidates.as_slice())?;
+    if !stale.is_empty() {
+        reset_stale_paths_to_branch(&session, head, stale.as_slice())?;
+        dirty.retain(|path| {
+            return !stale.contains(path);
+        });
+    }
     let in_the_way: Vec<Vec<u8>> = overlapping_paths(dirty.as_slice(), touched.as_slice());
     let carrying: bool = !in_the_way.is_empty();
     // A merge that would open an editor is native Git's while the checkout holds nothing the merge would write over:

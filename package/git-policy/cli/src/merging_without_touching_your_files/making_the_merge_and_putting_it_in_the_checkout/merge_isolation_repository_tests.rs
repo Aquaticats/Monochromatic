@@ -2512,3 +2512,160 @@ fn a_push_is_owed_for_a_branch_the_worktree_no_longer_has_checked_out() {
     );
     remove(parent.as_path());
 }
+
+/// A repository where `main` raised `a.txt`'s first line and `topic`,
+/// branched from the base,
+/// raised its last line,
+/// so a merge touches `a.txt` cleanly.
+fn stale_landed_file_fixture(name: &str) -> (PathBuf, PathBuf, String, String) {
+    let parent: PathBuf = fixture(name);
+    let repo: PathBuf = repository(parent.as_path(), "repo");
+    std::fs::write(repo.join("a.txt"), b"one\ntwo\nthree\n").expect("base file");
+    git(repo.as_path(), &["add", "--", "a.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    let base: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    std::fs::write(repo.join("a.txt"), b"MAIN\ntwo\nthree\n").expect("main file");
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=main work"],
+    );
+    let main: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    git(
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "topic", base.as_str()],
+    );
+    std::fs::write(repo.join("a.txt"), b"one\ntwo\nTOPIC\n").expect("topic file");
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=topic work"],
+    );
+    git(repo.as_path(), &["switch", "--quiet", "main"]);
+    return (parent, repo, base, main);
+}
+
+/// Puts the checkout of `a.txt` back to the base bytes it held before the landed commit,
+/// in both the worktree and the index,
+/// while the branch stays at the landed commit.
+fn leave_a_txt_at_the_base_bytes(
+    repo: &Path,
+    base: &str,
+    base_bytes: &[u8],
+) {
+    let base_blob: String = git_text(repo, &["rev-parse", format!("{base}:a.txt").as_str()]);
+    git(
+        repo,
+        &[
+            "update-index",
+            "--cacheinfo",
+            format!("100644,{base_blob},a.txt").as_str(),
+        ],
+    );
+    std::fs::write(repo.join("a.txt"), base_bytes).expect("base bytes in the worktree");
+}
+
+/// What:
+///  A commit whose index update after it landed was cut off,
+///  followed by a merge that touches the same path,
+///  leaves no markers and puts the merge's content in the file and index.
+/// Why:
+///  The landed commit's old bytes are not a person's uncommitted edit,
+///  and the merge must settle or ignore them rather than carry them into conflict markers.
+#[test]
+fn a_merge_after_a_cut_off_landing_settles_the_old_bytes_without_markers() {
+    let (parent, repo, base, main): (PathBuf, PathBuf, String, String) =
+        stale_landed_file_fixture("merge-after-cut-off-landing");
+    leave_a_txt_at_the_base_bytes(repo.as_path(), base.as_str(), b"one\ntwo\nthree\n");
+    let owed = crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::Owed {
+        seq: 1,
+        repository: repo.clone(),
+        git_dir: repo.join(".git"),
+        index: repo.join(".git/index"),
+        reference: String::from("refs/heads/main"),
+        old: base,
+        new: main,
+        paths: vec![b"a.txt".to_vec()],
+        derived: false,
+    };
+    assert!(
+        crate::the_background_commit_helper::landing_commits::owed_index_update::write(&owed).is_some(),
+        "the owed record stands before the merge reads the checkout"
+    );
+    let outcome: IsolatedMerge = attempted(
+        repo.as_path(),
+        Route::Direct,
+        &["merge", "--no-edit", "topic"],
+        &[],
+    );
+    assert!(is_completed(&outcome), "the merge completed: {outcome:?}");
+    let content: String =
+        std::fs::read_to_string(repo.join("a.txt")).expect("the merged file");
+    assert_eq!(content, "MAIN\ntwo\nTOPIC\n", "the merge's content, no markers");
+    assert!(!content.contains("<<<<<<<"), "no conflict markers: {content}");
+    let index: String = git_text(repo.as_path(), &["show", ":a.txt"]);
+    assert_eq!(index, "MAIN\ntwo\nTOPIC", "the index holds the merge's content");
+    assert_eq!(
+        git_text(repo.as_path(), &["status", "--porcelain=v1"]),
+        "",
+        "the checkout is clean"
+    );
+    remove(parent.as_path());
+}
+
+/// What:
+///  Stale bytes that equal an earlier commit's content of the path,
+///  with no owed record to settle,
+///  are no uncommitted change,
+///  so the merge still takes its own side without markers.
+/// Why:
+///  This is the second guard:
+///  even a record that was lost leaves the path compared with the branch's earlier commits.
+#[test]
+fn a_merge_ignores_old_branch_bytes_with_no_owed_record() {
+    let (parent, repo, base, _main): (PathBuf, PathBuf, String, String) =
+        stale_landed_file_fixture("merge-stale-branch-bytes");
+    leave_a_txt_at_the_base_bytes(repo.as_path(), base.as_str(), b"one\ntwo\nthree\n");
+    let outcome: IsolatedMerge = attempted(
+        repo.as_path(),
+        Route::Direct,
+        &["merge", "--no-edit", "topic"],
+        &[],
+    );
+    assert!(is_completed(&outcome), "the merge completed: {outcome:?}");
+    let content: String =
+        std::fs::read_to_string(repo.join("a.txt")).expect("the merged file");
+    assert_eq!(content, "MAIN\ntwo\nTOPIC\n", "the merge's content, no markers");
+    let index: String = git_text(repo.as_path(), &["show", ":a.txt"]);
+    assert_eq!(index, "MAIN\ntwo\nTOPIC", "the index holds the merge's content");
+    assert_eq!(
+        git_text(repo.as_path(), &["status", "--porcelain=v1"]),
+        "",
+        "the checkout is clean"
+    );
+    remove(parent.as_path());
+}
+
+/// What:
+///  A real edit of a person on the path the merge touches still gets its conflict markers.
+/// Why:
+///  The stale-branch guard must not swallow an edit whose bytes are not an earlier commit's content.
+#[test]
+fn a_real_person_edit_still_gets_its_conflict_markers() {
+    let (parent, repo, _base, _main): (PathBuf, PathBuf, String, String) =
+        stale_landed_file_fixture("merge-person-edit-markers");
+    std::fs::write(repo.join("a.txt"), b"PERSON\ntwo\nthree\n").expect("person edit");
+    let outcome: IsolatedMerge = attempted(
+        repo.as_path(),
+        Route::Direct,
+        &["merge", "--no-edit", "topic"],
+        &[],
+    );
+    assert!(is_completed(&outcome), "the merge completed: {outcome:?}");
+    let content: String =
+        std::fs::read_to_string(repo.join("a.txt")).expect("the merged file");
+    assert!(
+        content.contains("<<<<<<<") && content.contains("your changes") && content.contains("the merge"),
+        "the person's edit keeps both sides between markers: {content}"
+    );
+    assert!(content.contains("PERSON"), "the person's bytes are kept: {content}");
+    remove(parent.as_path());
+}
