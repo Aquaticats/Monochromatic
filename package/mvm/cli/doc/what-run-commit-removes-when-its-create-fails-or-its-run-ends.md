@@ -120,7 +120,7 @@ removes a machine it left before the refusal reaches `ephemeralRun`'s guard.
 Beam's container sandbox route uses the shared core's teardown rather than
 `beamCreate`:
 the controls in
-`package/mvm/cli/src/backend/local-beam-gcloud/run-commit-container-offers.unit.test.ts`
+`package/mvm/cli/src/backend/asks-each-place-in-turn/run-commit-container-offers.unit.test.ts`
 show its sandbox removed after a successful command,
 a failed command,
 a thrown exec failure and `SIGTERM`,

@@ -170,7 +170,7 @@ fn virtual_provider_hostname_follows_the_recorded_provider() {
     let home: PathBuf = case_dir.join("home");
     let records: PathBuf = home.join(".local/share/mvm/provider-records");
     fs::create_dir_all(records.as_path()).expect("provider records folder");
-    let backend = guest_backend_of(kind_of("local-beam-gcloud").expect("virtual provider kind"));
+    let backend = guest_backend_of(kind_of("auto").expect("virtual provider kind"));
     assert_eq!(
         hostname_of_run_backend(&backend, "guest-a", home.as_path(), None),
         "mvm-guest-a"

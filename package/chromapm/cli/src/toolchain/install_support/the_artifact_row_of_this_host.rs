@@ -161,7 +161,7 @@ const REGISTRY_FORMS: [ARegistryForm; 3] = [
 fn reads_an_artifact_row(row: &LockedTool) -> bool {
     return matches!(
         row.declaration.route,
-        Route::Archive | Route::BinSourced | Route::AndroidSdk
+        Route::Archive | Route::BinSourced | Route::AndroidSdk | Route::Deb
     );
 }
 

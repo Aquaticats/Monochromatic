@@ -27,7 +27,7 @@ import {
 import {
   BACKENDS,
   ContainerRouteFailureError,
-  createLocalBeamGcloudBackend,
+  createAsksEachPlaceInTurnBackend,
   createProviderRecordStore,
   NO_PROVIDER_RECORD,
   type Backend,
@@ -276,7 +276,7 @@ async function buildWorld({
   /**
    The assembled virtual provider.
    */
-  const backend = createLocalBeamGcloudBackend({
+  const backend = createAsksEachPlaceInTurnBackend({
     containerToolchain: async function containerToolchain() {
       return {
         platform: 'linux' as const,

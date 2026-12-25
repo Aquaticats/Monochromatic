@@ -43,7 +43,9 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T08:52-05:00.
+as of 2026-12-25T07:36-05:00.
+as of 2026-12-25T08:33-05:00.
+as of 2026-12-25T09:53-05:00.
 
 With a writer:
 
@@ -59,12 +61,25 @@ With a writer:
 - `perf/monorepo-task-core-exec-the-closure-check-compiles-each-dependency-once`:
   101 and 111 job minutes in the last two finished runs on `main`,
   a quarter of each.
-- the ninth bundle,
-  on `fix/forbidden-strings-cli-its-container-tests-start-on-any-machine`:
-  four container tests of the scanner built on an image that only one computer has,
-  and pass on GitHub now;
-  and the server of `file-enforcer` looked at its worktree every 20 ms while it waited,
-  and does so once a second now.
+- the seventh bundle,
+  on `fix/multi-the-last-two-commands-are-started-and-npm-publish-offers-every-public-package`:
+  the last two commands no test started,
+  every public package in the list of `npm-publish.yml`,
+  the last shell steps over the limit,
+  and the disk counts of `backup-path/cli` and `fy/cli`.
+- `fix/forbidden-strings-cli-its-container-tests-start-on-any-machine`:
+  four container tests of the scanner build on an image that only one computer has.
+- `perf/environment-launcher-starts-from-one-bundled-file`:
+  a start of `launcher` opens 74 source files of ours,
+  and took 126 to 138 ms where its bundle took 46 and an empty Node 25
+  (measured in turns on 2026-12-25).
+- `test/multi-how-fast-a-window-shows-its-first-picture`.
+- `test/fs-id-cli-counts-the-disk-work-of-a-question`,
+  then the same for `terminal-exec/cli`,
+  `dependency-catalog/cli-tighten` and `file-enforcer/cli`.
+- `ci/multi-apt-asks-only-ubuntus-own-lists`:
+  (measured in turns on 2026-12-25);
+  with the disk count of `terminal-exec/cli`.
 - `refactor/nested-wayland-session-the-window-speed-tests-use-the-shared-comparison`:
   the speed tests of the windows and `package/speed-comparison-in-turns/core-rust` each take turns with code of their own.
 - disk counts for `page-weight/cli`,
@@ -73,13 +88,24 @@ With a writer:
   and the fuzz runs no job starts,
   every night
   (`ci/multi-the-fuzz-runs-no-job-starts-run-every-night`).
-- `feat/monorepo-task-core-exec-every-package-has-a-speed-test-or-says-whose-test-covers-it`.
 - `fix/monorepo-task-core-exec-every-download-tries-again-after-a-lost-connection`:
   eight programs start `curl` once;
   three seconds without `ziglang.org` turned a commit of `main` red on 2026-12-25.
+  Written,
+  with Zig from its makers' mirrors;
+  a limit for a mirror that stays silent is being added.
+  Outside `core-exec`,
+  `crate-release/cli`,
+  `test-container/core` and one program of `terminal/app` still download once.
 - `ci/push-checks-the-eight-cargo-shadow-tests-that-need-the-io-controller-run`:
-  GitHub's runner gives its user no `io` controller,
-  so eight tests of `cargo-shadow/cli` run nowhere in CI.
+  eight tests of `cargo-shadow/cli` run nowhere in CI.
+  One lacked the `io` controller,
+  which GitHub's runner does not give its user;
+  it runs and passes since the branch asks for it (run 51799019550).
+  The other seven may not move a process into their scope there;
+  why,
+  and how they can,
+  is with a second writer.
 
 A crate release publishes the commit it names,
 whatever `main` does meanwhile,
@@ -225,20 +251,18 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **249 packages have no speed test** (rule `HFM` in `AGENTS.md`).
-  [An investigation sorted them](../audit/ci-speed-tests-which-packages-need-one-2026-12-24.md):
-  28 have nothing to time,
-  89 are libraries whose time is their caller's,
-  and 132 need one.
-  Written since:
-  the hooks and prompts,
-  the wrappers in front of every command,
-  functions over large input,
-  the first picture of four Rust and two Electron windows,
-  and commands a person waits for,
-  one at a time.
-  In work:
-  a check that asks each package for one or for the reason why not.
+- **137 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+  counted on 2026-12-25;
+  a day before,
+  249 had none.
+  Since 2026-12-25T09:50-05:00 a package without one is refused unless `speed_test_entries.json` says why:
+  the test is still to be written,
+  another package's test covers it (54),
+  or nothing in it takes time (29).
+  Which package needs which test is in [the audit](../audit/ci-speed-tests-which-packages-need-one-2026-12-24.md).
+  The entries "covered by" come from what imports what,
+  and nobody has followed each through a run.
+  Written one package at a time.
 - **Four packages that read text have no growth or fuzz test**:
   `css/cli`,
   `done/variant-postcss`,

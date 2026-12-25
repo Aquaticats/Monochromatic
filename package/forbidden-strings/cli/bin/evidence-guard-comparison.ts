@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import {
-  diskWeightArguments,
+  containerLimitArguments,
   mapInSequence,
 } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
 
@@ -14,6 +14,7 @@ import {
   ScannerVerificationError,
 } from './container-snapshot.ts';
 import type { ManifestSource } from './guard-control-selection.ts';
+import { containerBounds } from './snapshot-constants.ts';
 
 /**
  One retained evidence directory, as far as the comparison reads it.
@@ -138,10 +139,7 @@ async function extractMain({
     args: [
       'create',
       '--network=none',
-      '--memory=2g',
-      '--cpus=2',
-      '--pids-limit=128',
-      ...diskWeightArguments(),
+      ...containerLimitArguments(containerBounds),
       image,
     ],
     capture: true,
