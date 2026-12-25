@@ -27,8 +27,10 @@ and the base for everything explored next.
 - A rules file at the user profile location that controls everything,
   for example which app passwords apply to which apps,
   and which app passwords have which privileges.
-- A folder of encrypted app passwords at the user profile location,
-  which the key file decrypts.
+- A folder for app passwords at the user profile location.
+  First drawn as encrypted app passwords that the key file decrypts,
+  then changed:
+  "we only store what's necessary for proving an app password used is in fact an approved and correct app password."
 - Working without a system keystore is paramount.
 - Working without a person having to act,
   in normal use,
@@ -101,6 +103,17 @@ keystore or session bus:
 - A program of the same short name placed first on the search path was refused,
   because the rules are compared with the full path after links are followed.
 - An app listed by two app passwords was given both.
+- With only a hash of each app password kept,
+  `secret` cannot hand out a stored one,
+  so it made a new random one for each start,
+  kept its hash while the app ran,
+  and removed the hash when the app ended.
+  A leaked app password was refused after that,
+  a hash used as an app password was refused,
+  and another program could not add a hash of its own.
+- A plain fast hash is enough as long as `secret` makes the app passwords itself,
+  long and random.
+  One chosen by a person would need a deliberately slow hash.
 - `~/` worked in a plain path and in a pattern.
   It has to mean the home folder recorded for the account:
   a program that changed `HOME` to point at a folder of its own was refused.
@@ -119,6 +132,11 @@ None is decided.
   `secret` starts it and hands it over,
   recognises it,
   or the app keeps a copy.
+- Whether long-lived app passwords exist too,
+  for apps that `secret` does not start,
+  such as one in a container or on another computer.
+  Such an app has to keep its own copy.
+- What removes a left-over hash when `secret` itself is killed.
 - How the rules change:
   edited freely and approved with `sudo`,
   edited only with `sudo`,

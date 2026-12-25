@@ -60,10 +60,10 @@ $ secret run old-tool
 old-tool: works (key ends in 3a91)
 
 /usr/local/bin/look-inside: line 2: /proc/1/environ: Permission denied
-/usr/local/bin/look-inside: line 2: /proc/139/environ: Permission denied
-/usr/local/bin/look-inside: line 2: /proc/140/environ: Permission denied
-/usr/local/bin/look-inside: line 2: /proc/142/environ: Permission denied
 /usr/local/bin/look-inside: line 2: /proc/143/environ: Permission denied
+/usr/local/bin/look-inside: line 2: /proc/144/environ: Permission denied
+/usr/local/bin/look-inside: line 2: /proc/145/environ: Permission denied
+/usr/local/bin/look-inside: line 2: /proc/147/environ: Permission denied
 thief read EXA_API_KEY=exa-REAL-7f3a91
 @@give-ask
 $ secret run old-tool
@@ -167,6 +167,23 @@ $ secret run '/home/you/.local/bin/to+ol (new)'
 my-tool 1: works (key ends in 3a91)
 $ secret run ~/xlocal/bin/tool
 secret: blocked. No app password lists /home/you/xlocal/bin/tool.
+@@proof
+# while the app runs, the folder holds only proofs
+$ secret run notes
+  search: 6d3fea0260311f7a...
+  search.436: f454346bc7579133...
+notes: works (key ends in 3a91)
+# after it ends
+  search
+# a thief uses the app password the app leaked, afterwards
+$ cat /tmp/leaked | secret get EXA_API_KEY
+secret: blocked. An app password is needed.
+# a thief uses a proof as if it were the password
+$ cat /tmp/stolen-proof | secret get EXA_API_KEY
+secret: blocked. An app password is needed.
+# a thief adds a proof of its own
+$ write a proof into app-passwords
+bash: line 1: /home/you/.config/secret/protected/app-passwords/search.x: Permission denied
 @@two-app-passwords
 $ secret run notes
 notes: opened EXA_API_KEY
