@@ -127,12 +127,20 @@ function currentAnswerInPage({
   if (context === null)
     throw new Error('the drawing canvas has no 2d context',);
   /**
+   Non-null canvas handle the nested alpha reader captures.
+   */
+  const drawCanvas: HTMLCanvasElement = canvas;
+  /**
+   Non-null context handle the nested alpha reader captures.
+   */
+  const drawingContext: CanvasRenderingContext2D = context;
+  /**
    Alpha at a point given as fractions of the canvas backing store.
    */
   function alphaAt(point: { readonly x: number; readonly y: number; },): number {
-    return context.getImageData(
-      Math.floor(canvas.width * point.x,),
-      Math.floor(canvas.height * point.y,),
+    return drawingContext.getImageData(
+      Math.floor(drawCanvas.width * point.x,),
+      Math.floor(drawCanvas.height * point.y,),
       1,
       1,
     ).data[3]
@@ -207,12 +215,20 @@ async function answerFirstUse(page: Page,): Promise<void> {
       if (context === null)
         return false;
       /**
+       Non-null canvas handle the nested alpha reader captures.
+       */
+      const drawCanvas: HTMLCanvasElement = canvas;
+      /**
+       Non-null context handle the nested alpha reader captures.
+       */
+      const drawingContext: CanvasRenderingContext2D = context;
+      /**
        Alpha at a point given as fractions of the canvas backing store.
        */
       function alphaAt(point: { readonly x: number; readonly y: number; },): number {
-        return context.getImageData(
-          Math.floor(canvas.width * point.x,),
-          Math.floor(canvas.height * point.y,),
+        return drawingContext.getImageData(
+          Math.floor(drawCanvas.width * point.x,),
+          Math.floor(drawCanvas.height * point.y,),
           1,
           1,
         ).data[3]

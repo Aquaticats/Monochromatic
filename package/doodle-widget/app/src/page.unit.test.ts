@@ -27,24 +27,29 @@ const ADVERSARIAL_BACKGROUNDS: readonly string[] = [
 ];
 
 /**
- Locates the JSON text inside the generated page-backgrounds script element.
+ Locates the JSON text inside a generated data script element.
 
  @param html - rendered page document
 
+ @param id - id attribute of the data script element
+
  @returns raw JSON text carried by the data script block
  */
-function backgroundsJsonText(html: string,): string {
-  const marker = 'id="page-backgrounds"';
+function jsonScriptText(
+  html: string,
+  id: string,
+): string {
+  const marker = `id="${id}"`;
   const markerIndex = html.indexOf(marker,);
   if (markerIndex === (-1))
-    throw new Error('rendered page has no page-backgrounds script',);
+    throw new Error(`rendered page has no ${id} script`,);
   const openTagEnd = html.indexOf('>', markerIndex,);
   if (openTagEnd === (-1))
-    throw new Error('page-backgrounds script has no opening tag end',);
+    throw new Error(`${id} script has no opening tag end`,);
   const closingTag = '</script>';
   const closeIndex = html.indexOf(closingTag, openTagEnd + 1,);
   if (closeIndex === (-1))
-    throw new Error('page-backgrounds script has no closing tag',);
+    throw new Error(`${id} script has no closing tag`,);
   return html.slice(
     openTagEnd + 1,
     closeIndex,
@@ -114,7 +119,10 @@ await describe({
             svgBackgrounds: [background,],
             sourceUrl: 'https://example.com/doodle-widget',
           },);
-          const scriptText = backgroundsJsonText(html,);
+          const scriptText = jsonScriptText(
+            html,
+            'page-backgrounds',
+          );
 
           expect(scriptText,).not.toContain('<!--',);
           expect(scriptText.toLowerCase(),).not.toContain('<script',);
@@ -141,9 +149,37 @@ await describe({
         /**
          Parsed background list read from the generated script data block.
          */
-        const parsedBackgrounds: unknown = JSON.parse(backgroundsJsonText(html,),);
+        const parsedBackgrounds: unknown = JSON.parse(
+          jsonScriptText(
+            html,
+            'page-backgrounds',
+          ),
+        );
         expect(parsedBackgrounds,).toEqual(backgrounds,);
       },
+    },),
+    ...ADVERSARIAL_BACKGROUNDS.map(function adversarialPdfExporterSource(source,) {
+      return it({
+        name: `keeps PDF exporter source ${JSON.stringify(source,)} parseable without raw script delimiters`,
+        fn: async () => {
+          const html = renderPage({
+            css: '',
+            js: '',
+            pdfExporterJs: source,
+            svgBackgrounds: [],
+            sourceUrl: 'https://example.com/doodle-widget',
+          },);
+          const scriptText = jsonScriptText(
+            html,
+            'pdf-exporter-source',
+          );
+
+          expect(scriptText,).not.toContain('<!--',);
+          expect(scriptText.toLowerCase(),).not.toContain('<script',);
+          expect(scriptText.toLowerCase(),).not.toContain('</script',);
+          expect(JSON.parse(scriptText,),).toBe(source,);
+        },
+      },);
     },),
     it({
       name: 'gives every toolbar form control a persistent accessible name',
