@@ -154,3 +154,85 @@ fn cargo_loads_this_repository_from_the_snapshot_alone() {
         String::from_utf8_lossy(&output.stderr)
     );
 }
+
+/// What:
+///  A repository holding only a wrapper with these tables.
+/// Why:
+///  The controls below change one thing each.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function madeUpWrapper(tables: string): { packageRoot: string; context: string }
+/// ```
+fn made_up_wrapper(tables: &str) -> (tempfile::TempDir, PathBuf, PathBuf) {
+    let scratch = scratch_folder();
+    let package_root: PathBuf = scratch.path().join("package");
+    let context: PathBuf = scratch.path().join("context");
+    write_crate(&package_root, "git-policy/cli", tables);
+    return (scratch, package_root, context);
+}
+
+#[test]
+fn a_dependency_taken_from_the_workspace_table_is_copied() {
+    let (_scratch, package_root, context) = made_up_wrapper(
+        "[dependencies]\nadded = { workspace = true }\n[workspace.dependencies]\nadded = { path = \"../../added/core\" }\n",
+    );
+    write_crate(&package_root, "added/core", "");
+    let destinations: Vec<PathBuf> = wrapper_snapshot_entries(&package_root, &context)
+        .into_iter()
+        .map(|entry| return entry.to)
+        .collect();
+    assert!(destinations.contains(&context.join("package/added/core/Cargo.toml")));
+}
+
+#[test]
+fn a_crate_brings_what_its_build_reads_and_leaves_the_rest() {
+    let (_scratch, package_root, context) =
+        made_up_wrapper("[dependencies]\nfirst = { path = \"../../chain/first\" }\n");
+    write_crate(&package_root, "chain/first", "");
+    for name in ["build.rs", "data", "fixtures", "tests", "target", "doc"] {
+        fs::create_dir_all(package_root.join("chain/first").join(name)).expect("the entry is made");
+    }
+    let destinations: Vec<PathBuf> = wrapper_snapshot_entries(&package_root, &context)
+        .into_iter()
+        .map(|entry| return entry.to)
+        .collect();
+    let copied: PathBuf = context.join("package/chain/first");
+    for name in ["build.rs", "data", "fixtures"] {
+        assert!(
+            destinations.contains(&copied.join(name)),
+            "{name} is left out"
+        );
+    }
+    for name in ["tests", "target", "doc"] {
+        assert!(
+            !destinations.contains(&copied.join(name)),
+            "{name} is copied"
+        );
+    }
+}
+
+#[test]
+fn a_dependency_outside_the_package_folder_is_not_copied() {
+    let (_scratch, package_root, context) =
+        made_up_wrapper("[dependencies]\nfar = { path = \"../../../elsewhere\" }\n");
+    for entry in wrapper_snapshot_entries(&package_root, &context) {
+        assert!(
+            entry.from.starts_with(package_root.join("git-policy/cli")),
+            "{} is not the wrapper's",
+            entry.from.display()
+        );
+    }
+}
+
+#[test]
+fn a_crate_whose_manifest_is_broken_is_still_copied_for_cargo_to_report() {
+    let (_scratch, package_root, context) =
+        made_up_wrapper("[dependencies]\nbroken = { path = \"../../chain/broken\" }\n");
+    write_crate(&package_root, "chain/broken", "not a manifest\n");
+    let destinations: Vec<PathBuf> = wrapper_snapshot_entries(&package_root, &context)
+        .into_iter()
+        .map(|entry| return entry.to)
+        .collect();
+    assert!(destinations.contains(&context.join("package/chain/broken/Cargo.toml")));
+}
