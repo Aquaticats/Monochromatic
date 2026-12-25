@@ -1669,8 +1669,17 @@ await describe({
         },);
         expect(run.status,).toBe(FAILED_STATUS,);
         expect(run.summary.endReason,).toBe('wall-clock',);
-        // Nothing was sent after the prompt: the work never ended, so no message woke the agent.
-        expect(run.sentCommands.filter((command,) => command.type === 'prompt',).length,).toBe(1,);
+        // The first prompt is the brief; the only later prompt is the last-stretch steering message, which asks the run to commit,
+        // end its machines and write its report as its last message, and never asks the agent to go on working while its work runs.
+        const prompts = run.sentCommands.filter((command,) => command.type === 'prompt',);
+        expect(prompts,).toHaveLength(2,);
+        expect(prompts[0]?.message,).toBe('hello',);
+        const steering = String(prompts[1]?.message,);
+        expect(steering,).toContain('left of this run\'s wall clock',);
+        expect(steering,).toContain('write your report as your last message',);
+        expect(steering,).toContain('The run ends at whichever of its wall clock and its turn cap is reached first',);
+        expect(steering,).not.toContain('still working',);
+        expect(run.feed.some((entry,) => entry.kind === 'last_stretch',),).toBe(true,);
         /**
          The feed's own record of the wait, and of why the run ended while it waited.
          */
