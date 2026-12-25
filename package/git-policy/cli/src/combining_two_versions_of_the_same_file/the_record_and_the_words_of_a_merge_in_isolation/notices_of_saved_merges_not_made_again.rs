@@ -293,7 +293,7 @@ fn answer(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const waitingLine = (intent, why) => `... still waits: ${why} ... git merge ${intent.newOid} ...`;
+/// const waitingLine = (intent, why) => `... still waits: ${why} ... git merge -- ${intent.newOid} ...`;
 /// ```
 pub(crate) fn waiting_saved_merge_line(
     intent: &crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::MergeIntent,
@@ -308,7 +308,7 @@ pub(crate) fn waiting_saved_merge_line(
     return format!(
         "monochromatic-git-policy-cli: the merge of {typed} into {branch}, saved for a later command on {side_ref}, still waits: \
          {why}. It is not in {branch}, its record stays, and the next git command in this worktree tries it again. To land the saved \
-         commit by hand, run `git merge {saved}` in this worktree.\n"
+         commit by hand, run `git merge -- {saved}` in this worktree.\n"
     );
 }
 

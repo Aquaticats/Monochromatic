@@ -340,6 +340,7 @@ impl GitLookups<'_> {
 /// ```ts
 /// const againStopFromAGitFailure = (failure) => failure.kind === 'could-not-start' ? wait(...) : not(...);
 /// ```
+#[cfg(test)]
 pub(crate) fn again_stop_from_a_git_failure(failure: GitAnswerFailure) -> AgainStop {
     return AgainStop::from_git_answer(failure);
 }
