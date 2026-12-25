@@ -42,7 +42,10 @@ fn container_test_commands() -> Vec<Vec<String>> {
             continue;
         }
         let words: Vec<String> = quoted_words(line);
-        let Some(start): Option<usize> = words.iter().position(|word| return word == "bin/test-container.ts") else {
+        let Some(start): Option<usize> = words
+            .iter()
+            .position(|word| return word == "bin/test-container.ts")
+        else {
             continue;
         };
         commands.push(words[start..].to_vec());

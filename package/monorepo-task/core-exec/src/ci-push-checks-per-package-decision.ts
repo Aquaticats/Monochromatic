@@ -9,7 +9,10 @@
  @module
  */
 
-import { decodePackageRecordState, } from './ci-push-checks-per-package-record-state.ts';
+import {
+  decodeFoldersRecordState,
+  isPackageFolder,
+} from './ci-push-checks-per-package-record-state.ts';
 import type { PackageSelection, } from './ci-push-checks-per-package-selection.ts';
 import {
   NOTHING_FOUND,
@@ -38,6 +41,10 @@ export type PackageCheckWords = {
    What of a package a change must reach: `lint reads`, `tests read`.
    */
   readonly reads: string;
+  /**
+   What the check looks at, when that is not TypeScript packages: `Rust crates`.
+   */
+  readonly subjects?: string;
 };
 
 /**
@@ -62,6 +69,11 @@ export type PerPackageCheck = {
    which is what a heavy check does.
    */
   readonly unreadableStore: 'runs-every-package' | 'fails';
+  /**
+   Whether one folder can stand in the check's record as a red package, for a check whose packages are not all
+   `package/<category>/<name>` folders. Absent means that shape alone.
+   */
+  readonly isRecordedFolder?: (folder: string,) => boolean;
   /**
    The packages one range selects, the red ones among them.
    */
@@ -142,6 +154,22 @@ function everyPackageDecision({
 }
 
 /**
+ What a check looks at, in the words of its reason lines.
+
+ @param words - the check's words
+
+ @returns its subjects, TypeScript packages when it names none
+
+ @example
+ ```ts
+ subjectsOf({ does: 'tests', reads: 'tests read' }); // 'TypeScript packages'
+ ```
+ */
+function subjectsOf(words: PackageCheckWords,): string {
+  return words.subjects ?? 'TypeScript packages';
+}
+
+/**
  The decision for a pull request or a merge group, which compares against its base and records nothing.
 
  @param check - the per-package check
@@ -193,7 +221,7 @@ async function requestDecision({
     return {
       ...shared,
       run: false,
-      reason: `nothing the TypeScript packages' ${check.words
+      reason: `nothing the ${subjectsOf(check.words,)}' ${check.words
         .reads} changed in the request`,
       packages: '',
     };
@@ -303,7 +331,10 @@ export async function decidePackageCheck({
   /**
    The red packages the record's state token holds, or why it cannot be read.
    */
-  const decoded = decodePackageRecordState(recordState,);
+  const decoded = decodeFoldersRecordState({
+    state: recordState,
+    isFolder: check.isRecordedFolder ?? isPackageFolder,
+  },);
   if (!decoded.present) {
     return everyPackageDecision({
       check,

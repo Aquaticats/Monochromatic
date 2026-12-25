@@ -27,6 +27,7 @@ import {
   boundedLinesWriter,
   buildLayoutOf,
   failingLinesOf,
+  packageTestsOutputLinesOf,
   redReasonOf,
   runStreamed,
   summaryLinesOf,
@@ -164,6 +165,48 @@ await describe({
               folder,
               { recursive: true, },
             );
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: packageTestsOutputLinesOf.name,
+      children: [
+        it({
+          name: 'writes each output name once, with a command for a failed type check and for failed tests',
+          fn: async () => {
+            /**
+             The lines for a leg whose one package failed both checks and whose other passed.
+             */
+            const lines = packageTestsOutputLinesOf({
+              outcomes: [
+                {
+                  folder: 'package/both/core',
+                  verdict: 'failed',
+                  reason: 'its type check and its tests failed',
+                  failingLines: [],
+                  redTasks: [
+                    '//package/both/core:lint:types',
+                    '//package/both/core:test:unit',
+                  ],
+                  milliseconds: 1,
+                },
+                {
+                  folder: 'package/green/core',
+                  verdict: 'passed',
+                  reason: '',
+                  failingLines: [],
+                  redTasks: [],
+                  milliseconds: 1,
+                },
+              ],
+              shardToken: 'part=1/2',
+            },);
+            expect(lines,).toStrictEqual([
+              'record-state=state=1:package/both/core part=1/2',
+              'repeat=["pants --no-pantsd export-codegen //package/both/core:lint.types",'
+                + '"pants --no-pantsd export-codegen //package/both/core:test.unit"]',
+            ],);
           },
         },),
       ],
