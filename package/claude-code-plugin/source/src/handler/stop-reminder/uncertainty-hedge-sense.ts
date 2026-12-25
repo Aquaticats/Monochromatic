@@ -105,6 +105,42 @@ const OUTCOME_WORDS: ReadonlySet<string> = new Set([
 ],);
 
 /**
+ Moves past the characters that `accepts` takes.
+
+ @param text - prose being read
+
+ @param from - position to start at
+
+ @param accepts - whether a character belongs to the run
+
+ @returns position of the first character outside the run, or the end of the prose
+
+ @example
+ ```ts
+ pastRun({ text: '  be', from: 0, accepts: isWhitespace }); // 2
+ ```
+ */
+function pastRun(
+  {
+    text,
+    from,
+    accepts,
+  }: {
+    readonly text: string;
+    readonly from: number;
+    readonly accepts: (character: string,) => boolean;
+  },
+): number {
+  /**
+   Cursor moved over the run.
+   */
+  let at = from;
+  while ((at < text.length) && accepts(text.charAt(at,),))
+    at += 1;
+  return at;
+}
+
+/**
  Reads the word that starts after the whitespace at `from`.
 
  @param text - lowercase prose
@@ -128,20 +164,20 @@ function wordAfter(
   },
 ): string {
   /**
-   Cursor moved past the whitespace, then past the word.
-   */
-  let end = from;
-  while ((end < text.length) && isWhitespace(text.charAt(end,),))
-    end += 1;
-  /**
    First character of the word.
    */
-  const start = end;
-  while ((end < text.length) && isWordChar(text.charAt(end,),))
-    end += 1;
+  const start = pastRun({
+    text,
+    from,
+    accepts: isWhitespace,
+  },);
   return text.slice(
     start,
-    end,
+    pastRun({
+      text,
+      from: start,
+      accepts: isWordChar,
+    },),
   );
 }
 
@@ -169,13 +205,69 @@ function statesRule(word: string,): boolean {
 //region Removing those uses
 
 /**
+ One use of a phrase in lowercase prose.
+ */
+type PhraseUse = {
+  /**
+   Lowercase prose around the use.
+   */
+  readonly lower: string;
+
+  /**
+   Position just past the phrase.
+   */
+  readonly end: number;
+};
+
+/**
+ Finds where `phrase` stands alone instead of inside a longer word.
+
+ @param lower - lowercase prose
+
+ @param phrase - lowercase phrase that starts and ends with a letter
+
+ @returns start positions, in order
+
+ @example
+ ```ts
+ wholeUses({ lower: 'should be, should become', phrase: 'should be' }); // [0]
+ ```
+ */
+function wholeUses(
+  {
+    lower,
+    phrase,
+  }: {
+    readonly lower: string;
+    readonly phrase: string;
+  },
+): readonly number[] {
+  /**
+   Start positions found so far.
+   */
+  const starts: number[] = [];
+  for (
+    let at = lower.indexOf(phrase,);
+    at !== (-1);
+    at = lower.indexOf(
+      phrase,
+      at + phrase.length,
+    )
+  ) {
+    if ((!isWordChar(lower.charAt(at - 1,),)) && (!isWordChar(lower.charAt(at + phrase.length,),)))
+      starts.push(at,);
+  }
+  return starts;
+}
+
+/**
  Removes each whole-word use of `phrase` that `drops` accepts.
 
  @param text - prose with ASCII apostrophes
 
  @param phrase - lowercase phrase to look for
 
- @param drops - decides from the lowercase prose and the position after the phrase
+ @param drops - decides from one use whether to remove it
 
  @returns prose without those uses
 
@@ -192,7 +284,7 @@ function withoutUses(
   }: {
     readonly text: string;
     readonly phrase: string;
-    readonly drops: (use: { readonly lower: string; readonly end: number },) => boolean;
+    readonly drops: (use: PhraseUse,) => boolean;
   },
 ): string {
   /**
@@ -200,42 +292,76 @@ function withoutUses(
    */
   const lower = text.toLowerCase();
   /**
-   Pieces of prose between the removed uses.
+   Uses to remove, in order.
    */
-  const kept: string[] = [];
-  /**
-   Start of the piece not yet copied.
-   */
-  let copied = 0;
-  for (
-    let at = lower.indexOf(phrase,);
-    at !== (-1);
-    at = lower.indexOf(
-      phrase,
-      at + phrase.length,
-    )
-  ) {
-    /**
-     Position just past this use.
-     */
-    const end = at + phrase.length;
-    /**
-     Whether the phrase stands alone here instead of inside a longer word.
-     */
-    const whole = (!isWordChar(lower.charAt(at - 1,),)) && (!isWordChar(lower.charAt(end,),));
-    if (whole && drops({
-      lower,
-      end,
-    },)) {
-      kept.push(text.slice(
-        copied,
+  const removed = wholeUses({
+    lower,
+    phrase,
+  },)
+    .filter(function dropped(at,) {
+      return drops({
+        lower,
+        end: at + phrase.length,
+      },);
+    },);
+  return [
+    ...removed,
+    text.length,
+  ]
+    .map(function keptBefore(
+      at,
+      index,
+    ) {
+      /**
+       Use removed just before this piece, absent for the first piece.
+       */
+      const previous = removed[index - 1];
+      return text.slice(
+        (previous === undefined) ? 0 : (previous + phrase.length),
         at,
-      ),);
-      copied = end;
-    }
-  }
-  kept.push(text.slice(copied,),);
-  return kept.join('',);
+      );
+    },)
+    .join('',);
+}
+
+/**
+ Accepts every use of a phrase that already names whose doubt it is.
+
+ @returns always true
+
+ @example
+ ```ts
+ withoutUses({ text, phrase: 'you may be', drops: anyUse });
+ ```
+ */
+function anyUse(): boolean {
+  return true;
+}
+
+/**
+ Whether the word after this use of "should be" makes it a rule.
+
+ @param lower - lowercase prose around the use
+
+ @param end - position just past the phrase
+
+ @returns whether the use states a rule
+
+ @example
+ ```ts
+ isRule({ lower: 'should be refused', end: 9 }); // true
+ ```
+ */
+function isRule(
+  {
+    lower,
+    end,
+  }: PhraseUse,
+): boolean {
+  return statesRule(wordAfter({
+    text: lower,
+    from: end,
+  },),);
 }
 
 /**
@@ -255,28 +381,23 @@ function withoutOtherSenses(prose: string,): string {
   /**
    Prose without the reader's own doubts.
    */
-  let rest = prose;
-  for (const phrase of READER_PHRASES) {
-    rest = withoutUses({
-      text: rest,
+  const agentsOwn = READER_PHRASES.reduce(
+    function withoutPhrase(
+      text,
       phrase,
-      drops: function always() {
-        return true;
-      },
-    },);
-  }
-  return withoutUses({
-    text: rest,
-    phrase: OBLIGATION_PHRASE,
-    drops: function isRule({
-      lower,
-      end,
-    },) {
-      return statesRule(wordAfter({
-        text: lower,
-        from: end,
-      },),);
+    ) {
+      return withoutUses({
+        text,
+        phrase,
+        drops: anyUse,
+      },);
     },
+    prose,
+  );
+  return withoutUses({
+    text: agentsOwn,
+    phrase: OBLIGATION_PHRASE,
+    drops: isRule,
   },);
 }
 
