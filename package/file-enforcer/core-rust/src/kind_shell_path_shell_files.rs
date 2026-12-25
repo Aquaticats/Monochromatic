@@ -10,31 +10,12 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // kind-shell-path-shell-files.ts
-//! const AGENT_MARKERS = ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING', 'PI_CODING_AGENT', 'CODEX_THREAD_ID'];
-//! function renderBash(prepended: string[], appended: string[], outputPath: string): string
-//! function renderFish(prepended: string[], appended: string[], outputPath: string): string
+//! function renderBash(agentMarkers: string[], prepended: string[], appended: string[], outputPath: string): string
+//! function renderFish(agentMarkers: string[], prepended: string[], appended: string[], outputPath: string): string
 //! ```
 
 /// Imports `parent_directory` from `crate::path_text`.
 use crate::path_text::parent_directory;
-
-/// What:
-///  Environment variables that mark a shell as an agent's shell.
-/// Why:
-///  The same words chromapm's agent check and the agent hosts use let the
-///  generated lines put the shadows first for agents only.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const AGENT_MARKERS = ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING', 'PI_CODING_AGENT', 'CODEX_THREAD_ID'];
-/// ```
-pub(crate) const AGENT_MARKERS: &[&str] = &[
-    "CLAUDECODE",
-    "CLAUDE_CODE_ENTRYPOINT",
-    "MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING",
-    "PI_CODING_AGENT",
-    "CODEX_THREAD_ID",
-];
 
 /// What:
 ///  How many parent segments a repo-relative file path has.
@@ -116,9 +97,10 @@ fn quote_fish(text: &str) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function renderBash(prepended: string[], appended: string[], outputPath: string): string
+/// function renderBash(agentMarkers: string[], prepended: string[], appended: string[], outputPath: string): string
 /// ```
 pub(super) fn render_bash(
+    agent_markers: &[&str],
     prepended: &[String],
     appended: &[String],
     output_path: &str,
@@ -140,7 +122,7 @@ pub(super) fn render_bash(
     // if (prepended.length > 0) { ... }
     // ```
     if !prepended.is_empty() {
-        let marker_checks: Vec<String> = AGENT_MARKERS
+        let marker_checks: Vec<String> = agent_markers
             .iter()
             .map(|name| return format!("[ -n \"${{{name}+x}}\" ]"))
             .collect();
@@ -213,9 +195,10 @@ pub(super) fn render_bash(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function renderFish(prepended: string[], appended: string[], outputPath: string): string
+/// function renderFish(agentMarkers: string[], prepended: string[], appended: string[], outputPath: string): string
 /// ```
 pub(super) fn render_fish(
+    agent_markers: &[&str],
     prepended: &[String],
     appended: &[String],
     output_path: &str,
@@ -227,7 +210,7 @@ pub(super) fn render_fish(
         "set -l _file_enforcer_root (path resolve \"$_file_enforcer_dir{ascend}\")\n"
     ));
     if !prepended.is_empty() {
-        let fish_checks: Vec<String> = AGENT_MARKERS
+        let fish_checks: Vec<String> = agent_markers
             .iter()
             .map(|name| return format!("set -q {name}"))
             .collect();

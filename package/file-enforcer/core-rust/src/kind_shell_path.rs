@@ -20,9 +20,6 @@ use crate::kind_shell_path_entries::{
     collect_committed_directory_entries,
     read_declaration_entries,
 };
-/// Imports `AGENT_MARKERS` from `crate::kind_shell_path_shell_files`,
-/// keeping it reachable under the path callers already use.
-pub(crate) use crate::kind_shell_path_shell_files::AGENT_MARKERS;
 /// Imports `render_bash`,
 /// `render_fish` from `crate::kind_shell_path_shell_files`.
 use crate::kind_shell_path_shell_files::{
@@ -41,6 +38,24 @@ use crate::rule::{
 use crate::view::View;
 /// Imports `BTreeSet` from `std::collections`.
 use std::collections::BTreeSet;
+
+/// What:
+///  Environment variables that mark a shell as an agent's shell.
+/// Why:
+///  The same words chromapm's agent check and the agent hosts use let the
+///  generated lines put the shadows first for agents only.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const AGENT_MARKERS = ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING', 'PI_CODING_AGENT', 'CODEX_THREAD_ID'];
+/// ```
+pub(crate) const AGENT_MARKERS: &[&str] = &[
+    "CLAUDECODE",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING",
+    "PI_CODING_AGENT",
+    "CODEX_THREAD_ID",
+];
 
 /// What:
 ///  A planned `shell-path` rule.
@@ -156,8 +171,18 @@ impl Rule for ShellPathRule {
                 );
             }
         }
-        let bash = render_bash(&prepended_dirs, &appended_dirs, &self.bash_output);
-        let fish = render_fish(&prepended_dirs, &appended_dirs, &self.fish_output);
+        let bash = render_bash(
+            AGENT_MARKERS,
+            &prepended_dirs,
+            &appended_dirs,
+            &self.bash_output,
+        );
+        let fish = render_fish(
+            AGENT_MARKERS,
+            &prepended_dirs,
+            &appended_dirs,
+            &self.fish_output,
+        );
         let changes = vec![
             Change::Write {
                 path: self.bash_output.clone(),
