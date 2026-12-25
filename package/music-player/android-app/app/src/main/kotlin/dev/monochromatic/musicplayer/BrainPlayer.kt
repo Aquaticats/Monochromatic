@@ -174,7 +174,7 @@ import androidx.media3.common.SimpleBasePlayer.MediaItemData
 
 // What:     `import ...SimpleBasePlayer.State`. Another NESTED class: the whole
 //           immutable snapshot the base class wants from `getState()` (the
-//           playlist, play/pause flag, position, volume, repeat mode, ...).
+//           playlist, play/pause flag, position, repeat mode, ...).
 // Why:      `getState()` must return one of these; we build it with its
 //           `State.Builder`.
 //
@@ -489,17 +489,6 @@ class BrainPlayer(
             // .setContentPositionMs(snapshot.positionMs)
             // ```
             .setContentPositionMs(snapshot.positionMs)
-            // What:     `.setVolume(snapshot.volume)` reports output gain as a
-            //           `Float` in 0.0..1.0 (a 32-bit float; the sibling `Double`
-            //           is 64-bit — media3's volume API wants the 32-bit `Float`).
-            // Why:      This is INFORMATIONAL only (volume is an in-app control);
-            //           we still report it so external surfaces can display it.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // .setVolume(snapshot.volume)
-            // ```
-            .setVolume(snapshot.volume)
             // What:     `.setRepeatMode(Player.REPEAT_MODE_ALL)` reports the
             //           repeat mode as "repeat the whole list". `REPEAT_MODE_ALL`
             //           is a media3 `const` int (siblings: `REPEAT_MODE_OFF`,
@@ -696,12 +685,17 @@ class BrainPlayer(
         } else {
             C.TIME_UNSET
         }
+        /** Metadata of the row, with the folder line beside the artist only for a virtual folder. */
+        val metadata: MediaMetadata.Builder = MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist)
+        if (item.folderLine != null) {
+            metadata.setSubtitle(item.folderLine)
+        }
         return MediaItemData.Builder(item.entryId)
             .setMediaItem(
                 MediaItem.Builder()
                     .setUri(item.uri)
                     .setMediaId(item.loadIndex.toString())
-                    .setMediaMetadata(MediaMetadata.Builder().setTitle(item.title).setArtist(item.artist).build())
+                    .setMediaMetadata(metadata.build())
                     .build(),
             )
             .setIsSeekable(true)

@@ -49,6 +49,15 @@ The committed [`BUILD`](BUILD) file defines this package's tasks.
 Run one with `pants --no-pantsd export-codegen //package/file-manager/variant-gtk-sticky:<task>`.
 The repository's Rust rules run from the root `pants --no-pantsd export-codegen //:lint`.
 
+## Speed
+
+`test.wayland` times the first window against the smallest GTK 4 window,
+taking turns in one compositor,
+and fails over 1.65 times the control's.
+On 2026-12-25 on GitHub's runner it took 1.28 times (107.1 ms against 83.6 ms).
+The listing code is the file manager's (`package/file-manager/app`),
+whose test counts its disk work.
+
 ## Environment variables
 
 - `FM_STICKY_START_DIR`:

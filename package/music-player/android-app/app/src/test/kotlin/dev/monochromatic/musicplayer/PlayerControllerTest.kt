@@ -353,16 +353,15 @@ class PlayerControllerTest {
         // const controller = new PlayerController(new FakeAudioEngine());
         // ```
         val controller = PlayerController(FakeAudioEngine())
-        // What:     `val saved = Session(selected = "u1", playbackMode = PlaybackMode.IN_ORDER, volume = 0.3f)`
-        //           builds a saved session with shuffle OFF and volume 0.3 (a `Float`, the `f`
-        //           suffix). `PlaybackMode.IN_ORDER` reads a named enum constant.
+        // What:     `val saved = Session(selected = "u1", playbackMode = PlaybackMode.IN_ORDER)` builds a
+        //           saved session with In order as its mode. `PlaybackMode.IN_ORDER` reads a named enum constant.
         // Why:      Establish the saved baseline the user will override mid-load.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const saved = makeSession({ selected: "u1", shuffle: "Off", volume: 0.3 });
+        // const saved = makeSession({ selected: "u1", playbackMode: "in_order" });
         // ```
-        val saved = Session(selected = "u1", playbackMode = PlaybackMode.IN_ORDER, volume = 0.3f)
+        val saved = Session(selected = "u1", playbackMode = PlaybackMode.IN_ORDER)
         // What:     `controller.applySettings(saved)` then `controller.beginLoad()` apply the saved
         //           settings early, then begin loading.
         // Why:      The saved settings become the baseline.
@@ -373,19 +372,18 @@ class PlayerControllerTest {
         // ```
         controller.applySettings(saved)
         controller.beginLoad()
-        // What:     `controller.setPlaybackMode(PlaybackMode.SHUFFLE_ALL)` then `controller.setVolume(0.9f)` change
-        //           the settings mid-load, as a user could while the controls are live.
-        // Why:      These changes must survive the terminal restore.
+        // What:     `controller.setPlaybackMode(PlaybackMode.SHUFFLE_ALL)` changes the setting mid-load, as a
+        //           user could while the controls are live.
+        // Why:      This change must survive the terminal restore.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // controller.setPlaybackMode("All"); controller.setVolume(0.9);
+        // controller.setPlaybackMode("All");
         // ```
         controller.setPlaybackMode(PlaybackMode.SHUFFLE_ALL)
-        controller.setVolume(0.9f)
         // What:     `controller.finishLoad(listOf(track("u1","a.mp3"), track("u2","b.mp3")), saved)`
         //           finishes the load (no tap), which reselects `u1` but must NOT re-stamp settings.
-        // Why:      Run the terminal restore over the mid-load changes.
+        // Why:      Run the terminal restore over the mid-load change.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -393,7 +391,7 @@ class PlayerControllerTest {
         // ```
         controller.finishLoad(listOf(track("u1", "a.mp3"), track("u2", "b.mp3")), saved)
         // What:     `assertEquals(PlaybackMode.SHUFFLE_ALL, controller.uiState.playbackMode)` asserts the mid-load
-        //           shuffle change survived (not reset to the saved OFF).
+        //           shuffle change survived (not reset to the saved In order).
         // Why:      The restore must not undo a mid-load setting change.
         //
         // In TS you'd write (pseudocode):
@@ -401,15 +399,6 @@ class PlayerControllerTest {
         // expect(controller.uiState.playbackMode).toEqual("All");
         // ```
         assertEquals(PlaybackMode.SHUFFLE_ALL, controller.uiState.playbackMode)
-        // What:     `assertEquals(0.9f, controller.uiState.volume)` asserts the mid-load volume change
-        //           survived (not reset to the saved 0.3). Both are `Float`.
-        // Why:      Volume changed mid-load leaves no settings re-stamp, so it must persist.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // expect(controller.uiState.volume).toEqual(0.9);
-        // ```
-        assertEquals(0.9f, controller.uiState.volume)
     }
 
     // What:     `@Test` annotation marking the next method (metadata only).

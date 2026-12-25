@@ -72,6 +72,15 @@ import android.provider.DocumentsContract
 // ```
 import androidx.test.core.app.ApplicationProvider
 
+// What:     `PlaybackMode` is the persisted playback setting the visit save still keeps.
+// Why:      The visit test changes it and checks that the saved track and position stay.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { PlaybackMode } from "./core/PlaybackMode";
+// ```
+import dev.monochromatic.musicplayer.core.PlaybackMode
+
 // What:     `runBlocking` runs async code and waits for it.
 // Why:      A test is a plain function and an opening is async.
 //
@@ -356,16 +365,16 @@ class OutsideOpeningTest {
         LimitedProviderCalls.resetForTests()
     }
 
-    /** During a visit the saved position stays; the volume is stored. */
+    /** During a visit the saved position stays; the playback mode is stored. */
     @Test
     fun aVisitLeavesTheSavedPlaceAsItWas() {
         SessionStore.save(app, SessionStore.read(app).session.copy(positionSecs = 42.0))
-        controller.setVolume(0.25f)
+        controller.setPlaybackMode(PlaybackMode.REPEAT)
         assertFalse(savedSettingsOfVisit(app, controller))
         controller.visit = OutsideVisit(name = "probe")
         assertTrue(savedSettingsOfVisit(app, controller))
         assertEquals(42.0, SessionStore.read(app).session.positionSecs, 0.0)
-        assertEquals(0.25f, SessionStore.read(app).session.volume)
+        assertEquals(PlaybackMode.REPEAT, SessionStore.read(app).session.playbackMode)
     }
 
     /** A rescan during a visit lists the visited folder: a new song appears, and the playing one goes on. */

@@ -419,7 +419,7 @@ const FIRST_QUOTA_DEADLINE_MS = 2_000;
 
 await describe({
   name: 'Beam backend registry',
-  concurrency: 1,
+  concurrency: 8,
   children: [
     it({
       name: 'is a registered kind, resolves from a word and loads a full backend',
@@ -454,7 +454,7 @@ await describe({
 
 await describe({
   name: 'Beam create',
-  concurrency: 1,
+  concurrency: 8,
   children: [
     it({
       name: 'asks for spot first, prints the tier and hourly cost, and keeps provider ids and addresses out of its output',
@@ -1724,7 +1724,7 @@ await describe({
 
 await describe({
   name: 'Beam exec, file transfer and list',
-  concurrency: 1,
+  concurrency: 8,
   children: [
     it({
       name: 'returns the guest command\'s exit code and both streams',
@@ -2439,7 +2439,7 @@ await describe({
 
 await describe({
   name: 'Beam destroy',
-  concurrency: 1,
+  concurrency: 8,
   children: [
     it({
       name: 'ends the machine and confirms it gone from two listing reads after the rm',
@@ -2769,7 +2769,7 @@ await describe({
 
 await describe({
   name: 'Beam one-shot run, clone, sizes and update',
-  concurrency: 1,
+  concurrency: 8,
   children: [
     it({
       name: 'runs one command in a fresh machine and destroys it after',

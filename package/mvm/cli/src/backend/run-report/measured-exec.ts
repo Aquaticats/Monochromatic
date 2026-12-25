@@ -11,6 +11,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import type { ExecResult, } from '../../exec.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
+import { SSH_CONNECTION_FAILED_EXIT_STATUS, } from '../ssh-connection-failed-status.ts';
 import { runOneShotGuestScript, } from './guest-metrics.ts';
 
 /**
@@ -78,7 +79,7 @@ async function readMetrics({
 
  @param words - the caller's command words
 
- @returns the command's own result and, when readable, the metrics text
+ @returns the command's own result and, when the machine was reached and the text readable, the metrics text
 
  @example
  ```ts
@@ -114,6 +115,9 @@ export async function execWithGuestMetrics({
     name,
     words: [runOneShotGuestScript(commandLine,),],
   },);
+  // A connection that failed for the command would fail again for the metrics, after another wait.
+  if (result.exitCode === SSH_CONNECTION_FAILED_EXIT_STATUS)
+    return { result, };
   /**
    Metrics text the guest left, when it left any.
    */
