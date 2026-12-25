@@ -30,6 +30,7 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 
 import { stepsThatDeleteFirst, } from './build-steps-that-delete-before-they-write-fixture.ts';
 import { targetsOfCheckout, } from './pants-build-file-targets-fixture.ts';
+import { writtenBy, } from './what-a-step-writes-fixture.ts';
 
 //region Fixtures
 
@@ -180,6 +181,41 @@ await describe({
               'package/a/b:_build_step_1 removes the folders its script lists',
               'package/a/b:build.js.preload builds with own.config.ts, which sets cleanDir: true and so empties its folder first',
             ],);
+          },
+        },),
+        it({
+          name: 'reads where a configuration writes inside the folder a whole build collects in',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(join(scratchRoot(), 'writes-where-',),);
+            /**
+             The package's folder.
+             */
+            const folder = join(directory.path, 'package', 'a', 'b',);
+            await mkdir(folder, { recursive: true, },);
+            await Promise.all([
+              writeFile(
+                join(folder, 'BUILD',),
+                step({ name: 'build.js.main', runnable: '//:rolldown', args: ['--config', 'main.config.ts',], },),
+              ),
+              writeFile(
+                join(folder, 'main.config.ts',),
+                "export default { output: { dir: join(ELECTRON_BUILD_FOLDER, 'app',), }, };",
+              ),
+            ],);
+            /**
+             What the guards read in it.
+             */
+            const targets = await targetsOfCheckout(directory.path,);
+            /**
+             The build step of the fixture.
+             */
+            const target = targets.get('package/a/b:build.js.main',);
+            if (target === undefined) throw new Error('the fixture holds no build.js.main',);
+            expect(await writtenBy({
+              target,
+              targets,
+              root: directory.path,
+            },),).toStrictEqual(['package/a/b/dist/app/**',],);
           },
         },),
         it({

@@ -59,6 +59,15 @@ const NOT_GENERATED = [
  */
 const SCRIPT_FOLDERS: ReadonlyMap<string, readonly string[]> = new Map<string, readonly string[]>([
   [
+    // The whole-site build of `package/ssg/aquati.cat`: its bundles, and the pages and assets around them.
+    'src/build/build-the-site.ts',
+    [
+      'dist',
+      'dist/client',
+      'dist/final/node',
+    ],
+  ],
+  [
     'bin/build-rust-library.ts',
     ['dist/native',],
   ],
@@ -80,6 +89,11 @@ const SCRIPT_FOLDERS: ReadonlyMap<string, readonly string[]> = new Map<string, r
     ['dist/css',],
   ],
 ],);
+
+/**
+ Script by which an Electron app package builds its whole app beside `dist/`, naming the folders it replaces.
+ */
+const WHOLE_APP_BUILD = 'src/build-the-app.ts';
 
 /**
  Words of which an inline script holds at least one if it writes, or starts a program that does.
@@ -173,6 +187,14 @@ function rolldownFolderOf({
     ],
   },);
   if (named !== '') return named;
+  /**
+   Folder it names inside the folder a whole build collects in, which is `dist/` for a step run by itself.
+   */
+  const collected = quotedAfter({
+    text: config,
+    openings: ['join(ELECTRON_BUILD_FOLDER, \'',],
+  },);
+  if (collected !== '') return `dist/${collected}`;
   /**
    The shared configuration it re-exports.
    */
@@ -388,6 +410,31 @@ export async function writtenBy({
       },);
   }
   if (UNLISTABLE_WRITERS.has(target.runnable,)) return [];
+  if (target.args[0] === WHOLE_APP_BUILD) {
+    /**
+     The script's text from the list of folders the build replaces on.
+     */
+    const owned = (await textOf(WHOLE_APP_BUILD,)).split('ownedFolders: [',)[1];
+    if (owned === undefined) throw new Error(`${inPackage(WHOLE_APP_BUILD,)} does not list the folders it replaces`,);
+    return owned.slice(
+      0,
+      owned.indexOf(']',),
+    )
+      .split(',',)
+      .map(function unquoted(quoted,) {
+        return quoted.trim()
+          .slice(
+            1,
+            -1,
+          );
+      },)
+      .filter(function isNamed(folder,) {
+        return folder !== '';
+      },)
+      .map(function folderGlob(folder,) {
+        return `${inPackage(`dist/${folder}`,)}/**`;
+      },);
+  }
   /**
    The script the step runs, or its own address for an inline one.
    */
