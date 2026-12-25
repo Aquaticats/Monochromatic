@@ -227,10 +227,13 @@ export async function prepareRunCommitPlan({
 
  @example
  ```ts
- const setup = setupScriptForPortOf(plan, beamRunCommitPort);
+ const setup = setupScriptForPortOf({ plan, port: beamRunCommitPort });
  ```
  */
-export function setupScriptForPortOf(plan: RunCommitPlan, port: RunCommitPort,): string {
+export function setupScriptForPortOf({ plan, port, }: {
+  readonly plan: RunCommitPlan;
+  readonly port: RunCommitPort;
+},): string {
   /**
    Whether this provider's template restores a running machine rather than
    booting afresh.
