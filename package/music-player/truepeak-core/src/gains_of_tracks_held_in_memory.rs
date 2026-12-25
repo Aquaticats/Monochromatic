@@ -165,6 +165,17 @@ mod batch;
 /// ```
 mod ranked;
 
+/// What:
+///     `mod eviction;` attaches `eviction.rs` under `gains_of_tracks_held_in_memory/`.
+/// Why:
+///     Shrinking the table to a lowered bound lives apart from the storage parts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Implementation detail module imported by gains_of_tracks_held_in_memory.ts.
+/// ```
+mod eviction;
+
 /// Import the helpers that split a stored key and the sorted-part builder a clear uses.
 use self::parts::{
     append_balanced_parts,
@@ -210,9 +221,9 @@ use self::batch::batch_snapshot;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { evictSnapshotToBound } from "./parts.ts";
+/// import { evictSnapshotToBound } from "./eviction.ts";
 /// ```
-use self::parts::evict_snapshot_to_bound;
+use self::eviction::evict_snapshot_to_bound;
 
 /// Import the one stored key-and-gain entry type.
 /// What:
