@@ -65,6 +65,34 @@ is for tests that start a server:
 keeps reading afterwards,
 and fails with everything printed when the server ends first.
 
+## A built web page's first answer against an empty page
+
+`@monochromatic-dev/test-harness-core/ts/time-against-control-of-a-built-page.ts`
+is the Node-only helper every web page's speed test uses in a Playwright `*.browser.test.ts` run by the browser job.
+`expectBuiltPageWithinTimesOfAnEmptyOne` launches one headless Chromium with `browserType.launchServer`,
+loads the built page from its `file://` URL until it has drawn,
+calls `answerFirstUse` to fill the first input and wait until the right answer is shown,
+and times the turn in Chromium's `Performance.getMetrics` `TaskDuration`,
+the page main thread's processor time the browser reports.
+It takes turns with an empty HTML page loaded from a `file://` URL in the same browser,
+compares them through `expectWithinTimesOfControl`,
+and fails when the page takes more than `mostTimes` times the empty page.
+No request leaves the built folder,
+the inline `data:` and `blob:` URLs a self-contained page carries,
+or the empty page's own folder:
+everything else is blocked and fails the test with its URL.
+
+A test file that uses it needs no browser fixture and skips the other browser projects itself,
+because `Performance.getMetrics` comes from Chromium's CDP.
+Its own test passes `chromium` from `@playwright/test`,
+the built page's file URL,
+and `answerFirstUse`,
+which waits for the page's own right answer and asserts it.
+The module path contains `time-against-control`,
+the shared helper module part the package test kinds check recognizes as a speed test.
+A page's test sets `mostTimes` to one and a half times the highest ratio of five measurements of unchanged code,
+with the spread and the machine recorded beside the constant.
+
 ## Scratch root and temporary directories
 
 `@monochromatic-dev/test-harness-core/scratch-root` is the Node-only subpath
