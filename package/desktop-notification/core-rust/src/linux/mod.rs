@@ -11,6 +11,9 @@
 //! `freedesktop`,
 //! `signal_listener`,
 //! `hints_of_a_notify_call`,
+//! `channel_folders`,
+//! `config_lock`,
+//! `creating_a_channel`,
 //! `poster`,
 //! `progress_messages`,
 //! `progress_calls`,
@@ -28,6 +31,12 @@ pub mod freedesktop;
 mod signal_listener;
 /// The hints of one `Notify` call.
 mod hints_of_a_notify_call;
+/// Where a person's channels are kept.
+mod channel_folders;
+/// KConfig's lock of a configuration file.
+mod config_lock;
+/// A channel is there before its first notification.
+mod creating_a_channel;
 /// Post,
 /// replace and withdraw.
 mod poster;
@@ -49,6 +58,12 @@ pub mod private_bus;
 #[cfg(any(test, feature = "recording-server"))]
 pub mod recording_server;
 
+/// Offers where channels are kept,
+/// for a test that gives folders of its own.
+pub use channel_folders::{
+    CHANNEL_CREATION_BOUND,
+    ChannelFolders,
+};
 /// Offers what every system has,
 /// and what Linux adds to it.
 pub use poster::{

@@ -8,8 +8,14 @@
 //! `Recorder` answers `Notify` and keeps every call,
 //! so a test can assert the exact arguments.
 
-/// Imports the map type of the hints that a recorded call carries.
-use std::collections::HashMap;
+/// Imports the map type of the hints that a recorded call carries,
+/// and the sorted one that a test compares a changed configuration with.
+use std::collections::{
+    BTreeMap,
+    HashMap,
+};
+/// Imports the path of the file a stand-in for Plasma looks for.
+use std::path::PathBuf;
 /// Imports the shared ownership and lock types that share the recorded calls.
 use std::sync::{
     Arc,
@@ -76,6 +82,85 @@ pub type Calls = Arc<Mutex<Vec<Call>>>;
 /// shared with the test.
 pub type Closed = Arc<Mutex<Vec<u32>>>;
 
+/// What arrived at a service that stands in for Plasma,
+/// in the order it arrived.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Arrived {
+    /// `GetServerInformation`,
+    /// by which a caller asks who serves notifications.
+    ServerInformationAsked,
+    /// KConfig's signal that a configuration file changed.
+    ConfigChanged {
+        /// The object path,
+        /// which names the file.
+        path: String,
+        /// Each changed group with its changed keys;
+        /// the byte `0x1d` separates a group from the groups inside it.
+        changes: BTreeMap<String, Vec<String>>,
+    },
+    /// A `Notify` call.
+    Notify {
+        /// Whether the watched file existed as the call arrived.
+        watched_file_was_there: bool,
+    },
+}
+
+/// What a stand-in for Plasma has seen,
+/// shared with the test.
+pub type Arrivals = Arc<Mutex<Vec<Arrived>>>;
+
+/// What a service that stands in for Plasma keeps.
+#[derive(Clone)]
+struct PlasmaStandIn {
+    /// The file looked for as each notification arrives.
+    watched: PathBuf,
+    /// What arrived.
+    arrivals: Arrivals,
+}
+
+/// Methods of `PlasmaStandIn`.
+impl PlasmaStandIn {
+    /// Keeps one thing that arrived.
+    fn saw(
+        &self,
+        arrived: Arrived,
+    ) {
+        self.arrivals
+            .lock()
+            .expect("the arrivals lock is not poisoned")
+            .push(arrived);
+    }
+}
+
+/// What a service says of itself to `GetServerInformation`:
+/// name,
+/// vendor,
+/// version and specification version.
+/// Plasma's name,
+/// vendor and specification version are those of its source,
+/// `libnotificationmanager/server_p.cpp` of Plasma 6.8.4.
+fn server_information(plasma: bool) -> (&'static str, &'static str, &'static str, &'static str) {
+    if plasma {
+        return ("Plasma", "KDE", "6.8.4", "1.2");
+    }
+    return ("recording notification service", "tests", "0", "1.2");
+}
+
+/// The changed groups and keys of KConfig's signal,
+/// as a test compares them.
+fn changed_configuration(changes: HashMap<String, Vec<Vec<u8>>>) -> BTreeMap<String, Vec<String>> {
+    return changes
+        .into_iter()
+        .map(|(group, keys)| {
+            let named = keys
+                .iter()
+                .map(|key| return String::from_utf8_lossy(key).into_owned())
+                .collect();
+            return (group, named);
+        })
+        .collect();
+}
+
 /// What the `Notify` call carries on the wire,
 /// in the order the specification gives.
 type NotifyBody = (
@@ -141,6 +226,7 @@ fn answer_notify_calls(
     behavior: Behavior,
     refuse_replacements: bool,
     capabilities: Vec<String>,
+    plasma: Option<PlasmaStandIn>,
 ) {
     zbus::block_on(answer_notify_calls_async(
         connection,
@@ -150,6 +236,7 @@ fn answer_notify_calls(
         behavior,
         refuse_replacements,
         capabilities,
+        plasma,
     ));
 }
 
@@ -165,6 +252,7 @@ async fn answer_notify_calls_async(
     behavior: Behavior,
     refuse_replacements: bool,
     capabilities: Vec<String>,
+    plasma: Option<PlasmaStandIn>,
 ) {
     let mut refused = 0;
     while let Some(received) = incoming.next().await {
@@ -182,6 +270,32 @@ async fn answer_notify_calls_async(
                 .is_err()
             {
                 return;
+            }
+            continue;
+        }
+        if member.as_deref() == Some("GetServerInformation") {
+            if let Some(stand_in) = plasma.as_ref() {
+                stand_in.saw(Arrived::ServerInformationAsked);
+            }
+            if connection
+                .reply(&header, &server_information(plasma.is_some()))
+                .await
+                .is_err()
+            {
+                return;
+            }
+            continue;
+        }
+        // Only a stand-in for Plasma listens for this signal, so no other service is given one.
+        if member.as_deref() == Some("ConfigChanged") {
+            if let Some(stand_in) = plasma.as_ref()
+                && let Some(path) = header.path()
+                && let Ok(changes) = message.body().deserialize::<HashMap<String, Vec<Vec<u8>>>>()
+            {
+                stand_in.saw(Arrived::ConfigChanged {
+                    path: path.to_string(),
+                    changes: changed_configuration(changes),
+                });
             }
             continue;
         }
@@ -203,6 +317,11 @@ async fn answer_notify_calls_async(
         let Ok(body) = message.body().deserialize::<NotifyBody>() else {
             continue;
         };
+        if let Some(stand_in) = plasma.as_ref() {
+            stand_in.saw(Arrived::Notify {
+                watched_file_was_there: stand_in.watched.exists(),
+            });
+        }
         std::thread::sleep(behavior.delay);
         // The second field of the body is the id of the notification to replace, zero for a new one.
         if refuse_replacements && body.1 != 0 {
@@ -248,6 +367,24 @@ async fn answer_notify_calls_async(
     tracing::debug!("the recording notification service stopped reading its connection");
 }
 
+/// Asks the bus to hand `connection` every `ConfigChanged` signal of KConfig,
+/// as a running Plasma does.
+fn listen_for_changed_configuration(connection: &Connection) {
+    let rule = zbus::MatchRule::builder()
+        .msg_type(zbus::message::Type::Signal)
+        .interface("org.kde.kconfig.notify")
+        .build()
+        .expect("a valid match rule");
+    zbus::block_on(async {
+        zbus::fdo::DBusProxy::new(connection)
+            .await
+            .expect("the bus daemon answers")
+            .add_match_rule(rule)
+            .await
+            .expect("the bus daemon takes the match rule");
+    });
+}
+
 /// Methods of `PrivateBus` that serve the notification service on it.
 impl PrivateBus {
     /// Starts a recording notification service on this bus and returns its connection and calls.
@@ -286,13 +423,32 @@ impl PrivateBus {
         behavior: Behavior,
         capabilities: &[&str],
     ) -> (Connection, Calls, Closed) {
-        return self.serve(behavior, capabilities, false);
+        return self.serve(behavior, capabilities, false, None);
     }
 
     /// A service that takes a new notification and every close,
     /// and refuses with an error reply each call that would replace a notification already up.
     pub fn serve_refusing_replacements(&self) -> (Connection, Calls, Closed) {
-        return self.serve(Behavior::default(), &["actions"], true);
+        return self.serve(Behavior::default(), &["actions"], true, None);
+    }
+
+    /// A service that says it is Plasma and keeps,
+    /// in order,
+    /// who asked it,
+    /// KConfig's signals and the notifications,
+    /// each with whether the file `watched` existed by then.
+    pub fn serve_as_plasma(
+        &self,
+        watched: PathBuf,
+    ) -> (Connection, Calls, Arrivals) {
+        let arrivals: Arrivals = Arc::new(Mutex::new(Vec::new()));
+        let stand_in = PlasmaStandIn {
+            watched,
+            arrivals: Arc::clone(&arrivals),
+        };
+        let (connection, calls, _closed) =
+            self.serve(Behavior::default(), &["actions"], false, Some(stand_in));
+        return (connection, calls, arrivals);
     }
 
     /// Starts the recording service as the two methods above describe it.
@@ -301,6 +457,7 @@ impl PrivateBus {
         behavior: Behavior,
         capabilities: &[&str],
         refuse_replacements: bool,
+        plasma: Option<PlasmaStandIn>,
     ) -> (Connection, Calls, Closed) {
         let closed: Closed = Arc::new(Mutex::new(Vec::new()));
         let recorded_closed = Arc::clone(&closed);
@@ -315,6 +472,9 @@ impl PrivateBus {
         // The iterator is made here, before the thread starts: a call that arrives before an iterator exists is never
         // delivered to it, and a loaded host delayed the thread past the first call, which then timed out.
         let incoming = MessageStream::from(&connection);
+        if plasma.is_some() {
+            listen_for_changed_configuration(&connection);
+        }
         let recorded = Arc::clone(&calls);
         let answered: Vec<String> = capabilities
             .iter()
@@ -329,6 +489,7 @@ impl PrivateBus {
                 behavior,
                 refuse_replacements,
                 answered,
+                plasma,
             )
         });
         return (connection, calls, closed);

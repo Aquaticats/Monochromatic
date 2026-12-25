@@ -25,6 +25,10 @@ use zbus::{
 
 /// Imports the hints that go with a `Notify` call.
 use crate::linux::hints_of_a_notify_call::hints;
+/// Imports where channels are kept.
+use crate::linux::channel_folders::ChannelFolders;
+/// Imports what creates a channel before its notification.
+use crate::linux::creating_a_channel::create_channel;
 /// Imports the time-bounded step that stops a bus call from blocking its thread for ever.
 use crate::linux::dbus_step_bound::step;
 /// Imports the service's names,
@@ -145,6 +149,9 @@ pub struct Poster {
     connection: Option<Connection>,
     /// The one warning of this poster.
     warning: OneWarning,
+    /// Where channels are created;
+    /// `None` for a process without a home folder.
+    folders: Option<ChannelFolders>,
 }
 
 /// Methods of `Poster`.
@@ -166,7 +173,18 @@ impl Poster {
             connection: None,
             // `default()` is the value that has not warned.
             warning: OneWarning::default(),
+            // The variables of this process say where the person's files are.
+            folders: ChannelFolders::of_this_person(),
         };
+    }
+
+    /// The same poster creating its channels in `folders`,
+    /// which a test passes so that nothing it does touches the person's files.
+    #[cfg(any(test, feature = "recording-server"))]
+    pub fn with_channel_folders(mut self, folders: ChannelFolders) -> Poster {
+        // `mut self` takes the poster to change it and hands it back.
+        self.folders = Some(folders);
+        return self;
     }
 
     /// The same on the user's session bus,
@@ -271,6 +289,10 @@ impl Poster {
     ) -> Result<(), NotificationError> {
         // `.map_err(explain)` turns the library's error into the caller's reason; `?` returns it.
         let connection = self.connection().map_err(explain)?;
+        // The channel is there before the notification is, so the desktop has its switches for this one too.
+        if let Some(channel) = notice.channel.as_ref() {
+            create_channel(&connection, channel, self.folders.as_ref());
+        }
         let outcome = self.notify(&connection, shown, notice);
         // A failed call drops the connection.
         if outcome.is_err() {

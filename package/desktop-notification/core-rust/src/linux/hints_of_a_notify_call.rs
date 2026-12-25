@@ -67,8 +67,8 @@ pub(super) fn hints<'a>(
         ("desktop-entry", Variant::from(identity.desktop_entry.as_str())),
     ]);
     // What:
-    //     `.as_deref()` looks at the text inside the `Option<String>` without taking it:
-    //     the result is `Some` with a borrowed `&str`, or `None`.
+    //     `.as_ref()` looks at what is inside the `Option<Channel>` without taking it:
+    //     the result is `Some` with a borrowed `&Channel`, or `None`.
     //     `if let Some(channel)` runs the block only when there is one.
     // Why:
     //     A notification without a channel carries no such hint;
@@ -76,10 +76,10 @@ pub(super) fn hints<'a>(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (notice.channel !== undefined) made.set("x-kde-appname", notice.channel);
+    // if (notice.channel !== undefined) made.set("x-kde-appname", notice.channel.name);
     // ```
-    if let Some(channel) = notice.channel.as_deref() {
-        made.insert("x-kde-appname", Variant::from(channel));
+    if let Some(channel) = notice.channel.as_ref() {
+        made.insert("x-kde-appname", Variant::from(channel.name.as_str()));
     }
     if notice.sound == Sound::Silent {
         made.insert("suppress-sound", Variant::Bool(true));

@@ -5,6 +5,7 @@
 //!     then one JSON list of the recorded calls for each line it reads,
 //!     and ends when its standard input ends.
 //!     `--no-service` leaves the bus without a service,
+//!     `--plasma` makes the service say it is Plasma,
 //!     `--delay-milliseconds <number>` makes the service answer late,
 //!     `--refuse-first <number>` makes it refuse that many calls.
 //! Why:
@@ -62,6 +63,17 @@ use serde_json::{
 /// ```
 #[cfg(target_os = "linux")]
 use std::io::BufRead;
+/// What:
+///     `PathBuf` is an owned path.
+/// Why:
+///     A stand-in for Plasma is given one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A string.
+/// ```
+#[cfg(target_os = "linux")]
+use std::path::PathBuf;
 /// What:
 ///     A length of time.
 /// Why:
@@ -131,6 +143,7 @@ fn main() {
     // `Behavior::default()` answers at once and refuses nothing; `mut` allows changing it.
     let mut behavior: Behavior = Behavior::default();
     let mut serves: bool = true;
+    let mut plasma: bool = false;
     // What:     `std::env::args()` walks the words the program was started with, and
     //           `.skip(1)` passes over the program's own name.
     // Why:      A test chooses how the service behaves.
@@ -144,6 +157,10 @@ fn main() {
     while let Some(word) = words.next() {
         if word == "--no-service" {
             serves = false;
+            continue;
+        }
+        if word == "--plasma" {
+            plasma = true;
             continue;
         }
         // What:     `.and_then(..)` reads the next word as a number, and `.parse::<u64>().ok()`
@@ -170,14 +187,22 @@ fn main() {
     }
     let bus: PrivateBus = PrivateBus::start();
     // What:     `then(..)` calls the closure only when the flag is true, giving `Some` with its result
-    //           or `None`.
+    //           or `None`. `if`/`else` here is a value: the connection and the calls of the chosen
+    //           service. `PathBuf::new()` is an empty path, which names no file.
     // Why:      The connection has to stay alive for the service to answer.
+    //           A stand-in for Plasma can watch a file, which these tests do not use.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const service = serves ? serve(bus, behavior) : undefined;
+    // const service = serves ? (plasma ? serveAsPlasma(bus) : serve(bus, behavior)) : undefined;
     // ```
-    let service = serves.then(|| return bus.serve_notifications_with(behavior));
+    let service = serves.then(|| {
+        if plasma {
+            let (connection, calls, _arrivals) = bus.serve_as_plasma(PathBuf::new());
+            return (connection, calls);
+        }
+        return bus.serve_notifications_with(behavior);
+    });
     // `println!` writes a line; the test connects to this address.
     println!("{}", bus.address);
     // `std::io::stdin().lock().lines()` gives each line as it arrives, until the input ends.

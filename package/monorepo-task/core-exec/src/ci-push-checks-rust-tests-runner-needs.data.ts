@@ -46,6 +46,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its private-namespace tests drive strace and sqlite3 and re-execute under unshare, and its control-group tests ask a user manager for a scope',
   },
   {
+    folder: 'package/desktop-notification/core-rust',
+    needs: ['apt:libkf6config-bin',],
+    reason: 'its tests read and write plasmanotifyrc with kreadconfig6 and kwriteconfig6 of KDE',
+  },
+  {
     folder: 'package/file-enforcer/cli',
     needs: [
       'apt:dbus',
