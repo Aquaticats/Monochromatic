@@ -61,6 +61,11 @@ tempfile = { workspace = true }
 # Checks the hand-written decoder against the committed schema over the sample corpus.
 jsonschema = { workspace = true }
 
+# The thread's processor clock for `tests/time_grows_linearly.rs`, which reads
+# `package/time-growth-with-input-size/core-rust/src/lib.rs` with `#[path]` (that package's README says why).
+[target.'cfg(unix)'.dev-dependencies]
+rustix = { workspace = true, features = ["time"] }
+
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
 [workspace]
@@ -73,6 +78,7 @@ ignore = ">=0.4.35"
 jsonschema = ">=0.67.0"
 libc = ">=0.2.192"
 notify = ">=9.0.1"
+rustix = ">=1.1.7"
 schemars = ">=1.2.3"
 serde_json = ">=1.0.157"
 sha2 = ">=0.11.3"
