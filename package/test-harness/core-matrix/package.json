@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/test-harness-core-matrix",
   "description": "Test matrix runner -- runs files across a cartesian product of OS, user context, and JS runtime via podman containers or directly on the host.",
   "type": "module",
-  "version": "0.0.92",
+  "version": "0.0.93",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "exports": {

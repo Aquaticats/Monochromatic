@@ -165,8 +165,8 @@ class MusicFolderAnswerCostTest {
             /** Opening, flush, written place and look without changes. */
             val visited: List<Visited> = visitedFor(size)
             println("$size tracks: $visited")
-            // The opening names each path for the table of gains, for what is known and for the list.
-            assertEquals(Visited(size, size * 3, size, size), visited[0])
+            // The opening names each path once, for the list; the table of gains and what is known look it up.
+            assertEquals(Visited(size, size, size, size), visited[0])
             assertEquals(Visited(BATCH, BATCH * 2, BATCH, BATCH), visited[1])
             assertEquals(Visited(0, 0, 0, 0), visited[2])
             assertEquals(Visited(0, 0, 0, 0), visited[3])

@@ -1254,8 +1254,10 @@ A live,
 billed integration test lives at
 `src/backend/gcloud/provision.expensive.unit.test.ts`.
 It is excluded from `test:unit` (the `.expensive.` marker)
-and runs only with `MVM_GCLOUD_LIVE_TEST=1`,
-which the owner has not authorized:
+and makes a machine only with `MVM_GCLOUD_LIVE_TEST=1`,
+which the owner has not authorized.
+Without it the test fails,
+as [every live billed test](#live-billed-tests-without-what-they-need) does:
 
 ```sh
 # package/mvm/cli: run the expensive gcloud test only after authorization
@@ -4421,8 +4423,10 @@ Notes:
 
 A live,
 billed integration test lives at `src/backend/hetzner/provision.expensive.unit.test.ts`.
-It is excluded from `test:unit` (the `.expensive.` marker) and only runs when
-`HCLOUD_TOKEN` is set in the environment or `.env.local.json`:
+It is excluded from `test:unit` (the `.expensive.` marker) and makes a server only when
+`HCLOUD_TOKEN` is set in the environment or `.env.local.json`;
+without it the test fails,
+as [every live billed test](#live-billed-tests-without-what-they-need) does:
 
 ```sh
 pants --no-pantsd export-codegen //package/mvm/cli:test.hetzner
@@ -4991,8 +4995,10 @@ and mvm names none.
 
 A live,
 billed integration test lives at `src/backend/ovh/provision.expensive.unit.test.ts`.
-It is excluded from `test:unit` (the `.expensive.` marker) and only runs when
-all five names are set in the environment or `.env.local.json`.
+It is excluded from `test:unit` (the `.expensive.` marker) and makes an instance only when
+all five names are set in the environment or `.env.local.json`;
+without them it fails,
+as [every live billed test](#live-billed-tests-without-what-they-need) does.
 It creates one instance with at least two vCPUs and 4 GiB of memory,
 runs one command,
 pushes and pulls one file,
@@ -5006,6 +5012,31 @@ pants --no-pantsd export-codegen //package/mvm/cli:test.ovh
 [billing]: https://docs.ovhcloud.com/en/guides/public-cloud/cross-functional/analyze-billing
 [ovh-compute-instances-api]: https://developers.eu.ovhcloud.com/reference/public-cloud/compute/instances/#:~:text=An%20instance%20booted%20from%20a%20volume%20has%20image%20set%20to%20null
 [python-ovh]: https://github.com/ovh/python-ovh
+
+## Live billed tests without what they need
+
+The three tests that make a billed machine are `src/backend/{hetzner,gcloud,ovh}/provision.expensive.unit.test.ts`.
+Without what it needs,
+such a test fails and names what is missing,
+so `test.hetzner`,
+`test.gcloud` and `test.ovh` cannot end with 0 after making no machine.
+Those tasks forward none of the variables of this section.
+A run that reaches the files another way,
+such as running a file with `node` or unit test discovery with `--all` in this package's folder,
+fails too,
+and passes a test over only when it states that it knows of the absence,
+by setting that variable to anything but the empty text.
+The harness then prints a `[SKIP]` line naming the test,
+the reason and the variable,
+and the suite lists the test on a `[SKIP]` line of its own,
+never on its `[PASS]` line.
+
+- `MVM_HCLOUD_TOKEN_ABSENT_ACKNOWLEDGED`:
+  there is no `HCLOUD_TOKEN`.
+- `MVM_GCLOUD_LIVE_PERMISSION_ABSENT_ACKNOWLEDGED`:
+  `MVM_GCLOUD_LIVE_TEST` is not `1`.
+- `MVM_OVH_KEYS_ABSENT_ACKNOWLEDGED`:
+  one of the five OVHcloud names is missing.
 
 ## Custom templates
 

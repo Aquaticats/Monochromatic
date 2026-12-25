@@ -1,0 +1,11 @@
+. /box/lib.sh
+install -d -o 1000 -g 1000 /home/you /home/you/.config $H /home/you/tools; install -d -o 0 -g 990 -m 0750 $P $P/secrets $P/app-passwords; install -d /usr/local/lib/secret-apps
+echo the-key > $P/key; echo exa-REAL-7f3a91 > $P/secrets/EXA_API_KEY; echo lnk-REAL-40be > $P/secrets/LINKUP_API_KEY; echo hz-REAL-11d2 > $P/secrets/HCLOUD_TOKEN; printf pw-search-91c4 | sha256sum | cut -c1-64 > $P/app-passwords/search; touch $P/last-blocked
+chgrp -R 990 $P; chmod 0640 $P/key $P/secrets/* $P/app-passwords/*; chmod 0660 $P/last-blocked; chmod 0770 $P/app-passwords
+printf 'you:x:1000:1000::/home/you:/usr/bin/bash\n' >> /etc/passwd; install -o 0 -g 990 -m 2755 /box/secret /usr/local/bin/secret; for f in web-search old-tool thief look-inside; do install -m 0755 /box/$f /usr/local/bin/$f; done; install -m 0755 /box/notes /usr/local/bin/notes
+use /box/rules.jsonc
+
+scene traversal; use /box/rules-all.jsonc; note "read is .*"; show "printf pw-search-91c4 | secret get ../key"; show "printf pw-search-91c4 | secret get ../app-passwords/search | cut -c1-24"; use /box/rules.jsonc; note "read is EXA_API_KEY and LINKUP_.*"; show "printf pw-search-91c4 | secret get ../key"
+scene overwrite; echo "precious system settings" > /etc/important.conf; chmod 644 /etc/important.conf; you "bash /box/swap-protected.sh"; admin "secret approve" | tail -n 3; echo "  /etc/important.conf now begins: $(head -c 40 /etc/important.conf | tr '\n' ' ')"; you "bash /box/swap-back.sh"
+scene no-new-rights; use /box/rules.jsonc; show "printf pw-search-91c4 | setpriv --no-new-privs secret get EXA_API_KEY"
+scene brackets; for n in 'a[1]' 'a^b' 'a"b'; do install -o 1000 -m 0755 /box/my-tool "/home/you/tools/$n"; use /box/rules.jsonc; you "secret run '/home/you/tools/$n'" 2>&1 | grep '^  "apps"' > /tmp/line; printf '{ "appPasswords": { "search": {\n%s,\n "read": ["EXA_API_KEY"] } } }\n' "$(cat /tmp/line)" > /tmp/pasted.jsonc; use /tmp/pasted.jsonc; echo "suggested:$(cut -c40-80 /tmp/line)"; show "secret run '/home/you/tools/$n'" | tail -n 1; done
