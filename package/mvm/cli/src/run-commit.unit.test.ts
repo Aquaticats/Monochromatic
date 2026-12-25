@@ -82,6 +82,7 @@ import {
   fixtureBeamPriceListRead,
   fixtureCloudRunPriceListRead,
 } from './backend/price-lists/fixture.price-lists.ts';
+import { probeWithOnlyTheDiskBusy, } from './backend/fixture.disks-of-a-machine.ts';
 import {
   it,
   UNDECIDING_QUOTA_WAIT_SECONDS,
@@ -3467,6 +3468,58 @@ await describe({
             },),).toBe(false,);
             expect(await records.list(),).toEqual([],);
           },
+        },),
+        ...([
+          {
+            share: LXO_THRESHOLD_PERCENT - 1,
+            takenBy: 'libvirt',
+          },
+          {
+            share: LXO_THRESHOLD_PERCENT,
+            takenBy: 'beam',
+          },
+        ]).map(function busyDiskCase({ share, takenBy, },): ReturnType<typeof it> {
+          return it({
+            name: `gives a virtual-machine job to ${takenBy} when processor and memory are idle and the disk is busy ${String(share,)}% of the time`,
+            fn: async () => {
+              await using sandbox = await createSandbox({},);
+              const fixture = await gitFixture({ sandbox, },);
+              const records = createProviderRecordStore({ dir: join(sandbox.home, 'provider-records',), },);
+              const calls: string[] = [];
+              const recordedProviders: string[] = [];
+              const backend = createLocalBeamGcloudBackend({
+                containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
+                listGcloudOffers: () => Promise.resolve([],),
+                logReadings: () => {},
+                probeResources: () => probeWithOnlyTheDiskBusy(share,),
+                readBeamPriceList: () => Promise.resolve(fixtureBeamPriceListRead(),),
+                readCloudRunPriceList: () => Promise.resolve(fixtureCloudRunPriceListRead(),),
+                readGcloudPriceList: () => Promise.resolve({ readOn: '2026-12-19', status: 'current', }),
+                records,
+                runCommitPorts: new Map([
+                  ['beam', fakeVirtualRunCommitPort({ calls, kind: 'beam', recordedProviders, records, }),],
+                  ['gcloud', fakeVirtualRunCommitPort({ calls, kind: 'gcloud', recordedProviders, records, }),],
+                  ['libvirt', fakeVirtualRunCommitPort({ calls, kind: 'libvirt', recordedProviders, records, }),],
+                  ['podman', fakeVirtualRunCommitPort({ calls, kind: 'podman', recordedProviders, records, }),],
+                ],),
+                toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
+              },);
+              const previous = process.cwd();
+              using _cwd = {
+                [Symbol.dispose](): void {
+                  process.chdir(previous,);
+                },
+              };
+              process.chdir(fixture.work,);
+              const outcome = await backend.runCommit?.({ needs: ['kvm',], prefix: 'qt', words: ['true',], },);
+              expect(outcome?.exitCode,).toBe(0,);
+              expect(recordedProviders,).toEqual([takenBy,],);
+              expect(calls.some(function isLibvirt(call,) {
+                return call.startsWith('libvirt:',);
+              },),).toBe(takenBy === 'libvirt',);
+              expect(await records.list(),).toEqual([],);
+            },
+          },);
         },),
         it({
           name: 'moves a virtual-machine job to the next priced offer when this workstation libvirt refuses for capacity',

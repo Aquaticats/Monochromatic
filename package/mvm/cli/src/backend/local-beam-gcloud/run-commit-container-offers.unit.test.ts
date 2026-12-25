@@ -58,6 +58,7 @@ import {
   type RunCommitPort,
   type VmInfo,
 } from '../../../dist/final/node/index.mjs';
+import { probeWithOnlyTheDiskBusy, } from '../fixture.disks-of-a-machine.ts';
 import {
   checkedSandboxEnvironment,
   createSandbox,
@@ -951,6 +952,36 @@ await describe({
         expect(world.providers['beam-container'].creates,).toHaveLength(1,);
         expect(world.providers.podman.creates,).toHaveLength(0,);
       },
+    },),
+    ...([
+      {
+        share: LXO_THRESHOLD_PERCENT - 1,
+        stays: true,
+      },
+      {
+        share: LXO_THRESHOLD_PERCENT,
+        stays: false,
+      },
+    ]).map(function busyDiskCase({ share, stays, },): ReturnType<typeof it> {
+      return it({
+        name: `${stays ? 'keeps a container job here' : 'sends a container job away'} when processor and memory are idle and the disk is busy ${String(share,)}% of the time`,
+        fn: async () => {
+          await using sandbox = await createSandbox({},);
+          const fixture = await gitFixture({ sandbox, },);
+          await using world = await buildWorld({ probe: await probeWithOnlyTheDiskBusy(share,), },);
+          const previous = process.cwd();
+          using _cwd = {
+            [Symbol.dispose](): void {
+              process.chdir(previous,);
+            },
+          };
+          process.chdir(fixture.work,);
+          const outcome = await world.backend.runCommit?.({ prefix: 'rq', words: ['true',], },);
+          expect(outcome?.exitCode,).toBe(0,);
+          expect(world.providers.podman.creates,).toHaveLength(stays ? 1 : 0,);
+          expect(world.providers['beam-container'].creates,).toHaveLength(stays ? 0 : 1,);
+        },
+      },);
     },),
     it({
       name: 'moves past a local Podman capacity refusal to the beam-container offer',
