@@ -62,7 +62,7 @@ use gio::glib::{
 /// ```ts
 /// import * as connection from '@monochromatic-dev/browser-selector/connection';
 /// ```
-use browser_selector::connection_between_client_and_server as connection;
+use browser_selector_shared_by_client_and_server::connection_between_client_and_server as connection;
 /// Read one message.
 /// What:
 ///     `read_message` of the message format.
@@ -73,7 +73,7 @@ use browser_selector::connection_between_client_and_server as connection;
 /// ```ts
 /// import { readMessage } from '@monochromatic-dev/browser-selector/messages';
 /// ```
-use browser_selector::messages_between_client_and_server::read_message;
+use browser_selector_shared_by_client_and_server::messages_between_client_and_server::read_message;
 /// Write one message.
 /// What:
 ///     `write_message` of the message format.
@@ -84,7 +84,7 @@ use browser_selector::messages_between_client_and_server::read_message;
 /// ```ts
 /// import { writeMessage } from '@monochromatic-dev/browser-selector/messages';
 /// ```
-use browser_selector::messages_between_client_and_server::write_message;
+use browser_selector_shared_by_client_and_server::messages_between_client_and_server::write_message;
 /// The server's answers.
 /// What:
 ///     `Answer` of the shared module of names and fields.
@@ -95,7 +95,7 @@ use browser_selector::messages_between_client_and_server::write_message;
 /// ```ts
 /// import type { Answer } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::Answer;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Answer;
 /// A request.
 /// What:
 ///     `Request` of the shared module.
@@ -106,18 +106,29 @@ use browser_selector::requests_and_answers_of_client_and_server::Answer;
 /// ```ts
 /// import type { Request } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::Request;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Request;
 /// The identity of this build.
 /// What:
-///     `BUILD_ID` of the shared module.
+///     `BUILD_ID` of the package's library.
 /// Why:
 ///     The server accepts only its own build's requests.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { BUILD_ID } from '@monochromatic-dev/browser-selector/requests-and-answers';
+/// import { BUILD_ID } from '@monochromatic-dev/browser-selector/identity-of-this-build';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::BUILD_ID;
+use browser_selector::identity_of_this_build::BUILD_ID;
+/// The argument that makes the server program the picker on its own.
+/// What:
+///     A fixed text of the crate the client and the server share.
+/// Why:
+///     The first test runs the picker without a server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PICKER_ON_ITS_OWN_ARGUMENT } from '@monochromatic-dev/browser-selector-shared/command-line';
+/// ```
+use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::PICKER_ON_ITS_OWN_ARGUMENT;
 
 const PORTAL_SERVICE: &str = "org.freedesktop.portal.Desktop";
 const PORTAL_OBJECT_PATH: &str = "/org/freedesktop/portal/desktop";
@@ -152,10 +163,6 @@ fn compositor_binary() -> PathBuf {
     return manifest_dir().join(
         "../../nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session",
     );
-}
-
-fn app_binary() -> PathBuf {
-    return manifest_dir().join("target/release/monochromatic-browser-selector");
 }
 
 struct KillOnDrop(Child);
@@ -543,7 +550,6 @@ fn first_shown_frame_keeps_the_dark_ground_when_the_portal_answers_late() {
         compositor_binary().exists(),
         "build nested-wayland-session first"
     );
-    assert!(app_binary().exists(), "build this package (release) first");
 
     let socket_dir = short_socket_directory();
     let run_dir = run_directory();
@@ -562,7 +568,17 @@ fn first_shown_frame_keeps_the_dark_ground_when_the_portal_answers_late() {
         .arg("--socket")
         .arg(&control_socket)
         .arg("--")
-        .arg(app_binary())
+        // What:     `env!("CARGO_BIN_EXE_...")` is the path of a program Cargo built for this test, and
+        //           `PICKER_ON_ITS_OWN_ARGUMENT` the argument that makes the server program the picker in one
+        //           process.
+        // Why:      This test is about the picker without a server.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // compositor.args.push('--', SERVER_PROGRAM, PICKER_ON_ITS_OWN_ARGUMENT, TARGET_URL);
+        // ```
+        .arg(env!("CARGO_BIN_EXE_monochromatic-browser-selector-server"))
+        .arg(PICKER_ON_ITS_OWN_ARGUMENT)
         .arg(TARGET_URL)
         .spawn()
         .expect("spawn nested compositor hosting the browser selector");

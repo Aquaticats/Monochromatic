@@ -1,8 +1,10 @@
 //! The picker that runs on its own:
 //! one process for one link or file,
-//! as a desktop starts it.
+//! without a server.
 //! A choice opens the browser from this process,
 //! which then ends.
+//! The server program is this when its first argument says so,
+//! which is what the client runs where it cannot use a server.
 
 /// A borrowed piece of the operating system's text.
 /// What:
@@ -71,6 +73,8 @@ use slint::ComponentHandle;
 
 /// What:
 ///     Shows a picker with its actions bound to the one request of this process.
+///     `arguments` are the command line's arguments after the program's own words;
+///     `Vec<OsString>` is an owned list of owned texts.
 ///     `anyhow::Result<()>` is "done,
 ///     or any failure with its explanation".
 /// Why:
@@ -79,19 +83,19 @@ use slint::ComponentHandle;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function run(): void;
+/// export function run(argumentsGiven: string[]): void;
 /// ```
-pub fn run() -> anyhow::Result<()> {
-    // What:     `std::env::args_os()` walks the command line as the operating system holds it; `.skip(1)` leaves
-    //           out the program's own name. `.next()` takes the first one as an `Option`, "a value or nothing".
-    // Why:      Paths do not need to be UTF-8.
+pub fn run(arguments: Vec<OsString>) -> anyhow::Result<()> {
+    // What:     `.into_iter()` turns the list into a cursor that hands over one element at a time, and `.next()`
+    //           takes the first one as an `Option`, "a value or nothing".
+    // Why:      `--help` is looked for before anything else. Paths do not need to be UTF-8.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [first, ...rest] = process.argv.slice(2);
+    // const [first, ...rest] = argumentsGiven;
     // ```
-    let mut arguments = std::env::args_os().skip(1);
-    let first = arguments.next();
+    let mut rest = arguments.into_iter();
+    let first = rest.next();
     // What:     `.as_deref()` lends the text inside the `Option`, and `Some(...)` is its "there is a value" case.
     //           `OsStr::new("--help")` views the fixed text as operating system text.
     // Why:      Help is printed without opening a window.
@@ -120,7 +124,7 @@ pub fn run() -> anyhow::Result<()> {
         .map_err(|error| return anyhow::anyhow!("{error}"))?;
     context.set_color_scheme(scheme);
 
-    // What:     `first.into_iter()` walks zero or one argument, `.chain(arguments)` appends the rest, and
+    // What:     `first.into_iter()` walks zero or one argument, `.chain(rest)` appends the others, and
     //           `.collect()` gathers them into a list. `Vec<OsString>` is that list's type.
     // Why:      The content depends on how many there are.
     //
@@ -128,7 +132,7 @@ pub fn run() -> anyhow::Result<()> {
     // ```ts
     // const given = first === undefined ? [] : [first, ...rest];
     // ```
-    let given: Vec<OsString> = first.into_iter().chain(arguments).collect();
+    let given: Vec<OsString> = first.into_iter().chain(rest).collect();
     // `&given` lends the list; `gio::glib::current_dir()` is the folder relative paths are read against.
     let content = picker_window::content_for(&given, &gio::glib::current_dir());
     let picker = picker_window::new_picker(&content)

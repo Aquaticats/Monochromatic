@@ -112,7 +112,7 @@ use browser_selector::browser_choices::Opening;
 /// ```ts
 /// import type { Connection } from '@monochromatic-dev/browser-selector/connection';
 /// ```
-use browser_selector::connection_between_client_and_server::Connection;
+use browser_selector_shared_by_client_and_server::connection_between_client_and_server::Connection;
 /// The handle that stops the accepting.
 /// What:
 ///     `Stop` of the connection module.
@@ -123,7 +123,7 @@ use browser_selector::connection_between_client_and_server::Connection;
 /// ```ts
 /// import type { Stop } from '@monochromatic-dev/browser-selector/connection';
 /// ```
-use browser_selector::connection_between_client_and_server::Stop;
+use browser_selector_shared_by_client_and_server::connection_between_client_and_server::Stop;
 /// The permissions to take the keyboard focus.
 /// What:
 ///     The handle that gives each new window its own.
@@ -146,7 +146,7 @@ use browser_selector::focus_permission::FocusPermissions;
 /// ```ts
 /// import { writeLine } from '@monochromatic-dev/browser-selector/lines';
 /// ```
-use browser_selector::lines_written_to_standard_error::write_line;
+use browser_selector_shared_by_client_and_server::lines_written_to_standard_error::write_line;
 /// How a list of fields travels.
 /// What:
 ///     `write_message` sends one.
@@ -157,7 +157,7 @@ use browser_selector::lines_written_to_standard_error::write_line;
 /// ```ts
 /// import { writeMessage } from '@monochromatic-dev/browser-selector/messages';
 /// ```
-use browser_selector::messages_between_client_and_server::write_message;
+use browser_selector_shared_by_client_and_server::messages_between_client_and_server::write_message;
 /// The window and its content.
 /// What:
 ///     The library's `picker_window` module.
@@ -190,7 +190,7 @@ use browser_selector::picker_window::Picker;
 /// ```ts
 /// import type { Answer } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::Answer;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Answer;
 /// Whether the client waits for the program.
 /// What:
 ///     `HowToStart` of the shared module.
@@ -201,7 +201,7 @@ use browser_selector::requests_and_answers_of_client_and_server::Answer;
 /// ```ts
 /// import type { HowToStart } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::HowToStart;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::HowToStart;
 /// The client's reports.
 /// What:
 ///     `Report` of the shared module.
@@ -212,7 +212,7 @@ use browser_selector::requests_and_answers_of_client_and_server::HowToStart;
 /// ```ts
 /// import type { Report } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::Report;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Report;
 /// A request.
 /// What:
 ///     `Request` of the shared module.
@@ -223,7 +223,7 @@ use browser_selector::requests_and_answers_of_client_and_server::Report;
 /// ```ts
 /// import type { Request } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::Request;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Request;
 /// The methods every Slint window has.
 /// What:
 ///     `ComponentHandle` is Slint's trait with `as_weak`,

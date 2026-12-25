@@ -48,7 +48,7 @@ use crate::running_server::report;
 /// ```ts
 /// import type { Report } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::Report;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Report;
 /// Write one message.
 /// What:
 ///     `write_message` of the message format.
@@ -59,7 +59,7 @@ use browser_selector::requests_and_answers_of_client_and_server::Report;
 /// ```ts
 /// import { writeMessage } from '@monochromatic-dev/browser-selector/messages';
 /// ```
-use browser_selector::messages_between_client_and_server::write_message;
+use browser_selector_shared_by_client_and_server::messages_between_client_and_server::write_message;
 /// Writing the registration of another browser.
 /// What:
 ///     `register` of the fixtures.
@@ -81,7 +81,7 @@ use crate::fixtures::register;
 /// ```ts
 /// import type { Connection } from '@monochromatic-dev/browser-selector/connection';
 /// ```
-use browser_selector::connection_between_client_and_server::Connection;
+use browser_selector_shared_by_client_and_server::connection_between_client_and_server::Connection;
 /// Read one message.
 /// What:
 ///     `read_message` of the message format.
@@ -92,7 +92,7 @@ use browser_selector::connection_between_client_and_server::Connection;
 /// ```ts
 /// import { readMessage } from '@monochromatic-dev/browser-selector/messages';
 /// ```
-use browser_selector::messages_between_client_and_server::read_message;
+use browser_selector_shared_by_client_and_server::messages_between_client_and_server::read_message;
 /// The answers.
 /// What:
 ///     `Answer` of the library's shared module.
@@ -103,7 +103,7 @@ use browser_selector::messages_between_client_and_server::read_message;
 /// ```ts
 /// import type { Answer } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::Answer;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Answer;
 /// A length of time.
 /// What:
 ///     `Duration` is a span of time with its unit in the type.

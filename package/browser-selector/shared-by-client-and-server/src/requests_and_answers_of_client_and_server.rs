@@ -5,6 +5,7 @@
 //!
 //! Both programs read the types of this file,
 //! so neither spells a field or a name on its own.
+//! The build identity each request starts with is made by the programs' own build script and handed to this file.
 //! `messages_between_client_and_server.rs` says how a list of fields travels.
 //!
 //! One conversation is one connection:
@@ -77,26 +78,6 @@ use std::io;
 use crate::native_text;
 
 /// What:
-///     The identity of this build,
-///     as text built into the program.
-///     `env!("...")` reads a variable while the program is compiled,
-///     not while it runs;
-///     the `!` marks a macro,
-///     code that writes code.
-///     `&str` is borrowed text,
-///     the sibling of the owned `String`.
-/// Why:
-///     `build.rs` makes it from the sources,
-///     so the client and the server of one build send and expect the same text,
-///     and two different builds do not.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export const BUILD_ID: string = import.meta.env.BROWSER_SELECTOR_BUILD_ID;
-/// ```
-pub const BUILD_ID: &str = env!("BROWSER_SELECTOR_BUILD_ID");
-
-/// What:
 ///     `const ANSWER_OTHER_VERSION: &[u8]` is a fixed list of bytes built into the program;
 ///     `b"..."` writes bytes as text.
 ///     `&[u8]` is a borrowed run of bytes,
@@ -128,32 +109,39 @@ const REPORT_STARTED: &[u8] = b"started";
 const REPORT_FAILED: &[u8] = b"failed";
 
 /// What:
-///     Asks whether a received message was sent by a program of this build.
-///     `&[Vec<u8>]` lends the list of fields;
+///     Asks whether a received message was sent by a program whose build identity is `build_id`.
+///     `&[Vec<u8>]` lends the list of fields and `&[u8]` a run of bytes;
 ///     `-> bool` answers yes or no.
 /// Why:
 ///     The build identity is the first field of a request.
 ///     It is compared before anything else is read,
 ///     because another build may lay out the rest differently.
+///     The caller hands in its own identity:
+///     it is the property of the programs' package,
+///     whose build script makes it,
+///     and not of this crate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function isOfThisBuild(fields: readonly Uint8Array[]): boolean;
+/// export function isOfBuild(fields: readonly Uint8Array[], buildId: Uint8Array): boolean;
 /// ```
-pub fn is_of_this_build(fields: &[Vec<u8>]) -> bool {
+pub fn is_of_build(
+    fields: &[Vec<u8>],
+    build_id: &[u8],
+) -> bool {
     // What:     `.first()` gives the first field as an `Option`, Rust's "a value or nothing".
     //           `.is_some_and(|field| ...)` is true when there is one and the test holds; `|field| ...` is an
     //           arrow function with its parameter between the bars. `.as_slice()` views the owned list as
-    //           borrowed bytes and `.as_bytes()` views the text as bytes.
+    //           borrowed bytes.
     // Why:      A request with no field at all is of no build.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return fields[0] !== undefined && equalBytes(fields[0], BUILD_ID);
+    // return fields[0] !== undefined && equalBytes(fields[0], buildId);
     // ```
     return fields
         .first()
-        .is_some_and(|field| return field.as_slice() == BUILD_ID.as_bytes());
+        .is_some_and(|field| return field.as_slice() == build_id);
 }
 
 /// What:

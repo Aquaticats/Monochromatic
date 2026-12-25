@@ -428,6 +428,35 @@ impl Connection {
     }
 
     /// What:
+    ///     The number of the process at the other end,
+    ///     as the kernel recorded it when the connection was made:
+    ///     for a client,
+    ///     the process that listens on the address.
+    ///     `i32` is a 32-bit signed number (not `u32` or `i64`),
+    ///     which is what a process number is on Linux.
+    /// Why:
+    ///     The tests tell one server from another by it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// processOfTheOtherEnd(): number
+    /// ```
+    pub fn process_of_the_other_end(&self) -> io::Result<i32> {
+        // What:     `rustix::net::sockopt::socket_peercred` asks for the credentials of the other end; `&self.0`
+        //           lends the socket, and `?` returns at once when the kernel refuses. `.pid` is the process number
+        //           in a type of its own, and `.as_raw_pid()` gives the plain number. `Ok(...)` is the success case.
+        // Why:      The kernel records the number itself, so the other end cannot forge it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return getPeerCredentials(socket).pid; // no Node equivalent
+        // ```
+        return Ok(rustix::net::sockopt::socket_peercred(&self.0)?
+            .pid
+            .as_raw_pid());
+    }
+
+    /// What:
     ///     Makes a read that gets nothing for `limit` fail.
     ///     `std::time::Duration` is a span of time with its unit in the type.
     /// Why:

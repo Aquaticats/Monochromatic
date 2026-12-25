@@ -75,6 +75,8 @@ pub mod focus_permission;
 /// The operating system's text as bytes.
 #[path = "native_text_as_bytes_on_unix.rs"]
 pub mod native_text;
+/// The text the client and the server of one build agree on.
+pub mod identity_of_this_build;
 /// The desktop's registered browsers.
 #[path = "registered_applications_through_gio_on_linux.rs"]
 pub mod registered_applications;

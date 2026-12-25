@@ -37,7 +37,7 @@ use crate::fixtures::Fixtures;
 /// ```ts
 /// import * as connection from '@monochromatic-dev/browser-selector/connection';
 /// ```
-use browser_selector::connection_between_client_and_server as connection;
+use browser_selector_shared_by_client_and_server::connection_between_client_and_server as connection;
 /// One end of a conversation.
 /// What:
 ///     `Connection` of the library.
@@ -48,7 +48,7 @@ use browser_selector::connection_between_client_and_server as connection;
 /// ```ts
 /// import type { Connection } from '@monochromatic-dev/browser-selector/connection';
 /// ```
-use browser_selector::connection_between_client_and_server::Connection;
+use browser_selector_shared_by_client_and_server::connection_between_client_and_server::Connection;
 /// Read one message.
 /// What:
 ///     `read_message` of the message format.
@@ -59,7 +59,7 @@ use browser_selector::connection_between_client_and_server::Connection;
 /// ```ts
 /// import { readMessage } from '@monochromatic-dev/browser-selector/messages';
 /// ```
-use browser_selector::messages_between_client_and_server::read_message;
+use browser_selector_shared_by_client_and_server::messages_between_client_and_server::read_message;
 /// Write one message.
 /// What:
 ///     `write_message` of the message format.
@@ -70,7 +70,7 @@ use browser_selector::messages_between_client_and_server::read_message;
 /// ```ts
 /// import { writeMessage } from '@monochromatic-dev/browser-selector/messages';
 /// ```
-use browser_selector::messages_between_client_and_server::write_message;
+use browser_selector_shared_by_client_and_server::messages_between_client_and_server::write_message;
 /// The server's answers.
 /// What:
 ///     `Answer` of the shared module of names and fields.
@@ -81,7 +81,7 @@ use browser_selector::messages_between_client_and_server::write_message;
 /// ```ts
 /// import type { Answer } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::Answer;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Answer;
 /// Whether a client waits for a program.
 /// What:
 ///     `HowToStart` of the shared module.
@@ -92,7 +92,7 @@ use browser_selector::requests_and_answers_of_client_and_server::Answer;
 /// ```ts
 /// import type { HowToStart } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::HowToStart;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::HowToStart;
 /// The client's reports.
 /// What:
 ///     `Report` of the shared module.
@@ -103,7 +103,7 @@ use browser_selector::requests_and_answers_of_client_and_server::HowToStart;
 /// ```ts
 /// import type { Report } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::Report;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Report;
 /// A request.
 /// What:
 ///     `Request` of the shared module.
@@ -114,18 +114,18 @@ use browser_selector::requests_and_answers_of_client_and_server::Report;
 /// ```ts
 /// import type { Request } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::Request;
+use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Request;
 /// The identity of this build.
 /// What:
-///     `BUILD_ID` of the shared module.
+///     `BUILD_ID` of the package's library.
 /// Why:
 ///     A request of this build carries it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { BUILD_ID } from '@monochromatic-dev/browser-selector/requests-and-answers';
+/// import { BUILD_ID } from '@monochromatic-dev/browser-selector/identity-of-this-build';
 /// ```
-use browser_selector::requests_and_answers_of_client_and_server::BUILD_ID;
+use browser_selector::identity_of_this_build::BUILD_ID;
 /// The crate that starts a program in the nested compositor for a test.
 /// What:
 ///     `use ... as headless;` brings the whole crate in under a shorter name.

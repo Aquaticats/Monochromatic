@@ -48,28 +48,17 @@ use super::Report;
 /// import type { Request } from './requests_and_answers_of_client_and_server.ts';
 /// ```
 use super::Request;
-/// The identity of this build.
-/// What:
-///     `BUILD_ID` of the file under test.
-/// Why:
-///     It must be the first field.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { BUILD_ID } from './requests_and_answers_of_client_and_server.ts';
-/// ```
-use super::BUILD_ID;
 /// The build identity check.
 /// What:
-///     `is_of_this_build` of the file under test.
+///     `is_of_build` of the file under test.
 /// Why:
 ///     The server asks it before reading further.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { isOfThisBuild } from './requests_and_answers_of_client_and_server.ts';
+/// import { isOfBuild } from './requests_and_answers_of_client_and_server.ts';
 /// ```
-use super::is_of_this_build;
+use super::is_of_build;
 /// Read one message.
 /// What:
 ///     `read_message` of the message format.
@@ -119,6 +108,20 @@ use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt;
 
 /// What:
+///     A made-up build identity.
+///     `&str` is borrowed text,
+///     the sibling of the owned `String`.
+/// Why:
+///     The real one is made by the programs' build script,
+///     which this crate does not have.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_BUILD = 'the identity of a build';
+/// ```
+const A_BUILD: &str = "the identity of a build";
+
+/// What:
 ///     Sends fields through the message format and reads them back.
 ///     `&[&[u8]]` lends a list of borrowed byte strings.
 /// Why:
@@ -164,18 +167,18 @@ fn a_request_comes_back_as_it_was_sent() -> std::io::Result<()> {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const request = { buildId: BUILD_ID, desktopSession: '/run/user/1000/wayland-0', /* ... */ };
+    // const request = { buildId: A_BUILD, desktopSession: '/run/user/1000/wayland-0', /* ... */ };
     // ```
     let request = Request {
-        build_id: BUILD_ID.into(),
+        build_id: A_BUILD.into(),
         desktop_session: "/run/user/1000/wayland-0".into(),
         focus_permission: OsString::new(),
         current_folder: OsString::from_vec(vec![b'/', 0xff]),
         arguments: vec!["a \"b\" 'c' #d 雪.html".into(), OsString::new()],
     };
     let fields = sent(&request.to_fields())?;
-    assert!(is_of_this_build(&fields));
-    assert_eq!(fields[0], BUILD_ID.as_bytes());
+    assert!(is_of_build(&fields, A_BUILD.as_bytes()));
+    assert_eq!(fields[0], A_BUILD.as_bytes());
     // `assert_eq!` fails unless the two are equal.
     assert_eq!(Request::from_fields(fields)?, request);
     return Ok(());
@@ -273,6 +276,6 @@ fn malformed_messages_are_refused() {
     assert!(Answer::from_fields(vec![b"start".to_vec(), b"wait".to_vec()]).is_err());
     assert!(Report::from_fields(vec![b"failed".to_vec()]).is_err());
     assert!(Report::from_fields(vec![b"started".to_vec(), Vec::new()]).is_err());
-    assert!(!is_of_this_build(&[b"another build".to_vec()]));
-    assert!(!is_of_this_build(&[]));
+    assert!(!is_of_build(&[b"another build".to_vec()], A_BUILD.as_bytes()));
+    assert!(!is_of_build(&[], A_BUILD.as_bytes()));
 }

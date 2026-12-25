@@ -172,3 +172,31 @@ fn a_stopped_listener_refuses_and_frees_its_address() -> std::io::Result<()> {
     served.join().expect("the serving thread ran")?;
     return Ok(());
 }
+
+/// What:
+///     A client learns the number of the process that listens,
+///     which here is this very test.
+/// Why:
+///     The tests of the programs tell one server from another by it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the listener is this process', () => { });
+/// ```
+#[test]
+fn the_other_end_of_a_client_is_the_listening_process() -> std::io::Result<()> {
+    let address = address_for_runtime_folder(Path::new(&unused_folder("process")))?;
+    // `_listener` keeps the socket listening until the test ends; the underscore says it is not read.
+    let _listener = listen(&address)?.expect("a free address");
+    let client = connect(&address)?;
+    // What:     `std::process::id()` is this process's number, a `u32`; `i32::try_from` converts it to the signed
+    //           type the kernel answers in, and `Ok(...)` wraps it for the comparison.
+    // Why:      Listener and client are both this test.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(client.processOfTheOtherEnd()).toBe(process.pid);
+    // ```
+    assert_eq!(Ok(client.process_of_the_other_end()?), i32::try_from(std::process::id()));
+    return Ok(());
+}
