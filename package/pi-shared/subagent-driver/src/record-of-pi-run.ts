@@ -331,6 +331,7 @@ export function startRecordOfPiRun({
     isRunning: observed.isRunning,
     settledCount: observed.settledCount,
     turnCount: observed.turnCount,
+    turnsWithoutPiRetries: observed.turnsWithoutPiRetries,
     lastAnswerWasEmpty: observed.lastAnswerWasEmpty,
     lastAnswerEndedInACallWrittenAsText: observed.lastAnswerEndedInACallWrittenAsText,
     continuationsAfterACallWrittenAsText: function continuationsAfterACallWrittenAsText(): number {
@@ -343,8 +344,16 @@ export function startRecordOfPiRun({
     noteLastStretchBegan: function noteLastStretchBegan(): void {
       lastStretch.noteLastStretchBegan(millisecondsSoFar(),);
     },
+    noteTurnStretchBegan: function noteTurnStretchBegan(turnsLeft,): void {
+      lastStretch.noteTurnStretchBegan(
+        millisecondsSoFar(),
+        turnsLeft,
+      );
+    },
     noteCallsCut: lastStretch.noteCallsCut,
+    noteTurnCapCallsCut: lastStretch.noteTurnCapCallsCut,
     reportAfterCallCut: lastStretch.reportAfterCallCut,
+    reportAfterTurnCap: lastStretch.reportAfterTurnCap,
     openCalls: observed.openCalls,
     silentMilliseconds: function silentMilliseconds(): number {
       return now() - activity.at;
@@ -354,9 +363,7 @@ export function startRecordOfPiRun({
     countPromptTaken: function countPromptTaken(): void {
       state.tookPrompt = true;
     },
-    promptTaken: function promptTaken(): boolean {
-      return state.tookPrompt;
-    },
+    promptTaken: function promptTaken(): boolean { return state.tookPrompt; },
     feedProblem: feed.problem,
     unrecoveredModelError: observed.unrecoveredModelError,
     retriesTaken: function retriesTaken(): number {

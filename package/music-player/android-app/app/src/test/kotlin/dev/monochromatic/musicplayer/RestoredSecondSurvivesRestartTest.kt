@@ -25,7 +25,6 @@ private const val TRACK_DISPLAY: String = "Restart/One.flac"
 private const val SAVED_SECOND: Double = 11.0
 private const val FOLDER_TIME: Long = 100L
 private const val LATER_TIME: Long = 500L
-private const val SAVED_VOLUME: Float = 0.4f
 private val SAVED_MODE: PlaybackMode = PlaybackMode.SHUFFLE_PAGE
 
 @RunWith(RobolectricTestRunner::class)
@@ -85,7 +84,6 @@ class RestoredSecondSurvivesRestartTest {
                 selected = TRACK_URI,
                 selectedDisplay = TRACK_DISPLAY,
                 positionSecs = SAVED_SECOND,
-                volume = SAVED_VOLUME,
                 playbackMode = SAVED_MODE,
                 placeLibrary = libraryMark(TRACK_URI),
                 placeWrittenAtNanos = FOLDER_TIME,
@@ -122,7 +120,6 @@ class RestoredSecondSurvivesRestartTest {
             val stored: Session = SessionStore.read(context).session
             assertEquals("launch $launch keeps the second", SAVED_SECOND, stored.positionSecs, 0.0)
             assertEquals("launch $launch keeps the folder's time", FOLDER_TIME, stored.placeWrittenAtNanos)
-            assertEquals("launch $launch keeps the volume", SAVED_VOLUME, stored.volume, 0.0f)
             assertEquals("launch $launch keeps the playback mode", SAVED_MODE, stored.playbackMode)
             assertEquals("launch $launch did not write the folder", emptyList<Triple<String, Double, Long>>(), folderWrites)
             val opened: Session = SessionStore.load(context)

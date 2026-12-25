@@ -31,6 +31,14 @@ import type {
 } from './port.ts';
 import type { RunCommitOutcome, } from './run-commit-outcome.ts';
 import type { CreatedMachine, } from '../types.ts';
+import {
+  runCommitGuestScript,
+} from '../run-report/guest-metrics.ts';
+import {
+  reportRunCommit,
+  runCommitJobOf,
+} from './run-commit-report.ts';
+import type { RunJob, } from '../run-report/job.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -148,6 +156,10 @@ export async function runCommitWithPorts({
     );
   }
   /**
+   Start of the host's machine-create measurement.
+   */
+  const createStartedAt = performance.now();
+  /**
    Attempts whose ports record the machine a run makes for itself before making
    it, unless the port already writes that record.
    */
@@ -191,12 +203,34 @@ export async function runCommitWithPorts({
       .answerLine,);
   rl.info(`mvm: ran ${fullName} on the ${chosen.attempt
     .provider} provider`,);
+  /**
+   Milliseconds the host spent making the machine.
+   */
+  const machineCreateMilliseconds = performance.now() - createStartedAt;
+  /**
+   Job identity the run's record belongs to, absent when it cannot be derived
+   without failing the run.
+   */
+  const { job, } = await runCommitJobOf({
+    commit: plan.source
+      .commit,
+    cwd: root,
+    knownRemoteUrl: plan.source
+      .remoteUrl,
+    temporaryNames: [plan.machineName,],
+    words: args.words,
+  },);
   return await runOnChosenPort({
     chosen,
+    ...(job === undefined ? {} : { job, }),
+    machineCreateMilliseconds,
     machineName: plan.machineName,
+    quietReport: args.quietReport === true,
     results: plan.results,
     rl,
-    script: plan.script,
+    script: (args.quietReport === true)
+      ? plan.script
+      : runCommitGuestScript({ script: plan.script, },),
     templateName: plan.templateName,
   },);
 }
@@ -228,7 +262,10 @@ export async function runCommitWithPorts({
  */
 async function runOnChosenPort({
   chosen,
+  job,
+  machineCreateMilliseconds,
   machineName,
+  quietReport,
   results,
   rl,
   script,
@@ -239,7 +276,10 @@ async function runOnChosenPort({
     readonly created: CreatedMachine;
     readonly templatePresent: boolean;
   };
+  readonly job?: RunJob;
+  readonly machineCreateMilliseconds: number;
   readonly machineName: string;
+  readonly quietReport: boolean;
   readonly results: readonly {
     readonly guestPath: string;
     readonly hostPath: string;
@@ -398,6 +438,19 @@ async function runOnChosenPort({
     ? 1
     : commandExitCode;
   await teardownOnce();
+  if (job !== undefined) {
+    await reportRunCommit({
+      created: chosen.created,
+      job,
+      machineCreateMilliseconds,
+      machineName,
+      port,
+      provider: chosen.attempt
+        .provider,
+      quietReport,
+      status: exitCode,
+    },);
+  }
   return {
     exitCode,
     machineGone: teardown.failure === undefined,

@@ -32,7 +32,6 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -110,8 +109,11 @@ class ChargingSweepWorkersTest {
     /** Decodes running now. */
     private val running = AtomicInteger(0)
 
-    /** Lets one decode end for each permit. */
-    private val finish = Semaphore(0)
+    /**
+     * Lets one decode end for each permit, the one that waits longest first. Without that order a worker that ended
+     * its song takes the permit of one that still waits, whose decode then never ends.
+     */
+    private val finish = Semaphore(0, true)
 
     /** Threads that asked the native library to read behind the playing song. */
     private val gaveWay: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -348,8 +350,10 @@ class ChargingSweepWorkersTest {
         await("every core") { running.get() == CHARGING_SWEEP_WORKERS }
         finish.release(CHARGING_SWEEP_WORKERS)
         await("the next songs") { decoded.size == CHARGING_SWEEP_WORKERS && running.get() == CHARGING_SWEEP_WORKERS }
+        // Killed first: after it no worker takes another song, whose decode nothing here would let end.
+        job.cancel()
         finish.release(CHARGING_SWEEP_WORKERS)
-        runBlocking { job.cancelAndJoin() }
+        runBlocking { job.join() }
         assertEquals("a killed run writes no ledger", SweepLedger.EMPTY, ledger)
         finish.release(SONGS)
         runBlocking { runWith(context, Int.MAX_VALUE) { false }.run() }
