@@ -41,11 +41,6 @@
       "closingBranch": "test/multi-two-text-readers-are-tested-with-large-and-broken-input"
     }
   },
-  "package/mutation-test/cli-cargo-mutants": {
-    "starts-the-command": {
-      "cargo-mutants-gate-slot": "open gap found on 2026-12-24, no branch closes it: its tests call the modules in their own process"
-    }
-  },
   "package/pi-plugin/auto-mode": {
     "own-tests": "the module is a placeholder that exports nothing until the ground-up rebuild lands"
   },
