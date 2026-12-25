@@ -170,7 +170,7 @@ export async function fetchArchive({
   /**
    Network response of the archive address.
    */
-  const response = await fetchDownloadWithRetries({ url: pinned.archive, },);
+  const response = await fetch(pinned.archive,);
   if (!response.ok) {
     throw new Error(`${pinned.name}: ${pinned.archive} answered ${response.status}.`,);
   }

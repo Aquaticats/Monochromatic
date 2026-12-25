@@ -183,6 +183,7 @@ export async function downloadNextestArchive({
    */
   const response = await fetchDownloadWithRetries({
     url,
+    retryCount: 0,
     ...(retryDelayMilliseconds === undefined ? {} : { retryDelayMilliseconds, }),
   },);
   if (!response.ok)

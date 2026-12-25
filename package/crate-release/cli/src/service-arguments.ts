@@ -288,7 +288,6 @@ export function buildCratesIoArguments({
     String(maxTimeSeconds),
     '--user-agent',
     userAgent,
-    ...curlDownloadRetryFlags(),
     cratesIoUrl({
       crateName,
       version
