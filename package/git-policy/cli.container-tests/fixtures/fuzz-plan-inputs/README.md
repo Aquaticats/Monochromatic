@@ -77,7 +77,13 @@ The only transformations applied to captured values are:
   the repository package root in `from` is replaced by `<packageRoot>`,
   and the disposable context root in `to` by `<root>`.
 
-All other case fields and expected values are exact captured TypeScript output.
+All other case fields and expected values are exact captured TypeScript output,
+except the build bound and Cargo job count named below.
+`images.json` records `13g` for `buildMemory` and the build container limits
+instead of the captured `8g`,
+and the build Containerfiles in `fuzz-command.json` record `CARGO_BUILD_JOBS=1` instead of `2`.
+They follow `BUILD_MEMORY` and `BUILD_JOBS` in `fuzz_options_images.rs`,
+because the captured bounds let two large compilers exceed GitHub's 16 GiB runner.
 `images.json` records both the disk-weight-off argument lists and the argument lists with the disk-weight arguments this host observed:
 `--blkio-weight=10` and `--cgroup-conf=io.weight=10`.
 The observed weights are a host condition and not a portable guarantee:
