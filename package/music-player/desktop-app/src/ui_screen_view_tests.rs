@@ -345,8 +345,8 @@ fn two_opened_songs_of_one_name_are_told_apart_by_their_folders_only_for_those_n
     assert_eq!(
         supporting_lines(&shown),
         vec![
-            "A · same".to_string(),
-            "B · same".to_string(),
+            "a · same".to_string(),
+            "b · same".to_string(),
             "only".to_string(),
         ],
         "only the repeated name gains its folder"
@@ -360,7 +360,7 @@ fn a_repeated_name_whose_folder_has_no_name_invents_none() {
     let shown = view(&state, &line);
     assert_eq!(
         supporting_lines(&shown),
-        vec!["same".to_string(), "B · same".to_string()],
+        vec!["same".to_string(), "b · same".to_string()],
         "a root path has no folder name to show"
     );
 }
@@ -372,7 +372,7 @@ fn a_template_that_shows_the_folder_gains_no_second_folder() {
     let shown = view(&state, &line);
     assert_eq!(
         supporting_lines(&shown),
-        vec!["A / same".to_string(), "B / same".to_string()],
+        vec!["a / same".to_string(), "b / same".to_string()],
         "the template already names the folder"
     );
 }
