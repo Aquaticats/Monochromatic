@@ -236,6 +236,7 @@ export {
   allJobs,
   inputOf,
   jobVariableOf,
+  linterKotlinOutcomeIn,
   recordOf,
 } from './ci-push-checks-status-input.ts';
 export {

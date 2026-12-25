@@ -9,6 +9,9 @@
  @module
  */
 
+import { existsSync, } from 'node:fs';
+import { readFile, } from 'node:fs/promises';
+
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import {
   NOTHING_FOUND,
@@ -40,9 +43,9 @@ const JOB_OUTPUTS_SUFFIX = '_OUTPUTS';
 const ANDROID_APP_JOB = 'music-player-android-app';
 
 /**
- The variable naming the Kotlin linter outcome the status job read from the downloaded artifact.
+ The variable naming the file the status job downloaded the Kotlin linter's outcome to.
  */
-const LINTER_KOTLIN_OUTCOME_VARIABLE = 'LINTER_KOTLIN_OUTCOME';
+const LINTER_KOTLIN_OUTCOME_FILE_VARIABLE = 'LINTER_KOTLIN_OUTCOME_FILE';
 
 //endregion The words these reads are written in
 
@@ -145,22 +148,28 @@ const PUBLISH_START_JOBS: readonly string[] = [
 ];
 
 /**
- The Kotlin linter outcome the job's one linter leg wrote into the artifact the status job read, or nothing when no
- artifact was handed over.
+ The Kotlin linter outcome the job's one linter leg wrote, as the status job downloaded it. There is no file when the plan
+ did not select the linter, and none when that leg ended before it wrote one.
 
- @returns the step outcome as text, or an empty string
+ @param path - the file's path, or an empty string when the workflow names none
+
+ @returns the step outcome as text, or an empty string when there is no file
 
  @example
  ```ts
- linterKotlinOutcomeOf(); // 'success'
+ await linterKotlinOutcomeIn({ path: 'linter-kotlin-outcome/linter-kotlin-outcome.txt', }); // 'success'
  ```
  */
-function linterKotlinOutcomeOf(): string {
+export async function linterKotlinOutcomeIn({ path, }: { readonly path: string; },): Promise<string> {
+  if ((path === '') || (!existsSync(path,))) return '';
   /**
-   The outcome text the workflow read from the artifact.
+   What the leg's step wrote, with the line break after it.
    */
-  const outcome = process.env[LINTER_KOTLIN_OUTCOME_VARIABLE] ?? '';
-  return outcome.trim();
+  const text = await readFile(
+    path,
+    'utf8',
+  );
+  return text.trim();
 }
 
 /**
@@ -170,10 +179,16 @@ function linterKotlinOutcomeOf(): string {
 
  @example
  ```ts
- const input = inputOf();
+ const input = await inputOf();
  ```
  */
-export function inputOf(): StatusInput {
+export async function inputOf(): Promise<StatusInput> {
+  /**
+   The Kotlin linter's outcome, which the Android job hands over as a file.
+   */
+  const linterKotlinOutcome = await linterKotlinOutcomeIn({
+    path: process.env[LINTER_KOTLIN_OUTCOME_FILE_VARIABLE] ?? '',
+  },);
   return {
     plan: recordOf({ text: process.env
       .PLAN
@@ -216,13 +231,7 @@ export function inputOf(): StatusInput {
               },)] ?? '',
             },),
           };
-          if (job === ANDROID_APP_JOB) {
-            /**
-             The Kotlin linter outcome the linter leg's artifact holds.
-             */
-            const linterKotlinOutcome = linterKotlinOutcomeOf();
-            if (linterKotlinOutcome !== '') outputs['linter-kotlin-outcome'] = linterKotlinOutcome;
-          }
+          if ((job === ANDROID_APP_JOB) && (linterKotlinOutcome !== '')) outputs['linter-kotlin-outcome'] = linterKotlinOutcome;
           return {
             job,
             result: process.env[jobVariableOf({

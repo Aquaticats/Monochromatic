@@ -2169,19 +2169,12 @@ jobs:
 # A leg that ended before it wrote the outcome leaves no artifact. The step "Compare what was planned with what concluded" still runs then, reads no outcome
 # for the linter, and says so.
       - name: Download the Kotlin linter outcome the Android job published
-        id: linter-kotlin-outcome-file
         if: ${{ needs.plan.outputs.check-linter-kotlin-runs == 'true' }}
         continue-on-error: true
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           name: linter-kotlin-outcome
           path: linter-kotlin-outcome
-      - name: Read the Kotlin linter outcome
-        id: linter-kotlin-outcome
-        if: ${{ steps.linter-kotlin-outcome-file.outcome == 'success' }}
-        run: |
-          outcome="$(cat linter-kotlin-outcome/linter-kotlin-outcome.txt)"
-          echo "outcome=$outcome" >> "$GITHUB_OUTPUT"
       - name: Compare what was planned with what concluded
         env:
 # One value per job, each exactly as the workflow above names it: the plan's own answers from the plan job, the plan
@@ -2221,7 +2214,7 @@ jobs:
           HOST_EVIDENCE_LINUX_OUTPUTS: ${{ toJSON(needs.host-evidence-linux.outputs) }}
           MUSIC_PLAYER_ANDROID_APP_RESULT: ${{ needs.music-player-android-app.result }}
           MUSIC_PLAYER_ANDROID_APP_OUTPUTS: ${{ toJSON(needs.music-player-android-app.outputs) }}
-          LINTER_KOTLIN_OUTCOME: ${{ steps.linter-kotlin-outcome.outputs.outcome }}
+          LINTER_KOTLIN_OUTCOME_FILE: linter-kotlin-outcome/linter-kotlin-outcome.txt
           SEMANTIC_BRIDGE_MACOS_RESULT: ${{ needs.semantic-bridge-macos.result }}
           SEMANTIC_BRIDGE_MACOS_OUTPUTS: ${{ toJSON(needs.semantic-bridge-macos.outputs) }}
           SEMANTIC_BRIDGE_WINDOWS_RESULT: ${{ needs.semantic-bridge-windows.result }}
