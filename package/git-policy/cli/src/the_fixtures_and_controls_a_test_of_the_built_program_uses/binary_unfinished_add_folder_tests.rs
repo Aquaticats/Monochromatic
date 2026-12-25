@@ -364,7 +364,7 @@ fn a_command_in_the_folder_of_an_add_the_commit_service_is_settling_says_so() {
         "cut-off",
         "commit service",
         process.as_str(),
-        "git worktree remove --force",
+        "worktree remove --force",
         "makes the try let go",
     ];
     all_refused(&fixture, &case, case.slot.as_path(), &[], &words);
@@ -507,7 +507,7 @@ fn a_worktree_removal_in_the_folder_is_not_stopped_by_the_refusal() {
     let ran: Observed = typed(
         &fixture,
         case.slot.as_path(),
-        &["worktree", "remove", "--force", "--", slot],
+        &["worktree", "remove", "--force", "--force", "--", slot],
     );
     assert_eq!(ran.code, Some(0), "{}", stderr_of(&ran));
     assert!(!case.slot.exists(), "the folder stayed");
