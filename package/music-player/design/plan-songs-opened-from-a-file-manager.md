@@ -537,6 +537,11 @@ Every file and certificate in the guest was made for the trial.
   three songs opened at once started three players,
   all playing.
   The hand-over of step 7 is needed with every way.
+- No way tried makes the registry key of the notifications unneeded.
+  The registry ways and the installer leave it as it is,
+  and it stayed after the trial's uninstaller,
+  which was not told to remove it.
+  Under both packages no notification appeared.
 - Windows makes nobody's default by itself.
   The person picks it under "Open with" or in Settings.
 - After a removal,
