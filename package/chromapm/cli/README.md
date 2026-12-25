@@ -2278,6 +2278,29 @@ and a row's postinstall commands.
   Keep these settings the same when installing and running the tool.
   If the package is present but the commands are missing,
   [check both directories](../../../doc/troubleshooting/chromapm-cannot-find-the-tools-uv-installed.md).
+  uv 0.14.0 removes the old environment and its entrypoints before it builds the new tool
+  (`crates/uv-tool/src/lib.rs` calls `uv_fs::remove_virtualenv` before creating the replacement),
+  so a failed build would otherwise leave no old program.
+  chromapm first installs the new version into a staging folder under the state directory's
+  `uv-install-staging/<operation>` with its own `UV_TOOL_DIR` and `UV_TOOL_BIN_DIR`;
+  when that staging install cannot finish without a compiler,
+  the old version stays untouched and the tool stays at its old version,
+  the run prints the stayed-behind line naming `--compile-on-this-computer`,
+  and links stay as they were.
+  When the staging install succeeds,
+  chromapm backs up the old environment beside the real uv tools folder
+  in `.chromapm-uv-backup-<tool>-<operation>` by renaming it on the same file system
+  (or under `<state dir>/uv-install-backup/<tool>/<operation>` by copying when that rename fails),
+  writes a `manifest.json` naming its entrypoint links,
+  runs the real install with `--no-build`
+  (retrying once without it only when uv refuses source distributions under that option,
+  still under the compiler fence when this run may not compile),
+  and restores the old environment and entrypoints if the real install or its read-back fails.
+  The staging and backup folders are removed after a successful install or restore.
+  A run killed between uv removing the real tool and the restore leaves the backup behind;
+  the next run that observes or installs the tool restores that backup first,
+  unless the real tool stands there whole,
+  in which case it removes the leftover backup.
 - `go install <module>@v<locked>`,
   only with `--compile-on-this-computer`,
   with `GOBIN` set to the `bin` directory of the version's install directory,
