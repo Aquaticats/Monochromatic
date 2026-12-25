@@ -318,7 +318,7 @@ await describe({
          Pins both recipes share from the lock and recorded releases.
          */
         const pins = await devToolsPinsOf({ root, },);
-        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.nextest, pins.podman, pins.git, pins.gitManpages, pins.gitLfs, pins.openssh, pins.rustupInit,]) {
+        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.nextest, pins.cargoShadow, pins.podman, pins.git, pins.gitManpages, pins.gitLfs, pins.openssh, pins.rustupInit,]) {
           for (const needle of [release.url, release.sha256,]) {
             expect(ubuntu.script,).toContain(needle,);
             expect(cachyos.script,).toContain(needle,);
@@ -330,6 +330,7 @@ await describe({
           `pants=${pins.pants.release}`,
           `monochromatic-lint=${pins.linter.release}`,
           `cargo-nextest=${pins.nextest.release}`,
+          `cargo-shadow=${pins.cargoShadow.release}`,
           `rust=${pins.rust.release}`,
           `rustup-init=${pins.rustupInit.release}`,
           `podman=${pins.podman.release}`,
@@ -352,7 +353,7 @@ await describe({
          Pins whose digests the script must print before checking each archive.
          */
         const pins = await devToolsPinsOf({ root: REPO_ROOT, },);
-        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.nextest, pins.podman, pins.git, pins.gitLfs, pins.openssh, pins.rustupInit,]) {
+        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.nextest, pins.cargoShadow, pins.podman, pins.git, pins.gitLfs, pins.openssh, pins.rustupInit,]) {
           expect(script,).toContain(`printf '%s  %s\\n' ${release.sha256} `,);
         }
       },
@@ -394,6 +395,7 @@ await describe({
           `pants=${pins.pants.release}`,
           `monochromatic-lint=${pins.linter.release}`,
           `cargo-nextest=${pins.nextest.release}`,
+          `cargo-shadow=${pins.cargoShadow.release}`,
           `rust=${pins.rust.release}`,
           `rustup-init=${pins.rustupInit.release}`,
           `podman=${pins.podman.release}`,

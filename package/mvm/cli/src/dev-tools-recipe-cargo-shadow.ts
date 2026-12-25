@@ -158,4 +158,30 @@ export function cargoShadowInstallLinesOf({
   ];
 }
 
+/**
+ The shell lines a run-commit preparation checks before the caller's command:
+ `cargo` on `PATH` resolves to the installed shadow and its link is
+ executable. A missing program ends the preparation with a sentence saying
+ the command is not started and no bare cargo runs.
+
+ @returns shell lines, in order
+
+ @example
+ ```ts
+ cargoShadowReadyLinesOf();
+ ```
+ */
+export function cargoShadowReadyLinesOf(): readonly string[] {
+  return [
+    `if ! test -x ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/${CARGO_LINK_NAME}; then`,
+    `  printf '%s\\n' ${quotedWord(`mvm run-commit: cargo-shadow is not installed in ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}; the command is not started and no bare cargo runs`,)} >&2`,
+    '  exit 1',
+    'fi',
+    `if test "$(command -v cargo)" != ${quotedWord(`${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/${CARGO_LINK_NAME}`,)}; then`,
+    `  printf '%s\\n' ${quotedWord('mvm run-commit: cargo on PATH is not cargo-shadow; the command is not started and no bare cargo runs',)} >&2`,
+    '  exit 1',
+    'fi',
+  ];
+}
+
 //endregion Lines

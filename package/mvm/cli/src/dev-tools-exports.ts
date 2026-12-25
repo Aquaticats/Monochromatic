@@ -27,6 +27,7 @@ export {
 export { withVirtualizationTools, } from './dev-tools-virtualization.ts';
 export {
   cargoShadowInstallLinesOf,
+  cargoShadowReadyLinesOf,
   cargoShadowReleaseInLock,
   CARGO_SHADOW_ROW,
   type CargoShadowRelease,
@@ -34,9 +35,6 @@ export {
 export {
   DEV_TOOLS_CACHYOS_PACKAGES,
   DEV_TOOLS_CACHYOS_VIRTUALIZATION_PACKAGES,
-  DEV_TOOLS_CARGO_SHADOW_BIN_DIR,
-  DEV_TOOLS_CARGO_SHADOW_BINARY,
-  DEV_TOOLS_CARGO_SHADOW_DIR,
   DEV_TOOLS_GUEST_SCRIPT_PATH,
   DEV_TOOLS_MANIFEST_PATH,
   DEV_TOOLS_PACKAGES,
@@ -47,6 +45,9 @@ export {
   type DevToolsRelease,
 } from './dev-tools-recipe-pins.ts';
 export {
+  DEV_TOOLS_CARGO_SHADOW_BIN_DIR,
+  DEV_TOOLS_CARGO_SHADOW_BINARY,
+  DEV_TOOLS_CARGO_SHADOW_DIR,
   DEV_TOOLS_DOWNLOAD_PATH,
 } from './dev-tools-recipe-paths.ts';
 export {

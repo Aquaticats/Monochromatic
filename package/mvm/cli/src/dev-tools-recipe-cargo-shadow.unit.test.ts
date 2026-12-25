@@ -29,6 +29,7 @@ import {
 
 import {
   cargoShadowInstallLinesOf,
+  cargoShadowReadyLinesOf,
   DEV_TOOLS_CARGO_SHADOW_BIN_DIR,
   DEV_TOOLS_CARGO_SHADOW_BINARY,
   DEV_TOOLS_DOWNLOAD_PATH,
@@ -293,6 +294,8 @@ await describe({
         expect(script,).toContain(`export PATH=${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}:`,);
         expect(script,).toContain('unset CARGO_SHADOW_PRIVATE_CARGO_STATE',);
         expect(script,).toContain('export CARGO_BUILD_BUILD_DIR=target',);
+        expect(script,).toContain('mvm run-commit: cargo on PATH is not cargo-shadow',);
+        expect(cargoShadowReadyLinesOf().join('\n',),).toContain('command -v cargo',);
         const recipe = await devToolsRecipeOf({ root: REPO_ROOT, },);
         expect(recipe.script,).toContain(
           `ln --force --symbolic ${DEV_TOOLS_CARGO_SHADOW_BINARY} ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/cargo`,
