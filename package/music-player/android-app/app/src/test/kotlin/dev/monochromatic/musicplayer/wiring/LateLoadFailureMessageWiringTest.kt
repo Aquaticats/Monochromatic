@@ -7,6 +7,7 @@ import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Intent
 import android.database.Cursor
+import android.database.MatrixCursor
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.compose.ui.geometry.Rect
@@ -50,7 +51,7 @@ private const val LATE_MESSAGE_WINDOW_MS: Long = 1_000L
 /** Real time between two frames while that window passes. */
 private const val FRAME_PAUSE_MS: Long = 10L
 
-/** A folder provider that answers nothing until the case lets it, and then that it cannot. */
+/** A folder provider that answers nothing until the case lets it, and then with no rows. */
 private class HeldFolderProvider : ContentProvider() {
     val asked: CountDownLatch = CountDownLatch(1)
 
@@ -67,8 +68,8 @@ private class HeldFolderProvider : ContentProvider() {
     ): Cursor {
         asked.countDown()
         release.await(WAIT_LIMIT_MS, TimeUnit.MILLISECONDS)
-        // An answer that says nothing about the folder, so the message is the plain one and names the track.
-        throw IllegalStateException("the held folder answers nothing")
+        // No rows. The tap's failure is a timed-out one, whose message names the track and no folder either way.
+        return MatrixCursor(projection.orEmpty())
     }
 
     override fun getType(uri: Uri): String? = null
@@ -176,6 +177,7 @@ class LateLoadFailureMessageWiringTest {
         println("DIAGNOSIS early: $textsBefore")
         composeTestRule.runOnUiThread { controller.togglePlay() }
         playFramesForTheWindow()
+        println("DIAGNOSIS early after: ${textsNamingTheRow()}")
         assertEquals("the row moved", textsBefore, textsNamingTheRow())
     }
 
