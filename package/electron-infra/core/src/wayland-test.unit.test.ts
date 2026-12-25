@@ -821,6 +821,67 @@ function failingCompositorStandInSource(
 }
 
 /**
+ How long the app a stopped stand-in compositor leaves behind goes on writing, in milliseconds.
+ */
+const leftWriterMs = 600;
+
+/**
+ How many files the left app's folder holds before the writing starts, so that removing it takes long enough for new
+ ones to arrive meanwhile.
+ */
+const leftWriterFiles = 2_000;
+
+/**
+ Builds stand-in Node source for a compositor that refuses the ping after it started an app of its own, which writes a
+ new file into its home folder every millisecond for a while, as Electron does between losing its compositor and ending.
+
+ @param homeRecordPath - File the stand-in writes the home folder it was given into.
+
+ @returns JavaScript source the stand-in runs.
+
+ @example
+ ```ts
+ compositorLeavingAWriterSource({ homeRecordPath: '/tmp/home.path' });
+ ```
+ */
+function compositorLeavingAWriterSource(
+  { homeRecordPath, }: { readonly homeRecordPath: string; },
+): string {
+  /**
+   The app left behind: it fills a folder of its home, says so, and goes on writing into it.
+   */
+  const writer = [
+    "const { mkdirSync, writeFileSync } = require('node:fs');",
+    "const folder = process.env.HOME + '/.config/app';",
+    'mkdirSync(folder, { recursive: true });',
+    `for (let at = 0; at < ${String(leftWriterFiles,)}; at += 1) writeFileSync(folder + '/' + at, '');`,
+    "process.send('writing');",
+    'process.disconnect();',
+    'let more = 0;',
+    "const timer = setInterval(() => { try { writeFileSync(folder + '/more-' + (more += 1), ''); } catch {} }, 1);",
+    `setTimeout(() => clearInterval(timer), ${String(leftWriterMs,)});`,
+  ].join('\n',);
+  return [
+    "const { writeFileSync } = await import('node:fs');",
+    "const { createServer } = await import('node:net');",
+    "const { spawn } = await import('node:child_process');",
+    `writeFileSync(${JSON.stringify(homeRecordPath,)}, process.env.HOME);`,
+    `const app = spawn(process.execPath, ['--eval', ${JSON.stringify(writer,)}], { detached: true, stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });`,
+    'app.unref();',
+    "await new Promise((resolve) => app.once('message', resolve));",
+    "const socketIndex = process.argv.indexOf('--socket');",
+    'const socketPath = process.argv[socketIndex + 1];',
+    "const server = createServer(function handleConnection(connection) {",
+    "  connection.setEncoding('utf8');",
+    "  connection.once('data', function refuseCommand() {",
+    String.raw`    connection.end('no\n');`,
+    '  });',
+    '});',
+    'server.listen(socketPath);',
+  ].join('\n',);
+}
+
+/**
  Reports whether a process id still names a live process.
 
  @param pid - Process id to probe.
@@ -1159,6 +1220,54 @@ await describe({
           `app-counter-${String(process.pid,)}`,
           'window.png',
         )}`,);
+      },
+    },),
+    it({
+      name: 'keeps the test\'s own error when the app still writes into its home as the folders are removed',
+      timeout: boundaryTestTimeoutMs,
+      fn: async () => {
+        await using fixture = await makeTestDirectory({ prefix: 'electron-infra-wayland-writing-', },);
+        /**
+         Existing staged app directory.
+         */
+        const appDir = join(fixture.root, 'app',);
+        await mkdir(appDir, { recursive: true, },);
+        /**
+         File the stand-in writes the home folder it was given into.
+         */
+        const homeRecordPath = join(fixture.root, 'home.path',);
+        /**
+         Stand-in compositor that refuses the ping and leaves behind an app that goes on writing.
+         */
+        const binaryPath = join(fixture.root, 'monochromatic-nested-wayland-session',);
+        await writeExecutableScript({
+          path: binaryPath,
+          source: compositorLeavingAWriterSource({ homeRecordPath, },),
+        },);
+        /**
+         Error raised by the boundary runner.
+         */
+        let caught: unknown;
+        try {
+          await runWaylandElectronBoundaryTest({
+            appDir,
+            nestedWaylandBinary: binaryPath,
+            packageRoot: fixture.root,
+            repoRoot: fixture.root,
+            statePathEnvironmentVariable: 'ELECTRON_INFRA_TEST_STATE',
+            steps: [],
+          },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+
+        expect((caught as Error).message,).toContain('Control command failed: ping: no',);
+        /**
+         The home folder the harness gave the stand-in, which the harness removes.
+         */
+        const home = await readFile(homeRecordPath, 'utf8',);
+        expect(existsSync(home,),).toBe(false,);
       },
     },),
     it({

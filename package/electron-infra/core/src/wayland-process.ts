@@ -12,16 +12,21 @@ import {
   type ChildProcess,
 } from 'node:child_process';
 import { once, } from 'node:events';
-import { mkdir, } from 'node:fs/promises';
+import {
+  mkdir,
+  rm,
+} from 'node:fs/promises';
 import { createRequire, } from 'node:module';
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
+  appFolderRemovalRetries,
   headlessCompositorSwitches,
   nestedScreenSize,
   offlineProxySwitch,
+  pollIntervalMs,
   shutdownDeadlineMs,
   type WaylandBoundaryFixture,
 } from './wayland-constants.js';
@@ -180,7 +185,22 @@ export async function createWaylandFixture(): Promise<WaylandBoundaryFixture> {
       'state.json',
     ),
     async [Symbol.asyncDispose](): Promise<void> {
-      await runtime[Symbol.asyncDispose]();
+      // The app of a test that failed can outlive the compositor for a moment and still write into these two folders.
+      for (const written of [
+        homePath,
+        runtime.path,
+      ]) {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- one folder after the other; both are small.
+        await rm(
+          written,
+          {
+            force: true,
+            maxRetries: appFolderRemovalRetries,
+            recursive: true,
+            retryDelay: pollIntervalMs,
+          },
+        );
+      }
       await directory[Symbol.asyncDispose]();
     },
   };

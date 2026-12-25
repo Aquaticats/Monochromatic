@@ -218,6 +218,18 @@ export const controlResponseDeadlineMs = 60_000;
  */
 export const shutdownDeadlineMs = 10_000;
 
+/**
+ How often the removal of a folder the hosted app writes into is tried again, each time waiting one poll interval longer,
+ about ten seconds in all. A stopped compositor's app lives on for a moment and writes: in run 51743102140 of
+ `push-checks.yml` the removal of its home failed with `ENOTEMPTY`, and that error stood in front of the test's own.
+
+ @example
+ ```ts
+ await rm(homePath, { recursive: true, maxRetries: appFolderRemovalRetries, retryDelay: pollIntervalMs, },);
+ ```
+ */
+export const appFolderRemovalRetries = 20;
+
 //endregion Deadlines
 
 //region Fixture -- the paths one run of a boundary test owns
