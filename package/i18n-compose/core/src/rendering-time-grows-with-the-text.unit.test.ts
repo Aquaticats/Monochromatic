@@ -45,14 +45,14 @@ import {
 /**
  Time ratio per doubling that separates the two growths. The bound is the
  repository's usual one; three GitHub runs on 2026-12-25 measured 1.43 to 1.71
- for the long external text and 3.34, 4.63 and 5.49 for the nested chain, the
- last at depth 1600.
+ for the long external text, and 3.34, 4.63 and 5.49 for the nested chain
+ before the join change made it linear.
  */
 const MAX_GROWTH_PER_DOUBLING = 3;
 
 /**
- Renders of one nested phrase timed per round, so the per-level word work is
- small beside the copied text and the base time clears the clock floor.
+ Renders of one nested phrase timed per round, so the base time clears the
+ clock floor without growing the input.
  */
 const NESTED_RENDERS_PER_TIMED_RUN = 256;
 
