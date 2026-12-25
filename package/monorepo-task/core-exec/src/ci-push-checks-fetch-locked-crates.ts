@@ -41,10 +41,15 @@ export const SIDECAR_MANIFESTS: readonly string[] = [
 ];
 
 /**
+ The header of the table that holds the build settings.
+ */
+const BUILD_TABLE = '[build]';
+
+/**
  The Cargo settings appended to the runner's `config.toml`: no incremental cache, and no debugging data.
  */
 const CARGO_CONFIG_LINES = [
-  '[build]',
+  BUILD_TABLE,
   'incremental = false',
   '[profile.dev]',
   'debug = 0',
@@ -66,12 +71,20 @@ const DEFAULT_CARGO_HOME = '.cargo';
 
  @param cargoHome - The Cargo home folder whose `config.toml` the settings go into
 
+ @param buildLines - further lines of the `[build]` table
+
  @example
  ```ts
  await appendCargoSettings({ cargoHome: '/home/runner/.cargo', },);
  ```
  */
-export async function appendCargoSettings({ cargoHome, }: { readonly cargoHome: string; },): Promise<void> {
+export async function appendCargoSettings({
+  cargoHome,
+  buildLines = [],
+}: {
+  readonly cargoHome: string;
+  readonly buildLines?: readonly string[];
+},): Promise<void> {
   await mkdir(
     cargoHome,
     { recursive: true, },
@@ -81,7 +94,14 @@ export async function appendCargoSettings({ cargoHome, }: { readonly cargoHome: 
       cargoHome,
       'config.toml',
     ),
-    `${CARGO_CONFIG_LINES.join('\n',)}\n`,
+    `${CARGO_CONFIG_LINES.flatMap(function withBuildLines(line: string,): readonly string[] {
+      if (line !== BUILD_TABLE) return [line,];
+      return [
+        line,
+        ...buildLines,
+      ];
+    },)
+      .join('\n',)}\n`,
     'utf8',
   );
 }
