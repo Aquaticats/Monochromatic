@@ -959,7 +959,7 @@ await describe({
             labels: { mvm: 'true', },
             name: 'mvm-dev',
             status: 'READY',
-            type: 'hyperdisk-balanced',
+            type: 'https://www.googleapis.com/compute/v1/projects/p/zones/us-central1-a/diskTypes/hyperdisk-balanced',
             users: ['https://www.googleapis.com/compute/v1/projects/p/zones/us-central1-a/instances/mvm-dev',],
             zone: 'https://www.googleapis.com/compute/v1/projects/p/zones/us-central1-a',
           },

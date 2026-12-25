@@ -21,6 +21,14 @@ internal object MusicFolderPrivateViews {
     @Volatile
     private var held: List<Track> = emptyList()
 
+    /** Folder [held] belongs to, to tell a new opening's held tracks from the same list. */
+    @Volatile
+    private var heldFolder: String? = null
+
+    /** The tracks already registered with the private cache, so a second wake does not register them again. */
+    @Volatile
+    private var registeredFor: List<Track>? = null
+
     /**
      * The calls that register views; a test puts its own here. `var` can be assigned again, and `suspend` marks an
      * async function.
@@ -55,16 +63,22 @@ internal object MusicFolderPrivateViews {
         /** Chosen folder of the tracks, without which nothing is held. */
         val folder: String = folderOf(context, tracks) ?: return false
         // Remembered before the place is asked: a folder that refuses between the two then finds them.
+        if (folder != heldFolder || held !== tracks) {
+            heldFolder = folder
+            registeredFor = null
+        }
         held = tracks
         return MusicFolderProcessOwner.of(context).known.placeOf(folder) != MusicFolderPlace.PRIVATE
     }
 
-    /** Registers what was held back. */
+    /** Registers what was held back, once for the same held list. */
+    @Synchronized
     fun register(context: Context) {
         /** Tracks to tell the private cache about. */
         val tracks: List<Track> = held
-        if (tracks.isNotEmpty()) {
+        if (tracks.isNotEmpty() && registeredFor !== tracks) {
             runBlocking { registerViews(context, tracks) }
+            registeredFor = tracks
         }
     }
 }

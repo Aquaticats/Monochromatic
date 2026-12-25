@@ -1,9 +1,8 @@
 //! Page lookup operations of the peak-cache actor.
 //!
 //! What:
-//! `impl ActorState` methods that look up requested paths page by page using the catalog's full-listing clusters,
-//! plan wide-page read-ahead around the screen rows,
-//! and report which paths already carry an exact cached decision.
+//! `impl ActorState` methods that look up requested paths page by page using the catalog's full-listing clusters
+//! and plan wide-page read-ahead around the screen rows.
 //! Why:
 //! the rows on screen come from one page read,
 //! and a wide page prefetches only the folders of the rows asked for while leaving other actor work answered.
@@ -11,8 +10,6 @@
 //! refresh,
 //! and cluster construction live in `actor_page_listing.rs`.
 
-/// Import the set type returned by exact-path queries.
-use std::collections::HashSet;
 /// Import the owned path type used by page lookups.
 use std::path::PathBuf;
 /// Import shared ownership for the unlock path slice.
@@ -386,62 +383,5 @@ impl ActorState {
             whole_page,
             available: cache_available,
         };
-    }
-    /// What:
-    ///     `pub(super) fn known_paths(&mut self, paths: &[PathBuf]) -> HashSet<PathBuf>` returns the paths that
-    ///     already carry a final non-estimate decision.
-    /// Why:
-    ///     Restore asks for the exact rows of the scanned queue;
-    ///     the page lookup keeps the clusters consistent.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// knownPaths(paths: string[]): Set<string> {
-    ///   const exact = new Set<string>();
-    ///   const result = this.lookupPage(paths);
-    ///   result.decisions.forEach((decision, i) => { if (decision && decision.kind !== "probeEstimate") exact.add(paths[i]); });
-    ///   return exact;
-    /// }
-    /// ```
-    /// What:
-    ///     `pub(super) fn known_paths(&mut self, paths)` returns paths with an exact decision.
-    /// Why:
-    ///     the sweep needs the exact paths.
-    pub(super) fn known_paths(
-        &mut self,
-        paths: &[PathBuf],
-    ) -> HashSet<PathBuf> {
-        // What:     Build the result set that the caller checks by path.
-        // Why:      The caller tests membership rather than position order.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const exact = new Set<string>();
-        // ```
-        let mut exact: HashSet<PathBuf> = HashSet::new();
-        // What:     Look up the requested paths as page-grouped rows, keeping their listing keys consistent.
-        // Why:      A per-path lookup would miss clustered stat records and read more chunks.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const found = this.lookupPage(paths);
-        // ```
-        let found = self.lookup_page(paths, false);
-        // What:     Keep each path whose decision is final and non-estimate.
-        // Why:      Only an exact measurement lets the sweep skip decoding that row.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // found.decisions.forEach((decision, i) => { if (decision && decision.kind !== "probeEstimate") exact.add(paths[i]); });
-        // ```
-        for (index, candidate) in found.decisions.into_iter().enumerate() {
-            if let Some(decision) = candidate
-                && decision.kind != truepeak_core::DecisionKind::ProbeEstimate
-                && let Some(path) = paths.get(index)
-            {
-                exact.insert(path.clone());
-            }
-        }
-        return exact;
     }
 }

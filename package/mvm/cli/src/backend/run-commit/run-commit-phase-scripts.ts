@@ -13,6 +13,10 @@ import { DEV_TOOLS_RUSTUP_HOME, } from '../../dev-tools-recipe-paths.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import { RUN_COMMIT_REPOSITORY_DIR, } from './commit-checkout.ts';
+import {
+  RUN_METRICS_CHECKOUT_ENV,
+  RUN_METRICS_MARK_ENV,
+} from '../run-report/guest-metrics.ts';
 import { removeIgnoredFilesNoToolChecksLineOf, } from './remove-ignored-files-no-tool-checks.ts';
 import {
   exportedNamesOf,
@@ -96,21 +100,31 @@ export function phaseQuotedWord(word: string,): string {
 
  @param gitConfigPath - path of this run's empty Git configuration file
 
+ @param home - home folder the script gives the command, `/root` when omitted
+
+ @param repositoryDir - folder inside the machine holding the checkout
+
  @returns the shell lines
 
  @example
  ```ts
- runCommitEnvironmentLinesOf(RUN_COMMIT_GIT_CONFIG_PATH);
+ runCommitEnvironmentLinesOf({ gitConfigPath: RUN_COMMIT_GIT_CONFIG_PATH });
  ```
  */
-export function runCommitEnvironmentLinesOf(
-  gitConfigPath: string = RUN_COMMIT_GIT_CONFIG_PATH,
-): readonly string[] {
+export function runCommitEnvironmentLinesOf({
+  gitConfigPath = RUN_COMMIT_GIT_CONFIG_PATH,
+  home = '/root',
+  repositoryDir = RUN_COMMIT_REPOSITORY_DIR,
+}: {
+  readonly gitConfigPath?: string;
+  readonly home?: string;
+  readonly repositoryDir?: string;
+} = {},): readonly string[] {
   return [
-    'export HOME=/root',
-    'export CARGO_HOME=/root/.cargo',
+    `export HOME=${phaseQuotedWord(home,)}`,
+    `export CARGO_HOME=${phaseQuotedWord(`${home}/.cargo`,)}`,
     `export RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME}`,
-    `export PATH=/usr/local/bin:/opt/mvm-dev-tools/bin:/root/.local/bin:${RUN_COMMIT_REPOSITORY_DIR}/node_modules/.bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
+    `export PATH=/usr/local/bin:/opt/mvm-dev-tools/bin:${phaseQuotedWord(`${home}/.local/bin`,)}:${phaseQuotedWord(`${repositoryDir}/node_modules/.bin`,)}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
     `export GIT_CONFIG_GLOBAL=${phaseQuotedWord(gitConfigPath,)}`,
     'export GIT_CONFIG_NOSYSTEM=1',
     'export GIT_TERMINAL_PROMPT=0',
@@ -137,6 +151,8 @@ export function runCommitEnvironmentLinesOf(
 
  @param gitConfigPath - path of this run's global Git configuration file
 
+ @param home - home folder the script gives the command, `/root` when omitted
+
  @returns the setup script
 
  @example
@@ -150,12 +166,14 @@ export function runCommitSetupScriptOf({
   source,
   repositoryDir = RUN_COMMIT_REPOSITORY_DIR,
   gitConfigPath = RUN_COMMIT_GIT_CONFIG_PATH,
+  home = '/root',
 }: {
   readonly freshTemporary?: FreshTemporaryFolder;
   readonly preparation?: readonly string[];
   readonly source: CommitSource;
   readonly repositoryDir?: string;
   readonly gitConfigPath?: string;
+  readonly home?: string;
 }): string {
   /**
    Quoted repository folder.
@@ -203,7 +221,11 @@ export function runCommitSetupScriptOf({
     '  exit 75',
     'fi',
     `export GIT_ASKPASS=${phaseQuotedWord('',)}`,
-    ...runCommitEnvironmentLinesOf(gitConfigPath,),
+    ...runCommitEnvironmentLinesOf({
+      gitConfigPath,
+      home,
+      repositoryDir,
+    },),
     `mkdir --parents ${phaseQuotedWord(dirname(gitConfigPath,),)}`,
     `: > ${phaseQuotedWord(gitConfigPath,)}`,
     `chown --recursive "$(id --user):$(id --group)" ${dir} ${lockDirectory} 2>/dev/null || true`,
@@ -259,6 +281,8 @@ export function runCommitSetupScriptOf({
 
  @param gitConfigPath - path of this run's global Git configuration file
 
+ @param home - home folder the script gives the command, `/root` when omitted
+
  @returns the command script
 
  @example
@@ -270,10 +294,12 @@ export function runCommitCommandScriptOf({
   words,
   repositoryDir = RUN_COMMIT_REPOSITORY_DIR,
   gitConfigPath = RUN_COMMIT_GIT_CONFIG_PATH,
+  home = '/root',
 }: {
   readonly words: readonly string[];
   readonly repositoryDir?: string;
   readonly gitConfigPath?: string;
+  readonly home?: string;
 }): string {
   if (words.length === 0)
     throw new Error('run-commit needs a command line after --',);
@@ -290,7 +316,11 @@ export function runCommitCommandScriptOf({
   },);
   return [
     'set -eu',
-    ...runCommitEnvironmentLinesOf(gitConfigPath,),
+    ...runCommitEnvironmentLinesOf({
+      gitConfigPath,
+      home,
+      repositoryDir,
+    },),
     readExportedValuesLineOf(
       phaseQuotedWord(exportedValuesPathOf(gitConfigPath,),),
     ),
@@ -300,6 +330,7 @@ export function runCommitCommandScriptOf({
     '  read -r mvm_metrics_mark_up mvm_metrics_mark_rest 2>/dev/null < /proc/uptime || true',
     String.raw`  printf '%s\n' "$mvm_metrics_mark_up" 2>/dev/null > "$MVM_RUN_METRICS_MARK" || true`,
     'fi',
+    `unset ${RUN_METRICS_MARK_ENV} ${RUN_METRICS_CHECKOUT_ENV}`,
     'set +eu',
     commandLine,
     'run_commit_status=$?',

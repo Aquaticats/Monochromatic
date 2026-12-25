@@ -24,9 +24,8 @@ the red run before the port existed,
 the built package's `lint.types`,
 `lint` and `test.unit` targets,
 and one real Beam sandbox probe recorded below.
-What is open:
-no full live `run-commit` through `auto` was run because this workstation was under the `LXO` threshold and the direct `beam-container` backend has no `runCommit` operation;
-a full paid run is left to the coordinating session.
+Since 2026-12-25 a job that needs the repository's build tools gets no Beam container
+([why](#a-build-that-needs-the-pinned-tools)).
 
 ## What Beam's container CLI takes
 
@@ -114,10 +113,33 @@ so `run-commit` cannot prepare its checkout and run in it over several steps or 
 Google Cloud Run's plain `run` and `exec` still print the command's own output and exit code from Cloud Logging after the execution ends;
 that does not give `run-commit` the standing filesystem and file transfer it needs.
 
+## A build that needs the pinned tools
+
+**Written by Claude** on 2026-12-25.
+Four `run-commit` runs were made on this container that day through `auto`,
+with 8 processors and 16 GiB and every other company left out of the offers.
+
+- `echo` needs no build tool:
+  setup took 40 seconds in both runs and the command answered as root.
+- `pants --no-pantsd export-codegen //package/mvm/cli:build` needs them:
+  setup took 278 and 328 seconds,
+  and both builds ended with exit 1 where one of its steps started `cargo`:
+
+```text
+cargo: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.38' not found (required by cargo)
+cargo: /lib/x86_64-linux-gnu/libc.so.6: weak version `GLIBC_2.39' not found (required by cargo)
+```
+
+A step that starts `cargo` can stand anywhere behind a task of the repository,
+so `run-commit` leaves this container out for every command that gets the pinned tools
+(`src/backend/asks-each-place-in-turn/run-commit-places-too-old-for-the-build-tools.ts`)
+and says so in the log and in the final refusal.
+Beam's virtual machine costs the same,
+runs Ubuntu 24.04 and takes such a job.
+
 ## What is not checked
 
-No full live `run-commit` ran through `auto` on Beam's container sandbox,
-and no arm64 Beam sandbox was probed.
+No arm64 Beam sandbox was probed.
 Beam's CLI takes no image reference,
 so the sandbox always starts from Beam's default image and cannot be asked for Ubuntu 24.04;
 the probe showed Ubuntu 22.04.5 with all preparation tools present or installable.

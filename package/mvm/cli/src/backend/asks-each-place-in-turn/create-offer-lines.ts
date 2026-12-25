@@ -147,8 +147,8 @@ export function offerPriceLine(offer: CloudOffer,): string {
 
 /**
  Tells the caller of a job a container could have run what is different when a
- virtual machine took it: a container runs commands as root, and Google Cloud's
- machines run them as their login account.
+ virtual machine took it: a container runs commands as root, and the machines of
+ Google Cloud and Amazon run them as their login account.
 
  @param kind - kind of machine the job asked for
 
@@ -168,8 +168,8 @@ export function machineInsteadOfContainerLines({
   readonly kind: MachineKind;
   readonly offer: CloudOffer;
 },): readonly string[] {
-  return ((kind === 'container') && (offer.provider === 'gcloud'))
-    ? ['mvm: a virtual machine took this job, because no container that is worth its price had room; its commands run as an ordinary account, so put sudo before one that needs root',]
+  return ((kind === 'container') && ((offer.provider === 'gcloud') || (offer.provider === 'aws')))
+    ? ['mvm: a virtual machine took this job, because it was the cheapest offer with room; its commands run as an ordinary account, so put sudo before one that needs root',]
     : [];
 }
 

@@ -416,7 +416,7 @@ const GIO_LAUNCH_HELPER_RECORD_ENVIRONMENT: &str = "BROWSER_SELECTOR_GIO_LAUNCH_
 const GIO_LAUNCH_RECORD_ENVIRONMENT: &str = "BROWSER_SELECTOR_GIO_LAUNCH_RECORD_PATH";
 /// A stand-in client that records its argument and its parent program,
 /// then moves its record into place.
-const DESKTOP_ENTRY_RECORDING_CLIENT: &str = "#!/bin/sh\n{\n  printf 'arg1=%s\\n' \"$1\"\n  printf 'argc=%s\\n' \"$#\"\n  printf 'ppid=%s\\n' \"$PPID\"\n  printf 'parent_exe=%s\\n' \"$(readlink /proc/$PPID/exe)\"\n  printf 'parent_comm=%s\\n' \"$(cat /proc/$PPID/comm)\"\n} > \"$HOME/client-record.writing\" && mv \"$HOME/client-record.writing\" \"$HOME/client-record\"\n";
+const DESKTOP_ENTRY_RECORDING_CLIENT: &str = "#!/bin/sh\n{\n  printf 'arg1=%s\\n' \"$1\"\n  printf 'argc=%s\\n' \"$#\"\n  printf 'ppid=%s\\n' \"$PPID\"\n  printf 'parent_comm=%s\\n' \"$(cat /proc/$PPID/comm)\"\n} > \"$HOME/client-record.writing\" && mv \"$HOME/client-record.writing\" \"$HOME/client-record\"\n";
 /// A stand-in for GIO's start helper that records the first program GIO asks to start,
 /// then replaces itself with that program.
 /// It is Python so it is not a shell that could blur the check.
@@ -546,22 +546,17 @@ fn open_through_gio(
     );
     let record = std::fs::read_to_string(&client_record).expect("read the client record");
     let lines: Vec<&str> = record.lines().collect();
-    assert_eq!(lines.len(), 5, "{record}");
+    assert_eq!(lines.len(), 4, "{record}");
     assert_eq!(lines[0], format!("arg1={address}"), "the address arrived unchanged");
     assert_eq!(lines[1], "argc=1", "the address is one argument");
     assert!(lines[2].starts_with("ppid="), "a pid was recorded: {record}");
-    let parent_exe = lines[3]
-        .strip_prefix("parent_exe=")
-        .expect("the parent executable is recorded");
-    assert!(
-        parent_exe.starts_with('/'),
-        "the parent executable is a full path: {record}"
-    );
-    let parent_comm = lines[4]
+    let parent_comm = lines[3]
         .strip_prefix("parent_comm=")
         .expect("the parent program name is recorded");
     // GLib detaches a launched program, so its parent can be a reaper such as mvm's goproc
     // rather than the helper process; a shell that did not exec would still be the parent.
+    // The parent is asked for its name and not for its program file:
+    // an ordinary user may not read the latter when the parent is the system's first process.
     assert!(
         !["sh", "dash", "bash"].contains(&parent_comm),
         "a shell stood between GIO and the client: {parent_comm}"

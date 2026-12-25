@@ -43,9 +43,10 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T15:05-05:00.
+as of 2026-12-25T17:54-05:00.
+The green ones land one after another through the units `ci-landing-queue-1` and `ci-landing-queue-2`.
 
-With a writer:
+Being worked on:
 
 - `test/multi-the-time-of-a-lint-rule-grows-with-the-file`:
   growth tests for four lint plugins,
@@ -54,32 +55,49 @@ With a writer:
   `no-arrow-function` on nested arrows stays a known red.
   They time Oxlint itself now,
   and both old defects turn them red;
-  a writer clears what Oxlint finds in the four packages
-  and why it hung on `test-support`.
-- `test/multi-the-time-of-each-small-library-grows-with-its-work`:
-  growth tests for eight small libraries and three mends;
-  they went over their bound when they ran beside each other;
-  a writer makes them hold on GitHub with the check that measures a second time.
-- speed tests for fifteen more commands in TypeScript and six more packages in Rust,
-  three writers.
-- `test/multi-the-time-of-the-linter-and-the-scanner-engine-grows-with-the-file`:
-  both grow with the input in all five shapes measured;
-  lands when run 51837392154 is green.
-- `fix/monorepo-task-core-exec-a-hung-lint-ends-with-its-own-package`:
-  the Oxlint check gave a package's linter no limit,
-  so one that hung took the job and the other packages' results with it
-  (28 minutes in run 51832382215).
-  It gets 300 s and the same end as the test tasks.
-- `test/pi-shared-extension-verification-every-pi-plugin-loads-within-times-of-an-empty-one`:
-  speed tests for seventeen Pi plugins are written,
-  and their comparison is being made to leave out the time Pi itself takes to load.
+  Green (run 51854873281),
+  and in the queue of landings.
+- `fix/oxlint-plugin-prefer-readonly-parameter-type-the-lint-of-a-library-call-ends`:
+  the lint that hung for 28 minutes on `oxlint-plugin/test-support`.
+  Our own rule `prefer-readonly-parameter-type` searched the code of a called library again for every call it followed.
+  It reads that code once now:
+  the file that did not end in 35 seconds takes 42 with an empty cache and about one after that.
+  A test of its growth turned red with the old searches put back.
+  Green (run 51858461109),
+  and lands after the growth tests it builds on.
+  Any lint of a package is still ended after 300 seconds.
+- `perf/push-checks-the-plan-is-a-job-of-its-own`:
+  the plan of the push checks as a job of its own,
+  so that the heavy jobs do not wait for the quick checks.
+  It waits for three findings of style in `daily-update-effects.ts` and its test,
+  which the session of issue 6449 mends on `main`,
+  and then for one more run.
+- `perf/push-checks-the-android-checks-run-on-two-machines`:
+  the longest job of a whole run,
+  26 to 28 minutes,
+  divided in two.
+- speed tests:
+  five commands and watchers,
+  eight shims and shared helpers and the first web page are green on GitHub and in the queue of landings;
+  then the other six pages follow the model of the first.
 - `fix/forbidden-strings-cli-fuzz-a-smoke-run-leaves-the-corpus-as-it-was`:
-  the smoke run of the scanner deleted files of its corpus that Pants lists;
-  it works on a copy now,
-  and lands when it ends green from a clean checkout.
-- `test/upstream-fork-deepmerge-ts-fuzz-a-campaign-that-ends-by-itself`:
-  the campaign over `deepmerge-ts` has no end,
-  so the night leaves it out until it has one that ends.
+  the smoke run of the scanner deleted files of its corpus that Pants lists,
+  and Pants started it again each time.
+  It works on a copy now,
+  which ended most restarts.
+  The rest came from `cargo fuzz`,
+  which makes a folder below `artifacts/` for each target:
+  Pants does not read `.gitignore`,
+  so it saw them.
+  They are committed now,
+  as in `core.fuzz`,
+  and the task starts once (run 51851241489).
+  Green,
+  and in the queue of landings.
+  An earlier run (51841068519) also brought libFuzzer's first crash,
+  in the check and not in the scanner:
+  its own reference did not know that `foo` and `./foo` are one path.
+  It does since 2026-12-25T16:05-05:00.
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
 in 125 packages,
@@ -99,6 +117,16 @@ and two costly builds that several packages need,
 the test compositor (about 140 s) and a native library (about 45 s),
 were made on two machines instead of one.
 Nothing keeps packages that share such a build together yet.
+In `main`'s first whole run with it (51843381525) the TypeScript tests took 102.4 machine-minutes,
+against 97.8 in the one before (51828763379),
+so it shows no gain there.
+That run took 49.6 minutes from its first job to its last,
+against 34.5:
+a shared library had changed,
+which selected nearly every Rust crate
+(148.6 machine-minutes of Rust tests and Clippy against 34.7),
+and jobs waited up to 23 minutes for one of the 20 machines,
+which the runs of our branches use as well.
 
 Since 2026-12-25T15:04-05:00 the fuzz and smoke runs of every `.fuzz` package have a job:
 each night runs the tasks that read something changed and those that were red
@@ -108,7 +136,9 @@ no job ran them but for two short ones.
 In the first whole run (51808412880) no property and no campaign failed.
 The night leaves out two,
 each with its reason beside it:
-the campaign without an end,
+the endless campaign over `deepmerge-ts`,
+in whose place it runs one that ends after ten rounds
+(175 seconds in run 51843612031),
 and the Git wrapper's smoke run,
 whose instrumented build needs more memory than a hosted machine has
 (with its session).
@@ -155,23 +185,36 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
 - **What is red on `main`**,
-  by its whole run 51808759454 (started 2026-12-25T10:41-05:00):
-  - the lock check,
-    for four crates of the secret store whose publisher or repository changed
-    (reviewed;
-    the exceptions wait for the owner);
-  - findings of the repository's linter in Rust files,
-    most of them files over 300 lines of code:
-    those of `cargo-shadow` and `file-enforcer` are mended on `main` since 2026-12-25T13:23-05:00,
-    those of `chromapm` and the Git wrapper are with the session that owns them,
-    those of the music player and of `opened-files` are mended on `main` since 2026-12-25T12:01-05:00;
-  - the tests of `mvm/cli`,
-    stopped after 1,200 seconds,
-    and twelve of its cases that fail,
-    all with the session that owns `mvm`
-    (the ledger of container starts and two lines of Oxlint are mended on `main` since 2026-12-25T11:43-05:00);
-  - small causes in seven packages,
-    mended on `main` since 2026-12-25T12:01-05:00.
+  by its run 51838050167 (started 2026-12-25T14:41-05:00),
+  each told to the session that owns it:
+  - the lock check:
+    the owner approved the four crates of the secret store whose repository moved
+    (on `main` since 2026-12-25T15:25-05:00),
+    and `js-sys` and the `wasm-bindgen` family were too young until 2026-12-25T16:22-05:00,
+    so the next whole run shows whether it is green;
+  - the music player:
+    one test of its reader for slow drives,
+    one of 2,624 Android tests,
+    and three findings of the linter;
+  - `mvm/cli`:
+    five of its red test files are mended on `main` since 2026-12-25T15:44-05:00;
+    `backend/ovh/exec` and `dev-tools-podman-image` follow,
+    and so does a start that loads one backend,
+    because the suite takes 1,188 of the 1,200 seconds it may;
+  - two files of the Git wrapper over 300 lines of code.
+  Mended on `main` since that run started:
+  the test of the `cargo-shadow` suite's stop signal (15:19),
+  the comparison program of the start-time tests (15:22),
+  the ledger of container starts (15:25),
+  and everything of the browser picker and the hidden KWin session
+  (15:50,
+  green in run 51843168633 before the merge),
+  and since 17:52 three tests that were red for the speed of GitHub's machines,
+  and three of `core-exec` that landings of the same day had broken:
+  a crate the Windows job did not check out,
+  a library `crate-release` no longer uses,
+  and an import of built output that is an exception on purpose.
+  The check before a landing runs those three tests now.
 - **A whole push run of `main` takes 35 minutes** (51828763379),
   where it took 41 in the morning of 2026-12-25 and 60 to 80 in the night before.
   What it waits for,
@@ -307,18 +350,30 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **102 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+- **43 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
   counted on 2026-12-25;
   a day before,
   249 had none.
   Since 2026-12-25T09:50-05:00 a package without one is refused unless `speed_test_entries.json` says why:
   the test is still to be written,
-  another package's test covers it (54),
-  or nothing in it takes time (29).
+  another package's test covers it (58),
+  or nothing in it takes time (39).
   Which package needs which test is in [the audit](../audit/ci-speed-tests-which-packages-need-one-2026-12-24.md).
   The entries "covered by" come from what imports what,
   and nobody has followed each through a run.
   Written one package at a time.
+- **Nested phrases of `i18n-compose/core` take the square of their depth**,
+  because the joined text is copied whole at each level to read its last character.
+  Its test of 2026-12-25 measures a depth no page reaches
+  and holds the known behavior,
+  so it says when that changes.
+- **Three commands load modules at each start that they do not use**
+  (15 to 23 times an empty Node program,
+  by their tests of 2026-12-25).
+  `music-player/desktop-e2e` and `music-player/readme-gallery` load those of every subcommand,
+  which is with the music player's session;
+  `terminal-recording/windows-desktop-video` loads every backend of `mvm`,
+  which ends when `mvm` loads only the one a command uses.
 - **Two commands start slowly for a known reason**,
   found by the start-time tests of 2026-12-25:
   `dependency-catalog/cli-cube` bundles its page's program with Rolldown on every run

@@ -17,9 +17,6 @@ import { resolve, } from 'node:path';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { diagnoseImmaturePicks, } from './diagnose.ts';
-import { runPnpm, } from './pnpm.ts';
-import { formatImmatureReport, } from './report.ts';
 import {
   describeUpdateFailure,
   type FailedUpdateOutcome,
@@ -97,6 +94,18 @@ if (!outcome.ok) {
     .includes(STRICT_REQUIRES_SAVE_CODE,))
     throw new PnpmUpdateError(outcome,);
   l.info(`${STRICT_REQUIRES_SAVE_CODE}: diagnosing which versions are too new`,);
+  /**
+   Diagnosis modules loaded only here, so a successful update does not load them.
+   */
+  const [
+    { diagnoseImmaturePicks, },
+    { formatImmatureReport, },
+    { runPnpm, },
+  ] = await Promise.all([
+    import('./diagnose.ts',),
+    import('./report.ts',),
+    import('./pnpm.ts',),
+  ],);
   /**
    Blocked picks and configured age.
    */

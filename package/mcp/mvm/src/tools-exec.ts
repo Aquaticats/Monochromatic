@@ -101,7 +101,7 @@ export const runTool: ToolEntry = defineTool({
   name: 'run_in_vm',
   entry: {
     description:
-      'Creates an ephemeral machine, runs a shell command inside it, then destroys it: a container on a host that offers one unless `needs_vm` declares a need only a virtual machine meets, in which case a virtual machine is made, and under auto a job without a need goes to a container that costs no more than the machine it replaces, else to the cheapest machine. Returns stdout, stderr, and exit code. `vcpus` and `memory` ask for floors on a fresh machine: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read, and auto tries this workstation first when its room allows, then the fitting offers named above cheapest first, then this workstation again if only its load sent the job away. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. `from` clones an existing VM instead, a clone keeps the source size, so `from` cannot be combined with either floor. `network` says what the ephemeral guest\'s network is: `user` (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and `none` gives it no network device at all, so the command inside it cannot reach a network; `none` is libvirt only, and refused beside `from`; gcloud machines also refuse it. `image` picks the fresh VM\'s image, as create_vm takes it, reactos included on libvirt; `screen` gives it a video card. Both are refused beside `from`. Runs on the selected backend.',
+      'Creates an ephemeral machine, runs a shell command inside it, then destroys it: a container on a host that offers one unless `needs_vm` declares a need only a virtual machine meets, in which case a virtual machine is made, and under auto a job without a need goes to the cheapest offer, container or machine, and to a container where both cost the same. Returns stdout, stderr, and exit code. `vcpus` and `memory` ask for floors on a fresh machine: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read, and auto tries this workstation first when its room allows, then the fitting offers named above cheapest first, then this workstation again if only its load sent the job away. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. `from` clones an existing VM instead, a clone keeps the source size, so `from` cannot be combined with either floor. `network` says what the ephemeral guest\'s network is: `user` (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and `none` gives it no network device at all, so the command inside it cannot reach a network; `none` is libvirt only, and refused beside `from`; gcloud machines also refuse it. `image` picks the fresh VM\'s image, as create_vm takes it, reactos included on libvirt; `screen` gives it a video card. Both are refused beside `from`. Runs on the selected backend.',
     schema: strictArguments({
       command: requiredString(
         'Shell command to run inside the VM (libvirt: bash, PowerShell or a ReactOS cmd.exe command file via guest agent; hetzner, ovh and gcloud: remote login shell)',
@@ -127,7 +127,7 @@ export const runTool: ToolEntry = defineTool({
         words: NETWORK_MODES,
       }),
       needs_vm: optionalChoice({
-        description: 'A need only a virtual machine meets, keeping the job on virtual machines instead of a container: own-kernel, kernel-modules, kvm, nested-podman or container-kernel-missing-system-call; kvm gives a machine whose guest has a working /dev/kvm on libvirt and gcloud and is refused on beam, which has none; omit it to run in a container while one costs no more than a machine',
+        description: 'A need only a virtual machine meets, keeping the job on virtual machines instead of a container: own-kernel, kernel-modules, kvm, nested-podman or container-kernel-missing-system-call; kvm gives a machine whose guest has a working /dev/kvm on libvirt and gcloud and is refused on beam, which has none; omit it to run on the cheapest offer, container or machine',
         words: VIRTUAL_MACHINE_NEEDS,
       }),
       backend: BACKEND_ARGUMENT,
@@ -224,8 +224,18 @@ export const runTool: ToolEntry = defineTool({
          The command's own output, which every caller reads first.
          */
         const output = formatExecResult(result,);
+        /**
+         What the caller should know of the machine: its size, and the notes a
+         create_vm answer carries too, such as commands that are not root there.
+         */
+        const machineLines = [
+          created.sizeLine,
+          ...(created.notes ?? []),
+        ].filter(function notEmpty(line,) {
+          return line !== '';
+        },);
         return textResponse(
-          (created.sizeLine === '') ? output : `${created.sizeLine}\n\n${output}`,
+          (machineLines.length === 0) ? output : `${machineLines.join('\n',)}\n\n${output}`,
         );
       }
       catch (err: unknown) {

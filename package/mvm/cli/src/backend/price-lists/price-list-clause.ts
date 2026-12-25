@@ -26,6 +26,10 @@ export type PriceListFacts = {
    */
   readonly readOn?: string;
   /**
+   Exact moment the list was read, when one is kept with it.
+   */
+  readonly readAt?: string;
+  /**
    Why a stale or unavailable list fell back.
    */
   readonly reason?: string;

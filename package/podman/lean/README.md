@@ -520,3 +520,20 @@ This package does not set it.
 - Four containers that ended days or weeks ago stood at 7.4 GB;
   stopped containers now go seven days after they ended
   ([the owner's answer](../../../doc/decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md)).
+
+## Speed test
+
+`tests/how_fast_a_cleanup_pass_is.rs` starts the built program for one `--dry-run` pass
+against `/usr/bin/true`,
+on a fixture repository,
+home and state folder of its own,
+with a stand-in `podman` first on its search path that answers an empty store.
+A pass is a command a person waits for,
+so the ratio of processor time is compared in turns.
+The bound is 48.58 times `true`,
+one and a half times the highest of five measured ratios (31.409 to 32.383) on 2026-12-25
+on a rented Google Cloud machine (4 vCPUs,
+c3-standard-4,
+16 GiB,
+Intel Xeon Platinum 8481C CPU @ 2.70 GHz);
+the control against itself ranged 1.006 to 1.041 and is allowed 1.25.

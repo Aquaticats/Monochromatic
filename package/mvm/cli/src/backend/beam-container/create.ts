@@ -14,20 +14,20 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { PLAIN_CACHYOS_IMAGE_NAME, } from '../../plain-cachyos-image-name.ts';
 import { memoryGiBForProcessors, } from '../memory-for-a-rented-machine.ts';
 import { DEFAULT_FLOOR_VCPUS, } from '../size-request.ts';
-import type { BeamTier, } from '../beam/config.ts';
+import type { BeamTier, } from '../beam-configuration.ts';
 import {
   BeamCreateFailureError,
   isAccountQuotaRefusal,
   isCapacityRefusal,
   isNameTakenRefusal,
   isSharedSizeRefusal,
-} from '../beam/failure.ts';
-import { isRecord as isBeamRecord, } from '../beam/records.ts';
+} from '../beam-failure.ts';
+import { isRecord as isBeamRecord, } from '../plain-record.ts';
 import {
   maskBeamText,
   type BeamAnswer,
-} from '../beam/runner.ts';
-import { beamTiersToTry, } from '../beam/size.ts';
+} from '../beam-command-runner.ts';
+import { beamTiersToTry, } from '../beam-size.ts';
 import {
   beamPriceUsd,
   readBeamPriceList,

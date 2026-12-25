@@ -142,6 +142,18 @@ The unit suite runs each property 400 times from one fixed seed,
 and the coverage gate measures that bounded layer.
 Regenerate the type-level soundness corpus with `generate:type-cases` after a generator or version change.
 
+The `fuzz` task starts the unbounded property campaign in a 2 GiB,
+2 CPU podman container.
+Each round draws one seed and runs every property file at 10,000 runs,
+and the task runs until a counterexample or an interruption.
+The `smoke` task runs the same campaign for 10 rounds of 10,000 runs and then exits 0;
+it takes about two minutes
+(one 10,000-run round took 12 s on GitHub in run 51808412880).
+A failing round ends either task at once with a failing status,
+logs the file,
+the seed and the smallest failing input,
+and writes a replay record under `dist/fuzz-failure`.
+
 Mutation testing of a deepmerge-ts checkout
 (StrykerJS,
 Vitest,

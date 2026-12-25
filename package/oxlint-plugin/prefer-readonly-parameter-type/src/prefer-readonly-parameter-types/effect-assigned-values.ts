@@ -97,77 +97,111 @@ export function assignedValuesInScope({
     return [];
   return enclosingScope(declared,)
     .flatMap(function assignmentsInScope(scope,): readonly Node[] {
-      return collectAstNodes(scope,)
-        .flatMap(function assignedValue(candidate,): readonly Node[] {
-          return assignedRight({
-            project,
-            candidate,
-            targetName: node,
-          },);
-        },);
+      /**
+       Assignment index of this enclosing scope.
+       */
+      const index = assignmentIndexFor({
+        project,
+        scope,
+      },);
+      return [...index.get(target.id,) ?? [],];
     },);
+}
+
+/**
+ Assignment indexes built for one semantic project snapshot, keyed by enclosing scope.
+ */
+const assignmentIndexByProject = new WeakMap<
+  Project,
+  Map<Node, ReadonlyMap<number, readonly Node[]>>
+  >();
+
+/**
+ Returns right-hand sides assigned to each binding in one enclosing scope, built once per snapshot.
+
+ The walk used to scan the whole enclosing scope for each call expression it followed, so
+ resolving a call inside a callee rescanned the callee's scope, and following many calls
+ in one large installed package cost the square of its size.
+
+ @param project - TypeScript project resolving assignment target symbols.
+
+ @param scope - Callable or source file whose assignments are indexed.
+
+ @returns right-hand sides keyed by assigned binding symbol id.
+
+ @example
+ ```ts
+ assignmentIndexFor({ project, scope });
+ ```
+ */
+function assignmentIndexFor({
+  project,
+  scope,
+}: {
+  readonly project: Project;
+  readonly scope: Node;
+},): ReadonlyMap<number, readonly Node[]> {
+  /**
+   Indexes built for this exact semantic project snapshot.
+   */
+  const byScope = assignmentIndexByProject.get(project,)
+    ?? new Map<Node, ReadonlyMap<number, readonly Node[]>>();
+  assignmentIndexByProject.set(
+    project,
+    byScope,
+  );
+  /**
+   Index already built for this scope.
+   */
+  const existing = byScope.get(scope,);
+  if (existing !== undefined)
+    return existing;
+  /**
+   Right-hand sides assigned to each binding symbol in this scope.
+   */
+  const index = new Map<number, Node[]>();
+  collectAstNodes(scope,)
+    .forEach(function assignedValue(candidate,): void {
+      if (!isBinaryExpression(candidate,))
+        return;
+      if (candidate.operatorToken
+        .kind
+        !== SyntaxKind.EqualsToken)
+        return;
+      /**
+       Target the assignment writes to.
+       */
+      const { left, } = candidate;
+      if (!isIdentifier(left,))
+        return;
+      /**
+       Symbol the assignment target resolves to.
+       */
+      const assigned = project.checker
+        .getResolvedSymbol(left,);
+      if (assigned === undefined)
+        return;
+      /**
+       Values already indexed for this symbol.
+       */
+      const values = index.get(assigned.id,)
+        ?? [];
+      values.push(candidate.right,);
+      index.set(
+        assigned.id,
+        values,
+      );
+    },);
+  byScope.set(
+    scope,
+    index,
+  );
+  return index;
 }
 
 //endregion Assigned values of a binding
 
-//region One candidate's assignment
-// The value one candidate assigns to the followed binding, when it assigns one.
 
-/**
- Names the value one candidate assigns to the followed binding, when it assigns one.
- 
- @param project - TypeScript project resolving the assignment target.
- 
- @param candidate - Node that may be a plain assignment.
- 
- @param targetName - Identifier whose binding is being followed.
- 
- @returns assigned value, empty when this candidate assigns something else.
- 
- @example
- ```ts
- assignedRight({ project, candidate, targetName });
- ```
- */
-function assignedRight({
-  project,
-  candidate,
-  targetName,
-}: {
-  readonly project: Project;
-  readonly candidate: Node;
-  readonly targetName: Node;
-},): readonly Node[] {
-  if (!isBinaryExpression(candidate,))
-    return [];
-  /**
-   Operator deciding whether this is a plain assignment.
-   */
-  const { kind, } = candidate.operatorToken;
-  if (kind !== SyntaxKind.EqualsToken)
-    return [];
-  /**
-   Target the assignment writes to.
-   */
-  const { left, } = candidate;
-  if ((!isIdentifier(left,)) || (!isIdentifier(targetName,)))
-    return [];
-  /**
-   Symbol that target resolves to.
-   */
-  const assigned = project.checker
-    .getResolvedSymbol(left,);
-  /**
-   Symbol the followed identifier resolves to.
-   */
-  const followed = project.checker
-    .getResolvedSymbol(targetName,);
-  return ((assigned !== undefined) && (assigned === followed))
-    ? [candidate.right,]
-    : [];
-}
-
-//endregion One candidate's assignment
 
 //region The scope holding the assignments
 // The nearest node whose subtree can hold every assignment to one declaration.
