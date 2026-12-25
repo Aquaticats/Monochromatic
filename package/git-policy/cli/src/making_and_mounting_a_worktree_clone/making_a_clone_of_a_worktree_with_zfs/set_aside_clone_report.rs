@@ -251,16 +251,6 @@ pub(crate) fn doctor_set_aside_clones_report(common_dir: &Path) -> String {
         };
         report.push_str(line.as_str());
     }
-    for folder in given_up_folders_without_a_readable_record(common_dir) {
-        report.push_str(
-            format!(
-                "zfs: set-aside copy folder {} cannot be read, so its clone is named by no set-aside copy: {}\n",
-                folder.folder.display(),
-                folder.reason
-            )
-            .as_str(),
-        );
-    }
     return report;
 }
 
