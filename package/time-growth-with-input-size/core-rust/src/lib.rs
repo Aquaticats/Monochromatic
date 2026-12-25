@@ -674,11 +674,15 @@ pub fn assert_time_grows_linearly<Input>(
     shape: &str,
     first_size: usize,
     make_input: impl Fn(usize) -> Input,
-    mut run: impl FnMut(&mut Input),
+    run: impl FnMut(&mut Input),
 ) {
-    assert_over_series(shape, || {
-        return measure_growth(first_size, &make_input, &mut run);
-    });
+    assert_time_grows_linearly_with_clock(
+        shape,
+        first_size,
+        make_input,
+        run,
+        thread_processor_time,
+    );
 }
 
 /// What:
