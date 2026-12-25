@@ -52,6 +52,10 @@ export {
   reportRunIfMeasured,
 } from './run-report.ts';
 export {
+  memoryKillLineIfAny,
+  NO_MEMORY_KILL_LINE,
+} from './memory-kill-line.ts';
+export {
   GUEST_METRICS_VERSION,
   NO_GUEST_METRICS,
   PROCESSOR_PEAK_WINDOW_SECONDS,

@@ -260,20 +260,11 @@
   "package/file-manager/variant-electron": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
-  "package/file-manager/variant-gtk-sticky": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
-  "package/file-manager/variant-qt": {
-    "test-still-to-be-written": "a window's first picture is still to be timed: the Qt file manager's speed test is still to be written."
-  },
   "package/firewall/ivpn-ipv6-rule-repair": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/fix-packages-after-copying-a-folder/core-rust": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
-  "package/forbidden-strings/cli": {
-    "test-still-to-be-written": "a function over large input; its speed test is still to be written."
   },
   "package/forbidden-strings/core": {
     "test-still-to-be-written": "a restricted regular-expression engine over large input; its growth test is still to be written."
@@ -471,7 +462,10 @@
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/nested-wayland-session/starting-a-program-in-a-test-rust": {
-    "test-still-to-be-written": "a test-support crate that starts window programs, whose callers in the terminal and file-manager window tests have no speed test yet."
+    "covered-by": {
+      "package": "package/terminal/app",
+      "reason": "its cost is the test's that starts a window through it: the first-window test of package/terminal/app runs through it."
+    }
   },
   "package/null-record/core": {
     "covered-by": {
@@ -629,9 +623,6 @@
   "package/podman/lean": {
     "test-still-to-be-written": "a command that removes what Podman leaves behind and that a person waits for; its speed test is still to be written."
   },
-  "package/repository-link/check": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/repository-move/cli": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
@@ -694,9 +685,6 @@
   },
   "package/terminal-recording/windows-desktop-video": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
-  "package/terminal/app": {
-    "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
   "package/test-container/core": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
@@ -775,9 +763,6 @@
   },
   "package/wc/app": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
-  "package/wg/cli-allowedips": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
   "package/wg/cli-quicker": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."

@@ -321,10 +321,10 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
     },);
     if (planner.present) {
       /**
-       The decision the check's own selection made, or the named packages' when a manual run names some, whose package list
-       is carried in its own output line.
+       The decision the check's own selection made, or the named packages' when a manual run names some and this check can be
+       narrowed to packages, whose package list is carried in its own output line.
        */
-      const decided = namedPackages.length > 0
+      const decided = ((namedPackages.length > 0) && nameable.has(check.id,))
         ? planner.value
           .namedDecision
           ?.({ named: namedPackages, },)

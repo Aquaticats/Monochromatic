@@ -8,13 +8,15 @@
  */
 
 import {
+  gitCompiledLinesOf,
+  opensshCompiledLinesOf,
+} from './dev-tools-recipe-compiled-lines.ts';
+import {
   DEV_TOOLS_BIN_DIR,
-  DEV_TOOLS_DIGEST_PLACEHOLDER,
   DEV_TOOLS_DOWNLOAD_PATH,
   DEV_TOOLS_GIT_LFS_PREFIX,
   DEV_TOOLS_GIT_PREFIX,
   DEV_TOOLS_LINTER_DIR,
-  DEV_TOOLS_MANIFEST_PATH,
   DEV_TOOLS_NEXTEST_DIR,
   DEV_TOOLS_NODE_DIR,
   DEV_TOOLS_OPENSSH_PREFIX,
@@ -27,14 +29,7 @@ import {
   DEV_TOOLS_RUSTUP_INIT_PATH,
 } from './dev-tools-recipe-paths.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
-import {
-  devToolsPackagesOf,
-  type DevToolsSystem,
-} from './dev-tools-recipe-systems.ts';
-import {
-  pacmanKeyringRemovalLinesOf,
-  type PacmanKeyringMaker,
-} from './pacman-keyring.ts';
+import type { DevToolsSystem, } from './dev-tools-recipe-systems.ts';
 
 //region Helpers
 
@@ -88,14 +83,27 @@ export function releaseFolderOf({
 
  @param pins - recipe pins
 
+ @param compiledSha256 - sha256 of a finished archive to install instead of building, absent to build
+
  @returns shell lines
 
  @example
  ```ts
- gitBuildLinesOf(pins);
+ gitBuildLinesOf({ pins });
  ```
  */
-export function gitBuildLinesOf(pins: DevToolsRecipePins,): readonly string[] {
+export function gitBuildLinesOf({
+  compiledSha256,
+  pins,
+}: {
+  readonly compiledSha256?: string;
+  readonly pins: DevToolsRecipePins;
+},): readonly string[] {
+  if (compiledSha256 !== undefined)
+    return gitCompiledLinesOf({
+      pins,
+      sha256: compiledSha256,
+    },);
   /**
    Folder the source unpacks into.
    */
@@ -172,14 +180,27 @@ export function gitLfsLinesOf(pins: DevToolsRecipePins,): readonly string[] {
 
  @param pins - recipe pins
 
+ @param compiledSha256 - sha256 of a finished archive to install instead of building, absent to build
+
  @returns shell lines
 
  @example
  ```ts
- opensshBuildLinesOf(pins);
+ opensshBuildLinesOf({ pins });
  ```
  */
-export function opensshBuildLinesOf(pins: DevToolsRecipePins,): readonly string[] {
+export function opensshBuildLinesOf({
+  compiledSha256,
+  pins,
+}: {
+  readonly compiledSha256?: string;
+  readonly pins: DevToolsRecipePins;
+},): readonly string[] {
+  if (compiledSha256 !== undefined)
+    return opensshCompiledLinesOf({
+      pins,
+      sha256: compiledSha256,
+    },);
   /**
    Folder the source unpacks into.
    */
@@ -325,123 +346,59 @@ export function linksLinesOf(pins: DevToolsRecipePins,): readonly string[] {
 }
 
 /**
- Lines that let the image's login account run rootless Podman and make the
- shared tools readable by every account.
+ Lines that make `/usr/bin/git` the Git the recipe installed.
+
+ Ubuntu's own `git` package owns `/usr/bin/git`. A local diversion moves that
+ file aside so `dpkg` installs its copies at the diverted name and the recipe's
+ Git stands at `/usr/bin/git`. CachyOS's pacman `git` package is as new as the
+ recipe's pinned release, so `/usr/bin/git` already is that Git and the recipe
+ leaves it alone.
+
+ @param system - system whose `/usr/bin/git` is set
 
  @returns shell lines
 
  @example
  ```ts
- guestAccountLinesOf();
+ systemGitPathLinesOf('ubuntu');
  ```
  */
-export function guestAccountLinesOf(): readonly string[] {
+export function systemGitPathLinesOf(system: DevToolsSystem,): readonly string[] {
+  if (system === 'cachyos')
+    return [];
   return [
-    'if id ubuntu >/dev/null 2>&1; then',
-    '  for subid_file in /etc/subuid /etc/subgid; do',
-    String.raw`    if ! grep --quiet '^ubuntu:' "$subid_file" 2>/dev/null; then`,
-    String.raw`      printf '%s\n' 'ubuntu:100000:65536' >> "$subid_file"`,
-    '    fi',
-    '  done',
+    'if test "$(dpkg-divert --local --listpackage /usr/bin/git)" != LOCAL; then',
+    '  dpkg-divert --local --rename --add /usr/bin/git',
     'fi',
-    String.raw`printf '%s\n' 'kernel.apparmor_restrict_unprivileged_userns=0' > /etc/sysctl.d/99-mvm-dev-tools.conf`,
-    'sysctl --quiet --write kernel.apparmor_restrict_unprivileged_userns=0 >/dev/null 2>&1 || true',
-    `chmod --recursive a+rX ${DEV_TOOLS_ROOT}`,
+    `link_tool ${DEV_TOOLS_GIT_PREFIX}/bin/git /usr/bin/git`,
   ];
 }
 
 /**
- One POSIX shell script that removes what a bake's first boot left that belongs
- to that machine or account: machine identity, host keys, credential files,
- shell histories and cloud-init's instance state. Image bakers run it right
- before shutdown; `run-commit` leaves it out because its machine keeps running.
+ Lines that take the recipe's `/usr/bin/git` link and local diversion back
+ before the recipe replaces its tools, restoring Ubuntu's own Git.
 
- @param pacmanKeyringMadeBy - who makes the next pacman keyring, on a system
- with pacman, whose keyring is then one more trace; absent on a system without
+ Ubuntu's own file is no link, so while the diversion stands any link at that
+ name is one that was put there in its place, whatever it points at. It goes
+ first: `dpkg-divert` refuses to put the diverted file back over another one.
 
- @returns shell lines, with a shebang and `set -eu`
-
- @example
- ```ts
- machineTracesRemovalLinesOf({ pacmanKeyringMadeBy: 'boot-service' });
- ```
- */
-export function machineTracesRemovalLinesOf({
-  pacmanKeyringMadeBy,
-}: {
-  readonly pacmanKeyringMadeBy?: PacmanKeyringMaker;
-} = {},): readonly string[] {
-  return [
-    '#!/bin/sh',
-    'set -eu',
-    ': > /etc/machine-id',
-    'rm --force /var/lib/dbus/machine-id',
-    'rm --force /var/lib/systemd/credential.secret /var/lib/systemd/random-seed',
-    'rm --force /etc/ssh/ssh_host_rsa_key /etc/ssh/ssh_host_rsa_key.pub /etc/ssh/ssh_host_ecdsa_key /etc/ssh/ssh_host_ecdsa_key.pub /etc/ssh/ssh_host_ed25519_key /etc/ssh/ssh_host_ed25519_key.pub /etc/ssh/ssh_host_dsa_key /etc/ssh/ssh_host_dsa_key.pub',
-    'rm --force /etc/ssl/private/ssl-cert-snakeoil.key /etc/ssl/certs/ssl-cert-snakeoil.pem',
-    'rm --force /root/.bash_history /home/*/.bash_history',
-    'rm --recursive --force /root/.ssh /home/*/.ssh',
-    'rm --recursive --force /var/lib/cloud/instances /var/lib/cloud/data /var/lib/cloud/sem',
-    'rm --force /var/log/cloud-init.log /var/log/cloud-init-output.log',
-    ...((pacmanKeyringMadeBy === undefined) ? [] : pacmanKeyringRemovalLinesOf(pacmanKeyringMadeBy,)),
-    'sync',
-    '',
-  ];
-}
-
-/**
- Lines that write the manifest naming the digest and every release held, after
- every install step succeeded.
-
- @param pins - recipe pins
-
- @param system - system whose package list the marker names
+ @param system - system whose `/usr/bin/git` is restored
 
  @returns shell lines
 
  @example
  ```ts
- manifestLinesOf({ pins, system: 'ubuntu' });
+ systemGitCleanupLinesOf('ubuntu');
  ```
  */
-export function manifestLinesOf({
-  pins,
-  system = 'ubuntu',
-}: {
-  readonly pins: DevToolsRecipePins;
-  readonly system?: DevToolsSystem;
-},): readonly string[] {
+export function systemGitCleanupLinesOf(system: DevToolsSystem,): readonly string[] {
+  if (system === 'cachyos')
+    return [];
   return [
-    '{',
-    String.raw`  printf '%s\n' 'digest=${DEV_TOOLS_DIGEST_PLACEHOLDER}'`,
-    String.raw`  printf '%s\n' ${quotedWord(`node=${pins.node
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`pnpm=${pins.pnpm
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`pants=${pins.pants
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`monochromatic-lint=${pins.linter
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`cargo-nextest=${pins.nextest
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`cargo-shadow=${pins.cargoShadow
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`rust=${pins.rust
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`rustup-init=${pins.rustupInit
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`podman=${pins.podman
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`git=${pins.git
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`git-lfs=${pins.gitLfs
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`openssh=${pins.openssh
-      .release}`,)}`,
-    String.raw`  printf '%s\n' ${quotedWord(`packages=${devToolsPackagesOf(system,)
-      .join(' ',)}`,)}`,
-    `} > ${DEV_TOOLS_MANIFEST_PATH}`,
-    `chmod 0644 ${DEV_TOOLS_MANIFEST_PATH}`,
+    'if test "$(dpkg-divert --local --listpackage /usr/bin/git)" = LOCAL; then',
+    '  if test -L /usr/bin/git; then rm --force /usr/bin/git; fi',
+    '  dpkg-divert --local --rename --remove /usr/bin/git',
+    'fi',
   ];
 }
 

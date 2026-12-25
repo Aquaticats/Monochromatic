@@ -143,6 +143,39 @@
       },
     },
   },
+  // The crate that runs programs in a hidden KWin for a test follows both layout rules from its start, with no allow
+  // list (AGENTS.md rules LYD, LYL and LYF).
+  {
+    "name": "layout-hidden-kwin-session-starting-a-program-in-a-test",
+    "files": [
+      "package/hidden-kwin-session/starting-a-program-in-a-test-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
+  // The browser selector's library, its programs, its test folder and the crate its client and server share are flat
+  // folders whose top files list their files in dependency order (AGENTS.md rules LYD, LYL and LYF).
+  {
+    "name": "layout-browser-selector-desktop-app",
+    "files": [
+      "package/browser-selector/desktop-app/**/*.rs",
+      "package/browser-selector/shared-by-client-and-server/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
   // The test-folders library the crate split lifted out of the git wrapper (round 10) carries the same two
   // layout rules with allow lists of its own, at the folder the plan gives every lifted package
   // (doc/planning/cli-git-source-layout-target-tree.md, section "What the split's command reads once a library has

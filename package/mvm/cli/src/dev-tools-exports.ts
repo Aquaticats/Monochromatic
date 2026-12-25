@@ -59,6 +59,28 @@ export {
   machineTracesRemovalScript,
   type DevToolsRecipe,
 } from './dev-tools-recipe.ts';
+export {
+  COMPILED_PROGRAM_BUILDER_ENV,
+  COMPILED_PROGRAM_OLDER_KEEP_MS,
+  buildOnRentedMachine,
+  compiledBaseOfCachyosFileName,
+  compiledBaseOfCachyosImage,
+  compiledProgramBuildImageOf,
+  compiledProgramFolderOf,
+  compiledProgramKey,
+  compiledProgramRecipeEntriesOf,
+  compiledSystemOfBase,
+  devToolsCompiledProgramInputsOf,
+  ensureCompiledProgram,
+  ensureDevToolsCompiledPrograms,
+  pruneOlderKeysOf,
+  remoteBuildScriptOf,
+  type CompiledProgramBuildProvider,
+  type CompiledProgramBuilder,
+  type CompiledProgramName,
+  type DevToolsCompiledProgram,
+  type DevToolsCompiledProgramInput,
+} from './dev-tools-compiled-programs.ts';
 export { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } from './pacman-hooks-in-a-container.ts';
 export {
   privateMaterialFindingsIn,

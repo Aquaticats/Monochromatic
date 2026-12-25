@@ -70,6 +70,15 @@ const CAUSE_CHAIN_DEPTH = 6;
 const rawArgs = process.argv
   .slice(2,);
 
+if (rawArgs[0] === '--internal-gcloud-kept-disk-sweep') {
+  /**
+   Module running the detached kept-disk sweep worker.
+   */
+  const { runGcloudKeptDiskSweepWorker, } = await import('./backend/gcloud/run-commit-kept-disk-sweep-worker.ts');
+  await runGcloudKeptDiskSweepWorker({ taskJson: rawArgs[1] ?? '', },);
+  process.exit(0);
+}
+
 if (rawArgs[0] === INTERNAL_RUN_OWNED_SWEEP_FLAG) {
   /**
    Module running the detached sweep worker.

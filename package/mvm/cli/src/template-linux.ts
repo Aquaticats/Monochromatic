@@ -6,6 +6,7 @@
  result to a standalone qcow2.
  */
 
+import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -22,14 +23,25 @@ import {
   isDevToolsImage,
 } from './dev-tools-image.ts';
 import {
+  COMPILED_PROGRAM_DELIVERY_FILES,
+  type DevToolsCompiledFile,
+  compiledBaseOfCachyosFileName,
+  compiledProgramRecipeEntriesOf,
+  devToolsCompiledProgramInputsOf,
+  ensureDevToolsCompiledPrograms,
+} from './dev-tools-compiled-programs.ts';
+import {
   DEV_TOOLS_GUEST_SCRIPT_PATH,
   DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH,
 } from './dev-tools-recipe-paths.ts';
+import { devToolsPinsOf, } from './dev-tools-recipe-pins.ts';
 import {
+  devToolsRecipeOf,
   machineTracesRemovalScript,
   type DevToolsRecipe,
 } from './dev-tools-recipe.ts';
 import { writeDevToolsTemplateReleases, } from './dev-tools-template-releases.ts';
+import { withVirtualizationTools, } from './dev-tools-virtualization.ts';
 import {
   newDatedTemplatePath,
   newestFixedImageTemplate,
@@ -122,6 +134,10 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
    when the bake runs without a lock.
    */
   let lockRoot = '';
+  /**
+   Finished archives and their checksums carried by the seed ISO.
+   */
+  const compiledDelivery: DevToolsCompiledFile[] = [];
   if (isDevToolsImage(spec,)) {
     /**
      Which image the fallback or lock selects for this bake.
@@ -144,10 +160,86 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
     }
     else {
       ({
-        recipe,
         root: lockRoot,
         spec: effectiveSpec,
       } = choice);
+      /**
+       Recipe the lock names, with the virtualization tools already in front.
+       */
+      const baseRecipe = choice.recipe;
+      /**
+       System the recipe prepares.
+       */
+      const system = devToolsSystemOf(effectiveSpec,);
+      /**
+       Base the archived programs must fit: the exact system and, for CachyOS,
+       the processor level this bake's image uses.
+       */
+      const base = (system === 'cachyos')
+        ? compiledBaseOfCachyosFileName(effectiveSpec.fileName,)
+        : undefined;
+      /**
+       Pins of the recipe the lock names.
+       */
+      const pins = await devToolsPinsOf({ root: lockRoot, },);
+      /**
+       Finished archives of the compiled programs, built in a container of the base only when absent.
+       */
+      const compiled = await ensureDevToolsCompiledPrograms({
+        programs: devToolsCompiledProgramInputsOf({
+          ...(base === undefined ? {} : { base, }),
+          pins,
+          system,
+        },),
+      },);
+      /**
+       Recipe installing those archives.
+       */
+      const compiledRecipe = await devToolsRecipeOf({
+        compiledPrograms: compiledProgramRecipeEntriesOf(compiled,),
+        root: lockRoot,
+        system,
+      },);
+      /**
+       Recipe with the virtualization tools in front, keeping the shared
+       recipe's digest for the template's name.
+       */
+      const virtualizedRecipe = withVirtualizationTools({
+        recipe: compiledRecipe,
+        system,
+      },);
+      recipe = {
+        digest: baseRecipe.digest,
+        script: virtualizedRecipe.script,
+      };
+      /**
+       Bytes of each finished archive and checksum delivered through the seed ISO.
+       */
+      for (const file of COMPILED_PROGRAM_DELIVERY_FILES) {
+        /**
+         One finished program archive of this bake.
+         */
+        const program = compiled.get(file.program,);
+        if (program === undefined)
+          continue;
+        /**
+         Bytes of one finished program archive.
+         */
+        // oxlint-disable-next-line no-await-in-loop -- one archive at a time read into the seed ISO
+        const archiveBytes = await readFile(program.archivePath,);
+        compiledDelivery.push(
+          {
+            bytes: archiveBytes,
+            isoName: file.isoArchiveName,
+            guestName: file.archiveName,
+          },
+          {
+            bytes: new TextEncoder().encode(`${program.sha256}\n`,),
+            isoName: file.isoChecksumName,
+            guestName: file.checksumName,
+          },
+        );
+      }
     }
   }
   /**
@@ -213,6 +305,7 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
   const seedIso = await createSeedIso({
     ...(recipe === NO_DEV_TOOLS_RECIPE ? {} : {
       devTools: {
+        ...(compiledDelivery.length === 0 ? {} : { compiledFiles: compiledDelivery, }),
         script: recipe.script,
         scriptPath: DEV_TOOLS_GUEST_SCRIPT_PATH,
       },

@@ -111,7 +111,7 @@ const needsVmOption = multiple(
     ),
     {
       description:
-        message`A need only a virtual machine meets, keeping the job on virtual machines instead of containers: own-kernel, kernel-modules, kvm, nested-podman or container-kernel-missing-system-call; repeat for more needs, and omit it to run in a container where a host offers one`,
+        message`A need only a virtual machine meets, keeping the job on virtual machines instead of containers: own-kernel, kernel-modules, kvm, graphics-card, nested-podman or container-kernel-missing-system-call; repeat for more needs, and omit it to run in a container where a host offers one`,
     },
   ),
 );
@@ -134,7 +134,7 @@ const pullOption = multiple(
 
 /**
  TODO: deprecate Optique
- Parser for `run-commit [--name NAME] [--prefix LETTERS] [--vcpus COUNT] [--memory GIB] [--needs-vm NEED]... [--pull PATH]... -- <words...>`:
+ Parser for `run-commit [--name NAME] [--location REGIONS] [--prefix LETTERS] [--vcpus COUNT] [--memory GIB] [--needs-vm NEED]... [--pull PATH]... -- <words...>`:
  run a command line on a fresh machine in a checkout of the caller's pushed commit.
  */
 export const runCommitCmd: SubcommandParser = command(
@@ -148,6 +148,16 @@ export const runCommitCmd: SubcommandParser = command(
           {
             description:
               message`Name the persistent template (the local libvirt qcow2 file, Beam's template or Google Cloud's kept boot disk) that keeps the prepared toolchain, checkout and ignored build folders between runs; omitted derives a stable name from the worktree's canonical path`,
+          },
+        ),
+      ),
+      locationOption: optional(
+        option(
+          '--location',
+          string({ metavar: 'REGIONS', },),
+          {
+            description:
+              message`Regions the aws backend's run-commit machine may be made in, separated by commas; omitted searches every enabled region`,
           },
         ),
       ),
@@ -175,6 +185,7 @@ export const runCommitCmd: SubcommandParser = command(
         words: v.args,
         needs: v.needs,
         ...(v.nameOption === undefined ? {} : { name: v.nameOption, }),
+        ...(v.locationOption === undefined ? {} : { location: v.locationOption, }),
         ...(v.prefixOption === undefined ? {} : { prefix: v.prefixOption, }),
         ...(v.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: v.quotaWaitSeconds, }),
         ...(v.vcpus === undefined ? {} : { vcpus: v.vcpus, }),

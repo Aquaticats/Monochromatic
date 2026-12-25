@@ -119,7 +119,12 @@ pub(crate) enum AtStart {
     HandedOver,
     /// This start took the name and serves later starts;
     /// it goes on as the player.
-    Holding(Arc<Holder>),
+    Holding(
+        /// The name on the bus,
+        /// shared with the quit,
+        /// which gives it up first.
+        Arc<Holder>,
+    ),
     /// There is no bus,
     /// or the name was taken and this start had no songs to hand over,
     /// or the holder refused or did not answer;
