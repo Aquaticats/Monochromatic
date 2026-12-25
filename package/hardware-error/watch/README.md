@@ -83,7 +83,15 @@ whose text after `Started [systemd-run]` is the command line the caller asked to
 
 ## What reaches the owner
 
-A finding reaches the screen as one notification,
+**The running watcher sends no notification yet.**
+`src/bin/watch.ts` hands `watch` no notifier,
+so a finding reaches `matches.jsonl` and the watcher's journal,
+and not the screen.
+It gets one that does not use `notify-send`
+([the decision](../../../doc/decision/plain-notify-send-is-deprecated-everywhere.md)).
+
+As designed,
+a finding reaches the screen as one notification,
 from `notify-send`,
 titled `Hardware error watch`:
 
