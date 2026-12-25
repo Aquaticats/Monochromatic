@@ -23,7 +23,6 @@ use music_player::keymap::ShortcutAction;
 use music_player::track_menu::{
     TrackMenuAction,
     access_action,
-    track_menu_actions_for,
 };
 
 /// Imports the window that the actions change.
@@ -119,6 +118,13 @@ fn run_chord_on_row(
             state.aim_menu(Some(index));
         }
     }
+    let target = read_screen().menu_target();
+    if let Some((_index, _name, path)) = target.as_ref()
+        && !crate::ui_menu::actions_offered_for(path).contains(&action)
+    {
+        tracing::debug!(?action, "the action is not offered for this track");
+        return;
+    }
     host.run_row_action(window, action);
     if popup_open {
         window.invoke_close_menu();
@@ -167,9 +173,9 @@ fn move_menu_ring(
     window: &AppWindow,
     delta: isize,
 ) {
-    let count = track_menu_actions_for().len();
     let row = {
         let mut state = write_screen();
+        let count = state.menu_actions.len();
         let next = match (state.menu_ring, delta) {
             (None, d) if d < 0 => count.saturating_sub(1),
             (None, _) => 0,
@@ -195,7 +201,7 @@ fn choose_menu_row(
     let Some(row) = read_screen().menu_ring else {
         return;
     };
-    let Some(action) = track_menu_actions_for().get(row).copied() else {
+    let Some(action) = read_screen().menu_actions.get(row).copied() else {
         return;
     };
     host.run_row_action(window, action);

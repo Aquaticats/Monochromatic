@@ -1804,3 +1804,46 @@ because this study installs nothing and starts no guest.
   notification
   and realtime calls,
   and read the audit log for denials.
+
+## Trial of lent songs (2026-12-25)
+
+**Written by Claude**,
+unapproved and non-final.
+Run on a rented Ubuntu 24.04 guest
+(Flatpak 1.14.6,
+`xdg-desktop-portal` 1.18.4,
+private `dbus-run-session`,
+Xvfb with `SLINT_BACKEND=software`)
+with the Flatpak built from commit `9e4152410fc`.
+The player's log was the proof in every case.
+
+- One song below `~/Music` opened its own folder.
+  A lent song outside opened as "Opened songs" with one row.
+  Two lent songs of different folders opened as "Opened songs" with two rows.
+  A folder below `~/Music` beside a lent song opened as "Opened songs" with only the lent song.
+- A second start with a lent song handed it to the running player;
+  the first player logged `the running player took songs from a later start has_activation_token=false files=1`,
+  then played `outside-three.flac` from the lent path.
+- The first player owned `dev.monochromatic.musicplayer` on the private session bus
+  (`this start holds the name and serves later opens`),
+  with no bus permission in the manifest.
+- After the document portal was killed and its mount remounted
+  while a lent song was open (playing,
+  then paused),
+  the player wrote no line about the song and its `ui_state` kept the same row.
+- `Show in file manager` for a lent song was tried.
+  In the Flatpak,
+  `xdg-open` (from `flatpak-xdg-utils` in the runtime)
+  called `org.freedesktop.portal.OpenURI.OpenFile` with the lent folder fd;
+  the player uses `xdg-open` on the parent folder (`src/ui_files.rs:144-148`).
+  Calling `OpenURI.OpenDirectory` directly from inside the sandbox
+  with an fd to `/run/user/1000/doc/<id>` made the stand-in `org.freedesktop.FileManager1`
+  receive `ShowItems(['file:///run/user/1000/doc/<id>'], '')`,
+  the portal path rather than the host folder.
+  Upstream 1.21 resolves the document path to the host path
+  (`desktop-portal/open-uri.c:673-675` and `:714-738`,
+  `desktop-portal/xdp-documents.c:476-508`);
+  portal 1.18.4 did not.
+  The lent-song menu keeps the entry out,
+  as the plan says,
+  until a portal shows the host folder.
