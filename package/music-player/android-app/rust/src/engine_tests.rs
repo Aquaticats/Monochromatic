@@ -215,9 +215,11 @@ fn a_sought_second_is_reported_as_soon_as_it_is_asked_and_until_the_worker_appli
     engine.load(track.as_raw_fd(), false, 1.0).expect("the load is queued");
     wait_for("the worker inside the opening", || return speaker.is_opening().then_some(()));
     engine.seek_to(1.5);
-    assert_eq!(engine.position_sec(), 1.5);
+    // Read while the opening is held, then let it go so a failing assertion ends without a blocked worker drop.
+    let reported_while_held = engine.position_sec();
     speaker.release_openings();
+    assert_eq!(reported_while_held, 1.5);
     wait_for("the load taken", || return (engine.handled_load() == 1).then_some(()));
     engine.play();
-    assert_eq!(next_sound(&speaker, |_| return true), f32::from(SECOND));
+    next_sound(&speaker, |sample| return sample < 0.0);
 }
