@@ -206,24 +206,21 @@ fn install(ansi: Option<bool>) {
         // ```ts
         // const opened = openFileForAppend(path);
         // ```
-        match std::fs::OpenOptions::new()
+        if let Ok(file) = std::fs::OpenOptions::new()
             .create(true)
             .append(true)
             .open(&path)
         {
-            Ok(file) => {
-                // What:     Installs the subscriber over the shared file.
-                // Why:      Every log line goes to the named file instead of stderr.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // installWith(new Mutex(file), ansi); return;
-                // ```
-                let _installed: bool =
-                    install_with(std::sync::Mutex::new(file), ansi);
-                return;
-            }
-            Err(_) => {}
+            // What:     Installs the subscriber over the shared file.
+            // Why:      Every log line goes to the named file instead of stderr.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // installWith(new Mutex(file), ansi); return;
+            // ```
+            let _installed: bool =
+                install_with(std::sync::Mutex::new(file), ansi);
+            return;
         }
     }
     // The answer is ignored: a second init (tests, a library that installed its own) leaves the first in place.
@@ -265,10 +262,7 @@ pub(crate) fn log_file_from_environment(
     // ```ts
     // const text = value?.trim();
     // ```
-    let text: &str = match value {
-        Some(found) => found.trim(),
-        None => return None,
-    };
+    let text: &str = value?.trim();
     if text.is_empty() {
         // What:     Returns none for a blank value.
         // Why:      Logging stays on stderr as before.
