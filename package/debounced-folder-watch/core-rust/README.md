@@ -42,6 +42,9 @@ and tells the `KnownFolders` it gets back of each folder before it lists it:
   because every listing is made under a watch that already stands.
 
 A folder that is never told is not watched on Linux.
+A program that follows single folders and nothing below them calls `watch_as_read_only_named_folders` instead:
+then a folder that appears later adds no watch at all,
+and the program's next walk watches it by naming it in `about_to_list`.
 
 ## What it reports
 

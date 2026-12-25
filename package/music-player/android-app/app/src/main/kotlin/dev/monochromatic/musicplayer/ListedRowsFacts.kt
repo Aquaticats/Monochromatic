@@ -33,7 +33,6 @@ internal fun SweepLedger.planOver(
         uris = uris,
         signatureAt = { at -> rows?.signatureAt(at) ?: TrackSignatures.of(uris[at]) },
         retryFailed = retryFailed,
-        exactSignatureAt = { at -> rows?.exactSignatureAt(at) ?: TrackSignatures.exactOf(uris[at]) },
         unreached = unreached,
         passedBy = measured,
     )

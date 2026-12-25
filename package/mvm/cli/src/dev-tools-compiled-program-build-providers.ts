@@ -93,6 +93,26 @@ const BUILD_VCPUS = 8;
 const BUILD_MEMORY_GIB = 8;
 
 /**
+ Bounds of the build container on a machine rented for it alone: everything the
+ machine was asked to have, since nothing else runs there.
+
+ @returns the option words of `podman run`
+
+ @example
+ ```ts
+ limitArgumentsOnARentedMachine(); // ['--cpus', '8', '--memory', '8g']
+ ```
+ */
+function limitArgumentsOnARentedMachine(): readonly string[] {
+  return [
+    '--cpus',
+    String(BUILD_VCPUS,),
+    '--memory',
+    `${String(BUILD_MEMORY_GIB,)}g`,
+  ];
+}
+
+/**
  Script a Google Cloud machine runs before its build container to install
  Podman when it is missing.
  */
@@ -282,6 +302,21 @@ const gcloudPodmanBuildProvider: CompiledProgramBuildProvider = {
      */
     const containerName = 'mvm-compiled-build';
     /**
+     Words that run the build script in a container of the base image.
+     */
+    const buildInContainer = [
+      'podman',
+      'run',
+      ...limitArgumentsOnARentedMachine(),
+      '--name',
+      containerName,
+      '--volume',
+      '/home/ubuntu/mvm-compiled-build.sh:/mvm-compiled-build.sh:ro',
+      baseImage,
+      'sh',
+      '/mvm-compiled-build.sh',
+    ];
+    /**
      What running the build container answered.
      */
     const ran = await gcloudExec({
@@ -290,15 +325,7 @@ const gcloudPodmanBuildProvider: CompiledProgramBuildProvider = {
         'sudo',
         '--non-interactive',
         '--',
-        'podman',
-        'run',
-        '--name',
-        containerName,
-        '--volume',
-        '/home/ubuntu/mvm-compiled-build.sh:/mvm-compiled-build.sh:ro',
-        baseImage,
-        'sh',
-        '/mvm-compiled-build.sh',
+        ...buildInContainer,
       ],
     },);
     assertBuildCommandSucceeded({
