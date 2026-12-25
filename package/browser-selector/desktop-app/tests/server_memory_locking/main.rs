@@ -197,11 +197,11 @@ fn run_probe_before_deadline(
         // ```ts
         // const status = child.exitCode; if (status !== null) break;
         // ```
-        let status = child
+        let child_status = child
             .try_wait()
             .map_err(|error| return format!("the probe's status could not be read: {error}"))?;
-        if let Some(status) = status {
-            return collect_output(child, status);
+        if let Some(ended_status) = child_status {
+            return collect_output(child, ended_status);
         }
         // What:     `if began.elapsed() >= deadline` kills and reaps a child that outlived its bound.
         // Why:      No test waits forever, and no probe process stays behind.
