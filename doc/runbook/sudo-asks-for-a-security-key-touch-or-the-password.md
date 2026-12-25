@@ -41,6 +41,14 @@ shell or script was answered recently.
   `hardware-error-watch.service` runs it about once a minute.
   Any other `dmesg` option asks.
 
+While `sudo` waits,
+a notification says which program is asking,
+which command and from which folder,
+and goes by itself once `sudo` has its answer.
+It comes from [`package/config/sudo-request-notice`](../../package/config/sudo-request-notice/README.md),
+which also says what it cannot protect from.
+Without it `sudo` asks the same way.
+
 The Nitrokey Pro is not used:
 `fido2-token -L` lists only the Nitrokey FIDO2.
 
@@ -49,6 +57,9 @@ The Nitrokey Pro is not used:
 ```text
 # /etc/pam.d/sudo
 #%PAM-1.0
+# Shows on the desktop which command is asking (package/config/sudo-request-notice). It never decides anything:
+# default=ignore drops every result, and it runs in the background with the rights of whoever called sudo.
+auth [default=ignore] pam_exec.so quiet quiet_log /usr/bin/bash -c [/usr/bin/setsid --fork /usr/bin/node /usr/local/lib/sudo-request-notice/show-sudo-request.mjs $PPID $$]
 # A touch of a key listed in /etc/u2f_mappings is enough. No key, or no touch in time: the password.
 auth		sufficient				pam_u2f.so cue origin=pam://cachyos-pc1 appid=pam://cachyos-pc1 authfile=/etc/u2f_mappings
 # The auth lines of system-auth, with one difference: a password prompt nobody could answer (a program
@@ -154,6 +165,14 @@ the watcher's command does not renew the 5 minutes,
 ordinary use does,
 and three wrong passwords still lock the account.
 
-Not checked on this workstation:
-typing the password after the change that stopped counting unanswered prompts.
-That path passed in the container with the same file.
+The owner typed the password with the key unplugged,
+after the change that stopped counting unanswered prompts,
+and it worked.
+
+With the notice's line in `/etc/pam.d/sudo`,
+a touch let a command through on this workstation,
+and the owner saw the notice appear and go.
+In a container,
+a notice that crashes,
+never ends or is missing changed nothing about who gets through,
+and no program could use it to get in without an answer.
