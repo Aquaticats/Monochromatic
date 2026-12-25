@@ -61,7 +61,8 @@ function builtFile({
 /**
  Whether only the recording service is built, in the debug profile the examples are made in.
  */
-const RECORDING_SERVICE_ONLY = process.argv.includes('--recording-service',);
+const RECORDING_SERVICE_ONLY = process.argv
+  .includes('--recording-service',);
 
 /**
  The two programs under `examples`, or only the recording service.
