@@ -405,6 +405,13 @@ with `permissions: contents: read, id-token: write, attestations: write` and the
      cargo build --release --locked --features alsa-fallback
    ```
 
+   Note of 2026-12-24T17:56:31-05:00,
+   when the mount moved (commit `b9a73f78245`):
+   the release now mounts the repository's whole `package/` folder read-only at `/package`
+   and builds from `/package/music-player/desktop-app`,
+   because the desktop app names crates outside `package/music-player` by relative path.
+   The command keeps the mount this record was written with.
+
 4. Check the libraries,
    not only the link.
    The `runtime` image holds exactly the packages listed above,

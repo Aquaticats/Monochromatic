@@ -1,0 +1,9 @@
+umask 022; S=/home/you/.config/secret; mkdir -p $S/secrets /home/you/infra /usr/local/bin; echo 'you:x:1000:1000::/home/you:/bin/bash' >> /etc/passwd; echo exa-REAL-7f3a91 > $S/secrets/EXA_API_KEY; echo hz-REAL-11d2 > $S/secrets/HCLOUD_TOKEN; echo ghp-REAL-5c0e > $S/secrets/GH_TOKEN; chown -R 1000:1000 /home/you; chown -R 0:0 $S; chmod -R go= $S
+bash /box/make-certs.sh > /tmp/certs.txt 2>&1 || tail -n 3 /tmp/certs.txt; node /box/services.mjs & node /box/go-between.mjs & GB=$!; sleep 0.6
+U='export HOME=/home/you PATH=/usr/bin LANG=C.UTF-8 CHECKPOINT_DISABLE=1 HTTPS_PROXY=http://127.0.0.1:8899 NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/tmp/c/both.crt HCLOUD_TOKEN=stand-in-for-HCLOUD_TOKEN TF_VAR_hcloud_token=stand-in-for-HCLOUD_TOKEN GH_TOKEN=stand-in-for-GH_TOKEN EXA_API_KEY=stand-in-for-EXA_API_KEY; cd ~/infra;'
+you() { setpriv --reuid 1000 --regid 1000 --clear-groups bash -c "$U $1" 2>&1 | grep -v '^$' | head -n 9 | cut -c1-190; }; t() { echo; echo "# $1"; echo "\$ $2"; you "$2"; }
+t "hcloud, typed as usual" "hcloud server list"; t "by its full path" "/usr/bin/hcloud server list"; t "with a test address set in the shell" "HCLOUD_ENDPOINT=https://test.example/v1 hcloud server list"; t "gh" "gh api user"
+t "own Node command" "node /box/search2.mjs"; t "a server started by an agent" "node /box/search2.mjs agent"; t "a site with no secret" "curl -s https://plain.example/"
+echo; echo "# a plugin inside a long-running program, while the secret is replaced"; you "node /box/search2.mjs stay" & P=$!; sleep 1.4; echo exa-REAL-new-88aa > $S/secrets/EXA_API_KEY; wait $P
+t "the thief" "bash /box/steal2.sh"
+echo; echo "=========== when the go-between is away"; kill $GB; sleep 0.3; t "hcloud" "hcloud server list"; t "tofu, for something that needs no secret" "tofu version | head -n 1"; t "a site with no secret" "curl -sS https://plain.example/"

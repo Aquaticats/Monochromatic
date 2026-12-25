@@ -1,0 +1,23 @@
+	runs = 1
+	last exit code = 1
+node:fs:785
+  return binding.open(
+                 ^
+
+Error: EPERM: operation not permitted, open '/Volumes/MacData/secret-trial-2026-12-24/between.mjs'
+    at Object.openSync (node:fs:785:18)
+    at Object.readFileSync (node:fs:631:35)
+    at readFileSync (node:internal/modules/helpers:76:43)
+    at Object.loaderMethodWrapper [as readFileSync] (node:internal/modules/helpers:125:12)
+    at getSourceSync (node:internal/modules/esm/load:38:28)
+    at defaultLoadSync (node:internal/modules/esm/load:154:34)
+    at #loadAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:859:12)
+    at #loadSync (node:internal/modules/esm/loader:891:53)
+    at ModuleLoader.load (node:internal/modules/esm/loader:840:26)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:540:31) {
+  errno: -1,
+  code: 'EPERM',
+  syscall: 'open',
+  path: '/Volumes/MacData/secret-trial-2026-12-24/be
+cat: /private/var/db/secret-trial-2026-12-24/notes: No such file or directory
+/dev/disk5s1 on /Volumes/MacData (apfs, local, nodev, nosuid, journaled, noowners)

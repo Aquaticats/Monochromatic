@@ -251,7 +251,7 @@ with continuation lines to the next blank line or heading.
 The check reports duplicate codes,
 malformed or misplaced code lines,
 codes the forbidden-strings appendixes reserve or reject,
-and every rule over the 50-word or 200-grapheme-cluster RLM limit.
+and every rule over the 200-grapheme-cluster RLM limit.
 `RLM` counting skips the code prefix,
 line indentation and Markdown link destinations,
 keeps titles and inline code,
