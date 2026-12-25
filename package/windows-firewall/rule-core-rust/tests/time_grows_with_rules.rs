@@ -210,7 +210,7 @@ fn rules_input(count: usize) -> RulesInput {
 ///     With that scan planted the test grew 15.76 times for four times the rules and failed.
 ///     On 2026-12-25,
 ///     five runs on a rented Google Cloud machine (4 vCPUs,
-///     c3-standard-4,
+///     n4-standard-4,
 ///     16 GiB,
 ///     Intel Xeon Platinum 8581C CPU @ 2.10 GHz)
 ///     after the active-ending list was made once per call

@@ -144,7 +144,7 @@ n2-standard-2,
 Intel Xeon CPU @ 2.80 GHz).
 After the change,
 five runs on 2026-12-25 on a rented Google Cloud machine (4 vCPUs,
-c3-standard-4,
+n4-standard-4,
 16 GiB,
 Intel Xeon Platinum 8581C CPU @ 2.10 GHz)
 measured 3.70 to 3.96 times for four times the rules.
