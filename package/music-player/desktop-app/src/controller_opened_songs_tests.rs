@@ -684,9 +684,10 @@ fn levels_go_to_the_private_cache_and_are_found_again_under_another_list() {
         saved_a,
         "the same file's level came back from the private cache under another list"
     );
+    let measured_names = measured_anew.lock().expect("measured").clone();
     assert!(
-        !measured_anew.lock().expect("measured").contains(&song_a),
-        "the saved level is read from the private cache and not measured anew"
+        !measured_names.contains(&song_a),
+        "the saved level is read from the private cache and not measured anew; measured {measured_names:?}, saved level {saved_a}"
     );
     let cache_second_handle = second.peaks.clone();
     second.close();
