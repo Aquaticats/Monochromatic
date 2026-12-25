@@ -3950,6 +3950,26 @@ which is the case this guard is written for.
 [reuse]: https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations
 [github-merge-keys]: https://github.com/orgs/community/discussions/185877
 
+### The apt-get update check the lint step runs
+
+GitHub's Ubuntu runner images carry package lists of other vendors in `/etc/apt/sources.list.d`,
+and `apt-get update` fails when one of them does not answer
+([it happened][tests-red-audit]).
+So a workflow step writes
+`node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts`,
+which asks only Ubuntu's own lists and tries a failed one again;
+the CI programs that run the command take the same arguments from
+`src/apt-get-update-arguments-for-ubuntu-package-lists.ts`,
+which says what each option is for.
+
+The lint step refuses a workflow or composite action that writes `apt-get update` itself,
+and names the program to write instead
+(`src/ci-push-checks-workflow-apt-get-update.ts`).
+It reads line by line,
+so it does not see a command split over two lines.
+
+[tests-red-audit]: ../../../doc/audit/tests-red-now-and-then-on-github-2026-12-25.md
+
 ### The family this check stops counting
 
 Status:
