@@ -51,8 +51,8 @@ private const val EVENT_FOLDER_OPENED: Int = 2
 /** Wire code of a launch-folder-reopened event. */
 private const val EVENT_LAUNCH_FOLDER_REOPENED: Int = 3
 
-/** Wire code of a first-album-listed event. */
-private const val EVENT_FIRST_ALBUM_LISTED: Int = 4
+/** Wire code of a last-track-stayed-sealed event. */
+private const val EVENT_LAST_TRACK_STAYED_SEALED: Int = 4
 
 /** Wire code of a screen-rows-changed event. */
 private const val EVENT_ROWS_CHANGED: Int = 5
@@ -165,7 +165,7 @@ private fun encode(event: KeystoreNoticeEvent): EncodedEvent = when (event) {
     KeystoreNoticeEvent.LockOpened -> EncodedEvent(EVENT_LOCK_OPENED, 0)
     KeystoreNoticeEvent.FolderOpened -> EncodedEvent(EVENT_FOLDER_OPENED, 0)
     KeystoreNoticeEvent.LaunchFolderReopened -> EncodedEvent(EVENT_LAUNCH_FOLDER_REOPENED, 0)
-    KeystoreNoticeEvent.FirstAlbumListed -> EncodedEvent(EVENT_FIRST_ALBUM_LISTED, 0)
+    KeystoreNoticeEvent.LastTrackStayedSealed -> EncodedEvent(EVENT_LAST_TRACK_STAYED_SEALED, 0)
     is KeystoreNoticeEvent.RowsChanged -> EncodedEvent(EVENT_ROWS_CHANGED, rowsCode(event.rows))
     is KeystoreNoticeEvent.NewGenerationStarted ->
         EncodedEvent(EVENT_NEW_GENERATION_STARTED, if (event.olderExists) 1 else 0)

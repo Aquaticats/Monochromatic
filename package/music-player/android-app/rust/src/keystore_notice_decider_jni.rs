@@ -107,8 +107,8 @@ const EVENT_LOCK_OPENED: jint = 1;
 const EVENT_FOLDER_OPENED: jint = 2;
 /// Event code for the launch reopening the saved folder.
 const EVENT_LAUNCH_FOLDER_REOPENED: jint = 3;
-/// Event code for the launch folder listing its first album.
-const EVENT_FIRST_ALBUM_LISTED: jint = 4;
+/// Event code for the launch's last track staying sealed.
+const EVENT_LAST_TRACK_STAYED_SEALED: jint = 4;
 /// Event code for changed screen-row state;
 /// the detail carries the row state.
 const EVENT_ROWS_CHANGED: jint = 5;
@@ -386,15 +386,15 @@ fn event_from_parts(event_kind: jint, detail: jint) -> Option<KeystoreNoticeEven
         // case 3: return { kind: "launchFolderReopened" };
         // ```
         EVENT_LAUNCH_FOLDER_REOPENED => Some(KeystoreNoticeEvent::LaunchFolderReopened),
-        // What:     `EVENT_FIRST_ALBUM_LISTED => Some(...)` wraps the first-album
-        //           event.
-        // Why:      The last-track line shows when the first album lists unopened.
+        // What:     `EVENT_LAST_TRACK_STAYED_SEALED => Some(...)` wraps the
+        //           stayed-sealed event.
+        // Why:      The app has seen that the last track did not come back, so the line shows.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // case 4: return { kind: "firstAlbumListed" };
+        // case 4: return { kind: "lastTrackStayedSealed" };
         // ```
-        EVENT_FIRST_ALBUM_LISTED => Some(KeystoreNoticeEvent::FirstAlbumListed),
+        EVENT_LAST_TRACK_STAYED_SEALED => Some(KeystoreNoticeEvent::LastTrackStayedSealed),
         // What:     `EVENT_ROWS_CHANGED => Some(...)` wraps the row state decoded
         //           from the detail.
         // Why:      Notices key on whether rows wait, measure, or neither.

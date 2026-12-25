@@ -104,6 +104,20 @@ use podman_lean::pause_processes::{
 };
 
 /// What:
+/// `use podman_lean::podman_real::{repository_of, run_program};` imports the question for the main checkout and the bounded run of a program.
+/// Why:
+/// `service-install` names the checkout in the unit and asks the user manager.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { repositoryOf, runProgram } from './podman_real.ts';
+/// ```
+use podman_lean::podman_real::{
+    repository_of,
+    run_program,
+};
+
+/// What:
 /// `use podman_lean::report_lines::summary_line;` imports the writer of a summary line.
 /// Why:
 /// The one-folder command prints what it did.
@@ -113,6 +127,20 @@ use podman_lean::pause_processes::{
 /// import { summaryLine } from './report_lines.ts';
 /// ```
 use podman_lean::report_lines::summary_line;
+
+/// What:
+/// `use podman_lean::service_units::{Install, install};` imports what the install is asked to do and the install itself.
+/// Why:
+/// `service-install` becomes one of these.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { install, type Install } from './service_units.ts';
+/// ```
+use podman_lean::service_units::{
+    Install,
+    install,
+};
 
 /// What:
 ///     `Arguments` is the command line as a type.
@@ -132,7 +160,7 @@ use podman_lean::report_lines::summary_line;
     version,
     about = "Removes what Podman leaves behind after its age: stopped containers, working containers of ended builds, images and volumes nothing uses, and pause processes nobody needs.",
     long_about = "Removes what Podman leaves behind after its age: stopped containers, working containers of ended builds, images and volumes nothing uses, and pause processes nobody needs. It works as the account that starts it, never as root. An image with no name and the working container of an ended build go after a day; a named image, a volume and a stopped container (counted from its end) after seven days; an image or volume that the current sources of the repository name stays.",
-    after_help = "Exit status: 0 the pass ran, also when it kept everything or another pass was running; 1 Podman could not be used, no repository was found, the clock record could not be read, or a listing or removal failed; 2 the arguments were refused."
+    after_help = "Exit status: 0 the pass ran, also when it kept everything or another pass was running; 1 Podman could not be used, no repository was found, the clock record could not be read, or a listing or removal failed; 2 the arguments were refused. service-install: 0 the units are written and, without --no-enable, the timer is enabled; 1 they are not, or the user manager kept an older copy."
 )]
 struct Arguments {
     /// Remove nothing and end no process;
@@ -156,11 +184,14 @@ struct Arguments {
 ///     an `enum` is one of the listed kinds,
 ///     each with its fields.
 /// Why:
-///     A program that made a runtime folder ends that folder's pause process before deleting it.
+///     A program that made a runtime folder ends that folder's pause process before deleting it,
+///     and a person installs the hourly timer once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OtherCommand = { kind: 'end-pause-process'; runtimeFolder: string; dryRun: boolean };
+/// type OtherCommand =
+///   | { kind: 'end-pause-process'; runtimeFolder: string; dryRun: boolean }
+///   | { kind: 'service-install'; noEnable: boolean; unitDirectory?: string };
 /// ```
 #[derive(Subcommand, Debug)]
 enum OtherCommand {
@@ -175,6 +206,84 @@ enum OtherCommand {
         #[arg(long)]
         dry_run: bool,
     },
+    /// Write podman-lean.service and podman-lean.timer into the user's systemd folder and enable the timer,
+    /// without reloading the user manager:
+    /// one pass each hour.
+    /// Give --repository before it,
+    /// or start it in the repository.
+    ServiceInstall {
+        /// Write the units and enable and start nothing.
+        #[arg(long)]
+        no_enable: bool,
+        /// Write the units here instead of ~/.config/systemd/user.
+        #[arg(long)]
+        unit_directory: Option<PathBuf>,
+    },
+}
+
+/// What:
+///     `install_the_timer` finds the main checkout,
+///     the installed program and the unit folder,
+///     runs the install and prints what it did.
+///     `Option<PathBuf>` is a path or nothing.
+/// Why:
+///     The unit names all three whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function installTheTimer(repository: string, noEnable: boolean, unitDirectory?: string): number
+/// ```
+fn install_the_timer(
+    folder: &std::path::Path,
+    no_enable: bool,
+    unit_directory: Option<PathBuf>,
+) -> ExitCode {
+    // What: `match` takes the `Result` apart; `eprintln!` writes to standard error.
+    // Why: without a checkout there is nothing to name in the unit.
+    let repository: PathBuf = match repository_of(folder) {
+        Ok(found) => found,
+        Err(reason) => {
+            eprintln!(
+                "podman-lean: service-install: no repository was found at {}, so no unit was written; give --repository a folder of the repository whose sources name the images and volumes to keep ({reason})",
+                folder.display()
+            );
+            return ExitCode::FAILURE;
+        }
+    };
+    let units: PathBuf = match unit_directory {
+        Some(chosen) => chosen,
+        None => match std::env::var_os("HOME") {
+            Some(home) => PathBuf::from(home).join(".config/systemd/user"),
+            None => {
+                eprintln!(
+                    "podman-lean: service-install: HOME is not set, so give --unit-directory"
+                );
+                return ExitCode::FAILURE;
+            }
+        },
+    };
+    let program: PathBuf = repository.join(".cache/chromapm-bin/podman-lean");
+    let wanted: Install<'_> = Install {
+        program: &program,
+        repository: &repository,
+        unit_directory: &units,
+        enable: !no_enable,
+    };
+    match install(&wanted, run_program) {
+        Ok(outcome) => {
+            for line in outcome.lines {
+                summary_line(&line);
+            }
+            if outcome.complete {
+                return ExitCode::SUCCESS;
+            }
+            return ExitCode::FAILURE;
+        }
+        Err(reason) => {
+            eprintln!("podman-lean: service-install: {reason}");
+            return ExitCode::FAILURE;
+        }
+    }
 }
 
 /// What:
@@ -189,6 +298,26 @@ enum OtherCommand {
 /// ```
 fn main() -> ExitCode {
     let arguments: Arguments = Arguments::parse();
+    // What: `matches!` asks whether the value is of one kind, whatever its fields.
+    // Why: an install that was asked to change nothing must not install.
+    if matches!(arguments.command, Some(OtherCommand::ServiceInstall { .. }))
+        && (arguments.dry_run || arguments.deadline_minutes.is_some())
+    {
+        eprintln!(
+            "podman-lean: service-install takes neither --dry-run nor --deadline-minutes; --no-enable writes the units and starts nothing"
+        );
+        return ExitCode::from(2);
+    }
+    if let Some(OtherCommand::ServiceInstall {
+        no_enable,
+        unit_directory,
+    }) = arguments.command
+    {
+        let folder: PathBuf = arguments
+            .repository
+            .unwrap_or_else(|| return PathBuf::from("."));
+        return install_the_timer(&folder, no_enable, unit_directory);
+    }
     if let Some(OtherCommand::EndPauseProcess {
         runtime_folder,
         dry_run,

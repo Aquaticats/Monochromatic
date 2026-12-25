@@ -186,7 +186,6 @@ so each gap is confirmed before a test is written.
   `package-test-kinds.ts` in the push checks now fails a package that lacks a test its kind needs.
   The gaps it found are the entries of `unit_test_exempt_packages.json` that say "open gap":
   eleven commands and three web packages are briefed,
-  `wfwc` and `wfwc-svc` were offered to the session that owns them,
   and nobody has `monochromatic-file-manager-qt`
   and the two commands of `package/pi-shared/subagent-driver` yet.
 - **249 packages have no speed test** (rule `HFM` in `AGENTS.md`).
