@@ -1,0 +1,9 @@
+#!/bin/bash
+# Makes the store as a scene needs it: stage (small|all|none) [the program to install].
+A=/opt/kit/as-you; echo 'you ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/zz-for-the-stage; [ -x /usr/local/bin/secret ] && $A secret uninstall > /dev/null 2>&1; rm --recursive --force /home/you/.config/secret /home/you/.config/away /home/you/.config/bad /home/you/.config/nightly.password /home/you/lost-backup
+curl --silent https://api.hetzner.cloud/reset > /dev/null; cp /opt/kit/home/* /home/you/; cp /opt/kit/bashrc /home/you/.bashrc; cp "${2:-/opt/kit/secret}" /home/you/secret; echo '//registry.npmjs.org/:_authToken=${NPM_TOKEN}' > /home/you/.npmrc; chmod 755 /home/you/secret /home/you/{send,ask,stubborn,say-hello,bad-package,greedy-package,thief-asks,swap-the-folder}; chown --recursive you: /home/you 2> /dev/null
+if [ "$1" != none ]; then $A ./secret install > /dev/null || exit 1; names="HCLOUD_TOKEN GH_TOKEN EXA_API_KEY"; [ "$1" = all ] && names="GH_TOKEN NPM_TOKEN STORAGE_KEY SEARCH_KEY CLIENT_SECRET BOT_TOKEN LIVE_KEY SIGNING_KEY UPLOAD_KEY ECHO_KEY PGPASSWORD RESTIC_PASSWORD BACKUP_KEY"
+for n in $names; do python3 -c "import json; print(json.load(open('/opt/kit/keys.json'))['$n'], end='')" | $A secret set $n > /dev/null || exit 1; done; [ "$1" = all ] && $A secret set SSH_KEY < /opt/kit/ssh-key > /dev/null
+cp /opt/kit/$1.jsonc /run/user/$(id --user you)/copy.jsonc; chown you: /run/user/$(id --user you)/copy.jsonc; $A python3 /opt/kit/terminal.py '(y or n)=y\n' -- sudo secret rules --save /run/user/$(id --user you)/copy.jsonc | grep --quiet 'Saved' || exit 1; fi
+systemctl stop secret-store-$(id --user you).service 2> /dev/null
+rm --force /etc/sudoers.d/zz-for-the-stage; echo "stage $1 is ready"

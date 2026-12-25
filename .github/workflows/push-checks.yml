@@ -34,7 +34,7 @@ on:
       packages:
         description: >-
           Package folders, separated by spaces, that the checks named in "checks" look at instead of every package. Those
-          checks must be package-tests, browser-tests, oxlint-packages, closure-rust or rust-tests.
+          checks must be package-tests, browser-tests, oxlint-packages, closure-rust, rust-tests or rust-lint.
         required: false
         type: string
         default: ''
@@ -434,7 +434,7 @@ jobs:
       - name: record git-policy-cli-fuzz ci-push-checks-git-policy-fuzz-v1 ${{ steps.plan.outputs.check-git-policy-cli-fuzz-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-git-policy-cli-fuzz-carry != '' }}
         run: echo git-policy-cli-fuzz carried forward its last pass at this commit
-      - name: record lint ci-push-checks-static-changed-v4 ${{ steps.plan.outputs.check-lint-carry }}
+      - name: record lint ci-push-checks-static-changed-v5 ${{ steps.plan.outputs.check-lint-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-lint-carry != '' }}
         run: echo lint carried forward its last pass at this commit
       - name: record linter-kotlin ci-push-checks-linter-kotlin-v1 ${{ steps.plan.outputs.check-linter-kotlin-carry }}
@@ -585,7 +585,7 @@ jobs:
         env:
           SINCE: ${{ steps.plan.outputs.check-lint-since }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-lint-changed.ts
-      - name: record lint ci-push-checks-static-changed-v4
+      - name: record lint ci-push-checks-static-changed-v5
         if: ${{ !cancelled() && steps.plan.outputs.check-lint-record == 'on-success' && steps.lint.outcome == 'success' }}
         run: echo The changed static files passed the repository linter at this commit
       - name: Check that every package has the tests its kind needs

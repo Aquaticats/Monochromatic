@@ -139,6 +139,28 @@ fn a_detached_add_carries_its_target_or_nothing() {
 }
 
 #[test]
+fn a_shortened_or_withdrawn_detach_is_read_as_git_reads_it() {
+    let shortened: Request = request_of(
+        &plan(Some("main")),
+        words(&["--det"], Some("main")).as_slice(),
+    )
+    .expect("the request is read");
+    assert_eq!(
+        shortened,
+        Request::with_argument(RequestForm::Detach, b"main")
+    );
+    let withdrawn: Request = request_of(
+        &plan(Some("main")),
+        words(&["--detach", "--no-detach"], Some("main")).as_slice(),
+    )
+    .expect("the request is read");
+    assert_eq!(
+        withdrawn,
+        Request::with_argument(RequestForm::Commit, b"main")
+    );
+}
+
+#[test]
 fn a_new_branch_with_no_value_refuses() {
     let last: Vec<OsString> = vec![
         OsString::from("worktree"),
@@ -147,7 +169,7 @@ fn a_new_branch_with_no_value_refuses() {
     ];
     let refusal: String =
         request_of(&plan(None), last.as_slice()).expect_err("no value follows -b");
-    assert!(refusal.contains("names no branch"), "{refusal}");
+    assert!(refusal.contains("names no branch is one way"), "{refusal}");
 }
 
 #[test]
