@@ -222,7 +222,7 @@ async function hookCommand(trigger: string,): Promise<string> {
    Where the entry's command begins on that line, -1 when it does not.
    */
   const commandAt = starting.indexOf('/usr/bin/env node ',);
-  if ((argumentsAt < 1) || (commandAt < 0))
+  if ((argumentsAt < 1) || (commandAt === -1))
     throw new Error(`no hook runs the entry with --trigger=${trigger}`,);
   return `${starting.slice(commandAt,)} ${String(lines[argumentsAt],)}`;
 }
