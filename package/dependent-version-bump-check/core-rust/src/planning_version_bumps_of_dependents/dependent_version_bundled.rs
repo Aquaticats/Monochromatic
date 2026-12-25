@@ -41,8 +41,12 @@ use crate::planning_version_bumps_of_dependents::dependent_version_graph::{
 use crate::planning_version_bumps_of_dependents::dependent_version_imports::imports_package;
 /// Which tracked paths are a package's non-test source.
 use crate::planning_version_bumps_of_dependents::dependent_version_paths::is_non_test_source_path;
+/// Which package directory a tracked path belongs to.
+use crate::planning_version_bumps_of_dependents::dependent_version_paths::package_directory_of;
 /// One manifest's facts and directory.
 use crate::planning_version_bumps_of_dependents::dependent_version_states::ManifestState;
+/// A hash-based map from a package directory to its tracked paths.
+use std::collections::HashMap;
 /// A hash-based set of relevant names.
 use std::collections::HashSet;
 
@@ -83,11 +87,11 @@ fn candidate_edges(
 /// ```
 fn source_texts(
     content: &mut dyn WorkspaceContent,
-    tracked: &[TrackedPath],
+    tracked_in_directory: &[&TrackedPath],
     directory: &[u8],
 ) -> Result<Vec<String>, ContentUnavailable> {
     let mut texts: Vec<String> = Vec::new();
-    for entry in tracked {
+    for entry in tracked_in_directory {
         if is_non_test_source_path(directory, &entry.path) {
             let bytes: Vec<u8> = content.candidate_bytes(&entry.path)?;
             texts.push(String::from_utf8_lossy(&bytes).into_owned());
@@ -129,6 +133,23 @@ pub(crate) fn bundled_development_edges(
     }
     let mut relevant: HashSet<String> = transitive_dependent_names(&every_edge, bumped_names);
     relevant.extend(bumped_names.iter().cloned());
+    // What:     `HashMap<&[u8], Vec<&TrackedPath>>` maps a package directory to the tracked paths in it;
+    //           both the directory and the paths are borrowed from the list, not copied.
+    //           `.entry(k).or_default().push(x)` appends to the directory's list, making it first when new.
+    // Why:      One pass over the tracked paths serves every package.
+    //           Going over all of them again for each package grew with packages times tracked files
+    //           (`tests/time_grows_linearly.rs`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const byDirectory = Map.groupBy(tracked, entry => packageDirectoryOf(entry.path));
+    // ```
+    let mut by_directory: HashMap<&[u8], Vec<&TrackedPath>> = HashMap::new();
+    for entry in tracked {
+        if let Some(directory) = package_directory_of(&entry.path) {
+            by_directory.entry(directory).or_default().push(entry);
+        }
+    }
     let mut bundled: Vec<Vec<String>> = Vec::new();
     for state in states {
         // The incumbent also skips a dependent outside the superset. That test is implied:
@@ -138,7 +159,19 @@ pub(crate) fn bundled_development_edges(
             bundled.push(Vec::new());
             continue;
         }
-        let texts: Vec<String> = source_texts(content, tracked, &state.directory)?;
+        // What:     `match` on `.get(..)`: the directory's list, or an empty one when nothing in it is tracked.
+        //           `&[]` is an empty borrowed list.
+        // Why:      Only this package's own paths are looked at.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const own = byDirectory.get(state.directory) ?? [];
+        // ```
+        let own: &[&TrackedPath] = match by_directory.get(state.directory.as_slice()) {
+            Some(found) => found,
+            None => &[],
+        };
+        let texts: Vec<String> = source_texts(content, own, &state.directory)?;
         let mut imported: Vec<String> = Vec::new();
         for name in candidates {
             // The first text that imports the package settles it, as `any` stopped at the first match.

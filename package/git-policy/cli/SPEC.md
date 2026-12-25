@@ -4435,6 +4435,46 @@ The reason of a file that differs or is missing names the folder that was compar
 and where that is not the checkout of the branch the work landed on,
 why that folder was taken.
 
+One kind of difference keeps nothing:
+a file of a ZFS clone that stands as the add put it there
+(`src/extra_working_folders_for_one_project/reading_the_ignored_files_and_stage_containers_standing_in_the_tree/an_ignored_file_unchanged_since_a_second.rs`).
+The usual way to such a difference is a change of the compared checkout's own file after the add copied it.
+A file or link that differs is left out of the files that keep the worktree only when every one of these holds,
+and keeps it as before when any one is not proved.
+
+- The compared checkout has a file at the same path where the worktree has a file,
+  or a link where it has a link.
+  Without one the worktree's copy can be the last.
+- The worktree is a clone a ZFS add made.
+  A worktree of the ordinary route has no such proof.
+- The pool answers for the clone under the recorded GUID,
+  the clone names the add's snapshot as its origin,
+  and that snapshot answers under its recorded GUID with a creation time.
+- The creation time is neither later than now nor later than the moment the add wrote its record beside the
+  registration.
+- The change time (`ctime`) of the file,
+  and of every folder between the worktree and the file,
+  is before the second of that creation time.
+  ZFS says the creation time in whole seconds,
+  so a change within that second counts.
+  A write,
+  also through `mmap`,
+  a rename,
+  a change of mode,
+  a new hard link and a change of the modification time each move a file's change time,
+  and no program can set it back.
+  Renaming a folder moves the folder's change time and no change time below it,
+  which is why the folders are asked.
+  A folder also gets a new change time when a name in it is added or removed,
+  so an untouched file in such a folder keeps the worktree;
+  the worktree's own top folder is not asked.
+
+One limit stays:
+a computer clock that was set back after the add and set right again before the landing is not noticed,
+and a change made while it was back can carry a time older than the snapshot.
+`git worktree remove` without `--force` compares no ignored file with another checkout,
+so this changes nothing there.
+
 The ordinary add writes `monochromatic-git-policy-cli-worktree-added` in the registration directory.
 An ordinary marker contains the worktree's absolute path and a line feed.
 Only a fresh ZFS add that finished while holding the slot claim can write the alternative marker.

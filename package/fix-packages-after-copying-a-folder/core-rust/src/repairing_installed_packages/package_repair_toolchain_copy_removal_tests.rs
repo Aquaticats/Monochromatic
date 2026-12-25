@@ -1,5 +1,5 @@
 //! What:
-//!  The controls of the two lines this file says about a launcher record a killed pass kept aside:
+//!  The controls of the two lines the removal says about a launcher record a killed pass kept aside:
 //!  each of them is one event of level `error` whose fields name this file's tag
 //!  and the route that makes it an entry of the program's service log,
 //!  and a line that says neither is what fails here.

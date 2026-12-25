@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-24T20:57-05:00.
+as of 2026-12-24T21:45-05:00.
 
 With a writer:
 
@@ -52,25 +52,38 @@ With a writer:
   a manual run that names packages among them:
   Node where `subagent-driver` looks for it,
   and fewer pushes that test everything.
-- `feat/monorepo-task-core-exec-push-checks-test-every-changed-rust-crate`.
-- `fix/multi-six-packages-pass-their-tests-on-a-github-machine` and
-  `fix/multi-packages-that-need-something-of-the-machine-pass-their-tests-on-github`:
-  the packages that are red on GitHub.
-- `feat/test-harness-core-every-passing-file-names-its-test-count`:
+- `feat/monorepo-task-core-exec-push-checks-test-every-changed-rust-crate`:
+  finished and landing.
+- `fix/multi-crates-whose-tests-lack-something-pass-on-a-github-machine` and
+  `fix/multi-four-crates-pass-their-tests-on-a-github-machine`:
+  the crates that are red there.
+- `feat/monorepo-task-core-exec-push-checks-start-the-window-programs`:
+  a job for the `test.wayland` tasks.
+- `style/multi-every-rust-crate-is-formatted`:
+  the crates without a format check,
+  and a check that a crate has one.
+- `fix/multi-packages-that-need-something-of-the-machine-pass-their-tests-on-github`:
+  seven of the packages that are red on GitHub.
+- `fix/multi-a-fresh-cost-log-lock-is-never-taken-for-the-old-one`:
+  a fault those tests found,
+  in two sister plugins.
+- `feat/test-harness-core-every-passing-file-names-its-test-count`,
+  finished and landing after the Rust tests:
   the owner's answer of 2026-12-24,
   "Line,
   and the runner checks it (Recommended)".
 - `feat/multi-gradle-builds-switch-to-the-other-library-site-by-themselves`:
   [the owner's answer](../decision/gradle-builds-switch-to-the-other-library-site-by-themselves-and-check-every-library.md),
   and a Gradle cache entry of its own for the Android checks.
-- `feat/crate-release-cli-a-crates-tests-pass-before-it-is-published`.
+- `feat/crate-release-cli-a-crates-tests-pass-before-it-is-published`:
+  lands after the Rust tests;
+  alphas stay out of it by the owner's rule of 2026-11-11.
 - `feat/monorepo-task-core-exec-push-checks-run-the-browser-tests`:
   no workflow ran `//:test.browser` until 2026-12-24.
-- `test/multi-hooks-and-programs-at-every-prompt-have-speed-tests`,
-  `test/multi-typescript-functions-over-large-input-have-growth-tests` and
-  `test/multi-rust-functions-over-large-input-have-growth-tests`:
-  the first pieces of the speed tests.
-- `fix/monorepo-task-core-exec-a-push-finds-each-checks-last-pass`.
+- `test/multi-hooks-and-programs-at-every-prompt-have-speed-tests` and
+  `test/multi-typescript-functions-over-large-input-have-growth-tests`:
+  pieces of the speed tests.
+  The Rust piece is on `main`.
 - `feat/music-player-release-holds-the-flatpak`
   ([what its entry needs](../audit/music-player-desktop-as-a-flatpak-in-gnome-and-plasma-on-wayland-2026-12-24.md),
   section "What a release entry for this Flatpak needs").
@@ -96,9 +109,6 @@ not for landing as it is:
 Next,
 not begun:
 
-- a job that runs the `test.wayland` tasks of the terminal,
-  the file manager and `package/nested-wayland-session/starting-a-program-in-a-test-rust`,
-  after the Rust tests have landed.
 - Gradle builds that check a recorded checksum of every library,
   after they switch library sites by themselves.
 
@@ -120,15 +130,18 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   Run 51706823465 is the first with this evening's new checks,
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
-- **Every push run on `main` checks the whole tree**,
-  more than an hour each,
-  because no check finds the record of its last pass
-  (run 51690219096:
-  "19 run(s) read,
-  0 of 39 checks hold a record").
-  The search reads twenty runs,
-  and 57 runs that were replaced before they started lay between the last two finished ones.
-  In work.
+- **Two of tonight's landings turned `main` red** (run 51706823465):
+  the container ledger did not list the package tests' image pull
+  and formatting put two Rust files over their line limit.
+  All three are mended;
+  no finished run has shown it yet.
+  Since then every landing runs the repository lint over its files,
+  the container ledger,
+  and every test that reaches a changed file.
+- **Every push run on `main` checked the whole tree**,
+  because no check found the record of its last pass behind the runs that were replaced before they started.
+  Mended on `main` since 2026-12-24T21:30-05:00;
+  the quick job's line "M of N checks hold a record" of the next run shows it.
 - **Four of 38 finished push runs passed** in that window (360 more were replaced while waiting,
   which is intended:
   [push runs on main finish](../planning/push-runs-on-main-finish.md)).
@@ -139,24 +152,18 @@ Counted on 2026-12-24 over 309 package folders,
 by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name
 ([the counts](../audit/ci-package-and-job-counts-of-2026-12-24.md)).
 
-- **15 TypeScript packages are red on GitHub**,
+- **9 TypeScript packages are red on GitHub**,
   where the push checks test all 211 since 2026-12-24
   (run 51698837273;
   until then at most 20 packages had any test in CI).
   Under `package/`:
-  `backup-path/cli`,
-  `claude-code-plugin/source`,
-  `claude-cpu-cap/daemon`,
   `doodle-widget/app`,
   `music-player/design`,
   `music-player/desktop-e2e`,
   `mutation-test/cli`,
   `mutation-test/cli-cargo-mutants`,
   `mvm/cli`,
-  `pi-plugin/openai-fast`,
-  `pi-shared/model-review`,
   `pi-shared/subagent-driver`,
-  `repository-move/cli`,
   `wg/core-allowedips`
   and `zfs/request-to-openzfs-kernel-device`.
   `subagent-driver` and `mvm` are with the session that owns them,
