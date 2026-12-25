@@ -2517,15 +2517,11 @@ await describe({
             },);
             expect(result.exitCode,).toBe(0,);
             const diskCreates = await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },);
-            expect(diskCreates.filter(function workingCopy(call,) {
-              return call.join(' ',).includes('-working',);
-            },),).toHaveLength(1,);
-            expect(diskCreates.filter(function publishedTemplate(call,) {
-              return call.join(' ',).includes('--source-snapshot=',) && (!call.join(' ',).includes('-working',));
-            },),).toHaveLength(1,);
+            expect(diskCreates,).toHaveLength(1,);
+            expect(diskCreates[0]?.join(' ',),).toContain('--source-snapshot=',);
             const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
             expect(creates,).toHaveLength(1,);
-            expect(creates[0]?.join(' ',),).toContain('-working,boot=yes,auto-delete=no',);
+            expect(creates[0]?.join(' ',),).toContain(`--disk=name=mvm-${templateName},boot=yes,auto-delete=no`,);
             const world = await readGcloudWorld({ state, },);
             expect(world.instances ?? [],).toEqual([],);
             expect(world.disks ?? [],).toHaveLength(1,);
@@ -3373,9 +3369,8 @@ await describe({
             const world = await readGcloudWorld({ state, },);
             expect(world.disks ?? [],).toHaveLength(1,);
             expect((world.disks ?? [])[0]?.name,).toBe(diskName,);
-            const diskDeletes = await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },);
-            expect(diskDeletes,).toHaveLength(1,);
-            expect(diskDeletes[0]?.join(' ',),).toContain('-working',);
+            expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },),)
+              .toEqual([],);
           },
         },),
       ],

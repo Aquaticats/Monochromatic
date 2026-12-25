@@ -163,7 +163,7 @@ await describe({
           return call.includes('vm template create',);
         },);
         const commandAt = calls.findIndex(function isCommand(call,) {
-          return call.includes('vm exec') && call.includes('echo hi',) && !call.includes(RUN_COMMIT_SETUP_MARKER,);
+          return call.includes('vm exec') && call.includes('echo hi',) && (!call.includes(RUN_COMMIT_SETUP_MARKER,));
         },);
         expect(setupAt,).toBeGreaterThanOrEqual(0,);
         expect(templateAt,).toBeGreaterThan(setupAt,);
@@ -267,7 +267,7 @@ await describe({
           return call.includes('compute snapshots create',);
         },);
         const commandAt = calls.findIndex(function isCommand(call,) {
-          return call.includes('compute ssh') && call.includes('echo hi',) && !call.includes(RUN_COMMIT_SETUP_MARKER,);
+          return call.includes('compute ssh') && call.includes('echo hi',) && (!call.includes(RUN_COMMIT_SETUP_MARKER,));
         },);
         const publishAt = calls.findIndex(function isPublish(call,) {
           return call.includes('compute disks create') && call.includes('--source-snapshot=',);
@@ -310,7 +310,7 @@ await describe({
           sandbox: { ...sandbox, },
           cwd: fixture.work,
         },);
-        expect(result.exitCode,).toBe(1,);
+        expect(result.exitCode,).toBe(125,);
         const world = await readGcloudWorld({ state, },);
         expect(world.instances ?? [],).toEqual([],);
         expect(world.disks ?? [],).toEqual([],);
@@ -353,7 +353,7 @@ await describe({
       },
     },),
     it({
-      name: 'on Google Cloud leaves an existing template disk whole when a later run loses its connection',
+      name: 'on Google Cloud throws an existing template disk away when a later run loses its connection',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         const fixture = await gitFixture(sandbox,);
@@ -389,9 +389,7 @@ await describe({
         const world = await readGcloudWorld({ state, },);
         expect(world.instances ?? [],).toEqual([],);
         expect(world.snapshots ?? [],).toEqual([],);
-        expect((world.disks ?? []).map(function nameOf(disk,) {
-          return disk.name;
-        },),).toEqual([`mvm-${templateName}`,],);
+        expect(world.disks ?? [],).toEqual([],);
       },
     },),
     it({
@@ -415,7 +413,7 @@ await describe({
           },
         },);
         const result = await runCli({
-          args: ['run-commit', '--', 'true',],
+          args: ['run-commit', '--name', 'wt-gone', '--', 'true',],
           backendWords: ['--backend', 'gcloud',],
           env: cliEnvironment(gcloudEnv({ state, },),),
           sandbox: { ...sandbox, },

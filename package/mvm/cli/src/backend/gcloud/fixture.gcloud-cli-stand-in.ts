@@ -2592,9 +2592,10 @@ async function computeSsh({
     /**
      Reply matching this command, when one is scripted.
      */
-    const reply = world.sshContainsReplies.find(function matches(entry,) {
-      return command.includes(entry.contains,);
-    },);
+    const reply = world.sshContainsReplies
+      .find(function matches(entry,) {
+        return command.includes(entry.contains,);
+      },);
     if (reply !== undefined) {
       process.stdout
         .write(reply.stdout,);

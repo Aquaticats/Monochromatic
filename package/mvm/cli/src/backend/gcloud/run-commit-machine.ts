@@ -43,7 +43,7 @@ import {
 import {
   NO_RUN_COMMIT_TEMPLATE_DISK,
 } from './run-commit-templates.ts';
-import { prepareRunCommitBootDisk, } from './run-commit-working-disk.ts';
+
 import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 
 //region Create
@@ -177,18 +177,8 @@ export async function createGcloudRunCommitMachine({
     attempt?: { readonly error: unknown; };
     readiness?: { readonly error: unknown; };
   } = {};
-  /**
-   Kept template disk and the disk this run's machine boots from.
-   */
-  const { bootDisk, keptDisk, } = await prepareRunCommitBootDisk({
-    candidate,
-    fullName: setup.fullName,
-    hostMark: setup.hostMark,
-    keptDisk: setup.keptDisk,
-    project: setup.project,
-    rl,
-    templateName: request.templateName,
-  },);
+  const { keptDisk, } = setup;
+  const bootDisk = keptDisk;
   try {
     /**
      Zones in which another disk already has the name this run would create.

@@ -156,7 +156,7 @@ export function createGcloudRunCommitPort({
         rl,
         templateSaved,
       },);
-      if (state?.snapshotName !== undefined && templateSaved) {
+      if ((state?.snapshotName !== undefined) && templateSaved) {
         try {
           await publishGcloudRunCommitTemplate({
             ...((state.diskType === undefined) ? {} : { diskType: state.diskType, }),

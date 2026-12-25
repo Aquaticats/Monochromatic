@@ -1169,9 +1169,10 @@ async function vmExec({
     /**
      Reply matching this command body, when one is scripted.
      */
-    const entry = world.execContainsReplies.find(function matches(reply,) {
-      return (command[2] ?? '').includes(reply.contains,);
-    },);
+    const entry = world.execContainsReplies
+      .find(function matches(reply,) {
+        return (command[2] ?? '').includes(reply.contains,);
+      },);
     if (entry !== undefined) {
       if (!asJson) {
         process.stdout
@@ -1194,9 +1195,10 @@ async function vmExec({
     }
   }
   if (((command[2] ?? '').includes('mvm-run-commit-setup-phase',))
-    && (world.execContainsReplies?.some(function matchesSetup(entry,) {
-      return (command[2] ?? '').includes(entry.contains,);
-    },) !== true)) {
+    && (world.execContainsReplies
+      ?.some(function matchesSetup(entry,) {
+        return (command[2] ?? '').includes(entry.contains,);
+      },) !== true)) {
     if (asJson)
       answerJson({
         status: 0,

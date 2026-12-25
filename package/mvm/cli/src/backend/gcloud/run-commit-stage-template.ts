@@ -11,7 +11,10 @@ import { randomBytes, } from 'node:crypto';
 
 import { VM_PREFIX, } from '../../config.ts';
 import { GCLOUD_CREATE_TIMEOUT_MS, } from './create-limits.ts';
-import { deleteSnapshotQuietly, snapshotLabels, } from './clone-parts.ts';
+import {
+  deleteSnapshotQuietly,
+  snapshotLabels,
+} from './clone-parts.ts';
 import { maskGcloudText, } from './masking.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import {
@@ -19,7 +22,8 @@ import {
   markGcloudRunCommitTemplateDisk,
   removeOtherGcloudRunCommitTemplateDisks,
 } from './run-commit-templates.ts';
-import { runGcloud, type GcloudProject, } from './runner.ts';
+import { runGcloud, } from './runner.ts';
+import type { GcloudProject, } from './runner.ts';
 
 //region Constants
 
@@ -200,7 +204,10 @@ export async function publishGcloudRunCommitTemplate({
   readonly zones: readonly string[];
 },): Promise<void> {
   rl.info(`publishing the run-commit template disk ${templateDiskName} in ${zone} from the snapshot taken before the command`,);
-  for (const name of new Set([oldDiskName, templateDiskName,])) {
+  for (const name of new Set([
+    oldDiskName,
+    templateDiskName,
+  ],)) {
     try {
       // oxlint-disable-next-line no-await-in-loop -- one disk removed before the new template disk is created
       await deleteGcloudRunCommitDisk({
