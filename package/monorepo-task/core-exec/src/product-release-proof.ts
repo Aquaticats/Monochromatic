@@ -120,7 +120,9 @@ function durationOf({
   const blank = text
     .trim()
     === '';
-  if (blank || (!Number.isFinite(value,)) || (value < 0))
+  if (blank
+    || (!Number.isFinite(value,))
+    || (value < 0))
     throw new SelectionError(`${name} is ${JSON.stringify(text,)}, which is no duration`,);
   return value;
 }
@@ -222,7 +224,9 @@ async function proveRelease(): Promise<void> {
   const waitMs = durationOf({
     name: 'WAIT_MINUTES',
     otherwise: '0',
-  },) * MINUTE_SECONDS * SECOND_MS;
+  },)
+    * MINUTE_SECONDS
+    * SECOND_MS;
   /**
    When it stops waiting.
    */
