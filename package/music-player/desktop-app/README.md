@@ -440,11 +440,13 @@ and `music-player` takes any number of songs and folders there.
 - A rescan and a change told by the drive ask each remembered song once whether it is there,
   off the window's thread and on one thread for each drive,
   grouped like the named paths so a silent drive holds up no other.
-  A drive still answering is not asked again until its thread ends.
-  A gone song leaves the list,
-  one without an answer stays,
-  and the playing song goes on.
-  A song put back comes back at its place in the list.
+  A drive still answering is not asked again until its thread ends,
+  and a refresh asked for meanwhile runs once when that drive ends.
+  A song is gone only when the folder it lay in still answers as a folder,
+  so a pulled-out drive keeps its songs and the playing song goes on;
+  a folder deleted with its songs keeps its rows until they are played.
+  One without an answer stays,
+  and a song put back comes back at its place in the list.
 - "Move to trash" with Undo is offered for a song of the list only where its folder may be written:
   the drive's own thread asks each folder when the list arrives and at each refresh,
   and the menu reads that answer without touching the disk,

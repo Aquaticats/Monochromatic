@@ -322,6 +322,10 @@ pub(crate) struct Controller {
     /// a silent drive is not asked again on every rescan,
     /// piling up threads in it.
     pub(crate) opened_songs_pending_drives: std::collections::HashSet<Option<PathBuf>>,
+    /// Drives asked again as soon as their pending ask thread ends.
+    /// Why:
+    /// a refresh asked for while a drive still answers must not be lost.
+    pub(crate) opened_songs_refresh_wanted: std::collections::HashSet<Option<PathBuf>>,
     /// What:
     ///      `watcher: Option<FolderWatcher>`.
     ///  The Source Root file watcher (`Some` in the running app,
@@ -685,6 +689,7 @@ impl Controller {
             opened_songs_refresh: None,
             opened_folder_writable: std::collections::HashMap::new(),
             opened_songs_pending_drives: std::collections::HashSet::new(),
+            opened_songs_refresh_wanted: std::collections::HashSet::new(),
             watcher: None,
             known_folders: None,
             source: None,

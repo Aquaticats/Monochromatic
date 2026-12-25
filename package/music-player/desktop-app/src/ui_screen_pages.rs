@@ -50,15 +50,6 @@ use crate::ui_screen_view::ScreenState;
 /// ```ts
 /// let duplicateSongFolderCalls = 0;
 /// ```
-/// How many times the window counted repeated song names in tests.
-/// Why:
-/// a drawing test proves the count happens when the list arrives,
-/// not on each projection.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// let duplicateSongFolderCalls = 0;
-/// ```
 #[cfg(test)]
 static DUPLICATE_SONG_FOLDER_CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
