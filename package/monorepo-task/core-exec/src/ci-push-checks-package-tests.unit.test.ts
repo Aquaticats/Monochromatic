@@ -23,6 +23,7 @@ import {
 
 import {
   decidePackageTestsCheck,
+  environmentNeededBy,
   jobFilesOf,
   legNeedsOf,
   OTHER_CHECKS_TASKS,
@@ -1160,6 +1161,7 @@ await describe({
                   'apt:ffmpeg',
                   'task://package/tool/cli:build',
                   'image:registry.test/library/thing:1',
+                  'env:STATED_ABSENCE=a=b',
                 ],
                 reason: 'every kind',
               },
@@ -1216,6 +1218,51 @@ await describe({
                 target: 'registry.test/library/thing:1',
               },
             ],);
+            expect(environmentNeededBy({
+              folder: 'package/one/core',
+              needs,
+            },),).toStrictEqual({ STATED_ABSENCE: 'a=b', },);
+            expect(environmentNeededBy({
+              folder: 'package/two/core',
+              needs,
+            },),).toStrictEqual({},);
+          },
+        },),
+        it({
+          name: 'refuses a variable stated without a name or a value',
+          fn: async () => {
+            for (const word of [
+              'env:NAME',
+              'env:=1',
+              'env:NAME=',
+            ]) {
+              expect(function read() {
+                return environmentNeededBy({
+                  folder: 'package/one/core',
+                  needs: [
+                    {
+                      folder: 'package/one/core',
+                      needs: [word,],
+                      reason: 'malformed',
+                    },
+                  ],
+                },);
+              },).toThrow('states no name and value',);
+            }
+          },
+        },),
+        it({
+          name: 'states the missing git wrapper for the subagent driver alone',
+          fn: async () => {
+            expect(PACKAGE_TEST_RUNNER_NEEDS.flatMap(function statedVariables(entry,) {
+              return Object.keys(environmentNeededBy({
+                folder: entry.folder,
+                needs: [entry,],
+              },),)
+                .map(function statement(name: string,) {
+                  return `${entry.folder} ${name}`;
+                },);
+            },),).toStrictEqual(['package/pi-shared/subagent-driver PI_SUBAGENT_GIT_WRAPPER_ABSENT_ACKNOWLEDGED',],);
           },
         },),
         it({

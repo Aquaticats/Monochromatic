@@ -18,7 +18,7 @@ export type PackageRunnerNeed = {
   readonly folder: string;
   /**
    One of `user-manager`, `user-namespaces`, `history`, `system-node`, `tool:<name>`, `rust:<component>`,
-   `apt:<package>`, `task:<Pants address>` or `image:<container image>`.
+   `apt:<package>`, `task:<Pants address>`, `image:<container image>` or `env:<name>=<value>`.
    */
   readonly needs: readonly string[];
   /**
@@ -117,6 +117,11 @@ const STEP_NEEDS = [
 ] as const;
 
 /**
+ The mark of a need that is a variable in the environment of the package's own tests, and of nothing else the job runs.
+ */
+const ENVIRONMENT_NEED_MARK = 'env:';
+
+/**
  One thing the test loop does before a package's tests.
  */
 export type NeededStep = {
@@ -186,6 +191,66 @@ export function stepsNeededBy({
 }
 
 /**
+ The variables one package's own tests are given. They are set for that package's run alone: set for the whole job, a
+ statement about one package's needs would quiet every other package that should fail without them.
+
+ @param folder - the package
+
+ @param needs - the needs data
+
+ @returns each variable by its name, none for a package that states none
+
+ @throws When a variable is stated without a name or a value
+
+ @example
+ ```ts
+ environmentNeededBy({ folder: 'package/a/core', needs: [{ folder: 'package/a/core', needs: ['env:A=1'], reason: 'it reads A' }] });
+ // { A: '1' }
+ ```
+ */
+export function environmentNeededBy({
+  folder,
+  needs,
+}: {
+  readonly folder: string;
+  readonly needs: readonly PackageRunnerNeed[];
+},): Readonly<Record<string, string>> {
+  return Object.fromEntries(needs
+    .filter(function isOfPackage(need: PackageRunnerNeed,): boolean {
+      return need.folder === folder;
+    },)
+    .flatMap(function needsOfPackage(need: PackageRunnerNeed,): readonly string[] {
+      return need.needs;
+    },)
+    .filter(function isVariable(word: string,): boolean {
+      return word.startsWith(ENVIRONMENT_NEED_MARK,);
+    },)
+    .map(function variableOfNeed(word: string,): readonly [
+      string,
+      string,
+    ] {
+      /**
+       The name and the value, as the need spells them.
+       */
+      const assignment = word.slice(ENVIRONMENT_NEED_MARK.length,);
+      /**
+       Where the name ends. A value may hold the sign too.
+       */
+      const equals = assignment.indexOf('=',);
+      if ((equals < 1) || (equals === (assignment.length - 1))) {
+        throw new Error(`a runner need states no name and value of a variable: ${word}`,);
+      }
+      return [
+        assignment.slice(
+          0,
+          equals,
+        ),
+        assignment.slice(equals + 1,),
+      ];
+    },),);
+}
+
+/**
  What the packages of one leg need of the runner before any test starts.
 
  @param folders - the leg's packages
@@ -244,6 +309,8 @@ export function legNeedsOf({
     if (stepOfNeed(word,)
       .length
       > 0) continue;
+    // The test loop gives a variable to its own package's tests.
+    if (word.startsWith(ENVIRONMENT_NEED_MARK,)) continue;
     /**
      The flag this word sets, when it is a word on its own.
      */

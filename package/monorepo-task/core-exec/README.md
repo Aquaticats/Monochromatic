@@ -2755,11 +2755,14 @@ the job's Node on the system path,
 a tool of `chromapm.lock.json` that the repository-tools action installs,
 a component of the locked Rust toolchain,
 an Ubuntu package,
-a Pants task run first
-or a container image pulled first.
+a Pants task run first,
+a container image pulled first
+or a variable in the environment of the package's own tests.
 `ci-push-checks-package-tests-prepare-runner.ts` gives the leg what its packages need,
-and the test loop runs the tasks and pulls the images,
-so a task that fails or a pull a registry refuses is that package's red alone.
+and the test loop runs the tasks,
+pulls the images and gives each package's tests their variables,
+so a task that fails or a pull a registry refuses is that package's red alone,
+and a variable one package states reaches no other.
 
 A package whose tests fail without what they need is given it,
 and no variable that says an absence is known is set for what a hosted runner can have.
@@ -2768,7 +2771,11 @@ Podman,
 which the runner image holds,
 its container test's image and `systemctl` and `systemd-run` in `/usr/bin`,
 which the runner image holds too,
-so it runs with none of its `_ABSENT_ACKNOWLEDGED` variables.
+so it runs with none of its `_ABSENT_ACKNOWLEDGED` variables for them.
+One test of one of its files needs this repository's Git wrapper as the `git` on `PATH`,
+which the runner's `git` is not,
+so its tests alone are given `PI_SUBAGENT_GIT_WRAPPER_ABSENT_ACKNOWLEDGED=1`
+and that test is skipped and counted as skipped.
 
 #### What is built first
 

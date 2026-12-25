@@ -63,6 +63,7 @@ export {
   type PackageTestTarget,
 } from './ci-push-checks-package-tests-targets.ts';
 export {
+  environmentNeededBy,
   legNeedsOf,
   stepsNeededBy,
   type LegNeeds,
