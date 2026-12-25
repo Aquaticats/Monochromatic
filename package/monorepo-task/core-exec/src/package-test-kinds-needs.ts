@@ -33,6 +33,7 @@ export const TEST_KINDS = [
   'uses-the-built-file',
   'runs-in-a-browser',
   'large-or-hostile-input',
+  'speed-test',
 ] as const;
 
 /**

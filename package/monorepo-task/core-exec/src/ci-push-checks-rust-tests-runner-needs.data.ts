@@ -89,14 +89,20 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'apt:libdrm-dev',
       'apt:libwayland-dev',
       'apt:libxkbcommon-dev',
+      'apt:strace',
       'task://package/nested-wayland-session/cli:build.debug',
     ],
-    reason: 'its tests run under the notification recorder, a program of package/nested-wayland-session/cli that starts a dbus-daemon and that its test task does not build',
+    reason: 'its tests run under the notification recorder, a program of package/nested-wayland-session/cli that starts a dbus-daemon and that its test task does not build, and its disk work test counts one plain check start under strace',
   },
   {
     folder: 'package/file-enforcer/core-rust',
     needs: ['apt:fish',],
     reason: 'its tests start fish',
+  },
+  {
+    folder: 'package/fs-id/cli',
+    needs: ['apt:strace',],
+    reason: 'its disk work test counts one plain question of the program under strace',
   },
   {
     folder: 'package/file-manager/app',

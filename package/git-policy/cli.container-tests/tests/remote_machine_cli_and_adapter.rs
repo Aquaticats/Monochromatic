@@ -126,7 +126,7 @@ fn cli_refuses_unknown_backend_before_reaching_a_provider() {
     assert_eq!(output.status.code(), Some(1));
     let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
     assert!(stderr.contains(
-        "Error: unknown backend 'nonsense': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+        "Error: unknown backend 'nonsense': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
     ));
 }
 

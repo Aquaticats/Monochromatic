@@ -252,9 +252,6 @@ object SessionStore {
     /** Key of the time the stored place was written, in nanoseconds since 1970. */
     private const val KEY_PLACE_WRITTEN_AT: String = "place_written_at"
 
-    /** Float output-gain key. */
-    private const val KEY_VOLUME: String = "volume"
-
     /** Current single playback-mode key. */
     private const val KEY_PLAYBACK_MODE: String = "playback_mode"
 
@@ -441,18 +438,17 @@ object SessionStore {
             null to null
         }
         // What:     Build the plain session and keep the sealed bytes beside it.
-        // Why:      the settings, position and volume apply at once while the selection opens off the main thread.
+        // Why:      the settings and position apply at once while the selection opens off the main thread.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { session: new Session(legacyPair, position, volume, mode), sealedSelection: sealedBytes };
+        // return { session: new Session(legacyPair, position, mode), sealedSelection: sealedBytes };
         // ```
         /** Plain session values with the legacy selection, or null selection when sealed bytes exist. */
         val session: Session = Session(
             selected = legacyPair.first,
             selectedDisplay = legacyPair.second,
             positionSecs = Double.fromBits(preferences.getLong(KEY_POSITION, 0L)),
-            volume = preferences.getFloat(KEY_VOLUME, 1.0f),
             playbackMode = playbackMode,
             placeLibrary = preferences.getString(KEY_PLACE_LIBRARY, null),
             // What:     `contains` asks whether the key exists, and the `if` is an expression.
@@ -818,8 +814,8 @@ object SessionStore {
     }
 
     /**
-     * What:     Stores the volume and the playback mode and nothing else. `copy(...)` makes a record with some
-     *           fields changed; `?.` acts only on a value that is not null.
+     * What:     Stores the playback mode and nothing else. `copy(...)` makes a record with some fields changed;
+     *           `?.` acts only on a value that is not null.
      * Why:      While a song opened from outside is showing, the saved track and position must stay those of
      *           the person's own folder (decision D171). A save still waiting for its writer is given the new
      *           settings, so it does not bring back old ones.
@@ -834,11 +830,10 @@ object SessionStore {
         try {
             pendingSave = pendingSave?.let { waiting ->
                 waiting.copy(
-                    session = waiting.session.copy(volume = session.volume, playbackMode = session.playbackMode),
+                    session = waiting.session.copy(playbackMode = session.playbackMode),
                 )
             }
             prefs(context.applicationContext).edit {
-                putFloat(KEY_VOLUME, session.volume)
                 putString(KEY_PLAYBACK_MODE, session.playbackMode.storedName)
             }
         } finally {
@@ -1130,7 +1125,6 @@ object SessionStore {
                     putLong(KEY_PLACE_WRITTEN_AT, writtenAt)
                 }
             }
-            putFloat(KEY_VOLUME, session.volume)
             putString(KEY_PLAYBACK_MODE, session.playbackMode.storedName)
             remove(LEGACY_KEY_SHUFFLE)
             remove(LEGACY_KEY_REPEAT)

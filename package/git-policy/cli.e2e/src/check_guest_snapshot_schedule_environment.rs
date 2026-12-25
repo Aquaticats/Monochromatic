@@ -64,7 +64,7 @@ use git_policy_cli_container_tests::guest_execution_step_commands::read_log;
 ///     and `recorded_provider_of` reads one machine's concrete provider;
 ///     the sibling backend table already holds each backend's words.
 /// Why:
-///     A `local-beam-gcloud` guest's hostname depends on its provider record.
+///     A `auto` guest's hostname depends on its provider record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -347,7 +347,7 @@ impl CheckGuestSnapshotScheduleEnvironment {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const provider = backend.kind === 'local-beam-gcloud' ? recordedProviderOf({ name }) : '';
+/// const provider = backend.kind === 'auto' ? recordedProviderOf({ name }) : '';
 /// return { ...executionBackendWordsOf(backend), hostnameRule: { kind: 'from-provider', provider } };
 /// ```
 pub fn backend_words_for_run(
@@ -361,10 +361,10 @@ pub fn backend_words_for_run(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const provider = backend.kind === 'local-beam-gcloud' ? recordedProviderOf({ name }) : '';
+    // const provider = backend.kind === 'auto' ? recordedProviderOf({ name }) : '';
     // ```
     let provider: String = match backend.kind {
-        GuestBackendKind::LocalBeamGcloud => {
+        GuestBackendKind::AsksEachPlaceInTurn => {
             // What: `folder` is the provider record folder from the override
             // or the home folder.
             // Why: `recordedProviderOf` reads one JSON file in that folder.

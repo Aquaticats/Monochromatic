@@ -47,6 +47,9 @@ class SnapshotItemCache {
     /** Rows built for [cachedOrder]; a new list instance whenever any row differs, the same instance otherwise. */
     private var cachedItems: List<SnapshotItem> = emptyList()
 
+    /** Folder line the cached rows were built with, compared by value. */
+    private var cachedFolderLine: String? = null
+
     /** Copy of the artist tags the cached rows carry, to find the tags that changed since. */
     private var appliedArtists: Map<String, String> = emptyMap()
 
@@ -72,13 +75,31 @@ class SnapshotItemCache {
         // part: { first: number; last: number } = all(order)
         // ```
         part: IntRange = order.indices,
+        // What:     `folderLine: String? = null` is the folder line beside the artist for a virtual folder.
+        // Why:      Only a virtual folder names one; an ordinary library leaves it empty.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // folderLine: string | null = null,
+        // ```
+        folderLine: String? = null,
     ): List<SnapshotItem> {
-        if (order !== cachedOrder || display !== cachedDisplay || uris !== cachedUris || part != cachedPart) {
-            cachedItems = buildAll(order = order, display = display, uris = uris, artists = artists, part = part)
+        if (order !== cachedOrder || display !== cachedDisplay || uris !== cachedUris || part != cachedPart ||
+            folderLine != cachedFolderLine
+        ) {
+            cachedItems = buildAll(
+                order = order,
+                display = display,
+                uris = uris,
+                artists = artists,
+                part = part,
+                folderLine = folderLine,
+            )
             cachedPart = part
             cachedOrder = order
             cachedDisplay = display
             cachedUris = uris
+            cachedFolderLine = folderLine
             appliedArtists = HashMap(artists)
             return cachedItems
         }
@@ -99,6 +120,7 @@ class SnapshotItemCache {
         uris: List<String>,
         artists: Map<String, String>,
         part: IntRange,
+        folderLine: String?,
     ): List<SnapshotItem> {
         /** One timeline id per playback position; repeats of a track get distinct ids. */
         val entryIds: List<Long> = playbackEntryIds(order = order, part = part)
@@ -111,6 +133,7 @@ class SnapshotItemCache {
                 loadIndex = loadIndex,
                 entryId = entryIds[row],
                 artist = artists[uris[loadIndex]],
+                folderLine = folderLine,
             )
         }
     }

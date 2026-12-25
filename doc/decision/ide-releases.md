@@ -265,15 +265,61 @@ Local results are in the section "Checks run before landing".
   they compile the debug profile again (the local debug target directory is 23 GB,
   the release one 3.5 GB),
   and the native ones render on the hardware GPU with `/dev/dri`.
-  They are the development gate,
-  run before a change lands,
-  and not part of a release.
+  The release jobs run none of them.
+  Since 2026-12-25 the release is published only after `test` passed
+  (section "Tests before publishing").
 - `inspect:bundle-guards`:
   it damages copies and observes the checks fail,
   which proves the checks and not the executable.
 - No window is ever opened in CI.
   The runbook therefore has the maintainer start the archive of a dry run on a Wayland machine with a GPU before a
   real release.
+
+### Tests before publishing
+
+The owner was asked,
+through the question tool,
+on 2026-12-25 at about 04:12 (-05:00):
+"Should a release of the IDE go out only after its tests have passed on exactly that commit?"
+The answer:
+"Wait for the tests (Recommended)",
+whose text was:
+
+> The build starts at once (recent real runs took 22 to 28 minutes).
+> Only the publishing step waits.
+> If the push checks already passed this commit,
+> or one with the same files for these tests,
+> it waits for nothing.
+> Otherwise the release starts these tests itself.
+> Red tests:
+> nothing is published,
+> and the run names the test.
+
+How it is built,
+and what was weighed:
+[a product release takes a commit the push checks passed](a-product-release-takes-a-commit-the-push-checks-passed.md).
+One case differs from that text:
+when a push run of `main` that tests the same files is already under way,
+the release waits for its result instead of starting a second one.
+
+A release that had to start its tests came 5 minutes later than its builds,
+11 minutes of the tests' time being a wait for a free runner
+([how much later a release comes](a-product-release-takes-a-commit-the-push-checks-passed.md#how-much-later-a-release-comes)).
+
+The tests are `test` of `package/ide/app`,
+built without the `gui` feature,
+on Linux x86_64.
+**The tests that need a real graphics card run nowhere in CI**
+(`test:native`,
+`test:annotations-native`,
+`test.native.stress`),
+so a release that passed says nothing about them.
+Neither do the `cli_process` tests,
+which only compile with `gui`,
+`test.bin`,
+`test.design` or `test.nextest-config`,
+and no test runs on ARM64,
+although the release ships an ARM64 archive.
 
 ### Files
 
@@ -633,6 +679,11 @@ the x64 leg also attests the notices file;
 the `checksums` job attests `SHA256SUMS`.
 Every released file is attested,
 as before.
+
+Since 2026-12-25 the `checksums` job attests all of them,
+once the `proof` job succeeded,
+and the `build` legs attest nothing
+([a product release takes a commit the push checks passed](a-product-release-takes-a-commit-the-push-checks-passed.md)).
 
 ### The notices stay one file
 

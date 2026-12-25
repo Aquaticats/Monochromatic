@@ -17,6 +17,7 @@ import {
 } from 'node:path';
 
 import type { PantsTarget, } from './pants-build-file-targets-fixture.ts';
+import { rolldownFoldersOf, } from './rolldown-folders-of-config-fixture.ts';
 import {
   foldersAWholeAppBuildReplaces,
   SCRIPT_FOLDERS,
@@ -29,24 +30,6 @@ import {
  The folder the shared Oxlint configuration is built into by a step that calls `ensureOxlintConfig()`.
  */
 const OXLINT_CONFIG_BUILD = 'package/config/oxlint/dist/final/node/**';
-
-/**
- Shared Rolldown configurations a package re-exports, and the folder each writes.
- */
-const SHARED_ROLLDOWN_FOLDERS = [
-  [
-    'config-rolldown/.node.ts\'',
-    'dist/final/node',
-  ],
-  [
-    'config-rolldown/.client.ts\'',
-    'dist/client',
-  ],
-  [
-    'config-rolldown/.ts\'',
-    'dist/final/neutral',
-  ],
-] as const;
 
 /**
  Parts of a package's `sources` list that name no file a generator writes.
@@ -84,112 +67,6 @@ const UNLISTABLE_WRITERS = new Set([
   '//:mkdir',
   '//:sh',
 ],);
-
-/**
- First quoted value after one of some openings.
-
- @param text - source text
-
- @param openings - what may stand before the opening quote
-
- @returns value, or an empty string
- */
-function quotedAfter({
-  text,
-  openings,
-}: {
-  readonly text: string;
-  readonly openings: readonly string[];
-},): string {
-  for (const opening of openings) {
-    /**
-     Position of this opening.
-     */
-    const openedAt = text.indexOf(opening,);
-    if (openedAt !== (-1)) {
-      /**
-       Text from the value's first character on.
-       */
-      const rest = text.slice(openedAt + opening.length,);
-      return rest.slice(
-        0,
-        rest.indexOf('\'',),
-      );
-    }
-  }
-  return '';
-}
-
-/**
- The folder a configuration joins to the one a whole build collects in, however the call is laid out.
-
- @param config - configuration's text
-
- @returns the folder's name, or nothing when it joins none
- */
-function folderInTheCollectedOne(config: string,): string {
-  /**
-   The arguments of each `join` call that start with the collected folder.
-   */
-  const arguments_ = config.split('join(',)
-    .map(function withoutLeadingSpace(part,) {
-      return part.trimStart();
-    },)
-    .find(function joinsTheCollectedFolder(part,) {
-      return part.startsWith('ELECTRON_BUILD_FOLDER,',);
-    },);
-  if (arguments_ === undefined) return '';
-  /**
-   The text between the next pair of quotes.
-   */
-  const [, folder = '',] = arguments_.split('\'',);
-  return folder;
-}
-
-/**
- Folder a Rolldown configuration writes, from its own `outputDir` or `dir`, else from the shared configuration it
- re-exports.
-
- @param config - configuration's text
-
- @param path - configuration's repository-relative path, for the message
-
- @returns folder relative to the package
-
- @throws Error when neither says where the build writes
- */
-function rolldownFolderOf({
-  config,
-  path,
-}: {
-  readonly config: string;
-  readonly path: string;
-},): string {
-  /**
-   Folder the configuration names itself.
-   */
-  const named = quotedAfter({
-    text: config,
-    openings: [
-      'outputDir: \'',
-      'dir: \'',
-    ],
-  },);
-  if (named !== '') return named;
-  /**
-   Folder it names inside the folder a whole build collects in, which is `dist/` for a step run by itself.
-   */
-  const collected = folderInTheCollectedOne(config,);
-  if (collected !== '') return `dist/${collected}`;
-  /**
-   The shared configuration it re-exports.
-   */
-  const shared = SHARED_ROLLDOWN_FOLDERS.find(function reExported([specifier,],) {
-    return config.includes(specifier,);
-  },);
-  if (shared === undefined) throw new Error(`${path} does not say which folder its build writes`,);
-  return shared[1];
-}
 
 /**
  Whether a target belongs to a task that builds or generates.
@@ -313,10 +190,13 @@ export async function writtenBy({
     const config = target.args[target.args
       .indexOf('--config',)
       + 1] ?? '';
-    return [`${inPackage(rolldownFolderOf({
+    return rolldownFoldersOf({
       config: await textOf(config,),
       path: inPackage(config,),
-    },),)}/**`,];
+    },)
+      .map(function folderGlob(folder,) {
+        return `${inPackage(folder,)}/**`;
+      },);
   }
   if (target.runnable === '//:rm') {
     return target.args

@@ -17,10 +17,12 @@ export type MachineKind = 'container' | 'virtual-machine';
 
 /**
  A need only a virtual machine meets: its own kernel or kernel modules,
- `/dev/kvm`, Podman inside the job, or a system call a container's kernel lacks.
+ `/dev/kvm`, a graphics card, Podman inside the job, or a system call a
+ container's kernel lacks.
  */
 export type VirtualMachineNeed =
   | 'container-kernel-missing-system-call'
+    | 'graphics-card'
     | 'kernel-modules'
     | 'kvm'
     | 'nested-podman'
@@ -33,6 +35,7 @@ export const VIRTUAL_MACHINE_NEEDS: readonly VirtualMachineNeed[] = [
   'own-kernel',
   'kernel-modules',
   'kvm',
+  'graphics-card',
   'nested-podman',
   'container-kernel-missing-system-call',
 ];

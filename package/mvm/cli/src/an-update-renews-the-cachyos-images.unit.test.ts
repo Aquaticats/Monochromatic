@@ -36,6 +36,7 @@ import spawn, { SubprocessError, } from 'nano-spawn';
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
 import { qcow2Header, } from './fixture.qcow2-header.ts';
 import type { LinuxImageSpec, } from '../dist/final/node/index.mjs';
+import { installCompiledProgramBuilder, } from './fixture.compiled-program-builder.ts';
 import { it, } from './fixture.test-limits.ts';
 import { finishedInTime, } from './fixture.wait-with-an-end.ts';
 
@@ -51,6 +52,7 @@ const REPO_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
 const home = await mkdtemp(join(scratchRoot(), 'mvm-update-cachyos-',),);
 process.env.HOME = home;
 process.env.XDG_CACHE_HOME = join(home, 'cache',);
+await installCompiledProgramBuilder({ home, },);
 
 const { templateSession, CLI_PATH, } = await import('./fixture.cli-harness.ts');
 await using _session = await templateSession(home,);

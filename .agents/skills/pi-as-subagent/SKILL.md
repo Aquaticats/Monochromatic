@@ -422,10 +422,17 @@ which `pants --no-pantsd run //:chromapm.install` makes.
     When a fifteenth is left it cuts a tool call that is still open and asks for the report again.
     Long runs get less than those shares,
     by the ceilings in `package/pi-shared/subagent-driver/src/last-stretch-constants.ts`.
-    A report can still be missing:
-    the driver looks for an open call only once,
-    so a call the run starts after that is not cut,
-    and a run that ends at its `--turn-cap` gets no notice.
+    When a quarter of `--turn-cap` is left,
+    the driver sends one steering message naming the turns left,
+    and at the cap it cuts any open call,
+    asks for the report,
+    takes one answer,
+    and ends the run `turn-cap`.
+    From the reserve on,
+    a call still open is cut and the report asked for again,
+    at most `REPORT_RESERVE_CUT_ROUNDS` times.
+    A run that stays silent still ends on its wall clock,
+    with no report.
     The driver gives each run's Pi its own temporary folder,
     `temporary-files-pi-wrote` inside the run folder (mode `0700`),
     and starts Pi with `TMPDIR`,

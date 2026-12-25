@@ -190,14 +190,16 @@ pub const RENTED_GATE_GCLOUD_MEMORY_GIB: u32 = 32;
 /// ```ts
 /// export function gateMachineVcpusOf({ backend }) {
 ///   if (backend.kind === 'beam') return RENTED_GATE_BEAM_VCPUS;
-///   if (backend.kind === 'gcloud' || backend.kind === 'local-beam-gcloud') return RENTED_GATE_GCLOUD_VCPUS;
+///   if (backend.kind === 'gcloud' || backend.kind === 'auto') return RENTED_GATE_GCLOUD_VCPUS;
 ///   return RENTED_GATE_VCPUS;
 /// }
 /// ```
 pub fn gate_machine_vcpus_of(backend: GuestBackendKind) -> u32 {
     return match backend {
         GuestBackendKind::Beam => RENTED_GATE_BEAM_VCPUS,
-        GuestBackendKind::Gcloud | GuestBackendKind::LocalBeamGcloud => RENTED_GATE_GCLOUD_VCPUS,
+        GuestBackendKind::Gcloud | GuestBackendKind::AsksEachPlaceInTurn => {
+            RENTED_GATE_GCLOUD_VCPUS
+        }
         GuestBackendKind::Libvirt | GuestBackendKind::Ovh => RENTED_GATE_VCPUS,
     };
 }
@@ -212,13 +214,13 @@ pub fn gate_machine_vcpus_of(backend: GuestBackendKind) -> u32 {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function gateMachineMemoryGibOf({ backend }) {
-///   if (backend.kind === 'gcloud' || backend.kind === 'local-beam-gcloud') return RENTED_GATE_GCLOUD_MEMORY_GIB;
+///   if (backend.kind === 'gcloud' || backend.kind === 'auto') return RENTED_GATE_GCLOUD_MEMORY_GIB;
 ///   return RENTED_GATE_MEMORY_GIB;
 /// }
 /// ```
 pub fn gate_machine_memory_gib_of(backend: GuestBackendKind) -> u32 {
     return match backend {
-        GuestBackendKind::Gcloud | GuestBackendKind::LocalBeamGcloud => {
+        GuestBackendKind::Gcloud | GuestBackendKind::AsksEachPlaceInTurn => {
             RENTED_GATE_GCLOUD_MEMORY_GIB
         }
         GuestBackendKind::Beam | GuestBackendKind::Libvirt | GuestBackendKind::Ovh => {
