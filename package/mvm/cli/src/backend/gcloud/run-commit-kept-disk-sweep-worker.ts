@@ -112,6 +112,9 @@ export async function runGcloudKeptDiskSweepWorker({
   const parsed: unknown = JSON.parse(taskJson,);
   if (!isRecord(parsed,))
     throw new Error('the kept-disk sweep task is not an object',);
+  /**
+   Task fields the worker needs.
+   */
   const {
     diskName,
     projectArgs,
