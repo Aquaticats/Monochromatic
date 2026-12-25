@@ -147,6 +147,9 @@ import kotlinx.coroutines.Dispatchers
 // ```
 import kotlinx.coroutines.withContext
 
+/** Unit name the private cache uses for tracks that no listing or chosen folder names: a song opened from outside. */
+internal const val PRIVATE_CACHE_UNIT: String = "private-cache"
+
 // What:     `object TrackFingerprint { ... }` declares a SINGLETON named
 //           `TrackFingerprint`. In Kotlin `object` (not `class`) means "exactly
 //           one instance, created lazily on first use, whose members you call
@@ -263,8 +266,15 @@ object TrackFingerprint {
 
     /**
      * Reads `(folder, name, size, mtimeNs, unit)` for one track URI, or null when size cannot be read.
+     * An opened song is keyed by the provider's display name with no folder key, so its level is found again under
+     * any address for the same file.
      */
     suspend fun metaOf(context: Context, uri: Uri): CacheMeta? = withContext(Dispatchers.IO) {
+        /** Metadata already read for this URI during the shown visit, when any. */
+        val visited: CacheMeta? = OpenedSongsCache.metaOf(uri.toString())
+        if (visited != null) {
+            return@withContext visited
+        }
         /** Metadata the active scan already read for this URI, when one has. */
         val recorded: CacheMeta? = TrackCacheMetadata.of(uri.toString())
         if (recorded != null) {
@@ -278,10 +288,16 @@ object TrackFingerprint {
         val rawPath: String = uri.lastPathSegment ?: uri.toString()
         /** Index of the last slash in [rawPath], or -1 when there is none. */
         val slash: Int = rawPath.lastIndexOf('/')
-        /** File name after the last slash. */
-        val name: String = if (slash >= 0) rawPath.substring(slash + 1) else rawPath
+        /** File name the URI address gives after the last slash. */
+        val pathName: String = if (slash >= 0) rawPath.substring(slash + 1) else rawPath
+        /** Provider display name when the song belongs to the shown virtual folder, else null. */
+        val openedName: String? = OpenedSongsCache.nameOf(uri.toString())
+        /** File name the cache names the track by: the provider's display name for an opened song. */
+        val name: String = openedName ?: pathName
         /** Folder name one level above the file, or the URI authority at the root. */
-        val folder: String = if (slash > 0) {
+        val folder: String = if (openedName != null) {
+            ""
+        } else if (slash > 0) {
             /** Path before the file name, whose own last segment names the folder. */
             val parent = rawPath.substring(0, slash)
             /** Index of the last slash in [parent], or -1 when there is none. */
@@ -290,13 +306,18 @@ object TrackFingerprint {
         } else {
             uri.authority ?: ""
         }
-        return@withContext CacheMeta(
+        /** Metadata told to the cache under one stable key for songs opened from outside. */
+        val meta: CacheMeta = CacheMeta(
             folder = folder,
             name = name,
             size = size,
             mtimeNs = wholeSecondNanos(modifiedMs),
-            unit = uri.authority ?: "",
+            unit = if (openedName != null) PRIVATE_CACHE_UNIT else uri.authority ?: "",
         )
+        if (openedName != null) {
+            OpenedSongsCache.rememberMeta(uri.toString(), meta)
+        }
+        return@withContext meta
     }
 
     /**

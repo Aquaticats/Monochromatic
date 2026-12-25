@@ -31,17 +31,50 @@ package dev.monochromatic.musicplayer.core
  * @param pathOf display path of a row of the page by load-order index, or null for a track of another page
  * @param measureOf returns the measure of the track at a load-order index, or null while it is unread; a reader that
  *     tracks state reads (a Compose composition) learns of a change to that measure through this call
+ * @param folderNameAt folder a row's song lies in as its provider tells it, or null when that is not part of a
+ *     virtual folder; an empty text means the provider told none, which shows nothing invented
  */
 class TrackRowLineSource(
     private val template: String,
     private val pathOf: (Int) -> String?,
     private val measureOf: (Int) -> TrackMeasure?,
+    private val folderNameAt: ((Int) -> String?)? = null,
 ) {
     /** Returns the supporting line of the row at [indexInLibrary], or null when the template shows nothing for it. */
     fun lineOf(indexInLibrary: Int, knownPath: String? = null): String? {
         /** Display path of the row, or null when the index is not on this page. */
         val displayPath: String = knownPath ?: pathOf(indexInLibrary) ?: return null
-        return supportingLineOf(displayPath = displayPath, measure = measureOf(indexInLibrary), template = template)
+        /** The row's measure, read once for every evaluation of its line. */
+        val measure: TrackMeasure? = measureOf(indexInLibrary)
+        /** Folder the provider told for this row, when this source is a virtual folder. */
+        val toldFolder: String? = folderNameAt?.invoke(indexInLibrary)
+        /** Template line with the folder the provider told, or with no folder when it told none. */
+        val line: String? = supportingLineOf(
+            displayPath = displayPath,
+            measure = measure,
+            template = template,
+            folderOverride = toldFolder,
+        )
+        if (folderNameAt == null) {
+            return line
+        }
+        /** The provider's folder name without surrounding blanks. */
+        val folderName: String = toldFolder?.trim().orEmpty()
+        if (folderName.isEmpty()) {
+            return line
+        }
+        // A template that already shows the folder field needs no prefix: its own line already names it.
+        /** Template line with no folder, to see whether the template itself names the folder. */
+        val withoutFolder: String? = supportingLineOf(
+            displayPath = displayPath,
+            measure = measure,
+            template = template,
+            folderOverride = "",
+        )
+        if (line != withoutFolder) {
+            return line
+        }
+        return if (line.isNullOrBlank()) folderName else "$folderName · $line"
     }
 
     /** Builds the source of one page. */
@@ -58,6 +91,7 @@ class TrackRowLineSource(
         fun forPage(
             pageItems: List<PageEntry>,
             template: String,
+            folderNameAt: ((Int) -> String?)? = null,
             measureOf: (Int) -> TrackMeasure?,
         ): TrackRowLineSource = TrackRowLineSource(
             template = template,
@@ -67,6 +101,7 @@ class TrackRowLineSource(
                 if (position < 0) null else pageItems[position].name
             },
             measureOf = measureOf,
+            folderNameAt = folderNameAt,
         )
     }
 }
