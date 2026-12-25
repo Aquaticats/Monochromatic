@@ -247,6 +247,25 @@ The bounds sit at about twice that measured need.
 
 CLI diagnostics are authoritative because Oxlint's language server does not execute JavaScript plugins.
 
+## Analysis cost
+
+Each provenance location reads a source file's cached line starts,
+never rescanning the text before the node.
+Each enclosing scope's assignment index is built once per semantic snapshot.
+Closure activation indexes a callable's assignments once and remembers nodes already proved active.
+Each node and each scope is therefore visited a bounded number of times,
+with no work bound that gives up on an answer.
+
+Measured on 2026-12-25 on a rented two-processor machine:
+the growth test over a generated installed library measured 493 ms at 400 helper functions and 929 ms at 800,
+a ratio of 1.88 per doubling,
+and with those one-pass changes reverted it measured 4.30 s at 1400 and 13.85 s at 2800,
+a ratio of 3.22.
+Linting `package/oxlint-plugin/test-support/src/run-plugin-rules-through-oxlint.ts`
+with this repository's configuration took 42.2 s cold and 0.98 s warm;
+before the changes a 35 s run had not ended,
+and 45.4 percent of its samples were in the per-call provenance rescan.
+
 ## Cross-project sharing
 
 Each TypeScript project analyses every source it reaches,

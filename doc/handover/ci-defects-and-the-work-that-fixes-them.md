@@ -43,64 +43,41 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T17:08-05:00.
+as of 2026-12-25T18:10-05:00.
 
-With a writer:
+Being worked on:
 
-- `test/multi-the-time-of-a-lint-rule-grows-with-the-file`:
-  growth tests for four lint plugins,
-  which found four rules that read the whole file again for every statement.
-  Three are mended;
-  `no-arrow-function` on nested arrows stays a known red.
-  They time Oxlint itself now,
-  and both old defects turn them red;
-  Six findings of style kept them out;
-  their next run is on GitHub.
-- the lint that hung for 28 minutes on `oxlint-plugin/test-support`:
-  a function that calls `RuleTester.run` directly never ends with our configuration,
-  and does with a minimal one,
-  so one of our own rules is suspected,
-  `prefer-readonly-parameter-type` first.
-  A writer finds and mends the loop;
-  since 2026-12-25T15:19-05:00 such a lint is ended after 300 seconds.
-- `fix/multi-four-tests-hold-on-githubs-machines`:
-  three tests that were red on `main` for the speed of GitHub's machines,
-  two crates of the Windows firewall whose speed tests no job ran,
-  and three tests of `core-exec` that landings of 2026-12-25 made red on `main`:
-  a crate the Windows job did not check out,
-  a library `crate-release` no longer uses,
-  and an import of built output.
-  The check before a landing runs those three tests now.
-  Everything else waits for it.
 - `perf/push-checks-the-plan-is-a-job-of-its-own`:
   the plan of the push checks as a job of its own,
   so that the heavy jobs do not wait for the quick checks.
+  Its last run is 51860822145,
+  and it lands by itself when that is green.
 - `perf/push-checks-the-android-checks-run-on-two-machines`:
   the longest job of a whole run,
-  26 to 28 minutes,
-  divided in two.
-- speed tests:
-  a writer has five commands and watchers;
-  eight shims and shared helpers and the first web page are green on GitHub and wait to land,
-  and then the other six pages follow its model.
-- `fix/forbidden-strings-cli-fuzz-a-smoke-run-leaves-the-corpus-as-it-was`:
-  the smoke run of the scanner deleted files of its corpus that Pants lists,
-  and Pants started it again each time.
-  It works on a copy now,
-  which ended most restarts.
-  The rest came from `cargo fuzz`,
-  which makes a folder below `artifacts/` for each target:
-  Pants does not read `.gitignore`,
-  so it saw them.
-  They are committed now,
-  as in `core.fuzz`,
-  and the task starts once (run 51851241489).
-  Green,
-  and waits to land.
-  That run also brought libFuzzer's first crash,
-  in the check and not in the scanner:
-  its own reference did not know that `foo` and `./foo` are one path.
-  It does since 2026-12-25T16:05-05:00.
+  28.5 minutes,
+  divided in two of 14 and 17 (run 51858691181).
+  It holds the plan job's branch and lands after it.
+  That run was red for `PeakSweepServiceListTest` alone,
+  a test of the music player that is red on `main` too.
+  Run 51861953127 is the first with the Kotlin linter in it:
+  the final check read the linter's outcome from a file nobody wrote,
+  and a new test names every answer a workflow job reads from a job it does not wait for.
+- speed tests,
+  one writer for each group:
+  - `ssg/aquati.cat`,
+    whose cost is building the site;
+  - the pages that are one built file:
+    `doodle-widget/app`,
+    `syllable-break-demo/app` and `terminal-recording/player-page`;
+  - the pages a server hands out:
+    `rss/app` and `done/app`,
+    for which the shared helper learns to load from a server;
+  - `linter/kotlin`;
+  - `zfs/request-to-openzfs-kernel-device`;
+  - `electron-infra/app-counter`,
+    the model for the Electron windows;
+  - `windows-firewall/command-app`,
+    the model for the Windows programs.
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
 in 125 packages,
@@ -211,7 +188,13 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   the ledger of container starts (15:25),
   and everything of the browser picker and the hidden KWin session
   (15:50,
-  green in run 51843168633 before the merge).
+  green in run 51843168633 before the merge),
+  and since 17:52 three tests that were red for the speed of GitHub's machines,
+  and three of `core-exec` that landings of the same day had broken:
+  a crate the Windows job did not check out,
+  a library `crate-release` no longer uses,
+  and an import of built output that is an exception on purpose.
+  The check before a landing runs those three tests now.
 - **A whole push run of `main` takes 35 minutes** (51828763379),
   where it took 41 in the morning of 2026-12-25 and 60 to 80 in the night before.
   What it waits for,
@@ -347,10 +330,21 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **43 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
-  counted on 2026-12-25;
-  a day before,
-  249 had none.
+- **24 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+  counted at 2026-12-25T18:01-05:00.
+  Ten have a writer.
+  Six belong to work of other sessions:
+  both of `browser-selector`,
+  `chromapm/cli`,
+  `git-policy/cli`,
+  and `music-player/design` and `music-player/search-core`.
+  Eight have nobody yet:
+  `done/variant-postcss` and `file-manager/variant-electron` wait for their models,
+  as do the pop-up,
+  the service and `windows-access-rust` of `windows-firewall`;
+  `ide/app`,
+  `plasma/systemtray-two-rows` and `gradle/switch-library-sites` have none.
+  On 2026-12-24 there were 249.
   Since 2026-12-25T09:50-05:00 a package without one is refused unless `speed_test_entries.json` says why:
   the test is still to be written,
   another package's test covers it (58),
@@ -359,6 +353,9 @@ so each gap is confirmed before a test is written.
   The entries "covered by" come from what imports what,
   and nobody has followed each through a run.
   Written one package at a time.
+- **`no-arrow-function` reads a file again for arrow functions inside each other.**
+  Three rules like it are mended since 2026-12-25;
+  this one is known and held by its test.
 - **Nested phrases of `i18n-compose/core` take the square of their depth**,
   because the joined text is copied whole at each level to read its last character.
   Its test of 2026-12-25 measures a depth no page reaches

@@ -709,6 +709,20 @@ use main_startup_failure::{
 /// async function main(): Promise<void> { ... } // throws on platform failure
 /// ```
 fn main() -> Result<()> {
+    // What:     `let _setup_mutex = hold();`. Windows only: open the named mutex setup and removal
+    //           check, and keep the guard alive until `main` returns so the name is held while the
+    //           player runs. On other systems this line is absent.
+    // Why:      Inno Setup's `AppMutex` asks the person to close a running player before installing or
+    //           removing it, instead of leaving the program file behind.
+    // Gotcha:   The leading underscore keeps the binding quiet while still keeping the guard alive to
+    //           the end of `main`; dropping it earlier would close the mutex.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const _setupMutex = hold(); // win32 only; kept alive until main returns
+    // ```
+    #[cfg(windows)]
+    let _setup_mutex = music_player::windows_setup_mutex::hold();
     // What:     `let console_attach = attach_parent_console();`. Windows only: attach to the console of the
     //           parent process and repair stdout and stderr (a handle the parent passed on is kept).
     // Why:      The Windows executable is a GUI-subsystem program, which starts with no console. This runs before

@@ -25,6 +25,7 @@ import {
   newRecord,
 } from './chain-records.ts';
 import {
+  everyPlaceAutoAsks,
   providerLabel,
   validateNameAcrossChain,
   type RoutedMachine,
@@ -171,7 +172,7 @@ export async function routeFollowUp({
   }
   if (matches.length === 0) {
     throw new Error(
-      `no mvm-managed machine named ${name} stands on local, Beam or Google Cloud, and no provider record routes it`,
+      `no mvm-managed machine named ${name} stands on any place auto asks (${everyPlaceAutoAsks()}), and no provider record routes it`,
     );
   }
   if (matches.length > 1) {

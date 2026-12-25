@@ -177,7 +177,7 @@ runs:
       id: pkg-linux
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts package-linux
-    - name: Package (Windows executable)
+    - name: Package (Windows executable and setup)
       if: ${{ fromJSON(inputs.platform).os == 'windows' }}
       id: pkg-windows
       shell: bash

@@ -17,6 +17,10 @@ import type { ReadonlyDeep, } from 'type-fest';
 
 import { splitDocComment, } from './tsdoc-blocks.ts';
 import type { TsdocParseResult as ParsedTsdocResult, } from './tsdoc-doc-model.ts';
+import {
+  findFallbackTsdocComment,
+  NO_TSDOC,
+} from './tsdoc-fallback-comments.ts';
 import { collectStructuralMessages, } from './tsdoc-structural-messages.ts';
 
 export type { TsdocParseResult, } from './tsdoc-doc-model.ts';
@@ -55,24 +59,7 @@ const PARSED_COMMENT_FACTS_BY_TEXT = new Map<string, ParsedCommentFacts>();
 // The sentinel standing for "this node has no TSDoc comment", and the check
 // for whether a block comment is TSDoc at all.
 
-/**
- Absence marker meaning "node has no TSDoc comment"; never a real comment
- or parse result.
- 
- Shared by {@link findTsdocComment} and {@link parseTsdocForNode} because the
- parse-absence is derived directly from the find-absence (the parser only
- runs once a comment exists); both narrow with `=== NO_TSDOC`. Optionality
- discipline bans `T | undefined` returns, so these functions return
- `T | typeof NO_TSDOC` instead.
- 
- @example
- ```ts
- const found = findTsdocComment({ node, context, });
- if (found === NO_TSDOC)
-   return;
- ```
- */
-export const NO_TSDOC: unique symbol = Symbol('node has no TSDoc comment',);
+export { NO_TSDOC, } from './tsdoc-fallback-comments.ts';
 
 //endregion Absence and shape predicates
 
@@ -167,50 +154,20 @@ export function findTsdocComment({
     !== 'string') || (!FALLBACK_ELIGIBLE_TYPES.has(nodeType,)))
     return NO_TSDOC;
 
-  // Fallback: scan all comments for the closest TSDoc ending on the line
-  // immediately before this node. Handles exported declarations where
-  // getCommentsBefore returns nothing because the comment is before the
-  // `export` keyword rather than the inner declaration.
+  // Fallback: find the closest TSDoc ending on the line immediately before
+  // this node. Handles exported declarations where getCommentsBefore returns
+  // nothing because the comment is before the `export` keyword rather than
+  // the inner declaration.
   /**
    Starting line of the declaration; comments must end exactly one line above.
    */
   const nodeStartLine = node.loc
     .start
     .line;
-  /**
-   Full comment table for the file; needed because `getCommentsBefore` misses cross-scope ones.
-   */
-  const allComments = context.sourceCode
-    .getAllComments();
-
-  /**
-   Closest TSDoc comment found so far, tracked as the loop scans the whole comment table.
-   */
-  let best: Comment | typeof NO_TSDOC = NO_TSDOC;
-  for (const candidate of allComments) {
-    if (!isTsdocBlock(candidate,))
-      continue;
-    /**
-     End line of the candidate comment; must immediately precede `nodeStartLine`.
-     */
-    const candidateEndLine = candidate.loc
-      .end
-      .line;
-    if (candidateEndLine >= nodeStartLine)
-      continue;
-    if ((nodeStartLine - candidateEndLine) > 1)
-      continue;
-    if ((best === NO_TSDOC) || (candidate.loc
-      .end
-      .line
-      > best
-        .loc
-        .end
-        .line))
-      best = candidate;
-  }
-
-  return best;
+  return findFallbackTsdocComment({
+    sourceCode: context.sourceCode,
+    nodeStartLine,
+  },);
 }
 
 //endregion Comment lookup

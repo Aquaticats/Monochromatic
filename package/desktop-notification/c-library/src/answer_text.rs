@@ -1,6 +1,8 @@
 //! What:
-//!     Writes the outcome of a post as lines of text:
+//!     Writes the outcome of a post or a withdrawal as lines of text:
 //!     the word `shown`,
+//!     and for a notification that can be withdrawn its number;
+//!     the word `withdrawn`;
 //!     or the word `failed`,
 //!     then one word for the reason,
 //!     then the words of the error.
@@ -10,6 +12,8 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! 'shown'
+//! 'shown\n1'
+//! 'withdrawn'
 //! 'failed\nno-service\nno notification service: ...'
 //! ```
 
@@ -49,6 +53,25 @@ use std::ffi::CString;
 /// ```
 pub(crate) const SHOWN: &str = "shown";
 
+/// The whole answer of a withdrawal the notification server took.
+pub(crate) const WITHDRAWN: &str = "withdrawn";
+
+/// What:
+///     The answer of a post that can be withdrawn.
+///     `u32` is a whole number from zero up (its sibling `i32` has negative ones,
+///     and `u64` reaches further than anyone posts).
+/// Why:
+///     The caller names the notification by this number when it withdraws it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const shownAndKept = (number: number): string => `shown\n${number}`;
+/// ```
+pub(crate) fn shown_and_kept(number: u32) -> String {
+    // `format!` builds a new owned text, as a template literal does.
+    return format!("{SHOWN}\n{number}");
+}
+
 /// What:
 ///     The text of a failure.
 ///     `pub(crate)` lets the other files of this library call it and nothing outside.
@@ -64,7 +87,7 @@ pub(crate) fn failed(
     reason: &str,
     words: &str,
 ) -> String {
-    // `format!` builds a new owned text, as a template literal does.
+    // `format!` again builds the text.
     return format!("failed\n{reason}\n{words}");
 }
 

@@ -224,6 +224,15 @@ impl EngineQuit {
         if *done {
             return;
         }
+        // What:     close the shared gate, whose closed state is the quit sign every measuring read checks.
+        // Why:      a read that starts after the quit is asked would hold a process in the drive's kernel work,
+        //           which no later code can call back.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // sweepGate.close();
+        // ```
+        crate::sweep_gate::SweepGate::shared().close();
         // What:     `if let Some(holder)` runs the block only when this program holds its name on the session bus.
         // Why:      A new start that comes after this point must take the name and open its own window,
         //           not hand its songs to a player that is already quitting.
