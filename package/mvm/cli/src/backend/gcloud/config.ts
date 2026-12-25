@@ -663,6 +663,34 @@ export const NO_PRICE_ROW: unique symbol = Symbol('answers when the Google Cloud
 export const LIST_TIMEOUT_MS = 60_000;
 
 /**
+ Environment variable overriding {@link LIST_TIMEOUT_MS}, in milliseconds, for
+ a test that cannot wait a real minute; invalid or non-positive values keep the
+ default.
+ */
+export const LIST_TIMEOUT_ENV = 'MVM_GCLOUD_LIST_TIMEOUT_MS';
+
+/**
+ Reads the deadline of one listing command from {@link LIST_TIMEOUT_ENV} or
+ {@link LIST_TIMEOUT_MS}.
+
+ @returns milliseconds
+
+ @example
+ ```ts
+ gcloudListTimeoutMs(); // 60_000 without the variable
+ ```
+ */
+export function gcloudListTimeoutMs(): number {
+  /**
+   Milliseconds the variable holds, or NaN when it holds anything else.
+   */
+  const configured = Math.trunc(Number(process.env[LIST_TIMEOUT_ENV] ?? '',),);
+  return ((Number.isFinite(configured,)) && (configured > 0))
+    ? configured
+    : LIST_TIMEOUT_MS;
+}
+
+/**
  Longest one `gcloud compute machine-types list` may take, a bound of its own
  because it is the one listing that grows with every type of every zone.
 
