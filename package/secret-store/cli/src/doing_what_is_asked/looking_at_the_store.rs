@@ -369,6 +369,9 @@ fn in_words(rule: &SecretRule) -> Vec<String> {
             as_written(&rule.real_value_without_limits_for)
         ));
     }
+    for other_name in &rule.also_called {
+        parts.push(format!("also called {other_name}"));
+    }
     return parts;
 }
 
@@ -425,3 +428,17 @@ pub fn status() -> Result<i32, String> {
     }
     return Ok(0);
 }
+
+/// What:
+/// The tests of this file,
+/// which are built only for testing.
+/// Why:
+/// They are kept in a file of their own beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // looking_at_the_store.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "looking_at_the_store_tests.rs"]
+mod tests;

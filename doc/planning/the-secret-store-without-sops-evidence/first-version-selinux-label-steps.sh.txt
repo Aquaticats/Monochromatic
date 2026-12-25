@@ -1,0 +1,13 @@
+# Run as root in a clean virtual machine. The person is the user with the number 1000.
+export LANG=C.UTF-8; U=$(getent passwd 1000 | cut -d: -f1); H=$(getent passwd 1000 | cut -d: -f6); mkdir -p /opt/t; cp /mnt/shared/{secret,terminal.py,app.py} /opt/t/ 2>/dev/null; chmod 755 /opt/t/*; cd /opt/t
+as() { runuser -u $U -- env -i HOME=$H USER=$U LOGNAME=$U SHELL=/bin/bash PATH=/usr/local/bin:/usr/bin:/bin TERM=xterm LANG=C.UTF-8 XDG_RUNTIME_DIR=/run/user/1000 TMPDIR=/var/tmp "$@"; }; say() { echo; echo "### $1"; }; tty() { as python3 /opt/t/terminal.py "$@" | tr -d '\r'; }
+# An app that is known by the label SELinux gives it, and others that run in the same Python.
+dnf install -y -q selinux-policy-devel make > /tmp/devel.txt 2>&1; echo "tools $?, SELinux $(getenforce)"; echo "$U ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/trial; mkdir -p /opt/apps /tmp/te; { echo '#!/usr/bin/python3'; cat /opt/t/app.py; } > /opt/apps/nightly.py; chmod 755 /opt/apps /opt/apps/nightly.py
+printf '%s\n' 'policy_module(nightly_backup, 1.0)' 'require { type unconfined_t; role unconfined_r; }' 'type nightly_backup_t;' 'type nightly_backup_exec_t;' 'domain_type(nightly_backup_t)' 'domain_entry_file(nightly_backup_t, nightly_backup_exec_t)' 'role unconfined_r types nightly_backup_t;' 'unconfined_domain(nightly_backup_t)' 'domain_auto_transition_pattern(unconfined_t, nightly_backup_exec_t, nightly_backup_t)' > /tmp/te/nightly_backup.te
+(cd /tmp/te && make -f /usr/share/selinux/devel/Makefile nightly_backup.pp > make.txt 2>&1 || tail -n 6 make.txt); semodule --install /tmp/te/nightly_backup.pp; echo "policy $?"; chcon --type=nightly_backup_exec_t /opt/apps/nightly.py; ls -Z /opt/apps/nightly.py
+printf '%s\n' '{ "appPasswords": { "nightly": { "apps": ["/usr/bin/python3[.][0-9]+"], "read": ["PRINT_KEY"], "labels": ["unconfined_u:unconfined_r:nightly_backup_t:s0(-s0:c0[.]c1023)?"] } } }' > /run/user/1000/copy.jsonc; chown 1000 /run/user/1000/copy.jsonc
+say "set up"; as ./secret install > /dev/null; echo print-REAL-99 | as secret set PRINT_KEY; tty '(y or n)=y\n' -- sudo secret rules --save /run/user/1000/copy.jsonc | grep -v '^[+-]' | tail -n 3; as secret app-password nightly > pw 2> /dev/null; chown 1000 pw; chmod 600 pw; as id -Z
+say "the app with the label"; as /opt/apps/nightly.py /opt/t/pw nightly
+say "another script in the same Python"; as python3 /opt/t/app.py /opt/t/pw nightly
+say "the same script, started through Python"; as python3 /opt/apps/nightly.py /opt/t/pw nightly
+say "end"; as secret uninstall | head -n 1; ausearch -m avc -ts recent 2> /dev/null | grep -E 'secret|nightly' | grep -o 'denied.*' | cut -c1-160 | sort -u | head -n 6

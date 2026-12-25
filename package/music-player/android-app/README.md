@@ -43,6 +43,35 @@ then places both shared libraries under `app/src/main/jniLibs` for Gradle packag
 [`app/build.gradle.kts`](app/build.gradle.kts) defines the single Android application module and its debug and
 release variants.
 
+## Songs opened from another app
+
+A file manager or another app can hand one song or several to the player
+([D171](../design/decisions.md),
+[the plan](../design/plan-songs-opened-from-a-file-manager.md)):
+`ACTION_VIEW`,
+`ACTION_SEND` and `ACTION_SEND_MULTIPLE` with `content:` addresses of audio.
+`MainActivity` is `singleTask`,
+so a running player takes them.
+
+- The first song is selected at once,
+  and "Auto-play on select" decides whether it plays.
+  The song that is current already goes on.
+- Songs that lie in one folder the player was given open the deepest folder below that grant
+  which holds them all.
+- Songs of two given folders,
+  or of none,
+  are listed alone under "Opened songs".
+  Songs listed alone have no trash.
+- It is a visit:
+  the chosen folder,
+  the track and the position saved in it stay as they were,
+  and the next ordinary start shows them.
+  Only the volume and the playback mode are stored meanwhile.
+- A `file:` address,
+  an address of the app's own providers and anything that is not audio are left out.
+  When nothing is left,
+  nothing changes and nothing is told.
+
 ## Shared Search and folder order
 
 `SearchService.kt` sends display paths to [the shared index](../search-core/README.md)
@@ -1705,7 +1734,7 @@ Where the room above the deck is lower than the messages,
 they come down over the deck by what is missing
 (`OpeningTrackWiringTest`).
 [`FeedbackPlacement.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackPlacement.kt) owns that placement:
-the container is aligned to the bottom start edge of the page and padded
+in one column the container is aligned to the bottom start edge of the page and padded
 16 dp above the transport deck's **measured** top edge,
 16 dp from the start and end edges,
 and the messages inside it stay at their content width and left alignment.
@@ -1729,9 +1758,12 @@ The container floats over the page and reserves nothing in it,
 so the deck,
 the track viewport and the folder browser keep their bounds when a message appears,
 expires or is dismissed (D83).
-On the unfolded screen with a crease it spans the left pane only,
-over that pane's folder list,
-and ends before the crease band (E2,
+With two panes it stands at the bottom of the right one,
+over the track list,
+above the system's gesture bar,
+and nothing lifts it (D162):
+the deck or the round button is in the left pane.
+It keeps that pane's clearance of the crease (E2,
 D110),
 and its message hops whole past the tabletop band (E3).
 
@@ -1953,6 +1985,37 @@ and `Repeat` replays the one track.
 and `PlayerController.handleNaturalEnd` turns that into the stop.
 Every entry of the system playlist has its own id (`core/PlaybackEntryIds.kt`),
 so a short folder in a shuffle mode can queue the same file again without the duplicate-id crash of the first review.
+
+The media session holds only a part of a long queue (D169):
+at most `QUEUE_PART_SONGS` songs around the one shown (`core/QueuePart.kt`),
+and the whole queue when it is no longer than that.
+The part stays where it is until the current song comes near one of its edges with more queue behind it,
+so most song changes send a controller no new list,
+and the next and previous songs are always in the part.
+At the seam an app with a media controller sees its list replaced:
+other rows,
+another index for the current song,
+and the same item (the same id) still playing.
+A shuffle history that grows at its end moves the part by a batch of songs at a time,
+so it can then hold somewhat fewer than the limit.
+A row a controller names is turned into a queue position with the start of the part that row was published with
+(`BrainPlayer`),
+also when the app has moved on and the session has not published the new part yet.
+media3 sends a jump as a row number and nothing else,
+so a press that reaches the session after it published a moved part,
+and before the controller received that part,
+lands on the row of the new part
+(read from the protocol,
+not measured).
+`Next` from the notification,
+the lock screen,
+headphones or a controller is the player's own `Next`,
+whatever row media3 names:
+in a shuffle mode it draws a song when the history ends at the current one,
+and after the last song of the queue it goes to the first one.
+A controller cannot add,
+remove or reorder songs:
+`BrainPlayer` does not offer that command.
 
 The track menu has six rows,
 and each has one access key taken from its own words
@@ -2251,6 +2314,15 @@ and it is reported once,
 in plain words,
 with no retry button.
 
+The charging sweep measures with one thread on every core,
+at the lowest priority,
+while nobody uses the phone or the player is in front and the only app visible,
+and with one thread otherwise (D173,
+`PlayerInFront.kt`);
+its reads wait behind the playing song's.
+It and `PeakSweepService` never measure side by side (`SweepTurn.kt`).
+[The decision page](DECISION.peak-sweep-parallelism.md) says what Android cannot tell it.
+
 The periodic charging sweep of `PeakSweepWorker` compares the media index's version and generation
 (`FolderIndexSource.mediaStoreMarkOf`,
 Android 11 and later) with the mark stored on disk in the plain
@@ -2381,6 +2453,7 @@ which made timings measure the collector.
 
 ## Test documents provider
 
+[`tools/invented-library-provider`](tools/invented-library-provider/README.md) serves up to millions of invented songs.
 [`tools/test-documents-provider`](tools/test-documents-provider/README.md) builds a small DocumentsProvider
 with roots that refuse creation,
 take files and later refuse,

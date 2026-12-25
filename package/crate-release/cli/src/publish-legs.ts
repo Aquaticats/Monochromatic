@@ -105,6 +105,11 @@ export type ReleaseLeg = {
   readonly archives: readonly string[];
   readonly checksumsFile: string;
   /**
+   Whether this version goes to crates.io, where a run of a release branch makes the release only from the source
+   crates.io holds.
+   */
+  readonly toCratesIo: boolean;
+  /**
    Whether the crate's publish job has to have passed in this run.
    */
   readonly requiresPublishPass: boolean;
@@ -474,6 +479,8 @@ export function releaseLegOf({
       checksumsByName: release.checksumsByName,
     }),
     checksumsFile: `${crate}-${version}-sha256sums.txt`,
+    toCratesIo: publishing.state
+      .goesToCratesIo,
     requiresPublishPass: release.waitsForPublish,
     speedCheck: release.speedCheck,
     notTestedBecause: publishing.entry

@@ -163,3 +163,56 @@ pub fn with_earlier_batches_note(
         other => return other,
     }
 }
+
+/// The line that introduces the counted part of a short report,
+/// with the word that prints each line.
+pub(crate) const COUNTED_INTRODUCTION: &str = "git monochromatic-git-policy-cli doctor: the rest needs nobody and is counted; `git monochromatic-git-policy-cli doctor --every-line` prints each line:";
+
+/// What:
+///  The doctor's action with the counted lines at the end of standard error.
+/// Why:
+///  They follow everything that needs a person.
+///  A run that could not examine the repository gets none,
+///  and neither does a report that counted nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// withCountedLines(action, counted)
+/// ```
+pub(crate) fn with_counted_lines(
+    action: Action,
+    counted: &[String],
+) -> Action {
+    if counted.is_empty() {
+        return action;
+    }
+    // `join` puts a line feed between the lines.
+    let said: String = format!("{COUNTED_INTRODUCTION}\n  {}\n", counted.join("\n  "));
+    // `match` picks the exit shape and binds its fields.
+    match action {
+        Action::Exit {
+            code,
+            stdout,
+            stderr,
+        } if code != ENGINE_FAILURE_EXIT_CODE => {
+            return Action::Exit {
+                code,
+                stdout,
+                stderr: format!("{stderr}{said}"),
+            };
+        }
+        Action::ExitBytes {
+            code,
+            stdout,
+            mut stderr,
+        } if code != ENGINE_FAILURE_EXIT_CODE => {
+            stderr.extend_from_slice(said.as_bytes());
+            return Action::ExitBytes {
+                code,
+                stdout,
+                stderr,
+            };
+        }
+        other => return other,
+    }
+}

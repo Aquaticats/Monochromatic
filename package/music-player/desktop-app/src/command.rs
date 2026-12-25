@@ -119,7 +119,6 @@ pub enum PlaybackMode {
 ///   | { kind: "next" } | { kind: "prev" }
 ///   | { kind: "selectIndex"; index: number }
 ///   | { kind: "seek"; secs: number }
-///   | { kind: "setVolume"; volume: number }
 ///   | { kind: "setPlaybackMode"; mode: PlaybackMode }
 ///   | { kind: "setPageScope"; indices: number[] }
 ///   | { kind: "setVisibleTracks"; indices: number[] }
@@ -308,35 +307,6 @@ pub enum Command {
         f64,
     ),
     /// What:
-    ///      `SetVolume(f32)` is a gain in 0.0..=1.0 as an `f32`.
-    ///  Sibling:
-    ///  `f64`.
-    /// Why:
-    ///       `f32` matches PipeWire's f32 samples and Slint's `float`,
-    ///  and a 0..1 gain gains nothing from `f64` precision.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// { kind: "setVolume"; volume: number }
-    /// ```
-    SetVolume(
-        /// What:
-        ///      Unnamed field `.0` of the `SetVolume` variant:
-        ///  a gain in 0.0..=1.0 as an `f32` (32-bit float).
-        ///  Sibling the reader might expect:
-        ///  `f64` (64-bit double).
-        /// Why:
-        ///       `f32` (not `f64`) because a 0..1 gain gains nothing from double
-        ///           precision and `f32` matches PipeWire's f32 samples and Slint's `float`,
-        ///  so no conversion happens at either edge.
-        ///
-        /// In TS you'd write (pseudocode):
-        /// ```ts
-        /// // the `volume: number` payload of { kind: "setVolume" }
-        /// ```
-        f32,
-    ),
-    /// What:
     ///      `SetPlaybackMode(PlaybackMode)` a tuple variant carrying the chosen mode.
     /// Why:
     ///       Set the playback mode:
@@ -411,7 +381,7 @@ pub enum Command {
     ///  the Source Root to scan,
     ///  the optional Selected Track to re-select,
     ///  the position,
-    ///  and the volume and playback mode settings.
+    ///  and the playback mode setting.
     ///  The engine scans the root,
     ///  re-selects the track if the scan still contains it,
     ///           and loads it PAUSED at the saved position.
@@ -422,7 +392,7 @@ pub enum Command {
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// { kind: "restore"; root: string; selected: string | null; position: number;
-    ///   volume: number; playbackMode: PlaybackMode }
+    ///   playbackMode: PlaybackMode }
     /// ```
     Restore {
         /// What:
@@ -459,17 +429,6 @@ pub enum Command {
         /// position: number;
         /// ```
         position: f64,
-        /// What:
-        ///      `volume: f32` saved gain (32-bit float;
-        ///  sibling `f64`).
-        /// Why:
-        ///       Restore the last volume.
-        ///
-        /// In TS you'd write (pseudocode):
-        /// ```ts
-        /// volume: number;
-        /// ```
-        volume: f32,
         /// Single saved completion and transport behavior.
         playback_mode: PlaybackMode,
     },
@@ -517,7 +476,7 @@ pub enum Command {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// { kind: "restoreWhenThere"; root: string; selected?: string; position: number; volume: number; playbackMode: PlaybackMode }
+    /// { kind: "restoreWhenThere"; root: string; selected?: string; position: number; playbackMode: PlaybackMode }
     /// ```
     RestoreWhenThere {
         /// The saved folder.
@@ -526,8 +485,6 @@ pub enum Command {
         selected: Option<std::path::PathBuf>,
         /// Saved position in seconds.
         position: f64,
-        /// Saved volume.
-        volume: f32,
         /// Saved playback mode.
         playback_mode: PlaybackMode,
     },
@@ -541,18 +498,17 @@ pub enum Command {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// { kind: "restoreDefault"; find: () => string | undefined; volume: number; playbackMode: PlaybackMode }
+    /// { kind: "restoreDefault"; find: () => string | undefined; playbackMode: PlaybackMode }
     /// ```
     RestoreDefault {
         /// Gives the system's music folder.
         find: fn() -> Option<std::path::PathBuf>,
-        /// Saved volume.
-        volume: f32,
         /// Saved playback mode.
         playback_mode: PlaybackMode,
     },
     /// What:
-    ///      `OpenPath { ... }` the folder or file the command line named.
+    ///      `OpenNamed { ... }` the folders and songs named from outside,
+    ///      on the command line.
     /// Why:
     ///       Telling a folder from a file asks the drive.
     ///  The saved settings come with it,
@@ -561,15 +517,18 @@ pub enum Command {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// { kind: "openPath"; path: string; play: boolean; volume: number; playbackMode: PlaybackMode }
+    /// { kind: "openNamed"; paths: string[]; startPlaying: boolean; autoPlay: boolean; playbackMode: PlaybackMode }
     /// ```
-    OpenPath {
-        /// What was named.
-        path: std::path::PathBuf,
-        /// Whether to start playing.
-        play: bool,
-        /// Saved volume.
-        volume: f32,
+    OpenNamed {
+        /// What was named,
+        /// in the order it was named.
+        paths: Vec<std::path::PathBuf>,
+        /// Whether `--start-playing` was given,
+        /// which plays in any case.
+        start_playing: bool,
+        /// The `Auto-play on select` setting,
+        /// which decides whether the selected song plays.
+        auto_play: bool,
         /// Saved playback mode.
         playback_mode: PlaybackMode,
     },
@@ -638,7 +597,6 @@ pub enum Command {
 ///   | { kind: "nowPlaying"; index: number | null; name: string; duration: number }
 ///   | { kind: "position"; secs: number }
 ///   | { kind: "playing"; on: boolean }
-///   | { kind: "volume"; volume: number }
 ///   | { kind: "playbackMode"; mode: PlaybackMode };
 /// ```
 pub enum Update {
@@ -899,37 +857,6 @@ pub enum Update {
         /// // the `on: boolean` payload of { kind: "playing" }
         /// ```
         bool,
-    ),
-    /// What:
-    ///      `Volume(f32)` is a gain in 0.0..=1.0 as an `f32` (32-bit float).
-    ///           Sibling:
-    ///  `f64` (double).
-    /// Why:
-    ///       `f32` not `f64` because a 0..1 gain needs no double precision and it
-    ///           matches BOTH PipeWire's f32 PCM samples and Slint's `float` (also f32),
-    ///  so no conversion happens at either edge.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// { kind: "volume"; volume: number }
-    /// ```
-    Volume(
-        /// What:
-        ///      Unnamed field `.0` of the `Volume` variant:
-        ///  a gain in 0.0..=1.0
-        ///           as an `f32` (32-bit float).
-        ///  Sibling the reader might expect:
-        ///           `f64` (64-bit double).
-        /// Why:
-        ///       `f32` (not `f64`) because a 0..1 gain needs no double precision
-        ///           and it matches BOTH PipeWire's f32 PCM samples and Slint's `float` (also f32),
-        ///  so no conversion happens at either edge.
-        ///
-        /// In TS you'd write (pseudocode):
-        /// ```ts
-        /// // the `volume: number` payload of { kind: "volume" }
-        /// ```
-        f32,
     ),
     /// Mirrors the single selected completion and transport behavior to the UI.
     PlaybackMode(

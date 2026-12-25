@@ -73,6 +73,18 @@ export const FAKE_VIRSH_PATH: string = join(
 
 //endregion Paths
 
+//region A bus nobody listens on
+
+/**
+ Session bus address that leads nowhere. A case's child inherits this process's
+ environment, and the notification library finds the person's own bus by itself
+ when it is given no address, so a child that could post a desktop notification
+ gets this one and reaches nobody's screen.
+ */
+export const UNREACHABLE_BUS_ADDRESS = 'unix:path=/nonexistent/mvm-test-bus';
+
+//endregion A bus nobody listens on
+
 //region Sandbox
 
 /**
@@ -576,13 +588,19 @@ export function checkedSandboxEnvironment({
 },): Readonly<Record<string, string>> {
   /**
    Variables the child receives, its home and XDG folders inside the sandbox's
-   disposable home unless the case names its own.
+   disposable home unless the case names its own, and no way to the person's
+   session bus unless the case names one.
    */
   const childEnv: Readonly<Record<string, string>> = {
+    DBUS_SESSION_BUS_ADDRESS: UNREACHABLE_BUS_ADDRESS,
     HOME: home,
     XDG_CACHE_HOME: join(
       home,
       '.cache',
+    ),
+    XDG_CONFIG_HOME: join(
+      home,
+      '.config',
     ),
     XDG_DATA_HOME: join(
       home,

@@ -14,6 +14,7 @@ import { beamRunCommitAttempt, } from './run-commit-port.ts';
 import { runCommitWithPorts, } from '../run-commit/run-commit-core.ts';
 import { validateBeamName, } from './config.ts';
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
+import { refuseANeedTheProviderLacks, } from '../which-providers-meet-a-need.ts';
 
 //region Operations
 
@@ -34,7 +35,7 @@ import type { VirtualMachineNeed, } from '../machine-kind.ts';
 
  @param memoryGiB - least memory a fresh machine may have, in gibibytes
 
- @param needs - needs only a virtual machine meets; accepted for the shared argument shape
+ @param needs - needs the job declared; one Beam's machines cannot meet is refused before anything is made
 
  @param quotaWaitSeconds - longest the create waits for room under the account processor quota, in seconds, or omitted for no deadline
 
@@ -73,6 +74,10 @@ export async function beamRunCommit({
   readonly exitCode: number;
   readonly machineGone: boolean;
 }> {
+  refuseANeedTheProviderLacks({
+    ...(needs === undefined ? {} : { needs, }),
+    provider: 'beam',
+  },);
   /**
    The core's answer, naming Beam.
    */

@@ -523,17 +523,20 @@ except making rows.
     Not counted:
     the app's own heap without a library,
     garbage not yet collected,
-    and the folder pane's names (about 270 bytes a song with one folder name under one letter for each 120 songs),
-    which at a million do not fit beside the list.
+    and the folder pane,
+    which holds composed only the names near the view
+    (see "The folder pane").
     Nothing was counted on a phone.
 
-14. **Window of the queue**,
-    after the owner answers;
-    it needs only step 1 and can be done as soon as the answer comes.
-    A seek from a controller is a place in the window and must be moved to the place in the queue.
+14. ~~**Window of the queue**~~ (done,
+    D169):
+    `core/QueuePart.kt` says which part of the queue gets rows,
+    at most 1,000 around the shown song,
+    and `BrainPlayer` moves a row a controller names to its place in the queue.
     Check:
-    a queue of a million gives at most 1,000 rows,
-    and seeking in them plays the right track.
+    `QueuePartTest`,
+    `QueuePartControllerTest`
+    and `MillionSongsHeapTest.aQueueOfAMillionIsPublishedAsItsPart`.
 
 15. **The open page is made row by row** (done):
     the places of a page's rows and headings are laid out when the library is built,
@@ -606,6 +609,9 @@ Outside those rows:
   The folder pane's lazy list has one item a letter,
   and that item composes every name under the letter.
   These libraries have 42 and 167 names under one letter.
+  The pane of these dumps is gone:
+  since 2026-12-24 one item of its list is one line of names
+  (see "The folder pane").
   Songs and folder names grow together in them,
   so the dumps alone cannot tell the two apart:
   that it is the names rests on reading `FolderPickerPane.kt`.
@@ -705,10 +711,10 @@ not build the structures by hand.
   the queue's window:
   not measured here.
 
-Large and in no step:
-
-- the folder pane composing every name of a letter,
-  about 30 KB a name.
+Large and in no step was the folder pane composing every name of a letter,
+about 30 KB a name in these dumps.
+It is mended
+(see "The folder pane").
 
 The folder owner's list and the pending measures,
 which these dumps counted,
@@ -734,16 +740,188 @@ so each figure is above what a phone would reach.
   about 420,000 at rest (642).
   Before those steps:
   about 320,000 and 430,000.
-- With one folder name under one letter for each 120 songs,
-  as here,
-  the folder pane adds about 270 bytes a song:
-  about 200,000 and 290,000.
+- The folder pane takes nothing from these counts that grows with the folders
+  (see "The folder pane").
 - After 12 and 13,
   as `MillionSongsHeapTest` counts on the JVM:
   about 100 bytes a song at rest
   and about 185 where two lists stand for a moment,
   so a million songs fit,
-  the folder pane aside.
+  with the folder pane open too.
+
+### The folder pane
+
+The pane's list holds one row for each letter's heading and each line of names,
+so only the lines on the screen and near it are composed.
+Which names share a line is found by measuring each name's text without composing it,
+off the main thread from 257 names on,
+while a first view of 256 names stands in.
+`FolderNameList.kt` and `FolderNameRowsState.kt` hold this.
+
+Counted on the JVM of a rented machine (7 processors),
+in a pane of 360 by 640 dp,
+at a million songs as 8,400 folders.
+"Every name composed" is the pane as it was before 2026-12-24,
+built from the same test run.
+
+- Heap the open pane holds over a pane of one folder,
+  folders under one letter:
+  1.4 MB at 100,
+  1.5 MB at 1,000 and 1.5 MB at 8,400;
+  with every name composed 1.8 MB,
+  17.1 MB and 144.5 MB.
+- Folders spread over the letters:
+  0.9 MB,
+  1.5 MB and 1.7 MB;
+  with every name composed 2.2 MB,
+  12.1 MB and 93.2 MB.
+- From 1,000 to 8,400 folders under one letter,
+  a folder adds a few bytes
+  (`FolderPaneHeapWiringTest` fails over 1,024 bytes;
+  with every name composed it counts 17,287).
+- Names composed:
+  65 at 8,400 folders under one letter,
+  against all 8,400.
+- Opening 8,400 folders under one letter until all lines are laid out,
+  three rounds:
+  24 to 43 ms,
+  against 621 to 909 ms.
+  Spread over the letters:
+  23 to 32 ms,
+  against 18 to 29 ms.
+- A jump of the letter rail:
+  too uneven between rounds to tell the two apart
+  (6 to 400 ms with the lines,
+  9 to 146 ms with every name composed).
+
+These times are of Robolectric,
+whose text measuring is not a phone's:
+they compare the two panes and are no phone's times.
+
+## What the running app holds at 100,000 and 1,000,000 songs
+
+Measured on 2026-12-25 by Claude,
+not approved,
+on an emulator (API 36,
+x86_64,
+4 GiB guest),
+not on a phone,
+with the release build of the branch point and a heap growth limit of 256 MB read back.
+The computer under it was loaded by other work
+(load average 40 to 140,
+I/O pressure 40 to 75),
+so a time says something only beside the same step at 100 songs.
+100,000 songs are files on the emulator's storage,
+listed by the media index;
+a million come from the test provider in
+[`android-app/tools/invented-library-provider`](../android-app/tools/invented-library-provider/README.md).
+100,000 ran twice,
+100 songs once or twice.
+
+**100,000 songs hold.**
+Nothing was killed or refused memory.
+
+**A million songs do not.**
+The list comes up,
+and the app runs out of memory within a minute of it,
+in each run.
+
+### What fails at a million, and what holds the memory
+
+- **Writing the kept list** (thread `music-folder-held`):
+  `MusicFolderHeldListFiles.write` builds the whole list in a `ByteArrayOutputStream`,
+  copies it
+  and seals the copy.
+  One allocation of 148,897,808 bytes failed even at a limit of 576 MB,
+  so no kept list of a million songs is ever written
+  and every start walks the folder again.
+- **Measuring begun** (thread `music-folder-answers`),
+  seen with the kept list left out:
+  `MusicFolderOwner.applyWritten` runs out of memory in `PackedTracks.positionOfPath`.
+  At 576 MB the dump holds a `HashMap<String, KnownTrack>` of a million entries,
+  an array of a million strings,
+  and 293 MB of strings and their bytes.
+- **A start,
+  or a rescan of the folder as it was** (main thread,
+  31 s after a start at 256 MB,
+  37 to 53 s at 576 MB):
+  a dump 30 s into a start holds 4,144 `AddedRows`,
+  one a batch of 128 songs,
+  each keeping its own `PackedRows` with its own copy of the folder numbers:
+  350 of 443 MB.
+  Which list holds the batches was not traced.
+- **Search and the folder pane** (at 576 MB):
+  an `ArrayList` of a million address strings,
+  about 265 MB with their bytes,
+  of 430 to 440 MB held.
+  This is what step 5 drops.
+- **Shuffle over all** (at 576 MB):
+  510 MB after a collection,
+  mostly the address strings and the `KnownTrack` map.
+- **Another folder of a million** (at 576 MB):
+  at most 557 MB,
+  two lists standing for a moment.
+
+### Figures
+
+Java heap in MB after a collection and at its highest,
+native heap in MB,
+times in seconds from the action.
+The highest is read from the collector's log lines
+and counts twice what is allocated while it collects,
+so it can read above the limit.
+A million at 256 MB shows only what ran before the app ran out.
+A million at 576 MB is a measurement build that writes no kept list above 500,000 songs
+(committed and reverted on the branch),
+with the heap raised to get past the failures.
+
+```text
+# package/music-player/design/plan-a-million-tracks-on-android.md
+step                      100 songs            100,000              1,000,000 (576 MB)
+first start: Java         5 / 11               15 / 32              432 / 645
+  native                  18                   34                   649
+  first song / whole      0.4-1.4 / 0.7-2.4    2.8-2.9 / 3.2-7.4    0.4 / 54
+measuring begun: Java     5 / 5                20 / 116             281 / 384
+restart, kept list: Java  4 / 36-132           23 / 114             never written
+  first song / whole      1.7 / 1.8-3.3        3.3-3.6 / 5.3-5.7
+restart, none: Java                                                 out of memory, 41 s
+one song added: seen      3.4-4.8              5.5-5.7              out of memory
+another folder: Java      5 / 11               43 / 120             211 / 557
+  first song / whole      1.3 / 1.3-2.2        1.5 / 3.5            1.5 / 59
+shuffle all: chosen       0.4                  0.6-2.9              2.0
+  Java                    5 / 9                43 / 81              510 / 633
+play: started             0.1                  0.1-0.2              2.4
+  Java                    5 / 10               44 / 132             247 / 370
+search "t": hits          3.7                  3.7                  3.8
+  Java                    4 / 8                61 / 210             466 / 575
+folder pane: open         0.3-0.4              0.7                  0.8
+  Java                    5 / 9                45 / 96              460 / 630
+letter jumped to          0.4                  0.4-0.5              0.4
+native while in use       17-20                33-214               600-700, 2,000 in a walk
+```
+
+A million at 256 MB:
+the first song showed after 0.4 to 2.9 s,
+the list was whole after 60 to 67 s,
+and `OutOfMemoryError` ("growth limit 268435456") followed within half a minute.
+
+Frames drawn late (`gfxinfo`):
+scrolling the list,
+1 to 4 % at 100 and at 100,000 songs,
+6 to 32 % at a million;
+shuffle,
+search and the folder pane,
+2 to 11 % at every size,
+apart from one search at 100 songs that found nothing;
+playing,
+18 to 23 % at 100,000 and at a million against 9 to 11 % at 100.
+While a million songs are first listed most frames are late.
+The build measured had a fault mended elsewhere
+(songs arriving while the growing list was published were published again without a pause),
+which bears on that last figure.
+
+Time to the search hits includes reading the screen through `uiautomator`,
+about two seconds.
 
 ## Open
 

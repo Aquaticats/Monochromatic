@@ -5,21 +5,19 @@
  the owner is told once.
 
  Beam and Google Cloud are the package's command stand-ins behind the real
- `run-commit` ports, and `notify-send` is a stand-in that writes down each call.
+ `run-commit` ports. The owner's notifications are written to a file by the
+ case's child, except in the case that leaves the real notification library in and
+ gives it a session bus nobody listens on.
 
  @module
  */
 
-import {
-  chmod,
-  mkdir,
-  readFile,
-  writeFile,
-} from 'node:fs/promises';
+import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import spawn from 'nano-spawn';
 
+import type { DesktopNotification, } from '@monochromatic-dev/desktop-notification-core/ts';
 import {
   describe,
   expect,
@@ -90,6 +88,7 @@ function offerIn(zone: string,): GcloudPricedOffer {
   return {
     custom: false,
     machineType: 'n4-highcpu-4',
+    memoryGiB: 8,
     model: 'SPOT',
     priceStatus: 'current',
     priceUsdPerHour: Number.MIN_VALUE,
@@ -97,6 +96,7 @@ function offerIn(zone: string,): GcloudPricedOffer {
       0,
       zone.lastIndexOf('-',),
     ),
+    vcpus: 4,
     zone,
   };
 }
@@ -111,7 +111,10 @@ type Ran = {
    Zones Google Cloud was asked to make a machine in, in order.
    */
   readonly gcloudZones: readonly string[];
-  readonly notifications: number;
+  /**
+   Channel of each notification the owner would have been shown, in order.
+   */
+  readonly toldOn: readonly string[];
   readonly stderr: string;
 };
 
@@ -125,6 +128,8 @@ type Ran = {
  @param offers - Google Cloud offers, or the words of a failed listing
 
  @param quotaWaitSeconds - the command's quota wait, or omitted for none
+
+ @param notifier - `written-down` collects the notifications, `the-real-library` posts them on the case's bus
 
  @returns what the run came to
 
@@ -141,11 +146,13 @@ async function runOver({
     offerIn(ZONE_B,),
   ],
   quotaWaitSeconds,
+  notifier = 'written-down',
 }: {
   readonly beamRefusals: number;
   readonly gcloud: GcloudWorld;
   readonly offers?: FullProviderCase['gcloudOffers'];
   readonly quotaWaitSeconds?: number;
+  readonly notifier?: 'written-down' | 'the-real-library';
 },): Promise<Ran> {
   await using sandbox: Sandbox = await createSandbox({},);
   /**
@@ -171,29 +178,11 @@ async function runOver({
     scenario: { quotaRefusalsBeforeRoom: beamRefusals, },
   },);
   /**
-   File the notifier writes one line in for each call.
+   File the child writes one line in for each notification.
    */
   const told = join(
     sandbox.state,
     'notifications',
-  );
-  await mkdir(
-    sandbox.bin,
-    { recursive: true, },
-  );
-  await writeFile(
-    join(
-      sandbox.bin,
-      'notify-send',
-    ),
-    `#!/bin/sh\necho told >> '${told}'\n`,
-  );
-  await chmod(
-    join(
-      sandbox.bin,
-      'notify-send',
-    ),
-    0o755,
   );
   /**
    The case handed to the child.
@@ -201,6 +190,7 @@ async function runOver({
   const given: FullProviderCase = {
     gcloudOffers: offers,
     ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
+    ...((notifier === 'written-down') ? { notificationsFile: told, } : {}),
   };
   /**
    Exit status and standard error of the child.
@@ -247,9 +237,9 @@ async function runOver({
     }
   })();
   /**
-   Calls the notifier wrote down, none when it wrote no file.
+   Channel of each notification the child wrote down, none when it wrote no file.
    */
-  const notifications = await (async function readTold(): Promise<number> {
+  const toldOn = await (async function readTold(): Promise<readonly string[]> {
     try {
       return (await readFile(
         told,
@@ -258,11 +248,19 @@ async function runOver({
         .filter(function written(line,) {
           return line !== '';
         },)
-        .length;
+        .map(function channelOf(line,) {
+          /**
+           The notification as the child wrote it.
+           */
+          const notification = JSON.parse(line,) as DesktopNotification;
+          return notification.channel
+            ?.name
+            ?? '';
+        },);
     }
     catch (error: unknown) {
       if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT'))
-        return 0;
+        return [];
       throw error;
     }
   })();
@@ -279,12 +277,17 @@ async function runOver({
         return word.startsWith('--zone=',) ? [word.slice('--zone='.length,),] : [];
       },);
     },),
-    notifications,
+    toldOn,
     stderr: ended.stderr,
   };
 }
 
 //endregion Fixtures
+
+/**
+ Channel the notification about three full providers is posted on.
+ */
+const NO_ROOM_LEFT = 'monochromatic-mvm-no-room-left';
 
 await describe({
   name: 'a full provider and run-commit on the virtual provider',
@@ -300,7 +303,7 @@ await describe({
         expect(ran.stderr,).toContain('on the beam provider',);
         expect(ran.exitCode,).toBe(0,);
         expect(ran.gcloudZones,).toEqual([ZONE_A,],);
-        expect(ran.notifications,).toBe(0,);
+        expect(ran.toldOn,).toEqual([],);
       },
     },),
     it({
@@ -336,7 +339,24 @@ await describe({
         // One quota covers every Beam tier and every Google Cloud offer of the project.
         expect(ran.beamCreates,).toBe(1,);
         expect(ran.gcloudZones,).toEqual([ZONE_A,],);
-        expect(ran.notifications,).toBe(1,);
+        expect(ran.toldOn,).toEqual([NO_ROOM_LEFT,],);
+      },
+    },),
+    it({
+      name: 'ends with every refusal when no desktop can be reached, and says the owner was not told',
+      fn: async () => {
+        const ran = await runOver({
+          beamRefusals: ALWAYS,
+          gcloud: { createQuotaRefusals: ALWAYS, },
+          notifier: 'the-real-library',
+          quotaWaitSeconds: 0,
+        },);
+        expect(ran.stderr,).toContain('refused: mvm run-commit could not create',);
+        expect(ran.stderr,).toContain('could not tell the owner',);
+        // The library was opened and tried the bus: a library that is missing or not built says so instead.
+        expect(ran.stderr,).toContain('the desktop notification was not shown',);
+        expect(ran.stderr,).not.toContain('cannot be opened',);
+        expect(ran.exitCode,).toBe(1,);
       },
     },),
     it({
@@ -372,7 +392,7 @@ await describe({
         },);
         expect(ran.stderr,).toContain('It waited 1 seconds for room before the deadline passed',);
         expect(ran.beamCreates,).toBeGreaterThan(1,);
-        expect(ran.notifications,).toBe(1,);
+        expect(ran.toldOn,).toEqual([NO_ROOM_LEFT,],);
         expect(ran.exitCode,).toBe(1,);
       },
     },),
@@ -402,7 +422,7 @@ await describe({
           OTHER_REGION_ZONE,
         ],);
         expect(ran.beamCreates,).toBe(1,);
-        expect(ran.notifications,).toBe(0,);
+        expect(ran.toldOn,).toEqual([],);
       },
     },),
     it({

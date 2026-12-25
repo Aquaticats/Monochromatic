@@ -6,7 +6,9 @@
  */
 
 import {
+  readdir,
   readFile,
+  realpath,
   statfs as nodeStatfs,
 } from 'node:fs/promises';
 
@@ -17,6 +19,7 @@ import nanoSpawn, { SubprocessError, } from 'nano-spawn';
 
 import { DATA_DIR, } from '../config.ts';
 import { isMissingExecutable, } from '../spawn-errors.ts';
+import { readDiskBusy, } from './local-resources-disk-busy.ts';
 import {
   readCpu,
   readDisk,
@@ -357,6 +360,52 @@ async function waitMs(milliseconds: number,): Promise<void> {
 }
 
 /**
+ Lists one folder's names.
+
+ @param path - folder path
+
+ @returns the names
+
+ @example
+ ```ts
+ await listNames('/sys/class/block');
+ ```
+ */
+async function listNames(path: string,): Promise<readonly string[]> {
+  return await readdir(path,);
+}
+
+/**
+ Follows every link of a path.
+
+ @param path - path
+
+ @returns the path without links
+
+ @example
+ ```ts
+ await followLinks('/dev/mapper/root');
+ ```
+ */
+async function followLinks(path: string,): Promise<string> {
+  return await realpath(path,);
+}
+
+/**
+ Milliseconds since this process started, which no clock change moves.
+
+ @returns the milliseconds
+
+ @example
+ ```ts
+ readClock();
+ ```
+ */
+function readClock(): number {
+  return performance.now();
+}
+
+/**
  The default local resource sources: this host's `/proc`, `statfs`, `nvidia-smi`
  and `DATA_DIR` plus the current working directory.
 
@@ -371,7 +420,10 @@ export function defaultLocalResourceSources(): LocalResourceSources {
   return {
     dataDir: DATA_DIR,
     gpu: defaultGpuProbe,
+    listDirectory: listNames,
+    now: readClock,
     platform: process.platform,
+    resolvePath: followLinks,
     readText: readTextFile,
     statfs: readStatfs,
     wait: waitMs,
@@ -397,22 +449,58 @@ export async function probeLocalResources(
   sources: LocalResourceSources = defaultLocalResourceSources(),
 ): Promise<LocalResourceProbe> {
   /**
+   Folder of the guests' files.
+   */
+  const dataDir = sources.dataDir ?? DATA_DIR;
+  /**
+   Folder the command was started in.
+   */
+  const worktreeDir = sources.worktreeDir ?? process.cwd();
+  /**
+   How busy the disks below the two folders are, read while the other resources
+   are, so that its interval adds no time.
+   */
+  const [
+    others,
+    busy,
+  ] = await Promise.all([
+    (async function readOthers(): Promise<readonly ResourceReading[]> {
+      return [
+        await readCpu(sources,),
+        ...await readMemoryAndSwap(sources,),
+        await readDisk({
+          path: dataDir,
+          resource: 'disk-data-dir',
+          sources,
+        },),
+        await readDisk({
+          path: worktreeDir,
+          resource: 'disk-worktree',
+          sources,
+        },),
+        ...gpuReadings(await sources.gpu(),),
+      ];
+    })(),
+    readDiskBusy({
+      folders: [
+        {
+          path: dataDir,
+          resource: 'disk-busy-data-dir',
+        },
+        {
+          path: worktreeDir,
+          resource: 'disk-busy-worktree',
+        },
+      ],
+      sources,
+    },),
+  ],);
+  /**
    Readings of every resource this host can report.
    */
-  const readings: ResourceReading[] = [
-    await readCpu(sources,),
-    ...await readMemoryAndSwap(sources,),
-    await readDisk({
-      path: sources.dataDir ?? DATA_DIR,
-      resource: 'disk-data-dir',
-      sources,
-    },),
-    await readDisk({
-      path: sources.worktreeDir ?? process.cwd(),
-      resource: 'disk-worktree',
-      sources,
-    },),
-    ...gpuReadings(await sources.gpu(),),
+  const readings: readonly ResourceReading[] = [
+    ...others,
+    ...busy,
   ];
   /**
    First measured reading at or above the threshold.

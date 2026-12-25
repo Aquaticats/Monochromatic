@@ -9,6 +9,10 @@
  The range comes from the plan, which gives it as a commit or as `whole-tree`: a commit diffs from itself to the head, and
  `whole-tree` lints the whole checkout, which is what a manual dispatch and the daily run ask for.
 
+ A range that changed what the linter reports on files it did not change (a configuration, a file a configuration names,
+ the check's own programs or the linter's release) is linted as the whole tree, so the push that changes a rule reports
+ what it now finds (`ci-push-checks-lint-rule-changes.ts`).
+
  Two things keep a long range from ending the step, and both come before the linter's own findings:
 
  - The whole tree is linted with no path argument, so the linter walks the checkout and applies its own configuration's
@@ -59,6 +63,7 @@ import {
   type GitRunner as GitRunnerShape,
   type StaticCoverage as StaticCoverageShape,
 } from './ci-push-checks-lint-selection.ts';
+import { ruleChangesOf, } from './ci-push-checks-lint-rule-changes.ts';
 
 export {
   staticCoverageOf,
@@ -88,6 +93,22 @@ export type StaticCoverage = StaticCoverageShape;
 export const LintSelectionError: typeof LintSelectionErrorShape = LintSelectionErrorShape;
 
 //region The step
+
+/**
+ The line that says why an ordinary range is linted as the whole tree.
+
+ @param changes - what the range changed about the linter, in words
+
+ @returns the line
+
+ @example
+ ```ts
+ const line = ruleChangesLineOf({ changes: ['monochromatic-lint.config.jsonc'] });
+ ```
+ */
+function ruleChangesLineOf({ changes, }: { readonly changes: readonly string[]; },): string {
+  return `The range changes what the linter reports on files it does not change (${changes.join('; ',)}), so this step lints the whole tree`;
+}
 
 /**
  The linter, found on `PATH`: the quick job installs it with the repository tools before this step runs.
@@ -283,8 +304,8 @@ async function lintWholeTree({
 }
 
 /**
- Runs the linter over the files of this check's range, or over the whole tree when the range is the whole tree or its
- paths cannot be carried in one call.
+ Runs the linter over the files of this check's range, or over the whole tree when the range is the whole tree, when it
+ changes what the linter reports on unchanged files, or when its paths cannot be carried in one call.
 
  @param since - the plan's own range value for this check
 
@@ -321,6 +342,23 @@ export async function lintChangedFiles({
       runLinter,
       readWorkflow,
     },);
+  /**
+   What the range changed about the linter itself.
+   */
+  const changes = await ruleChangesOf({
+    since,
+    cwd,
+    run: runGit,
+  },);
+  if (changes.length > 0) {
+    say(ruleChangesLineOf({ changes, },),);
+    return await lintWholeTree({
+      cwd,
+      runGit,
+      runLinter,
+      readWorkflow,
+    },);
+  }
   /**
    The files of the range the linter reads.
    */

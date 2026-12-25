@@ -4,6 +4,8 @@
  @module
  */
 
+import type { RecordedCall, } from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
+
 import type { RecordedCommit, } from './daily-update-whole-path-recorded-state-fixture.ts';
 
 /**
@@ -22,24 +24,6 @@ export type RecordedGhCall = {
    The environment values the update promises to set, as `gh` saw them.
    */
   readonly environment: Readonly<Record<string, string>>;
-};
-
-/**
- One notification the update's notification step passed to the stand-in notifier.
- */
-export type RecordedNotification = {
-  /**
-   Application name the update gave.
-   */
-  readonly app: string;
-  /**
-   Title the update gave.
-   */
-  readonly summary: string;
-  /**
-   Body the update gave.
-   */
-  readonly body: string;
 };
 
 /**
@@ -99,9 +83,9 @@ export type WholePathResult = {
    */
   readonly ghCalls: readonly RecordedGhCall[];
   /**
-   The notifications the update's notification step passed to the stand-in notifier, in the order they were recorded.
+   The `Notify` calls that arrived on the update's private bus, in the order they arrived.
    */
-  readonly notifications: readonly RecordedNotification[];
+  readonly notifications: readonly RecordedCall[];
   /**
    Commit subjects of the repository, newest first.
    */
@@ -126,6 +110,18 @@ export type WholePathResult = {
    Whether the machine-global plan exists after the run.
    */
   readonly globalPlanExists: boolean;
+  /**
+   Arguments of every call of the stand-in `pants`, in order.
+   */
+  readonly pantsCalls: readonly (readonly string[])[];
+  /**
+   Every start of a compiler or linter stand-in.
+   */
+  readonly compilerCalls: readonly string[];
+  /**
+   Text of the check state file after the run.
+   */
+  readonly checkStateText: string;
   /**
    Calls the stand-in `mvm` received, in order.
    */

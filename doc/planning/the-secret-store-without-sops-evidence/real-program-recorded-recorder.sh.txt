@@ -1,0 +1,5 @@
+#!/bin/bash
+# Records the named scenes, each on the stage it asks for.
+mkdir --parents /opt/kit/casts /home/you/casts; chown you: /home/you/casts
+for s in "$@"; do read -r stage program < <(python3 -c "import json; s = json.load(open('/opt/kit/scenes/$s.json')); print(s['stage'], s.get('program', ''))"); /opt/kit/stage "$stage" $program || { echo "$s: NO STAGE"; continue; }
+/opt/kit/as-you python3 /opt/kit/typist.py /opt/kit/scenes/$s.json /home/you/casts/$s.cast 2>&1 | tail --lines=2 | cut --characters=1-900; cp /home/you/casts/$s.cast /opt/kit/casts/ 2> /dev/null; done; echo "recorded all that were asked for"

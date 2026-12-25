@@ -62,6 +62,8 @@ import {
   sep,
 } from 'node:path';
 
+import { listFilesWithGit, } from '@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts';
+
 import {
   EXCUSE_LIST,
   ownTestsExcuseOf,
@@ -595,10 +597,25 @@ async function discoverFiles({
    Value used by this step.
    */
   const searchRoot = rootScope ? root : packageRoot;
-  for await (const file of glob('**/*.unit.test.ts', {
-    cwd: searchRoot,
-    exclude: isNodeModules,
-  },)) {
+  /**
+   Test files of the scope. At the root Git is asked, since a walk from there
+   lists every source folder and every build output, and it is asked for
+   new files too, so a test that is written and not yet added still runs.
+   */
+  const found = rootScope
+    ? await listFilesWithGit({
+      repositoryRoot: searchRoot,
+      filesAskedFor: 'tracked-and-new',
+      pathspecs: [':(glob)**/*.unit.test.ts',],
+    },)
+    : await Array.fromAsync(glob(
+      '**/*.unit.test.ts',
+      {
+        cwd: searchRoot,
+        exclude: isNodeModules,
+      },
+    ),);
+  for (const file of found) {
     /**
      Value used by this step.
      */

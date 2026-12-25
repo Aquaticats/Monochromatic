@@ -307,16 +307,28 @@ fn native_bytes_are_kept_for_pathspecs_and_refused_for_policy_ids() {
     }
 }
 
-/// `doctor` takes no arguments,
-/// and the usage and help name it.
+/// `doctor` takes `--every-line` or nothing,
+/// and the usage and help name both.
 #[test]
-fn doctor_takes_no_arguments_and_is_documented() {
-    assert_eq!(parse(&["doctor"]), Ok(ManagementAction::Doctor));
+fn doctor_takes_one_word_or_none_and_is_documented() {
+    assert_eq!(
+        parse(&["doctor"]),
+        Ok(ManagementAction::Doctor {
+            every_line: false
+        })
+    );
+    assert_eq!(
+        parse(&["doctor", "--every-line"]),
+        Ok(ManagementAction::Doctor {
+            every_line: true
+        })
+    );
     for arguments in [
         vec!["doctor", "--all"],
         vec!["doctor", "--help"],
         vec!["doctor", "--", "a.txt"],
         vec!["doctor", "x"],
+        vec!["doctor", "--every-line", "--every-line"],
     ] {
         assert_eq!(
             parse(arguments.as_slice()),
@@ -325,7 +337,7 @@ fn doctor_takes_no_arguments_and_is_documented() {
         );
     }
     assert!(
-        MANAGEMENT_USAGE.contains("git monochromatic-git-policy-cli doctor"),
+        MANAGEMENT_USAGE.contains("git monochromatic-git-policy-cli doctor [--every-line]"),
         "{MANAGEMENT_USAGE}"
     );
     assert!(MANAGEMENT_HELP.contains("doctor"), "{MANAGEMENT_HELP}");

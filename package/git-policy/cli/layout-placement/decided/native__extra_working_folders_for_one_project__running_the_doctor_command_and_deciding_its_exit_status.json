@@ -1,0 +1,8 @@
+{
+  "native/extra_working_folders_for_one_project/running_the_doctor_command_and_deciding_its_exit_status/what_a_short_report_counts.rs": {
+    "crate": "cli",
+    "folder": "running_the_doctor_command_and_deciding_its_exit_status",
+    "file": "what_a_short_report_counts",
+    "why": "It holds the parts of the doctor's own report that a short report counts instead of printing."
+  }
+}

@@ -30,6 +30,7 @@ import {
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { QUOTED_END_CHARACTERS, } from '../../../dist/final/node/index.mjs';
 import {
   checkedSandboxEnvironment,
   CLI_PATH,
@@ -642,6 +643,17 @@ await describe({
         expect(run.stdout,).toBe('ready',);
         const sentOnce = line('echo ready',);
         expect(await box.ran(sentOnce,),).toBe(1,);
+      },
+    },),
+    it({
+      name: 'an IAP refusal in the middle of more output than a message quotes is waited out the same',
+      fn: async () => {
+        await using box = await connectionCase({ world: {
+          tunnelRefusalNoiseCharacters: QUOTED_END_CHARACTERS + QUOTED_END_CHARACTERS,
+          tunnelRefusals: 2,
+        }, },);
+        const run = await box.exec('echo ready',);
+        expect(run.stdout,).toBe('ready',);
       },
     },),
     it({

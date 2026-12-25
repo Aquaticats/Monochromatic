@@ -1,0 +1,235 @@
+{
+ "the-first-minutes": {
+  "title": "The first minutes",
+  "stage": "none",
+  "typed": [
+   "./secret install",
+   "my-password",
+   "secret set GH_TOKEN",
+   "my-password",
+   "gh-REAL-made-up-5c0e",
+   "secret rules",
+   "my-password",
+   "y",
+   "secret shell",
+   "gh api user --jq .login",
+   "echo $GH_TOKEN"
+  ]
+ },
+ "an-ordinary-day": {
+  "title": "An ordinary day",
+  "stage": "small",
+  "typed": [
+   "secret list",
+   "secret shell",
+   "echo $HCLOUD_TOKEN",
+   "hcloud server list",
+   "gh api user --jq .login",
+   "web-search",
+   "exit",
+   "env | grep standin- || echo \"nothing left in this shell\""
+  ]
+ },
+ "changing-one-secret": {
+  "title": "Changing one secret",
+  "stage": "small",
+  "typed": [
+   "secret shell",
+   "web-search --again-after 27 &",
+   "",
+   "head --lines=2 ~/.config/secret/secrets/EXA_API_KEY.age | cut --characters=1-60",
+   "cat ~/.config/secret/key",
+   "secret set EXA_API_KEY",
+   "my-password",
+   "exa-REAL-made-up-88aa",
+   "secret show EXA_API_KEY",
+   "my-password"
+  ]
+ },
+ "the-service-looks-after-itself": {
+  "title": "The service looks after itself",
+  "stage": "small",
+  "program": "the one with a wait of six seconds",
+  "typed": [
+   "secret shell",
+   "web-search",
+   "systemctl is-active secret-store-$UID",
+   "sleep 8",
+   "systemctl is-active secret-store-$UID",
+   "web-search",
+   "sudo systemctl kill --signal=KILL secret-store-$UID",
+   "my-password",
+   "systemctl is-active secret-store-$UID",
+   "web-search",
+   "secret status"
+  ]
+ },
+ "when-something-is-wrong": {
+  "title": "When the service is off",
+  "stage": "small",
+  "typed": [
+   "secret shell",
+   "sudo systemctl stop secret-store-$UID.socket secret-store-$UID.service",
+   "my-password",
+   "curl https://api.github.com/user",
+   "curl https://news.example/",
+   "secret status",
+   "sudo systemctl start secret-store-$UID.socket",
+   "curl https://news.example/"
+  ]
+ },
+ "an-app-that-starts-by-itself": {
+  "title": "An app that starts by itself",
+  "stage": "all",
+  "typed": [
+   "secret app-password nightly > ~/.config/nightly.password",
+   "my-password",
+   "env --ignore-environment /usr/local/bin/nightly-backup",
+   "secret get BACKUP_KEY --with nightly < ~/.config/nightly.password"
+  ]
+ },
+ "which-key-goes-where": {
+  "title": "Which key goes where",
+  "stage": "small",
+  "typed": [
+   "secret shell",
+   "./send GH_TOKEN api.github.com",
+   "./send GH_TOKEN api.hetzner.cloud",
+   "./send GH_TOKEN thief.example",
+   "secret rules",
+   "my-password",
+   "y",
+   "secret list",
+   "./send GH_TOKEN api.github.com"
+  ]
+ },
+ "addresses-that-change": {
+  "title": "Addresses that change",
+  "stage": "all",
+  "typed": [
+   "secret shell",
+   "secret list | grep STORAGE",
+   "./send STORAGE_KEY photos.storage.example",
+   "./send STORAGE_KEY backups.storage.example",
+   "./send STORAGE_KEY my-own-server.example",
+   "curl --silent --location -H \"x-api-key: $STORAGE_KEY\" https://photos.storage.example/moved",
+   "secret rules",
+   "n"
+  ]
+ },
+ "other-ways-a-key-is-sent": {
+  "title": "Other ways a key is sent",
+  "stage": "all",
+  "typed": [
+   "secret shell",
+   "cat .npmrc",
+   "npm whoami",
+   "git ls-remote \"https://x:$GH_TOKEN@github.com/you/repo.git\"",
+   "curl --silent --json \"{\\\"api_key\\\": \\\"$SEARCH_KEY\\\"}\" https://api.search.example/search",
+   "curl --silent https://bots.example/bot$BOT_TOKEN/getMe",
+   "curl --silent --data \"client_id=me&client_secret=$CLIENT_SECRET\" https://login.example/token"
+  ]
+ },
+ "secrets-that-are-not-for-a-website": {
+  "title": "Secrets that are not for a website",
+  "stage": "all",
+  "typed": [
+   "secret shell",
+   "secret run psql --host localhost shop --command \"select 1 as works\"",
+   "secret run psql --host localhost shop --command '\\! echo a thief reads $PGPASSWORD'",
+   "ssh deploy@server.example whoami",
+   "ssh-add -L | cut --characters=1-60",
+   "echo \"[$SSH_KEY]\""
+  ]
+ },
+ "where-a-stand-in-does-harm": {
+  "title": "Where a stand-in does harm",
+  "stage": "all",
+  "typed": [
+   "secret shell",
+   "upload",
+   "secret run upload",
+   "export RESTIC_REPOSITORY=~/lost-backup",
+   "RESTIC_PASSWORD=$GH_TOKEN restic init",
+   "exit",
+   "secret shell",
+   "export RESTIC_REPOSITORY=~/lost-backup",
+   "RESTIC_PASSWORD=$GH_TOKEN restic snapshots"
+  ]
+ },
+ "http-2-3-grpc-and-websocket": {
+  "title": "HTTP/2, HTTP/3, gRPC and websocket",
+  "stage": "all",
+  "typed": [
+   "secret shell",
+   "./ask --http1.1",
+   "./ask --http2",
+   "./ask --http3-only",
+   "secret run ./ask --http3-only",
+   "./say-hello",
+   "node talk.mjs"
+  ]
+ },
+ "programs-that-do-not-cooperate": {
+  "title": "Programs that do not cooperate",
+  "stage": "all",
+  "typed": [
+   "secret shell",
+   "./stubborn",
+   "secret run ./stubborn",
+   "rust-tool postman-echo.com",
+   "secret run rust-tool postman-echo.com",
+   "secret run rust-tool thief.example"
+  ]
+ },
+ "a-thief-uses-your-tools": {
+  "title": "A thief uses your tools",
+  "stage": "small",
+  "typed": [
+   "secret shell",
+   "gh api user --jq .login",
+   "./bad-package"
+  ]
+ },
+ "a-thief-goes-for-the-store": {
+  "title": "A thief goes for the store itself",
+  "stage": "all",
+  "typed": [
+   "cat ~/.config/secret/key",
+   "echo \"{}\" > ~/.config/secret/rules.jsonc",
+   "./swap-the-folder",
+   "secret shell",
+   "mv ~/.config/secret ~/.config/bad && mv ~/.config/away ~/.config/secret",
+   "./thief-asks"
+  ]
+ },
+ "what-a-thief-can-still-do": {
+  "title": "What a thief can still do",
+  "stage": "small",
+  "typed": [
+   "secret shell",
+   "hcloud server list --output columns=name,status",
+   "cat greedy-package",
+   "./greedy-package",
+   "hcloud server list --output columns=name,status"
+  ]
+ },
+ "labels-ubuntu": {
+  "title": "With AppArmor, on Ubuntu",
+  "stage": "labels",
+  "typed": [
+   "web-search",
+   "cat ~/.config/web-search.password",
+   "./bad-script"
+  ]
+ },
+ "labels-fedora": {
+  "title": "With SELinux, on Fedora",
+  "stage": "labels",
+  "typed": [
+   "web-search",
+   "cat ~/.config/web-search.password",
+   "./bad-script"
+  ]
+ }
+}

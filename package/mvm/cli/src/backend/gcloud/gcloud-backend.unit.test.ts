@@ -2300,7 +2300,7 @@ await describe({
           return (call[0] === 'compute') && (call[1] === 'machine-types') && (call[2] === 'list');
         },);
         expect(typeCall,).toContain('--zones=northamerica-northeast1-a,northamerica-northeast1-b,northamerica-northeast1-c,us-central1-a,us-central1-b',);
-        expect(typeCall,).toContain('--format=json',);
+        expect(typeCall,).toContain('--format=json(name,zone,guestCpus,memoryMb,architecture)',);
       },
     },),
     it({
@@ -2697,7 +2697,7 @@ await describe({
           sandbox,
         },);
         expect(result.exitCode,).toBe(0,);
-        expect(result.stdout,).toContain('<beam|beam-container|gcloud|gcloud-run|hetzner|libvirt|local-beam-gcloud|ovh|podman>',);
+        expect(result.stdout,).toContain('<aws|beam|beam-container|gcloud|gcloud-run|hetzner|libvirt|local-beam-gcloud|ovh|podman>',);
       },
     },),
     it({

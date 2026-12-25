@@ -61,6 +61,10 @@ pub(crate) const STEP_SENTENCES: &[(&str, &str)] = &[
         "it is checking whether anything was written into the clone before throwing it away",
     ),
     (
+        "zfsProofChangedObjects",
+        "it is asking the pool which files of the clone were written, to see whether anything in it was changed",
+    ),
+    (
         "zfsProofChangeTimes",
         "it is reading the change time of every entry in the clone, to see whether anything in it was changed",
     ),

@@ -218,7 +218,7 @@ const TENTHS: u64 = 10;
 /// ```ts
 /// const sizeInWords = (bytes: number) => `${(bytes / unit).toFixed(1)} ${name}`;
 /// ```
-fn size_in_words(bytes: u64) -> String {
+pub(crate) fn size_in_words(bytes: u64) -> String {
     // The pair is the unit's size and its name.
     let (unit, name): (u64, &str) = if bytes >= BYTES_PER_MIB * MIB_PER_GIB {
         (BYTES_PER_MIB * MIB_PER_GIB, "GiB")
