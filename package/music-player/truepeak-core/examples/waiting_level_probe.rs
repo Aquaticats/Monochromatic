@@ -105,28 +105,6 @@ impl DirCache {
     }
 }
 
-impl CacheFolder for Arc<DirCache> {
-    fn list(&self) -> io::Result<Vec<CacheFileEntry>> {
-        return (**self).list();
-    }
-    fn open_for_read(&self, name: &OsStr) -> io::Result<Box<dyn RecordFile>> {
-        return (**self).open_for_read(name);
-    }
-    fn open_for_append(&self, name: &OsStr) -> io::Result<Box<dyn RecordFile>> {
-        return (**self).open_for_append(name);
-    }
-    fn create_new_file(
-        &self,
-        final_name: &OsStr,
-        write: &mut dyn FnMut(&mut dyn RecordFile) -> io::Result<()>,
-    ) -> io::Result<()> {
-        return (**self).create_new_file(final_name, write);
-    }
-    fn delete(&self, name: &OsStr) -> io::Result<()> {
-        return (**self).delete(name);
-    }
-}
-
 impl CacheFolder for DirCache {
     fn list(&self) -> io::Result<Vec<CacheFileEntry>> {
         let mut out = Vec::new();
@@ -214,9 +192,12 @@ fn observed_of(index: u64, path: &[u8]) -> ObservedFile {
 
 fn main() {
     let base = std::env::temp_dir().join(format!("waiting-level-probe-{}", std::process::id()));
-    let cache = Arc::new(DirCache::new(base.join("cache")));
+    let cache_dir = base.join("cache");
+    fs::create_dir_all(&cache_dir).expect("cache dir");
+    let counts = Arc::new(Counts::default());
+    let cache = DirCache { dir: cache_dir.clone(), counts: Arc::clone(&counts) };
     let identity = truepeak_core::default_policy().cache_identity(101);
-    let mut library = MusicFolderLibrary::open(Box::new(Arc::clone(&cache)), Box::new(MemoryApp::new(7)), identity)
+    let mut library = MusicFolderLibrary::open(Box::new(cache), Box::new(MemoryApp::new(7)), identity)
         .expect("opens")
         .0;
     let songs: u64 = 1_000_000;
@@ -229,7 +210,7 @@ fn main() {
     let look = library.apply_look(&FolderLook { opened_folder: Vec::new(), files, ended_without_error: true }, 10);
     let first = library.flush_facts();
     assert!(first.failure.is_none(), "first flush");
-    let initial = cache.list().expect("list");
+    let initial = DirCache { dir: cache_dir.clone(), counts: Arc::clone(&counts) }.list().expect("list");
     let initial_facts_size = initial.iter().find(|entry| entry.name.to_string_lossy().contains("facts-current") || entry.name.to_string_lossy().contains("library-facts")).map(|entry| entry.size).unwrap_or(0);
     println!("initial_look_records={} initial_flush_written={} initial_secs={:.3} initial_file_bytes={} cache_files={}", look.records_to_add.len(), first.written.len(), begin.elapsed().as_secs_f64(), initial_facts_size, initial.len());
     drop(first);
@@ -238,12 +219,12 @@ fn main() {
     // Measure just below the count limit: the time rule does not fire and no write happens.
     let waiting = WRITE_AFTER_WAITING_LEVELS;
     let before = LIVE.load(Ordering::SeqCst);
-    cache.counts.read_bytes.store(0, Ordering::SeqCst);
-    cache.counts.written_bytes.store(0, Ordering::SeqCst);
-    cache.counts.opened_for_read.store(0, Ordering::SeqCst);
-    cache.counts.opened_for_append.store(0, Ordering::SeqCst);
-    cache.counts.created.store(0, Ordering::SeqCst);
-    cache.counts.syncs.store(0, Ordering::SeqCst);
+    counts.read_bytes.store(0, Ordering::SeqCst);
+    counts.written_bytes.store(0, Ordering::SeqCst);
+    counts.opened_for_read.store(0, Ordering::SeqCst);
+    counts.opened_for_append.store(0, Ordering::SeqCst);
+    counts.created.store(0, Ordering::SeqCst);
+    counts.syncs.store(0, Ordering::SeqCst);
     for index in 0..waiting as u64 {
         let path = path_of(index);
         let observed = observed_of(index, &path);
@@ -270,19 +251,19 @@ fn main() {
     assert!(written.failure.is_none(), "append flush");
     let written_count = written.written.len();
     let after = LIVE.load(Ordering::SeqCst);
-    let sizes = cache.list().expect("list");
+    let sizes = DirCache { dir: cache_dir.clone(), counts: Arc::clone(&counts) }.list().expect("list");
     let facts_size = sizes.iter().map(|entry| entry.size).sum::<u64>();
     println!(
         "desktop_append: written={} secs={:.3} bytes_per_written={:.1} read_bytes={} written_bytes={} opened_read={} opened_append={} created={} syncs={} cache_bytes={}",
         written_count,
         write_secs,
-        cache.counts.written_bytes.load(Ordering::SeqCst) as f64 / written_count as f64,
-        cache.counts.read_bytes.load(Ordering::SeqCst),
-        cache.counts.written_bytes.load(Ordering::SeqCst),
-        cache.counts.opened_for_read.load(Ordering::SeqCst),
-        cache.counts.opened_for_append.load(Ordering::SeqCst),
-        cache.counts.created.load(Ordering::SeqCst),
-        cache.counts.syncs.load(Ordering::SeqCst),
+        counts.written_bytes.load(Ordering::SeqCst) as f64 / written_count as f64,
+        counts.read_bytes.load(Ordering::SeqCst),
+        counts.written_bytes.load(Ordering::SeqCst),
+        counts.opened_for_read.load(Ordering::SeqCst),
+        counts.opened_for_append.load(Ordering::SeqCst),
+        counts.created.load(Ordering::SeqCst),
+        counts.syncs.load(Ordering::SeqCst),
         facts_size,
     );
     drop(written);
