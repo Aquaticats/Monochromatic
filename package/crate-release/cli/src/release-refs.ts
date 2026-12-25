@@ -13,6 +13,7 @@ import {
   buildCompareArguments,
   movedForward,
   parseBranchComparison,
+  parseBranchHead,
 } from './branch-api.ts';
 import {
   branchRefPrefix,
@@ -27,7 +28,6 @@ import {
   parseJson,
 } from './json-value.ts';
 import {
-  foundValue,
   type Lookup,
   missingValue,
 } from './lookup.ts';
@@ -39,7 +39,6 @@ import {
   parseBranchName,
   parseRepository,
 } from './validate.ts';
-import { isObjectName } from './commit-request.ts';
 
 /**
  Runs one program call to completion and reports how it ended.
@@ -176,17 +175,12 @@ export async function readBranchCommit({
     throw new CrateReleaseError(`The branch ${branch} of ${access.repo} could not be read: ${failureOf(result)}`);
   }
   /**
-   Parsed answer.
+   The commit the answer names.
    */
-  const answer = parseJson(result.stdout);
-  /**
-   The object the reference points to.
-   */
-  const target: unknown = answer.found && isRecord(answer.value) ? answer.value
-    .object : undefined;
-  if ((!isRecord(target)) || ((typeof target.sha) !== 'string') || (!isObjectName(target.sha as string)))
-    throw new CrateReleaseError(`The answer about the branch ${branch} of ${access.repo} names no commit.`);
-  return foundValue(target.sha as string);
+  const head = parseBranchHead(result.stdout);
+  if (!head.found)
+    throw new CrateReleaseError(`The branch ${branch} of ${access.repo} could not be read: ${head.reason}`);
+  return head;
 }
 
 /**
