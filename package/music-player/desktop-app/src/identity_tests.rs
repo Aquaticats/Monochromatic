@@ -7,6 +7,9 @@
 //           (its constants) into this test module. `super` names the parent.
 // Why:      The tests reference `MACOS_BUNDLE_IDENTIFIER` and `APP_ID`.
 use super::*;
+// What:     `use monochromatic_opened_files::DROP_TARGET_CLASS_ID;` brings the class id the Windows setup registers.
+// Why:      The setup script and the COM drop target server must name one class.
+use monochromatic_opened_files::DROP_TARGET_CLASS_ID;
 
 // What:     `#[test] fn info_plist_carries_the_bundle_identifier()`. A unit test;
 //           `#[test]` marks a zero-argument function the test runner executes.
@@ -176,5 +179,33 @@ fn windows_setup_script_matches_the_players_name_and_mutex() {
     assert!(
         !script.contains("--start-playing"),
         "windows/music-player.iss must not pass --start-playing in the open command"
+    );
+}
+
+// What:     `windows_setup_script_registers_the_drop_target_class` checks that the setup script's
+//           three drop-target registry lines carry `DROP_TARGET_CLASS_ID` in Inno's escaped form.
+// Why:      Inno Setup turns `{{` into `{`; a doubled closing bracket would put two `}` into the class id.
+// In TS you'd write (pseudocode): test('the setup script registers the drop target class', () => { ... });
+#[test]
+fn windows_setup_script_registers_the_drop_target_class() {
+    // What:     `script` is the committed setup script, inlined at compile time.
+    // Why:      The script cannot import the Rust constant.
+    let script = include_str!("../windows/music-player.iss");
+    // What:     `escaped` is the class id with only its opening brace doubled.
+    // Why:      Inno Setup reads `{{` as one literal `{` and leaves `}` alone.
+    let escaped = format!("{{{DROP_TARGET_CLASS_ID}");
+    // What:     The three lines name the class under CLSID and under the verb's DropTarget key.
+    // Why:      Explorer looks up the verb's CLSID and COM starts the server from LocalServer32.
+    assert!(
+        script.contains(&format!("Subkey: \"Software\\Classes\\CLSID\\{escaped}\"; ValueType: string; ValueData: \"Music Player Drop Target\"")),
+        "windows/music-player.iss must register the drop target CLSID key"
+    );
+    assert!(
+        script.contains(&format!("Subkey: \"Software\\Classes\\CLSID\\{escaped}\\LocalServer32\"; ValueType: string; ValueData: \"\"\"{{app}}\\{{#AppExeName}}\"\" -Embedding\"")),
+        "windows/music-player.iss must register LocalServer32 with -Embedding for the drop target"
+    );
+    assert!(
+        script.contains(&format!("Subkey: \"Software\\Classes\\Monochromatic.MusicPlayer.Song\\shell\\open\\DropTarget\"; ValueType: string; ValueName: \"CLSID\"; ValueData: \"{escaped}\"")),
+        "windows/music-player.iss must register the open verb's DropTarget CLSID"
     );
 }

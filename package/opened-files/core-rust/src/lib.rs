@@ -263,7 +263,19 @@ pub enum Started {
 /// ```
 pub use platform::Holder;
 /// What:
-///     `DROP_TARGET_CLASS_ID` is the COM class id string Windows registers for the player's open verb;
+///     `DROP_TARGET_CLASS_ID` is the COM class id string the Windows setup file
+///     registers under `LocalServer32` and the player serves.
+/// Why:
+///     The setup file and the program must name the same COM class;
+///     the identity test compares this constant with the setup script on every system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DROP_TARGET_CLASS_ID = '{8F3B0F9E-6A5C-4D7E-9B35-2C4A7D1E6F20}';
+/// ```
+pub const DROP_TARGET_CLASS_ID: &str = "{8F3B0F9E-6A5C-4D7E-9B35-2C4A7D1E6F20}";
+
+/// What:
 ///     `EmbeddingStart` is what a `-Embedding` COM start became;
 ///     `run_embedding_start` serves the class and waits for its first drop.
 /// Why:
@@ -272,11 +284,10 @@ pub use platform::Holder;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { DROP_TARGET_CLASS_ID, type EmbeddingStart, runEmbeddingStart } from './windows';
+/// export { type EmbeddingStart, runEmbeddingStart } from './windows';
 /// ```
 #[cfg(target_os = "windows")]
 pub use windows::{
-    DROP_TARGET_CLASS_ID,
     EmbeddingStart,
     run_embedding_start,
 };

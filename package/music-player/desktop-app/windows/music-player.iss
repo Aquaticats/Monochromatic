@@ -66,6 +66,9 @@ Root: HKCU; Subkey: "Software\Classes\Monochromatic.MusicPlayer.Song"; ValueType
 Root: HKCU; Subkey: "Software\Classes\Monochromatic.MusicPlayer.Song\DefaultIcon"; ValueType: string; ValueData: "{app}\{#AppExeName},0"
 Root: HKCU; Subkey: "Software\Classes\Monochromatic.MusicPlayer.Song\Application"; ValueType: string; ValueName: "ApplicationName"; ValueData: "{#AppName}"
 Root: HKCU; Subkey: "Software\Classes\Monochromatic.MusicPlayer.Song\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExeName}"" ""%1"""
+Root: HKCU; Subkey: "Software\Classes\CLSID\{{8F3B0F9E-6A5C-4D7E-9B35-2C4A7D1E6F20}"; ValueType: string; ValueData: "Music Player Drop Target"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\CLSID\{{8F3B0F9E-6A5C-4D7E-9B35-2C4A7D1E6F20}\LocalServer32"; ValueType: string; ValueData: """{app}\{#AppExeName}"" -Embedding"
+Root: HKCU; Subkey: "Software\Classes\Monochromatic.MusicPlayer.Song\shell\open\DropTarget"; ValueType: string; ValueName: "CLSID"; ValueData: "{{8F3B0F9E-6A5C-4D7E-9B35-2C4A7D1E6F20}"
 Root: HKCU; Subkey: "Software\Classes\.flac\OpenWithProgids"; ValueType: string; ValueName: "Monochromatic.MusicPlayer.Song"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Monochromatic\MusicPlayer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".flac"; ValueData: "Monochromatic.MusicPlayer.Song"
 Root: HKCU; Subkey: "Software\Classes\.wav\OpenWithProgids"; ValueType: string; ValueName: "Monochromatic.MusicPlayer.Song"; ValueData: ""; Flags: uninsdeletevalue

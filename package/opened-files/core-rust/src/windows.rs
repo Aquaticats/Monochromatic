@@ -158,16 +158,6 @@ mod serve_client;
 mod wire;
 
 /// What:
-///     `DROP_TARGET_CLASS_ID` is the string class id the setup file registers under `LocalServer32`.
-/// Why:
-///     The report names the same setup lines this program serves.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { DROP_TARGET_CLASS_ID } from './drop_target';
-/// ```
-pub use drop_target::DROP_TARGET_CLASS_ID;
-/// What:
 ///     `EmbeddingStart` is what a `-Embedding` COM start became;
 ///     `run_embedding_start` serves the class and waits for its first drop.
 /// Why:
