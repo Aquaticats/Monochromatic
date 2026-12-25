@@ -2654,7 +2654,7 @@ files(
 
 files(
     name="workspace_sources_package_fy_cli-rust",
-    sources=["package/fs-id/core-rust/**", "package/mounted-volumes/core-rust/**"],
+    sources=["package/fs-id/core-rust/**", "package/mounted-volumes/core-rust/**", "package/speed-comparison-in-turns/core-rust/**"],
 )
 
 files(

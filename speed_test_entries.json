@@ -287,9 +287,6 @@
   "package/fuzz/coverage-gate": {
     "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
-  "package/fy/cli-rust": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/garage-file-sync/linux-client": {
     "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
   },
