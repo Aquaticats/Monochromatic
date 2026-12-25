@@ -103,6 +103,13 @@ import {
   machinesListedIn,
 } from './host-commands.ts';
 import {
+  fixtureEnvironment,
+  guestCommandOf,
+  type GuestScript,
+  rootPrefixOf,
+  shellQuote,
+} from './the-command-a-guest-is-sent.ts';
+import {
   type Options,
   parseFixtureOptions,
 } from './the-options-a-guest-run-names.ts';
@@ -205,36 +212,6 @@ const STEP3_WRAPPER_PACKAGES: readonly string[] = [
 
 //region Commands
 
-/** Quote one block of shell for the guest's `sh -ec`, quotes included. */
-function shellQuote(script: string): string {
-  return `'${script.replaceAll("'", `'\\''`)}'`;
-}
-
-/** One guest script, its log and the time it may take. */
-interface GuestScript {
-  readonly options: Options;
-  readonly script: string;
-  readonly log: string;
-  readonly timeout: number;
-}
-
-/**
- The shell prefix that runs one guest command as root, trailing space included, or empty text.
- A libvirt guest's command already runs as root through the guest agent, so its prefix is nothing.
- */
-function rootPrefixOf(options: Options): string {
-  return (options.backend.rootWords.length === 0) ? '' : `${options.backend.rootWords.join(' ')} `;
-}
-
-/** The command line one guest script is run by, its name checked first and its bound inside. */
-function guestCommandOf({ options, script, timeout }: {
-  readonly options: Options;
-  readonly script: string;
-  readonly timeout: number;
-}): string {
-  return `test "$(hostname)" = ${options.backend.hostnameOf(options.name)} && ${rootPrefixOf(options)}timeout ${Math.floor(timeout / 1000) - GUEST_TIMEOUT_MARGIN_SECONDS} sh -ec ${shellQuote(script)}`;
-}
-
 /** Run one guest script through the guest agent, its output in its own log. */
 function guest({ options, script, log, timeout }: GuestScript): void {
   const output = openSync(join(options.logDir, log), 'w', 0o600);
@@ -269,22 +246,6 @@ function guestCapture({ options, script, log, timeout }: GuestScript): string {
   if (result.error || result.status !== 0)
     throw result.error ?? new Error(`mvm exec exited ${result.status}; see ${log}`);
   return result.stdout;
-}
-
-/**
- The environment every live suite reads, as shell assignments.
-
- Each `*_GUEST` variable carries the guest's own hostname, which is what the crate's arms compare `gethostname()` with
- before they change a dataset; on libvirt that is the name the run gave, and on a cloud backend it is the instance's name.
- */
-function fixtureEnvironment(options: Options): string {
-  return `MONOCHROMATIC_ZFS_FIXTURE_GUEST=${options.backend.hostnameOf(options.name)} ` +
-    `MONOCHROMATIC_ZFS_FIXTURE_SBIN=${OPENZFS_PREFIX}/sbin ` +
-    `MONOCHROMATIC_ZFS_FIXTURE_ROOT=${FIXTURE_ROOT} ` +
-    `MONOCHROMATIC_ZFS_FIXTURE_ACCOUNT=${ACCOUNT} ` +
-    `MONOCHROMATIC_ZFS_FIXTURE_ACCOUNT_POOL=${ACCOUNT_POOL} ` +
-    `MONOCHROMATIC_ZFS_FIXTURE_SOURCE=${OPENZFS_SOURCE} ` +
-    `MONOCHROMATIC_ZFS_FIXTURE_GATE_EXPECT=compatible`;
 }
 
 //endregion Commands
