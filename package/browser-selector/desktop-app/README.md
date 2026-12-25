@@ -8,6 +8,33 @@ Click a browser or profile to open the target.
 Use the arrow keys and Enter to choose with the keyboard,
 or Escape to close.
 
+## Fonts of the first window
+
+Slint by itself loads every system font before it shows its first window.
+The picker hands it the desktop's interface font alone instead,
+found through fontconfig the way Slint's font library finds it,
+and loads every system font on a thread that nothing waits for.
+
+- A text the interface font draws whole is drawn from it,
+  as it was drawn with every font loaded.
+- A link,
+  a row or a message with a character the interface font lacks
+  (Chinese,
+  Arabic,
+  Devanagari,
+  an emoji and so on)
+  waits for every system font before it is shown,
+  as before.
+- A window made once the loading has ended has every system font.
+- Where fontconfig names no interface font,
+  or `SLINT_DEFAULT_FONT` or `SLINT_FONT_PATH` is set,
+  nothing changes:
+  Slint loads the fonts itself.
+
+The program says on standard error how many font families Slint held for its first window.
+The measurements and the tradeoffs are in
+[the record](../../../doc/troubleshooting/slint-cold-start-waits-for-system-font-discovery.md).
+
 ## Picker server
 
 `monochromatic-browser-selector-server` is the same picker as a program that stays running,
@@ -127,6 +154,10 @@ each behind a module name that names no system:
 - finding browsers and profiles (`browser_discovery_on_linux.rs`);
   the readers of profile lists (`profiles.rs`) are shared;
 - opening with a registered application (`registered_applications_through_gio_on_linux.rs`);
+- which files the desktop's interface font is
+  (`interface_font_through_fontconfig_on_linux.rs`,
+  over `fontconfig_calls_on_linux.rs`);
+  the rest of `fonts_of_picker_windows.rs` is shared;
 - the color scheme (`color_scheme_from_the_desktop_portal_on_linux.rs`);
   following later changes is Slint's own on Linux;
 - the permission to take the focus (`focus_permission_through_winit_on_linux.rs`);
@@ -147,6 +178,8 @@ pants --no-pantsd export-codegen //package/browser-selector/desktop-app:lint
 ```
 
 `test` runs the unit tests and the tests of what the programs do without a window.
+The unit tests of the fonts compare the interface font with every system font of the machine,
+and name each script that has no font there.
 `test.wayland` builds the repository's nested compositor and runs both programs inside it,
 headless,
 each with a home and a runtime folder of its own.

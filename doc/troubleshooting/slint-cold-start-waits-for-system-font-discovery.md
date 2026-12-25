@@ -117,6 +117,95 @@ and the process holds memory while idle
 5.6 MB of it private,
 in the probe).
 
+### Hand Slint the interface font alone and load every font beside it
+
+This is what `package/browser-selector/desktop-app` does,
+in `src/fonts_of_picker_windows.rs`,
+with the calls into fontconfig in `src/interface_font_through_fontconfig_on_linux.rs`
+and `src/fontconfig_calls_on_linux.rs`.
+
+1. Before anything starts Slint,
+   ask fontconfig which fonts stand for `system-ui`,
+   with the calls `fontique` makes and in its order:
+   `FcInitLoadConfig`,
+   `FcConfigBuildFonts`,
+   a pattern holding only the family,
+   `FcConfigSubstitute`,
+   then `FcFontSort` with trimming.
+   The first font's family is the one Slint draws text from when the markup names none.
+   A second sort,
+   of that family and without trimming,
+   names its files,
+   up to the first font of another family.
+2. Make a shared `fontique` collection without system fonts,
+   register those files,
+   set the family as `SystemUi` and `SansSerif`,
+   and hand it to Slint with `set_shared_collection`.
+3. Load the system collection on a thread that nothing waits for.
+4. Before a window is made or given a text,
+   look up every character in the interface font's face for each weight the markup uses,
+   the ellipsis included.
+   A missing one waits for the thread and puts the system collection in place.
+   A later window puts it in place once it is loaded.
+
+No public call puts the system's fonts in place after the start.
+`set_shared_collection` refuses once Slint's context exists
+([`font_collection.rs:48`](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/internal/core/font_collection.rs#L48-L52)),
+and `shared_collection()` hands out a clone
+([`lib.rs:793`](https://github.com/slint-ui/slint/blob/5d235f5fbf237c74d18c1c6af4dd1821fe46acd0/api/rs/slint/lib.rs#L793-L798)).
+`load_system_fonts` on that clone changes the clone alone
+([`collection/mod.rs:282`](https://github.com/linebender/parley/blob/6e1143dda817360dd3a2a64f9133c6e5dfabd881/fontique/src/collection/mod.rs#L282-L284)):
+
+```rust
+// fontique/src/collection/mod.rs:282
+    pub fn load_system_fonts(&mut self) {
+        self.system = Some(System::new());
+    }
+```
+
+`system` is a field of each clone,
+and the part clones share holds no system fonts
+([`collection/mod.rs:847`](https://github.com/linebender/parley/blob/6e1143dda817360dd3a2a64f9133c6e5dfabd881/fontique/src/collection/mod.rs#L847-L853)):
+
+```rust
+// fontique/src/collection/mod.rs:847
+struct Shared {
+    #[allow(unused)]
+    version: AtomicCounter,
+    #[cfg(feature = "std")]
+    #[allow(unused)]
+    data: Mutex<CommonData>,
+}
+```
+
+So the picker replaces `collection` and `source_cache` inside Slint's context,
+through `slint::private_unstable_api::ensure_context()`.
+
+Tradeoffs:
+
+- It uses Slint's private API,
+  and `fontique` 0.12 behind a feature Slint marks unstable,
+  so a Slint upgrade can stop the build.
+  An upgrade that changes which family Slint draws from fails the unit test
+  that compares the interface font with every system font.
+- fontconfig's configuration is read twice,
+  by the match and by the loading thread,
+  so more files are opened before the first window.
+- The loading thread starts before the first window.
+  Started after it,
+  fewer files would be opened before the window,
+  and a first window needing other fonts would be slower than before,
+  because the load would no longer overlap the start of the window system.
+  That order was reasoned from the source and not built.
+- A first window holding a character the interface font lacks waits for every font,
+  after the match.
+- Fonts a `.slint` file imports would be dropped by the replacement;
+  the picker imports none.
+- With `SLINT_DEFAULT_FONT` or `SLINT_FONT_PATH` set,
+  or no interface font found,
+  nothing changes.
+- Linux only.
+
 ### Supply the fonts
 
 With the `unstable-fontique-012` feature,
@@ -144,6 +233,26 @@ and one fresh start of ten came within 20 ms.
 - Relying on Slint's background discovery.
   It overlaps other setup work,
   but setup still waits for it to end.
+- Asking `fc-match system-ui` which font Slint draws with.
+  fontconfig reads `-` in a pattern as the start of a point size
+  ([Font Names](https://www.freedesktop.org/software/fontconfig/fontconfig-user.html#:~:text=characters%20in%20family%20names%20must%20be%20preceded)),
+  so it matches a family named `system`.
+  On this machine it answers Noto Sans,
+  and Slint draws Adwaita Sans.
+- One `FcFontMatch` in place of the sort.
+  A match is another question than the one `fontique` asks,
+  and it cost more.
+  Medians of 25 runs of a C probe on this machine,
+  load average about 118:
+  loading the configuration and the font lists took 11.2 ms;
+  with one match added,
+  22.2 ms;
+  with one trimmed sort added instead,
+  16.7 ms;
+  with the eight sorts `fontique` makes,
+  49.4 ms.
+- Giving the shared collection the system's fonts later through public calls.
+  The reasons are in the workaround above.
 
 ## Upstream filing decision
 
