@@ -24,7 +24,6 @@
 /// ```
 use super::{
     Heard,
-    MOMENT_WITHOUT_ASKING,
     ReadingTurns,
     STALLED_AFTER,
     TakingTurns,
@@ -140,6 +139,10 @@ const PIECE_BYTES: usize = 1024;
 const ONE_READ: Duration = Duration::from_millis(3);
 /// Time the imitated card takes to change file.
 const CHANGE_FILE: Duration = Duration::from_millis(6);
+/// Time one piece's decoding takes in the fast-drive model:
+/// twice the time four readers' turns need to go round,
+/// counting the turn's moment as a millisecond.
+const DECODER_TIME_PER_PIECE: Duration = Duration::from_millis(8);
 /// The file id of the playing song on the imitated card.
 const PLAYING_SONG: usize = SONGS;
 /// Room the playing song is held in,
@@ -501,6 +504,14 @@ fn read_one_song(drive: &mut dyn Drive) {
     // ```
     for _ in 0..PIECES {
         drive.read_at(0, &mut piece).expect("the drive answers");
+        // What:     `yield_now()` gives another waiting thread the processor for a turn.
+        // Why:      a reader's work between pieces lets a waiting reader ask, as decoding does.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // await new Promise((resolve) => setTimeout(resolve, 0));
+        // ```
+        std::thread::yield_now();
     }
 }
 
@@ -796,12 +807,12 @@ fn pieces_of_one_song_follow_each_other_with_four_readers() {
 fn music_asked_for_in_the_middle_waits_behind_one_piece_at_most() {
     let file = invented_song();
     let card = Card::new(ONE_READ, Duration::ZERO);
-    let turns = Arc::new(ReadingTurns::new(PATIENCE));
+    let turns = ReadingTurns::shared();
     read_songs_with(&card, &file, &turns, &songs(), 1, false);
     let one_reader_changes = card.changes();
 
     let card = Card::new(ONE_READ, Duration::ZERO);
-    let turns = Arc::new(ReadingTurns::new(PATIENCE));
+    let turns = ReadingTurns::shared();
     let playing = Arc::clone(&card);
     let playing_file = Arc::clone(&file);
     let playing_turns = Arc::clone(&turns);
@@ -1216,14 +1227,14 @@ fn timed_fast_run(
 #[test]
 fn a_fast_drive_with_a_decoder_that_needs_time_keeps_four_readers_as_fast_as_before() {
     let file = invented_song();
-    // What:     `MOMENT_WITHOUT_ASKING * FOUR_READERS * 2` is twice the time four turns need to go round.
-    // Why:      the decoder takes longer than one round of turns, as decoding does on a fast drive.
+    // What:     `DECODER_TIME_PER_PIECE` is how long one decoded piece takes between reads.
+    // Why:      it is longer than a round of four turns, as decoding is on a fast drive.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const decodeTime = MOMENT_WITHOUT_ASKING * FOUR_READERS * 2;
+    // const decodeTime = DECODER_TIME_PER_PIECE;
     // ```
-    let decode_time = MOMENT_WITHOUT_ASKING * FOUR_READERS as u32 * 2;
+    let decode_time = DECODER_TIME_PER_PIECE;
     let reader_counts = [1, 2, FOUR_READERS];
     let mut ratios = Vec::new();
     let mut one_ratios = Vec::new();
