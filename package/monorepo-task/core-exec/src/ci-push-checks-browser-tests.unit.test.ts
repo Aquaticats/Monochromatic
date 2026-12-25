@@ -582,6 +582,7 @@ async function shardRunOf({
         return [
           name,
           {
+            kind: 'adhoc_tool',
             dependencies: [],
             inputs: [],
             runnable: '',
