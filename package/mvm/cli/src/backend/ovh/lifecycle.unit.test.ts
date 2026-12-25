@@ -390,7 +390,9 @@ await describe({
       fn: async () => {
         await using env = await installEnv();
         {
-          using _standIn = installStandIn(routed(createRoutes(),),);
+          using _standIn = installStandIn(
+            routed(createRoutes(),),
+          );
           await ovhCreate({ name: 'dev', },);
         }
         /**
@@ -401,7 +403,9 @@ await describe({
             return call.at(-1,);
           },);
         expect(linesWithoutTheNeed,).toEqual(['true',],);
-        using _standIn = installStandIn(routed(createRoutes(),),);
+        using _standIn = installStandIn(
+          routed(createRoutes(),),
+        );
         await ovhCreate({ name: 'dev', needs: ['kvm',], },);
         /**
          The command after the second create's own readiness probe.
@@ -418,7 +422,9 @@ await describe({
       fn: async () => {
         await using env = await installEnv();
         using _noKvm = withEnv({ name: 'MVM_FAKE_OVH_SSH_NO_KVM', value: 'true', },);
-        using standIn = installStandIn(routed(createRoutes(),),);
+        using standIn = installStandIn(
+          routed(createRoutes(),),
+        );
         const error = await errorFrom({ run: () => ovhRun({ needs: ['kvm',], words: ['echo ran',], },) },);
         expect(caughtValueText(error,),).toContain('no /dev/kvm',);
         expect(caughtValueText(error,),).toContain('nothing is left billed',);
