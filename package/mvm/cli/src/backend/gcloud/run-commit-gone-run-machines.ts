@@ -100,6 +100,7 @@ export async function removeGoneRunMachines({
        */
       // oxlint-disable-next-line no-await-in-loop -- one machine at a time, each confirmed gone
       const answer = await deleteGcloudInstance({
+        deletesDisks: true,
         fullName: machine.fullName,
         project,
         zone: machine.zone,

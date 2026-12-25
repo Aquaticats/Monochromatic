@@ -901,10 +901,32 @@ Every run makes a fresh ephemeral machine named under the same prefix with a ran
 on success,
 failure or a signal,
 so no machine stays alive between runs.
-The template holds the pinned toolchain,
-the checkout and its ignored build folders:
-a run boots from the template when it exists,
-then replaces it with the run's root before destroying its machine.
+The template holds the pinned toolchain and the checkout:
+a run boots from the template when it exists.
+On Beam and Google Cloud the run executes setup as one guest phase and the
+typed command as the next.
+When the worktree has no template yet,
+the template is saved after setup and before the command starts,
+so a first command that fails still leaves a warm setup;
+otherwise the template is saved after the command,
+when the command ended without an interruption or a lost connection.
+A setup phase that fails,
+or a run whose connection is lost,
+saves no template.
+Google Cloud keeps the machine's own boot disk as the template after a clean
+end,
+labelled in place;
+a run without a clean end deletes it with the machine.
+The local libvirt port still saves its template after the command.
+What a run changes outside the checkout is still kept in the template that is
+saved after the command;
+keeping those changes out is a separate task that stays open.
+A listed template whose disk is gone is replaced in one line and the run makes
+a new one without asking other zones for it.
+The guest command's global Git configuration is an empty file under
+`/root/.mvm/gitconfig` of its own run,
+which `git config --global` may write,
+not `/dev/null`.
 The preparation installs the locked Pants release whose version,
 URL and SHA-256 digest `chromapm.lock.json` records,
 checks the download against that digest,
@@ -962,6 +984,15 @@ A caller killed in the middle leaves a lock the next caller clears when the old 
 The command prints the command's output while it runs,
 writes mvm's own progress to standard error,
 and exits with the command's status.
+On Google Cloud the command belongs to the guest:
+it starts detached there with
+its output and exit status kept in files while it runs,
+so a dropped SSH connection reconnects from the last byte the caller read
+instead of ending the command.
+A machine that is gone ends the run with status 121 and a sentence naming it.
+[What a dropped connection does to a command](doc/what-a-dropped-connection-does-to-a-command.md)
+names what each backend's source does and why a silent Google Cloud session
+broke off after about twenty minutes before the keep-alive option was added.
 The guest script carries no disk weight because a Beam machine's current kernel
 cannot apply one:
 Beam's Ubuntu 24.04.5 image runs kernel 6.18.64 with no `io.weight` file,
@@ -988,7 +1019,19 @@ ephemeral instance leaves the template disk.
 The kept disk's zone is tried first,
 then the standard model in that zone on a capacity refusal,
 then another zone preparing from the start.
-A failed command still saves the template disk;
+A normal end,
+including a failed command,
+keeps the template disk,
+which holds the run's state after its command ended;
+a run that ends without a clean end (interrupted or lost connection,
+or a setup failure)
+deletes the template disk with its machine,
+because the run boots the kept disk itself rather than a copy:
+copying the 20 GB template disk was measured over ten seconds
+(snapshot and publish alone took 61 s,
+11:57:44 to 11:58:45 on 2026-12-25),
+so the run boots the kept disk directly and the next run makes a new template
+when one was thrown away;
 a run that failed before its command started,
 during checkout or preparation,
 exits 125 and keeps no template,
