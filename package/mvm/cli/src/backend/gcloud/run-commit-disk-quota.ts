@@ -253,11 +253,15 @@ export async function oldestUnusedKeptDiskInRegion({
     /**
      Time the left disk was made, when known.
      */
-    const leftAt = left.usedAtMs === undefined ? Number.NEGATIVE_INFINITY : left.usedAtMs;
+    const leftAt = left.usedAtMs;
     /**
      Time the right disk was made, when known.
      */
-    const rightAt = right.usedAtMs === undefined ? Number.NEGATIVE_INFINITY : right.usedAtMs;
+    const rightAt = right.usedAtMs;
+    if (leftAt === undefined)
+      return rightAt === undefined ? 0 : 1;
+    if (rightAt === undefined)
+      return -1;
     return leftAt - rightAt;
   },);
   /**
