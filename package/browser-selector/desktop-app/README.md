@@ -131,6 +131,13 @@ pants --no-pantsd export-codegen //package/browser-selector/desktop-app:install
 The install task copies the server program and then the client to `~/.local/bin`,
 each replaced in one step,
 and registers `monochromatic.browser-selector.desktop` under the XDG applications directory.
+An ordinary path needs no quoting or escaping in a desktop entry's `Exec` value,
+so the entry names the client directly (`Exec=<path> %u`)
+and each link starts the client without a shell.
+A path with a space,
+a percent sign,
+a quote,
+or another character the desktop entry rules give a meaning keeps the shell form.
 A server of the previous build that still runs is replaced by the next link.
 The client accepts one HTTP URL,
 HTTPS URL,
