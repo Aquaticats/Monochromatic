@@ -3,8 +3,10 @@
  holds, one line for each crate with its reason.
 
  A need is `user-manager`, a lingering systemd user manager for the job's account, `tool:<name>`, a tool the
- repository-tools step installs from `chromapm.lock.json`, `apt:<package>`, an Ubuntu package, or `task:<address>`, a
- Pants task the step runs before the crate's tests. A crate is also tested again when a tool it names moves in the lock.
+ repository-tools step installs from `chromapm.lock.json`, `apt:<package>`, an Ubuntu package, `task:<address>`, a
+ Pants task the step runs before the crate's tests, or `crates:<folder>`, another crate whose locked dependencies the
+ step fetches because a task the tests start builds it offline. A crate is also tested again when a tool it names moves
+ in the lock.
 
  @module
  */
@@ -85,7 +87,10 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   },
   {
     folder: 'package/zfs/request-to-openzfs-kernel-device',
-    needs: ['tool:cargo-shadow',],
-    reason: 'its test task builds the gate image through a task of package/git-policy/cli that runs cargo-shadow',
+    needs: [
+      'crates:package/git-policy/cli.container-tests',
+      'tool:cargo-shadow',
+    ],
+    reason: 'its test task builds the gate image through a task of package/git-policy/cli that runs cargo-shadow and builds package/git-policy/cli.container-tests offline',
   },
 ];

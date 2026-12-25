@@ -13,8 +13,8 @@
 
 import { fetchLockedPackage, } from './cargo-fetch-locked-package.ts';
 import type { PackageTestOutcome, } from './ci-push-checks-package-tests-run.ts';
+import { otherCratesNeededBy, } from './ci-push-checks-rust-tests-leg-needs.ts';
 import {
-  legNeedsOf,
   stepsNeededBy,
   type NeededStep,
   type PackageRunnerNeed,
@@ -30,7 +30,6 @@ import {
   crateRedReasonOf,
   runCrateTest,
 } from './ci-push-checks-rust-tests-task.ts';
-import { systemLibrariesFor, } from './ci-push-checks-system-libraries.ts';
 import {
   NOTHING_FOUND,
   present,
@@ -77,88 +76,6 @@ export type CrateTestRunner = (request: {
   readonly folder: string;
   readonly cwd: string;
 },) => Promise<PackageTestRun>;
-
-/**
- What one leg needs of the runner.
- */
-export type CrateLegNeeds = {
-  /**
-   Whether a crate of the leg needs a lingering user manager.
-   */
-  readonly userManager: boolean;
-  /**
-   The repository tools to install.
-   */
-  readonly tools: readonly string[];
-  /**
-   The Ubuntu packages to install.
-   */
-  readonly libraries: readonly string[];
-};
-
-/**
- The tool every leg needs: the runner of the tests.
- */
-const TEST_RUNNER_TOOL = 'nextest';
-
-/**
- What the crates of one leg need of the runner: the Ubuntu packages their compile needs, which are the closure check's own,
- and what their tests need beyond that.
-
- @param folders - the leg's crate folders
-
- @param needs - what tests need beyond the compile
-
- @returns the leg's needs, each once
-
- @example
- ```ts
- crateLegNeedsOf({ folders: ['package/terminal/app'], needs: CRATE_TEST_RUNNER_NEEDS });
- ```
- */
-export function crateLegNeedsOf({
-  folders,
-  needs = CRATE_TEST_RUNNER_NEEDS,
-}: {
-  readonly folders: readonly string[];
-  readonly needs?: readonly PackageRunnerNeed[];
-},): CrateLegNeeds {
-  /**
-   What the crates' tests need beyond their compile.
-   */
-  const testNeeds = legNeedsOf({
-    folders,
-    needs,
-  },);
-  // The job's steps meet a user manager, repository tools, Ubuntu packages and the steps before a crate's tests. A need
-  // of another kind would be passed over, so it is refused.
-  /**
-   The tools of the lock and the Rust components the needs name, none of which the job's steps install.
-   */
-  const unmetNames = [
-    ...testNeeds.lockedTools,
-    ...testNeeds.rustComponents,
-  ];
-  /**
-   Whether any need of the leg is one the job does not meet.
-   */
-  const unmet = testNeeds.userNamespaces || testNeeds.history
-    || (unmetNames.length > 0);
-  if (unmet) {
-    throw new Error(`the Rust tests check meets no such runner need yet: ${JSON.stringify(testNeeds,)}`,);
-  }
-  return {
-    userManager: testNeeds.userManager,
-    tools: [...new Set([
-      TEST_RUNNER_TOOL,
-      ...testNeeds.tools,
-    ],),],
-    libraries: [...new Set([
-      ...systemLibrariesFor({ packages: folders, },),
-      ...testNeeds.aptPackages,
-    ],),],
-  };
-}
 
 /**
  Fetches one crate's locked dependencies, printing what cargo prints.
@@ -250,6 +167,72 @@ async function failedStepOf({
 }
 
 /**
+ Fetches the locked dependencies one crate's tests read: its own, and those of the other crates its needs name.
+
+ @param folder - the crate folder
+
+ @param cwd - the checkout root
+
+ @param fetch - fetches one crate's dependencies
+
+ @param needs - the needs data
+
+ @param print - where cargo's lines of a failed fetch go
+
+ @returns why the tests cannot run, when a fetch failed
+
+ @example
+ ```ts
+ await failedFetchOf({ folder: 'package/a/core-rust', cwd: process.cwd(), fetch: fetchCrate, needs: [], print: say });
+ ```
+ */
+async function failedFetchOf({
+  folder,
+  cwd,
+  fetch,
+  needs,
+  print,
+}: {
+  readonly folder: string;
+  readonly cwd: string;
+  readonly fetch: CrateFetcher;
+  readonly needs: readonly PackageRunnerNeed[];
+  readonly print: (line: string,) => void;
+},): Promise<Absence<string>> {
+  /**
+   The other crates the needs name.
+   */
+  const others = otherCratesNeededBy({
+    folder,
+    needs,
+  },);
+  /* oxlint-disable eslint/no-await-in-loop -- cargo holds one lock on its registry, so fetches go one after another. */
+  for (const wanted of [
+    folder,
+    ...others,
+  ]) {
+    /**
+     What fetching the locked dependencies left.
+     */
+    const fetched = await fetch({
+      folder: wanted,
+      cwd,
+    },);
+    if (fetched.status !== 0) {
+      print(fetched.stdout
+        .trimEnd(),);
+      /**
+       Whose dependencies they are, as the reason says it.
+       */
+      const whose = wanted === folder ? 'its locked dependencies' : `the locked dependencies of ${wanted}`;
+      return present(`${whose} could not be fetched: cargo ended with exit status ${String(fetched.status,)}`,);
+    }
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
+  return NOTHING_FOUND;
+}
+
+/**
  What one crate's fetch and tests left.
 
  @param folder - the crate folder
@@ -291,22 +274,21 @@ async function outcomeOfCrate({
   readonly print: (line: string,) => void;
 },): Promise<Omit<PackageTestOutcome, 'milliseconds'>> {
   /**
-   What fetching the locked dependencies left.
+   Why the dependencies the tests read are not all there, when a fetch failed.
    */
-  const fetched = await fetch({
+  const unfetched = await failedFetchOf({
     folder,
     cwd,
+    fetch,
+    needs,
+    print,
   },);
-  if (fetched.status !== 0) {
-    print(fetched.stdout
-      .trimEnd(),);
-    return {
-      folder,
-      verdict: 'failed',
-      reason: `its locked dependencies could not be fetched: cargo ended with exit status ${String(fetched.status,)}`,
-      failingLines: [],
-    };
-  }
+  if (unfetched.present) return {
+    folder,
+    verdict: 'failed',
+    reason: unfetched.value,
+    failingLines: [],
+  };
   /**
    The step before the tests that failed, when one did.
    */
