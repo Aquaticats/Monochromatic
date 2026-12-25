@@ -126,7 +126,7 @@ fn a_binstall_install_goes_into_its_own_root_and_never_into_the_shared_cargo_hom
     assert_eq!(
         binstall_lines(&rig),
         vec![format!(
-            "cargo binstall --no-confirm --root {} --version 1.2.3 fd-find",
+            "cargo binstall --no-confirm --root {} --version 1.2.3 --disable-strategies compile fd-find",
             root.display()
         )]
     );

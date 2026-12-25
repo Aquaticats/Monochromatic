@@ -51,10 +51,15 @@ const OPTION: &str = "--compile-on-this-computer";
 /// `uv tool list` still named the installed version afterwards.
 const UV_REFUSES_TO_BUILD: &str = "error: No solution found when resolving dependencies\n  cause: Because probetool==2.0.0 has no usable wheels and you require probetool==2.0.0, we can conclude that your requirements are unsatisfiable.\n\nhint: Wheels are required for `probetool` because building from source is disabled for all packages (i.e., with `--no-build`)\n";
 
-/// A stand-in for what cargo-binstall prints when it finds no archive and compiling is off:
-/// the reason line is made up,
-/// and the last line is the text `binstall_no_archive` reads.
-const NO_ARCHIVE: &str = " WARN resolve: When resolving fd-find bin fd is not found\nERROR Fatal error:\n  \u{d7} Fallback to cargo-install is disabled\n";
+/// What cargo-binstall 1.31.0 printed,
+/// captured on this repository's workstation.
+/// The first line is from a `--dry-run` of `uu_timeout` whose first fetcher ran out of time;
+/// the rest is the whole standard output,
+/// exit 94,
+/// of installing `ssimulacra2_rs` 0.5.2 with `--disable-strategies compile`.
+/// The crate names are the captures' own;
+/// the rows under test have other names.
+const NO_ARCHIVE: &str = "cargo-binstall:  WARN resolve: Timeout reached while checking fetcher GhCrateMeta: deadline has elapsed\ncargo-binstall:  INFO resolve: Resolving package: 'ssimulacra2_rs@=0.5.2'\ncargo-binstall: ERROR Fatal error:\n  \u{d7} For crate ssimulacra2_rs\n  \u{2570}\u{2500}\u{25b6} binstall::no_fallback_to_cargo_install\n      \n        \u{d7} Fallback to cargo-install is disabled\n      \n";
 
 /// A rig whose lock holds the tool that would compile,
 /// on `route`,
@@ -211,8 +216,8 @@ fn old_crate_copy_and_no_archive(rig: &Rig) -> PathBuf {
     let locked: PathBuf = version_directory(&rig.scope.toolchain_root, "fd-find", LOCKED);
     rig.runner.answer_streams(
         &format!("cargo binstall --no-confirm --root {}", locked.display()),
-        "",
         NO_ARCHIVE,
+        "",
         94,
     );
     return directory.join("bin").join("fd");
@@ -233,9 +238,18 @@ fn a_crate_with_no_archive_stays_at_its_installed_version_with_the_compile_fallb
     assert_stayed_behind(&rig, &report, &old);
     assert!(
         format_sync_report(&report)
-            .contains("chromapm install: WARN resolve: When resolving fd-find bin fd is not found"),
+            .contains("chromapm install: cargo-binstall:  WARN resolve: Timeout reached"),
         "cargo-binstall's own reason follows: {report:?}"
     );
+}
+
+#[test]
+fn a_replacement_is_not_announced_for_a_tool_that_was_not_built() {
+    let mut rig: Rig = two_tools(Route::GoInstall);
+    with_go(&mut rig);
+    old_go_copy(&rig);
+    let report: SyncReport = sync_tools(&rig.context(), None);
+    assert_eq!(report.warnings, Vec::<String>::new(), "{report:?}");
 }
 
 #[test]

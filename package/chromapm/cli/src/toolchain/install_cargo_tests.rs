@@ -142,7 +142,7 @@ fn a_third_party_crate_install_keeps_the_compile_fallback_when_told_to_compile()
 }
 
 #[test]
-fn names_that_merely_contain_the_repository_prefix_keep_the_compile_fallback() {
+fn names_that_merely_contain_the_repository_prefix_are_treated_as_third_party() {
     let bare: &str = OWN_CRATE_PREFIX.trim_end_matches('-');
     let lookalikes: Vec<String> = vec![
         format!("not-{OWN_CRATE_PREFIX}x"),
@@ -260,8 +260,14 @@ fn a_repository_crate_failing_for_another_reason_keeps_the_generic_failure() {
 
 #[test]
 fn a_third_party_crate_keeps_the_generic_failure_even_when_compiling_was_disabled_from_outside() {
+    let mut rig = Rig::new();
+    rig.scope.compile_on_this_computer = true;
+    rig.runner.fail("cargo binstall", MISSING_PROGRAM_OUTPUT);
+    let error =
+        install_tool(&rig.context(), &rig.tool(THIRD_PARTY)).expect_err("the install fails");
+    assert_eq!(error.kind, ErrorKind::Failure);
     assert_eq!(
-        failure_message(THIRD_PARTY, MISSING_PROGRAM_OUTPUT),
+        error.text(),
         format!(
             "cargo binstall failed for {THIRD_PARTY}: {}",
             MISSING_PROGRAM_OUTPUT.trim()

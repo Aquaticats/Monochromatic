@@ -94,7 +94,7 @@ fn cargo_binstall_runs_with_the_locked_version_the_features_and_the_token() {
     assert_eq!(
         rig.runner.lines(),
         vec![format!(
-            "cargo binstall --no-confirm --root {} --version 1.2.3 --features=a --features=b fd-find",
+            "cargo binstall --no-confirm --root {} --version 1.2.3 --disable-strategies compile --features=a --features=b fd-find",
             root.display()
         )]
     );
@@ -149,7 +149,7 @@ fn cargo_binstall_runs_without_the_default_features_when_the_row_asks_for_that()
     assert_eq!(
         rig.runner.lines(),
         vec![format!(
-            "cargo binstall --no-confirm --root {} --version 1.2.3 --no-default-features fd-find",
+            "cargo binstall --no-confirm --root {} --version 1.2.3 --disable-strategies compile --no-default-features fd-find",
             root.display()
         )]
     );
@@ -171,6 +171,7 @@ fn a_failed_install_names_the_step_the_tool_and_the_programs_message() {
 #[test]
 fn cargo_git_builds_beside_the_versions_name_and_publishes_the_finished_build_into_it() {
     let mut rig = Rig::new();
+    rig.scope.compile_on_this_computer = true;
     rig.lock.tools[6].declaration.route = super::model::Route::CargoGit;
     rig.lock.tools[6].declaration.request =
         Request::parse("git:https://git.example/repo@ref:abc123").expect("parses");
@@ -386,7 +387,7 @@ fn a_python_tool_needs_uv_and_installs_the_pinned_requirement() {
     assert_eq!(
         rig.runner.lines(),
         vec![
-            "uv tool install --force slopo==1.2.3".to_string(),
+            "uv tool install --force --no-build slopo==1.2.3".to_string(),
             "uv tool list".to_string()
         ],
         "the install reads the tool back with the listing `list` uses"
@@ -450,7 +451,7 @@ fn a_python_tool_that_uv_lists_at_the_locked_version_is_installed() {
     assert_eq!(
         rig.runner.lines(),
         vec![
-            "uv tool install --force slopo==1.2.3".to_string(),
+            "uv tool install --force --no-build slopo==1.2.3".to_string(),
             "uv tool list".to_string()
         ]
     );
@@ -478,7 +479,7 @@ fn a_wheel_bootstrap_is_downloaded_verified_and_only_then_handed_to_uv() {
     assert_eq!(
         rig.runner.lines(),
         vec![
-            format!("uv tool install --force {}", downloaded.display()),
+            format!("uv tool install --force --no-build {}", downloaded.display()),
             "uv tool list".to_string()
         ],
         "the wheel route reads the tool back too"
@@ -789,6 +790,7 @@ fn the_bin_configuration_keeps_other_settings_and_replaces_a_malformed_file() {
 #[test]
 fn go_install_builds_the_locked_module_into_a_scoped_gobin() {
     let mut rig = Rig::new();
+    rig.scope.compile_on_this_computer = true;
     rig.lock.tools[6].declaration.route = super::model::Route::GoInstall;
     rig.lock.tools[6].declaration.package_id = Some("example.com/tool/cmd".to_string());
     assert!(
@@ -834,6 +836,7 @@ fn go_install_builds_the_locked_module_into_a_scoped_gobin() {
 #[test]
 fn a_go_tool_that_go_installed_but_left_no_executable_is_a_failed_install() {
     let mut rig = Rig::new();
+    rig.scope.compile_on_this_computer = true;
     rig.lock.tools[6].declaration.route = super::model::Route::GoInstall;
     rig.lock.tools[6].declaration.package_id = Some("example.com/tool/cmd".to_string());
     let go_tool = rig.lock.tools[1].clone();
