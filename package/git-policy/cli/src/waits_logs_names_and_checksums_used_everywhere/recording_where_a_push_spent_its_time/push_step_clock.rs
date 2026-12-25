@@ -20,6 +20,18 @@
 //! ```
 
 /// What:
+///     `Arc<T>` is a shared,
+///     reference-counted pointer that threads may share (its sibling `Rc<T>` may not).
+/// Why:
+///     The caller keeps one handle while the push's future holds another,
+///     so the times survive a push that stops unexpectedly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // any object reference
+/// ```
+use std::sync::Arc;
+/// What:
 ///     `AtomicU64` is a whole number that can be written through a shared reference without a lock.
 /// Why:
 ///     The clock is shared through an `Arc`,
@@ -54,18 +66,6 @@ use std::sync::atomic::AtomicUsize;
 /// // no equivalent: one thread
 /// ```
 use std::sync::atomic::Ordering;
-/// What:
-///     `Arc<T>` is a shared,
-///     reference-counted pointer that threads may share (its sibling `Rc<T>` may not).
-/// Why:
-///     The caller keeps one handle while the push's future holds another,
-///     so the times survive a push that stops unexpectedly.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // any object reference
-/// ```
-use std::sync::Arc;
 /// What:
 ///     `Instant` is a reading of the clock that never goes backwards
 ///     (its sibling `SystemTime` is the wall clock,
@@ -442,19 +442,26 @@ fn running_clock() -> Option<Arc<PushStepClock>> {
 }
 
 /// What:
-///     Runs a blocking job with this push's clock as its thread's clock.
+///     Takes the clock of the push that is running now,
+///     and answers the same job with that clock as its thread's clock.
 /// Why:
-///     A job of the blocking pool is no task of the runtime,
-///     so the scan it runs would otherwise lose the word it set for the push's line.
+///     A job of the blocking pool runs on a thread that belongs to no task,
+///     and there the clock cannot be found any more:
+///     it is taken here,
+///     by the task that hands the job over,
+///     so the word the scan sets for the push's line is kept.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const withClock = (job) => { const clock = running(); return clock ? clock.syncScope(job) : job(); };
+/// const withThisPushsClock = <T>(job: () => T) => { const clock = running(); return () => (clock ? clock.syncScope(job) : job()); };
 /// ```
-pub(crate) fn around_blocking_job<T>(job: impl FnOnce() -> T) -> T {
-    return match running_clock() {
-        Some(clock) => CLOCK.sync_scope(clock, job),
-        None => job(),
+pub(crate) fn with_this_pushs_clock<T>(job: impl FnOnce() -> T) -> impl FnOnce() -> T {
+    let clock: Option<Arc<PushStepClock>> = running_clock();
+    return move || {
+        return match clock {
+            Some(taken) => CLOCK.sync_scope(taken, job),
+            None => job(),
+        };
     };
 }
 
