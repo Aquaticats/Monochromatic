@@ -29,7 +29,10 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { stepsThatDeleteFirst, } from './build-steps-that-delete-before-they-write-fixture.ts';
-import { targetsOfCheckout, } from './pants-build-file-targets-fixture.ts';
+import {
+  targetsOfBuildFiles,
+  targetsOfCheckout,
+} from './pants-build-file-targets-fixture.ts';
 import { writtenBy, } from './what-a-step-writes-fixture.ts';
 
 //region Fixtures
@@ -128,7 +131,13 @@ async function findingsIn({
   /**
    What the guard reads in it.
    */
-  const found = await stepsThatDeleteFirst({ targets: await targetsOfCheckout(directory.path,), root: directory.path, },);
+  const found = await stepsThatDeleteFirst({
+    targets: await targetsOfBuildFiles({
+      root: directory.path,
+      buildFiles: ['package/a/b/BUILD',],
+    },),
+    root: directory.path,
+  },);
   return found.map(function sentence(one,) {
     return `${one.step} ${one.how}`;
   },)
@@ -206,7 +215,10 @@ await describe({
             /**
              What the guards read in it.
              */
-            const targets = await targetsOfCheckout(directory.path,);
+            const targets = await targetsOfBuildFiles({
+              root: directory.path,
+              buildFiles: ['package/a/b/BUILD',],
+            },);
             /**
              The build step of the fixture.
              */
@@ -241,7 +253,10 @@ await describe({
             /**
              What the guards read in it.
              */
-            const targets = await targetsOfCheckout(directory.path,);
+            const targets = await targetsOfBuildFiles({
+              root: directory.path,
+              buildFiles: ['package/a/b/BUILD',],
+            },);
             /**
              The build step of the fixture.
              */
