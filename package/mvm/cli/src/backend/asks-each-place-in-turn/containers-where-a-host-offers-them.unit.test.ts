@@ -503,12 +503,11 @@ await describe({
       fn: async (ctx,) => {
         await using world = await buildWorld({ gcloudOffers: googleMachinesIn(['northamerica-northeast1-a',],), },);
         /**
-         What the run wrote to standard error.
+         Progress lines of the run.
          */
         const said: string[] = [];
-        ctx.sinon.stub(process.stderr, 'write',).callsFake(function capture(chunk: unknown,): boolean {
-          said.push(String(chunk,),);
-          return true;
+        ctx.sinon.stub(console, 'info',).callsFake(function capture(message: unknown,): void {
+          said.push(String(message,),);
         },);
         const { created, } = await world.backend.run({ words: ['true',], },);
         expect(created.provider,).toBe('gcloud',);
