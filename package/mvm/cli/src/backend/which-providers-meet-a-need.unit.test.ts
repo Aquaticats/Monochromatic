@@ -82,25 +82,31 @@ await describe({
         expect(providersWithoutTheNeed(['own-kernel',],).size,).toBe(0,);
       },
     },),
-    it({
-      name: 'refuses a Beam machine for a job that needs KVM and asks Beam nothing',
-      fn: async () => {
-        await using sandbox = await createSandbox({},);
-        const state = await prepareBeamWorld({
-          machines: {},
-          sandbox,
-          scenario: {},
-        },);
-        const ran = await runCli({
-          args: ['--backend', 'beam', 'create', '--needs-vm', 'kvm', 'dev-01',],
-          backendWords: [],
-          env: beamEnv({ state, },),
-          sandbox,
-        },);
-        expect(ran.exitCode,).not.toBe(0,);
-        expect(ran.stderr,).toContain('no /dev/kvm',);
-        expect(await beamCalls({ state, },),).toEqual([],);
-      },
+    ...[
+      ['create', '--needs-vm', 'kvm', 'dev-01',],
+      ['run', '--needs-vm', 'kvm', '--', 'true',],
+      ['run-commit', '--needs-vm', 'kvm', '--', 'true',],
+    ].map(function refusedCommand(args,) {
+      return it({
+        name: `refuses a Beam machine for a ${args[0] ?? ''} that needs KVM and asks Beam nothing`,
+        fn: async () => {
+          await using sandbox = await createSandbox({},);
+          const state = await prepareBeamWorld({
+            machines: {},
+            sandbox,
+            scenario: {},
+          },);
+          const ran = await runCli({
+            args: ['--backend', 'beam', ...args,],
+            backendWords: [],
+            env: beamEnv({ state, },),
+            sandbox,
+          },);
+          expect(ran.exitCode,).not.toBe(0,);
+          expect(ran.stderr,).toContain('no /dev/kvm',);
+          expect(await beamCalls({ state, },),).toEqual([],);
+        },
+      },);
     },),
     it({
       name: 'keeps no new template of a job a container could have run, and still renews one that stood',
