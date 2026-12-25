@@ -4,6 +4,11 @@
 2026-12-25,
 from [Google's page on quotas](https://cloud.google.com/docs/quotas/view-manage?hl=en).
 
+The owner walked these steps on 2026-12-25,
+and Google approved both requests within a minute (02:36 and 02:37).
+The page says that a request needs approval;
+it said so then too.
+
 ## What this does
 
 Google allows the project a number of processors over all regions,
@@ -26,7 +31,7 @@ Why is not known.
 ## Setup
 
 Status:
-TODO
+DONE
 
 1.  Have `gcloud` signed in on this computer
     (`gcloud config get account` names the account).
@@ -35,7 +40,7 @@ TODO
 ## Steps
 
 Status:
-TODO
+DONE
 
 1.  Run `xdg-open "https://console.cloud.google.com/iam-admin/quotas?project=$(gcloud config get project)"`.
     Expected:
@@ -70,7 +75,7 @@ and the billing account has to be upgraded first.
 ## What to check
 
 Status:
-TODO
+DONE
 
 - `gcloud compute project-info describe --format=json`,
   piped through `jq '.quotas[] | select(.metric == "CPUS_ALL_REGIONS" or .metric == "GPUS_ALL_REGIONS")'`,
@@ -79,7 +84,7 @@ TODO
 ## Restore
 
 Status:
-TODO
+DONE
 
 - The same steps with the old value.
   A lower value holds at once.
