@@ -513,7 +513,8 @@ class DeckButtonWiringTest {
                     onOccupied = { },
                     deck = {
                         // As a change of color or a check mark in the deck is one.
-                        val small: Float by animateFloatAsState(target, tween(SMALL_MS, easing = LinearEasing))
+                        // `.value` is read here in composition, so every new value composes the deck again.
+                        val small: Float = animateFloatAsState(target, tween(SMALL_MS, easing = LinearEasing)).value
                         SideEffect { drawn.add(small) }
                         Box(modifier = Modifier.fillMaxWidth().height(100.dp))
                     },
