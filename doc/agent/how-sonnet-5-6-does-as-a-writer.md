@@ -1749,6 +1749,27 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The media keys on the Mac, 2026-12-24
+
+- **Asked:**
+  the controls to be tried without a key pressed or a panel looked at.
+- **Time:**
+  about 40 minutes,
+  376 tool calls,
+  a history of 314,000 tokens.
+- **Done:**
+  it called the registered commands from inside the player,
+  found that a position that is none ends the program,
+  and mended it with a test seen failing without each part.
+- **Report against diff:**
+  it opens its report with its own breach.
+- **Found by the session:**
+  its trial left a visible window on the owner's screen for minutes,
+  since a signed build ignored what hid it.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
 ### The media keys on Windows, 2026-12-24
 
 - **Asked:**

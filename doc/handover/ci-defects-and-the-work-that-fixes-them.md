@@ -57,9 +57,6 @@ With a writer:
   the crates that are red there.
 - `feat/monorepo-task-core-exec-push-checks-start-the-window-programs`:
   a job for the `test.wayland` tasks.
-- `style/multi-every-rust-crate-is-formatted`:
-  the crates without a format check,
-  and a check that a crate has one.
 - `fix/electron-infra-core-a-control-command-reads-its-reply-before-it-gives-up`:
   a test of `electron-infra/core` that fails now and then
   (red in run 51714066850,
@@ -99,6 +96,13 @@ now being brought up to `main`:
 - `feat/monorepo-task-core-exec-every-test-task-is-run-or-says-why-not`:
   the check for test tasks that no workflow runs,
   and the first group of them.
+- `feat/monorepo-task-core-exec-the-container-tests-run-every-night`:
+  the container tests of the list of tasks that no workflow runs.
+- `fix/forbidden-strings-cli-a-rule-file-whose-rule-swallows-the-next-is-refused`:
+  issue 7295.
+- `test/multi-hooks-and-programs-count-their-disk-work`:
+  the speed tests' next piece,
+  counts of file work and started programs.
 
 Next,
 not begun:
@@ -107,8 +111,8 @@ not begun:
   after they switch library sites by themselves.
 
 This computer is what the work waits for most
-(load 92 on 30 threads at 2026-12-24T20:48-05:00,
-while GitHub had 4 jobs running and none waiting),
+(load 111 on 30 threads at 2026-12-24T22:47-05:00,
+while GitHub had 17 jobs running and none waiting),
 so heavy checks run on GitHub:
 `gh workflow run push-checks.yml --ref <branch> --field checks=package-tests --field packages='<folders>'`.
 Branches land side by side,
@@ -132,10 +136,6 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   Since then every landing runs the repository lint over its files,
   the container ledger,
   and every test that reaches a changed file.
-- **Every push run on `main` checked the whole tree**,
-  because no check found the record of its last pass behind the runs that were replaced before they started.
-  Mended on `main` since 2026-12-24T21:30-05:00;
-  the quick job's line "M of N checks hold a record" of the next run shows it.
 - **Four of 38 finished push runs passed** in that window (360 more were replaced while waiting,
   which is intended:
   [push runs on main finish](../planning/push-runs-on-main-finish.md)).
@@ -146,37 +146,35 @@ Counted on 2026-12-24 over 309 package folders,
 by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name
 ([the counts](../audit/ci-package-and-job-counts-of-2026-12-24.md)).
 
-- **Two TypeScript packages are red on GitHub**:
-  `package/pi-shared/subagent-driver` and `package/mvm/cli`,
-  both with the session that owns them.
-  The push checks test every package since 2026-12-24
-  (until then at most 20 packages had any test in CI);
-  15 were red in the first run,
-  and the other thirteen passed there since
-  (runs 51707350633 and 51714066850).
-  A full run on `main` has not shown it yet.
+- **One TypeScript package is red on GitHub**:
+  `package/pi-shared/subagent-driver`.
+  Its tests are ready;
+  the job still has to link Node into `/usr/bin` and say that the Git wrapper is absent
+  (`feat/monorepo-task-core-exec-push-checks-test-every-changed-package`).
+  15 packages were red in the first run of 2026-12-24;
+  `mvm/cli` passed in `main`'s run 51712529308 and the other thirteen in runs of their branches
+  (51707350633 and 51714066850).
+  No finished run on `main` holds all the mends yet.
 - **A change to `package/monorepo-task/` tests all 211 packages**,
   an hour of machine time;
   18% of the merges of the last two weeks touched it.
   In work.
-- **Ten Rust crates are red on GitHub**,
-  where the push checks test every changed crate since 2026-12-24T21:46-05:00
-  (until then 65 of 71 were never tested in CI).
-  In their last run:
+- **Eight Rust crates are red on GitHub**
+  (`main`'s run 51712529308,
+  the first that tested all of them):
   `async-prompt/cli`,
-  `codex-plugin/bash-limit`,
   `git-policy/cli.bench`,
   `ide/app`,
   `music-player/desktop-app`,
   `nested-wayland-session/cli`,
   `search-shadow/cli`,
-  `trash-and-put-back/core-rust`,
-  `wg/cli-quicker-exempt`
-  and `zfs/request-to-openzfs-kernel-device`.
+  `trash-and-put-back/core-rust`
+  and `wg/cli-quicker-exempt`.
   `cli.bench` is with the wrapper's session,
   `desktop-app` with the music player's,
   the others in work.
-  The first full run on `main` has not finished.
+  `codex-plugin/bash-limit` was red once and passed there;
+  why is not known.
 - **Two crates are unformatted and show red**:
   `async-prompt/cli` (92 files) and `git-policy/cli.bench`,
   found by the Rust lint job that is on `main` since 2026-12-24.
