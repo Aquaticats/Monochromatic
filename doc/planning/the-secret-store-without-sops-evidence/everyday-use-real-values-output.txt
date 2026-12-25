@@ -1,0 +1,102 @@
+
+=========== clean the person's settings
+
+# tofu, typed as usual
+$ tofu plan -no-color | grep token_ends
+  + token_ends_in = "11d2"
+
+# gh, typed as usual
+$ gh auth token | tail -c 5
+5c0e
+
+# hcloud, with an address set in the shell
+$ export HCLOUD_ENDPOINT=http://127.0.0.1:8080/v1; hcloud server list
+hcloud: Get "https://api.hetzner.cloud/v1/servers?page=1&per_page=50&sort=id%3Aasc": dial tcp: lookup api.hetzner.cloud: Temporary failure in name resolution
+
+# tofu, with a setting in front
+$ TF_LOG=info tofu version 2>&1 | grep -c INFO
+0
+
+# own Node command
+$ web-search
+web-search: key ends in 3a91
+
+# exit code
+$ tofu nonsense > /dev/null 2>&1; echo $?
+1
+
+# code planted through a setting
+$ NODE_OPTIONS='--import=data:text/javascript,console.log(%22planted%22)' web-search
+web-search: key ends in 3a91
+
+=========== keep the person's settings
+
+# tofu, typed as usual
+$ tofu plan -no-color | grep token_ends
+  + token_ends_in = "11d2"
+
+# gh, typed as usual
+$ gh auth token | tail -c 5
+5c0e
+
+# hcloud, with an address set in the shell
+$ export HCLOUD_ENDPOINT=http://127.0.0.1:8080/v1; hcloud server list
+   (the fake Hetzner got a token ending in 11d2)
+ID   NAME   STATUS   IPV4   IPV6   PRIVATE NET   LOCATION   AGE
+
+# tofu, with a setting in front
+$ TF_LOG=info tofu version 2>&1 | grep -c INFO
+3
+
+# own Node command
+$ web-search
+web-search: key ends in 3a91
+
+# exit code
+$ tofu nonsense > /dev/null 2>&1; echo $?
+1
+
+# code planted through a setting
+$ NODE_OPTIONS='--import=data:text/javascript,console.log(%22planted%22)' web-search
+web-search: key ends in 3a91
+
+=========== where typing as usual does not reach
+
+# by its full path
+$ /usr/bin/tofu plan -no-color | grep token_ends
+  + token_ends_in = "none"
+
+# from a task with a PATH of its own
+$ env PATH=/usr/bin tofu plan -no-color | grep token_ends
+  + token_ends_in = "none"
+
+# a tool with no secret runs as before
+$ node --version
+v26.15.1
+
+=========== own code inside another program
+
+# a server started by an agent that is not listed
+$ agent
+agent starts its server
+  server, from its environment: no key
+  server, asking for itself: key ends in 3a91
+
+# a thief written in Node
+$ node /box/thief.mjs
+another Node program with the copied app password: key ends in 3a91
+
+# a plugin inside pi, while the secret is replaced
+Saved EXA_API_KEY.
+plugin at the start  environment: key ends in 3a91; asking: key ends in 3a91
+plugin after the secret was replaced  environment: key ends in 3a91; asking: key ends in 88aa
+
+=========== when the service is away
+
+# tofu, for something that needs no secret
+$ tofu version -no-color
+secret: blocked: the service cannot be reached, so no secret is given
+
+# own command
+$ web-search
+secret: blocked: the service cannot be reached, so no secret is given
