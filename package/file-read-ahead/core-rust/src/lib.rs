@@ -10,6 +10,8 @@
 //! The files of this crate,
 //! each using only those listed before it:
 //! `drive.rs` (what is read from),
+//! `runs_of_held_pieces.rs` (which pieces are held,
+//! as runs of neighbours),
 //! `held_pieces.rs` (what is held and what to read next),
 //! `reading_thread.rs` (the thread that reads),
 //! this file (the handle and the reader).
@@ -33,6 +35,10 @@ pub use drive::{
     RaiseSign,
     Stamp,
 };
+
+/// Which pieces are held,
+/// as runs of neighbours.
+mod runs_of_held_pieces;
 
 /// What is held,
 /// and the choice of what to read next.

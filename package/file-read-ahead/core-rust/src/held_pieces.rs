@@ -3,6 +3,19 @@
 
 /// Import the file's size and time.
 use super::Stamp;
+/// Import the record of which pieces are held,
+/// kept so the next missing one is found at once.
+/// What:
+///     `super::` is the parent module,
+///     the crate's own `lib.rs`.
+/// Why:
+///     The choice of the next piece must not walk the held ones.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RunsOfHeldPieces } from './runs_of_held_pieces';
+/// ```
+use super::runs_of_held_pieces::RunsOfHeldPieces;
 /// Import a map that keeps its keys in order.
 /// What:
 ///     `BTreeMap` is a `Map` sorted by key (its sibling `HashMap` has no order).
@@ -202,7 +215,12 @@ pub(super) struct State {
     /// the file did not open or it changed.
     pub(super) spent: Option<Why>,
     /// Piece number to its bytes (`Vec<u8>` is a growable byte array).
+    /// Changed only by `hold` and `make_room`,
+    /// which keep `runs` in step.
     pub(super) pieces: BTreeMap<u64, Vec<u8>>,
+    /// The numbers in `pieces`,
+    /// as runs of neighbours.
+    runs: RunsOfHeldPieces,
     /// Bytes in `pieces`.
     pub(super) held_bytes: usize,
     /// Bytes allowed.
@@ -225,6 +243,20 @@ pub(super) struct State {
     /// The thread to wake on news.
     pub(super) waker: Option<Thread>,
 }
+
+/// What:
+///     `#[cfg(test)]` compiles the child module for tests only,
+///     `#[path]` names its file.
+/// Why:
+///     Its test compares the private choice with the way of looking it replaced.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // held_pieces.choice-of-next-piece.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "choice_of_next_piece_tests.rs"]
+mod choice_of_next_piece_tests;
 
 /// The piece that holds the byte at `offset`.
 pub(super) fn piece_of(offset: u64) -> u64 {
@@ -374,6 +406,33 @@ impl State {
         return count;
     }
 
+    /// Puts away the bytes of a piece that arrived.
+    pub(super) fn hold(
+        &mut self,
+        index: u64,
+        piece: Vec<u8>,
+    ) {
+        // `Vec<u8>` is a growable byte array; it is moved in, not copied.
+        self.held_bytes += piece.len();
+        self.runs.add(index);
+        self.pieces.insert(index, piece);
+    }
+
+    /// The first piece from `from` up to but not `end` that is missing and may be read.
+    fn first_missing(
+        &self,
+        from: u64,
+        end: u64,
+    ) -> Option<u64> {
+        let index = self.runs.first_not_held(from);
+        if index < end.min(self.piece_count()) {
+            // `Some(...)` is the "there is one" answer.
+            return Some(index);
+        }
+        // `None` is "nothing".
+        return None;
+    }
+
     /// Whether a piece is missing and may be read.
     fn missing(
         &self,
@@ -473,21 +532,19 @@ impl State {
         let room = self.room_pieces();
         if count <= room {
             // The whole file fits: from the leading place to the end, then from the start.
-            for index in (leading..count).chain(0..leading.min(count)) {
-                if self.missing(index) {
-                    return Some(index);
-                }
-            }
-            return None;
+            // What:     `.or_else(..)` calls the short function `|| ..` only when the first answer is "nothing".
+            // Why:      The start is looked at when nothing is missing ahead.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return this.firstMissing(leading, count) ?? this.firstMissing(0, leading);
+            // ```
+            return self
+                .first_missing(leading, count)
+                .or_else(|| return self.first_missing(0, leading));
         }
         // It does not fit: keep what lies ahead, and the one piece behind.
-        let ahead_end = count.min(leading + room - 1);
-        for index in leading..ahead_end {
-            if self.missing(index) {
-                return Some(index);
-            }
-        }
-        return None;
+        return self.first_missing(leading, leading + room - 1);
     }
 
     /// Drops pieces until the room holds them,
@@ -519,6 +576,7 @@ impl State {
             };
             if let Some(piece) = self.pieces.remove(&index) {
                 self.held_bytes -= piece.len();
+                self.runs.remove(index);
             }
         }
     }
@@ -550,6 +608,7 @@ impl Shared {
                 stamp: None,
                 spent: None,
                 pieces: BTreeMap::new(),
+                runs: RunsOfHeldPieces::new(),
                 held_bytes: 0,
                 room_bytes,
                 ahead: true,
