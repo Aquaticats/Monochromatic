@@ -14,8 +14,9 @@ export type TempDir = TemporaryDirectory;
 /**
  Creates a root-only temp directory that deletes itself on scope exit.
  
- Used for the transient `wg addconf` config file, which holds a private key
- and must not persist after the interface is configured.
+ Used for transient scripts such as `nft -f` and `ip -batch` input;
+ the WireGuard peer configuration, private key included, reaches `wg addconf`
+ through a pipe and is never written into this directory.
  
  @returns A disposable wrapper around the created directory.
  

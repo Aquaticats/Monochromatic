@@ -1236,6 +1236,7 @@ run_shell_command(
         "//package/git-policy/cli.container-tests:sources",
     ],
     workdir=".",
+    runnable_dependencies=["//:podman"],
 )
 
 # task //package/git-policy/cli:test:service-manager:install
@@ -1933,6 +1934,7 @@ run_shell_command(
         "//package/git-policy/cli.container-tests:sources",
     ],
     workdir=".",
+    runnable_dependencies=["//:podman"],
     tags=["manual"],
 )
 
@@ -11061,6 +11063,7 @@ adhoc_tool(
         "//package/git-policy/cli.container-tests:sources",
     ],
     workdir=".",
+    runnable_dependencies=["//:podman"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
@@ -11955,6 +11958,7 @@ run_shell_command(
         "//package/git-policy/cli.container-tests:sources",
     ],
     workdir=".",
+    runnable_dependencies=["//:podman"],
 )
 
 # task //package/git-policy/cli:lint:clippy

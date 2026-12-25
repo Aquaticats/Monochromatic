@@ -13,6 +13,13 @@ import { browserTestsShardMatrixOf, } from './ci-push-checks-browser-tests-shard
 import { decideClosureRustCheck, } from './ci-push-checks-closure-check-decision.ts';
 import { CLOSURE_RUST_CHECK_ID, } from './ci-push-checks-closure-record-state.ts';
 import { closureShardMatrixOf, } from './ci-push-checks-closure-shards.ts';
+import {
+  CONTAINER_TESTS_CHECK_ID,
+  decideContainerTestsCheck,
+  namedContainerTestsDecisionOf,
+} from './ci-push-checks-container-tests-check.ts';
+import { containerTestsShardMatrixOf, } from './ci-push-checks-container-tests-shards.ts';
+import type { TestableContainerTasks, } from './ci-push-checks-container-tests-targets.ts';
 import { decideOxlintCheck, } from './ci-push-checks-oxlint-package-selection.ts';
 import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
 import { oxlintShardMatrixOf, } from './ci-push-checks-oxlint-shards.ts';
@@ -113,6 +120,20 @@ export function nothingTestable(): TestablePackages {
 }
 
 /**
+ No container task, for a plan that was given none.
+
+ @returns no task
+
+ @example
+ ```ts
+ noContainerTasks();
+ ```
+ */
+export function noContainerTasks(): TestableContainerTasks {
+  return { tested: new Map(), };
+}
+
+/**
  Reads no file, for a plan that was given no reader.
 
  @returns an empty text
@@ -152,6 +173,11 @@ export type PackagePlanner = {
    The matrix of shards one package list needs.
    */
   readonly matrixOf: (request: { readonly packages: string; },) => string;
+  /**
+   Makes the decision of a manual run that names packages, for a check whose list holds something else than the named
+   folders.
+   */
+  readonly namedDecision?: (request: { readonly named: readonly string[]; },) => PackageDecision;
 };
 
 /**
@@ -178,6 +204,10 @@ export type PackagePlanner = {
  @param lintedFolders - the folders whose `BUILD` file declares an Oxlint task, or nothing when they were not read
 
  @param crates - what the Rust tests check can test
+
+ @param containerTasks - what the container tests check can run
+
+ @param isNamed - whether a manual run names this check
 
  @param headCommit - the commit under test
 
@@ -206,6 +236,8 @@ export function packagePlannerOf({
   browserSuites,
   lintedFolders,
   crates,
+  containerTasks,
+  isNamed,
   headCommit,
   textAt,
   rootImpactReaders,
@@ -222,6 +254,8 @@ export function packagePlannerOf({
   readonly browserSuites: TestablePackages;
   readonly lintedFolders?: ReadonlySet<string>;
   readonly crates: TestableCrates;
+  readonly containerTasks: TestableContainerTasks;
+  readonly isNamed: boolean;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
   readonly rootImpactReaders?: ReadonlyMap<string, RootBuildImpactReader>;
@@ -356,6 +390,26 @@ export function packagePlannerOf({
         },);
       },
       matrixOf: rustTestsShardMatrixOf,
+    },);
+  }
+  if (id === CONTAINER_TESTS_CHECK_ID) {
+    return present({
+      decision: async function decideContainerTasks(): Promise<PackageDecision> {
+        return await decideContainerTestsCheck({
+          ...run,
+          isNamed,
+          testable: containerTasks,
+          headCommit,
+          textAt,
+        },);
+      },
+      matrixOf: containerTestsShardMatrixOf,
+      namedDecision: function decideNamedContainerTasks({ named, }: { readonly named: readonly string[]; },): PackageDecision {
+        return namedContainerTestsDecisionOf({
+          named,
+          testable: containerTasks,
+        },);
+      },
     },);
   }
   return NOTHING_FOUND;

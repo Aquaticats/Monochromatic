@@ -321,6 +321,9 @@ export async function startIn({
         HOME: repository,
         PATH: programs,
         TMPDIR: repository,
+        // The host's disk weight is not what these tests are about: on a host without `io.weight`, as a hosted runner is,
+        // the command would say so on stderr, which they hold empty.
+        CONTAINER_LIMIT_DISK_WEIGHT: 'off',
       },
       stdio: [
         'ignore',
