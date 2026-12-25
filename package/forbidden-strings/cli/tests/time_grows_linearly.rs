@@ -124,9 +124,9 @@ const MADE_UP_LITERAL: &str = "mq7v-TimeGrowthMadeUp-9k2p";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MADE_UP_REGEX_RULE = '/qk7v-(?:time|growth)-[0-9]{4}-madeup/';
+/// const MADE_UP_REGEX_RULE = '/qk7v-time-[0-9]{4}-madeup/';
 /// ```
-const MADE_UP_REGEX_RULE: &str = "/qk7v-(?:time|growth)-[0-9]{4}-madeup/";
+const MADE_UP_REGEX_RULE: &str = "/qk7v-time-[0-9]{4}-madeup/";
 /// What:
 ///     The input text that satisfies the made-up regex rule.
 /// Why:
