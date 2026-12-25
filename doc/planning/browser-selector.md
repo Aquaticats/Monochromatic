@@ -196,11 +196,19 @@ All runs used hidden sessions while other work loaded the machine.
   see [the Slint cold start record](../troubleshooting/slint-cold-start-waits-for-system-font-discovery.md).
   With one supplied font a fresh Slint process took 42 to 410 ms,
   still over budget.
-- A Slint process that was already running,
-  in a hidden KWin,
-  finished a new window's first frame in a median of 3.5 ms (slowest 10.6 ms) over 31 windows.
-  KWin reported the frame shown within 20 ms for 30 of the 31 (median 6.6 ms,
+- A Slint process that was already running opened windows in a hidden KWin in two runs.
+  In the first,
+  KWin reported 30 of 31 windows shown within 20 ms of the request (median 6.6 ms,
   slowest 28.8 ms).
+  In the second,
+  at a busier moment,
+  it was 15 of 39 (median 29.7 ms,
+  slowest 135.5 ms).
+  Neither says how the real desktop behaves:
+  the runs stood in the cgroup slice for agent work,
+  whose processor weight was 100 against 10000 for the slice of the owner's applications,
+  and the real KWin's main thread has real-time priority.
+  **The budget is not shown to hold under heavy load.**
 - A fresh static program with its files in memory reached its own code in about 1 ms at the median.
   After its file was dropped from memory,
   that took about 31 ms at the median,
@@ -238,7 +246,7 @@ All runs used hidden sessions while other work loaded the machine.
 - The whole path,
   client and server together,
   has not been measured.
-- One window in 31 was shown later than 20 ms.
+- How long the picker and KWin wait for a processor at the place the real picker runs has not been measured.
 - Under memory pressure the idle server can be swapped out;
   its effect has not been measured.
 - The waiting probe held 24 MB,
