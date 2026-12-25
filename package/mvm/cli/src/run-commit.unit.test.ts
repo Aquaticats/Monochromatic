@@ -2852,8 +2852,8 @@ await describe({
           fn: async () => {
             await using sandbox = await createSandbox({},);
             const fixture = await gitFixture({ sandbox, },);
-            const fullRegion = 'asia-south2';
-            const roomyRegion = 'us-central1';
+            const fullRegion = 'us-central1';
+            const roomyRegion = 'asia-south2';
             const zones = [`${fullRegion}-a`, `${fullRegion}-b`, `${roomyRegion}-a`,];
             const state = await prepareGcloudWorld({
               sandbox,
@@ -2876,7 +2876,7 @@ await describe({
             },);
             expect(result.exitCode,).toBe(0,);
             const disks = await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },);
-            // The first zone of the full region is the cheapest place, so it is asked first, and its sister zone never.
+            // The full region is the cheaper of the two in the fixture's price list, so it is asked first, and its second zone never.
             expect(disks.map(function zoneOf(words,) {
               return words.find(function isZone(word,) {
                 return word.startsWith('--zone=',);
