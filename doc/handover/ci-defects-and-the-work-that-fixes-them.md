@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T14:30-05:00.
+as of 2026-12-25T14:40-05:00.
 
 With a writer:
 
@@ -52,14 +52,24 @@ With a writer:
   which found four rules that read the whole file again for every statement.
   Three are mended;
   `no-arrow-function` on nested arrows stays a known red.
-  The tests are being changed to time Oxlint itself instead of a copy of its lookups.
+  They time Oxlint itself now,
+  and both old defects turn them red;
+  a writer clears what Oxlint finds in the four packages
+  and why it hung on `test-support`.
 - `test/multi-the-time-of-each-small-library-grows-with-its-work`:
   growth tests for eight small libraries and three mends;
   they went over their bound when they ran beside each other;
   a writer makes them hold on GitHub with the check that measures a second time.
-- speed tests for five commands in Rust,
-  our own linter and the engine of the scanner,
-  each group with a writer.
+- speed tests for five commands in Rust and for fifteen more in TypeScript,
+  three writers.
+- `test/multi-the-time-of-the-linter-and-the-scanner-engine-grows-with-the-file`:
+  both grow with the input in all five shapes measured;
+  lands when run 51837392154 is green.
+- `fix/monorepo-task-core-exec-a-hung-lint-ends-with-its-own-package`:
+  the Oxlint check gave a package's linter no limit,
+  so one that hung took the job and the other packages' results with it
+  (28 minutes in run 51832382215).
+  It gets 300 s and the same end as the test tasks.
 - `test/pi-shared-extension-verification-every-pi-plugin-loads-within-times-of-an-empty-one`:
   speed tests for seventeen Pi plugins are written,
   and their comparison is being made to leave out the time Pi itself takes to load.
@@ -72,9 +82,13 @@ With a writer:
   (a writer gives it a run that ends:
   `test/upstream-fork-deepmerge-ts-fuzz-a-campaign-that-ends-by-itself`);
   three tasks are red for themselves:
-  the scanner's run deletes files Pants lists (with a writer),
+  the scanner's run deletes files Pants lists
+  (mended on `fix/forbidden-strings-cli-fuzz-a-smoke-run-leaves-the-corpus-as-it-was`,
+  whose proof waits for this check on `main`),
   the Git wrapper's instrumented build is killed for memory (told to its session),
-  and a planted control of our linter looks for a line that has moved.
+  and a planted control of our linter looked for a line that had moved
+  (mended on the branch;
+  green in run 51826051347).
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
 in 125 packages,
@@ -82,10 +96,17 @@ and a guard names the next one that does not.
 Run 51833298502 tested all of them with it:
 only `mvm/cli` is red,
 for causes it had before.
-The package tests check built each of them twice after that,
-2.9 s of each package and 19% of its time;
+The package tests check built each of them twice after that;
 `perf/monorepo-task-core-exec-a-package-that-builds-before-its-tests-is-built-once` ends that,
 and lets runs started by hand on one branch work at the same time.
+Of 123 packages 95 got faster with it,
+the median by 14%,
+while their sum grew from 32.7 to 34.5 minutes (runs 51833298502 and 51836043664):
+the packages were divided over the machines in another way,
+and two costly builds that several packages need,
+the test compositor (about 140 s) and a native library (about 45 s),
+were made on two machines instead of one.
+Nothing keeps packages that share such a build together yet.
 
 Since 2026-12-25T14:28-05:00 the limit of a check ends a task with everything it started
 (before,
@@ -145,9 +166,28 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
     (the ledger of container starts and two lines of Oxlint are mended on `main` since 2026-12-25T11:43-05:00);
   - small causes in seven packages,
     mended on `main` since 2026-12-25T12:01-05:00.
-- **A whole push run of `main` takes 60 minutes**
-  (51794405876 and 51801349578)
-  where the three before took 77 to 80.
+- **A whole push run of `main` takes 35 minutes** (51828763379),
+  where it took 41 in the morning of 2026-12-25 and 60 to 80 in the night before.
+  What it waits for,
+  measured in that run:
+  - the first job,
+    5.1 minutes,
+    of which the plan everything waits for needs two;
+    a writer makes the plan a job of its own;
+  - the Android checks,
+    28.5 minutes,
+    seven tasks one after another;
+    a writer divides them over two machines;
+  - a free machine,
+    8 to 10 minutes for the jobs that started last:
+    the run has 25 jobs and 307 minutes of work,
+    the account 20 machines,
+    and every session's runs share them;
+  - the tests of `mvm/cli`,
+    15 minutes by themselves,
+    which is the shortest the package tests can take.
+  At 14:47 that day nine of the 20 machines worked and nothing waited,
+  so the order of the jobs held the run up more than the number of machines.
   Pushes that arrive meanwhile wait,
   and only the newest of them gets a run:
   193 of the newest 200 runs were replaced that way without starting.
