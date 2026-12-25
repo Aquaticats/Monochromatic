@@ -6066,8 +6066,14 @@ How the rest is read (**Written by Claude**):
   for one song it is the song's own folder.
   It is opened like a folder a person chose,
   so the next start shows it again.
-- The first of the opened songs plays at once,
-  and the list goes on from there.
+- The first of the opened songs is selected,
+  and "Auto-play on select" in Settings decides whether it plays
+  (D129,
+  on by default since D133),
+  as for a song clicked in the list.
+  The owner pointed to that setting (2026-12-24T22:07:18-05:00).
+  Until then the desktop passed it over:
+  only `--start-playing` on the command line made a named song play.
 - A virtual folder lists the opened songs and nothing else.
   Nothing is written beside them;
   their levels go to the private cache.
