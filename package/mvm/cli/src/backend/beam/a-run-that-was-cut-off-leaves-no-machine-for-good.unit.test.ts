@@ -539,7 +539,7 @@ await describe({
           -pid,
           'SIGKILL',
         );
-        await started.ended();
+        await started.ended;
         await releaseStandIns(state,);
         /**
          World before the next command.
