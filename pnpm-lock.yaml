@@ -3915,6 +3915,9 @@ importers:
       '@monochromatic-dev/env-local-json-core':
         specifier: workspace:*
         version: link:../../env-local-json/core
+      '@monochromatic-dev/gradle-switch-library-sites':
+        specifier: workspace:*
+        version: link:../../gradle/switch-library-sites
       '@monochromatic-dev/hyperscript-core':
         specifier: workspace:*
         version: link:../../hyperscript/core
