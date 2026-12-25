@@ -291,6 +291,10 @@ pub(crate) use test_modules::{
 /// and runs the chosen action.
 mod ui_menu;
 
+/// The file details dialog:
+/// shows a track's placeholders at once and fills in its size and header when read.
+mod ui_file_details;
+
 /// Pure track menu model:
 /// the rows,
 /// icons and dividers for one track.

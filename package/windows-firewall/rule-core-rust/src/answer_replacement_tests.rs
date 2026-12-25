@@ -3,7 +3,7 @@
 
 /// What:
 ///     `super::*` is the `answer_replacement` module under test:
-///     `put_answer` and its private `is_hidden_by_ending` helper.
+///     `put_answer` and its private helpers for active ending rules.
 /// Why:
 ///     The controls call the replacement and hiding functions directly.
 ///

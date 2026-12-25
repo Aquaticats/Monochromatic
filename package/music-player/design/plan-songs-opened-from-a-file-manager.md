@@ -11,8 +11,13 @@ and Android's steps 8,
 9 and 10
 (**Written by Claude**,
 not approved);
-step 4's Linux hand-over is built without `DBusActivatable`,
-a service file or install lines;
+step 4's Linux hand-over is built with `DBusActivatable`,
+the service files and install lines,
+and every start goes to the running player (D175,
+Written by Claude,
+not approved);
+step 5's Flatpak service file is in the manifest,
+its cold activation was not tried in a guest;
 step 6's macOS document types and delegate method are built
 (**Written by Claude**,
 not approved),
@@ -123,13 +128,15 @@ for every desktop system alike.
   The later start ends with success before it builds the backend,
   the window,
   the peak cache or the sound output.
-  A later start without songs goes on as a player of its own.
+  Every later start goes to the running player (D175):
+  without songs it sends `Activate` and ends,
+  and the running player brings its window forward with the token or asks for attention.
   The running player releases the name as the first step of its quit
   (`EngineQuit`,
   so a window-asked quit and an outside-asked quit both do),
-  takes each handed-over open as `Command::OpenNamed` with its own saved playback mode
+  takes each handed-over open as `Command::OpenNamedWithSavedSettings` with its own saved playback mode
   and Auto-play on select setting,
-  and logs the activation token without using it yet.
+  and uses the activation token it was given.
   On Windows the first start serves a local named pipe per application,
   session and person;
   a later start gives the foreground right,
@@ -156,8 +163,9 @@ for every desktop system alike.
 - The desktop entries
   ([native](../desktop-app/share/applications/monochromatic.music-player.desktop),
   [Flatpak](../desktop-app/flatpak/dev.monochromatic.musicplayer.desktop)) say `Exec=music-player %F`.
-  The Flatpak build installs its entry;
-  the native one is copied by the person.
+  Both entries set `DBusActivatable=true` and ship a D-Bus service file;
+  the Flatpak build installs its entry and service file;
+  the native desktop entry and service file are installed by the person.
   [`Info.plist`](../desktop-app/macos/Info.plist) declares the audio document types and folders
   with `LSHandlerRank` `Alternate`,
   and nothing registers the player on Windows as an opener.
@@ -262,9 +270,10 @@ Built as (**Written by Claude**):
   `a_second_start_while_the_first_still_ends_works_and_undoes_nothing` stays true and gets a companion for this.
 - Removing the two files takes a native registration away;
   uninstalling the Flatpak removes its export.
-- Whether a start **without** songs also goes to the running player is under "Open for the owner".
-  Today two players can run at once,
-  on purpose.
+- A start **without** songs also goes to the running player (D175):
+  it sends `Activate` and ends,
+  and the running player brings its window forward with the token or asks for attention.
+  Two players no longer run side by side.
 - The window coming to the front is not promised.
   Wayland wants the caller's activation token,
   and `winit` 0.30 offers a token when a window is made,
@@ -1614,10 +1623,14 @@ Each is one run.
    `ui_trash_tests`,
    and the media controls' tests.
    A test times the opening of 10,000 songs against a 500 ms bar.
-4. **Partly built**:
-   `opened-files` for Linux and the hand-over before the window.
-   Built (Written by Claude,
-   open to a veto):
+4. **Built** (Written by Claude,
+   not approved):
+   `opened-files` for Linux,
+   the hand-over before the window,
+   `DBusActivatable`,
+   the service files and the install lines,
+   and every start going to the running player (D175).
+   Built:
    the `opened-files` crate with its tests on a private bus
    (cold start,
    running player,
@@ -1626,21 +1639,25 @@ Each is one run.
    both address forms,
    a non-UTF-8 name,
    a stalled and a refusing holder,
+   `Activate` without songs,
+   `--start-playing` on a later start,
    release of the name,
    two simultaneous starts,
    no bus),
-   and the desktop player's call before any window,
+   the desktop player's call before any window,
    cache or sound output,
-   with the name released first thing of `EngineQuit`.
-   Not built:
-   `DBusActivatable`,
-   the service file and the install lines.
-   Time from launch to hand-over's end is measured.
-   **A person:**
-   in GNOME and Plasma,
-   one and several songs from Nautilus and Dolphin,
-   player closed and open,
-   and whether the window comes forward.
+   with the name released first thing of `EngineQuit`,
+   and its private-bus tests for songs,
+   folders,
+   `Activate` with a token and `--start-playing`.
+   Tried in a headless GNOME 46.2 session on a rented Ubuntu 24.04 machine:
+   one player started from the entry with one song,
+   one window and second song arriving at the same player,
+   and a start without songs showing the `is ready` attention notice.
+   Not shown in that trial:
+   a token-bearing start bringing the window forward from the entry,
+   a person's own GNOME or Plasma session,
+   Nautilus and Dolphin.
 5. Flatpak:
    the service file in the manifest,
    lent paths.
