@@ -1,0 +1,340 @@
+/**
+ Controls for the stored dev-tools image a Google Cloud `run-commit` boots its
+ fresh worktree template disk from: the image a create would choose, the plain
+ family and one bake when none stands, the fallback when the image is refused,
+ the kept disk that wins over any image, and an image too large for the disk.
+
+ Every case runs the built `mvm` against the `gcloud` stand-in, in a disposable
+ home. No machine, disk or image is made at any provider, and no claim about
+ what Google Cloud answers rests on the stand-in.
+
+ @module
+ */
+
+import {
+  describe,
+  expect,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  createSandbox,
+  installFakeSystemdRun,
+  runCli,
+  systemdRunCalls,
+  type Sandbox,
+} from '../../fixture.cli-harness.ts';
+import {
+  CLAIM_DELAY_ENV,
+} from '../../fixture.fake-systemd-run.ts';
+import {
+  waitForSystemdRunCalls,
+} from '../../fixture.wait-for-systemd-run-calls.ts';
+import {
+  ENDED_RUN_NAME,
+  endedRunOffers,
+  prepareEndedRun,
+  type EndedRunCase,
+} from './fixture.gcloud-ended-run.ts';
+import {
+  gcloudCalls,
+  readGcloudWorld,
+  type GcloudWorld,
+  type WorldImage,
+} from './fixture.gcloud-world.ts';
+import { it, } from '../../fixture.test-limits.ts';
+
+//region Fixtures
+
+/**
+ Recipe digest the stored images in the cases carry, hexadecimal so it can stand
+ in a label value.
+ */
+const DIGEST = '0123456789abcdef0123456789abcdef';
+
+/**
+ A fresh stored dev-tools image record.
+
+ @param diskSizeGb - disk size the image needs
+
+ @param name - image name
+
+ @returns the image record the stand-in world holds
+
+ @example
+ ```ts
+ const image = devToolsImage({ diskSizeGb: 50, name: 'mvm-devtools-fresh' });
+ ```
+ */
+function devToolsImage({
+  diskSizeGb = 50,
+  name,
+}: {
+  readonly diskSizeGb?: number;
+  readonly name: string;
+},): WorldImage {
+  return {
+    diskSizeGb,
+    labels: {
+      mvm: 'true',
+      'mvm-image-made-at': String(Date.now() - 3_600_000,),
+      'mvm-image-digest': DIGEST,
+    },
+    name,
+  };
+}
+
+/**
+ Prepares the checkout of one case.
+
+ @param sandbox - sandbox of the case, which the case disposes of, because the stand-in socket in it keeps the test process alive
+
+ @param world - world the stand-in answers, without machine types and zones
+
+ @returns the prepared checkout
+ */
+async function prepareCase({
+  sandbox,
+  world,
+}: {
+  readonly sandbox: Sandbox;
+  readonly world: GcloudWorld;
+},): Promise<EndedRunCase> {
+  return await prepareEndedRun({
+    sandbox,
+    world: {
+      ...endedRunOffers([ENDED_RUN_ZONE,]),
+      ...world,
+    },
+  },);
+}
+
+/**
+ The one zone the cases offer.
+ */
+const ENDED_RUN_ZONE = 'northamerica-northeast1-a';
+
+/**
+ Runs one `mvm --backend gcloud run-commit` in the prepared checkout.
+
+ @param args - words after the backend words
+
+ @param env - variables beside the prepared ones
+
+ @param prepared - prepared checkout
+
+ @param sandbox - sandbox of the case
+
+ @returns the exit status and both streams
+ */
+async function runCommit({
+  args = ['run-commit', '--name', ENDED_RUN_NAME, '--', 'true',],
+  env = {},
+  prepared,
+  sandbox,
+}: {
+  readonly args?: readonly string[];
+  readonly env?: Readonly<Record<string, string>>;
+  readonly prepared: EndedRunCase;
+  readonly sandbox: Sandbox;
+},) {
+  return await runCli({
+    args,
+    backendWords: ['--backend', 'gcloud',],
+    cwd: prepared.work,
+    env: {
+      ...prepared.env,
+      ...env,
+    },
+    sandbox,
+  },);
+}
+
+/**
+ Installs the stand-in `systemd-run` and answers the environment it needs.
+
+ @param sandbox - sandbox of the case
+
+ @returns variables the bake start needs
+ */
+async function bakeUnitEnv(sandbox: Sandbox,): Promise<Readonly<Record<string, string>>> {
+  await installFakeSystemdRun({ sandbox, },);
+  return {
+    [CLAIM_DELAY_ENV]: '10',
+    MVM_FAKE_VIRSH_DIR: sandbox.state,
+  };
+}
+
+/**
+ Disk create calls the stand-in recorded, each as one line.
+
+ @param state - state directory of the stand-in
+
+ @returns each call as one line
+ */
+async function diskCreates(state: string,): Promise<readonly string[]> {
+  return (await gcloudCalls({ state, },))
+    .map(function lineOf(call,) {
+      return call.join(' ',);
+    },)
+    .filter(function isCreate(line,) {
+      return line.startsWith('compute disks create',);
+    },);
+}
+
+//endregion Fixtures
+
+await describe({
+  name: 'a Google Cloud run-commit booting the stored dev-tools image',
+  children: [
+    it({
+      name: 'makes its fresh template disk from the stored image create would choose, with the run labels only, and starts no bake',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const prepared = await prepareCase({
+          sandbox,
+          world: {
+            images: [devToolsImage({ name: 'mvm-devtools-fresh', }),],
+            project: 'blue-example-project',
+          },
+        },);
+        const result = await runCommit({ prepared, sandbox, },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stderr,).toContain('booting the stored Google Cloud dev-tools image mvm-devtools-fresh',);
+        expect(await systemdRunCalls(sandbox,),).toEqual([],);
+        const creates = await diskCreates(prepared.state,);
+        expect(creates,).toHaveLength(1,);
+        expect(creates[0],).toContain('--image=mvm-devtools-fresh',);
+        expect(creates[0],).toContain('--image-project=blue-example-project',);
+        expect(creates[0],).not.toContain('--image-family=ubuntu-2404-lts-amd64',);
+        expect(creates[0],).toContain('--size=50GB',);
+        const world = await readGcloudWorld({ state: prepared.state, },);
+        const disk = world.disks?.[0];
+        expect(disk?.labels,).toEqual({
+          'mvm': 'true',
+          'mvm-run-commit': ENDED_RUN_NAME,
+          'mvm-run-host': disk?.labels?.['mvm-run-host'],
+          'mvm-template': ENDED_RUN_NAME,
+        },);
+        expect(disk?.labels?.['mvm-image-made-at'],).toBeUndefined();
+        expect(disk?.labels?.['mvm-image-digest'],).toBeUndefined();
+      },
+    },),
+    it({
+      name: 'boots the plain family and starts one bake when no stored image stands',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const prepared = await prepareCase({
+          sandbox,
+          world: {
+            images: [],
+            project: 'blue-example-project',
+          },
+        },);
+        const env = await bakeUnitEnv(sandbox,);
+        const result = await runCommit({ env, prepared, sandbox, },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stderr,).toContain('no dev-tools image is stored',);
+        expect(result.stderr,).toContain('starts a dev-tools image bake beside itself',);
+        const creates = await diskCreates(prepared.state,);
+        expect(creates,).toHaveLength(1,);
+        expect(creates[0],).toContain('--image-family=ubuntu-2404-lts-amd64',);
+        expect(creates[0],).toContain('--size=20GB',);
+        const unitArgs = await waitForSystemdRunCalls({
+          sandbox,
+          unitName: 'mvm-gcloud-stored-image-bake',
+        },);
+        expect(unitArgs,).toContain('--unit=mvm-gcloud-stored-image-bake',);
+        expect(unitArgs,).toContain('bake-stored-image',);
+      },
+    },),
+    it({
+      name: 'falls back to the plain family with one line and starts a bake when the stored image is refused',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const prepared = await prepareCase({
+          sandbox,
+          world: {
+            images: [devToolsImage({ name: 'mvm-devtools-refused', }),],
+            project: 'blue-example-project',
+            refuseImages: ['mvm-devtools-refused',],
+          },
+        },);
+        const env = await bakeUnitEnv(sandbox,);
+        const result = await runCommit({ env, prepared, sandbox, },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stderr,).toContain('the stored dev-tools image mvm-devtools-refused was refused',);
+        expect(result.stderr,).toContain('creating the boot disk from the plain Ubuntu family instead',);
+        const creates = await diskCreates(prepared.state,);
+        expect(creates,).toHaveLength(2,);
+        expect(creates[0],).toContain('--image=mvm-devtools-refused',);
+        expect(creates[1],).toContain('--image-family=ubuntu-2404-lts-amd64',);
+        expect(creates[1],).toContain('--size=20GB',);
+        await waitForSystemdRunCalls({
+          sandbox,
+          unitName: 'mvm-gcloud-stored-image-bake',
+        },);
+      },
+    },),
+    it({
+      name: 'keeps the kept template disk ahead of a fresh stored image',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const prepared = await prepareCase({
+          sandbox,
+          world: {
+            disks: [{
+              creationTimestamp: new Date()
+                .toISOString(),
+              labels: {
+                mvm: 'true',
+                'mvm-run-commit': ENDED_RUN_NAME,
+                'mvm-run-host': '0123456789abcdef',
+                'mvm-template': ENDED_RUN_NAME,
+              },
+              name: `mvm-${ENDED_RUN_NAME}`,
+              zone: ENDED_RUN_ZONE,
+            },],
+            images: [devToolsImage({ name: 'mvm-devtools-fresh', }),],
+            project: 'blue-example-project',
+          },
+        },);
+        const result = await runCommit({ prepared, sandbox, },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stderr,).toContain(`trying the kept template disk mvm-${ENDED_RUN_NAME}`,);
+        expect(result.stderr,).not.toContain('booting the stored Google Cloud dev-tools image');
+        expect(await diskCreates(prepared.state,),).toEqual([],);
+        expect(await systemdRunCalls(sandbox,),).toEqual([],);
+        const instanceCreate = (await gcloudCalls({ state: prepared.state, },))
+          .map(function lineOf(call,) {
+            return call.join(' ',);
+          },)
+          .find(function isCreate(line,) {
+            return line.startsWith('compute instances create',);
+          },);
+        expect(instanceCreate,).toContain(`--disk=name=mvm-${ENDED_RUN_NAME},boot=yes,auto-delete=no`,);
+      },
+    },),
+    it({
+      name: 'boots the plain family with no bake when the stored image needs a disk larger than the run-commit disk allows',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const prepared = await prepareCase({
+          sandbox,
+          world: {
+            images: [devToolsImage({ diskSizeGb: 500, name: 'mvm-devtools-huge', }),],
+            project: 'blue-example-project',
+          },
+        },);
+        const result = await runCommit({ prepared, sandbox, },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stderr,).toContain('needs a 500 GiB disk and this create asks for 50 GiB',);
+        expect(result.stderr,).toContain('boots the plain Ubuntu family and starts no bake');
+        const creates = await diskCreates(prepared.state,);
+        expect(creates,).toHaveLength(1,);
+        expect(creates[0],).toContain('--image-family=ubuntu-2404-lts-amd64',);
+        expect(creates[0],).toContain('--size=20GB',);
+        expect(await systemdRunCalls(sandbox,),).toEqual([],);
+      },
+    },),
+  ],
+},);

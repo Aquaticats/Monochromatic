@@ -43,17 +43,10 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T13:25-05:00.
+as of 2026-12-25T14:30-05:00.
 
 With a writer:
 
-- `build/multi-a-test-task-builds-what-its-tests-read`:
-  112 of 140 packages whose unit tests read their own built files do not build them first,
-  so outside CI a test can judge an older build and be green or red for it.
-  With the change a test after a changed source builds first,
-  and a second call with nothing changed takes 2 s from the cache for 33
-  (measured on 2026-12-25 on `package/async-time/core`).
-  Its guard is being brought under the linter's rules.
 - `test/multi-the-time-of-a-lint-rule-grows-with-the-file`:
   growth tests for four lint plugins,
   which found four rules that read the whole file again for every statement.
@@ -64,31 +57,41 @@ With a writer:
   growth tests for eight small libraries and three mends;
   they went over their bound when they ran beside each other;
   a writer makes them hold on GitHub with the check that measures a second time.
-- speed tests for twelve commands in TypeScript,
-  five in Rust,
+- speed tests for five commands in Rust,
   our own linter and the engine of the scanner,
   each group with a writer.
 - `test/pi-shared-extension-verification-every-pi-plugin-loads-within-times-of-an-empty-one`:
   speed tests for seventeen Pi plugins are written,
   and their comparison is being made to leave out the time Pi itself takes to load.
-- `fix/multi-the-last-three-downloads-try-again-after-a-lost-connection`.
 - the fuzz runs no job starts,
   every night
   (`ci/multi-the-fuzz-runs-no-job-starts-run-every-night`):
-  its first whole run (51808412880) had 25 of 28 tasks green when seven of its eight machines had ended.
+  in its first whole run (51808412880) 25 of the 28 tasks that ended were green.
   The fuzzing found nothing;
+  the campaign over `deepmerge-ts` has no end and took its machine for three hours
+  (a writer gives it a run that ends:
+  `test/upstream-fork-deepmerge-ts-fuzz-a-campaign-that-ends-by-itself`);
   three tasks are red for themselves:
   the scanner's run deletes files Pants lists (with a writer),
   the Git wrapper's instrumented build is killed for memory (told to its session),
   and a planted control of our linter looks for a line that has moved.
-- `ci/push-checks-the-eight-cargo-shadow-tests-that-need-the-io-controller-run`:
-  eight tests of `cargo-shadow/cli` run nowhere in CI,
-  and the check that leaves them out is green.
-  They need the `io` controller and a place inside the account's own control groups,
-  which a step of a workflow does not have.
-  The branch starts the suite as a service of the runner's user manager:
-  all 1,745 tests ran and passed (run 51808816372).
-  The code that only printed the diagnosis is being taken out before it lands.
+
+Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
+in 125 packages,
+and a guard names the next one that does not.
+Run 51833298502 tested all of them with it:
+only `mvm/cli` is red,
+for causes it had before.
+The package tests check built each of them twice after that,
+2.9 s of each package and 19% of its time;
+`perf/monorepo-task-core-exec-a-package-that-builds-before-its-tests-is-built-once` ends that,
+and lets runs started by hand on one branch work at the same time.
+
+Since 2026-12-25T14:28-05:00 the limit of a check ends a task with everything it started
+(before,
+it killed Pants alone and the task ran on),
+and all 1,745 tests of `cargo-shadow/cli` run in CI.
+A container that a stopped task started still runs until its job ends.
 
 A crate release publishes the commit it names,
 whatever `main` does meanwhile,
@@ -258,7 +261,7 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **137 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+- **107 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
   counted on 2026-12-25;
   a day before,
   249 had none.
@@ -270,6 +273,17 @@ so each gap is confirmed before a test is written.
   The entries "covered by" come from what imports what,
   and nobody has followed each through a run.
   Written one package at a time.
+- **Two commands start slowly for a known reason**,
+  found by the start-time tests of 2026-12-25:
+  `dependency-catalog/cli-cube` bundles its page's program with Rolldown on every run
+  (17 to 24 times the processor time of an empty Node program),
+  which belongs in its build;
+  and `llm/token-count` loads the whole Anthropic library
+  (10 to 12 times),
+  which every count needs,
+  so loading it later would only make `--help` faster.
+  Neither is being changed:
+  each costs under a second of a command a person starts now and then.
 - **Four packages that read text have no growth or fuzz test**:
   `css/cli`,
   `done/variant-postcss`,

@@ -1251,7 +1251,7 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
+        ":build",
         "//package/desktop-notification/core:build",
         "//:workspace_sources_package_claude-cpu-cap_daemon_without_built_desktop-notification_core",
     ],
