@@ -50,6 +50,7 @@ import {
   runCommitPreparationScriptOf,
   runCommitScriptOf,
   worktreeMachineNameOf,
+  LXO_THRESHOLD_PERCENT,
   createLocalBeamGcloudBackend,
   createProviderRecordStore,
   type RunCommitCreateRequest,
@@ -3437,7 +3438,7 @@ await describe({
               probeResources: () => Promise.resolve({
                 atOrAboveThreshold: true,
                 readings: [],
-                thresholdResource: { atOrAboveThreshold: true, fraction: 0.61, resource: 'memory', source: '/proc/meminfo', status: 'measured', total: 100, used: 61, },
+                thresholdResource: { atOrAboveThreshold: true, fraction: (LXO_THRESHOLD_PERCENT + 1) / 100, resource: 'memory', source: '/proc/meminfo', status: 'measured', total: 100, used: LXO_THRESHOLD_PERCENT + 1, },
               },),
               readBeamPriceList: () => Promise.resolve(fixtureBeamPriceListRead(),),
               readCloudRunPriceList: () => Promise.resolve(fixtureCloudRunPriceListRead(),),

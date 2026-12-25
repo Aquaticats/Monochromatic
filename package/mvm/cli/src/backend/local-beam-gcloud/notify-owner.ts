@@ -81,7 +81,7 @@ export function ownerNotificationArguments({ body, }: { readonly body: string; }
 
  @example
  ```ts
- allProvidersFullBody({ name: 'dev-01', refusals: ['local: 61% CPU'] });
+ allProvidersFullBody({ name: 'dev-01', refusals: ['local: no room'] });
  ```
  */
 export function allProvidersFullBody({

@@ -1,7 +1,8 @@
 /**
  The virtual provider's `run-commit`: one local preflight, then the cheapest
  offer of the kind the job's declared needs select that has room, this
- workstation first while the `LXO` probe admits it, each provider reached through
+ workstation first while the `LXO` lines admit the job and last when its load
+ passed it over, each provider reached through
  its `run-commit` port and recorded in the provider record.
 
  @module
@@ -27,7 +28,7 @@ import type {
   RunCommitPort,
 } from '../run-commit/port.ts';
 import {
-  thresholdRefusalReason,
+  localRefusalReason,
   validateNameAcrossChain,
 } from './chain.ts';
 import type { VirtualContext, } from './chain-types.ts';
@@ -36,6 +37,7 @@ import {
   offerPriceLine,
 } from './create-offer-lines.ts';
 import { planCloudOffers, } from './create-offers.ts';
+import { jobAsk, } from './job-ask.ts';
 import { attemptWithRoom, } from './run-commit-provider-with-room.ts';
 import { recordedRunCommitPort, } from './run-commit-record.ts';
 import type { VirtualCreateRequest, } from './create-attempt.ts';
@@ -110,8 +112,9 @@ function runCommitPortAbsenceReason(provider: ProviderName,): string {
 
 /**
  Builds this run's ordered provider attempts: this workstation when the kind's
- local route and the `LXO` probe admit it, then every cloud offer of that kind
- in hourly price order that has a run-commit port.
+ local route can run and the `LXO` lines admit the job, then every cloud offer of
+ that kind in hourly price order that has a run-commit port, then this
+ workstation when its load alone passed it over.
 
  @param ctx - virtual context
 
@@ -123,7 +126,7 @@ function runCommitPortAbsenceReason(provider: ProviderName,): string {
 
  @param args - parsed run-commit arguments
 
- @param noteLocalHadNoRoom - records that this workstation could not take the job
+ @param noteLocalHadNoRoom - records that this workstation cannot run the job
 
  @param notePassover - records one offer that cannot run the job, with why
 
@@ -198,9 +201,14 @@ async function buildRunCommitAttempts({
     },);
   }
   /**
-   Whether the local route of this kind can run and the probe admits it.
+   Why this workstation's load passed it over, or empty text.
    */
-  const localAdmitted = await (async function localReady(): Promise<'no' | 'yes' | 'threshold'> {
+  const loadReason = { said: '', };
+  /**
+   Whether the local route of this kind can run, and whether it takes the job
+   before every other place or only after them.
+   */
+  const localAdmitted = await (async function localReady(): Promise<'no' | 'yes' | 'last'> {
     /**
      Toolchain answer of this kind's local route.
      */
@@ -218,25 +226,27 @@ async function buildRunCommitAttempts({
      */
     const probe = await ctx.probeResources();
     ctx.logReadings(probe,);
-    if (probe.atOrAboveThreshold) {
-      /**
-       The reading that sent the work away.
-       */
-      const reading = probe.thresholdResource;
-      /**
-       Sentence naming the resource and fraction.
-       */
-      const reason = (reading === undefined)
-        ? 'a local resource is at or above the 60% LXO threshold'
-        : thresholdRefusalReason(reading,);
-      rl.info(`not trying this workstation for a ${kind} run-commit: ${reason}`,);
-      notePassover(`this workstation (${kind === 'container' ? 'podman' : 'libvirt'}): ${reason}`,);
-      noteLocalHadNoRoom();
-      return 'threshold';
-    }
-    return 'yes';
+    /**
+     Why the machine is passed over, or empty text.
+     */
+    const reason = localRefusalReason({
+      ask: jobAsk({
+        kind,
+        ...(args.memoryGiB === undefined ? {} : { memoryGiB: args.memoryGiB, }),
+        ...(args.vcpus === undefined ? {} : { vcpus: args.vcpus, }),
+      },),
+      probe,
+    },);
+    if (reason === '')
+      return 'yes';
+    loadReason.said = reason;
+    rl.info(`trying this workstation for a ${kind} run-commit only after every other place: ${reason}`,);
+    return 'last';
   })();
-  if (localAdmitted === 'yes') {
+  /**
+   Adds this workstation's local route of this kind.
+   */
+  function addLocalAttempt(): void {
     /**
      Local provider and port of this kind.
      */
@@ -269,6 +279,8 @@ async function buildRunCommitAttempts({
       provider: local.provider,
     },);
   }
+  if (localAdmitted === 'yes')
+    addLocalAttempt();
   /**
    The virtual create request cloud offers are priced and ordered from.
    */
@@ -372,6 +384,16 @@ async function buildRunCommitAttempts({
       ...(offerPort === undefined ? {} : { port: offerPort, }),
       provider: offer.provider,
     },);
+  }
+  // Passed over for its load alone, this workstation still runs the job when no other place takes it.
+  if (localAdmitted === 'last') {
+    if (ctx.runCommitPorts
+      .has((kind === 'container') ? 'podman' : 'libvirt',))
+      addLocalAttempt();
+    else {
+      notePassover(`this workstation (${kind === 'container' ? 'podman' : 'libvirt'}): ${loadReason.said}`,);
+      noteLocalHadNoRoom();
+    }
   }
   return attempts;
 }

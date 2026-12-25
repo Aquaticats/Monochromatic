@@ -23,6 +23,7 @@ import { runCommitExhaustedMessage, } from '../run-commit/run-commit-refusal-mes
 import type { CreatedMachine, } from '../types.ts';
 import type { VirtualContext, } from './chain-types.ts';
 import { tellOwnerAllFull, } from './create-all-full.ts';
+import { isCapacityKind, } from './create-failure-kinds.ts';
 import {
   drawsOnSameFamilyQuota,
   everyPlaceFull,
@@ -189,6 +190,20 @@ async function askOffers({
       },);
       if ((reach === 'none') && (!attempt.port
         .isRecoverableCreateFailure(error,))) {
+        /**
+         This workstation, when it stands last for its load: it has not been asked
+         yet, and takes what no other place takes.
+         */
+        const here = WORKSTATION_PROVIDERS.has(attempt.provider,)
+          ? []
+          : rest.filter(function onThisWorkstation(other,) {
+            return WORKSTATION_PROVIDERS.has(other.provider,);
+          },);
+        if (here.length > 0) {
+          report(`the ${attempt.provider} create did not take ${fullName}: ${reason}; no dearer machine is asked`,);
+          state.queue = here;
+          continue;
+        }
         return {
           ended: true,
           kinds,
@@ -342,6 +357,23 @@ export async function attemptWithRoom({
         created,
         templatePresent,
       } = pass.made;
+      /**
+       Refusals of other places that are not about room, such as a bad
+       configuration, which the person is told of when the job runs here.
+       */
+      const notAboutRoom = WORKSTATION_PROVIDERS.has(attempt.provider,)
+        ? pass.refusals
+          .filter(function isNotAboutRoom(_refusal, index,) {
+            /**
+             Kind and provider of the same refusal.
+             */
+            const refused = pass.kinds[index];
+            return (refused !== undefined) && (!isCapacityKind(refused.kind,))
+              && (refused.kind !== 'shared-size');
+          },)
+        : [];
+      if (notAboutRoom.length > 0)
+        rl.info(`a cloud refused for a reason that is not room: ${notAboutRoom.join('; ',)}`,);
       return {
         ...attempt,
         port: {
