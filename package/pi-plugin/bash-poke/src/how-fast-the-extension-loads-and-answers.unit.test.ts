@@ -26,14 +26,14 @@ const EVENT_UNDER_TIME = {
 const CALLS_PER_RUN = 3_000;
 
 /**
- Most processor time the load and the calls may take, as a multiple of loading an extension that registers nothing,
- the two taking turns.
+ Most processor time the load and the calls may take, as a multiple of loading an extension that registers nothing
+ and the host modules the built file imports, the two taking turns.
 
  One and a half times the highest measured ratio, rounded up to a half.
- Measured 2026-12-25 on a rented machine of 4 vCPUs and 8 GiB of memory (Node 26.15.1), five runs each, taking
- turns: 5.86 to 7.27 over five runs of five turns each.
+ Measured 2026-12-25 on a rented Google Cloud machine of 2 vCPUs and 4 GiB of memory (Node 26.15.1), five runs
+ each, taking turns: 1.09 to 1.82 over five runs of five turns each.
  */
-const MOST_TIMES_AN_EMPTY_EXTENSION = 11;
+const MOST_TIMES_AN_EMPTY_EXTENSION = 3;
 
 await describeHowFastAnExtensionLoadsAndAnswers({
   extensionName: 'bash-poke',
