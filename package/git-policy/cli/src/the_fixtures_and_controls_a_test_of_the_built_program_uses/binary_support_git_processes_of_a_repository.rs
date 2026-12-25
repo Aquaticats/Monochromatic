@@ -460,8 +460,8 @@ static INDEX_LOCK_HOLDERS: std::sync::OnceLock<
 /// ```
 pub fn hold_index_lock(repo: &Path) {
     let lock: PathBuf = repo.join(".git/index.lock");
-    let holders =
-        INDEX_LOCK_HOLDERS.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+    let holders = INDEX_LOCK_HOLDERS
+        .get_or_init(|| return std::sync::Mutex::new(std::collections::HashMap::new()));
     let mut command: std::process::Command = std::process::Command::new("/bin/sh");
     command
         .arg("-c")
@@ -501,14 +501,14 @@ pub fn hold_index_lock(repo: &Path) {
 /// ```
 pub fn release_index_lock(repo: &Path) {
     let lock: PathBuf = repo.join(".git/index.lock");
-    let holders =
-        INDEX_LOCK_HOLDERS.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+    let holders = INDEX_LOCK_HOLDERS
+        .get_or_init(|| return std::sync::Mutex::new(std::collections::HashMap::new()));
     let mut child: std::process::Child = holders
         .lock()
         .expect("the holders lock")
         .remove(repo)
         .expect("a lock holder for this worktree");
     let _killed = child.kill();
-    let _waited = child.wait();
+    let _waited = monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(child, A_GIT_AT_WORK_IS_REPORTED_AFTER);
     std::fs::remove_file(lock.as_path()).expect("the held lock goes");
 }

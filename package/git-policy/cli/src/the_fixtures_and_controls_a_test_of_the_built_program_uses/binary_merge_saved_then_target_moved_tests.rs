@@ -182,7 +182,7 @@ fn save_behind_a_held_lock(
     fixture: &Fixture,
     repo: &Path,
 ) -> String {
-    super::support_git_processes_of_a_repository::hold_index_lock(&repo);
+    super::support_git_processes_of_a_repository::hold_index_lock(repo);
     let text: String = said(fixture, repo, &["merge", "--no-ff", "--no-edit", "feature"]);
     assert_eq!(records_of(repo).len(), 1, "the merge is saved: {text}");
     return text;
