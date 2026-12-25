@@ -114,7 +114,7 @@ export function runCommitTwoPhaseGuestScripts({
       String.raw`  printf 'mvm_metrics_total_start=%s\n' "$mvm_metrics_total_start"`,
       String.raw`  printf 'mvm_metrics_cpus=%s\n' "$mvm_metrics_cpus"`,
       String.raw`  printf 'mvm_metrics_usec_start=%s\n' "$mvm_metrics_usec_start"`,
-      String.raw`} > "${mvm_metrics_file}.state"`,
+      `} > "\${mvm_metrics_file}.state"`,
       'exit 0',
       '',
     ].join('\n',),
