@@ -177,6 +177,7 @@ export {
   guestCommandOutcomeOf,
 } from '../run-commit/connection-lost.ts';
 export {
+  RUN_COMMIT_FRESH_TEMPORARY_FOLDER,
   RUN_COMMIT_GIT_CONFIG_PATH,
   RUN_COMMIT_PHASE_MARKER_DIRECTORY,
   RUN_COMMIT_SETUP_MARKER,
