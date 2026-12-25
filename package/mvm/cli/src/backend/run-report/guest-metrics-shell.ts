@@ -157,7 +157,16 @@ export function metricsShellPreamble({
     String.raw`  printf '0\n'`,
     '}',
     'mvm_metrics_write_peak() {',
-    String.raw`  printf '%s %s\n' "$1" "$2" 2>/dev/null > "$mvm_metrics_peak_file" || true`,
+    '  mvm_peak_old_cpu=0',
+    '  mvm_peak_old_mem=0',
+    '  if [ -r "$mvm_metrics_peak_file" ]; then',
+    '    read -r mvm_peak_old_cpu mvm_peak_old_mem 2>/dev/null < "$mvm_metrics_peak_file" || true',
+    '  fi',
+    '  case "$mvm_peak_old_cpu" in \'\'|*[!0-9]*) mvm_peak_old_cpu=0;; esac',
+    '  case "$mvm_peak_old_mem" in \'\'|*[!0-9]*) mvm_peak_old_mem=0;; esac',
+    '  if [ "$1" -gt "$mvm_peak_old_cpu" ]; then mvm_peak_old_cpu="$1"; fi',
+    '  if [ "$2" -gt "$mvm_peak_old_mem" ]; then mvm_peak_old_mem="$2"; fi',
+    String.raw`  printf '%s %s\n' "$mvm_peak_old_cpu" "$mvm_peak_old_mem" 2>/dev/null > "$mvm_metrics_peak_file" || true`,
     '}',
     'mvm_metrics_read_peak_file() {',
     '  mvm_peak_cpu_file=0',
@@ -310,7 +319,7 @@ export function metricsShellEpilogue(innerStatus: string,): readonly string[] {
     String.raw`  printf 'highest_processors_centi=%s\n' "$mvm_metrics_peak_cpu"`,
     String.raw`  printf 'peak_memory_bytes=%s\n' "$mvm_metrics_peak_mem"`,
     '} 2>/dev/null > "$mvm_metrics_file" || true',
-    'rm --force "$mvm_metrics_peak_file" "$mvm_metrics_mark_file" "$mvm_metrics_checkout_file" 2>/dev/null || true',
+    `rm --force "$mvm_metrics_peak_file" "$mvm_metrics_mark_file" "$mvm_metrics_checkout_file" "\${mvm_metrics_file}.state" 2>/dev/null || true`,
   ];
 }
 
