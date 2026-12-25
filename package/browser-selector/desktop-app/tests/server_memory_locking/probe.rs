@@ -269,6 +269,18 @@ const ONE_MEBIBYTE: usize = 1_048_576;
 const STACK_FRAME_BYTES: usize = 4096;
 
 /// What:
+///     How much stack the main-thread probe uses between its two locking passes.
+/// Why:
+///     More than the initial stack mapping,
+///     so growth expands the lower mapping split off by the first pass downward.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STACK_GROWTH_BETWEEN_PASSES_BYTES = 524288;
+/// ```
+const STACK_GROWTH_BETWEEN_PASSES_BYTES: usize = 512 * 1024;
+
+/// What:
 ///     A lock limit large enough for this small probe's private pages.
 /// Why:
 ///     The probe needs the pass to reach the stack before it lowers the limit to what is locked.
@@ -700,29 +712,51 @@ fn run_private_pages_on_main_thread() -> Result<(), String> {
     touch_lowest_stack_page()?;
     // `let mut pages = PrivatePages::new();` builds the private-page keeper for this process.
     let mut pages = PrivatePages::new();
-    // What:     `pages.lock_present_private_pages()` locks this process's present private pages;
-    //           `?`-like `map_err` turns a `/proc` failure into the probe's failure text.
-    // Why:      The probe's bug needs the pass to lock the main thread's stack.
+    // What:     `pages.lock_present_private_pages()` runs the first pass;
+    //           `map_err` turns a `/proc` failure into the probe's failure text.
+    // Why:      The first pass locks the main thread's stack above its lowest page and splits its mapping.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const outcome = pages.lockPresentPrivatePages();
+    // const firstOutcome = pages.lockPresentPrivatePages();
     // ```
-    let outcome = pages
+    let first_outcome = pages
         .lock_present_private_pages()
-        .map_err(|error| return format!("the private pages could not be locked: {error}"))?;
-    // What:     `if let Some(reason) = outcome.shortfall` fails if the chosen initial limit could not lock them all.
+        .map_err(|error| return format!("the first private-pages pass could not lock: {error}"))?;
+    // What:     `if let Some(reason) = first_outcome.shortfall` fails if the chosen initial limit could not lock them all.
     // Why:      A pass that stopped before the stack would make the probe prove nothing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (outcome.shortfall !== undefined) throw new Error(`the initial lock limit was too small: ${outcome.shortfall}`);
+    // if (firstOutcome.shortfall !== undefined) throw new Error(`the initial lock limit was too small: ${firstOutcome.shortfall}`);
     // ```
-    if let Some(reason) = outcome.shortfall {
+    if let Some(reason) = first_outcome.shortfall {
         return Err(format!("the probe's lock limit was too small: {reason}"));
     }
+    // What:     `use_stack_frames(STACK_GROWTH_BETWEEN_PASSES_BYTES / STACK_FRAME_BYTES)` uses some stack between the passes.
+    // Why:      The stack grows into the split lower mapping before the second pass.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useStackFrames(STACK_GROWTH_BETWEEN_PASSES_BYTES / STACK_FRAME_BYTES);
+    // ```
+    let _growth_checksum = use_stack_frames(STACK_GROWTH_BETWEEN_PASSES_BYTES / STACK_FRAME_BYTES);
+    // What:     `pages.lock_present_private_pages()` runs the second pass after that stack growth.
+    // Why:      A pass that locks only a mapping named `[stack]` would now lock the unnamed lower mapping's lowest page.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const secondOutcome = pages.lockPresentPrivatePages();
+    // ```
+    let second_outcome = pages
+        .lock_present_private_pages()
+        .map_err(|error| return format!("the second private-pages pass could not lock: {error}"))?;
+    // `if let Some(reason) = second_outcome.shortfall` fails if the second pass could not lock them all.
+    if let Some(reason) = second_outcome.shortfall {
+        return Err(format!("the probe's lock limit was too small for the second pass: {reason}"));
+    }
     // What:     `read_locked_bytes()?` is the bytes this process locks now, from `VmLck` in `/proc/self/status`.
-    // Why:      Lowering the soft limit to exactly this fills the limit at what the pass locked.
+    // Why:      Lowering the soft limit to exactly this fills the limit at what the two passes locked.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -730,14 +764,14 @@ fn run_private_pages_on_main_thread() -> Result<(), String> {
     // ```
     let locked_bytes = read_locked_bytes()?;
     set_soft_lock_limit(locked_bytes, limit.rlim_max)?;
-    // What:     `use_one_mebibyte_more_stack()` runs the recursion that touches one mebibyte more stack.
+    // What:     `use_stack_frames(ONE_MEBIBYTE / STACK_FRAME_BYTES)` runs the recursion that touches one mebibyte more stack.
     // Why:      Without the fix the stack is locked and the kernel refuses to grow it, ending the process with SIGSEGV.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // useOneMebibyteMoreStack();
+    // useStackFrames(ONE_MEBIBYTE / STACK_FRAME_BYTES);
     // ```
-    let _checksum = use_one_mebibyte_more_stack(ONE_MEBIBYTE / STACK_FRAME_BYTES);
+    let _checksum = use_stack_frames(ONE_MEBIBYTE / STACK_FRAME_BYTES);
     return Ok(());
 }
 
@@ -1029,18 +1063,18 @@ fn read_locked_bytes() -> Result<u64, String> {
 }
 
 /// What:
-///     Uses about one mebibyte more of the main thread's stack in recursive frames.
+///     Uses the main thread's stack in recursive frames.
 ///     `depth` counts the frames still to use.
 /// Why:
 ///     The kernel refuses to grow a fully locked stack,
-///     so this ends an unfixed process with SIGSEGV.
+///     so the final recursion ends an unfixed process with SIGSEGV.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function useOneMebibyteMoreStack(depth: number): number;
+/// function useStackFrames(depth: number): number;
 /// ```
 #[inline(never)]
-fn use_one_mebibyte_more_stack(depth: usize) -> u8 {
+fn use_stack_frames(depth: usize) -> u8 {
     // What:     `let mut frame = [0_u8; STACK_FRAME_BYTES];` puts one page on this stack frame.
     // Why:      Each recursive call moves the stack pointer down another page.
     //
@@ -1077,14 +1111,14 @@ fn use_one_mebibyte_more_stack(depth: usize) -> u8 {
     if depth == 0 {
         return value;
     }
-    // What:     `value ^ use_one_mebibyte_more_stack(depth - 1)` returns a value that depends on the recursion.
+    // What:     `value ^ use_stack_frames(depth - 1)` returns a value that depends on the recursion.
     // Why:      The XOR after the call prevents tail-call optimization from reusing one frame.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return value ^ useOneMebibyteMoreStack(depth - 1);
+    // return value ^ useStackFrames(depth - 1);
     // ```
-    return value ^ use_one_mebibyte_more_stack(depth - 1);
+    return value ^ use_stack_frames(depth - 1);
 }
 
 /// What:

@@ -705,6 +705,6 @@ fn a_pass_holding_nothing_new_and_losing_nothing_writes_no_line() {
     // ```
     assert!(
         counts.iter().skip(1).any(|count| return *count == 0),
-        "every later pass wrote a summary line: counts {counts:?}\nstdout:\n{stdout}"
+        "every later pass wrote a summary line: counts {counts:?}"
     );
 }
