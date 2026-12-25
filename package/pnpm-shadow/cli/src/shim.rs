@@ -423,6 +423,9 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         hops: hops + 1,
         skipped,
     });
+    // Planted fault: one program the job does not need, which the disk work test must refuse.
+    let _unneeded_program: std::io::Result<std::process::ExitStatus> =
+        Command::new("/usr/bin/true").status();
 
     // What:     The program is started through the kernel's own `execve`, which replaces this process with pnpm: same
     //           process id, same standard streams, and the exit status and signals are pnpm's own because nothing of the
