@@ -5915,6 +5915,13 @@ How that is read (**Written by Claude**):
 What it does when the system asks for less motion is decided in D172:
 it appears and goes at once.
 
+The owner on the page with the pictures and recordings of the desktop's finished button (2026-12-25T01:34:15-05:00):
+"You just opened a page.
+I approve it."
+That covers the desktop as built,
+also the open deck that leaves the top row free.
+The Android button is shown on its own.
+
 Turned down with the floating card:
 a smallest window height,
 title lines that give way first,
