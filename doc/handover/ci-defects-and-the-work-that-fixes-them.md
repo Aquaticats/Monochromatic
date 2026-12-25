@@ -57,9 +57,6 @@ With a writer:
   the crates that are red there.
 - `feat/monorepo-task-core-exec-push-checks-start-the-window-programs`:
   a job for the `test.wayland` tasks.
-- `style/multi-every-rust-crate-is-formatted`:
-  the crates without a format check,
-  and a check that a crate has one.
 - `fix/electron-infra-core-a-control-command-reads-its-reply-before-it-gives-up`:
   a test of `electron-infra/core` that fails now and then
   (red in run 51714066850,
@@ -103,6 +100,9 @@ now being brought up to `main`:
   the container tests of the list of tasks that no workflow runs.
 - `fix/forbidden-strings-cli-a-rule-file-whose-rule-swallows-the-next-is-refused`:
   issue 7295.
+- `test/multi-hooks-and-programs-count-their-disk-work`:
+  the speed tests' next piece,
+  counts of file work and started programs.
 
 Next,
 not begun:
