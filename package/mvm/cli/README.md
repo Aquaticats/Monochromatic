@@ -890,9 +890,19 @@ The check first asks the remote for the tips of its branches and tags,
 fetches those tips into the checkout's object store with no branch,
 remote-tracking or tag name written when the commit is none of them,
 and reads reachability from them.
-The guest resets tracked files to that exact commit and deletes untracked non-ignored files,
-but keeps ignored files,
-so ignored dependency and build folders stay in the worktree's template.
+The guest resets tracked files to that exact commit and deletes every other file,
+so a later run starts with the same files as a first one and no test reads what an earlier run built.
+Only folders whose own tool compares them with their sources stay in the worktree's template:
+`node_modules`,
+Cargo's `target`,
+`.pants.d`,
+`.gradle`,
+`.kotlin`,
+and `build` beside a Gradle build file.
+The template is a cache,
+never a place to keep results:
+a run that finds no room in one zone starts fresh in another.
+Bring files back with `--pull`.
 A run without `--name` derives the template name from the canonical path of the worktree:
 the same worktree finds its warm template again and another worktree never does,
 and the name is a twelve-character hash under `wt-` (or the two lowercase letters given with `--prefix`),

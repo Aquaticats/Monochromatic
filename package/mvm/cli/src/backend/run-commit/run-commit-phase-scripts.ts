@@ -13,6 +13,7 @@ import { DEV_TOOLS_RUSTUP_HOME, } from '../../dev-tools-recipe-paths.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import { RUN_COMMIT_REPOSITORY_DIR, } from './commit-checkout.ts';
+import { removeIgnoredFilesNoToolChecksLineOf, } from './remove-ignored-files-no-tool-checks.ts';
 import type { CommitSource, } from './commit-source.ts';
 
 //region Constants
@@ -170,6 +171,10 @@ export function runCommitSetupScriptOf({
     'fi',
     `git -c safe.directory=${dir} -C ${dir} reset --hard --quiet ${commit}`,
     `git -c safe.directory=${dir} -C ${dir} clean --force -d --quiet`,
+    removeIgnoredFilesNoToolChecksLineOf({
+      dir,
+      git: `git -c safe.directory=${dir}`,
+    },),
     `if test "$(git -c safe.directory=${dir} -C ${dir} rev-parse HEAD)" != ${commit}; then`,
     `  rm --recursive --force ${dir}`,
     '  exit 1',
