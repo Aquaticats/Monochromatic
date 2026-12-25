@@ -9,6 +9,7 @@
  */
 
 import { spawnSync, } from 'node:child_process';
+import { existsSync, } from 'node:fs';
 import { parseSync, } from '@optique/core/parser';
 import {
   mkdir,
@@ -18,6 +19,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   expect,
@@ -53,9 +55,35 @@ import {
   type RunRecord,
   type RunUsage,
 } from '../../../dist/final/node/index.mjs';
-import { it, } from '../../fixture.test-limits.ts';
+import {
+  it,
+  LAST_RESORT_MS,
+} from '../../fixture.test-limits.ts';
 
 //region Fixtures
+
+/**
+ Milliseconds between two looks at whether the sampler's process is still there.
+ */
+const LOOK_MS = 100;
+
+/**
+ Commands that keep the wrapper's own exit trap from running. Each prints the sampler's process first.
+ */
+const COMMANDS_THAT_SKIP_THE_WRAPPERS_END = [
+  {
+    command: `printf '%s ' "$mvm_sampler_pid"; trap 'printf bye' EXIT; exit 5`,
+    name: 'comes back, and leaves no sampler, when the command sets an exit trap of its own',
+    said: 'bye',
+    status: 5,
+  },
+  {
+    command: `printf '%s ' "$mvm_sampler_pid"; exec sh -c 'printf replaced; exit 6'`,
+    name: 'comes back, and leaves no sampler, when the command replaces its shell',
+    said: 'replaced',
+    status: 6,
+  },
+] as const;
 
 /**
  Synthetic metrics text standing for a guest reading, labelled as boundary data
@@ -254,6 +282,44 @@ await describe({
             expect(ran.stdout,).toBe('out',);
             expect(ran.stderr,).toBe('err',);
           },
+        },),
+        ...COMMANDS_THAT_SKIP_THE_WRAPPERS_END.map(function caseOf({
+          command,
+          name,
+          said,
+          status,
+        },) {
+          return it({
+            name,
+            fn: async () => {
+              await using home = await mkdtempDisposable(join(scratchRoot(), 'mvm-run-own-end-',),);
+              const ran = spawnSync(
+                'sh',
+                ['-c', runOneShotGuestScript(command,),],
+                {
+                  encoding: 'utf8',
+                  env: {
+                    HOME: home.path,
+                    MVM_RUN_METRICS_SAMPLE_SECONDS: '1',
+                    PATH: process.env.PATH ?? '',
+                  },
+                  timeout: 30_000,
+                },
+              );
+              expect(ran.status,).toBe(status,);
+              const [sampler, words,] = ran.stdout
+                .split(' ',);
+              expect(words,).toBe(said,);
+              /**
+               Folder the system keeps for the sampler's process while it runs.
+               */
+              const samplerFolder = `/proc/${String(sampler,)}`;
+              const deadline = Date.now() + LAST_RESORT_MS;
+              while (existsSync(samplerFolder,) && (Date.now() < deadline))
+                await wait(LOOK_MS,);
+              expect(existsSync(samplerFolder,),).toBe(false,);
+            },
+          },);
         },),
         it({
           name: 'leaves the command output and signal in place when the guest dies mid-run',

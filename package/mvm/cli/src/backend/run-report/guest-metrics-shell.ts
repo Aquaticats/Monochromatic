@@ -227,6 +227,9 @@ export function metricsShellPreamble({
     '    mvm_s_sleep_pid=$!',
     '    wait "$mvm_s_sleep_pid" 2>/dev/null || true',
     '    mvm_s_sleep_pid=""',
+    // The command may replace the measured shell (`exec`) or its exit trap, and then nothing stops this sampler:
+    // it ends itself once that shell's process is gone.
+    '    kill -0 "$$" 2>/dev/null || exit 0',
     '    mvm_s_note_peak',
     '    mvm_s_elapsed=$(( mvm_s_now - mvm_s_win_start ))',
     '    if [ "$mvm_s_elapsed" -ge 6000 ]; then',
@@ -235,7 +238,8 @@ export function metricsShellPreamble({
     '      mvm_s_win_total=$mvm_cpu_total',
     '    fi',
     '  done',
-    ') &',
+    // Its streams lead nowhere: a sampler that held the command's output open would keep the connection waiting.
+    ') > /dev/null 2>&1 < /dev/null &',
     'mvm_sampler_pid=$!',
   ];
 }
