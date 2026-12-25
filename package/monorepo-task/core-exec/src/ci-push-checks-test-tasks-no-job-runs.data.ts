@@ -65,11 +65,16 @@ export const TEST_TASKS_NO_JOB_RUNS: readonly TestTasksNoJobRuns[] = [
     ],
   },
   {
-    reason: 'a fuzz or smoke run that needs an argument or a base image only one computer holds',
-    tasks: [
-      '//package/upstream-fork/deepmerge-ts.fuzz:fuzz.declared-types',
-      '//package/forbidden-strings/cli.fuzz:smoke.embedding.container',
-    ],
+    reason: 'a fuzz run that needs an argument no job gives it',
+    tasks: ['//package/upstream-fork/deepmerge-ts.fuzz:fuzz.declared-types',],
+  },
+  {
+    reason: 'runs its campaign until someone stops it',
+    tasks: ['//package/upstream-fork/deepmerge-ts.fuzz:fuzz',],
+  },
+  {
+    reason: 'its instrumented build needs more memory than a hosted runner has',
+    tasks: ['//package/git-policy/cli.fuzz:smoke',],
   },
   {
     reason: 'spends money or needs a credential that no job holds',
