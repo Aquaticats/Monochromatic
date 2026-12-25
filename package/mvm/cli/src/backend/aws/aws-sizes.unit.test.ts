@@ -10,7 +10,10 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { setImmediate as eventLoopTurn, } from 'node:timers/promises';
+import {
+  setTimeout as delay,
+  setImmediate as eventLoopTurn,
+} from 'node:timers/promises';
 
 import {
   describe,
@@ -24,7 +27,11 @@ import {
   type CliResult,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
-import { it, } from '../../fixture.test-limits.ts';
+import { releaseStandIns, } from '../../fixture.stand-in-hold.ts';
+import {
+  it,
+  LAST_RESORT_MS,
+} from '../../fixture.test-limits.ts';
 import {
   awsCalls,
   awsEnv,
@@ -237,8 +244,14 @@ await describe({
       name: 'searches the regions --location names, and refuses one the account does not have',
       fn: async () => {
         await using made = await awsCase(WORLD,);
-        const narrowed = await made.mvm(['sizes', '--location', 'us-east-1',],);
+        const narrowed = await made.mvm(['sizes', '--location', 'us-east-1,us-east-1',],);
         expect(narrowed.stdout,).not.toContain('eu-west-1',);
+        expect(rowsOf(narrowed.stdout,),).toEqual([
+          'm7i.xlarge spot in us-east-1',
+          'm7i.2xlarge spot in us-east-1',
+          'm7i.xlarge on-demand in us-east-1',
+          'm7i.2xlarge on-demand in us-east-1',
+        ],);
         const calls = await made.calls();
         expect(calls.map(namedCall,).filter(function west(call,) {
           return call.endsWith('eu-west-1',);
@@ -304,6 +317,35 @@ await describe({
         expect(second.filter(function priced(call,) {
           return call.startsWith('pricing',);
         },),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'reads every region at once: each is asked before any has answered',
+      fn: async () => {
+        await using made = await awsCase({
+          regions: {
+            'eu-west-1': { ...WEST, held: true, },
+            'us-east-1': { ...EAST, held: true, },
+          },
+        },);
+        const running = made.mvm(['sizes',],);
+        const bothAsked = [
+          'service-quotas list-service-quotas eu-west-1',
+          'service-quotas list-service-quotas us-east-1',
+        ];
+        const deadline = Date.now() + LAST_RESORT_MS;
+        let asked: readonly string[] = [];
+        while ((Date.now() < deadline)
+          && (!bothAsked.every(function seen(call,) {
+            return asked.includes(call,);
+          },))) {
+          await delay(20,);
+          asked = (await made.calls()).map(namedCall,);
+        }
+        await releaseStandIns(made.state,);
+        for (const call of bothAsked)
+          expect(asked,).toContain(call,);
+        expect((await running).exitCode,).toBe(0,);
       },
     },),
     it({
@@ -471,6 +513,21 @@ await describe({
         name: 'a profile that is not set up, whose name holds an account number',
         signIn: { message: `The config profile (AdministratorAccess-${ACCOUNT}) could not be found`, status: 255, },
       },
+      ...[
+        'team profile',
+        'a;b',
+        '$(reboot)',
+        "a'b",
+        'a"b',
+        'a|b&c',
+      ].map(function hostileName(profile,) {
+        return {
+          env: { MVM_AWS_PROFILE: profile, },
+          line: 'mvm: the AWS sign-in has ended: type `aws sso login --profile "$MVM_AWS_PROFILE"`',
+          name: `an ended sign-in of a profile named ${JSON.stringify(profile,)}`,
+          signIn: { message: 'Error when retrieving token from sso: Token has expired and refresh failed', status: 255, },
+        };
+      },),
     ].map(function signInCase({
       env,
       line,
@@ -546,6 +603,46 @@ await describe({
         await using made = await awsCase({ regions: { '../outside': WEST, 'eu-west-1': WEST, }, },);
         const result = await made.mvm(['sizes',],);
         expect(result.stdout,).not.toContain('outside',);
+      },
+    },),
+    ...[
+      {
+        line: 'mvm: aws service-quotas list-service-quotas in us-east-1 printed something that is not JSON',
+        name: 'an answer that is not JSON, without repeating it',
+        region: { prints: `not JSON: arn:aws:iam::${ACCOUNT}:user/a-persons-name`, },
+      },
+      {
+        line: 'mvm: aws service-quotas list-service-quotas answered no list named Quotas',
+        name: 'an answer without the list asked for',
+        region: { prints: '{}', },
+      },
+      {
+        line: 'mvm: aws service-quotas get-aws-default-service-quota answered no value',
+        name: 'a default quota without a value',
+        region: {},
+      },
+    ].map(function unreadableCase({
+      line,
+      name,
+      region,
+    },) {
+      return it({
+        name: `says so on ${name}`,
+        fn: async () => {
+          await using made = await awsCase({ regions: { 'us-east-1': region, }, },);
+          const result = await made.mvm(['sizes',],);
+          expect(result.exitCode,).toBe(1,);
+          expect(said(result.stderr,),).toEqual([line,],);
+        },
+      },);
+    },),
+    it({
+      name: 'says so when Amazon names no region',
+      fn: async () => {
+        await using made = await awsCase({ regions: {}, },);
+        const result = await made.mvm(['sizes',],);
+        expect(result.exitCode,).toBe(1,);
+        expect(said(result.stderr,),).toEqual(['mvm: aws ec2 describe-regions named no region',],);
       },
     },),
     it({
@@ -628,7 +725,10 @@ await describe({
             return (word === 'PULLED') ? join(made.sandbox.home, 'pulled',) : word;
           },),);
           expect(result.exitCode,).toBe(1,);
-          expect(said(result.stderr,).at(-1,),).toBe(`mvm: mvm ${command} is not built yet for the aws backend: so far only \`mvm --backend aws sizes\` works there`,);
+          expect(said(result.stderr,),).toEqual([
+            `mvm: mvm ${command} is not built yet for the aws backend: so far only \`mvm --backend aws sizes\` works there`,
+          ],);
+          expect(result.stdout,).toBe('',);
           expect(await made.calls(),).toEqual([],);
         },
       },);

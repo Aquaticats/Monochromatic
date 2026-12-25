@@ -92,7 +92,8 @@ async function regionsToSearch(location?: string,): Promise<readonly string[]> {
       );
     }
   }
-  return named;
+  // A region written twice is one region, listed once.
+  return Array.from(new Set(named,),);
 }
 
 /**

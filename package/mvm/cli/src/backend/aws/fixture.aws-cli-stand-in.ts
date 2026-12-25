@@ -21,6 +21,7 @@ import { join, } from 'node:path';
 
 import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
+import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
 import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 import type {
   AwsWorld,
@@ -102,7 +103,7 @@ function answer(value: unknown,): void {
 
  @param world - the case's world
  */
-function answerRegion({
+async function answerRegion({
   operation,
   region,
   world,
@@ -110,11 +111,18 @@ function answerRegion({
   readonly operation: string;
   readonly region: string;
   readonly world: AwsWorld;
-},): void {
+},): Promise<void> {
   /**
    What the case says of this region.
    */
   const said: WorldRegion = world.regions[region] ?? {};
+  if (said.held === true)
+    await heldUntilReleased(stateDirectory,);
+  if (said.prints !== undefined) {
+    process.stdout
+      .write(said.prints,);
+    return;
+  }
   if (said.refuses !== undefined) {
     fail({
       message: said.refuses,
@@ -307,7 +315,7 @@ else if (operation === 'ec2 describe-regions') {
 else if (operation === 'pricing get-products')
   getProducts(world,);
 else {
-  answerRegion({
+  await answerRegion({
     operation,
     region: wordAfter('--region',),
     world,

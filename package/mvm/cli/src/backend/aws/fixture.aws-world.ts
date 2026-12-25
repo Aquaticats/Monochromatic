@@ -54,6 +54,14 @@ export type WorldRegion = {
    Error words every call about this region ends with.
    */
   readonly refuses?: string;
+  /**
+   Text every call about this region prints instead of its answer, ending well.
+   */
+  readonly prints?: string;
+  /**
+   Whether calls about this region are kept back until the case releases them.
+   */
+  readonly held?: boolean;
 };
 
 /**

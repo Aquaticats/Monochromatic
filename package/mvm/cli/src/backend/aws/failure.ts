@@ -10,6 +10,7 @@
  @module
  */
 
+import { isOpaqueIdentifierChar, } from '../mask-provider-identifiers.ts';
 import { AWS_PROFILE_ENV, } from './config.ts';
 import {
   maskAwsText,
@@ -90,9 +91,11 @@ const SIGN_IN_ENDED: readonly string[] = [
 ];
 
 /**
- How a profile's name is written into a command a person types. A name holding an
- account number, as the names `aws configure sso` suggests do, is written as the
- variable that holds it.
+ How a profile's name is written into a command a person types. A name is typed
+ as it is only when it holds letters, digits, hyphens, underscores and dots and
+ no account number, which the names `aws configure sso` suggests do hold. Any
+ other name is written as the quoted variable that holds it, so that no shell
+ reads a part of it as a command of its own.
 
  @param profile - profile every call names, or empty text
 
@@ -101,9 +104,15 @@ const SIGN_IN_ENDED: readonly string[] = [
 function profileWords(profile: string,): string {
   if (profile === '')
     return '';
-  if (withoutAccountNumbers(profile,) !== profile)
-    return ` --profile "$${AWS_PROFILE_ENV}"`;
-  return ` --profile ${profile}`;
+  /**
+   Whether the name can stand in the command unquoted and unmasked.
+   */
+  const typedAsItIs = (withoutAccountNumbers(profile,) === profile)
+    && profile.split('',)
+      .every(isOpaqueIdentifierChar,);
+  return typedAsItIs
+    ? ` --profile ${profile}`
+    : ` --profile "$${AWS_PROFILE_ENV}"`;
 }
 
 /**

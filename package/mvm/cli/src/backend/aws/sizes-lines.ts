@@ -104,7 +104,7 @@ export function awsSizesRow({
 
  @example
  ```ts
- limitsClause(reads); // 'Amazon's limit is 5 vCPUs for spot and 5 for on-demand in us-east-1'
+ limitsClause(reads); // 'Amazon's limit for Standard instance types is 5 vCPUs for spot and 5 for on-demand in us-east-1'
  ```
  */
 export function limitsClause(reads: readonly AwsRegionRead[],): string {

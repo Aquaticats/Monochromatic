@@ -103,8 +103,13 @@ function isAsciiLetter(c: string,): boolean {
  @param c - character to inspect
 
  @returns whether `c` is allowed in an opaque provider token
+
+ @example
+ ```ts
+ isOpaqueIdentifierChar(';'); // false
+ ```
  */
-function isOpaqueIdentifierChar(c: string,): boolean {
+export function isOpaqueIdentifierChar(c: string,): boolean {
   return isAsciiLetter(c,)
     || isDecimalDigit(c,)
     || (c === '-')

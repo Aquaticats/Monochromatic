@@ -116,7 +116,7 @@ export function compareBySize<const Offer extends MachineSize,>({
 
  @example
  ```ts
- offers.toSorted(byHourlyPrice({ namesOf: (offer) => [offer.name], priceOf: (offer) => offer.usdPerHour }));
+ offers.toSorted(byHourlyPrice({ namesOf: (offer) => [offer.name], priceOf: (offer) => offer.usdPerHour ?? NO_PRICE_RATE }));
  ```
  */
 export function byHourlyPrice<const Offer extends MachineSize,>({
