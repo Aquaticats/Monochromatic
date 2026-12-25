@@ -111,7 +111,7 @@ export type ExactRead = (count: number,) => Promise<Buffer>;
  const read = byteReader(socket,);
  ```
  */
-export function byteReader(socket: Socket,): ExactRead {
+export function byteReader(socket: AsyncIterable<unknown>,): ExactRead {
   /**
    Bytes received and not yet taken.
    */
@@ -121,9 +121,33 @@ export function byteReader(socket: Socket,): ExactRead {
    */
   const chunks = socket[Symbol.asyncIterator]();
   return async function read(count: number,): Promise<Buffer> {
-    while (held.bytes
+    if (held.bytes
       .length
-      < count) {
+      >= count) {
+      /**
+       The wanted bytes already held.
+       */
+      const taken = held.bytes
+        .subarray(
+        0,
+        count,
+        );
+      held.bytes = held.bytes
+        .subarray(count,);
+      return taken;
+    }
+    /**
+     Chunks received for this read, so the buffer is built once.
+     */
+    const received: Buffer[] = [held.bytes,];
+    /**
+     Bytes received for this read so far.
+     */
+    const receivedBytes = {
+      count: held.bytes
+        .length,
+    };
+    while (receivedBytes.count < count) {
       /**
        The stream's next chunk.
        */
@@ -133,21 +157,28 @@ export function byteReader(socket: Socket,): ExactRead {
         throw new Error('the block client closed the connection',);
       if (!Buffer.isBuffer(next.value,))
         throw new TypeError('the block client connection gave something that is not bytes',);
-      held.bytes = Buffer.concat([
-        held.bytes,
-        next.value,
-      ],);
+      /**
+       Bytes of the stream's next chunk.
+       */
+      const chunk = next.value;
+      received.push(chunk,);
+      receivedBytes.count += chunk.length;
     }
+    /**
+     Bytes of this read gathered once.
+     */
+    const all = Buffer.concat(
+      received,
+      receivedBytes.count,
+    );
     /**
      The wanted bytes.
      */
-    const taken = held.bytes
-      .subarray(
+    const taken = all.subarray(
       0,
       count,
-      );
-    held.bytes = held.bytes
-      .subarray(count,);
+    );
+    held.bytes = all.subarray(count,);
     return taken;
   };
 }
