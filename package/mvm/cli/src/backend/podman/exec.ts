@@ -22,7 +22,10 @@ import {
   podmanContainerName,
   validatePodmanName,
 } from './config.ts';
-import { runPodman, } from './runner.ts';
+import {
+  podmanOutputExcerpt,
+  runPodman,
+} from './runner.ts';
 
 //region Constants
 
@@ -60,7 +63,7 @@ function execResultOf(answer: {
 },): ExecResult {
   if (answer.timedOut) {
     throw new Error(
-      `podman exec did not finish before its deadline: ${`${answer.stderr}${answer.stdout}`.trim()}`,
+      `podman exec did not finish before its deadline: ${podmanOutputExcerpt(answer,)}`,
     );
   }
   return {
@@ -233,7 +236,7 @@ export async function podmanPush({
     if (made.status !== 0) {
       throw new Error(
         `podman exec mkdir -p failed with status ${String(made.status ?? 'none',)}: ${
-          `${made.stderr}${made.stdout}`.trim()
+          podmanOutputExcerpt(made,)
         }`,
       );
     }
@@ -252,7 +255,7 @@ export async function podmanPush({
   if (copied.status !== 0) {
     throw new Error(
       `podman cp failed with status ${String(copied.status ?? 'none',)}: ${
-        `${copied.stderr}${copied.stdout}`.trim()
+        podmanOutputExcerpt(copied,)
       }`,
     );
   }
@@ -312,7 +315,7 @@ export async function podmanPull({
     if (copied.status !== 0) {
       throw new Error(
         `podman cp failed with status ${String(copied.status ?? 'none',)}: ${
-          `${copied.stderr}${copied.stdout}`.trim()
+          podmanOutputExcerpt(copied,)
         }`,
       );
     }

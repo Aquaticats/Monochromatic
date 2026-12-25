@@ -150,7 +150,7 @@ pub(crate) async fn settle_a_parked_conflict_awaiting<W: Write + ?Sized>(
     if conflict_check_matches(record, tip.as_str(), head.as_str()) {
         return Ok(MergeRecoveryAction::OwnerActive);
     }
-    match the_saved_merge_made_again_awaiting(place, root, record, intent, head.as_str(), out, true)
+    match the_saved_merge_made_again_awaiting(place, root, record, intent, head.as_str(), out)
         .await?
     {
         Some(action) => return Ok(action),

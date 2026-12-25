@@ -272,25 +272,29 @@ export function logLine(line: string,): void {
 }
 
 /**
- Lists the commits `HEAD` carries beyond a commit, newest first, through Git's own log.
+ Lists the commits one commit's history holds that another's does not, newest first, through Git's own log.
 
  @param repository - absolute repository path
 
- @param startHead - commit the run started at
+ @param from - commit whose history is left out
+
+ @param to - commit whose history is listed
 
  @returns one entry per commit with its full object name and subject
 
  @example
  ```ts
- await readCommitsSince({ repository: '/r', startHead: 'abc', },);
+ await readCommitsBetween({ repository: '/r', from: 'abc', to: 'HEAD', },);
  ```
  */
-async function readCommitsSince({
+export async function readCommitsBetween({
   repository,
-  startHead,
+  from,
+  to,
 }: {
   readonly repository: string;
-  readonly startHead: string;
+  readonly from: string;
+  readonly to: string;
 },): Promise<readonly LandedCommit[]> {
   /**
    Git's log lines, each with the object name, a NUL byte and the subject.
@@ -300,7 +304,7 @@ async function readCommitsSince({
     args: [
       'log',
       '--format=%H%x00%s',
-      `${startHead}..HEAD`,
+      `${from}..${to}`,
     ],
   },);
   if (output === '')
@@ -418,9 +422,10 @@ export function realEffects(repository: string,): DailyUpdateEffects {
       },)).trim();
     },
     commitsLandedSince: function commitsLandedSince(startHead,): Promise<readonly LandedCommit[]> {
-      return readCommitsSince({
+      return readCommitsBetween({
         repository,
-        startHead,
+        from: startHead,
+        to: 'HEAD',
       },);
     },
     notify: notifyOwner,

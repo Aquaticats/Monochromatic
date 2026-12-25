@@ -1,0 +1,402 @@
+//! What the paths named from outside (the command line) come to:
+//! one folder to open and one song to select in it (D171).
+//! Runs on the thread that waits for a folder,
+//! because a drive may take long to answer or not answer at all.
+
+/// What:
+///     `Path` is a borrowed file path,
+///     the sibling of the owned `PathBuf`.
+/// Why:
+///     The named paths are only read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string;
+/// ```
+use std::path::Path;
+
+/// What:
+///     `PathBuf` is an owned file path,
+///     the sibling of the borrowed `Path`.
+/// Why:
+///     Each path is moved to the thread that asks about it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PathBuf = string;
+/// ```
+use std::path::PathBuf;
+
+/// What:
+///     `mpsc` is the standard library's channel:
+///     many senders,
+///     one receiver,
+///     like a queue between threads.
+/// Why:
+///     The answers about several drives come back as each drive gives them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a Worker's postMessage.
+/// ```
+use std::sync::mpsc;
+
+/// What:
+///     `Arc` is a shared,
+///     counted handle to one value,
+///     usable from several threads (its sibling `Rc` is for one thread).
+/// Why:
+///     Each asking thread needs the function that asks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: every object is shared by reference.
+/// ```
+use std::sync::Arc;
+
+/// What:
+///     `Duration` is a length of time and `Instant` a point on the clock that never goes back.
+/// Why:
+///     Silent drives are waited for only so long when others have answered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: performance.now() and a number of milliseconds.
+/// ```
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// What:
+///     `Looked` is what one look for a folder found;
+///     `SILENCE_WORTH_TELLING` is how long the window waits before it says a drive is silent.
+/// Why:
+///     This is one such look.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Looked, SILENCE_WORTH_TELLING } from './waiting_for_a_folder';
+/// ```
+use crate::waiting_for_a_folder::{
+    Looked,
+    SILENCE_WORTH_TELLING,
+};
+
+/// How long the other drives are waited for once something named has answered.
+/// Below `SILENCE_WORTH_TELLING`,
+/// so the window does not call a folder silent and then open it.
+const WAIT_FOR_THE_OTHERS: Duration =
+    Duration::from_millis(SILENCE_WORTH_TELLING.as_millis() as u64 * 3 / 4);
+
+/// What:
+///     `enum` is a value that is exactly one of these cases,
+///     like a TS union of string literals.
+/// Why:
+///     What a named path is decides what it adds to the opening.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Kind = 'folder' | 'song' | 'otherFile' | 'denied' | 'missing';
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Kind {
+    /// A folder.
+    Folder,
+    /// A file the player lists.
+    Song,
+    /// A file it does not.
+    OtherFile,
+    /// The system refuses to say.
+    Denied,
+    /// Not there,
+    /// or neither a file nor a folder.
+    Missing,
+}
+
+/// The function that asks a drive what a path is;
+/// tests put a drive that does not answer in its place.
+/// What:
+///     `dyn Fn(&Path) -> Kind + Send + Sync` is "any function of this shape that may be called from several threads".
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Ask = (path: string) => Kind;
+/// ```
+pub(crate) type Ask = Arc<dyn Fn(&Path) -> Kind + Send + Sync>;
+
+/// Ask the drive what `path` is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function kindOf(path: string): Kind
+/// ```
+pub(crate) fn kind_of(path: &Path) -> Kind {
+    // `match` on a `Result`: `Ok(value)` on success, `Err(error)` on failure, in place of try/catch.
+    let found: std::fs::Metadata = match std::fs::metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            // A permission the system refuses (macOS privacy folders) is told as such, not as a folder that is away.
+            tracing::debug!(?error, path = %path.display(), "the named path does not answer");
+            if error.kind() == std::io::ErrorKind::PermissionDenied {
+                return Kind::Denied;
+            }
+            return Kind::Missing;
+        }
+    };
+    if found.is_dir() {
+        return Kind::Folder;
+    }
+    if !found.is_file() {
+        return Kind::Missing;
+    }
+    if crate::playback::is_audio_file(path) {
+        return Kind::Song;
+    }
+    return Kind::OtherFile;
+}
+
+/// The named paths made absolute,
+/// each once,
+/// in the order they were named.
+/// A path with `..` is resolved by the system,
+/// which may ask the drive;
+/// every other one is completed from the working folder by its text alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const eachOnce = (paths: string[]): string[] => [...new Set(paths.map((path) => resolve(path)))];
+/// ```
+fn each_once(paths: &[PathBuf]) -> Vec<PathBuf> {
+    // `HashSet` is TS's `Set`; `insert` answers whether the value was new.
+    let mut seen: std::collections::HashSet<PathBuf> = std::collections::HashSet::new();
+    let mut kept: Vec<PathBuf> = Vec::new();
+    for path in paths {
+        // `match` takes the completed path on `Ok`; on `Err` the path is kept as it was named.
+        // Only an empty path cannot be completed; it is asked about as it is.
+        let whole: PathBuf = match std::path::absolute(path) {
+            Ok(completed) => completed,
+            Err(_) => path.clone(),
+        };
+        // `clone()` makes a second owned copy: one for the set, one for the list.
+        if seen.insert(whole.clone()) {
+            kept.push(whole);
+        }
+    }
+    return kept;
+}
+
+/// Resolve a path that climbs with `..`,
+/// which the folder rule cannot compare by names.
+fn without_climbing(path: PathBuf) -> PathBuf {
+    let mut climbs: bool = false;
+    for part in path.components() {
+        climbs = climbs || part == std::path::Component::ParentDir;
+    }
+    if !climbs {
+        return path;
+    }
+    return std::fs::canonicalize(&path).unwrap_or(path);
+}
+
+/// The place of an answer in the order the paths were named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placeNamed = ([place]: [number, string, Kind]): number => place;
+/// ```
+fn place_named(answer: &(usize, PathBuf, Kind)) -> usize {
+    return answer.0;
+}
+
+/// What:
+///     Asks about every path and gives back `(path, kind)` for those that answered,
+///     in the order they were named.
+///     One thread for each drive,
+///     so a drive that does not answer holds back only its own paths.
+///     `std::thread::spawn(move || …)` starts a thread that takes ownership of what it uses.
+/// Why:
+///     Songs on a working drive open although another drive is silent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function askEach(paths: string[], mountPoints: string[], ask: Ask): Promise<Array<[string, Kind]>>
+/// ```
+fn ask_each(
+    paths: Vec<PathBuf>,
+    mount_points: &[PathBuf],
+    ask: &Ask,
+    wait: Duration,
+) -> Vec<(PathBuf, Kind)> {
+    // `BTreeMap` is a `Map` kept in key order; the key is the drive, the value the paths on it with their places.
+    let mut by_drive: std::collections::BTreeMap<Option<PathBuf>, Vec<(usize, PathBuf)>> =
+        std::collections::BTreeMap::new();
+    let count: usize = paths.len();
+    for (place, path) in paths.into_iter().enumerate() {
+        let drive: Option<PathBuf> =
+            monochromatic_common_folder::drive_of(&path, mount_points).map(Path::to_path_buf);
+        // `entry(..).or_default()` is "the list under this key, made empty first if absent".
+        by_drive.entry(drive).or_default().push((place, path));
+    }
+    let (send, receive) = mpsc::channel::<(usize, PathBuf, Kind)>();
+    for (_drive, on_it) in by_drive {
+        let answers = send.clone();
+        let asked = Arc::clone(ask);
+        std::thread::spawn(move || {
+            for (place, path) in on_it {
+                let whole: PathBuf = without_climbing(path);
+                let kind: Kind = asked(&whole);
+                // A receiver that stopped listening is no failure: the opening went on without this drive.
+                if answers.send((place, whole, kind)).is_err() {
+                    return;
+                }
+            }
+        });
+    }
+    // Only the threads hold senders now, so the channel ends when the last of them is done.
+    drop(send);
+    let until: Instant = Instant::now() + wait;
+    let mut heard: Vec<(usize, PathBuf, Kind)> = Vec::with_capacity(count);
+    let mut something: bool = false;
+    while heard.len() < count {
+        // With nothing to open yet there is nothing to go on with, so the wait has no end of its own.
+        let next = if something {
+            receive
+                .recv_timeout(until.saturating_duration_since(Instant::now()))
+                .ok()
+        } else {
+            receive.recv().ok()
+        };
+        // `let ... else` takes the value out or leaves the loop.
+        let Some(answer) = next else {
+            break;
+        };
+        something = something || matches!(answer.2, Kind::Folder | Kind::Song);
+        heard.push(answer);
+    }
+    heard.sort_by_key(place_named);
+    let mut answered: Vec<(PathBuf, Kind)> = Vec::with_capacity(heard.len());
+    for (_place, path, kind) in heard {
+        answered.push((path, kind));
+    }
+    return answered;
+}
+
+/// The folder to open and the song to select for what answered.
+/// Only songs and folders count;
+/// a file that is no song counts when nothing else was named,
+/// and then opens its folder with nothing selected.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function chosenFrom(answers: Array<[string, Kind]>, mountPoints: string[]): Looked
+/// ```
+fn chosen_from(
+    answers: &[(PathBuf, Kind)],
+    mount_points: &[PathBuf],
+) -> Looked {
+    let mut named: Vec<monochromatic_common_folder::Named> = Vec::new();
+    for (path, kind) in answers {
+        if matches!(kind, Kind::Folder | Kind::Song) {
+            named.push(monochromatic_common_folder::Named {
+                path,
+                is_folder: *kind == Kind::Folder,
+            });
+        }
+    }
+    if named.is_empty() {
+        // The first file that is no song is taken, and `break` leaves the loop there.
+        for (path, kind) in answers {
+            if *kind == Kind::OtherFile {
+                named.push(monochromatic_common_folder::Named {
+                    path,
+                    is_folder: false,
+                });
+                break;
+            }
+        }
+    }
+    let Some(first) = named.first().copied() else {
+        for (_path, kind) in answers {
+            if *kind == Kind::Denied {
+                return Looked::Denied;
+            }
+        }
+        return Looked::Away;
+    };
+    // Songs on different drives have no folder in common.
+    // Until the virtual folder is built (step 3 of the plan), the first one's folder is opened and the
+    // songs of other drives are left out.
+    let root: PathBuf = match monochromatic_common_folder::common_folder(&named, mount_points) {
+        Some(folder) => folder,
+        None if first.is_folder => first.path.to_path_buf(),
+        None => first.path.parent().unwrap_or(first.path).to_path_buf(),
+    };
+    if monochromatic_drive_answer::system_denies_listing(&root) {
+        return Looked::Denied;
+    }
+    // The first song named that lies in the opened folder; a file that is no song is never in its list.
+    let mut select: Option<PathBuf> = None;
+    for entry in &named {
+        if !entry.is_folder && entry.path.starts_with(&root) {
+            select = Some(entry.path.to_path_buf());
+            break;
+        }
+    }
+    return Looked::Found {
+        root,
+        select,
+    };
+}
+
+/// Look at the named paths with the given mount points,
+/// way of asking and patience.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lookWith(paths: string[], mountPoints: string[], ask: Ask, wait: number): Looked
+/// ```
+pub(crate) fn look_with(
+    paths: &[PathBuf],
+    mount_points: &[PathBuf],
+    ask: &Ask,
+    wait: Duration,
+) -> Looked {
+    let answers: Vec<(PathBuf, Kind)> = ask_each(each_once(paths), mount_points, ask, wait);
+    return chosen_from(&answers, mount_points);
+}
+
+/// Look at the named paths on this computer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lookAtNamedPaths = (paths: string[]): Looked => lookWith(paths, mountPoints(), kindOf, WAIT);
+/// ```
+pub(crate) fn look_at_named_paths(paths: &[PathBuf]) -> Looked {
+    /// What:
+    ///     `use` inside a function brings the trait's method `mounts` into reach there.
+    /// Why:
+    ///     The mount list is the one the drive's record is made from.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import { Drives } from './drive_of_the_folder';
+    /// ```
+    use crate::drive_of_the_folder::Drives;
+    let mut mount_points: Vec<PathBuf> = Vec::new();
+    for volume in crate::drive_of_the_folder::ThisComputer.mounts() {
+        mount_points.push(volume.mount_point);
+    }
+    // `as Ask` turns the plain function into the shared kind of function.
+    return look_with(
+        paths,
+        &mount_points,
+        &(Arc::new(kind_of) as Ask),
+        WAIT_FOR_THE_OTHERS,
+    );
+}
+
+/// Tests of what named paths come to.
+#[cfg(test)]
+#[path = "named_paths_tests.rs"]
+mod tests;

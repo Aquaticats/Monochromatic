@@ -140,9 +140,15 @@ pants --no-pantsd export-codegen //package/gradle/switch-library-sites:test.unit
 ```
 
 It runs both builds' Gradle against two repositories on this machine that misbehave as told,
-and takes about five minutes.
-It needs a JDK 21 (`JAVA_HOME`) and each build's Gradle,
+and takes about five minutes here and three on a GitHub runner.
+It needs a JDK that Gradle runs on (`JAVA_HOME`) and each build's Gradle,
 which its wrapper fetches when it is not there.
+
+The push checks' package tests job runs it when this package,
+what it depends on,
+or either build's Gradle wrapper changes,
+so a Gradle update that moves what the script reaches into is seen there too.
+It needs nothing the job's runner does not already have.
 The system property `monochromatic.librarySites`,
 two addresses with a comma between,
 puts stand-ins in place of the two sites;

@@ -17,7 +17,7 @@ import {
   attemptMayStandSentence,
   discardFailedAttempt,
   providerLabel,
-  thresholdRefusalReason,
+  localRefusalReason,
 } from './chain.ts';
 import type { VirtualContext, } from './chain-types.ts';
 import {
@@ -25,6 +25,7 @@ import {
   type VirtualCreateRequest,
 } from './create-attempt.ts';
 import type { ImageExclusions, } from './image-exclusions.ts';
+import { jobAsk, } from './job-ask.ts';
 
 /**
  What the local container step answered.
@@ -37,6 +38,11 @@ export type LocalContainerStepOutcome =
     | {
       readonly capacityRefusal: boolean;
       readonly kind: 'continue';
+      /**
+       Whether this machine was passed over only for how full it is, so that it
+       still takes the job when no other place can.
+       */
+      readonly passedOverForLoad: boolean;
     };
 
 //region Local container step
@@ -57,6 +63,8 @@ export type LocalContainerStepOutcome =
 
  @param exclusions - places that cannot make the request's image
 
+ @param whateverTheLoad - whether no other place took the job, so it runs here however full this machine is
+
  @returns the container made locally, or that the chain continues with whether local had no room
 
  @throws Error when a local container create failed for a request reason or left an unconfirmed container
@@ -73,6 +81,7 @@ export async function runLocalContainerStep({
   name,
   refusals,
   rl,
+  whateverTheLoad,
 }: {
   readonly args: VirtualCreateRequest;
   readonly ctx: VirtualContext;
@@ -80,6 +89,7 @@ export async function runLocalContainerStep({
   readonly name: string;
   readonly refusals: string[];
   readonly rl: { readonly info: (message: string,) => void; };
+  readonly whateverTheLoad: boolean;
 },): Promise<LocalContainerStepOutcome> {
   /**
    Why Podman cannot make this image, when it cannot.
@@ -91,6 +101,7 @@ export async function runLocalContainerStep({
     return {
       capacityRefusal: false,
       kind: 'continue',
+      passedOverForLoad: false,
     };
   }
   /**
@@ -107,6 +118,7 @@ export async function runLocalContainerStep({
     return {
       capacityRefusal: true,
       kind: 'continue',
+      passedOverForLoad: false,
     };
   }
   /**
@@ -114,24 +126,28 @@ export async function runLocalContainerStep({
    */
   const probe = await ctx.probeResources();
   ctx.logReadings(probe,);
-  if (probe.atOrAboveThreshold) {
-    /**
-     The reading that sent the work away.
-     */
-    const reading = probe.thresholdResource;
-    /**
-     Sentence naming the resource and fraction.
-     */
-    const reason = (reading === undefined)
-      ? 'a local resource is at or above the 60% LXO threshold'
-      : thresholdRefusalReason(reading,);
-    rl.info(`not trying local Podman for ${VM_PREFIX}${name}: ${reason}`,);
-    refusals.push(`local container: ${reason}`,);
+  /**
+   Why the machine is passed over, or empty text.
+   */
+  const passedOver = localRefusalReason({
+    ask: jobAsk({
+      kind: 'container',
+      ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
+      ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
+    },),
+    probe,
+  },);
+  if ((passedOver !== '') && (!whateverTheLoad)) {
+    rl.info(`not trying local Podman for ${VM_PREFIX}${name} while another place may take it: ${passedOver}`,);
+    refusals.push(`local container: ${passedOver}`,);
     return {
       capacityRefusal: true,
       kind: 'continue',
+      passedOverForLoad: true,
     };
   }
+  if (passedOver !== '')
+    rl.info(`running ${VM_PREFIX}${name} here because no other place took it, although ${passedOver}`,);
   /**
    What the local container create answered.
    */
@@ -199,6 +215,7 @@ export async function runLocalContainerStep({
   return {
     capacityRefusal: true,
     kind: 'continue',
+    passedOverForLoad: false,
   };
 }
 

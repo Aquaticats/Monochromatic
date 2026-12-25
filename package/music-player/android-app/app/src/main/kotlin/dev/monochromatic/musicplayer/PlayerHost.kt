@@ -189,6 +189,8 @@ import androidx.compose.ui.Modifier
 // ```
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+// The window's own width, which decides where messages stand.
+import androidx.compose.ui.platform.LocalWindowInfo
 
 // What:     `import dev.monochromatic.musicplayer.core.PlayerHostModel` and the core types the host reads.
 // Why:      The pure rules and the core values live in the core package and are shared with the tests.
@@ -604,6 +606,8 @@ fun playerHost(
     // ```
     /** Height of the transport deck at the player's bottom edge in dp, or zero until the deck has been measured. */
     var deckHeightDp: Dp by remember { mutableStateOf(0.dp) }
+    /** What the round button of a short window remembers (D162). */
+    val deckButton: DeckButtonState = rememberDeckButtonState()
     /** Whether the playback area, which is the host's own focusable root, holds focus itself. */
     var rootFocused: Boolean by remember { mutableStateOf(false) }
     /** Whether the host root or any control inside it holds focus. */
@@ -959,6 +963,8 @@ fun playerHost(
     // ```
     /** Moves the host to one destination and saves the destination in the instance state. */
     fun go(next: PlayerRoute) {
+        // Another destination finds the deck as the button again.
+        deckButton.close()
         Log.i(LOG_TAG, "player host route=${PlayerRouteRules.encode(next)}")
         if (next == PlayerRoute.Settings && route != PlayerRoute.Settings) {
             settingsSelection = TemplateKind.entries.first()
@@ -1345,6 +1351,10 @@ fun playerHost(
     // ```
     /** Reloads the library off the main thread, then reconciles the controller on the main thread. */
     suspend fun reconcile() {
+        // During a visit the folder to list again is the visited one, not the person's own.
+        if (relistVisit(context, controller)) {
+            return
+        }
         /** The list the app has now, which a folder's walk is compared with. */
         val listed: List<Track>? = controller.listedRows()
         /** The library as the reload begins: what leaves it while the listing is read stays gone. */
@@ -1482,7 +1492,7 @@ fun playerHost(
         /** Name of the track, used in any failure message. */
         val name: String = trackFileNameOf(target.track.displayPath)
         /** Tree of the held folder grant, or null when no folder is held. */
-        val heldTree: Uri? = LibraryRoot.heldRoot(context)
+        val heldTree: Uri? = controller.visit?.folder?.tree ?: LibraryRoot.heldRoot(context)
         /** Whether the held grant can still change files. */
         val writable: Boolean = writableGrantCovers(context = context, treeUri = heldTree)
         /** Route chosen for this track from its URI and the grant. */
@@ -1490,6 +1500,7 @@ fun playerHost(
             trackUri = target.track.uri,
             treeUri = heldTree?.toString(),
             writableGrant = writable,
+            visitWithoutFolder = controller.visit?.let { visit -> visit.folder == null } == true,
         )
         Log.i(LOG_TAG, "player host trash route=${route.name} index=${target.indexInLibrary}")
         when (route) {
@@ -1747,6 +1758,12 @@ fun playerHost(
     // ```ts
     // const keyLayout = isCoverLayout(window.innerWidth) ? "folded-cover" : "unfolded";
     // ```
+    /**
+     * Whether messages have a right half to stand in (D162), by the width the window really has, as the page lays
+     * itself out: in split screen Android told the player 426 dp for a window 883 dp wide (Android 17 emulator,
+     * 2026-12-25).
+     */
+    val twoHalves: Boolean = !isCoverLayout(LocalWindowInfo.current.containerDpSize.width.value)
     /** Layout the screen draws at the current window width, which the keyboard rules read. */
     val keyLayout: HostKeyLayout = if (isCoverLayout(LocalConfiguration.current.screenWidthDp.toFloat())) {
         HostKeyLayout.FOLDED_COVER
@@ -2124,6 +2141,8 @@ fun playerHost(
             // The playback area is a focus stop of its own (its keys work while it holds focus), so it shows that:
             // the ring runs inside the window's edge, where nothing clips it (D117, D120).
             .keyboardFocusRing(visible = rootFocused, shape = RectangleShape, placement = FocusRingPlacement.INSIDE)
+            // Before the host's keys, so Escape closes the open deck first; and it sees every press beside it.
+            .closesDeckButton(state = deckButton)
             .hostKeyboard(binding = keyBinding),
     ) {
         CompositionLocalProvider(
@@ -2189,6 +2208,8 @@ fun playerHost(
                                 tabletopBandPx = tabletopBand,
                                 onDeckHeight = { height -> deckHeightDp = height },
                                 placeholder = placeholder,
+                                deckButton = deckButton,
+                                trackFailed = controller.loadFailure != null,
                             )
                         }
                         /** Start inset of the track menu: none on the folded cover, the inner-pane inset otherwise. */
@@ -2219,7 +2240,7 @@ fun playerHost(
                                 onDismiss = { menuTarget = null },
                             )
                         }
-                        // What:     The feedback overlay floats over the list, 16dp above the deck's top edge (D29).
+                        // What:     The feedback overlay floats over the list, in one column 16dp above the deck (D29).
                         // Why:      Drawn at the bottom edge of the page, it covered the deck's mode control on the
                         //           folded cover; floated over the list, it never changes the layout beneath it (D83).
                         //
@@ -2229,11 +2250,11 @@ fun playerHost(
                         // ```
                         // True-peak analysis shows no in-app indicator (D107): its progress is a system notification,
                         // so nothing here reserves space for it.
-                        // On the unfolded screen with a crease the overlay spans the left pane only, ending before the
-                        // crease band, so its text never crosses the fold (E2, D110).
+                        // With two panes the overlay stands at the bottom of the right one, clear of the crease,
+                        // whether the deck or the round button stands in the left one (D162).
                         feedbackOverlayPlacement(
                             deckHeightDp = deckHeightDp,
-                            unfolded = keyLayout == HostKeyLayout.UNFOLDED,
+                            unfolded = twoHalves,
                             creaseWidthPx = creaseWidthPx,
                         ) {
                             /**
@@ -2285,38 +2306,48 @@ fun playerHost(
                     /** Playing track's URI, which marks its row among the results. */
                     val playingUri: String? = state.currentIndex?.let { index -> controller.uriAt(index) }
                     CompositionLocalProvider(LocalAutoPlayOnSelect provides autoPlayOnSelect) {
-                        searchPage(
+                        deckBesideSearch(
+                            hasDeck = keyLayout != HostKeyLayout.FOLDED_COVER,
+                            state = deckButton,
+                            model = model.deck,
+                            actions = deckActions.copy(onRevealPlaying = null, onRevealFolder = null),
+                            failed = controller.loadFailure != null,
                             creaseWidthPx = creaseWidthPx,
-                            state = results,
-                            query = query,
-                            onQueryChange = { text -> query = text },
-                            onBack = { go(PlayerRoute.Player) },
-                            onClear = { query = "" },
-                            onOpenResult = { result -> openSearchResult(result) },
-                            currentTrackIndex = playingResultId(results, playingUri),
-                            deck = {
-                                transportDeck(
-                                    model = model.deck,
-                                    actions = deckActions.copy(onRevealPlaying = null, onRevealFolder = null),
-                                )
-                            },
-                            isPlaying = state.playing,
-                            complete = answer?.complete ?: true,
-                            onVisibleResultRows = { indices -> visibleSearchIndices = indices },
-                            folderBrowser = { browserModifier ->
-                                // The retained browser keeps its header (D51), which also pads for the status bar, so
-                                // the rail letters never draw over the clock while the keyboard shortens the viewport.
-                                Column(modifier = browserModifier) {
-                                    unfoldedFoldersHeader(title = model.libraryName, onOpen = playerActions.onOpen)
-                                    folderPickerPane(
-                                        sections = model.sections,
-                                        currentFolder = model.currentFolder,
-                                        onSelectFolder = { folder -> selectFolder(folder) },
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-                            },
-                        )
+                        ) { deckSlot ->
+                            searchPage(
+                                creaseWidthPx = creaseWidthPx,
+                                state = results,
+                                query = query,
+                                onQueryChange = { text -> query = text },
+                                onBack = { go(PlayerRoute.Player) },
+                                onClear = { query = "" },
+                                onOpenResult = { result -> openSearchResult(result) },
+                                currentTrackIndex = playingResultId(results, playingUri),
+                                deck = deckSlot,
+                                isPlaying = state.playing,
+                                complete = answer?.complete ?: true,
+                                onVisibleResultRows = { indices -> visibleSearchIndices = indices },
+                                folderBrowser = { browserModifier ->
+                                    // The retained browser keeps its header (D51), which also pads for the status
+                                    // bar, so the rail letters never draw over the clock while the keyboard shortens
+                                    // the viewport.
+                                    Column(modifier = browserModifier) {
+                                        Box(modifier = Modifier.reportsDeckHeader()) {
+                                            unfoldedFoldersHeader(
+                                                title = model.libraryName,
+                                                onOpen = playerActions.onOpen,
+                                            )
+                                        }
+                                        folderPickerPane(
+                                            sections = model.sections,
+                                            currentFolder = model.currentFolder,
+                                            onSelectFolder = { folder -> selectFolder(folder) },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
                 PlayerRoute.Settings,
@@ -2431,6 +2462,11 @@ fun playerHost(
                 }
 
             }
+            // What the system's question about notifications is for, over whichever page is shown (D170).
+            notificationReasonOverlay(
+                unfolded = twoHalves,
+                creaseWidthPx = creaseWidthPx,
+            )
         }
     }
 }

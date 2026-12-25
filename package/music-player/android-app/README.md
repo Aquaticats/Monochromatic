@@ -43,6 +43,35 @@ then places both shared libraries under `app/src/main/jniLibs` for Gradle packag
 [`app/build.gradle.kts`](app/build.gradle.kts) defines the single Android application module and its debug and
 release variants.
 
+## Songs opened from another app
+
+A file manager or another app can hand one song or several to the player
+([D171](../design/decisions.md),
+[the plan](../design/plan-songs-opened-from-a-file-manager.md)):
+`ACTION_VIEW`,
+`ACTION_SEND` and `ACTION_SEND_MULTIPLE` with `content:` addresses of audio.
+`MainActivity` is `singleTask`,
+so a running player takes them.
+
+- The first song is selected at once,
+  and "Auto-play on select" decides whether it plays.
+  The song that is current already goes on.
+- Songs that lie in one folder the player was given open the deepest folder below that grant
+  which holds them all.
+- Songs of two given folders,
+  or of none,
+  are listed alone under "Opened songs".
+  Songs listed alone have no trash.
+- It is a visit:
+  the chosen folder,
+  the track and the position saved in it stay as they were,
+  and the next ordinary start shows them.
+  Only the volume and the playback mode are stored meanwhile.
+- A `file:` address,
+  an address of the app's own providers and anything that is not audio are left out.
+  When nothing is left,
+  nothing changes and nothing is told.
+
 ## Shared Search and folder order
 
 `SearchService.kt` sends display paths to [the shared index](../search-core/README.md)
@@ -1705,7 +1734,7 @@ Where the room above the deck is lower than the messages,
 they come down over the deck by what is missing
 (`OpeningTrackWiringTest`).
 [`FeedbackPlacement.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackPlacement.kt) owns that placement:
-the container is aligned to the bottom start edge of the page and padded
+in one column the container is aligned to the bottom start edge of the page and padded
 16 dp above the transport deck's **measured** top edge,
 16 dp from the start and end edges,
 and the messages inside it stay at their content width and left alignment.
@@ -1729,9 +1758,12 @@ The container floats over the page and reserves nothing in it,
 so the deck,
 the track viewport and the folder browser keep their bounds when a message appears,
 expires or is dismissed (D83).
-On the unfolded screen with a crease it spans the left pane only,
-over that pane's folder list,
-and ends before the crease band (E2,
+With two panes it stands at the bottom of the right one,
+over the track list,
+above the system's gesture bar,
+and nothing lifts it (D162):
+the deck or the round button is in the left pane.
+It keeps that pane's clearance of the crease (E2,
 D110),
 and its message hops whole past the tabletop band (E3).
 
@@ -2282,6 +2314,15 @@ and it is reported once,
 in plain words,
 with no retry button.
 
+The charging sweep measures with one thread on every core,
+at the lowest priority,
+while nobody uses the phone or the player is in front and the only app visible,
+and with one thread otherwise (D173,
+`PlayerInFront.kt`);
+its reads wait behind the playing song's.
+It and `PeakSweepService` never measure side by side (`SweepTurn.kt`).
+[The decision page](DECISION.peak-sweep-parallelism.md) says what Android cannot tell it.
+
 The periodic charging sweep of `PeakSweepWorker` compares the media index's version and generation
 (`FolderIndexSource.mediaStoreMarkOf`,
 Android 11 and later) with the mark stored on disk in the plain
@@ -2412,6 +2453,7 @@ which made timings measure the collector.
 
 ## Test documents provider
 
+[`tools/invented-library-provider`](tools/invented-library-provider/README.md) serves up to millions of invented songs.
 [`tools/test-documents-provider`](tools/test-documents-provider/README.md) builds a small DocumentsProvider
 with roots that refuse creation,
 take files and later refuse,

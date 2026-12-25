@@ -1136,6 +1136,18 @@ class MainActivity : ComponentActivity() {
         //   Context.BIND_AUTO_CREATE,
         // );
         // ```
+        // What:     Hands songs of the starting intent on, before the service is bound.
+        // Why:      The service then hears of them before anything asks it to load the library, so a song
+        //           sounds without waiting for it. A recreated activity (`savedInstanceState` set) has the same
+        //           intent again and must not open it twice.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (savedInstanceState === null) takeSongsFrom(intent);
+        // ```
+        if (savedInstanceState == null) {
+            takeSongsFrom(intent)
+        }
         serviceBound = bindService(
             Intent(this, PlaybackService::class.java).setAction(PlaybackService.ACTION_LOCAL_BIND),
             connection,
@@ -1265,7 +1277,8 @@ class MainActivity : ComponentActivity() {
                                 },
                                 folderAccessTaken = folderAccessTaken != null,
                                 feedback = feedback,
-                                folderName = heldFolderName,
+                                // A visit names its own folder; the person's chosen one is not on screen.
+                                folderName = controller.visit?.name ?: heldFolderName,
                                 folderKnown = heldFolderRead,
                             )
                         }
@@ -1273,6 +1286,31 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    // What:     `onResume` and `onPause` are called as the screen comes to the front and leaves it.
+    // Why:      the charging job measures with several threads while the player is in front (D173).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // window.onfocus = () => playerInFront.resumed(); window.onblur = () => playerInFront.paused();
+    // ```
+    /** The screen came to the front. */
+    override fun onResume() {
+        super.onResume()
+        PlayerInFront.resumed(this)
+    }
+
+    /** The screen leaves the front. */
+    override fun onPause() {
+        PlayerInFront.paused(this)
+        super.onPause()
+    }
+
+    /** Android 10 and newer: with several screens resumed side by side, says whether this one is in use. */
+    override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+        super.onTopResumedActivityChanged(isTopResumedActivity)
+        PlayerInFront.topChanged(isTopResumedActivity)
     }
 
     // What:     `override fun onStart() { ... }` overrides the lifecycle hook called when
@@ -1317,6 +1355,36 @@ class MainActivity : ComponentActivity() {
         // this.binder?.rescan();
         // ```
         binder?.rescanOnForeground()
+    }
+
+    // What:     `onNewIntent` runs when a running activity is asked again, as `singleTask` in the manifest
+    //           arranges.
+    // Why:      The running player takes the songs, and no second one starts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // onNewIntent(intent) { takeSongsFrom(intent) }
+    // ```
+    /** Takes songs handed to the running activity. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        takeSongsFrom(intent)
+    }
+
+    // What:     Passes the songs of an intent to the playback service, when it has any.
+    // Why:      An ordinary start names none and does nothing here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const songs = outsideAddresses(intent); if (songs.length) handToPlaybackService(songs);
+    // ```
+    /** Hands on what another app asked to open. */
+    private fun takeSongsFrom(intent: Intent) {
+        /** The songs the intent asks for. */
+        val addresses: List<Uri> = outsideAddresses(intent)
+        if (addresses.isNotEmpty()) {
+            handToPlaybackService(this, addresses)
+        }
     }
 
     // What:     `override fun onStop() { ... }` overrides the lifecycle hook called when the

@@ -14,16 +14,17 @@ import { diskWeightArguments, } from '@monochromatic-dev/container-limit-core/ts
 import { isRecord, } from '../gcloud/record-fields.ts';
 import type { CreatedMachine, } from '../types.ts';
 import { ContainerRouteFailureError, } from '../route-failure.ts';
-import {
-  floorsInEffect,
-} from '../size-request.ts';
+import { containerAllocation, } from '../size-request.ts';
 import {
   PODMAN_IDLE_COMMAND,
   podmanContainerName,
   validatePodmanName,
 } from './config.ts';
 import { podmanImageNamed, } from './image-of-a-name.ts';
-import { runPodman, } from './runner.ts';
+import {
+  podmanOutputExcerpt,
+  runPodman,
+} from './runner.ts';
 
 //region Constants
 
@@ -75,6 +76,48 @@ export function listedNames({
 //region Create
 
 /**
+ The processors and memory a container is created with, which a create asks
+ Podman for and the `LXO` line for a job counts.
+
+ @param memoryGiB - memory the caller wrote, when any
+
+ @param vcpus - processors the caller wrote, when any
+
+ @returns the two numbers Podman is given: each one the caller wrote, and
+ {@link DEFAULT_CONTAINER_ALLOCATION}'s number for one left out or both
+
+ @example
+ ```ts
+ podmanAllocation({ vcpus: 2 }); // { memoryMiB: 8_192, processors: 2 }
+ ```
+ */
+export function podmanAllocation({
+  memoryGiB,
+  vcpus,
+}: {
+  readonly memoryGiB?: number;
+  readonly vcpus?: number;
+},): {
+  readonly memoryMiB: number;
+  readonly processors: number;
+} {
+  /**
+   The numbers this container is made with.
+   */
+  const allocation = containerAllocation({
+    ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+    ...((vcpus === undefined) ? {} : { vcpus, }),
+  },);
+  return {
+    memoryMiB: Math.max(
+      MINIMUM_PODMAN_MEMORY_MIB,
+      Math.round(allocation.memoryGiB * MEBIBYTES_PER_GIBIBYTE),
+    ),
+    processors: allocation.vcpus,
+  };
+}
+
+/**
  Creates and starts one Podman container.
 
  @param name - machine name without mvm's prefix
@@ -107,14 +150,14 @@ export async function podmanCreate({
 },): Promise<CreatedMachine> {
   validatePodmanName(name,);
   /**
-   Floors in effect for this request.
+   Processors and memory Podman is asked for.
    */
-  const floors = floorsInEffect({
-    named: (vcpus === undefined) && (memoryGiB === undefined),
-    request: {
-      ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
-      ...((vcpus === undefined) ? {} : { vcpus, }),
-    },
+  const {
+    memoryMiB,
+    processors,
+  } = podmanAllocation({
+    ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+    ...((vcpus === undefined) ? {} : { vcpus, }),
   },);
   /**
    Full container name Podman knows it by.
@@ -143,7 +186,7 @@ export async function podmanCreate({
     throw new ContainerRouteFailureError({
       kind: 'outage',
       message: `podman ps failed before creating ${fullName}: ${caughtValueText(
-        new Error(`${before.stderr}${before.stdout}`.trim(),),
+        new Error(podmanOutputExcerpt(before,),),
       )}`,
     },);
   }
@@ -158,15 +201,6 @@ export async function podmanCreate({
     },);
   }
   /**
-   Memory Podman is asked for, in mebibytes.
-   */
-  const memoryMiB = Math.max(
-    MINIMUM_PODMAN_MEMORY_MIB,
-    Math.round((floors.request
-      .memoryGiB
-      ?? 1) * MEBIBYTES_PER_GIBIBYTE),
-  );
-  /**
    What `podman create` answered.
    */
   const created = await runPodman({
@@ -179,9 +213,7 @@ export async function podmanCreate({
       '--label',
       `mvm-name=${name}`,
       '--cpus',
-      String(floors.request
-        .vcpus
-        ?? 1,),
+      String(processors,),
       '--memory',
       `${String(memoryMiB,)}m`,
       // Podman's own default bounds the processes; nothing but this lowers the container's share of the disk.
@@ -195,7 +227,7 @@ export async function podmanCreate({
     throw new ContainerRouteFailureError({
       kind: classifyCreateFailure(`${created.stderr}${created.stdout}`,),
       message: `podman create ${fullName} exited ${String(created.status ?? 'without a status',)}: ${
-        `${created.stderr}${created.stdout}`.trim()
+        podmanOutputExcerpt(created,)
       }`,
     },);
   }
@@ -221,7 +253,7 @@ export async function podmanCreate({
     throw new ContainerRouteFailureError({
       kind: classifyCreateFailure(`${started.stderr}${started.stdout}`,),
       message: `podman start ${fullName} exited ${String(started.status ?? 'without a status',)}: ${
-        `${started.stderr}${started.stdout}`.trim()
+        podmanOutputExcerpt(started,)
       }`,
     },);
   }
@@ -232,9 +264,7 @@ export async function podmanCreate({
     ],
     provider: 'podman',
     providerName: fullName,
-    sizeLine: `size ${String(floors.request
-      .vcpus
-      ?? 1,)} vCPUs and ${String(memoryMiB,)} MiB of memory in a Podman container on this workstation at 0.0000 USD per hour`,
+    sizeLine: `size ${String(processors,)} vCPUs and ${String(memoryMiB,)} MiB of memory in a Podman container on this workstation at 0.0000 USD per hour`,
   };
 }
 

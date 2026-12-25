@@ -1,0 +1,331 @@
+{
+  "source": "gh api --include of gh 2.108.0 against api.github.com on 2026-12-25, of the publish run 51754690591 and its jobs and listing. Header blocks as printed; bodies cut to the fields the programs read.",
+  "answered200Headers": "HTTP/2.0 200 OK\nAccess-Control-Allow-Origin: *\nAccess-Control-Expose-Headers: ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning\nCache-Control: private, max-age=60, s-maxage=60\nContent-Security-Policy: default-src 'none'\nContent-Type: application/json; charset=utf-8\nDate: Fri, 25 Dec 2026 09:58:42 GMT\nEtag: W/\"a6fb178e4c748dfa48f0a27f9e1cee3d004c0d2a1003cc86488b4636a069b987\"\nReferrer-Policy: origin-when-cross-origin, strict-origin-when-cross-origin\nServer: github.com\nStrict-Transport-Security: max-age=31536000; includeSubdomains; preload\nVary: Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With\nX-Accepted-Oauth-Scopes: \nX-Content-Type-Options: nosniff\nX-Frame-Options: deny\nX-Github-Api-Version-Selected: 2022-11-28\nX-Github-Edge-Region: iad\nX-Github-Media-Type: github.v3; format=json\nX-Github-Request-Id: 89A0:26E992:E25ACE:2915350:6B2E3E51\nX-Oauth-Client-Id: 178c6fc778ccc68e1d6a\nX-Oauth-Scopes: delete_repo, gist, read:org, repo, workflow\nX-Ratelimit-Limit: 5000\nX-Ratelimit-Remaining: 4874\nX-Ratelimit-Reset: 1798195746\nX-Ratelimit-Resource: core\nX-Ratelimit-Used: 126\nX-Xss-Protection: 0",
+  "answered304": "HTTP/2.0 304 Not Modified\nAccess-Control-Allow-Origin: *\nAccess-Control-Expose-Headers: ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning\nCache-Control: private, max-age=60, s-maxage=60\nContent-Security-Policy: default-src 'none'\nDate: Fri, 25 Dec 2026 09:58:47 GMT\nEtag: \"a6fb178e4c748dfa48f0a27f9e1cee3d004c0d2a1003cc86488b4636a069b987\"\nReferrer-Policy: origin-when-cross-origin, strict-origin-when-cross-origin\nServer: github.com\nStrict-Transport-Security: max-age=31536000; includeSubdomains; preload\nVary: Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With\nX-Content-Type-Options: nosniff\nX-Frame-Options: deny\nX-Github-Api-Version-Selected: 2022-11-28\nX-Github-Edge-Region: iad\nX-Github-Request-Id: 89A2:27D7F3:EA5981:2A78E61:6B2E3E57\nX-Ratelimit-Limit: 5000\nX-Ratelimit-Remaining: 4874\nX-Ratelimit-Reset: 1798195746\nX-Ratelimit-Resource: core\nX-Ratelimit-Used: 126\nX-Xss-Protection: 0\n\n",
+  "answered304ErrorText": "gh: HTTP 304\n",
+  "answered404Headers": "HTTP/2.0 404 Not Found\nAccess-Control-Allow-Origin: *\nAccess-Control-Expose-Headers: ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning\nContent-Security-Policy: default-src 'none'\nContent-Type: application/json; charset=utf-8\nDate: Fri, 25 Dec 2026 09:58:54 GMT\nReferrer-Policy: origin-when-cross-origin, strict-origin-when-cross-origin\nServer: github.com\nStrict-Transport-Security: max-age=31536000; includeSubdomains; preload\nVary: Accept-Encoding, Accept, X-Requested-With\nX-Accepted-Oauth-Scopes: \nX-Content-Type-Options: nosniff\nX-Frame-Options: deny\nX-Github-Api-Version-Selected: 2022-11-28\nX-Github-Edge-Region: iad\nX-Github-Media-Type: github.v3; format=json\nX-Github-Request-Id: 90F0:393348:D9C47B:2784741:6B2E3E5D\nX-Oauth-Client-Id: 178c6fc778ccc68e1d6a\nX-Oauth-Scopes: delete_repo, gist, read:org, repo, workflow\nX-Ratelimit-Limit: 5000\nX-Ratelimit-Remaining: 4873\nX-Ratelimit-Reset: 1798195746\nX-Ratelimit-Resource: core\nX-Ratelimit-Used: 127\nX-Xss-Protection: 0",
+  "answered404Body": {
+    "message": "Not Found",
+    "documentation_url": "https://docs.github.com/rest/actions/workflow-runs#get-a-workflow-run",
+    "status": "404"
+  },
+  "answered404ErrorText": "gh: Not Found (HTTP 404)\n",
+  "run": {
+    "id": 51754690591,
+    "name": "cargo-publish",
+    "head_branch": "release/dry-run-monochromatic-xml-edit-0.1.3",
+    "head_sha": "620b7b1f53e30329ebd01492cb14b749c85ec7b5",
+    "path": ".github/workflows/cargo-publish.yml",
+    "event": "workflow_dispatch",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-25T08:23:25Z",
+    "run_attempt": 2
+  },
+  "jobs": {
+    "total_count": 12,
+    "jobs": [
+      {
+        "id": 160004707626,
+        "name": "publish-crate (monochromatic-xml-edit)",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Checkout",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Publish the crate",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Post Publish the crate",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Post Checkout",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          }
+        ]
+      },
+      {
+        "id": 160004708064,
+        "name": "detect",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Checkout",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Set up the pinned Node and the workspace packages the program imports",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Detect every crate's version bump and label",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Post Checkout",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          }
+        ]
+      },
+      {
+        "id": 160004709060,
+        "name": "test-crate (monochromatic-xml-edit)",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Checkout",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Set up node, pnpm and the task CLI",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Say whether a hosted runner can test the crate",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Say what the crate's tests need of the runner",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Install the system libraries the crate's tests need",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Install the pinned Rust toolchain and the components the crate tests read",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Install the repository tools the crate's tests run",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Test the crate",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Upload the record of this crate's tests",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Post Checkout",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 20
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 21
+          }
+        ]
+      },
+      {
+        "id": 160004709613,
+        "name": "create-release-alpha (${{ matrix.crate }})",
+        "status": "completed",
+        "conclusion": "skipped",
+        "steps": []
+      },
+      {
+        "id": 160004755856,
+        "name": "publish-crate-alpha (${{ matrix.crate }})",
+        "status": "completed",
+        "conclusion": "skipped",
+        "steps": []
+      },
+      {
+        "id": 160004766192,
+        "name": "async-prompt-speed",
+        "status": "completed",
+        "conclusion": "skipped",
+        "steps": []
+      },
+      {
+        "id": 160004777018,
+        "name": "build-binary (${{ matrix.crate }}, ${{ matrix.target }})",
+        "status": "completed",
+        "conclusion": "skipped",
+        "steps": []
+      },
+      {
+        "id": 160004779439,
+        "name": "detection-result",
+        "status": "completed",
+        "conclusion": "skipped",
+        "steps": []
+      },
+      {
+        "id": 160005158112,
+        "name": "publish-crate-stage-2 (${{ matrix.crate }})",
+        "status": "completed",
+        "conclusion": "skipped",
+        "steps": []
+      },
+      {
+        "id": 160005158674,
+        "name": "merge-release",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Checkout",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Set up the pinned Node and the workspace packages the program imports",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Merge the version bump into the default branch",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Post Checkout",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          }
+        ]
+      },
+      {
+        "id": 160005159800,
+        "name": "publish-crate-stage-3 (${{ matrix.crate }})",
+        "status": "completed",
+        "conclusion": "skipped",
+        "steps": []
+      },
+      {
+        "id": 160005160712,
+        "name": "create-release (${{ matrix.crate }})",
+        "status": "completed",
+        "conclusion": "skipped",
+        "steps": []
+      }
+    ]
+  },
+  "runs": {
+    "total_count": 4,
+    "workflow_runs": [
+      {
+        "id": 51754690591,
+        "head_sha": "620b7b1f53e30329ebd01492cb14b749c85ec7b5",
+        "head_branch": "release/dry-run-monochromatic-xml-edit-0.1.3",
+        "event": "workflow_dispatch",
+        "created_at": "2026-12-25T08:23:25Z"
+      },
+      {
+        "id": 51746636709,
+        "head_sha": "5ce1e98817360da618e2a189e4b4d0e4e83f1dd8",
+        "head_branch": "release/dry-run-monochromatic-xml-edit-0.1.3",
+        "event": "workflow_dispatch",
+        "created_at": "2026-12-25T07:21:36Z"
+      },
+      {
+        "id": 51727223636,
+        "head_sha": "44449edb39f6d3b00dc81fded8ccb611752527a0",
+        "head_branch": "release/dry-run-monochromatic-xml-edit-0.1.3",
+        "event": "workflow_dispatch",
+        "created_at": "2026-12-25T04:49:44Z"
+      },
+      {
+        "id": 51725406124,
+        "head_sha": "3e313063f979e7ce2abd96897eabf793e6e5d261",
+        "head_branch": "release/dry-run-monochromatic-xml-edit-0.1.3",
+        "event": "workflow_dispatch",
+        "created_at": "2026-12-25T04:34:57Z"
+      }
+    ]
+  }
+}

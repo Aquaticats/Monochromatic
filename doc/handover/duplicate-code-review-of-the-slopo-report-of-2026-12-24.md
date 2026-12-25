@@ -186,26 +186,15 @@ pants --no-pantsd export-codegen //:slopo.analyze
     and one alone takes under a minute.
     Worktrees are therefore made one after the other,
     and builds and tests run on rented machines with `mvm run-commit`.
-    State at 2026-12-25T03:57.
-    On `main` and running here:
-    `claude-cpu-cap/daemon`,
-    `garage-file-sync/linux-client`,
-    `hardware-error/watch`,
-    `claude-code-plugin/stop-reminder`,
-    `monorepo-task/core-exec` (the daily update,
-    whose timer starts it next at 00:37 on 2026-12-26)
-    and `pi-shared/subagent-driver` (from the next start of a batch).
-    On `main` and waiting for an alpha:
-    `file-enforcer` and `before-enter/cli`.
-    With a Sonnet writer,
-    each in a worktree and on a branch of its own,
-    `feat/<package>-moves-off-notify-send`:
-    `pi-plugin-agent-settled-notification` and `mvm-cli`.
-    These end on the model they started with.
-    Both declare the package on `main` already,
-    which keeps a test of `core-exec` red:
-    the declaration of each that has not landed by 06:00 is taken out,
-    as was promised to the session that asked.
+    Done on 2026-12-25:
+    all ten programs are on `main` and run here,
+    `file-enforcer` as 0.1.4-alpha.12 and `before-enter` as 0.1.0-alpha.13
+    ([the decision](../decision/plain-notify-send-is-deprecated-everywhere.md) lists them).
+    The unit file of `file-enforcer`'s watch is read in the old words until the next login,
+    which differ in a `PATH` line that nothing needs any more.
+    Outside the repository,
+    `/etc/systemd/system/mount-860.service` still starts `notify-send`;
+    the owner is asked what to do with it in [the questions](questions-for-the-owner.md).
     The library that programs of the checkout load is built by
     `pants --no-pantsd export-codegen //package/desktop-notification/core:build`,
     last on 2026-12-25 at 03:17.
@@ -215,14 +204,16 @@ pants --no-pantsd export-codegen //:slopo.analyze
     With fish 3.7.0,
     which does not know a key by its name,
     36 of them fail on the old program and the new one alike.
-    `feat/the-notification-crate-joins-the-release-pipeline-for-alphas` sets up the alphas on GitHub.
+    The notification crate is in the release registry.
+    The pipeline makes no GitHub release for a crate that ships no program,
+    so an alpha of this one would be its version on `main` and nothing to download;
+    the owner has asked for alphas of both and is asked there.
     The texts of Plasma's job view are encoded too since `4b5a6a85fb7`.
     Left over:
     nobody has seen that on a running desktop,
     and a screen reader is given the entities
     (`package/desktop-notification/core-rust/README.md`,
     "A Plasma job view").
-    The notification crate still has to join the release pipeline for its alphas.
 
 The owner said on 2026-12-24 that the DeepSeek Harness writer of the cost-dismissal log is off too,
 and it was removed from the `web` profile.

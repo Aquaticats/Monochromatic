@@ -63,6 +63,7 @@ import {
   it,
   LAST_RESORT_MS,
 } from '../../fixture.test-limits.ts';
+import { endAtTheLastResort, } from '../../fixture.wait-with-an-end.ts';
 
 //region Fixtures
 
@@ -247,6 +248,10 @@ async function runWriteScript({
     },
   );
   /**
+   Ends the child should it never close.
+   */
+  const bound = endAtTheLastResort({ child, },);
+  /**
    Pieces of standard error.
    */
   const pieces: string[] = [];
@@ -265,6 +270,7 @@ async function runWriteScript({
     child,
     'close',
   );
+  bound.throwIfEnded();
   return {
     disk: await diskText(disk,),
     status: ended[0],
@@ -659,6 +665,10 @@ await describe({
             stdio: 'ignore',
           },
         );
+        /**
+         Ends the child should it never close.
+         */
+        const bound = endAtTheLastResort({ child, },);
         const exited = once(
           child,
           'exit',
@@ -673,6 +683,7 @@ await describe({
          Exit status of the interrupted create.
          */
         const ended: readonly unknown[] = await exited;
+        bound.throwIfEnded();
         expect(ended[0],).not.toBe(0,);
         expect((await readGcloudWorld({ state, },)).instances,).toEqual([],);
       },

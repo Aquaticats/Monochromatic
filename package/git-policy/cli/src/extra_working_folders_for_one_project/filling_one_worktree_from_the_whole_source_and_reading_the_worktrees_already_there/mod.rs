@@ -22,9 +22,6 @@
 //!   and why they do not.
 //! - `worktree_finish_commands.rs`:
 //!   the commands a message prints to finish or remove a worktree an interrupted `git worktree add` left.
-//! - `worktree_kept_notices.rs`:
-//!   the record of a worktree a removal kept,
-//!   which the next command of the repository shows once.
 //! - `worktree_removed_notices.rs`:
 //!   the notice that the commit service removed a worktree whose branch landed,
 //!   and the lines a handed-over removal stores for its outcome.
@@ -42,8 +39,6 @@
 //! - `worktree_process_inside.rs`:
 //!   whether any process is working inside a folder,
 //!   which keeps a landed worktree.
-//! - `which_namespaces_the_service_stands_in.rs`:
-//!   which user namespace and which process namespace the commit service stands in.
 //! - `whether_this_service_sees_every_program.rs`:
 //!   whether the service may judge who works in a folder.
 //! - `worktree_waiting_removal_notices.rs`:
@@ -51,6 +46,9 @@
 //! - `worktree_landed_registrations.rs`:
 //!   the linked worktrees a repository registers,
 //!   with the branch each one has checked out.
+//! - `worktree_kept_notices.rs`:
+//!   the record of a worktree a removal kept,
+//!   which the next command of the repository shows once.
 //! - `worktree_snapshot_source_changed_paths.rs`:
 //!   what Git's status lists as changed or untracked in a worktree,
 //!   for the snapshot source.
@@ -114,10 +112,6 @@ pub mod worktree_removed_notices;
 /// The notice that a removal waits for a commit service that sees every program,
 /// written once and shown once.
 pub(crate) mod worktree_waiting_removal_notices;
-
-/// Which user namespace and process namespace the commit service stands in,
-/// read from the process table it was given.
-pub mod which_namespaces_the_service_stands_in;
 
 /// Whether the commit service sees every program,
 /// which every removal it makes by itself asks first.

@@ -74,8 +74,8 @@ export {
   validateBeamContainerName,
 } from './config.ts';
 export {
+  beamContainerAllocation,
   beamContainerCreate,
-  containerIdOfCreateAnswer,
 } from './create.ts';
 export {
   beamContainerExec,
