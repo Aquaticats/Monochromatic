@@ -452,17 +452,16 @@ impl Holder {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function installMacosOpenHandler(): Holder | undefined { return undefined; }
+/// function installMacosOpenHandler(): void {}
 /// ```
-pub fn install_macos_open_handler() -> Option<Holder> {
-    // What:     `None` says this system has no macOS delegate method to add.
+pub fn install_macos_open_handler() {
+    // What:     Nothing runs on Linux.
     // Why:      The call is shared with macOS without a `cfg` at the player's call site.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return undefined;
+    // return;
     // ```
-    return None;
 }
 
 /// What:

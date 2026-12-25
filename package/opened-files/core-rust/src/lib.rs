@@ -123,17 +123,16 @@ use not_linux as platform;
 
 /// What:
 ///     `install_macos_open_handler` adds the AppKit delegate method that receives Finder's
-///     opened songs and folders,
-///     and returns the holder through which the program receives them.
+///     opened songs and folders.
 /// Why:
 ///     The player calls this after Slint has made its event loop and before it runs;
-///     a missing winit class or delegate yields `None` and one log line,
+///     a missing winit class or delegate logs one line and returns,
 ///     never a panic.
-///     On Linux and Windows it returns `None` and does nothing.
+///     On Linux and Windows it does nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function installMacosOpenHandler(): Holder | undefined;
+/// export function installMacosOpenHandler(): void;
 /// ```
 pub use platform::install_macos_open_handler;
 

@@ -24,13 +24,15 @@
 ///     `NSURL::fileSystemRepresentation` gives a C string of path bytes,
 ///     which may hold bytes that are not UTF-8;
 ///     reading them as bytes keeps spaces,
-/// non-ASCII letters and non-UTF-8 names.
+/// non-ASCII letters and non-UTF-8 names;
+///     class names,
+/// selectors and type encodings are C strings too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: Buffer.from(ptr).toString('latin1') preserves the raw bytes.
 /// ```
-use std::ffi::CStr as PathCStr;
+use std::ffi::CStr;
 use std::os::unix::ffi::OsStrExt as PathBytesExt;
 /// Imports the borrowed path type.
 /// What:
@@ -83,18 +85,6 @@ use std::sync::Arc;
 /// ```
 use std::sync::OnceLock;
 
-/// Imports how one C string is passed to the Objective-C runtime.
-/// What:
-///     `CStr` is a NUL-terminated C string literal or borrow.
-/// Why:
-///     Class names,
-/// selectors and method type encodings are C strings.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type CStr = string;
-/// ```
-use std::ffi::CStr;
 /// Imports the length of time the shared crate signature names.
 /// What:
 ///     `Duration` is a length of time.
@@ -230,26 +220,6 @@ use objc2_foundation::{
 /// ```
 const WINIT_DELEGATE_CLASS: &CStr = c"WinitApplicationDelegate";
 
-/// What:
-///     `open_urls_selector` names the AppKit delegate method that receives the files to open.
-/// Why:
-///     AppKit sends this selector,
-///     with the application and an array of file addresses.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const openUrlsSelector = 'application:openURLs:';
-/// ```
-fn open_urls_selector() -> Sel {
-    // What:     `sel!(application:openURLs:)` is the interned selector for the method.
-    // Why:      Objective-C finds the added method by this selector.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return 'application:openURLs:';
-    // ```
-    return sel!(application:openURLs:);
-}
 
 /// What:
 ///     `OPEN_URLS_TYPE_ENCODING` is the Objective-C type encoding of the added method:
@@ -326,7 +296,7 @@ fn delivery_state() -> &'static Arc<DeliveryState> {
 ///   return Buffer.from(bytes).toString('utf8'); // bytes kept as-is on Unix
 /// }
 /// ```
-pub(crate) fn path_from_file_system_representation(bytes: &PathCStr) -> PathBuf {
+pub(crate) fn path_from_file_system_representation(bytes: &CStr) -> PathBuf {
     // What:     `bytes.to_bytes()` borrows the C string's bytes without the trailing NUL.
     // Why:      A path is arbitrary bytes and need not be UTF-8.
     //
@@ -394,7 +364,7 @@ pub(crate) fn path_of_url(url: &NSURL) -> Option<PathBuf> {
     // ```ts
     // const bytes = cstr(ptr);
     // ```
-    let bytes: &CStr = unsafe { PathCStr::from_ptr(representation.as_ptr()) };
+    let bytes: &CStr = unsafe { CStr::from_ptr(representation.as_ptr()) };
     // What:     `Some(...)` wraps the present path in the `Option` success variant.
     // Why:      The address is a file address and has a path.
     //
@@ -469,6 +439,17 @@ pub(crate) fn open_urls_received(urls: &NSArray<NSURL>) {
         paths,
         activation_token: None,
     };
+    // What:     `tracing::debug!(paths = ?opened.paths, ...)` records the exact paths AppKit sent.
+    // Why:      The trial and a bug report can see which names crossed the Objective-C boundary.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // log.debug('AppKit sent open URLs', opened.paths);
+    // ```
+    tracing::debug!(
+        paths = ?opened.paths,
+        "AppKit sent open URLs to the running application"
+    );
     // What:     `delivery_state().open_received(opened)` hands the open to the callback,
     //           or queues it while no callback is registered yet.
     // Why:      AppKit calls this before or after the engine stands.
@@ -538,7 +519,7 @@ pub(crate) fn add_open_urls_method(class: &AnyClass) -> bool {
     // ```ts
     // if (class.instanceMethod(selector) !== null) return false;
     // ```
-    let selector: Sel = open_urls_selector();
+    let selector: Sel = sel!(application:openURLs:);
     if class.instance_method(selector).is_some() {
         return false;
     }
@@ -587,9 +568,9 @@ pub(crate) fn add_open_urls_method(class: &AnyClass) -> bool {
 /// What:
 ///     `install_on` adds the open method to the class of `delegate`,
 ///     when `delegate` is present and its class is named `expected_class_name`,
-///     and returns a [`Holder`].
+///     and returns whether the class now has the method.
 ///     When it cannot,
-///     it logs one warning line and returns `None`.
+///     it logs one warning line and returns `false`.
 ///     `delegate` is the borrowed application delegate (or nothing when AppKit has none);
 ///     `expected_class_name` is the class name the caller expects.
 /// Why:
@@ -598,29 +579,29 @@ pub(crate) fn add_open_urls_method(class: &AnyClass) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function installOn(delegate: AnyObject | undefined, expectedClassName: string): Holder | undefined {
-///   if (!delegate || delegate.class().name() !== expectedClassName) { warn(...); return undefined; }
-///   if (!addOpenUrlsMethod(delegate.class())) { warn(...); return undefined; }
-///   return new Holder(deliveryState());
+/// function installOn(delegate: AnyObject | undefined, expectedClassName: string): boolean {
+///   if (!delegate || delegate.class().name() !== expectedClassName) { warn(...); return false; }
+///   if (!addOpenUrlsMethod(delegate.class())) { warn(...); return false; }
+///   return true;
 /// }
 /// ```
 pub(crate) fn install_on(
     delegate: Option<&AnyObject>,
     expected_class_name: &CStr,
-) -> Option<Holder> {
+) -> bool {
     // What:     `delegate` is the `Option` of the borrowed delegate; `None` means AppKit has none.
     // Why:      A later winit or an early call has no delegate to attach to.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!delegate) { warn(...); return undefined; }
+    // if (!delegate) { warn(...); return false; }
     // ```
     let Some(found_delegate) = delegate else {
         tracing::warn!(
             class = %expected_class_name.to_string_lossy(),
             "the open-URLs method was not added: the application has no delegate; Finder opens reach the player only as arguments"
         );
-        return None;
+        return false;
     };
     // What:     `found_delegate.class()` is the object's dynamic class,
     //           and `.name()` is its NUL-terminated class name.
@@ -636,14 +617,14 @@ pub(crate) fn install_on(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (cls.name() !== expectedClassName) { warn(...); return undefined; }
+    // if (cls.name() !== expectedClassName) { warn(...); return false; }
     // ```
     if class.name() != expected_class_name {
         tracing::warn!(
             class = %expected_class_name.to_string_lossy(),
             "the open-URLs method was not added: the application delegate is not of that class; Finder opens reach the player only as arguments"
         );
-        return None;
+        return false;
     }
     // What:     `add_open_urls_method` adds the method and reports whether the class now has it.
     // Why:      A later winit that already has it, or a runtime refusal, is told in one line.
@@ -653,54 +634,51 @@ pub(crate) fn install_on(
     // const added = addOpenUrlsMethod(cls);
     // ```
     let added: bool = add_open_urls_method(class);
-    // What:     `if !added` logs one warning and returns `None`.
+    // What:     `if !added` logs one warning and returns `false`.
     // Why:      The player starts as today without the Finder method.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!added) { warn(...); return undefined; }
+    // if (!added) { warn(...); return false; }
     // ```
     if !added {
         tracing::warn!(
             class = %expected_class_name.to_string_lossy(),
             "the open-URLs method was not added: the runtime refused it; Finder opens reach the player only as arguments"
         );
-        return None;
+        return false;
     }
-    // What:     `Some(Holder::new(Arc::clone(delivery_state())))` wraps the new holder in `Option`.
-    // Why:      The program gets a holder with the same `deliver_to` as on Linux.
+    // What:     `return true;` reports that the class now has the method.
+    // Why:      The caller sets the delegate again only when the method was added.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return new Holder(deliveryState());
+    // return true;
     // ```
-    return Some(Holder::new(Arc::clone(delivery_state())));
+    return true;
 }
 
 /// What:
 ///     `install_macos_open_handler` adds `application:openURLs:` to the running application's
 ///     delegate class,
-///     sets the delegate again,
-///     and returns a [`Holder`] through which the program receives the paths.
-///     It returns `None` with one warning line when the class or the delegate is missing or
-///     named differently (a later winit).
+///     sets the delegate again.
+///     It logs one warning line and returns without changing anything when the class or the
+///     delegate is missing or named differently (a later winit).
 /// Why:
 ///     The player calls this after Slint has made its event loop and before it runs;
 ///     the method then receives Finder's open calls both before and after the window stands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function installMacosOpenHandler(): Holder | undefined {
+/// function installMacosOpenHandler(): void {
 ///   const mtm = MainThreadMarker.new();
-///   if (!mtm) { warn(...); return undefined; }
+///   if (!mtm) { warn(...); return; }
 ///   const app = NSApplication.sharedApplication(mtm);
-///   const holder = installOn(app.delegate(), 'WinitApplicationDelegate');
-///   if (!holder) return undefined;
+///   if (!installOn(app.delegate(), 'WinitApplicationDelegate')) return;
 ///   app.setDelegate(app.delegate());
-///   return holder;
 /// }
 /// ```
-pub fn install_macos_open_handler() -> Option<Holder> {
+pub fn install_macos_open_handler() {
     // What:     `MainThreadMarker::new()` is `Some` only on the main thread;
     //           `None` means this is not the AppKit thread.
     // Why:      `NSApplication` may only be messaged on the main thread.
@@ -715,7 +693,7 @@ pub fn install_macos_open_handler() -> Option<Holder> {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (main_thread === undefined) { warn(...); return undefined; }
+    // if (main_thread === undefined) { warn(...); return; }
     // const mtm = main_thread;
     // ```
     let mtm: MainThreadMarker = match main_thread {
@@ -725,7 +703,7 @@ pub fn install_macos_open_handler() -> Option<Holder> {
                 class = %WINIT_DELEGATE_CLASS.to_string_lossy(),
                 "the open-URLs method was not added: not on the main thread; Finder opens reach the player only as arguments"
             );
-            return None;
+            return;
         }
     };
     // What:     `NSApplication::sharedApplication(mtm)` returns the one shared application object.
@@ -756,34 +734,26 @@ pub fn install_macos_open_handler() -> Option<Holder> {
         Some(held) => Some(unsafe { &*(Retained::as_ptr(held) as *const AnyObject) }),
         None => None,
     };
-    // What:     `install_on(delegate_object, class name)` adds the method and reports the holder.
+    // What:     `install_on(delegate_object, class name)` adds the method and reports whether it did.
     // Why:      Finding or missing the delegate is the one place that logs the warning.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const holder = installOn(delegateObject, WINIT_DELEGATE_CLASS);
+    // const added = installOn(delegateObject, WINIT_DELEGATE_CLASS);
     // ```
-    let holder: Option<Holder> = install_on(delegate_object, WINIT_DELEGATE_CLASS);
-    // What:     `if holder.is_some()` sets the same delegate back on the application.
+    let added: bool = install_on(delegate_object, WINIT_DELEGATE_CLASS);
+    // What:     `if added` sets the same delegate back on the application.
     // Why:      The plan adds the method and sets the delegate again so AppKit sees the class anew.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (holder && delegate) app.setDelegate(delegate);
+    // if (added && delegate) app.setDelegate(delegate);
     // ```
-    if holder.is_some()
+    if added
         && let Some(previous) = delegate.as_deref()
     {
         application.setDelegate(Some(previous));
     }
-    // What:     `return holder;` returns the holder or `None`.
-    // Why:      The program gets a receiver with the same `deliver_to` as on Linux.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return holder;
-    // ```
-    return holder;
 }
 
 /// What:

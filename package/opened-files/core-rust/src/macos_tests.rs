@@ -329,17 +329,17 @@ fn the_missing_class_or_delegate_is_reported_without_a_panic() {
     // ```ts
     // const absent = installOn(undefined, WINIT_DELEGATE_CLASS);
     // ```
-    let absent: Option<Holder> = install_on(None, WINIT_DELEGATE_CLASS);
-    // What:     `assert!(absent.is_none(), ...)` fails unless the installer returned nothing.
-    // Why:      No holder is usable when there is no delegate to attach to.
+    let absent: bool = install_on(None, WINIT_DELEGATE_CLASS);
+    // What:     `assert!(!absent, ...)` fails unless the installer returned `false`.
+    // Why:      The method cannot be added when there is no delegate to attach to.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(absent).toBeUndefined();
+    // expect(absent).toBe(false);
     // ```
     assert!(
-        absent.is_none(),
-        "a missing delegate must give no holder and must not panic"
+        !absent,
+        "a missing delegate must add nothing and must not panic"
     );
     // What:     `class` is a class of this test with a name that is not winit's.
     // Why:      Its instance stands for a delegate a later winit might use.
@@ -364,17 +364,17 @@ fn the_missing_class_or_delegate_is_reported_without_a_panic() {
     // ```ts
     // const different = installOn(delegate, WINIT_DELEGATE_CLASS);
     // ```
-    let different: Option<Holder> = install_on(Some(&delegate), WINIT_DELEGATE_CLASS);
-    // What:     `assert!(different.is_none(), ...)` fails if a foreign class was accepted.
+    let different: bool = install_on(Some(&delegate), WINIT_DELEGATE_CLASS);
+    // What:     `assert!(!different, ...)` fails if a foreign class was accepted.
     // Why:      Another class must not receive the added method.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(different).toBeUndefined();
+    // expect(different).toBe(false);
     // ```
     assert!(
-        different.is_none(),
-        "a delegate of another class must give no holder and must not panic"
+        !different,
+        "a delegate of another class must add nothing and must not panic"
     );
 }
 
@@ -407,15 +407,30 @@ fn the_added_method_delivers_paths_in_order_after_waiting_for_the_callback() {
     // const delegate = delegateInstance(cls);
     // ```
     let delegate: Retained<AnyObject> = delegate_instance(class);
-    // What:     `holder` is the result of installing the method under this test class's name.
-    // Why:      It must be present when the class and delegate match.
+    // What:     `added` is whether installing the method under this test class's name succeeded.
+    // Why:      It must be true when the class and delegate match.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const holder = installOn(delegate, 'OpenedFilesHeadlessDelegate');
+    // const added = installOn(delegate, 'OpenedFilesHeadlessDelegate');
     // ```
-    let holder: Holder = install_on(Some(&delegate), c"OpenedFilesHeadlessDelegate")
-        .expect("the method is added to the test delegate class");
+    let added: bool = install_on(Some(&delegate), c"OpenedFilesHeadlessDelegate");
+    // What:     `assert!(added, ...)` fails if the method was not added.
+    // Why:      The class must receive the method when its name matches.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(added).toBe(true);
+    // ```
+    assert!(added, "the method is added to the test delegate class");
+    // What:     `holder` is this test's holder over the shared delivery state.
+    // Why:      It registers the callback that the added method delivers to.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const holder = new Holder(deliveryState());
+    // ```
+    let holder: Holder = Holder::new(Arc::clone(delivery_state()));
     // What:     `assert!(class.instance_method(OPEN_URLS_SELECTOR).is_some(), ...)` checks the class now has the selector.
     // Why:      Without the added method, messaging the delegate would fail.
     //
@@ -424,7 +439,7 @@ fn the_added_method_delivers_paths_in_order_after_waiting_for_the_callback() {
     // expect(cls.instanceMethod('application:openURLs:')).toBeDefined();
     // ```
     assert!(
-        class.instance_method(open_urls_selector()).is_some(),
+        class.instance_method(sel!(application:openURLs:)).is_some(),
         "the class must now have application:openURLs:"
     );
     // What:     `song_one`, `folder` and `song_two` are file addresses with spaces and non-ASCII letters.
