@@ -446,41 +446,36 @@ export async function ephemeralRun(
       owned.record = record;
       owned.store = store;
     }
-    try {
-      /**
-       What the create or clone of the ephemeral machine answered.
-       */
-      const made: CreatedMachine = (from === undefined)
-        ? await ops.create({
-          forOneCommand: true,
-          name,
-          ...((image === undefined) ? {} : { image, }),
-          ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
-          ...((needs === undefined) ? {} : { needs, }),
-          ...(network === undefined ? {} : { network, }),
-          ...((screen === undefined) ? {} : { screen, }),
-          ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
-          ...((vcpus === undefined) ? {} : { vcpus, }),
-        },)
-        : await cloneKeepingSourceSize({
-          name,
-          ops,
-          source: from,
-        },);
-      if ((owned.store !== undefined) && (owned.record !== undefined)) {
-        owned.record = {
-          ...owned.record,
-          state: 'ready',
-        };
-        await owned.store.writeReplacing(owned.record,);
-      }
-      return made;
+    // A failed create or clone may have left a machine behind, so the record
+    // stays for the sweep of a later command of this provider.
+    /**
+     What the create or clone of the ephemeral machine answered.
+     */
+    const made: CreatedMachine = (from === undefined)
+      ? await ops.create({
+        forOneCommand: true,
+        name,
+        ...((image === undefined) ? {} : { image, }),
+        ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+        ...((needs === undefined) ? {} : { needs, }),
+        ...(network === undefined ? {} : { network, }),
+        ...((screen === undefined) ? {} : { screen, }),
+        ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
+        ...((vcpus === undefined) ? {} : { vcpus, }),
+      },)
+      : await cloneKeepingSourceSize({
+        name,
+        ops,
+        source: from,
+      },);
+    if ((owned.store !== undefined) && (owned.record !== undefined)) {
+      owned.record = {
+        ...owned.record,
+        state: 'ready',
+      };
+      await owned.store.writeReplacing(owned.record,);
     }
-    catch (error: unknown) {
-      // A failed create or clone may have left a machine behind; the record
-      // stays so a later command of this provider ends it.
-      throw error;
-    }
+    return made;
   })();
 
   /**

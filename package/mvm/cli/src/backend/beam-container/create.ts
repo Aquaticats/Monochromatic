@@ -57,7 +57,7 @@ export const BEAM_CONTAINER_ONE_COMMAND_TTL_SECONDS: number = EXEC_TIMEOUT_SECON
 /**
  Milliseconds one `beam container create` may take before mvm stops it.
  */
-const CREATE_TIMEOUT_MS: number = 300_000;
+export const CREATE_TIMEOUT_MS: number = 300_000;
 
 /**
  Mebibytes in one gibibyte, the factor between a machine's GiB and Beam's MiB.

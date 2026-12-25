@@ -1,0 +1,214 @@
+/**
+ One shared way to start a detached background job and leave its later line for
+ the next command to read on standard error, so the command that triggered the
+ job ends at once and never writes that line into another program's standard
+ output.
+
+ @module
+ */
+
+import { randomBytes, } from 'node:crypto';
+import { spawn, } from 'node:child_process';
+import {
+  mkdir,
+  readFile,
+  readdir,
+  rename,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+//region Constants
+
+/**
+ Bytes in the random part of a message file name or claim name.
+ */
+const MESSAGE_TOKEN_BYTES = 8;
+
+//endregion Constants
+
+//region Background process
+
+/**
+ Starts a detached process and lets the caller return without waiting for it. A
+ refusal to start it is swallowed, so the command that asked for it is not
+ failed by the background job.
+
+ @param executable - program to run
+
+ @param args - arguments passed to the program
+
+ @example
+ ```ts
+ startDetachedProcess({ executable: process.execPath, args: [entry, flag] });
+ ```
+ */
+export function startDetachedProcess({
+  args,
+  executable,
+}: {
+  readonly args: readonly string[];
+  readonly executable: string;
+},): void {
+  /**
+   Detached child whose failure no one waits for.
+   */
+  const child = spawn(
+    executable,
+    [...args,],
+    {
+      detached: true,
+      stdio: 'ignore',
+    },
+  );
+  child.on(
+    'error',
+    function ignoreStartFailure(): void {
+      // A detached job that could not start is not the caller's failure.
+    },
+  );
+  child.unref();
+}
+
+//endregion Background process
+
+//region Pending lines
+
+/**
+ Leaves one line for a later command to read on standard error.
+
+ @param dir - folder holding pending message files
+
+ @param key - provider or job key the line belongs to
+
+ @param text - line to leave, without its ending newline
+
+ @example
+ ```ts
+ await writeBackgroundMessage({ dir, key: 'beam', text: 'ended mvm-x' });
+ ```
+ */
+export async function writeBackgroundMessage({
+  dir,
+  key,
+  text,
+}: {
+  readonly dir: string;
+  readonly key: string;
+  readonly text: string;
+},): Promise<void> {
+  await mkdir(
+    dir,
+    {
+      mode: 0o700,
+      recursive: true,
+    },
+  );
+  /**
+   Unique file holding this one line.
+   */
+  const path = join(
+    dir,
+    `${key}.${randomBytes(MESSAGE_TOKEN_BYTES,)
+      .toString('hex',)}.txt`,
+  );
+  await writeFile(
+    path,
+    `${text}\n`,
+    { mode: 0o600, },
+  );
+}
+
+/**
+ Prints every pending line of one key to the supplied writer, once each: a line
+ is claimed with an atomic rename before it is read, so a second command never
+ prints it again.
+
+ @param dir - folder holding pending message files
+
+ @param key - provider or job key the lines belong to
+
+ @param write - function that writes to the command's standard error
+
+ @example
+ ```ts
+ await printBackgroundMessages({ dir, key: 'beam', write: (text) => process.stderr.write(text) });
+ ```
+ */
+export async function printBackgroundMessages({
+  dir,
+  key,
+  write,
+}: {
+  readonly dir: string;
+  readonly key: string;
+  readonly write: (text: string,) => void;
+},): Promise<void> {
+  /**
+   Entries of the pending message folder.
+   */
+  let entries: readonly string[];
+  try {
+    entries = await readdir(dir,);
+  }
+  catch (error: unknown) {
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return;
+    throw error;
+  }
+  for (const entry of entries) {
+    if ((!entry.startsWith(`${key}.`,)) || (!entry.endsWith('.txt',)))
+      continue;
+    /**
+     Path of one pending line.
+     */
+    const path = join(
+      dir,
+      entry,
+    );
+    /**
+     Claimed path that only one command can take.
+     */
+    const claimed = join(
+      dir,
+      `.${entry}.${String(process.pid,)}.${randomBytes(MESSAGE_TOKEN_BYTES,)
+        .toString('hex',)}.read`,
+    );
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- one message file at a time, each claimed once
+      await rename(
+        path,
+        claimed,
+      );
+    }
+    catch (error: unknown) {
+      if (Error.isError(error,) && ('code' in error)
+        && (error.code === 'ENOENT'))
+        continue;
+      throw error;
+    }
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- read the claimed message before printing it once
+      const text = await readFile(
+        claimed,
+        'utf8',
+      );
+      write(text,);
+    }
+    finally {
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- remove the claimed message file after printing
+        await unlink(claimed,);
+      }
+      catch (error: unknown) {
+        if (!(Error.isError(error,) && ('code' in error)
+          && (error.code === 'ENOENT')))
+          throw error;
+      }
+    }
+  }
+}
+
+//endregion Pending lines

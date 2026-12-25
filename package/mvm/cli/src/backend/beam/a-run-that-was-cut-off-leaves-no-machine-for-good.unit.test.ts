@@ -340,17 +340,21 @@ async function recordStands({
  ```
  */
 async function plantRecord({
+  createdAt = '2026-12-25T02:07:02-05:00',
   dir,
   name,
   owner,
   pid,
   processStart,
+  state = 'ready',
 }: {
+  readonly createdAt?: string;
   readonly dir: string;
   readonly name: string;
   readonly owner?: 'run';
   readonly pid: number;
   readonly processStart: string;
+  readonly state?: 'creating' | 'ready';
 },): Promise<void> {
   await mkdir(
     dir,
@@ -364,13 +368,13 @@ async function plantRecord({
     `${JSON.stringify({
       attempt: 'planted',
       computer: await computerMark(),
-      createdAt: '2026-12-25T02:07:02-05:00',
+      createdAt,
       name,
       pid,
       processStart,
       provider: 'beam',
       providerName: `mvm-${name}`,
-      state: 'ready',
+      state,
       version: PROVIDER_RECORD_VERSION,
       ...(owner === undefined ? {} : { owner, }),
     }, null, 2,)}\n`,
@@ -562,7 +566,7 @@ await describe({
           name: machineName,
         },),).toBe(true,);
         /**
-         Next command for the provider.
+         Next command for the provider, which leaves the ending to a worker.
          */
         const next = await runCli({
           args: ['list',],
@@ -574,7 +578,48 @@ await describe({
           sandbox: { ...sandbox, },
         },);
         expect(next.exitCode,).toBe(0,);
-        expect(`${next.stdout}${next.stderr}`,).toContain(`ended mvm-${machineName}`,);
+        await until({
+          holds: async function ended(): Promise<boolean> {
+            /**
+             World after the worker runs.
+             */
+            const now = await readBeamWorld({ state, },);
+            return (!(machineFullName in now.machines))
+              && (!(await recordStands({
+                dir: recordsDir,
+                name: machineName,
+              },)));
+          },
+          what: 'the detached sweep to end the machine',
+        },);
+        /**
+         Command that prints the line the worker left on standard error.
+         */
+        const printed = await runCli({
+          args: ['list',],
+          backendWords: ['--backend', 'beam',],
+          env: cliEnv({
+            sandbox,
+            state,
+          },),
+          sandbox: { ...sandbox, },
+        },);
+        expect(printed.exitCode,).toBe(0,);
+        expect(printed.stderr,).toContain(`ended mvm-${machineName}`,);
+        expect(printed.stdout,).not.toContain(`ended mvm-${machineName}`,);
+        /**
+         Command after the line was printed once.
+         */
+        const later = await runCli({
+          args: ['list',],
+          backendWords: ['--backend', 'beam',],
+          env: cliEnv({
+            sandbox,
+            state,
+          },),
+          sandbox: { ...sandbox, },
+        },);
+        expect(later.stderr,).not.toContain('ended mvm-cf-',);
         const after = await readBeamWorld({ state, },);
         expect(Object.keys(after.machines,),).not.toContain(machineFullName,);
         expect(await recordStands({
@@ -644,6 +689,13 @@ await describe({
           cwd: work,
         },);
         expect(result.exitCode,).toBe(0,);
+        /**
+         Calls the stand-in recorded.
+         */
+        const calls = await beamCalls({ state, },);
+        expect(calls.filter(function isListCall(call,) {
+          return (call[0] === 'vm') && (call[1] === 'list');
+        },).length,).toBe(1,);
         const after = await readBeamWorld({ state, },);
         expect(Object.keys(after.machines,),).toContain(`mvm-${LIVE_MACHINE}`,);
         expect(Object.keys(after.machines,),).toContain(`mvm-${CREATED_MACHINE}`,);
@@ -697,13 +749,284 @@ await describe({
           cwd: work,
         },);
         expect(result.exitCode,).toBe(0,);
-        expect(`${result.stdout}${result.stderr}`,).toContain(`ended mvm-${REUSED_PROCESS_MACHINE}`,);
-        const after = await readBeamWorld({ state, },);
-        expect(Object.keys(after.machines,),).not.toContain(`mvm-${REUSED_PROCESS_MACHINE}`,);
+        await until({
+          holds: async function ended(): Promise<boolean> {
+            /**
+             World after the worker runs.
+             */
+            const now = await readBeamWorld({ state, },);
+            return (!(`mvm-${REUSED_PROCESS_MACHINE}` in now.machines))
+              && (!(await recordStands({
+                dir: recordsDir,
+                name: REUSED_PROCESS_MACHINE,
+              },)));
+          },
+          what: 'the detached sweep to end the reused-process machine',
+        },);
+        /**
+         Command that prints the worker's line.
+         */
+        const printed = await runCli({
+          args: ['list',],
+          backendWords: ['--backend', 'beam',],
+          env: cliEnv({
+            sandbox,
+            state,
+          },),
+          sandbox: { ...sandbox, },
+          cwd: work,
+        },);
+        expect(printed.stderr,).toContain(`ended mvm-${REUSED_PROCESS_MACHINE}`,);
+      },
+    },),
+    it({
+      name: 'keeps a creating record whose machine appears later, then ends it and prints the line',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+        },);
+        const work = await gitFixture(sandbox,);
+        const recordsDir = join(
+          sandbox.home,
+          '.local',
+          'share',
+          'mvm',
+          'provider-records',
+        );
+        const store = createProviderRecordStore({ dir: recordsDir, },);
+        const identity = await store.identity();
+        /**
+         Machine the provider makes after the first look.
+         */
+        const lateName = 'late-machine';
+        await plantRecord({
+          dir: recordsDir,
+          name: lateName,
+          owner: 'run',
+          pid: identity.pid,
+          processStart: 'a-soft-process-number-reused',
+          createdAt: new Date().toISOString(),
+          state: 'creating',
+        },);
+        /**
+         First command, whose worker sees no machine yet.
+         */
+        const first = await runCli({
+          args: ['list',],
+          backendWords: ['--backend', 'beam',],
+          env: cliEnv({
+            sandbox,
+            state,
+          },),
+          sandbox: { ...sandbox, },
+          cwd: work,
+        },);
+        expect(first.exitCode,).toBe(0,);
+        await until({
+          holds: async function looked(): Promise<boolean> {
+            /**
+             Calls the stand-in recorded.
+             */
+            const calls = await beamCalls({ state, },);
+            return calls.filter(function isListCall(call,) {
+              return (call[0] === 'vm') && (call[1] === 'list');
+            },).length >= 2;
+          },
+          what: 'the worker to look at the listing',
+        },);
         expect(await recordStands({
           dir: recordsDir,
-          name: REUSED_PROCESS_MACHINE,
-        },),).toBe(false,);
+          name: lateName,
+        },),).toBe(true,);
+        /**
+         World after the machine appears.
+         */
+        const before = await readBeamWorld({ state, },);
+        await writeFile(
+          join(
+            state,
+            'world.json',
+          ),
+          `${JSON.stringify({
+            ...before,
+            machines: {
+              ...before.machines,
+              [`mvm-${lateName}`]: standInMachine({
+                memoryGiB: 4,
+                name: `mvm-${lateName}`,
+                tier: 'spot',
+                vcpus: 2,
+              },),
+            },
+          }, null, 2,)}
+`,
+        );
+        await until({
+          holds: async function workerDone(): Promise<boolean> {
+            return !(await access(join(
+              recordsDir,
+              'run-sweep-locks',
+              'sweep-beam.lock',
+            ),).then(function present(): boolean {
+              return true;
+            }, function absent(error: unknown,): boolean {
+              if (Error.isError(error,) && ('code' in error)
+                && (error.code === 'ENOENT'))
+                return false;
+              throw error;
+            },));
+          },
+          what: 'the first worker to finish',
+        },);
+        /**
+         Command whose worker sees the machine.
+         */
+        const second = await runCli({
+          args: ['list',],
+          backendWords: ['--backend', 'beam',],
+          env: cliEnv({
+            sandbox,
+            state,
+          },),
+          sandbox: { ...sandbox, },
+          cwd: work,
+        },);
+        expect(second.exitCode,).toBe(0,);
+        await until({
+          holds: async function ended(): Promise<boolean> {
+            /**
+             World after the second worker runs.
+             */
+            const now = await readBeamWorld({ state, },);
+            return (!(`mvm-${lateName}` in now.machines))
+              && (!(await recordStands({
+                dir: recordsDir,
+                name: lateName,
+              },)));
+          },
+          what: 'the second worker to end the late machine',
+        },);
+        /**
+         Command that prints the line once.
+         */
+        const printed = await runCli({
+          args: ['list',],
+          backendWords: ['--backend', 'beam',],
+          env: cliEnv({
+            sandbox,
+            state,
+          },),
+          sandbox: { ...sandbox, },
+          cwd: work,
+        },);
+        expect(printed.stderr,).toContain(`ended mvm-${lateName}`,);
+      },
+    },),
+    it({
+      name: 'the typed command ends while the detached destroy is held',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const state = await prepareBeamWorld({
+          machines: {
+            [`mvm-${LIVE_MACHINE}`]: standInMachine({
+              memoryGiB: 4,
+              name: `mvm-${LIVE_MACHINE}`,
+              tier: 'spot',
+              vcpus: 2,
+            },),
+          },
+          sandbox,
+          scenario: { rmHeld: true, },
+        },);
+        const work = await gitFixture(sandbox,);
+        const recordsDir = join(
+          sandbox.home,
+          '.local',
+          'share',
+          'mvm',
+          'provider-records',
+        );
+        const store = createProviderRecordStore({ dir: recordsDir, },);
+        const identity = await store.identity();
+        /**
+         Machine whose destroy is held in the background.
+         */
+        const heldName = 'held-destroy';
+        await plantRecord({
+          dir: recordsDir,
+          name: heldName,
+          owner: 'run',
+          pid: identity.pid,
+          processStart: 'a-soft-process-number-reused',
+        },);
+        // A machine the record names must exist in the stand-in world.
+        /**
+         World before the command.
+         */
+        const before = await readBeamWorld({ state, },);
+        await writeFile(
+          join(
+            state,
+            'world.json',
+          ),
+          `${JSON.stringify({
+            ...before,
+            machines: {
+              ...before.machines,
+              [`mvm-${heldName}`]: standInMachine({
+                memoryGiB: 4,
+                name: `mvm-${heldName}`,
+                tier: 'spot',
+                vcpus: 2,
+              },),
+            },
+          }, null, 2,)}
+`,
+        );
+        /**
+         Command that must return while the destroy is held.
+         */
+        const first = await runCli({
+          args: ['list',],
+          backendWords: ['--backend', 'beam',],
+          env: cliEnv({
+            sandbox,
+            state,
+          },),
+          sandbox: { ...sandbox, },
+          cwd: work,
+        },);
+        expect(first.exitCode,).toBe(0,);
+        await until({
+          holds: async function destroyStarted(): Promise<boolean> {
+            /**
+             Calls the stand-in recorded.
+             */
+            const calls = await beamCalls({ state, },);
+            return calls.some(function isRemove(call,) {
+              /**
+               Where `vm` stands.
+               */
+              const at = call.indexOf('vm',);
+              return call[at + 1] === 'rm';
+            },);
+          },
+          what: 'the worker to reach its held destroy',
+        },);
+        expect(Object.keys((await readBeamWorld({ state, },)).machines,),).toContain(`mvm-${heldName}`,);
+        await releaseStandIns(state,);
+        await until({
+          holds: async function ended(): Promise<boolean> {
+            /**
+             World after the release.
+             */
+            const now = await readBeamWorld({ state, },);
+            return !(`mvm-${heldName}` in now.machines);
+          },
+          what: 'the worker to finish its destroy',
+        },);
       },
     },),
   ],
