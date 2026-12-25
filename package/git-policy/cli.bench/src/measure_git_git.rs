@@ -272,12 +272,30 @@ impl SampleEnvironment {
         }
         pairs.push((String::from("PATH"), self.path.clone()));
         pairs.push((String::from("HOME"), self.home.clone()));
-        pairs.push((String::from("GIT_CONFIG_NOSYSTEM"), self.git_config_nosystem.clone()));
-        pairs.push((String::from("GIT_CONFIG_GLOBAL"), self.git_config_global.clone()));
-        pairs.push((String::from("GIT_AUTHOR_NAME"), self.git_author_name.clone()));
-        pairs.push((String::from("GIT_AUTHOR_EMAIL"), self.git_author_email.clone()));
-        pairs.push((String::from("GIT_COMMITTER_NAME"), self.git_committer_name.clone()));
-        pairs.push((String::from("GIT_COMMITTER_EMAIL"), self.git_committer_email.clone()));
+        pairs.push((
+            String::from("GIT_CONFIG_NOSYSTEM"),
+            self.git_config_nosystem.clone(),
+        ));
+        pairs.push((
+            String::from("GIT_CONFIG_GLOBAL"),
+            self.git_config_global.clone(),
+        ));
+        pairs.push((
+            String::from("GIT_AUTHOR_NAME"),
+            self.git_author_name.clone(),
+        ));
+        pairs.push((
+            String::from("GIT_AUTHOR_EMAIL"),
+            self.git_author_email.clone(),
+        ));
+        pairs.push((
+            String::from("GIT_COMMITTER_NAME"),
+            self.git_committer_name.clone(),
+        ));
+        pairs.push((
+            String::from("GIT_COMMITTER_EMAIL"),
+            self.git_committer_email.clone(),
+        ));
         return pairs;
     }
 }
@@ -451,7 +469,9 @@ pub fn environment(
     // const runtimeValue = wrapped && runtime !== undefined ? runtime : undefined;
     // ```
     let runtime_value: Option<String> = if wrapped {
-        runtime.map(|directory| { return directory.to_string_lossy().into_owned(); })
+        runtime.map(|directory| {
+            return directory.to_string_lossy().into_owned();
+        })
     } else {
         None
     };
@@ -707,11 +727,7 @@ pub async fn repository(
     setup(
         root,
         directory.as_path(),
-        &[
-            String::from("add"),
-            String::from("--"),
-            String::from("."),
-        ],
+        &[String::from("add"), String::from("--"), String::from(".")],
     )
     .await?;
     setup(

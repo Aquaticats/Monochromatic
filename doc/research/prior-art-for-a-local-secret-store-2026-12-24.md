@@ -21,15 +21,15 @@ so breaks of that kind are left out.
 
 - **Extra group or user right.**
   OpenSSH's host-key signer is setuid root
-  because the host keys are readable only by root [sshkeysign].
+  because the host keys are readable only by root [sshkeysign][].
   Quote:
   "Since they are readable only by root,
   `ssh-keysign` must be
   set-uid root if host-based authentication is used."
-- Linux PAM's password helper is a smaller privileged unit [unixchkpwd].
+- Linux PAM's password helper is a smaller privileged unit [unixchkpwd][].
   Quote:
   "It is typically installed setuid root or setgid shadow."
-  `pam_unix` calls it so callers need not be setuid root [pamunix].
+  `pam_unix` calls it so callers need not be setuid root [pamunix][].
   Quote:
   "A helper binary,
   `unix_chkpwd(8)`,
@@ -39,7 +39,7 @@ so breaks of that kind are left out.
   "In this way it is possible for applications like `xlock(1)` to
   work without being setuid-root."
 - Two published breaks hit setuid-root helpers that gate privileges.
-  Qualys broke polkit's `pkexec` [qualyspwn].
+  Qualys broke polkit's `pkexec` [qualyspwn][].
   Quote:
   "We discovered a Local Privilege Escalation (from any user to
   root) in polkit's pkexec,
@@ -48,7 +48,7 @@ so breaks of that kind are left out.
   Quote:
   "any unprivileged local user can exploit this vulnerability to
   obtain full root privileges."
-  Qualys also broke `sudo` [qualyssudo].
+  Qualys also broke `sudo` [qualyssudo][].
   Quote:
   "is exploitable by any local user (normal users and system
   users,
@@ -56,7 +56,7 @@ so breaks of that kind are left out.
   without authentication."
 - **A separate service instead of a setuid file.**
   systemd's `run0`
-  states the move plainly [run0].
+  states the move plainly [run0][].
   Quote:
   "No SetUID/SetGID file access bit functionality is used for the
   implementation."
@@ -72,7 +72,7 @@ so breaks of that kind are left out.
   in `systemd-system.conf(5)`)."
 - **Service-manager-passed credentials.**
   systemd gives each service a
-  credential directory and checks access per access [systemdcreds].
+  credential directory and checks access per access [systemdcreds][].
   Quote:
   "Access to credentials is restricted to the service's user."
   Quote:
@@ -82,7 +82,7 @@ so breaks of that kind are left out.
   "instead each time a credential is accessed an access check is
   enforced by the kernel."
   The design calls environment variables "problematic" for secrets
-  [systemdcreds].
+  [systemdcreds][].
   Quote:
   "Traditionally,
   data of this nature has often been provided to
@@ -93,9 +93,9 @@ so breaks of that kind are left out.
 - **Service with a socket.**
   1Password's app integration documents three
   transports,
-  each checking a different program property [opsecurity].
+  each checking a different program property [opsecurity][].
   On Linux,
-  the CLI carries the setgid bit [opsecurity].
+  the CLI carries the setgid bit [opsecurity][].
   Quote:
   "1Password CLI is owned by the `onepassword-cli` group and has
   the set-gid bit set on Linux."
@@ -104,28 +104,28 @@ so breaks of that kind are left out.
   by checking if the GID of the process connecting on the unix socket is
   equal to that of the `onepassword-cli` group."
   The same document admits the socket itself is open to the user's
-  processes [opsecurity].
+  processes [opsecurity][].
   Quote:
   "The socket is owned by the current user/group,
   allowing any
   process started by this user to connect to it."
-  On macOS it verifies code signatures through XPC [opsecurity].
+  On macOS it verifies code signatures through XPC [opsecurity][].
   Quote:
   "Authenticity of both is confirmed by verifying the code
   signature."
-  On Windows it verifies Authenticode on a named pipe [opsecurity].
+  On Windows it verifies Authenticode on a named pipe [opsecurity][].
   Quote:
   "The app verifies the authenticity of the process connecting on
   the named pipe by verifying the Authenticode signature of the process's
   executable."
 - **Separate system account.**
   polkit runs its authority as a system
-  user [polkit8].
+  user [polkit8][].
   Quote:
   "polkitd(8),
   which itself has little privilege as it is running
   as the polkitd system user."
-  macOS runs a keychain daemon [applekeychain].
+  macOS runs a keychain daemon [applekeychain][].
   Quote:
   "There is only one database,
   and the securityd daemon determines
@@ -133,12 +133,12 @@ so breaks of that kind are left out.
 - **Kernel keyrings.**
   Linux keyrings use a possession category beyond
   user,
-  group and other [keyrings7].
+  group and other [keyrings7][].
   Quote:
   "Possession is designed to allow set-user-ID programs run from,
   say,
   a user's shell to access the user's keys."
-  A session keyring is inherited and survives setuid exec [sessionkeyring].
+  A session keyring is inherited and survives setuid exec [sessionkeyring][].
   Quote:
   "A process's session keyring is inherited across clone(2),
   fork(2),
@@ -147,13 +147,13 @@ so breaks of that kind are left out.
   "The session keyring is preserved across execve(2),
   even when
   the executable is set-user-ID or set-group-ID or has capabilities."
-  A user keyring is shared by every process of that UID [userkeyring].
+  A user keyring is shared by every process of that UID [userkeyring][].
   Quote:
   "Each UID the kernel deals with has its own user keyring that is
   shared by all processes with that UID."
 - **Security chip.**
   systemd can derive a credential key from TPM2
-  [systemdcredsman].
+  [systemdcredsman][].
   Quote:
   "A secret key automatically derived from the system's TPM2
   chip."
@@ -161,13 +161,13 @@ so breaks of that kind are left out.
   "This encryption key is not stored on the host system and thus
   decryption is only possible with access to the original TPM2 chip."
   macOS keeps its keychain secret key in the Secure Enclave
-  [applekeychain].
+  [applekeychain][].
   Quote:
   "The secret key always requires a round trip through the Secure
   Enclave."
   Windows offers the Microsoft Platform Crypto Provider,
   which uses the
-  TPM [mscng].
+  TPM [mscng][].
   Quote:
   "The Microsoft Platform Crypto Provider is a key storage provider
   (KSP) that utilizes the Trusted Platform Module (TPM) for enhanced
@@ -180,30 +180,30 @@ so breaks of that kind are left out.
   software."
   Windows DPAPI binds data to the user account,
   not to a program
-  [dpapi].
+  [dpapi][].
   Quote:
   "By default,
   CryptProtectData encrypts data so that only the
   same user account on the same machine can decrypt it."
 - **Same-user stores that do not claim per-program separation.**
-  GNOME Keyring calls the claim security theater [gnome].
+  GNOME Keyring calls the claim security theater [gnome][].
   Quote:
   "An example of security theater is giving the illusion that
   somehow one application running in a security context (such as your
   user session) can keep information from another application running in
   the same security context."
   KDE Wallet says an open wallet is readable by any user process
-  [kdeintro].
+  [kdeintro][].
   Quote:
   "Once the wallet is opened,
   the contents can be read by any
   user process,
   so this may be a security issue."
-  It offers an access prompt and a list of applications [kdeaccess].
+  It offers an access prompt and a list of applications [kdeaccess][].
   Quote:
   "Prompt when an application accesses a wallet."
   The freedesktop Secret Service specification does not require access
-  control [secretspec].
+  control [secretspec][].
   Quote:
   "This specification does not mandate any form of access
   control."
@@ -222,18 +222,18 @@ so breaks of that kind are left out.
   and systemd credentials are the
   products cited under `Mechanisms found in established systems`.
 - Alpine has no systemd;
-  its init system is OpenRC [alpineoverview].
+  its init system is OpenRC [alpineoverview][].
   Quote:
   "The Openrc init system,
   script driven set-ups and that's it!"
-  OpenRC manages services [openrc].
+  OpenRC manages services [openrc][].
   Quote:
   "Alpine Linux uses OpenRC for its init system."
   Quote:
   "The init system manages the services,
   including the boot and
   shutdown of your system."
-- Alpine packages `doas` with the setuid bit [doasapk].
+- Alpine packages `doas` with the setuid bit [doasapk][].
   Quote:
   "OpenBSD's temporary privilege escalation tool."
   Quote:
@@ -241,13 +241,13 @@ so breaks of that kind are left out.
   Alpine ships no `run0` or `systemctl` from systemd;
   the available
   service route is an OpenRC service.
-- 1Password CLI publishes an Alpine x86_64 package [opgetstarted].
+- 1Password CLI publishes an Alpine x86_64 package [opgetstarted][].
   Quote:
   "To install 1Password CLI on Alpine x86_64 distributions:"
   Its app integration requires the desktop app,
   PolKit,
   and a PolKit
-  authentication agent [opgetstarted].
+  authentication agent [opgetstarted][].
   Quote:
   "1Password for Linux*"
   Quote:
@@ -263,7 +263,7 @@ so breaks of that kind are left out.
 
 - macOS offers the Keychain through `securityd`,
   with app access through
-  entitlements and access groups [applekeychain].
+  entitlements and access groups [applekeychain][].
   Quote:
   "Keychain Access APIs result in calls to the daemon,
   which
@@ -280,24 +280,24 @@ so breaks of that kind are left out.
   provisioning profiles,
   and the Apple
   Developer Program."
-- Keychain items also have access control lists [appleacl].
+- Keychain items also have access control lists [appleacl][].
   Quote:
   "The entries in this list in turn each contain an array of
   operations and an array of apps trusted to carry out those operations
   with the item."
 - 1Password on macOS uses an XPC server and verifies code signatures
-  [opsecurity].
+  [opsecurity][].
   Quote:
   "The NSXPCConnection XPC API is used for IPC."
   Quote:
   "Authenticity of both is confirmed by verifying the code
   signature."
-- The Secure Enclave holds the keychain secret key [applekeychain].
+- The Secure Enclave holds the keychain secret key [applekeychain][].
   Quote:
   "The secret key always requires a round trip through the Secure
   Enclave."
 - Apple's own forum answer describes keychain partitioning by team ID
-  and its limits [appledts].
+  and its limits [appledts][].
   Quote:
   "Keychain partitioning,
   introduced in 10.12,
@@ -310,13 +310,13 @@ so breaks of that kind are left out.
 
 ### Windows
 
-- Microsoft documents DPAPI as user-account bound [dpapi].
+- Microsoft documents DPAPI as user-account bound [dpapi][].
   Quote:
   "By default,
   CryptProtectData encrypts data so that only the
   same user account on the same machine can decrypt it."
 - Chrome's App-Bound Encryption added a privileged service as the gate
-  [chromeblog].
+  [chromeblog][].
   Quote:
   "App-Bound Encryption relies on a privileged service to verify
   the identity of the requesting application."
@@ -326,7 +326,7 @@ so breaks of that kind are left out.
   app's identity into the encrypted data,
   and then verifies this is valid
   when decryption is attempted."
-- 1Password uses a named pipe and Authenticode on Windows [opsecurity].
+- 1Password uses a named pipe and Authenticode on Windows [opsecurity][].
   Quote:
   "1Password CLI connects to a named pipe opened by the 1Password
   app."
@@ -335,7 +335,7 @@ so breaks of that kind are left out.
   the named pipe by verifying the Authenticode signature of the process's
   executable."
 - Windows Hello or the account password is the user-consent step
-  [opsecurity].
+  [opsecurity][].
   Quote:
   "On Windows,
   Windows Hello is used to spawn a prompt that
@@ -348,7 +348,7 @@ so breaks of that kind are left out.
 
 ### Linux and Alpine
 
-- The kernel documents the no-new-privileges flag [nnpr].
+- The kernel documents the no-new-privileges flag [nnpr][].
   Quote:
   "With `no_new_privs` set,
   `execve()` promises not to grant the
@@ -360,11 +360,11 @@ so breaks of that kind are left out.
   the uid or gid;
   file capabilities will not add to the permitted set,
   and LSMs will not relax constraints after `execve`."
-- A `nosuid` mount ignores the same bits [mount2].
+- A `nosuid` mount ignores the same bits [mount2][].
   Quote:
   "Do not honor set-user-ID and set-group-ID bits or file
   capabilities when executing programs from this filesystem."
-- systemd units can set the same flag [systemdexec].
+- systemd units can set the same flag [systemdexec][].
   Quote:
   "If true,
   ensures that the service process and all its children
@@ -372,20 +372,20 @@ so breaks of that kind are left out.
   setgid bits,
   or filesystem capabilities)."
 - Sandboxes set it too.
-  bubblewrap says so directly [bwrap].
+  bubblewrap says so directly [bwrap][].
   Quote:
   "In particular,
   bubblewrap uses `PR_SET_NO_NEW_PRIVS` to turn
   off setuid binaries."
 - systemd's `run0` exists precisely for environments without setuid
-  support [run0].
+  support [run0][].
   Quote:
   "in particular in OS environments where SetUID/SetGID support is
   not available (for example by setting the `NoNewPrivileges=` variable
   in `systemd-system.conf(5)`)."
 - systemd credentials are files handed to a service,
   not a privilege bit
-  [systemdcreds].
+  [systemdcreds][].
   Quote:
   "Service credentials are acquired at the moment of service
   activation,
@@ -396,37 +396,37 @@ so breaks of that kind are left out.
   the path to access them is derived from the environment variable
   `$CREDENTIALS_DIRECTORY`."
   In a container,
-  the default key selection skips TPM2 [systemdcredsman].
+  the default key selection skips TPM2 [systemdcredsman][].
   Quote:
   "If set to "auto" (which is the default) the TPM2 key is used
   if a TPM2 device is found and not running in a container."
-- 1Password's Linux check depends on a setgid group [opsecurity].
+- 1Password's Linux check depends on a setgid group [opsecurity][].
   Quote:
   "1Password CLI is owned by the `onepassword-cli` group and has
   the set-gid bit set on Linux."
-  Because `no_new_privs` ignores that setgid bit [nnpr] and a `nosuid`
-  mount ignores it [mount2],
+  Because `no_new_privs` ignores that setgid bit [nnpr][] and a `nosuid`
+  mount ignores it [mount2][],
   this check cannot gain the group there.
   That consequence is my reading of the two quoted documents.
 - Alpine uses OpenRC,
-  not systemd [alpineoverview].
+  not systemd [alpineoverview][].
   Quote:
   "The Openrc init system,
   script driven set-ups and that's it!"
-  Its `doas` package carries the setuid bit [doasapk].
+  Its `doas` package carries the setuid bit [doasapk][].
   Quote:
   "options="$options suid""
   Under `no_new_privs` or `nosuid`,
-  that setuid bit is ignored [nnpr]
-  [mount2].
+  that setuid bit is ignored [nnpr][]
+  [mount2][].
   A root-started OpenRC service with a socket is the remaining local
   pattern,
   but I found no Alpine product that already does per-program
   isolation under these restrictions.
-  1Password CLI has an Alpine package [opgetstarted],
+  1Password CLI has an Alpine package [opgetstarted][],
   but its per-program gate requires the desktop app,
   PolKit and a running
-  PolKit agent [opgetstarted].
+  PolKit agent [opgetstarted][].
   Quote:
   "PolKit*"
   Quote:
@@ -436,7 +436,7 @@ so breaks of that kind are left out.
 
 - macOS provides App Sandbox,
   which limits an app through entitlements
-  [appleappsandbox].
+  [appleappsandbox][].
   Quote:
   "App Sandbox provides protection to system resources and user
   data by limiting your app's access to resources requested through
@@ -450,7 +450,7 @@ so breaks of that kind are left out.
   its boundary is code signing,
   entitlements and services.
   Apple's Keychain documentation says a daemon checks entitlements
-  [applekeychain].
+  [applekeychain][].
   Quote:
   "Keychain Access APIs result in calls to the daemon,
   which
@@ -458,7 +458,7 @@ so breaks of that kind are left out.
   application-identifier,
   and
   application-group entitlements."
-  Apple's code-signing technote gives the service-side check [tner3127].
+  Apple's code-signing technote gives the service-side check [tner3127][].
   Quote:
   "If you're building an XPC service,
   you might want to restrict
@@ -468,7 +468,7 @@ so breaks of that kind are left out.
   requirement on the connection with
   `NSXPCConnection.setCodeSigningRequirement(_:)`."
 - 1Password's macOS transport uses that XPC and code signature check
-  [opsecurity].
+  [opsecurity][].
   Quote:
   "The NSXPCConnection XPC API is used for IPC."
   Quote:
@@ -483,7 +483,7 @@ so breaks of that kind are left out.
 
 - Windows has no `no_new_privs` flag;
   it offers AppContainer isolation
-  and restricted tokens instead [msappcontainer] [msrestrictedtoken].
+  and restricted tokens instead [msappcontainer][] [msrestrictedtoken][].
   Quote:
   "Isolation is the primary goal of an AppContainer execution
   environment."
@@ -502,7 +502,7 @@ so breaks of that kind are left out.
   deleted privileges,
   and a list of restricting SIDs."
 - UAC marks integrity levels and prompts for administrator access
-  [uac].
+  [uac][].
   Quote:
   "With UAC,
   each application that requires the administrator
@@ -514,12 +514,12 @@ so breaks of that kind are left out.
   the operating system,
   but a service already running with higher rights
   can still answer it.
-- Chrome's privileged service is the example of that split [chromeblog].
+- Chrome's privileged service is the example of that split [chromeblog][].
   Quote:
   "App-Bound Encryption relies on a privileged service to verify
   the identity of the requesting application."
 - 1Password's named pipe and Authenticode check work from user mode
-  [opsecurity].
+  [opsecurity][].
   Quote:
   "1Password CLI connects to a named pipe opened by the 1Password
   app."
@@ -536,29 +536,29 @@ so breaks of that kind are left out.
 
 - A setuid-root helper is itself attack surface,
   as `pkexec` and `sudo`
-  showed [qualyspwn] [qualyssudo].
+  showed [qualyspwn][] [qualyssudo][].
   Qualys recommended removing `pkexec`'s setuid bit as a temporary fix
-  [qualyspwn].
+  [qualyspwn][].
   Quote:
   "you can remove the SUID-bit from pkexec as a temporary
   mitigation."
 - OpenSSH's own `ssh-agent` says its socket is only user-separated
-  [sshagent].
+  [sshagent][].
   Quote:
   "It is accessible only to the current user,
   but is easily abused
   by root or another instance of the same user."
-  Per-key confirmation is opt-in [sshadd].
+  Per-key confirmation is opt-in [sshadd][].
   Quote:
   "`-c` Indicates that added identities should be subject to
   confirmation before being used for authentication."
-  Keys can also get a lifetime with `-t` [sshadd].
+  Keys can also get a lifetime with `-t` [sshadd][].
   Quote:
   "Set a maximum lifetime when adding identities to an agent."
 - GNOME Keyring and KDE Wallet both document that the same user's
-  processes can read an unlocked store [gnome] [kdeintro].
+  processes can read an unlocked store [gnome][] [kdeintro][].
   GNOME's text also names the missing desktop pieces it would need
-  [gnome].
+  [gnome][].
   Quote:
   "Pervasive use of security contexts for different apps (SELinux,
   AppArmor)"
@@ -571,7 +571,7 @@ so breaks of that kind are left out.
 
 - GitHub builds its tokens from a type prefix,
   a random Base62 part,
-  and a checksum [githubtokens].
+  and a checksum [githubtokens][].
   Quote:
   "We are including specific 3 letter prefixes to represent each
   token,
@@ -587,7 +587,7 @@ so breaks of that kind are left out.
   "We start the implementation with a CRC32 algorithm,
   a standard
   checksum algorithm."
-  For its OAuth access tokens it gives this entropy [githubtokens].
+  For its OAuth access tokens it gives this entropy [githubtokens][].
   Quote:
   "Math.log(((“a”..“f”).to_a + (0..9).to_a).length)/Math.log(2) *
   40 = 160"
@@ -596,7 +596,7 @@ so breaks of that kind are left out.
   (0..9).to_a).length)/Math.log(2) * 30 = 178"
   Quote:
   "without changing the token length."
-- GitLab gives each kind of token its own prefix [gitlabauth].
+- GitLab gives each kind of token its own prefix [gitlabauth][].
   Quote:
   "Use token prefixes to identify token types during debugging
   and code review."
@@ -609,7 +609,7 @@ so breaks of that kind are left out.
   "`gldt-` Deploy token AES-256-GCM encrypted"
   Quote:
   "`gloas-` OAuth application secret SHA-512 digest"
-- Google app passwords are shorter [googleapp].
+- Google app passwords are shorter [googleapp][].
   Quote:
   "An app password is a 16-digit passcode that gives a less
   secure app or device permission to access your Google Account."
@@ -619,7 +619,7 @@ so breaks of that kind are left out.
   which carry about 75 bits if each is random.
   That is still under the 112 bits NIST asks for before a plain hash is enough.
 - A platform's own random generator is the minimum bar in the OWASP
-  secrets guidance [owaspsecrets].
+  secrets guidance [owaspsecrets][].
   Quote:
   "Creation:
   Generate secrets using the operating system or
@@ -629,7 +629,7 @@ so breaks of that kind are left out.
   or language-standard
   cryptographic libraries)."
 - NIST treats look-up secrets separately from user-chosen passwords
-  [nist].
+  [nist][].
   Quote:
   "CSPs that create look-up secret authenticators SHALL use an
   approved random bit generator,
@@ -646,7 +646,7 @@ so breaks of that kind are left out.
 - For low-entropy,
   user-chosen passwords,
   NIST requires salted hashing
-  with a cost factor [nist].
+  with a cost factor [nist][].
   Quote:
   "Passwords SHALL be salted and hashed using a suitable password
   hashing scheme."
@@ -662,12 +662,12 @@ so breaks of that kind are left out.
   Quote:
   "the salt value and the resulting hash SHALL be stored for each
   subscriber using a memorized secret authenticator."
-  NIST adds an optional secret salt kept separately [nist].
+  NIST adds an optional secret salt kept separately [nist][].
   Quote:
   "The secret key value SHALL be stored separately from the
   hashed passwords."
 - OWASP's Password Storage guidance gives concrete work factors
-  [owasppw].
+  [owasppw][].
   Quote:
   "Use Argon2id with a minimum configuration of 19 MiB of memory,
   an iteration count of 2,
@@ -693,12 +693,12 @@ so breaks of that kind are left out.
   to salting to provide an additional layer of protection."
 - For a long random look-up secret,
   NIST accepts an approved one-way
-  hash [nist].
+  hash [nist][].
   Quote:
   "All look-up secrets SHALL be stored in a hashed form using an
   approved hashing function."
   The salted slow-hash rule applies only under the minimum strength
-  [nist].
+  [nist][].
   Quote:
   "Look-up secrets that are shorter than the minimum security
   strength specified in the latest revision of [SP800-131A] (i.e.,
@@ -709,7 +709,7 @@ so breaks of that kind are left out.
   "The salt value SHALL be at least 32 bits in length and
   arbitrarily chosen to minimize salt value collisions among stored
   hashes."
-- OWASP states the same split for random API keys [owaspmulti].
+- OWASP states the same split for random API keys [owaspmulti][].
   Quote:
   "Generate tenant API credentials with a cryptographically secure
   random generator and at least 128 bits of entropy."
@@ -721,25 +721,25 @@ so breaks of that kind are left out.
   Quote:
   "It does not protect low-entropy or user-chosen secrets."
 - GitLab documents SHA-256 digest storage for personal access tokens
-  [gitlabauth].
+  [gitlabauth][].
   Quote:
   "Use `digest: true` for SHA-256 digest storage or
   `encrypted: :required` for AES-256-GCM encryption at rest."
 - GitHub documents a SHA-256 hash of the token in its audit log
-  [githubaudit].
+  [githubaudit][].
   Quote:
   "`hashed_token` SHA-256 hash of the token used for
   authentication."
   Its documentation I read does not state which hash it keeps at rest.
 - PHC string format is the common serialization for a salted password
-  hash [phc].
+  hash [phc][].
   Quote:
   "PHC Strings look like traditional `crypt(3)` password strings
   (a.k.a. "Modular Crypt Format" or MCF) and begin with `$<id>$...`."
   Quote:
   "`$argon2id$v=19$m=65536,t=2,p=1$gZiV/M1gPc22ElAH/Jh1Hw$CWOrkoo7oJBQ/iyh7uJ0LO2aLEfrHwTWllSAxT0zRno`"
-- CWE records a password-hash fault with too little work [cwe916]
-  and one with no salt [cwe759].
+- CWE records a password-hash fault with too little work [cwe916][]
+  and one with no salt [cwe759][].
   Quote:
   "The product generates a hash for a password,
   but it uses a
@@ -755,7 +755,7 @@ so breaks of that kind are left out.
 ### Expiry, replacing one, and ending one
 
 - GitHub automatically removes unused personal access tokens after a
-  year and recommends an expiration [githubpat].
+  year and recommends an expiration [githubpat][].
   Quote:
   "As a security precaution,
   GitHub automatically removes
@@ -765,11 +765,11 @@ so breaks of that kind are left out.
   we highly recommend adding an
   expiration to your personal access tokens."
   Fine-grained tokens allow an infinite lifetime unless a policy blocks
-  it [githubpat].
+  it [githubpat][].
   Quote:
   "Infinite lifetimes are allowed but may be blocked by a maximum
   lifetime policy set by your organization or enterprise owner."
-  Its API defaults `expires_in` to 30 days [githubpat].
+  Its API defaults `expires_in` to 30 days [githubpat][].
   Quote:
   "Days until expiration or none for non-expiring.
   If not
@@ -777,7 +777,7 @@ so breaks of that kind are left out.
   the default is 30 days,
   or less if the target has a token
   lifetime policy set."
-- GitLab defaults new personal access tokens to an expiry [gitlabpat].
+- GitLab defaults new personal access tokens to an expiry [gitlabpat][].
   Quote:
   "If you do not enter a date,
   the expiry date is set to 365 days
@@ -785,14 +785,14 @@ so breaks of that kind are left out.
   Quote:
   "Expired tokens can no longer be used to authenticate requests
   and cannot be reactivated."
-  GitLab sends expiry notice emails [gitlabpat].
+  GitLab sends expiry notice emails [gitlabpat][].
   Quote:
   "Users are notified by email seven days before a token expires."
   Quote:
   "notifications are also sent 30 and 60 days before a token
   expires."
 - GitLab rotation replaces the live token while keeping both for audit
-  [gitlabpat].
+  [gitlabpat][].
   Quote:
   "Rotate a token to create a new token with the same permissions
   and scope as the original."
@@ -804,22 +804,22 @@ so breaks of that kind are left out.
   "Revoke a token to immediately invalidate it and prevent further
   use."
 - Google revokes app passwords when the account password changes
-  [googleapp].
+  [googleapp][].
   Quote:
   "To help protect your account,
   we revoke your app passwords when
   you change your Google Account password."
-  Google says each can be checked once and can be replaced [googleapp].
+  Google says each can be checked once and can be replaced [googleapp][].
   Quote:
   "Every app password can only be checked once."
   Quote:
   "You can generate a new app password anytime."
-  Removal ends one [googleapp].
+  Removal ends one [googleapp][].
   Quote:
   "Once you revoke the App Password,
   the app can't access your
   Google Account again."
-- Vault's AppRole issues a SecretID as a separate credential [vaultapprole].
+- Vault's AppRole issues a SecretID as a separate credential [vaultapprole][].
   Quote:
   "SecretID is a credential that is required by default for any login
   (via secret_id) and is intended to always be secret."
@@ -832,7 +832,7 @@ so breaks of that kind are left out.
   "Similarly to tokens,
   SecretIDs have properties like usage-limit,
   TTLs and expirations."
-  Vault lists the constraints that limit its use [vaultapprole].
+  Vault lists the constraints that limit its use [vaultapprole][].
   Quote:
   "requiring a SecretID can be disabled via an AppRole's
   bind_secret_id parameter,
@@ -850,7 +850,7 @@ so breaks of that kind are left out.
 - OWASP's secrets lifecycle asks for rotation,
   revocation,
   and explicit
-  validity bounds [owaspsecrets].
+  validity bounds [owaspsecrets][].
   Quote:
   "Regularly rotate machine credentials and API keys through
   automated workflows to limit the validity window of compromised
@@ -868,7 +868,7 @@ so breaks of that kind are left out.
 ### Noticing a leaked one
 
 - GitHub secret scanning detects leaked credentials and raises alerts
-  [githubscan].
+  [githubscan][].
   Quote:
   "Secret scanning automatically detects credential leaks so you
   can secure them before they're exploited."
@@ -881,14 +881,14 @@ so breaks of that kind are left out.
   "When you receive an alert,
   rotate the affected credential
   immediately to prevent unauthorized access."
-  Partners can validate detected secrets [githubscan].
+  Partners can validate detected secrets [githubscan][].
   Quote:
   "When a partner secret is detected,
   we notify the provider so
   they can take action,
   such as revoking the credential."
 - Identifiable prefixes and checksums make offline detection possible
-  [githubtokens].
+  [githubtokens][].
   Quote:
   "A checksum virtually eliminates false positives for secret
   scanning offline."
@@ -896,7 +896,7 @@ so breaks of that kind are left out.
   "With this prefix alone,
   we anticipate the false positive rate
   for secret scanning will be down to 0.5%."
-- GitHub's token format change names its reason [githubtokens].
+- GitHub's token format change names its reason [githubtokens][].
   Quote:
   "Many of our old authentication token formats are hex-encoded
   40 character strings that are indistinguishable from other encoded
@@ -912,15 +912,15 @@ so breaks of that kind are left out.
 - A generated 16-digit decimal app password is under NIST's 112-bit
   threshold,
   so NIST's rule for that case asks for a salted slow hash
-  [nist] [googleapp].
+  [nist][] [googleapp][].
 - A generated app password of at least 112 random bits may use an
-  approved one-way hash such as SHA-256 [nist] [owaspmulti].
+  approved one-way hash such as SHA-256 [nist][] [owaspmulti][].
 - That matches the planning page's split between generated secrets and
   person-chosen passwords:
   only the person-chosen one needs a slow hash.
 - Prefix and checksum help a leak scanner and a human recognise the
   value,
-  as GitHub's format does [githubtokens].
+  as GitHub's format does [githubtokens][].
 
 ## Question 4: Finding out which program is asking
 
@@ -928,27 +928,27 @@ so breaks of that kind are left out.
 
 - **By file path.**
   Linux exposes the executed file at `/proc/pid/exe`
-  [procexe].
+  [procexe][].
   Quote:
   "this file is a symbolic link containing the actual pathname of
   the executed command."
-  Reading it is subject to a ptrace access check [procexe].
+  Reading it is subject to a ptrace access check [procexe][].
   Quote:
   "Permission to dereference or read (`readlink(2)`) this symbolic
   link is governed by a ptrace access mode
   `PTRACE_MODE_READ_FSCREDS` check."
-  AppArmor's policy language is path based [apparmor].
+  AppArmor's policy language is path based [apparmor][].
   Quote:
   "All resources and programs need a full path."
 - **By file hash or path through a service.**
   SPIRE's Unix workload
-  attestor offers both selectors [spireunix].
+  attestor offers both selectors [spireunix][].
   Quote:
   "`unix:path` The path to the workload binary (e.g.
   `unix:path:/usr/bin/nginx`)."
   Quote:
   "`unix:sha256` The SHA256 digest of the workload binary."
-  Its agent needs permission to read the process's file [spireunix].
+  Its agent needs permission to read the process's file [spireunix][].
   Quote:
   "For example,
   on Linux,
@@ -956,7 +956,7 @@ so breaks of that kind are left out.
   `/proc/<WORKLOAD PID>/exe`,
   likely requiring the agent to either run
   as root or the same user as the workload."
-  It limits hashing cost against a denial of service [spireunix].
+  It limits hashing cost against a denial of service [spireunix][].
   Quote:
   "Malicious workloads could cause the SPIRE agent to do expensive
   work calculating a sha256 for large workload binaries,
@@ -964,13 +964,13 @@ so breaks of that kind are left out.
   of service."
 - **By process number.**
   Polkit stores both PID and process start time
-  [polkitprocess].
+  [polkitprocess][].
   Quote:
   "To uniquely identify processes,
   both the process id and the
   start time of the process (a monotonic increasing value representing
   the time since the kernel was started) is used."
-  It calls the PID-only fallback broken [polkitprocess].
+  It calls the PID-only fallback broken [polkitprocess][].
   Quote:
   "NOTE:
   If PID FDs are not available,
@@ -983,7 +983,7 @@ so breaks of that kind are left out.
   "Avoid calling `polkit_subject_equal()` to compare two
   processes."
   Linux's `pidfd_open` avoids recycling during a tracked lifetime
-  [pidfd].
+  [pidfd][].
   Quote:
   "Even if the child has already terminated by the time of the
   `pidfd_open()` call,
@@ -991,7 +991,7 @@ so breaks of that kind are left out.
   returned file descriptor will refer to the resulting zombie process."
 - **A process-service peer tracker.**
   SPIRE's peer tracker tells a
-  consumer when to recheck [spirepeertracker].
+  consumer when to recheck [spirepeertracker][].
   Quote:
   "Consumers that wish to use the included PID information for
   additional process interrogation should call `IsAlive()` following its
@@ -999,7 +999,7 @@ so breaks of that kind are left out.
   has not been reused."
 - **What went wrong with path-derived names.**
   SPIRE's maintainers
-  explain why they do not trust a process-reported name [spireissue].
+  explain why they do not trust a process-reported name [spireissue][].
   Quote:
   "There's `/proc/<pid>/cmdline` which has the the command line
   used to start the process,
@@ -1011,7 +1011,7 @@ so breaks of that kind are left out.
   One suggestion,
   an executable file name selector,
   drew this reply
-  [spireissue].
+  [spireissue][].
   Quote:
   "Anyone could create an executable with that name or they can
   be changed at runtime by any workload (e.g. by modifying
@@ -1021,12 +1021,12 @@ so breaks of that kind are left out.
   it
   might be used with a false sense of security."
   A SPIRE user also noted that `/proc/<pid>/exe` resolves symlinks to
-  the real path [spireissue].
+  the real path [spireissue][].
   Quote:
   "As you said `/prod/<pid>/exe` links to the real path so it's
   not exactly what you want."
   Another commenter asked how a symlink path could be trusted at all
-  [spireissue].
+  [spireissue][].
   Quote:
   "multiple symlinks can point at the same binary."
   Quote:
@@ -1037,7 +1037,7 @@ so breaks of that kind are left out.
   binary."
 - **Scripts and interpreters.**
   On Linux the kernel executes the
-  interpreter named on a `#!` line [execve].
+  interpreter named on a `#!` line [execve][].
   Quote:
   "An interpreter script is a text file that has execute
   permission enabled and whose first line is of the form:
@@ -1047,7 +1047,7 @@ so breaks of that kind are left out.
   `interpreter [optional-arg] path arg...`"
   The kernel can even run a script as an interpreter,
   nested up to four
-  times [execve].
+  times [execve][].
   Quote:
   "Since Linux 2.6.28,
   the kernel permits the interpreter of a
@@ -1061,7 +1061,7 @@ so breaks of that kind are left out.
   `/proc/pid/exe` is the Linux kernel interface
   named in this section,
   and Alpine uses the same Linux kernel.
-  Its `doas` matches a command path [doasconf].
+  Its `doas` matches a command path [doasconf][].
   Quote:
   "Be advised that it is best to specify absolute paths."
   Quote:
@@ -1069,13 +1069,13 @@ so breaks of that kind are left out.
   only a restricted `PATH`
   will be searched."
   I found no SPIRE-specific Alpine restriction beyond its Unix platform
-  support [spireunix].
+  support [spireunix][].
 
 ### macOS
 
 - **By signature.**
   Apple defines a code identity from a code signing
-  requirement [tner3127].
+  requirement [tner3127][].
   Quote:
   "Most code has a designated requirement (DR) which is how the
   code identifies itself:
@@ -1089,7 +1089,7 @@ so breaks of that kind are left out.
   The requirement can name a signer,
   an identifier,
   or one exact hash
-  [tner3127].
+  [tner3127][].
   Quote:
   "Most of the DR checks who signed the code."
   Quote:
@@ -1103,7 +1103,7 @@ so breaks of that kind are left out.
   Apple."
 - **What went wrong with unsigned or ad hoc code.**
   Apple's own technote
-  says macOS cannot track it reliably [tner3127].
+  says macOS cannot track it reliably [tner3127][].
   Quote:
   "Unsigned code has no DR."
   Quote:
@@ -1115,14 +1115,14 @@ so breaks of that kind are left out.
   "Without a DR,
   macOS can't track this authorization across
   versions of your app."
-  Apple warns the requirement language is flexible [tner3127].
+  Apple warns the requirement language is flexible [tner3127][].
   Quote:
   "When you craft a custom requirement,
   think carefully about how
   specific you want it to be."
 - **By Keychain ACL and partition list.**
   Apple's ACL documentation
-  checks trusted apps for each operation [appleacl].
+  checks trusted apps for each operation [appleacl][].
   Quote:
   "the system checks whether the calling app is among the entry's
   trusted apps."
@@ -1133,7 +1133,7 @@ so breaks of that kind are left out.
   "Otherwise,
   the system prompts the user for confirmation."
   Apple's `security` tool says what the partition list adds
-  [security1].
+  [security1][].
   Quote:
   "The "partition list" is an extra parameter in the ACL which
   limits access to the item based on an application's code signature."
@@ -1146,21 +1146,21 @@ so breaks of that kind are left out.
   must be an element of the partition list."
 - **By process number.**
   macOS's XNU kernel records a process version
-  beside the PID in its audit token [xnukernprot].
+  beside the PID in its audit token [xnukernprot][].
   Quote:
   "audit_token->val[5] = proc_getpid(p);"
   Quote:
   "audit_token->val[7] = proc_pidversion(p);"
-  XNU increments that version when it creates a process [xnufork].
+  XNU increments that version when it creates a process [xnufork][].
   Quote:
   "proc_ro_data.p_idversion = OSIncrementAtomic(&nextpidversion);"
   Its `proc_info_extended_id` call rejects a stale version
-  [xnuprocinfo].
+  [xnuprocinfo][].
   Quote:
   "if ((flags & PIF_COMPARE_IDVERSION) && (ext_id !=
   proc_pidversion(p))) { error = ESRCH;
   goto out; }"
-  This is the same purpose as 1Password's start time [opsecurity].
+  This is the same purpose as 1Password's start time [opsecurity][].
   Quote:
   "The session credential for Windows is an ID that's based on the
   PID of the process that invokes 1Password CLI,
@@ -1175,7 +1175,7 @@ so breaks of that kind are left out.
   plus the start time."
 - **What went wrong in Keychain.**
   The 2015 cross-app study found
-  predictable attributes and deletion could hijack an item [xara].
+  predictable attributes and deletion could hijack an item [xara][].
   Quote:
   "we found that the attributes of any keychain item are actually
   public,
@@ -1194,16 +1194,16 @@ so breaks of that kind are left out.
   the problem comes from the challenge for an app
   to authenticate the owner of an existing keychain item."
   Apple's forum answer also names the partition-list escape
-  [appledts].
+  [appledts][].
   Quote:
   "One way to bend that last rule is with the `security` tool,
   and
   specifically with its `set-CCC-partition-list` commands."
 - **Existing products.**
   Apple's Keychain service and `securityd` do the
-  asking [applekeychain];
+  asking [applekeychain][];
   1Password on macOS checks code signatures
-  through XPC [opsecurity].
+  through XPC [opsecurity][].
   Quote:
   "Authenticity of both is confirmed by verifying the code
   signature."
@@ -1212,7 +1212,7 @@ so breaks of that kind are left out.
 
 - **By signature.**
   Microsoft Authenticode signs binary files
-  [authenticode].
+  [authenticode][].
   Quote:
   "Microsoft Authenticode signatures provide authorship and
   integrity guarantees for binary data."
@@ -1221,7 +1221,7 @@ so breaks of that kind are left out.
   including .cab, .exe, .ocx,
   and .dll."
   1Password verifies that signature on the process behind a named pipe
-  [opsecurity].
+  [opsecurity][].
   Quote:
   "The app verifies the authenticity of the process connecting on
   the named pipe by verifying the Authenticode signature of the process's
@@ -1229,7 +1229,7 @@ so breaks of that kind are left out.
 - **By file path,
   signature or hash as policy.**
   AppLocker has three
-  app conditions [applocker].
+  app conditions [applocker][].
   Quote:
   "The three primary rule conditions are publisher,
   path,
@@ -1246,7 +1246,7 @@ so breaks of that kind are left out.
   "File hash:
   Represents the system computed cryptographic
   Authenticode hash of the identified file"
-  AppLocker warns that a writable path defeats a path rule [applocker].
+  AppLocker warns that a writable path defeats a path rule [applocker][].
   Quote:
   "if a path rule includes a folder location that lets
   non-administrators write data,
@@ -1259,7 +1259,7 @@ so breaks of that kind are left out.
   standard user writable locations,
   such as a user profile."
   AppLocker also warns that a hash rule lasts only one version
-  [applocker].
+  [applocker][].
   Quote:
   "If you need to allow multiple versions of the file,
   you need
@@ -1267,7 +1267,7 @@ so breaks of that kind are left out.
 - **Chrome's path check and its published break.**
   Chrome's research
   notes describe the first ABE identity check as path validation
-  [xaitax].
+  [xaitax][].
   Quote:
   "The first iteration relies on path validation of the calling
   executable."
@@ -1277,7 +1277,7 @@ so breaks of that kind are left out.
   validation was chosen for the initial rollout to "descope the
   complexity" (as noted in a 2024 update to Google's design document)."
   A 2025 advisory describes a COM registration hijack that makes Chrome
-  fall back to legacy DPAPI [cve34090].
+  fall back to legacy DPAPI [cve34090][].
   Quote:
   "A local low-privileged attacker can hijack the COM class
   identifier (CLSID) registration used by Chrome's elevation service and
@@ -1287,7 +1287,7 @@ so breaks of that kind are left out.
   Chrome silently falls back to the
   legacy cookie encryption mechanism (protected only by user-DPAPI)."
   The injector technique in the same research runs code inside Chrome
-  [xaitax].
+  [xaitax][].
   Quote:
   "An attacker could inject code into Chrome browser and call the
   IPC interface."
@@ -1298,7 +1298,7 @@ so breaks of that kind are left out.
   memory-and-injection limit I do not treat it as design evidence.
 - **By process number.**
   1Password's Windows session credential uses PID
-  plus start time [opsecurity].
+  plus start time [opsecurity][].
   Quote:
   "The session credential for Windows is an ID that's based on the
   PID of the process that invokes 1Password CLI,
@@ -1307,7 +1307,7 @@ so breaks of that kind are left out.
   "This way every session credential is unique,
   even after an ID
   gets reused."
-  Windows UAC also marks process integrity [uac].
+  Windows UAC also marks process integrity [uac][].
   Quote:
   "Windows protects processes by marking their integrity levels."
   Quote:
@@ -1315,12 +1315,12 @@ so breaks of that kind are left out.
   applications with higher integrity levels."
 - **Existing products.**
   1Password uses a named pipe with Authenticode
-  [opsecurity];
+  [opsecurity][];
   Chrome uses its privileged App-Bound service
-  [chromeblog];
+  [chromeblog][];
   Windows' own AppLocker uses publisher,
   path and hash
-  [applocker].
+  [applocker][].
   Quote:
   "App-Bound Encryption relies on a privileged service to verify
   the identity of the requesting application."
@@ -1329,11 +1329,11 @@ so breaks of that kind are left out.
 
 - On Linux,
   a `#!` script makes the interpreter the executed program
-  [execve];
-  `/proc/pid/exe` then names the interpreter [procexe].
+  [execve][];
+  `/proc/pid/exe` then names the interpreter [procexe][].
 - On macOS,
   Apple's code identity is a property of signed code
-  [tner3127].
+  [tner3127][].
   Quote:
   "macOS uses code signing requirements to establish code
   identity."
@@ -1341,7 +1341,7 @@ so breaks of that kind are left out.
   Authenticode covers binary formats `.cab`,
   `.exe`,
   `.ocx`
-  and `.dll` [authenticode],
+  and `.dll` [authenticode][],
   so a script is again run by an interpreter
   and the interpreter is what the process signature names.
 - The planning page records the same interpreter obstacle for a script
@@ -1353,11 +1353,11 @@ so breaks of that kind are left out.
 
 - A path selector follows the real path,
   so symlinks and file replacement
-  matter [spireissue].
+  matter [spireissue][].
   Quote:
   "As you said `/prod/<pid>/exe` links to the real path."
 - A hash selector is expensive and can deny service if unbounded
-  [spireunix].
+  [spireunix][].
   Quote:
   "Malicious workloads could cause the SPIRE agent to do expensive
   work calculating a sha256 for large workload binaries,
@@ -1365,7 +1365,7 @@ so breaks of that kind are left out.
   of service."
 - A PID alone is weak;
   polkit's own documentation calls the PID-only
-  fallback broken [polkitprocess].
+  fallback broken [polkitprocess][].
   Quote:
   "If PID FDs are not available,
   this object will fall back to
@@ -1373,14 +1373,14 @@ so breaks of that kind are left out.
   and this designed is now known broken."
 - A signature requirement can be too broad,
   as an
-  `anchor apple generic` term admits more than one signer [tner3127].
+  `anchor apple generic` term admits more than one signer [tner3127][].
   Quote:
   "On the other hand,
   the requirement `anchor apple generic` is
   satisfied by any code signed with any code signing identity issued by
   Apple."
 - A path rule over a user-writable folder lets a user replace the file
-  [applocker].
+  [applocker][].
   Quote:
   "a user (or malware running as a standard user) can copy
   unapproved files into that location and run the files."
@@ -1391,7 +1391,7 @@ so breaks of that kind are left out.
 
 - **sudoers** uses shell-style wildcards and POSIX ERE,
   with regex
-  explicitly delimited by `^` and `$` [sudoers].
+  explicitly delimited by `^` and `$` [sudoers][].
   Quote:
   "sudo allows shell-style wildcards (aka meta or glob characters)
   to be used in host names,
@@ -1408,7 +1408,7 @@ so breaks of that kind are left out.
   a regular
   expression."
   A path wildcard does not cross `/` while an argument wildcard does
-  [sudoers].
+  [sudoers][].
   Quote:
   "A forward slash (`/`) will not be matched by wildcards used in
   the file name portion of the command."
@@ -1419,7 +1419,7 @@ so breaks of that kind are left out.
   get matched by wildcards since command line arguments may contain
   arbitrary strings and not just path names."
 - **nginx** location matching mixes prefixes and regular expressions
-  [nginxloc].
+  [nginxloc][].
   Quote:
   "To find location matching a given request,
   nginx first checks
@@ -1447,14 +1447,14 @@ so breaks of that kind are left out.
 - **Apache HTTP Server** maps URLs to files through `Alias` directives
   and path normalization;
   its security page records traversal there
-  [apache].
+  [apache][].
   Quote:
   "An attacker could use a path traversal attack to map URLs to
   files outside the directories configured by Alias-like directives."
   Quote:
   "It was found that the fix for CVE-2021-41773 in Apache HTTP
   Server 2.4.50 was insufficient."
-- **AppArmor** uses AARE globs for file rules [apparmor].
+- **AppArmor** uses AARE globs for file rules [apparmor][].
   Quote:
   "File resources and other parameters accepting an AARE may be
   specified with a globbing syntax similar to that used by popular
@@ -1483,7 +1483,7 @@ so breaks of that kind are left out.
   Quote:
   "`?` can substitute for any single character excepting `/`"
 - **Kubernetes RBAC** uses `*` wildcards and a suffix glob for non-resource
-  URLs [k8srbac].
+  URLs [k8srbac][].
   Quote:
   "Rather than referring to individual resources,
   apiGroups,
@@ -1498,7 +1498,7 @@ so breaks of that kind are left out.
   "For resourceNames,
   an empty set means that everything is
   allowed."
-  Kubernetes warns about the result [k8srbac].
+  Kubernetes warns about the result [k8srbac][].
   Quote:
   "Using wildcards in resource and verb entries could result in
   overly permissive access being granted to sensitive resources."
@@ -1506,7 +1506,7 @@ so breaks of that kind are left out.
   "The principle of least privilege should be employed,
   using
   specific resources and verbs."
-- **Vault policies** use path-based matching with `*` and `+` [vault].
+- **Vault policies** use path-based matching with `*` and `+` [vault][].
   Quote:
   "Policies use path-based matching to test the set of
   capabilities against a request."
@@ -1524,7 +1524,7 @@ so breaks of that kind are left out.
   documentation is the asterisk (*).
   It is not a regular expression and
   is only supported as the last character of the path!"
-  Vault's priority rules use longest-prefix matching [vault].
+  Vault's priority rules use longest-prefix matching [vault][].
   Quote:
   "The policy rules that Vault applies are determined by the
   most-specific match available"
@@ -1532,8 +1532,8 @@ so breaks of that kind are left out.
   "If the same pattern appears in multiple policies,
   we take the
   union of the capabilities."
-- **Varnish VCL** uses PCRE regular expressions with `~` [varnish]
-  [pcre2].
+- **Varnish VCL** uses PCRE regular expressions with `~` [varnish][]
+  [pcre2][].
   Quote:
   "Varnish uses Perl-compatible regular expressions (PCRE)."
   Quote:
@@ -1546,7 +1546,7 @@ so breaks of that kind are left out.
   character in the subject string except (by default) a character that
   signifies the end of a line."
   PCRE2 calls a pattern anchored only when it must match at the start
-  [pcre2].
+  [pcre2][].
   Quote:
   "If all possible alternatives start with a circumflex,
   that is,
@@ -1557,9 +1557,9 @@ so breaks of that kind are left out.
   so a rule that omits anchors
   is a likely over-grant;
   that is my reading of the quoted example
-  [varnish].
+  [varnish][].
 - **doas** matches identities and commands rather than regexes
-  [doasconf].
+  [doasconf][].
   Quote:
   "The last matching rule determines the action taken."
   Quote:
@@ -1577,7 +1577,7 @@ so breaks of that kind are left out.
 - **sudoers:
   a wildcard in arguments.**
   The manual warns directly
-  [sudoers].
+  [sudoers][].
   Quote:
   "Wildcards in command line arguments should be used with care."
   Quote:
@@ -1590,7 +1590,7 @@ so breaks of that kind are left out.
 - **sudoers:
   negation plus relative paths.**
   The manual records a bypass
-  [sudoers].
+  [sudoers][].
   Quote:
   "One disadvantage of using a regular expression to match the
   command name is that it is not possible to match relative paths such
@@ -1604,7 +1604,7 @@ so breaks of that kind are left out.
   "Because of this,
   using a negated regular expression for the
   command name is strongly discouraged."
-  The same warning is repeated for `fast_glob` [sudoers].
+  The same warning is repeated for `fast_glob` [sudoers][].
   Quote:
   "The disadvantage of `fast_glob` is that it is unable to match
   relative paths such as `./ls` or `../bin/ls`."
@@ -1616,7 +1616,7 @@ so breaks of that kind are left out.
 - **sudoers:
   a directory entry is broad.**
   The manual states the scope
-  [sudoers].
+  [sudoers][].
   Quote:
   "When you specify a directory in a Cmnd_List,
   the user will be
@@ -1625,7 +1625,7 @@ so breaks of that kind are left out.
 - **Apache:
   `..` escaped an Alias.**
   Apache records CVE-2021-41773 and
-  the incomplete fix CVE-2021-42013 [apache].
+  the incomplete fix CVE-2021-42013 [apache][].
   Quote:
   "A flaw was found in a change made to path normalization in
   Apache HTTP Server 2.4.49."
@@ -1637,12 +1637,12 @@ so breaks of that kind are left out.
 - **Vault:
   a prefix glob without the slash.**
   Vault gives the example
-  [vault].
+  [vault][].
   Quote:
   "This means if you define a policy for "secret/foo*",
   the
   policy would also match "secret/foobar"."
-  Vault also warns about slashes in templated paths [vault].
+  Vault also warns about slashes in templated paths [vault][].
   Quote:
   "The `deny_slash_in_templated_paths` configuration option
   controls whether using slashes (/) in the rendered output of identity
@@ -1650,7 +1650,7 @@ so breaks of that kind are left out.
 - **Kubernetes:
   wildcard permissions grow with new kinds.**
   Its RBAC good
-  practices warn [k8sgood].
+  practices warn [k8sgood][].
   Quote:
   "Avoid providing wildcard permissions when possible,
   especially
@@ -1665,7 +1665,7 @@ so breaks of that kind are left out.
 - **AppArmor:
   directory matching needs a trailing slash.**
   The man page
-  records this [apparmor].
+  records this [apparmor][].
   Quote:
   "Only rules that match a trailing slash will match
   directories."
@@ -1675,7 +1675,7 @@ so breaks of that kind are left out.
   "`/tmp/*` Files directly in `/tmp`."
 - **CWE names the pattern faults.**
   CWE-625 names the missing beginning
-  and end [cwe625].
+  and end [cwe625][].
   Quote:
   "The product uses a regular expression that does not
   sufficiently restrict the set of allowed values."
@@ -1685,32 +1685,32 @@ so breaks of that kind are left out.
   the target string;
   using wildcards instead of acceptable character
   ranges."
-  CWE-180 names checking before canonicalization [cwe180].
+  CWE-180 names checking before canonicalization [cwe180][].
   Quote:
   "The product validates input before it is canonicalized."
-  CWE-22 names `..` escaping a parent directory [cwe22].
+  CWE-22 names `..` escaping a parent directory [cwe22][].
   Quote:
   "the product does not properly neutralize special elements
   within the pathname that can cause the pathname to resolve to a
   location that is outside of the restricted directory."
-  CWE-41 names alternate spellings of one path [cwe41].
+  CWE-41 names alternate spellings of one path [cwe41][].
   Quote:
   "Path equivalence involves the use of special characters in file
   and directory names."
-  CWE-1333 names exponential regex cost [cwe1333].
+  CWE-1333 names exponential regex cost [cwe1333][].
   Quote:
   "The product uses a regular expression with a worst-case
   computational complexity that is inefficient and possibly
   exponential."
 - **The planning page's dot check has a primary basis.**
   PCRE2 says a
-  dot matches any character except a line end [pcre2].
+  dot matches any character except a line end [pcre2][].
   Quote:
   "Outside a character class,
   a dot in the pattern matches any one
   character in the subject string except (by default) a character that
   signifies the end of a line."
-  CWE-625 lists wildcards and missing anchors together [cwe625].
+  CWE-625 lists wildcards and missing anchors together [cwe625][].
   Quote:
   "Common errors include:
   not identifying the beginning and end of
@@ -1720,19 +1720,19 @@ so breaks of that kind are left out.
 - **Anchoring and slashes are the two recurring traps.**
   nginx's prefix
   rule is a plain string prefix,
-  not a path-segment check [nginxloc].
+  not a path-segment check [nginxloc][].
   Quote:
   "Among them,
   the location with the longest matching prefix is
   selected and remembered."
   sudoers explicitly prevents `/` from matching in a path wildcard,
   but
-  not in an argument wildcard [sudoers].
+  not in an argument wildcard [sudoers][].
   Quote:
   "A forward slash (`/`) will not be matched by wildcards used in
   the file name portion of the command."
   AppArmor makes the same slash distinction with `*` and `**`
-  [apparmor].
+  [apparmor][].
   Quote:
   "`*` can substitute for any number of characters,
   excepting
@@ -1749,7 +1749,7 @@ so breaks of that kind are left out.
 - **`visudo`** locks the file,
   checks syntax,
   and refuses to save a bad
-  edit [visudo].
+  edit [visudo][].
   Quote:
   "`visudo` edits the sudoers file in a safe fashion,
   analogous to
@@ -1768,7 +1768,7 @@ so breaks of that kind are left out.
   `visudo` will print a message stating the
   line number(s) where the error occurred and the user will receive the
   `What now?` prompt."
-  Its check-only mode exits nonzero on error [visudo].
+  Its check-only mode exits nonzero on error [visudo][].
   Quote:
   "If the check completes successfully,
   `visudo` will exit with a
@@ -1789,7 +1789,7 @@ so breaks of that kind are left out.
   sufficient to check an individual sudoers include file for syntax
   errors."
 - **`sudo -l`** shows the resulting privileges before a command runs
-  [sudo].
+  [sudo][].
   Quote:
   "If no command is specified,
   list the privileges for the invoking
@@ -1803,7 +1803,7 @@ so breaks of that kind are left out.
 - **`doas -C`** checks its config and,
   given a command,
   prints the
-  matching decision without running anything [doas1].
+  matching decision without running anything [doas1][].
   Quote:
   "Parse and check the configuration file config,
   then exit."
@@ -1819,13 +1819,13 @@ so breaks of that kind are left out.
   results."
   Quote:
   "No command is executed."
-  OpenDoas carries the same option [opendoas].
+  OpenDoas carries the same option [opendoas][].
   Quote:
   "Parse and check the configuration file"
   Quote:
   "No command is executed."
 - **AppArmor's parser** can compile without loading into the kernel
-  [apparmorparser].
+  [apparmorparser][].
   Quote:
   "`-Q`,
   `--skip-kernel-load` Perform all actions except the
@@ -1841,7 +1841,7 @@ so breaks of that kind are left out.
   only checks the profiles to ensure
   syntactic correctness."
 - **`sshd -t` and `-T`** check config and optionally print the effective
-  result [sshd8].
+  result [sshd8][].
   Quote:
   "`-t` Test mode.
   Only check the validity of the configuration
@@ -1857,7 +1857,7 @@ so breaks of that kind are left out.
 - **macOS** ships the same `sudo` and `visudo` code:
   Apple publishes a
   `sudo` repository whose `visudo` manual has the same safety text
-  [apple sudo].
+  [apple sudo][].
   Quote:
   "`visudo` locks the sudoers file against multiple simultaneous
   edits,
@@ -1868,7 +1868,7 @@ so breaks of that kind are left out.
   "`visudo` parses the sudoers file after editing and will not
   save the changes if there is a syntax error."
   Apple's support guide explains the user-facing `sudo` command
-  [applesudo].
+  [applesudo][].
   Quote:
   "To run commands with superuser privileges,
   use the sudo
@@ -1876,8 +1876,8 @@ so breaks of that kind are left out.
   sudo stands for superuser do."
   Quote:
   "Only administrator users can use sudo."
-- **Windows AppLocker** tests a policy without blocking apps [applocker]
-  [applockertest].
+- **Windows AppLocker** tests a policy without blocking apps [applocker][]
+  [applockertest][].
   Quote:
   "Audit only Rules are audited but not enforced."
   Quote:
@@ -1896,7 +1896,7 @@ so breaks of that kind are left out.
   to determine whether any of the code run on your reference PCs is
   blocked by the rules in your rule collection."
   Microsoft requires the Application Identity service for AppLocker to
-  apply [applockertest].
+  apply [applockertest][].
   Quote:
   "Because AppLocker uses the Application Identity service to
   verify the attributes of a file,
@@ -1906,7 +1906,7 @@ so breaks of that kind are left out.
 ### Showing a difference before it counts
 
 - **Kubernetes `kubectl diff`** prints the would-be change and applies
-  nothing [kubectldiff].
+  nothing [kubectldiff][].
   Quote:
   "Diff configurations specified by file name or stdin between the
   current online configuration,
@@ -1918,7 +1918,7 @@ so breaks of that kind are left out.
   1 Differences were
   found. >1 Kubectl or diff failed with an error."
 - **Terraform plan** previews changes and makes apply ask for approval
-  [terraform].
+  [terraform][].
   Quote:
   "The terraform plan command creates an execution plan,
   which lets
@@ -1931,12 +1931,12 @@ so breaks of that kind are left out.
   "By default,
   the "apply" command automatically generates a new
   plan and prompts for you to approve it."
-  Terraform also warns a saved plan can drift before apply [terraform].
+  Terraform also warns a saved plan can drift before apply [terraform][].
   Quote:
   "you should always re-check the final non-speculative plan before
   applying to make sure that it still matches your intent."
 - **CloudFormation change sets** preview a stack change and apply only
-  when executed [cfn].
+  when executed [cfn][].
   Quote:
   "Change sets allow you to preview how proposed changes to a stack
   might impact your running resources,
@@ -1951,7 +1951,7 @@ so breaks of that kind are left out.
   sets that are associated with the stack because they aren't applicable
   to the updated stack."
 - **macOS launchd** has a property-list service definition and a
-  `MachServices` registration key [launchdplist].
+  `MachServices` registration key [launchdplist][].
   Quote:
   "property list files are expected to have their name end in
   `.plist`."
@@ -1962,7 +1962,7 @@ so breaks of that kind are left out.
   registered with the Mach bootstrap sub-system."
   Apple's `launchctl` manual documents load and unload,
   and I found no
-  syntax-check or diff option in it [launchctl].
+  syntax-check or diff option in it [launchctl][].
   Quote:
   "Load the specified configuration files or directories of
   configuration files."
@@ -1970,26 +1970,26 @@ so breaks of that kind are left out.
   "Unload the specified configuration files or directories of
   configuration files."
 - **macOS code signing** verifies a requirement with `codesign` before a
-  build or rule is trusted [tner3127].
+  build or rule is trusted [tner3127][].
   Quote:
   "`codesign --verify -v -R '=anchor apple and identifier = "com.apple.TextEdit"'`"
   Quote:
   "So TextEdit satisfies this requirement but Calculator does not."
 - **Alpine** uses `doas -C` and OpenRC service management,
   with no
-  systemd unit verifier [doas1] [alpineoverview].
+  systemd unit verifier [doas1][] [alpineoverview][].
   Quote:
   "The Openrc init system,
   script driven set-ups and that's it!"
 - **Windows UAC** prompts a user before an elevated action,
   not before a
-  rules-file edit [uac].
+  rules-file edit [uac][].
   Quote:
   "With UAC,
   each application that requires the administrator
   access token must prompt the end user for consent."
 - **1Password** asks the user for each new terminal session and shows the
-  process being authorized [opsecurity].
+  process being authorized [opsecurity][].
   Quote:
   "The user is shown a prompt containing the 1Password account
   display name (for example,
@@ -2000,7 +2000,7 @@ so breaks of that kind are left out.
   "The user must confirm the prompt for 1Password CLI to be
   granted access to the requested account details."
 - **macOS privacy prompts** are approved on first use and keyed to a
-  designated requirement [tner3127].
+  designated requirement [tner3127][].
   Quote:
   "macOS solves this problem by recording your app's DR in its
   database of apps authorized to access the microphone."
@@ -2014,7 +2014,7 @@ so breaks of that kind are left out.
 - `visudo` checks syntax,
   not whether the policy grants too much;
   sudoers
-  has broad constructs that only the author can judge [sudoers].
+  has broad constructs that only the author can judge [sudoers][].
   Quote:
   "If no command line arguments are specified,
   the user may run
@@ -2027,12 +2027,12 @@ so breaks of that kind are left out.
   able to run any file within that directory."
 - AppLocker's audit mode records what would happen,
   but still requires a
-  separate enforcement step [applocker].
+  separate enforcement step [applocker][].
   Quote:
   "Audit only Rules are audited but not enforced."
   Quote:
   "Enforce rules Rules are enforced."
-- A saved plan can become stale before it is applied [terraform].
+- A saved plan can become stale before it is applied [terraform][].
   Quote:
   "other changes made to the target system in the meantime might
   cause the final effect of a configuration change to be different"
@@ -2041,7 +2041,7 @@ so breaks of that kind are left out.
   before applying to make sure that it still matches your intent."
 - A change to a managed rules file can have no checker for its meaning,
   only for its syntax;
-  `visudo` itself states what it checks [visudo].
+  `visudo` itself states what it checks [visudo][].
   Quote:
   "`visudo` parses the sudoers file after editing and will not
   save the changes if there is a syntax error."
@@ -2051,14 +2051,14 @@ so breaks of that kind are left out.
 - **Chrome App-Bound Encryption on Windows (2025).**
   The design put a
   privileged service between a same-user program and Chrome's key
-  [chromeblog].
+  [chromeblog][].
   Quote:
   "Rather than allowing any app running as the logged in user to
   access this data,
   Chrome can now encrypt data tied to app identity,
   similar to how the Keychain operates on macOS."
   The published CVE found a COM registration hijack that made Chrome
-  fall back to DPAPI [cve34090].
+  fall back to DPAPI [cve34090][].
   Quote:
   "A local low-privileged attacker can hijack the COM class
   identifier (CLSID) registration used by Chrome's elevation service and
@@ -2076,7 +2076,7 @@ so breaks of that kind are left out.
   configuration and the service's fallback.
 - **Chrome's own statement about the prior store.**
   Google says DPAPI did
-  not keep one program of a person apart from another [chromeblog].
+  not keep one program of a person apart from another [chromeblog][].
   Quote:
   "However,
   the DPAPI does not protect against malicious
@@ -2090,7 +2090,7 @@ so breaks of that kind are left out.
   A peer-reviewed-style study of Apple storage
   reported cross-app credential theft,
   including from App Store apps
-  [xara].
+  [xara][].
   Quote:
   "we found that the inter-app interaction services,
   including the
@@ -2132,7 +2132,7 @@ so breaks of that kind are left out.
   an item-ownership mistake.
 - **Apple's Keychain partition list can be edited by the keychain password holder.**
   Apple's developer support answer says the `security` tool can bend the
-  cross-team rule [appledts].
+  cross-team rule [appledts][].
   Quote:
   "Keychain partitioning,
   introduced in 10.12,
@@ -2142,13 +2142,13 @@ so breaks of that kind are left out.
   "One way to bend that last rule is with the `security` tool,
   and
   specifically with its `set-CCC-partition-list` commands."
-  The manual requires the keychain password for that change [security1].
+  The manual requires the keychain password for that change [security1][].
   Quote:
   "You must present the keychain's password to change a partition
   list."
 - **SPIRE workload identity (2026).**
   SPIRE's isolation depends on the
-  node's process metadata [unit42].
+  node's process metadata [unit42][].
   Quote:
   "However,
   these guarantees rely on a core assumption shared by
@@ -2169,7 +2169,7 @@ so breaks of that kind are left out.
   changed by a more privileged actor.
 - **Kubernetes Secrets.**
   Kubernetes documents that its Secret object does
-  not isolate workloads by itself [k8ssecrets].
+  not isolate workloads by itself [k8ssecrets][].
   Quote:
   "Kubernetes Secrets are,
   by default,
@@ -2189,7 +2189,7 @@ so breaks of that kind are left out.
   "The auth value there is base64 encoded;
   it is obscured but not
   secret."
-  RBAC adds further escalation paths [k8sgood].
+  RBAC adds further escalation paths [k8sgood][].
   Quote:
   "Within Kubernetes RBAC there are a number of privileges which,
   if granted,
@@ -2204,7 +2204,7 @@ so breaks of that kind are left out.
 - **Polkit and sudo as setuid-root gates.**
   These are not secret stores,
   but they are the general pattern of one program reading a protected file
-  on behalf of a person [qualyspwn] [qualyssudo].
+  on behalf of a person [qualyspwn][] [qualyssudo][].
   Quote:
   "any unprivileged local user can exploit this vulnerability to
   obtain full root privileges."
@@ -2213,17 +2213,17 @@ so breaks of that kind are left out.
   sudoers and non-sudoers),
   without authentication."
   The same advisory notes `pkexec` is installed by default on major
-  distributions [qualyspwn].
+  distributions [qualyspwn][].
   Quote:
   "pkexec is installed by default on all major Linux distributions."
 - **SSH agent.**
   OpenSSH itself says the agent socket is user-separated
-  and can be used by another instance of the same user [sshagent].
+  and can be used by another instance of the same user [sshagent][].
   Quote:
   "It is accessible only to the current user,
   but is easily abused
   by root or another instance of the same user."
-  Forwarding widens the exposure [sshconfig].
+  Forwarding widens the exposure [sshconfig][].
   Quote:
   "Agent forwarding should be enabled with caution."
   Quote:
@@ -2232,7 +2232,7 @@ so breaks of that kind are left out.
   through the forwarded connection."
 - **1Password's own accepted risks.**
   1Password documents limits of its
-  per-terminal approval [opsecurity].
+  per-terminal approval [opsecurity][].
   Quote:
   "A user or application with root/administrator level privileges
   on the same system may be able to circumvent one or more security
@@ -2252,7 +2252,7 @@ so breaks of that kind are left out.
   messages are accepted."
 - **GNOME Keyring and KDE Wallet do not claim the break is a break.**
   Their documentation states the same-user exposure as a design choice
-  [gnome] [kdeintro].
+  [gnome][] [kdeintro][].
   Quote:
   "An example of security theater is giving the illusion that
   somehow one application running in a security context (such as your
@@ -2270,44 +2270,44 @@ The following are readings of these sources,
 not owner decisions.
 
 - The foundation's extra-group key guard has a working precedent in
-  1Password's GID check on Unix sockets [opsecurity].
+  1Password's GID check on Unix sockets [opsecurity][].
   It also inherits the setuid/setgid refusal documented by Linux and
-  systemd [nnpr] [mount2] [run0],
+  systemd [nnpr][] [mount2][] [run0][],
   and the fact that a same-user process
-  can open the socket [opsecurity].
+  can open the socket [opsecurity][].
 - A service with a socket is the cross-platform pattern with a shipped
   product on each system:
   1Password on macOS,
   Linux and Windows
-  [opsecurity];
-  Chrome on Windows [chromeblog];
+  [opsecurity][];
+  Chrome on Windows [chromeblog][];
   Keychain on macOS
-  [applekeychain];
+  [applekeychain][];
   systemd credentials and `run0` on systemd Linux
-  [systemdcreds] [run0].
+  [systemdcreds][] [run0][].
   It is not available on Alpine as a systemd feature,
   because Alpine uses
-  OpenRC [alpineoverview].
+  OpenRC [alpineoverview][].
 - App passwords kept only as hashes must be long random values if the hash
-  is fast [nist] [owaspmulti];
+  is fast [nist][] [owaspmulti][];
   a short 16-digit value would need a salted
-  slow hash under NIST's rule [nist].
+  slow hash under NIST's rule [nist][].
   Prefixes and a checksum are a separate,
   proven leak-detection aid
-  [githubtokens].
+  [githubtokens][].
 - Program identity by path,
   hash,
   signature or process number has a known
   primary-source failure mode on each platform:
-  SPIRE's `cmdline` and symlink limits [spireissue],
+  SPIRE's `cmdline` and symlink limits [spireissue][],
   polkit's PID fallback
-  [polkitprocess],
-  Apple's DR limits [tner3127],
+  [polkitprocess][],
+  Apple's DR limits [tner3127][],
   Keychain ACL hijack
-  [xara],
-  AppLocker's writable-path warning [applocker],
+  [xara][],
+  AppLocker's writable-path warning [applocker][],
   and Chrome's
-  path-only service check [xaitax] [cve34090].
+  path-only service check [xaitax][] [cve34090][].
 - Pattern rules in sudoers,
   nginx,
   AppArmor,
@@ -2320,8 +2320,8 @@ not owner decisions.
   decide what `/` matches,
   canonicalize before checking,
   and keep
-  the glob from crossing a segment [sudoers] [apparmor] [k8srbac] [vault]
-  [cwe625] [cwe180] [cwe22] [cwe41].
+  the glob from crossing a segment [sudoers][] [apparmor][] [k8srbac][] [vault][]
+  [cwe625][] [cwe180][] [cwe22][] [cwe41][].
 - The change workflows I found split into syntax checks (`visudo`,
   `doas -C`,
   `apparmor_parser -Q`,
@@ -2332,8 +2332,8 @@ not owner decisions.
   CloudFormation
   change sets);
   the local OS rule files have the first and not the second
-  [visudo] [doas1] [apparmorparser] [sshd8] [applocker] [kubectldiff]
-  [terraform] [cfn].
+  [visudo][] [doas1][] [apparmorparser][] [sshd8][] [applocker][] [kubectldiff][]
+  [terraform][] [cfn][].
 
 ## What could not be settled
 
@@ -2343,7 +2343,7 @@ not owner decisions.
 - The 1Password Linux desktop app's support on Alpine was not stated in
   the installer page;
   only the CLI package is documented there
-  [opgetstarted].
+  [opgetstarted][].
 - I found no Apple document giving a `no_new_privs` equivalent or a
   per-process sandbox test for 1Password's or Chrome's service on macOS.
 - I found no primary Apple manual page for `plutil`;
@@ -2352,9 +2352,9 @@ not owner decisions.
 - I did not read the original CyberArk C4 research page through the
   fetch tool;
   its URL returned a marketing page and no article text.
-  The CVE advisory text is used instead [cve34090].
+  The CVE advisory text is used instead [cve34090][].
 - The Chrome injection bypass is excluded by the owner's memory limit;
-  only the COM hijack and fallback are recorded here [cve34090].
+  only the COM hijack and fallback are recorded here [cve34090][].
   Quote:
   "An attacker could inject code into Chrome browser and call the
   IPC interface."
@@ -2370,7 +2370,7 @@ not owner decisions.
   found no existing product that enforces exactly that rule.
 - No source I read gives a current macOS partition-list bypass beyond
   the Apple developer support answer and the 2015 Keychain item study
-  [appledts] [xara].
+  [appledts][] [xara][].
 
 ## Sources
 

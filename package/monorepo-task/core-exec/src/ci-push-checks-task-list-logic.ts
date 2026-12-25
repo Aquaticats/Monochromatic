@@ -91,7 +91,7 @@ export function taskLinesOf({ text, }: { readonly text: string; },): readonly (r
  @example
  ```ts
  commandLineOfTask({ words: ['//package/logger/core.fuzz:fuzz', '--', '--budget', '3000'] });
- // 'usage_budget=3000 pants --no-pantsd export-codegen //package/logger/core.fuzz:fuzz'
+ // 'pants --no-pantsd run //package/logger/core.fuzz:fuzz -- --budget 3000'
  ```
  */
 export function commandLineOfTask({ words, }: { readonly words: readonly string[]; },): string {
