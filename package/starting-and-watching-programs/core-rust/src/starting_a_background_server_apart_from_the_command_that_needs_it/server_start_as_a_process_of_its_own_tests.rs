@@ -4,13 +4,32 @@
 //! and the middle process reports its number.
 
 use super::*;
+/// What:
+///  `fixture` makes one empty folder of this control's own,
+///  removed with this thread's fixtures however the control ends.
+/// Why:
+///  Every control here writes a log in a folder of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fixture } from './disposable_test_folders.js';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+/// What:
+///  `wait_until` asks a question again and again until it answers yes or the run's own patience is spent.
+/// Why:
+///  A process the start made does what it does in its own time,
+///  so a control waits for the fact and never sleeps for a guess.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitUntil } from './the_bounds_a_controls_wait_gives_up_under.js';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until;
 
 /// A folder of this control's own under the test fixtures.
 fn folder(name: &str) -> PathBuf {
-    let root: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().join(format!("detached-{name}"));
-    std::fs::create_dir_all(&root).expect("fixture folder");
-    return root;
+    return fixture(&format!("detached-{name}"));
 }
 
 /// What:
@@ -52,7 +71,7 @@ struct TheProcessAsTheKernelGivesIt {
 /// Why:
 ///  The command name sits in parentheses and may hold spaces and parentheses of its own,
 ///  so the fields are read after the last closing parenthesis,
-///  as `process/process_tree.rs` reads the same file;
+///  as `process_tree.rs` reads the same file;
 ///  a process that has ended is a fact a red has to state,
 ///  so its absence is nothing and never a panic.
 ///
@@ -136,8 +155,8 @@ fn what_the_kernel_says_about(pid: i32) -> String {
 ///  and the session is made after that,
 ///  by the server itself:
 ///  `setsid()` stands in `become_the_server`,
-///  so a read taken the instant `spawn` answers can still see the session the server inherited from this control.
-///  The wait is the crate's own bounded one,
+///  so a read taken the instant `start_as_a_process_of_its_own` answers can still see the session the server inherited from this control.
+///  The wait is the run's own bounded one,
 ///  and the fields are read once more after it,
 ///  so a failed assertion prints what the wait ended on.
 ///
@@ -148,7 +167,7 @@ fn what_the_kernel_says_about(pid: i32) -> String {
 fn the_server_once_it_has_a_session_of_its_own(pid: i32) -> Option<TheProcessAsTheKernelGivesIt> {
     let number: u32 = u32::try_from(pid).expect("a process number");
     // The wait's own answer is not read: the fields below are the claim, and they print what the wait ended on.
-    let _waited: bool = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until(&|| {
+    let _waited: bool = wait_until(&|| {
         return the_process_as_the_kernel_gives_it(pid)
             .is_some_and(|its| return its.session == number);
     });
@@ -160,20 +179,21 @@ fn the_server_once_it_has_a_session_of_its_own(pid: i32) -> Option<TheProcessAsT
 ///  and its output is in the file it was given.
 /// Why:
 ///  A command's terminal,
-///  its shell and the signal that ends them must not end the service;
+///  its shell and the signal that ends them must not end the server;
 ///  the program is the one the control names and its own sleep keeps it there while the control reads.
 #[test]
 fn the_started_process_leaves_the_commands_session_and_writes_to_its_file() {
     let root: PathBuf = folder("detach");
     let log: PathBuf = root.join("out.log");
-    let started: Option<i32> = spawn(&Detached {
+    let started: Option<i32> = start_as_a_process_of_its_own(&BackgroundServer {
         program: PathBuf::from("/usr/bin/env"),
         arguments: vec![
             OsStr::new("sh").to_os_string(),
             OsStr::new("-c").to_os_string(),
-            OsStr::new("echo from-the-service; sleep 1").to_os_string(),
+            OsStr::new("echo from-the-server; sleep 1").to_os_string(),
         ],
         log: log.clone(),
+        manager: None,
     })
     .expect("the start happens");
     let pid: i32 = started.expect("the middle process names the server");
@@ -200,7 +220,7 @@ fn the_started_process_leaves_the_commands_session_and_writes_to_its_file() {
     std::thread::sleep(std::time::Duration::from_millis(200));
     let written: String = std::fs::read_to_string(log.as_path()).expect("the output file is there");
     assert!(
-        written.contains("from-the-service"),
+        written.contains("from-the-server"),
         "the server's output is in its file: {written}"
     );
 }
@@ -210,16 +230,17 @@ fn the_started_process_leaves_the_commands_session_and_writes_to_its_file() {
 ///  never a hang,
 ///  and leaves the file it was given.
 /// Why:
-///   The one failure left is a service that does not come up,
+///   The one failure left is a server that does not come up,
 ///  and its record is that file.
 #[test]
 fn a_program_that_is_not_there_ends_the_start_and_leaves_its_file() {
     let root: PathBuf = folder("missing");
     let log: PathBuf = root.join("out.log");
-    let started: Option<i32> = spawn(&Detached {
+    let started: Option<i32> = start_as_a_process_of_its_own(&BackgroundServer {
         program: root.join("no-such-program"),
         arguments: Vec::new(),
         log: log.clone(),
+        manager: None,
     })
     .expect("the start happens");
     assert!(
@@ -234,33 +255,39 @@ fn a_program_that_is_not_there_ends_the_start_and_leaves_its_file() {
 ///  A log that is not a plain file is refused,
 ///  and nothing is started into it.
 /// Why:
-///  A named pipe at the log's name held every commit for ever:
+///  A named pipe at the log's name held every commit of the Git wrapper for ever:
 ///  the append waited for a reader that never came,
-///  so the type is read before anything is opened or started,
-///  and the socket the control plants sits in a folder short enough for its address.
+///  so the type is read before anything is opened or started.
+///  The control plants a socket file and not a pipe,
+///  because a start that lost the check fails at once on a socket and would hang on a pipe.
 #[test]
 fn a_log_that_is_not_a_plain_file_is_refused() {
-    // What: A folder of this control's own whose path leaves room for the socket's name.
-    // Why:  One socket address carries 107 bytes of path, and a fixture under the build folder is longer.
+    let root: PathBuf = folder("log-socket");
+    let log: PathBuf = root.join("out.log");
+    // What: `mknod` with `S_IFSOCK` makes a file of the socket type at a path, which the standard library has no call
+    //       for, and `CString` is the closing-zero text the call reads.
+    // Why:  binding a socket would do the same only for a path short enough for a socket address, which a fixture's path
+    //       is not on every machine.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const root = runtimeDirectoryParent('log-pipe', LONGEST_SOCKET_PATH - (1 + 'out.log'.length));
+    // mknodSync(log, constants.S_IFSOCK | 0o600); // Node has no such call
     // ```
-    let root: PathBuf =
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::runtime_directory_folders::runtime_directory_parent(
-            "log-pipe",
-            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::LONGEST_SOCKET_PATH
-                - (1 + "out.log".len()),
-        );
-    let log: PathBuf = root.join("out.log");
-    let made: std::io::Result<()> =
-        std::os::unix::net::UnixListener::bind(log.as_path()).map(|_socket| ());
-    made.expect("a socket file where the log goes");
-    let refused: std::io::Error = spawn(&Detached {
+    let path: CString =
+        CString::new(log.as_os_str().as_bytes()).expect("a path without a zero byte");
+    // SAFETY: `path` is a closing-zero text that lives through the call, and the call reads nothing else of this process.
+    let made: libc::c_int = unsafe { libc::mknod(path.as_ptr(), libc::S_IFSOCK | 0o600, 0) };
+    assert_eq!(
+        made,
+        0,
+        "a socket file where the log goes: {}",
+        std::io::Error::last_os_error()
+    );
+    let refused: std::io::Error = start_as_a_process_of_its_own(&BackgroundServer {
         program: PathBuf::from("/bin/true"),
         arguments: Vec::new(),
         log: log.clone(),
+        manager: None,
     })
     .expect_err("a socket file is no log");
     assert!(

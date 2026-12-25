@@ -236,8 +236,7 @@ fn fill(
         let mut pause = None;
         match outcome {
             Ok(Some(piece)) => {
-                held.held_bytes += piece.len();
-                held.pieces.insert(index, piece);
+                held.hold(index, piece);
                 // The drive answers: no piece is taken to fail any more.
                 held.failing.clear();
                 held.make_room();

@@ -47,14 +47,14 @@ as of 2026-12-24T21:45-05:00.
 
 With a writer:
 
-- `fix/multi-four-crates-pass-their-tests-on-a-github-machine`:
-  the crates that are red there.
-- `feat/monorepo-task-core-exec-push-checks-start-the-window-programs`:
-  a job for the `test.wayland` tasks.
-- `fix/hardware-error-watch-its-deadline-test-holds-on-a-busy-machine`:
-  the test of the hardware watcher that fails now and then.
+- `feat/electron-infra-core-window-tests-run-without-a-parent-session`:
+  the window tests of the two Electron programs.
+  The Rust programs' run in the Rust tests job on `main` since 2026-12-25T00:40-05:00.
 - `fix/multi-no-task-lists-a-folder-while-it-is-built`:
-  five tasks list a package's built files while a step of theirs rebuilds them.
+  838 tasks in 215 packages listed a folder that a step of theirs can be rebuilding,
+  and a test keeps new ones out.
+  Written,
+  lands next.
   That turned `logger-fuzz` red in run 51706823465 on `main` before any of its tests ran.
 - `test/gradle-switch-library-sites-its-test-runs-on-github`,
   then the checksums of
@@ -66,9 +66,9 @@ With a writer:
 - `feat/monorepo-task-core-exec-the-root-build-file-is-read-by-its-content`:
   an edit of the root `BUILD` selects what the changed targets reach,
   and not every package.
-- `test/multi-typescript-functions-over-large-input-have-growth-tests`:
-  a piece of the speed tests.
-  The Rust piece and the one for hooks and key presses are done.
+- `perf/multi-two-slow-orders-take-linear-time`:
+  the lint plugin on helpers written before their callers,
+  and one comparison in `session-transcript`.
 - `feat/music-player-release-holds-the-flatpak`
   ([what its entry needs](../audit/music-player-desktop-as-a-flatpak-in-gnome-and-plasma-on-wayland-2026-12-24.md),
   section "What a release entry for this Flatpak needs").
@@ -86,11 +86,16 @@ With a writer:
   and the first group of them.
 - `feat/monorepo-task-core-exec-the-container-tests-run-every-night`:
   the container tests of the list of tasks that no workflow runs.
-- `fix/forbidden-strings-cli-a-rule-file-whose-rule-swallows-the-next-is-refused`:
-  issue 7295.
+- `fix/forbidden-strings-cli-words-joined-under-one-heading-are-refused`:
+  three more forms of a rule file that match nothing and say nothing.
+- `fix/config-rolldown-browser-builds-put-their-files-in-place-by-renaming`:
+  a build that never leaves a listed file missing.
+- `fix/ci-every-workflow-follows-the-repository-rules`:
+  the prompt's speed test checks who built the release it starts.
 - `test/multi-hooks-and-programs-count-their-disk-work`:
-  the speed tests' next piece,
-  counts of file work and started programs.
+  counts of file work and started programs for five hooks and programs.
+  Written,
+  landing.
 
 
 This computer is what the work waits for most
@@ -136,30 +141,23 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   `mvm/cli` in `main`'s run 51712529308 and the others in runs of their branches
   (51707350633,
   51714066850 and 51718245011).
-- **Two tests fail now and then on GitHub**,
-  each in work:
-  `kernel-buffer.unit.test.ts` of `hardware-error/watch` (run 51718966390)
-  and the validation tests of `codex-plugin/bash-limit` (runs 51689012866 and 51718966390),
-  the second mended on a branch.
-- **One Rust crate is red on GitHub without a mend**:
-  `git-policy/cli.bench`,
-  whose test copies with `cp --reflink=always` on a file system that cannot;
-  the wrapper's session has it on its list.
-  `async-prompt/cli`,
-  `search-shadow/cli` and `nested-wayland-session/cli` are mended on a branch
-  whose run on GitHub has not ended (51723623954).
-  `ide/app`,
-  `trash-and-put-back/core-rust` and `wg/cli-quicker-exempt` passed in runs 51715573653 and 51719161868
-  and are on `main`.
-  `music-player/desktop-app` passed in run 51722348891 and is on `main`.
-- **Two crates are unformatted and show red**:
-  `async-prompt/cli` (92 files) and `git-policy/cli.bench`,
-  found by the Rust lint job that is on `main` since 2026-12-24.
-  Each belongs to a session that changes it.
-- **More than twenty crates have no format check**
-  because they are not formatted,
-  `music-player/desktop-app` (361 files) first among them.
-  Open.
+- **The test of `hardware-error/watch` that failed now and then is mended**
+  on `main` since 2026-12-25T00:34-05:00,
+  with two faults of the program it had shown.
+  No finished run on `main` has shown it yet.
+- **No finished run on `main` has shown every Rust crate green yet.**
+  Ten were red when the push checks first tested them on 2026-12-24.
+  Each has passed on GitHub since,
+  in runs of their branches
+  (51715573653,
+  51719161868,
+  51722348891,
+  51723623954 and 51725832442).
+  The mend of `git-policy/cli.bench` is landing by the wrapper's session,
+  the others are on `main`.
+- **Some crates have no format check yet.**
+  `unit_test_exempt_packages.json` names each with its reason (`rust-format-check`),
+  and `package-test-kinds.ts` fails for one that has neither the check nor a reason.
 - **The Android app's device tests did not compile**
   (`PeakSweepWorkerTest.kt:271`),
   which its new job in the push checks found on its first run.
@@ -177,15 +175,12 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   To build,
   after the Kotlin linter's push checks have landed.
   Issue 1024.
-- **`core-exec`'s own tests never run in CI**,
-  and they are what pins the workflows.
-  In work,
-  with the TypeScript packages.
 - **Code compiled for Windows only is never linted.**
   `lint.clippy` of `package/windows-firewall/command-app` checks the host target;
   the same holds for `service-app` and `windows-access-rust`.
   Reported by the session that develops them.
-  In work.
+  The Windows job of the push checks runs their tests and no Clippy.
+  Open.
 - **Twelve tasks are named by hand** in `ci-push-checks-catalogue.data.ts`,
   which is why coverage did not grow with the repository.
   In work.
@@ -203,12 +198,12 @@ so each gap is confirmed before a test is written.
   The plugins' shipped bundles,
   three Rust commands,
   five Node commands and the structured-clone shim are tested on `main`.
-  The terminal and the file manager are in work.
+  The terminal,
+  the file managers and the browser selector are started in the nested compositor.
   `package-test-kinds.ts` in the push checks now fails a package that lacks a test its kind needs.
   The gaps it found are the entries of `unit_test_exempt_packages.json` that say "open gap":
   eleven commands and three web packages are briefed,
-  and nobody has `monochromatic-file-manager-qt`
-  and the two commands of `package/pi-shared/subagent-driver` yet.
+  and nobody has the two commands of `package/pi-shared/subagent-driver` yet.
 - **249 packages have no speed test** (rule `HFM` in `AGENTS.md`).
   [An investigation sorted them](../audit/ci-speed-tests-which-packages-need-one-2026-12-24.md):
   28 have nothing to time,
@@ -260,26 +255,13 @@ so each gap is confirmed before a test is written.
   None is left,
   and `every-job-of-a-workflow-has-a-time-limit.unit.test.ts` keeps it so.
   A run on `main` has not shown the test yet.
-- **18 shell steps are over two lines**
-  ([the limit](../planning/workflow-shell-line-limit.md)):
-  17 in `music-player-release.yml`,
-  1 in `kotlin-linter-publish.yml`.
+- **`pnpr-publish.yml` still has shell steps over two lines**
+  ([the limit](../planning/workflow-shell-line-limit.md)).
+  It is the only workflow left with any,
+  and no workflow holds an inline Node script any more
+  (counted over every `run:` on 2026-12-25).
   In work,
-  except the last.
-- **13 inline Node scripts outside the release workflows have no test**,
-  up to 91 lines long:
-  `cache-prune.yml`,
-  `kotlin-linter-publish.yml`,
-  `pnpr-publish.yml`,
-  `site-publish.yml`.
-  In work,
-  except `pnpr-publish.yml`.
-- **10 steps use short options** (rule `LFF`),
-  8 of them in `music-player-release.yml`.
-  In work.
-- **Two music player steps install a floating nightly toolchain**
-  instead of the locked one.
-  In work.
+  with the registry branch.
 
 ## Releases that no test ran against
 
@@ -292,13 +274,16 @@ Found by a review on 2026-12-24 and confirmed at the source.
   Alphas wait for no tests by the owner's rule of 2026-11-11.
   Their two jobs,
   `publish-crate-alpha` and `create-release-alpha`,
-  have never run:
-  the Git wrapper's next alpha is the first,
-  and its session watches them.
+  passed in a real release on 2026-12-25
+  (run 51730315635,
+  `git-policy-cli` 0.6.1-alpha.143,
+  published from its own release branch).
+  No crate has gone to crates.io from such a branch yet.
 - **The music player cannot be released today**:
-  tests of the app fail on Windows and Alpine
-  (runs 51679834933,
-  51685083114 and 51688408322).
+  one test of the app fails on macOS
+  (run 51723983874,
+  `folders_read_ahead_tests.rs`),
+  and every other platform passed in that dry run.
   With the session that owns the app.
 - **The pnpr registry gets every package version after a build alone**
   (`package/config/pnpr/src/publish-planned-package.ts`).
@@ -310,8 +295,6 @@ Found by a review on 2026-12-24 and confirmed at the source.
 - **The IDE release runs none of the IDE's suites.**
   [The decision](../decision/ide-releases.md) records why;
   which of them could run is open.
-- **`npm-publish.yml` and `site-publish.yml` skip tests their packages declare** beside `test.unit`.
-  Open.
 - **`npm-publish.yml` offers two packages**,
   so any other public package can only be published around it.
   Open.
@@ -320,7 +303,7 @@ Found by a review on 2026-12-24 and confirmed at the source.
   because the lock file records no Windows archive.
   Open.
 - **`async-prompt-speed.yml` starts a downloaded release** without checking its attestation.
-  Open.
+  In work.
 
 ## Tests that pass without testing
 
@@ -343,26 +326,11 @@ and names each one it left out.
 
 ## Tools that say yes without looking
 
-- **768 test files print nothing when they pass.**
-  Their top suite has an empty name,
-  as the README of `package/test-harness/core` advises,
-  so a pass looks like a run that never started.
-  In work.
-
-- **`pants export-codegen` on a `run_shell_command` target does nothing and exits 0.**
-  `//package/monorepo-task/core-exec:lint.oxlint` is one:
-  it printed "No codegen files/targets matched" and passed while two findings stood.
-  No workflow step names such a target today.
-  [Such a command will be refused](../decision/a-pants-command-that-would-run-nothing-is-refused.md).
 - **The push lint reads only changed files**,
   so a rule that starts to apply to an unchanged file shows up in the daily run alone.
   Open.
 
 ## Left over
-
-- **Maven Central refuses GitHub's runners now and then** (HTTP 429),
-  and Gradle then stops the build.
-  In work.
 
 - **Many tests and checks run in no workflow**
   ([the list of 2026-12-24](../audit/test-tasks-that-no-workflow-runs-2026-12-24.md)).
@@ -376,8 +344,3 @@ and names each one it left out.
   then containers,
   then fuzzing,
   benchmarks and mutation runs by schedule.
-- **A closure test names three package folders that are gone**
-  (`ci-push-checks-closure-rust.unit.test.ts`,
-  lines 383 to 385 and 430).
-  Reported by another session.
-  In work.

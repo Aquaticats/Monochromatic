@@ -336,6 +336,12 @@ and what those links point at decides which code answers a call:
 - [The Konsole guide](konsole-launches-with-odytty-as-default.md) lists the programs that pick Konsole themselves,
   the per-application changes and how Konsole was removed.
 
+### KDE System Monitor
+
+- [System Monitor crashes with its applications table shown](kde-system-monitor-crashes-while-its-applications-table-is-shown.md)
+  traces two uses of freed memory in libksysguard,
+  the pages that stay clear of them and a patch.
+
 ### [Bash and CLI](bash.md)
 
 Bash shell and CLI tool quirks that cause confusing behavior:

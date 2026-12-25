@@ -8,6 +8,12 @@
  none to check here; the registry serves the tarball and npm checks it against the integrity the registry publishes, which
  is what a global install outside the repository's own `pnpm-lock.yaml` can check.
 
+ `electron` comes the other way: `package/electron-infra/core` depends on the `electron` package, so the job's
+ `pnpm install --frozen-lockfile` already holds it at the version `pnpm-lock.yaml` records, checked against that lock's
+ integrity value, and no second copy or second version pin is needed. That package does not hold the program either: its
+ `install.js` downloads it and checks it against the package's own `checksums.json`, and its `cli.js` is what a command
+ line runs (`electron` 45.8.2, `install.js` and `index.js`). The step runs the first and links the second.
+
  `agent-browser` drives a browser its own package does not carry, and its own README's "Install" section is the source for
  how it gets one: `agent-browser install` downloads Chrome for Testing, and on Linux `--with-deps` also installs the system
  libraries the browser needs (`agent-browser install --help`). That call runs after the version check, so a package whose
@@ -19,6 +25,10 @@
  @module
  */
 
+import {
+  rm,
+  symlink,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -27,6 +37,7 @@ import {
 } from './repo-tools-setup-lock-rows.ts';
 import {
   COMMAND_NOT_FOUND_STATUS,
+  pathFacts,
   runProgram,
   runProgramOrEnd,
   sayOnStandardError,
@@ -49,6 +60,46 @@ export const NPM_INSTALL_TOOLS: ReadonlyMap<string, string> = new Map([
   [
     'agent-browser',
     'agent-browser',
+  ],
+],);
+
+/**
+ A tool the workspace's own install already holds, as an npm package of one of its members.
+ */
+export type WorkspaceNpmTool = {
+  /**
+   Package folder of the member that depends on the package.
+   */
+  readonly dependingFolder: string;
+
+  /**
+   Name of the package.
+   */
+  readonly npmPackage: string;
+
+  /**
+   Script of the package that downloads its program.
+   */
+  readonly installScript: string;
+
+  /**
+   File of the package that starts the program.
+   */
+  readonly program: string;
+};
+
+/**
+ Name the `tools` input takes for each tool the workspace's own install holds, and where it stands.
+ */
+export const WORKSPACE_NPM_TOOLS: ReadonlyMap<string, WorkspaceNpmTool> = new Map([
+  [
+    'electron',
+    {
+      dependingFolder: 'package/electron-infra/core',
+      npmPackage: 'electron',
+      installScript: 'install.js',
+      program: 'cli.js',
+    },
   ],
 ],);
 
@@ -228,3 +279,93 @@ export async function installNpmTool(
 }
 
 //endregion Installing one tool
+
+//region Linking a tool the workspace holds
+
+/**
+ Downloads the program of a package the workspace's install holds, puts a link to its command-line file under the tool's
+ name, and proves the linked program runs.
+
+ @param tool - Name from {@link WORKSPACE_NPM_TOOLS}, which the link takes
+
+ @param source - Where the package stands and which of its files run, the value of that name
+
+ @param binDirectory - Folder that receives the link
+
+ @returns The folder that holds the link, which the caller puts on `PATH`
+
+ @throws {@link StepExitError} With status 1 when the workspace's install holds no such package, or with the status of the
+   failing script or program
+
+ @example
+ ```ts
+ const binFolder = await installWorkspaceNpmTool({ tool: 'electron', source, binDirectory, },);
+ ```
+ */
+export async function installWorkspaceNpmTool(
+  {
+    tool,
+    source,
+    binDirectory,
+  }: {
+    readonly tool: string;
+    readonly source: WorkspaceNpmTool;
+    readonly binDirectory: string;
+  },
+): Promise<string> {
+  /**
+   The package as the workspace member sees it, a link into pnpm's store.
+   */
+  const packageFolder = join(
+    process.cwd(),
+    source.dependingFolder,
+    'node_modules',
+    source.npmPackage,
+  );
+  /**
+   The file that starts the program.
+   */
+  const program = join(
+    packageFolder,
+    source.program,
+  );
+  if (!(await pathFacts(program,)).isFile) {
+    sayOnStandardError(
+      `::error::repo-tools-setup: ${tool} comes from the workspace's own install, and ${program} is not there. Run ./.github/actions/pants-setup with its dependency install before this step in the same job.`,
+    );
+    throw new StepExitError(1,);
+  }
+  // The script is run with the Node running this step, as the package's own command-line file runs it.
+  await runProgramOrEnd({
+    file: process.execPath,
+    args: [join(
+      packageFolder,
+      source.installScript,
+    ),],
+    cwd: process.cwd(),
+  },);
+  /**
+   The name on `PATH`.
+   */
+  const command = join(
+    binDirectory,
+    tool,
+  );
+  // A job may run the step twice, and `symlink` refuses a name an earlier run left.
+  await rm(
+    command,
+    { force: true, },
+  );
+  await symlink(
+    program,
+    command,
+  );
+  await runProgramOrEnd({
+    file: command,
+    args: ['--version',],
+    cwd: process.cwd(),
+  },);
+  return binDirectory;
+}
+
+//endregion Linking a tool the workspace holds
