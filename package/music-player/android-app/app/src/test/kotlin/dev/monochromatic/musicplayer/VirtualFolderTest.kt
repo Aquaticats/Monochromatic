@@ -36,7 +36,7 @@ private const val QUESTION_LIMIT_MS: Long = 50L
 private val REFRESH_COUNTS: List<Int> = listOf(1, 100, 5_000)
 
 /** Provider that answers only "is this document present", counting every question. */
-internal class CountingDocumentsProvider : ContentProvider() {
+internal class VirtualFolderCountingProvider : ContentProvider() {
     /** Document ids that still exist. */
     val present: MutableSet<String> = LinkedHashSet()
 
@@ -90,7 +90,7 @@ class VirtualFolderTest {
     private val engine = FakeAudioEngine()
     private val controller = PlayerController(engine)
     private lateinit var provider: HandedSongsProvider
-    private lateinit var counting: CountingDocumentsProvider
+    private lateinit var counting: VirtualFolderCountingProvider
 
     private val opening = OutsideOpening(
         context = app,
@@ -107,7 +107,7 @@ class VirtualFolderTest {
         TrackCacheMetadata.clear()
         provider = Robolectric.setupContentProvider(HandedSongsProvider::class.java, AUTHORITY)
         registerProvider(AUTHORITY)
-        counting = Robolectric.setupContentProvider(CountingDocumentsProvider::class.java, COUNT_AUTHORITY)
+        counting = Robolectric.setupContentProvider(VirtualFolderCountingProvider::class.java, COUNT_AUTHORITY)
         SessionStore.saveAutoPlayOnSelect(app, false)
         LibraryRoot.clear(app)
     }
