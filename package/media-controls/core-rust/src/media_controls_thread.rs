@@ -119,6 +119,19 @@ use playwire::PlaybackState;
 /// ```
 use playwire::PlayerConfig;
 
+/// Imports the Mac's own answer to the position command.
+/// What:
+///     This crate's own function,
+/// compiled for the Mac only.
+/// Why:
+///     `playwire`'s answer to that command can end the app.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { answerThePositionCommand } from './the_position_command_of_the_mac.ts';
+/// ```
+#[cfg(target_os = "macos")]
+use crate::the_position_command_of_the_mac::answer_the_position_command;
 /// Imports the mapping of a press.
 /// What:
 ///     This crate's own function.
@@ -506,10 +519,21 @@ fn open_playwire(
     config: PlayerConfig,
     presses: Presses,
 ) -> playwire::Result<Box<dyn Controls>> {
+    // A second sending end of the queue, for the Mac's own answer.
+    #[cfg(target_os = "macos")]
+    let position_presses = Presses {
+        // `.clone()` makes a second sending end.
+        queue: presses.queue.clone(),
+    };
     // `move |event| ..` is a function that takes `presses` with it.
     let controls = MediaControls::new(config, move |event| {
         return presses.press(event);
     })?;
+    // After the controls: it takes the place of an answer `playwire` has just registered.
+    #[cfg(target_os = "macos")]
+    answer_the_position_command(move |event| {
+        return position_presses.press(event);
+    });
     return Ok(Box::new(controls));
 }
 

@@ -470,6 +470,12 @@ One crate is patched while it builds:
 [zbus and older D-Bus proxies](../../../doc/troubleshooting/zbus-6-inside-a-flatpak-with-xdg-dbus-proxy-before-0-1-6.md).
 The runtime and SDK go into `target/flatpak/installation` (about 5.5 GB),
 not into the person's own installation.
+The release workflow's job `build-flatpak` builds the released file with this task's script,
+runs the package's tests on the Flatpak runtime
+and starts the built file before it uploads it
+([what it checks](../../../doc/runbook/release-the-music-player.md#dry-run)).
+It passes `--keep-build-dirs`,
+which keeps the folder the player was built in for those tests.
 The manifest and what each permission is for:
 [`flatpak/dev.monochromatic.musicplayer.yml`](flatpak/dev.monochromatic.musicplayer.yml).
 What the sandbox changes:
@@ -1481,7 +1487,9 @@ On Windows the controls start at the first publication that finds the window's h
 (`src/media_controls_start.rs`),
 and the system knows the player only by its program's file name:
 [the plan](../design/plan-the-media-controls-of-the-desktop.md) says what a name and icon would take.
-On macOS the same code runs and nothing of it was tried (step 6).
+On macOS the same code publishes to Now Playing and answers its commands,
+tried from inside the player's process (step 6);
+no key was pressed and no panel looked at.
 
 ### A trial never takes the person's media keys
 
@@ -1515,6 +1523,46 @@ Each starter:
   the Alpine test runs in a container without the host's bus.
 - The `run`,
   `run-quick` and `run-debug` tasks start the person's own player and use the person's bus.
+
+macOS has no private bus:
+a player that plays there takes Now Playing from whoever uses the computer,
+so try one only while nothing else plays.
+
+### Call the Mac's commands without pressing a key
+
+[`test-of-media-controls-on-mac/press_the_commands_inside_the_player.m`](test-of-media-controls-on-mac/press_the_commands_inside_the_player.m)
+is loaded into the player's own process.
+It calls the handlers registered with `MPRemoteCommandCenter`,
+prints what `MPNowPlayingInfoCenter` holds after each,
+and keeps the window invisible and the app inactive.
+`MP_PRESS` picks the script:
+`commands`,
+`identity`,
+`restored` (start with no path,
+after another run),
+`killed`,
+or a position that is none (`negative`,
+`nan`,
+`huge`,
+`infinite`).
+
+```sh
+# on a Mac, from this package's folder, after cargo build; music.flac is a silent file
+clang -fobjc-arc -dynamiclib -framework AppKit -framework MediaPlayer \
+  -o target/press.dylib test-of-media-controls-on-mac/press_the_commands_inside_the_player.m
+mkdir target/home-of-the-trial
+HOME="$PWD/target/home-of-the-trial" CFFIXED_USER_HOME="$PWD/target/home-of-the-trial" \
+  MP_PRESS=commands DYLD_INSERT_LIBRARIES="$PWD/target/press.dylib" \
+  target/debug/music-player "$PWD/music.flac"
+```
+
+A binary signed with the hardened runtime (as `sign:macos` signs) ignores `DYLD_INSERT_LIBRARIES`,
+so it runs as usual,
+with its window on the screen.
+Check that the first line,
+`the main queue runs`,
+appears,
+and end the player when it does not.
 
 ## Isolated visual verification
 

@@ -295,6 +295,20 @@ await describe({
           },
         },),
         it({
+          name: 'lets a red package go once the tree holds no crate there, which would otherwise fail for ever',
+          fn: async () => {
+            /**
+             The decision for a push that changed a document while the record still named a removed crate.
+             */
+            const decision = await closureDecisionAfter({
+              paths: ['doc/note.md',],
+              state: encodeClosureRecordState(['package/gone/core',],),
+            },);
+            expect(decision?.run,).toBe(false,);
+            expect(decision?.packages,).toBe('',);
+          },
+        },),
+        it({
           name: 'checks every Rust package when the record carries no usable state token',
           fn: async () => {
             /**
@@ -510,6 +524,32 @@ await describe({
               'cargo fetch --locked --manifest-path package/b/core/Cargo.toml',
               'monochromatic-lint package/b/core',
             ],);
+          },
+        },),
+        it({
+          name: 'ends red and records nothing when the list names no package, so a lost list cannot clear the red packages',
+          fn: async () => {
+            /**
+             The packages that ended red, as the record step receives them.
+             */
+            const recorded: (readonly string[])[] = [];
+            expect(await closureChangedPackages({
+              packages: ' ',
+              cwd: '/checkout',
+              run: async function unexpected() {
+                throw new Error('nothing is fetched or checked for an empty list',);
+              },
+              print: function quiet() {
+                // The lines go to the step's log in the job.
+              },
+              printError: function quiet() {
+                // The lines go to the step's log in the job.
+              },
+              onRecord: async function record({ redPackages, },) {
+                recorded.push(redPackages,);
+              },
+            },),).toBe(1,);
+            expect(recorded,).toStrictEqual([],);
           },
         },),
         it({

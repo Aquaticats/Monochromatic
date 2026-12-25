@@ -177,6 +177,11 @@ section "Checkout-writing targets after the cache-scope change".
   a built file change invalidates the cached check,
   which is the wanted behavior,
   and the dependency adds a digest of the workspace files.
+  A folder that the same invocation's own build step writes is the exception:
+  the task's lists leave it out,
+  as
+  [Pants reads a listed file after the build step beside it deleted it](pants-reads-a-listed-file-after-the-build-step-beside-it-deleted-it.md)
+  describes.
 - A sandboxed task with declared outputs can be reused across checkouts,
   but its outputs land in the sandbox or the codegen export,
   not in the checkout where people and later tasks read them.

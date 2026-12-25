@@ -135,7 +135,10 @@ pub struct LicenseRequirement {
 /// type PackageText = { path: string; template: string; copyrights: Record<string, string> };
 /// ```
 #[derive(Clone, Debug, JsonSchema, PartialEq)]
-#[schemars(deny_unknown_fields, description = "A per-package license text: its path in each package, its template, and each package's copyright line.")]
+#[schemars(
+    deny_unknown_fields,
+    description = "A per-package license text: its path in each package, its template, and each package's copyright line."
+)]
 pub struct PackageText {
     /// Path of the text inside each package directory.
     pub path: String,

@@ -381,7 +381,7 @@ fn a_first_commit_is_made_where_the_long_runtime_directory_has_a_relative_part_a
     );
     // What: the commit the built wrapper makes, with this spelling as its runtime directory and no session bus named.
     // Why:  the gate asks a manager only where the named bus sits inside this command's own runtime directory
-    //  (`service_server_start_through_the_manager.rs`),
+    //  (`server_start_through_the_service_manager.rs` of the program library),
     //  and a command whose directory carries a `..` part the file system has to fold has no such bus to name,
     //  so the service the command starts is the whole of what answers here.
     let mut command = wrapped_commit(

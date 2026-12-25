@@ -28,7 +28,7 @@ import { protocolVersionRequest, } from './test-request.ts';
 /**
  What a client writes when it starts a server: who are you, and what tools are there.
  */
-const REQUEST_LINES = [
+export const TOOL_LIST_REQUEST_LINES: string = [
   protocolVersionRequest({
     id: 1,
     method: 'server/discover',
@@ -219,7 +219,7 @@ export async function expectToolListWithinTimesOfAnEmptyServer(
         run: await timeAProgramRun({
           command: process.execPath,
           args: [serverPath,],
-          input: REQUEST_LINES,
+          input: TOOL_LIST_REQUEST_LINES,
           answerLines: ANSWER_LINES,
           env,
           cwd,
@@ -235,7 +235,7 @@ export async function expectToolListWithinTimesOfAnEmptyServer(
             '--eval',
             DOING_NOTHING_SERVER,
           ],
-          input: REQUEST_LINES,
+          input: TOOL_LIST_REQUEST_LINES,
           answerLines: ANSWER_LINES,
           env,
           cwd,

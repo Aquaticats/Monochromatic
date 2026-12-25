@@ -5880,6 +5880,38 @@ The owner on the built button and its recording (2026-12-24T21:38:43-05:00):
   sound bars for playing and two bars for paused,
   a shadow with a thin edge in place of darkening.
 
+The owner on the button built for Android (2026-12-24T23:04:22-05:00),
+which had opened a floating card in the middle of the window:
+
+"This ain't it.
+The FAB and deck should always be at their usual positions
+(so phone held sideways would have the fab on right bottom corner of left half
+and expands into a deck taking up the bottom of left half)."
+
+How that is read (**Written by Claude**):
+
+- The opened deck is the deck of a tall window,
+  at the same place and of the same width,
+  height and shape:
+  in one column across the whole bottom,
+  with two panes across the bottom of the left one.
+  It lies over the list there and takes no room from it.
+  There is no card of its own,
+  so no margin,
+  rounded corner or width limit.
+- The button stands in the lower corner,
+  at the end of the line,
+  of the area that deck takes.
+- Only the list under the button keeps room at its end;
+  with two panes the track list keeps its whole height.
+- Everything outside that deck is "beside it".
+- The opened deck never covers the top row or the header,
+  as in a tall window.
+  Where the rest is too low for the whole deck,
+  as in a window of 360 by 360,
+  the deck scrolls inside.
+  So a click or a finger always finds a place beside it.
+
 Turned down with it:
 a smallest window height,
 title lines that give way first,

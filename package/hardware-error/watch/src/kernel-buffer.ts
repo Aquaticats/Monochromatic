@@ -252,6 +252,13 @@ export async function kernelBufferPass({
     deadlineMs,
   },);
   if (!read.answered) {
+    // A command the watch's own stop ended says nothing about the buffer: what the last pass knew stands.
+    if (signal.aborted) {
+      return {
+        snapshot: previous ?? {},
+        findings: [],
+      };
+    }
     return {
       snapshot: {
         ...(previous?.lastReadAt === undefined ? {} : { lastReadAt: previous.lastReadAt, }),

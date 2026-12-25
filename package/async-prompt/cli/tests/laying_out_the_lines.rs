@@ -495,8 +495,7 @@ fn a_segment_wider_than_the_window_wraps_across_rows_without_cutting() {
     let text: &str = "abcdefghij";
     let window_width: usize = 4;
     let lines: [LineOfTheConfiguration; 1] = [config_line(&["wide"], &[])];
-    let segments: BTreeMap<String, SegmentForLayout> =
-        segment_map(&[("wide", text_segment(text))]);
+    let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[("wide", text_segment(text))]);
     let answer: LaidOutLines = laid_out(&lines, &segments, window_width, None);
     assert_eq!(answer.rows, ["abcd", "efgh", "ij"]);
     assert_eq!(answer.needed_rows, answer.rows.len());
@@ -518,8 +517,7 @@ fn a_wide_end_segment_wraps_across_right_aligned_rows() {
     let text: &str = "abcdefghij";
     let window_width: usize = 4;
     let lines: [LineOfTheConfiguration; 1] = [config_line(&[], &["wide"])];
-    let segments: BTreeMap<String, SegmentForLayout> =
-        segment_map(&[("wide", text_segment(text))]);
+    let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[("wide", text_segment(text))]);
     let answer: LaidOutLines = laid_out(&lines, &segments, window_width, None);
     assert_eq!(answer.rows, ["abcd", "efgh", "  ij"]);
     assert_eq!(answer.needed_rows, answer.rows.len());
@@ -554,7 +552,10 @@ fn a_wide_character_stays_whole_when_wrapping() {
         let segments: BTreeMap<String, SegmentForLayout> =
             segment_map(&[("wide", text_segment(text))]);
         let answer: LaidOutLines = lay_out_lines(&lines, &segments, window_width, None);
-        assert_eq!(answer.rows, expected, "text {text:?} at width {window_width}");
+        assert_eq!(
+            answer.rows, expected,
+            "text {text:?} at width {window_width}"
+        );
         assert!(!answer.rows.iter().any(|row| return row.contains(ELLIPSIS)));
         assert_eq!(answer.rows.concat(), text);
     }
@@ -574,10 +575,8 @@ fn a_zero_width_accent_stays_beside_its_letter_when_wrapping() {
     let accented: &str = "e\u{301}";
     let text: String = format!("{accented}f");
     let lines: [LineOfTheConfiguration; 1] = [config_line(&["accent"], &[])];
-    let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[(
-        "accent",
-        text_segment(text.as_str()),
-    )]);
+    let segments: BTreeMap<String, SegmentForLayout> =
+        segment_map(&[("accent", text_segment(text.as_str()))]);
     let answer: LaidOutLines = laid_out(&lines, &segments, 1, None);
     assert_eq!(answer.rows.len(), 2);
     assert_eq!(answer.rows[0], accented);
@@ -621,10 +620,8 @@ fn a_styled_segment_wraps_with_each_row_styled_and_closed() {
 #[test]
 fn start_segments_share_a_row_with_a_gap() {
     let lines: [LineOfTheConfiguration; 1] = [config_line(&["a", "b"], &[])];
-    let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[
-        ("a", text_segment("alpha")),
-        ("b", text_segment("beta")),
-    ]);
+    let segments: BTreeMap<String, SegmentForLayout> =
+        segment_map(&[("a", text_segment("alpha")), ("b", text_segment("beta"))]);
     let window_width: usize = "alpha".width() + SEGMENT_GAP.width() + "beta".width();
     let answer: LaidOutLines = laid_out(&lines, &segments, window_width, None);
     assert_eq!(answer.rows, [format!("alpha{SEGMENT_GAP}beta")]);
@@ -712,10 +709,8 @@ fn the_character_row_keeps_the_space_before_typed_text() {
     // `usize` matches `visible_width` (siblings: `u32`, `u64`).
     // Why:
     // The width proves the clock touches the right edge while the character row keeps its trailing space.
-    let window_width: usize = "work".width()
-        + SEGMENT_GAP.width()
-        + "15:24:42".width()
-        + SEGMENT_GAP.width();
+    let window_width: usize =
+        "work".width() + SEGMENT_GAP.width() + "15:24:42".width() + SEGMENT_GAP.width();
     // `answer` lays out both configured lines without a cut limit.
     let answer: LaidOutLines = laid_out(&lines, &segments, window_width, None);
     assert_eq!(answer.rows.len(), 2, "two configured lines make two rows");
@@ -775,10 +770,8 @@ fn collapsing_spaces_keeps_style_sequences_whole() {
 #[test]
 fn a_start_segment_that_does_not_fit_starts_a_new_row() {
     let lines: [LineOfTheConfiguration; 1] = [config_line(&["a", "b"], &[])];
-    let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[
-        ("a", text_segment("aaaa")),
-        ("b", text_segment("bbbb")),
-    ]);
+    let segments: BTreeMap<String, SegmentForLayout> =
+        segment_map(&[("a", text_segment("aaaa")), ("b", text_segment("bbbb"))]);
     let window_width: usize = "aaaa".width() + "bbbb".width();
     let answer: LaidOutLines = laid_out(&lines, &segments, window_width, None);
     assert_eq!(answer.rows, ["aaaa", "bbbb"]);
@@ -919,10 +912,8 @@ fn a_segment_with_no_value_takes_no_room() {
 #[test]
 fn a_window_with_no_columns_returns_no_rows() {
     let lines: [LineOfTheConfiguration; 1] = [config_line(&["a"], &["b"])];
-    let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[
-        ("a", text_segment("aa")),
-        ("b", text_segment("bb")),
-    ]);
+    let segments: BTreeMap<String, SegmentForLayout> =
+        segment_map(&[("a", text_segment("aa")), ("b", text_segment("bb"))]);
     let answer: LaidOutLines = laid_out(&lines, &segments, 0, None);
     assert!(answer.rows.is_empty());
     assert_eq!(answer.needed_rows, answer.rows.len());
@@ -941,8 +932,7 @@ fn a_window_with_no_columns_returns_no_rows() {
 fn a_start_segment_wider_than_the_window_wraps_across_rows() {
     let text: &str = "abcdefghij";
     let lines: [LineOfTheConfiguration; 1] = [config_line(&["wide"], &[])];
-    let segments: BTreeMap<String, SegmentForLayout> =
-        segment_map(&[("wide", text_segment(text))]);
+    let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[("wide", text_segment(text))]);
     let answer: LaidOutLines = laid_out(&lines, &segments, 4, None);
     assert_eq!(answer.rows, ["abcd", "efgh", "ij"]);
     assert_eq!(answer.rows.concat(), text);
@@ -996,8 +986,7 @@ fn configured_lines_appear_in_order_and_an_empty_line_takes_no_row() {
 #[test]
 fn reserved_rows_leave_a_fitting_layout_untouched() {
     let lines: [LineOfTheConfiguration; 1] = [config_line(&["a"], &[])];
-    let segments: BTreeMap<String, SegmentForLayout> =
-        segment_map(&[("a", text_segment("alpha"))]);
+    let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[("a", text_segment("alpha"))]);
     let window_width: usize = "alpha".width() + ELLIPSIS.width();
     let unlimited: LaidOutLines = laid_out(&lines, &segments, window_width, None);
     let exact: LaidOutLines = laid_out(&lines, &segments, window_width, Some(unlimited.rows.len()));
@@ -1021,8 +1010,7 @@ fn reserved_rows_beyond_the_content_add_blank_rows_above_it() {
     // `lines` configures one line holding the `a` segment.
     let lines: [LineOfTheConfiguration; 1] = [config_line(&["a"], &[])];
     // `segments` gives `a` the text `alpha`.
-    let segments: BTreeMap<String, SegmentForLayout> =
-        segment_map(&[("a", text_segment("alpha"))]);
+    let segments: BTreeMap<String, SegmentForLayout> = segment_map(&[("a", text_segment("alpha"))]);
     // `window_width` leaves room for `alpha` and a gap.
     let window_width: usize = "alpha".width() + SEGMENT_GAP.width();
     // `content` is the unpadded layout for this one-row prompt.
@@ -1077,8 +1065,7 @@ fn a_reserved_row_count_never_cuts_drops_or_marks_rows() {
     let window_width: usize = "one".width();
     let full: LaidOutLines = laid_out(&lines, &segments, window_width, None);
     for reserved in [0, 1, full.rows.len().saturating_sub(1), full.rows.len()] {
-        let limited: LaidOutLines =
-            laid_out(&lines, &segments, window_width, Some(reserved));
+        let limited: LaidOutLines = laid_out(&lines, &segments, window_width, Some(reserved));
         assert_eq!(limited.rows, full.rows, "reserved {reserved}");
         assert_eq!(limited.needed_rows, full.needed_rows);
         assert!(!limited.rows.iter().any(|row| return row.contains(ELLIPSIS)));
@@ -1109,8 +1096,7 @@ fn end_segments_stay_when_a_reserved_count_is_smaller() {
     let window_width: usize = "aaaa".width() + SEGMENT_GAP.width();
     let full: LaidOutLines = laid_out(&lines, &segments, window_width, None);
     let reserved_count: usize = lines[0].start.len();
-    let limited: LaidOutLines =
-        laid_out(&lines, &segments, window_width, Some(reserved_count));
+    let limited: LaidOutLines = laid_out(&lines, &segments, window_width, Some(reserved_count));
     assert_eq!(limited.rows, full.rows);
     assert_eq!(limited.needed_rows, full.needed_rows);
     assert!(limited.rows.iter().any(|row| return row.contains("dock")));

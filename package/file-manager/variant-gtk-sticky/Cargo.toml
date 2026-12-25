@@ -35,6 +35,10 @@ tracing = { workspace = true }
 tracing-appender = { workspace = true }
 tracing-subscriber = { workspace = true, features = ["env-filter"] }
 
+# The boundary test takes a picture of its window when it fails; only Linux runs it.
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+monochromatic-nested-wayland-session-starting-a-program-in-a-test = { path = "../../nested-wayland-session/starting-a-program-in-a-test-rust", version = "=0.1.0-alpha.1" }
+
 # Canonical lint policy, enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }

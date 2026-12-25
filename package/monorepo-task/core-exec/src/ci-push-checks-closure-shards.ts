@@ -155,6 +155,8 @@ export function closureShardCountOf({ packages, }: { readonly packages: string; 
     estimatedMilliseconds: estimated,
     targetMilliseconds: CLOSURE_SHARD_TARGET_MILLISECONDS,
     setupMilliseconds: CLOSURE_MEASURED_SETUP_MILLISECONDS,
+    packageCount: selectedFoldersOf({ packages, },)
+      .length,
   },);
 }
 

@@ -64,6 +64,32 @@ use std::path::{
 };
 
 /// What:
+///  `ShapeCopy` says how the prepared repository is copied,
+///  one of two named values.
+///  An `enum` is close to a TypeScript union of string literals,
+///  and `#[derive(Clone, Copy)]` lets the value be handed on like a number instead of being given away.
+///  A `bool` would be the sibling,
+///  and would not say at the call which way `true` is.
+/// Why:
+///  a measurement needs a reflink copy,
+///  while a test of what follows the copy has to run on a file system without reflinks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ShapeCopy = 'reflink' | 'plain';
+/// ```
+#[derive(Clone, Copy)]
+pub enum ShapeCopy {
+    /// Share the prepared repository's disk blocks or fail,
+    /// which every measurement asks for:
+    /// bytes copied one by one would be measured as Git's work.
+    Reflink,
+    /// Copy every byte,
+    /// for a test that measures nothing.
+    Plain,
+}
+
+/// What:
 ///  `SHAPED_HOOKS` lists the policy hooks a shaped fixture copies from the imitated Git directory.
 /// Why:
 ///  sample hooks that `git init` writes are never copied.
@@ -75,19 +101,117 @@ use std::path::{
 const SHAPED_HOOKS: [&str; 4] = ["post-checkout", "post-commit", "post-merge", "pre-push"];
 
 /// What:
+///  `copy_repository` copies the folder `shape` to `directory`,
+///  which must not exist yet,
+///  with `cp`.
+///  `&Path` is a borrowed path,
+///  lent for the call;
+///  its sibling `PathBuf` would hand the path over.
+///  `Result<(), MeasureGitError>` is either nothing or the failure.
+/// Why:
+///  a reflink copy that fails is refused here,
+///  with a sentence saying why a measurement copies no other way.
+///  It is a function of its own,
+///  so a test can meet that refusal with plain files and no Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export async function copyRepository(shape: string, directory: string, copy: ShapeCopy): Promise<void>
+/// ```
+pub async fn copy_repository(
+    shape: &Path,
+    directory: &Path,
+    copy: ShapeCopy,
+) -> Result<(), MeasureGitError> {
+    // What: `match` picks the `cp` option for the asked way of copying.
+    // Why:  `always` fails where no reflink can be made, and `never` copies the bytes on any file system.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reflinkOption = copy === 'reflink' ? '--reflink=always' : '--reflink=never';
+    // ```
+    let reflink_option: &str = match copy {
+        ShapeCopy::Reflink => "--reflink=always",
+        ShapeCopy::Plain => "--reflink=never",
+    };
+    // What: Copy the prepared repository with archive metadata.
+    // Why:  the fixtures start as the preparation is, and the preparation stays unchanged.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const copyRequest = { command: 'cp', args: ['--archive', reflinkOption, shape, directory], capture: true };
+    // ```
+    let copy_request: RunRequest = RunRequest {
+        program: String::from("cp"),
+        arguments: vec![
+            String::from("--archive"),
+            String::from(reflink_option),
+            shape.to_string_lossy().into_owned(),
+            directory.to_string_lossy().into_owned(),
+        ],
+        cwd: None,
+        clear_environment: false,
+        environment: Vec::new(),
+        allow_failure: false,
+    };
+    // What: `if let Err(failure)` runs its block only when the copy failed, with the error in `failure`.
+    // Why:  a failed reflink copy gets a sentence saying why a measurement does not copy another way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { await runCommand(copyRequest); } catch (failure) { ... }
+    // ```
+    if let Err(failure) = run_command(&copy_request).await {
+        // What: A failed plain copy returns `cp`'s own error; `Err(...)` is the failure variant of `Result`.
+        // Why:  only the reflink copy has a rule of its own to explain.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (copy === 'plain') throw failure;
+        // ```
+        if let ShapeCopy::Plain = copy {
+            return Err(failure);
+        }
+        // What: Build the refusal of a measurement whose copy could not share blocks.
+        // Why:  `cp` says "Operation not supported" for a file system without reflinks,
+        //       which does not say that the measurement needs them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error(`... ${failure.message}`);
+        // ```
+        let message: String = format!(
+            "the file system under {} did not take a reflink copy of the shape repository {}; a measurement copies it no other way, because bytes copied one by one would be measured as Git's work, so keep both on one file system that has reflinks, such as btrfs or XFS, not ext4 or tmpfs: {failure}",
+            directory.to_string_lossy(),
+            shape.to_string_lossy()
+        );
+        return Err(MeasureGitError::message(message));
+    }
+    // What: `Ok(())` is the success variant of `Result`, carrying nothing.
+    // Why:  the copy is at `directory`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return;
+    // ```
+    return Ok(());
+}
+
+/// What:
 ///  Copy a prepared repository into a shaped fixture and refresh its index and hooks.
 /// Why:
 ///  commit samples then run at the shape of the person's own worktree in a disposable copy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export async function shapedRepository({ root, name, shape, hooksFrom }): Promise<string>
+/// export async function shapedRepository({ root, name, shape, hooksFrom, copy }): Promise<string>
 /// ```
 pub async fn shaped_repository(
     root: &Path,
     name: &str,
     shape: &Path,
     hooks_from: Option<&Path>,
+    copy: ShapeCopy,
 ) -> Result<PathBuf, MeasureGitError> {
     // What: `directory` is the new repository folder inside the scratch root.
     // Why:  the prepared shape repository is never changed.
@@ -135,27 +259,7 @@ pub async fn shaped_repository(
         );
         return Err(MeasureGitError::message(message));
     }
-    // What: Copy the prepared repository with archive metadata and an always-reflink clone.
-    // Why:  the four fixtures then share disk blocks with the unchanged preparation.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // await runCommand({ command: 'cp', args: ['--archive', '--reflink=always', shape, directory], capture: true });
-    // ```
-    let copy_request: RunRequest = RunRequest {
-        program: String::from("cp"),
-        arguments: vec![
-            String::from("--archive"),
-            String::from("--reflink=always"),
-            shape.to_string_lossy().into_owned(),
-            directory.to_string_lossy().into_owned(),
-        ],
-        cwd: None,
-        clear_environment: false,
-        environment: Vec::new(),
-        allow_failure: false,
-    };
-    let _copied = run_command(&copy_request).await?;
+    copy_repository(shape, directory.as_path(), copy).await?;
     setup(
         root,
         directory.as_path(),
@@ -327,6 +431,8 @@ pub async fn evict_repository_cache(directory: &Path) -> Result<(), MeasureGitEr
 ///  Make either the default thirty-file fixture or a shaped copy.
 /// Why:
 ///  the program asks for one fixture shape through one entry point.
+///  Every measurement comes through here,
+///  so a shaped copy made here is always a reflink copy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -343,10 +449,12 @@ pub async fn make_fixture(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return shape === undefined ? repository({ root, name }) : shapedRepository({ root, name, shape, hooksFrom });
+    // return shape === undefined ? repository({ root, name }) : shapedRepository({ root, name, shape, hooksFrom, copy: 'reflink' });
     // ```
     return match shape {
-        Some(shape_repository) => shaped_repository(root, name, shape_repository, hooks_from).await,
+        Some(shape_repository) => {
+            shaped_repository(root, name, shape_repository, hooks_from, ShapeCopy::Reflink).await
+        }
         None => repository(root, name).await,
     };
 }

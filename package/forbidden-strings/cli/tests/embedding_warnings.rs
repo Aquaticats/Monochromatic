@@ -169,7 +169,10 @@ fn public_warning_paths_preserve_scan_results_without_emitting_terminal_json() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(output.status.success(), "{mode}: {stderr}");
         assert!(String::from_utf8_lossy(&output.stdout).contains(ONE_TEST_PASSED));
-        assert!(stderr.contains(WARNING_CONSUMER_PROBE_RAN), "{mode}: {stderr}");
+        assert!(
+            stderr.contains(WARNING_CONSUMER_PROBE_RAN),
+            "{mode}: {stderr}"
+        );
         assert!(!stderr.contains("forbidden-strings/cache-warning"));
     }
 }
