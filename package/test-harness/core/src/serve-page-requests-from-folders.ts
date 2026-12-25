@@ -127,15 +127,15 @@ function servedFilePathOf({
    */
   const relativeUrl = url
     .slice(
-      servedFolder.urlPrefix.length,
+    servedFolder.urlPrefix.length,
     )
     .split(
-      '?',
-      1,
+    '?',
+    1,
     )[0]
     ?.split(
-      '#',
-      1,
+    '#',
+    1,
     )[0]
     ?? '';
   /**
