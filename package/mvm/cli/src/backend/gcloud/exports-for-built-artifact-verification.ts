@@ -278,6 +278,7 @@ export {
   gcloudGuestCommandWords,
   RUN_COMMIT_DISK_WEIGHT,
 } from './run-commit-disk-weight.ts';
+export { GcloudRunCommitFailureError, } from './run-commit-failure.ts';
 export {
   createGcloudRunCommitPort,
   gcloudRunCommitAttempt,

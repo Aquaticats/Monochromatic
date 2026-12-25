@@ -324,7 +324,28 @@ fn mount_points_for_opened_ask(_controller: &Controller) -> Vec<PathBuf> {
 fn folder_may_be_written(folder: &Path) -> bool {
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     {
+        /// Import the owned NUL-terminated C string that `access` takes.
+        /// What:
+        ///     `CString` owns a byte string with a NUL terminator,
+        ///     the sibling of the borrowed `CStr`.
+        /// Why:
+        ///     `libc::access` reads a C string pointer.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// // Built in: Buffer.from(text + '\0', 'utf8').
+        /// ```
         use std::ffi::CString;
+        /// Import the byte view of an operating-system string.
+        /// What:
+        ///     `OsStrExt` gives a path's bytes to `as_bytes`.
+        /// Why:
+        ///     the folder path's bytes become the C string handed to `access`.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// // Built in: TextEncoder().encode(path).
+        /// ```
         use std::os::unix::ffi::OsStrExt;
         let Ok(text) = CString::new(folder.as_os_str().as_bytes()) else {
             return true;

@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T16:07-05:00.
+as of 2026-12-25T16:33-05:00.
 
 With a writer:
 
@@ -54,12 +54,26 @@ With a writer:
   `no-arrow-function` on nested arrows stays a known red.
   They time Oxlint itself now,
   and both old defects turn them red;
-  a writer clears what Oxlint finds in the four packages
-  and why it hung on `test-support`.
+  They land when their last run on GitHub is green.
+- the lint that hung for 28 minutes on `oxlint-plugin/test-support`:
+  a function that calls `RuleTester.run` directly never ends with our configuration,
+  and does with a minimal one,
+  so one of our own rules is suspected,
+  `prefer-readonly-parameter-type` first.
+  A writer finds and mends the loop;
+  since 2026-12-25T15:19-05:00 such a lint is ended after 300 seconds.
+- `fix/multi-four-tests-hold-on-githubs-machines`:
+  three tests that were red on `main` for the speed of GitHub's machines,
+  and two crates of the Windows firewall whose speed tests no job ran.
+- `perf/push-checks-the-plan-is-a-job-of-its-own`:
+  the plan of the push checks as a job of its own,
+  so that the heavy jobs do not wait for the quick checks.
+- `perf/push-checks-the-android-checks-run-on-two-machines`:
+  the longest job of a whole run,
+  26 to 28 minutes,
+  divided in two.
 - speed tests,
   one writer for each group:
-  six more packages in Rust,
-  six more small libraries,
   five commands and watchers,
   eight shims and shared helpers,
   and the first web page,
@@ -94,6 +108,16 @@ and two costly builds that several packages need,
 the test compositor (about 140 s) and a native library (about 45 s),
 were made on two machines instead of one.
 Nothing keeps packages that share such a build together yet.
+In `main`'s first whole run with it (51843381525) the TypeScript tests took 102.4 machine-minutes,
+against 97.8 in the one before (51828763379),
+so it shows no gain there.
+That run took 49.6 minutes from its first job to its last,
+against 34.5:
+a shared library had changed,
+which selected nearly every Rust crate
+(148.6 machine-minutes of Rust tests and Clippy against 34.7),
+and jobs waited up to 23 minutes for one of the 20 machines,
+which the runs of our branches use as well.
 
 Since 2026-12-25T15:04-05:00 the fuzz and smoke runs of every `.fuzz` package have a job:
 each night runs the tasks that read something changed and those that were red
@@ -311,13 +335,13 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **52 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+- **43 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
   counted on 2026-12-25;
   a day before,
   249 had none.
   Since 2026-12-25T09:50-05:00 a package without one is refused unless `speed_test_entries.json` says why:
   the test is still to be written,
-  another package's test covers it (59),
+  another package's test covers it (58),
   or nothing in it takes time (39).
   Which package needs which test is in [the audit](../audit/ci-speed-tests-which-packages-need-one-2026-12-24.md).
   The entries "covered by" come from what imports what,

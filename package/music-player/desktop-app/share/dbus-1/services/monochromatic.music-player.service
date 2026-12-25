@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=monochromatic.music-player
+Exec=/usr/bin/music-player
