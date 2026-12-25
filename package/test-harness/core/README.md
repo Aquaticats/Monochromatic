@@ -486,6 +486,33 @@ expectTypeOf({ a: 1, },).toHaveProperty('a',);
 expectTypeOf<() => void>().toBeFunction();
 ```
 
+### `testWithItsNeeds({ lack, howToGoOn, fn })`
+
+The `skip` and `fn` of a test that needs something of its run,
+such as a token or a running service,
+to be spread into `it`:
+
+```ts
+it({
+  name: 'asks the manager',
+  ...testWithItsNeeds({ ...await probeTheManager(), howToGoOn, fn: async () => {}, },),
+},);
+```
+
+A probe answers a `NeedProbe`:
+an empty object when the need is there,
+and otherwise a `lack` holding what is missing (`reason`)
+and the environment variable through which a run states that it knows (`variable`).
+Each package names its own variables.
+
+- With nothing missing,
+  the test runs,
+  whatever the run states.
+- With something missing,
+  the test fails with `NeedAbsentError`,
+  which names what is missing and ends with what `howToGoOn(variable)` says.
+- It is skipped instead only when the variable is set to anything but the empty text.
+
 ## Output format
 
 Test output goes through `@monochromatic-dev/logger-core`.

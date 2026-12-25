@@ -33,6 +33,8 @@ import {
   describe,
   expect,
   it,
+  type NeedProbe,
+  testWithItsNeeds,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -45,8 +47,7 @@ import {
 } from '../../../dist/final/node/index.mjs';
 import {
   HCLOUD_TOKEN_ABSENT_VARIABLE,
-  type NeedProbe,
-  testWithItsNeeds,
+  howToGoOnWithoutAnAbsentNeed,
 } from '../fixture.fail-or-skip-a-live-billed-run-whose-need-is-absent.ts';
 
 /**
@@ -89,7 +90,7 @@ await describe({
   children: [
     it({
       name: 'provisions, execs, transfers, clones, lists, and tears down',
-      ...testWithItsNeeds({ ...TOKEN, fn: async () => {
+      ...testWithItsNeeds({ ...TOKEN, howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
         const backend = await selectBackend('hetzner',);
         const suffix = randomBytes(3,)
           .toString('hex',);
