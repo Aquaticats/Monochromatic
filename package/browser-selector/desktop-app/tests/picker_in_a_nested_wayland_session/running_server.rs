@@ -670,9 +670,9 @@ impl RunningServer {
         let entries = std::fs::read_dir(format!("/proc/{process}/fdinfo"))
             .expect("list the server's open descriptors' info");
         for entry in entries {
-            let entry = entry.expect("read one descriptor's directory entry");
+            let directory_entry = entry.expect("read one descriptor's directory entry");
             // `read_to_string` reads one descriptor's info; a descriptor closed meanwhile is skipped.
-            let Ok(text) = std::fs::read_to_string(entry.path()) else {
+            let Ok(text) = std::fs::read_to_string(directory_entry.path()) else {
                 continue;
             };
             // `.lines()` walks each line and `.starts_with` keeps the lines that name one inotify watch.

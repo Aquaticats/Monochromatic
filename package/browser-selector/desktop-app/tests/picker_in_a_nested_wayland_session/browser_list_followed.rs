@@ -852,34 +852,34 @@ fn a_source_change_during_a_reading_reads_the_list_again() {
         .to_owned();
     let root = home.join(".mozilla/firefox");
     let profiles_ini = root.join("profiles.ini");
-    let database_path = root.join("Profile Groups/fixture.sqlite");
-    let database_bytes = std::fs::read(&database_path).expect("read the fixture profile database");
+    let local_state = home.join(".config/net.imput.helium/Local State");
+    let local_state_bytes = std::fs::read(&local_state).expect("read Helium's Local State");
     show_and_close(&mut server, "https://example.test/during-reading-start", "Firefox · Personal", &[]);
     let before = reads_again(&server);
     let late = root.join("late");
     std::fs::create_dir_all(&late).expect("make the new profile folder");
-    std::fs::remove_file(&database_path).expect("remove the fixture profile database");
+    std::fs::remove_file(&local_state).expect("remove Helium's Local State");
     // What:     `Command::new("mkfifo")` runs the system program that makes a named pipe at the path.
-    // Why:      Copying the profile database blocks until the test writes into the pipe, which holds the reading open.
+    // Why:      Reading Helium's Local State blocks until the test writes into the pipe, which holds the reading open.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // execFileSync('mkfifo', [databasePath]);
+    // execFileSync('mkfifo', [localState]);
     // ```
     let made = std::process::Command::new("mkfifo")
-        .arg(&database_path)
+        .arg(&local_state)
         .status()
         .expect("run mkfifo");
-    assert!(made.success(), "mkfifo failed for {}", database_path.display());
+    assert!(made.success(), "mkfifo failed for {}", local_state.display());
     std::fs::write(
         &profiles_ini,
         "[Profile0]\nName=Late\nIsRelative=1\nPath=late\n\
-         [Profile1]\nName=Personal\nIsRelative=1\nPath=personal\nStoreID=fixture\n",
+         [Profile1]\nName=Personal\nIsRelative=1\nPath=personal\n",
     )
-    .expect("list the new profile before the profile whose group database is read later");
-    // The reading opens the new profile's folder watch first, then waits on the profile database pipe.
-    let mut first_writer = open_writer_when_a_reading_waits(&database_path);
-    // The new profile's compatibility file appears while the reading still waits on the database pipe.
+    .expect("list the new profile before personal");
+    // The reading follows the new profile's folder during Firefox's sources, then waits on Helium's Local State pipe.
+    let mut first_writer = open_writer_when_a_reading_waits(&local_state);
+    // The new profile's compatibility file appears while the reading still waits on Local State.
     std::fs::write(
         late.join("compatibility.ini"),
         format!("[Compatibility]\nLastPlatformDir={}\n", installation.display()),
@@ -887,19 +887,19 @@ fn a_source_change_during_a_reading_reads_the_list_again() {
     .expect("write the new profile's compatibility file");
     // Wait past the half-second quiet time while the reading still waits on the pipe.
     std::thread::sleep(Duration::from_millis(2000));
-    // Let the reading go on by writing the database into the pipe and closing it.
+    // Let the reading go on by writing Local State into the pipe and closing it.
     first_writer
-        .write_all(&database_bytes)
-        .expect("write the database into the named pipe");
+        .write_all(&local_state_bytes)
+        .expect("write Local State into the named pipe");
     drop(first_writer);
     wait_for_a_reading(&mut server, before);
     let after_first = reads_again(&server);
     assert!(after_first > before, "the held reading did not finish:\n{}", server.server_log());
-    // The second reading reads the profile database again, so serve that named pipe once more.
-    let mut second_writer = open_writer_when_a_reading_waits(&database_path);
+    // The second reading reads Helium's Local State again, so serve that named pipe once more.
+    let mut second_writer = open_writer_when_a_reading_waits(&local_state);
     second_writer
-        .write_all(&database_bytes)
-        .expect("write the database into the named pipe for the second reading");
+        .write_all(&local_state_bytes)
+        .expect("write Local State into the named pipe for the second reading");
     drop(second_writer);
     wait_for_a_reading(&mut server, after_first);
     let after_second = reads_again(&server);
