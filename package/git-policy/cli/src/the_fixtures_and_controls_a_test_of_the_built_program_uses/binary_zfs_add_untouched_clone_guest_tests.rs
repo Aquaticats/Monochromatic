@@ -381,8 +381,8 @@ pub(super) fn remove_the_new_worktree(
     if fixture.mounted_at(slot.as_path()) {
         let mut unmount: Command = Command::new("/usr/bin/umount");
         unmount.arg(slot.as_path());
-        let unmounted: Output = output_of_within_bound(&mut unmount, COMMAND_CEILING)
-            .expect("the unmount answers");
+        let unmounted: Output =
+            output_of_within_bound(&mut unmount, COMMAND_CEILING).expect("the unmount answers");
         assert!(unmounted.status.success(), "the new clone unmounts");
     }
     fixture.zfs_ok(&["destroy", "-r", record.clone_dataset.as_str()]);
