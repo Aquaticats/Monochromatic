@@ -748,7 +748,7 @@ fn the_build_is_as_fast_as_the_last_release(shell: ShellOnScreen) {
             shell.name(),
             Figure::Middle.of(&turns.of(3, measure)) / Figure::Middle.of(&turns.of(1, measure))
         );
-        // What:     `.all(...)` is true when every item passes the check; `*arm` and `*span` read the values behind
+        // What:     `.all(...)` is true when every item passes the check; `*subject_arm` and `*span` read the values behind
         //           the borrows.
         // Why:      A part that never showed counts as the limit, which no comparison may forgive.
         //
@@ -757,8 +757,8 @@ fn the_build_is_as_fast_as_the_last_release(shell: ShellOnScreen) {
         // expect(subjectArms.every((arm) => turns.of(arm, measure).every((span) => span < LATE_PARTS_LIMIT))).toBe(true);
         // ```
         assert!(
-            which.subject.iter().all(|arm| return turns
-                .of(*arm, measure)
+            which.subject.iter().all(|subject_arm| return turns
+                .of(*subject_arm, measure)
                 .iter()
                 .all(|span| return *span < LATE_PARTS_LIMIT)),
             "{} {what}: a late part of this build never showed",
