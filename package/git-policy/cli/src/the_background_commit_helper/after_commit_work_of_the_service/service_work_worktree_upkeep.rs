@@ -20,15 +20,32 @@
 //! function trashAwaiting(handlers: GitHandlers, item: WorkItem): Promise<Verdict> { /* ... */ }
 //! ```
 
+use super::landed_sweep_one_per_repository::{
+    LandedSweepIsRunning,
+    begin_a_landed_sweep,
+};
 use super::service_work_git_handlers::GitHandlers;
 use super::service_work_handlers_and_verdicts::WorkHandlers;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedSweepControl;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::the_background_commit_helper::landing_commits::maintenance_run::{
     AutoMaintenanceOutcome,
     run_auto_maintenance_with_awaiting,
 };
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::sync::Arc;
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// The thread name one removal of a whole worktree carries in a process listing,
 /// so a removal that gave no answer is recognisable.
@@ -284,10 +301,48 @@ pub(super) fn landed_sweep_awaiting<'a>(
     handlers: &'a GitHandlers,
     item: &'a WorkItem,
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
+    return landed_sweep_awaiting_within(
+        handlers,
+        item,
+        PathBuf::from(PROCESS_TABLE),
+        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING,
+        None,
+    );
+}
+
+/// What:
+///  The same sweep awaited for no longer than `ceiling`,
+///  with an optional stand-in that runs before each look at a worktree.
+/// Why:
+///  A control states a ceiling it can spend in a moment and makes one look slow.
+///
+pub(crate) fn landed_sweep_awaiting_within<'a>(
+    handlers: &'a GitHandlers,
+    item: &'a WorkItem,
+    proc_root: PathBuf,
+    ceiling: Duration,
+    before_worktree: Option<Arc<dyn Fn(&Path) + Send + Sync>>,
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
     return Box::pin(async move {
+        let wait_until: Instant = Instant::now()
+            + crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING;
+        let running: LandedSweepIsRunning = loop {
+            if let Some(running) = begin_a_landed_sweep(item.git_dir.as_path()) {
+                break running;
+            }
+            if Instant::now() >= wait_until {
+                return Verdict::Retry(format!(
+                    "the landed sweep of {} did not end while this try waited for it",
+                    item.repository.display()
+                ));
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        };
         let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
             handlers.context.clone();
         let held: WorkItem = item.clone();
+        let stop: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
+        let sweep_stop: Arc<AtomicBool> = Arc::clone(&stop);
         let (sender, receiver): (
             tokio::sync::oneshot::Sender<Verdict>,
             tokio::sync::oneshot::Receiver<Verdict>,
@@ -295,11 +350,14 @@ pub(super) fn landed_sweep_awaiting<'a>(
         let started = std::thread::Builder::new()
             .name(String::from(LANDED_SWEEP_THREAD_NAME))
             .spawn(move || {
+                let _running: LandedSweepIsRunning = running;
+                let control: LandedSweepControl = LandedSweepControl::with(sweep_stop, before_worktree);
                 let _sent = sender.send(
-                    crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::handle_landed_sweep(
+                    crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::handle_landed_sweep_with_control(
                         Some(&context),
                         &held,
-                        Path::new(PROCESS_TABLE),
+                        proc_root.as_path(),
+                        &control,
                     ),
                 );
             });
@@ -309,22 +367,19 @@ pub(super) fn landed_sweep_awaiting<'a>(
                 item.repository.display()
             ));
         }
-        return match tokio::time::timeout(
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING,
-            receiver,
-        )
-        .await
-        {
+        return match tokio::time::timeout(ceiling, receiver).await {
             Ok(Ok(verdict)) => verdict,
             Ok(Err(_dropped)) => Verdict::Retry(format!(
                 "the landed sweep of {} gave no verdict",
                 item.repository.display()
             )),
-            Err(_expired) => Verdict::Retry(format!(
-                "the landed sweep of {} gave no answer within {:?}",
-                item.repository.display(),
-                crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING
-            )),
+            Err(_expired) => {
+                stop.store(true, Ordering::SeqCst);
+                Verdict::Retry(format!(
+                    "the landed sweep of {} gave no answer within {ceiling:?}",
+                    item.repository.display()
+                ))
+            }
         };
     });
 }

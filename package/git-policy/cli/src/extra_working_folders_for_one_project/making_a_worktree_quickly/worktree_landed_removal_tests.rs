@@ -72,6 +72,7 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::{
     LandedPlace,
     LandedSweep,
+    LandedSweepControl,
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_holds_the_worktree::Held as HeldDirectories;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::{
@@ -3947,7 +3948,7 @@ fn sweep_with_registrations(
         sight,
         landed.common.as_path(),
     );
-    return sweep_landed_worktrees_for_record(&place, &record);
+    return sweep_landed_worktrees_for_record(&place, &record, &LandedSweepControl::none(), None);
 }
 
 /// What:
@@ -5183,6 +5184,8 @@ fn a_sweep_record_listing_a_base_of_the_receiving_branch_examines_nothing() {
                 }],
                 registered_before: registered_before.admins(),
             },
+            &LandedSweepControl::none(),
+            None,
         );
         assert_eq!(
             sweep.handed_over.len() + sweep.removed.len() + sweep.kept.len(),
