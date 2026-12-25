@@ -17,7 +17,7 @@ import { gcloudExec, } from './ssh.ts';
  Makes a folder only the login account may enter, has root copy the named file
  into it as that account's own, and prints the folder.
  */
-export const PULL_STAGE_SCRIPT = [
+export const PULL_STAGE_SCRIPT: string = [
   'set -eu',
   'folder=$(mktemp --directory)',
   'if ! sudo --non-interactive -- install --mode=0600 --owner="$(id --user)" -- "$1" "$folder/pulled"; then',
@@ -31,7 +31,7 @@ export const PULL_STAGE_SCRIPT = [
  Makes a folder the login account may write in, under its temporary folder or
  home, and prints it.
  */
-export const PUSH_STAGE_SCRIPT = [
+export const PUSH_STAGE_SCRIPT: string = [
   'set -eu',
   'base=${TMPDIR:-${HOME:-/tmp}}',
   'folder=$(mktemp --directory --tmpdir="$base")',
