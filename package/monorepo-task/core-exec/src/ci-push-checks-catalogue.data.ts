@@ -834,6 +834,7 @@ const ANDROID_APP_CHECKS: readonly PushCheck[] = [
       'package/music-player/android-app/',
       'package/music-player/desktop-app/Cargo.toml',
       'package/linter/kotlin/',
+      'package/gradle/switch-library-sites/switch-library-sites.gradle.kts',
       'doc/audit/depot-complete-android-2026-10-16.evidence.json',
     ],
     wholeTree: false,
@@ -862,6 +863,8 @@ const LINTER_KOTLIN_SHARED_INPUTS: readonly string[] = [
 
  Most of what the tests open lies outside the linter's package, so `reads` names it:
 
+ - Both builds apply `package/gradle/switch-library-sites`' script from their settings files, so a change to the script
+   starts both checks.
  - `IdeKotlinCompilerVersionTest` holds `.idea/kotlinc.xml` to the linter's Kotlin version.
  - `KotlinSourceCoverageTest` reads the `BUILD` file of each package that runs detekt, and holds every Kotlin source of
    that package against the paths the file gives detekt. The list names the `BUILD` files of the packages that run
@@ -879,6 +882,7 @@ const LINTER_KOTLIN_CHECKS: readonly PushCheck[] = [
     task: '//package/linter/kotlin:test',
     reads: [
       'package/linter/kotlin/',
+      'package/gradle/switch-library-sites/switch-library-sites.gradle.kts',
       '.idea/kotlinc.xml',
       'package/music-player/android-app/BUILD',
       'package/**/*.kt',

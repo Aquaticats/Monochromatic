@@ -9,8 +9,10 @@
  */
 
 import {
+  librarySiteNoticesOf,
   REFUSED_DOWNLOAD_RECORD,
   refusedDownloadsOf,
+  switchedOffLineOf,
 } from './ci-push-checks-android-app-refusal.ts';
 import {
   failingLinesOf,
@@ -182,6 +184,10 @@ export type LinterKotlinReport = {
    The GitHub error annotations, one for each failed test, or one that says why the run is red without one.
    */
   readonly errors: readonly string[];
+  /**
+   The GitHub notice annotations for downloads one library site did not serve.
+   */
+  readonly notices: readonly string[];
 };
 
 /**
@@ -218,7 +224,7 @@ function classNameOfTestFile(file: string,): string {
 
  @example
  ```ts
- reasonWithoutFailedTest({ status: 0, refused: [], ran: 0, silent: [] });
+ reasonWithoutFailedTest({ status: 0, refused: [], ran: 0, silent: [], switchedOff: '' });
  ```
  */
 function reasonWithoutFailedTest({
@@ -226,12 +232,15 @@ function reasonWithoutFailedTest({
   refused,
   ran,
   silent,
+  switchedOff,
 }: {
   readonly status: number;
   readonly refused: readonly string[];
   readonly ran: number;
   readonly silent: readonly string[];
+  readonly switchedOff: string;
 },): string {
+  if (switchedOff !== '') return switchedOff;
   if (refused.length > 0) {
     return `${LINTER_KOTLIN_TASK} did not run: a repository did not serve a download Gradle needs, ${
       refused.join(', ',)
@@ -297,9 +306,20 @@ export function linterKotlinReportOf({
       },);
     },);
   /**
-   Whether the whole suite ran and passed.
+   The line saying the switch between the two library sites was off, or nothing.
    */
-  const passed = (status === 0) && (failed.length === 0)
+  const switchedOff = switchedOffLineOf(lines,);
+  /**
+   The annotations for downloads one library site did not serve.
+   */
+  const notices = librarySiteNoticesOf({
+    name: LINTER_KOTLIN_TASK,
+    lines,
+  },);
+  /**
+   Whether the whole suite ran and passed, with the switch between the two library sites on.
+   */
+  const passed = (status === 0) && (switchedOff === '') && (failed.length === 0)
     && (ran.length > 0)
     && (testFiles.length > 0)
     && (silent.length === 0);
@@ -318,6 +338,7 @@ export function linterKotlinReportOf({
       passed,
       lines: [total,],
       errors: [],
+      notices,
     };
   }
   if (failed.length > 0) {
@@ -341,6 +362,7 @@ export function linterKotlinReportOf({
       errors: names.map(function errorOf(name: string,): string {
         return `::error::${annotationDataOf({ text: `Kotlin linter test failed: ${name}`, },)}`;
       },),
+      notices,
     };
   }
   /**
@@ -351,6 +373,7 @@ export function linterKotlinReportOf({
     refused,
     ran: ran.length,
     silent,
+    switchedOff,
   },);
   return {
     passed,
@@ -363,6 +386,7 @@ export function linterKotlinReportOf({
         },),
     ],
     errors: [`::error::${annotationDataOf({ text: reason, },)}`,],
+    notices,
   };
 }
 

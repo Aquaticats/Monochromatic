@@ -1,5 +1,6 @@
 /**
- Telling a download a repository refused apart from a check that failed.
+ Telling a download a repository refused apart from a check that failed, and reading what the script that switches
+ between the two library sites said (`package/gradle/switch-library-sites`).
 
  Maven Central answers `429 Too Many Requests` to some of GitHub's runners, and Gradle then ends before any test runs
  (`doc/troubleshooting/gradle-compose-plugin-rate-limit.md`). A check that ended that way found nothing wrong with the
@@ -8,6 +9,8 @@
 
  @module
  */
+
+import { annotationDataOf, } from './github-actions-step-support.ts';
 
 /**
  The record of the refusal, which a reader of a red run is sent to.
@@ -31,6 +34,116 @@ const STATUS_LEAD = 'Received status code ';
  The words Gradle uses when it could not fetch a plugin, which a refusal causes as much as a wrong version does.
  */
 const PLUGIN_LEAD = 'could not resolve plugin artifact \'';
+
+/**
+ The words every line of the script that switches between the two library sites starts with.
+ */
+const LIBRARY_SITES_LEAD = 'library sites: ';
+
+/**
+ What follows the lead when a download neither site served ends without the file.
+ */
+const NOT_SERVED_LEAD = `${LIBRARY_SITES_LEAD}not served: `;
+
+/**
+ What the script says when this Gradle is not built the way it expects, so that nothing switches.
+ */
+const SWITCHED_OFF_LEAD = `${LIBRARY_SITES_LEAD}switching is off`;
+
+/**
+ What the script says of a file neither site has, which is no refusal.
+ */
+const NEITHER_HAS_LEAD = `${LIBRARY_SITES_LEAD}neither site has `;
+
+/**
+ What Gradle says when it ends a build for a library it did not get.
+ */
+const GRADLE_NOT_FOUND_LEAD = 'Could not find ';
+
+/**
+ Each distinct line the script printed, from its lead on.
+
+ @param lines - what a task printed
+
+ @returns the lines, without repeats
+
+ @example
+ ```ts
+ scriptLinesOf(['library sites: a did not serve b']); // ['library sites: a did not serve b']
+ ```
+ */
+function scriptLinesOf(lines: readonly string[],): readonly string[] {
+  return [...new Set(lines.flatMap(function fromTheLead(line: string,): readonly string[] {
+    /**
+     Where the script's words start, after anything a task runner put before them.
+     */
+    const at = line.indexOf(LIBRARY_SITES_LEAD,);
+    return at === (-1) ? [] : [line.slice(at,),];
+  },),),];
+}
+
+/**
+ The line that says the switch between the two library sites is off, which fails the check: a Gradle that changed under
+ the script would otherwise lose the switch with nothing red.
+
+ @param lines - what a task printed
+
+ @returns the line, or an empty string when the switch was on
+
+ @example
+ ```ts
+ switchedOffLineOf(['BUILD SUCCESSFUL']); // ''
+ ```
+ */
+export function switchedOffLineOf(lines: readonly string[],): string {
+  return scriptLinesOf(lines,)
+    .find(function saysItIsOff(line: string,): boolean {
+      return line.startsWith(SWITCHED_OFF_LEAD,);
+    },) ?? '';
+}
+
+/**
+ The annotation for the downloads one library site did not serve: a notice, because a download another site served is no
+ failure.
+
+ @param name - what ran
+
+ @param lines - what it printed
+
+ @returns one `::notice::` line, or none when every site served
+
+ @example
+ ```ts
+ librarySiteNoticesOf({ name: '//package/linter/kotlin:test', lines: [] }); // []
+ ```
+ */
+export function librarySiteNoticesOf({
+  name,
+  lines,
+}: {
+  readonly name: string;
+  readonly lines: readonly string[];
+},): readonly string[] {
+  /**
+   The lines that tell of a site that did not serve.
+   */
+  const unserved = scriptLinesOf(lines,)
+    .filter(function tellsOfARefusal(line: string,): boolean {
+      return !line.startsWith(SWITCHED_OFF_LEAD,) && !line.startsWith(NEITHER_HAS_LEAD,);
+    },);
+  /**
+   The first of them, which names a site, a file and what the site answered.
+   */
+  const [first,] = unserved;
+  if (first === undefined) return [];
+  return [
+    `::notice title=A library site did not serve a download::${
+      annotationDataOf({
+        text: `${name}: ${first} (${String(unserved.length,)} such line(s) in the log). The build asked the other site. Record: ${REFUSED_DOWNLOAD_RECORD}.`,
+      },)
+    }`,
+  ];
+}
 
 /**
  What one line says between a lead and the quote that closes it.
@@ -90,6 +203,13 @@ function quotedAfter({
  */
 export function refusedDownloadsOf(lines: readonly string[],): readonly string[] {
   /**
+   Whether Gradle ended for a library it did not get, which alone makes a download the script could not serve a refused
+   one: a passed-over file that only one site refused is a notice.
+   */
+  const libraryMissed = lines.some(function saysNotFound(line: string,): boolean {
+    return line.includes(GRADLE_NOT_FOUND_LEAD,);
+  },);
+  /**
    Each download, by what the output names it, with the status it answered.
    */
   const downloads = new Map<string, string>();
@@ -138,6 +258,16 @@ export function refusedDownloadsOf(lines: readonly string[],): readonly string[]
         line.slice(statusAt + STATUS_LEAD.length,)
           .trim(),
       );
+    }
+  }
+  if (libraryMissed) {
+    for (const line of scriptLinesOf(lines,)) {
+      if (line.startsWith(NOT_SERVED_LEAD,)) {
+        downloads.set(
+          line.slice(NOT_SERVED_LEAD.length,),
+          '',
+        );
+      }
     }
   }
   return [...downloads.keys(),].map(function lineOf(name: string,): string {

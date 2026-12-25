@@ -15,8 +15,10 @@ import type {
 
 import type { CapturedRun, } from './ci-push-checks-android-app-file-evidence.ts';
 import {
+  librarySiteNoticesOf,
   REFUSED_DOWNLOAD_RECORD,
   refusedDownloadsOf,
+  switchedOffLineOf,
 } from './ci-push-checks-android-app-refusal.ts';
 import {
   ANDROID_APP_TASKS,
@@ -177,6 +179,10 @@ export type AndroidAppResult = {
    The downloads a repository did not serve.
    */
   readonly refused: readonly string[];
+  /**
+   The annotations for downloads one library site did not serve, which a passing task has too.
+   */
+  readonly notices: readonly string[];
 };
 
 /**
@@ -274,9 +280,13 @@ export async function checkTask({
     run,
   },);
   /**
-   Whether the task passed: a green exit and the work shown.
+   The line saying the switch between the two library sites was off, or nothing.
    */
-  const passed = (status === 0) && evidence.found;
+  const switchedOff = switchedOffLineOf(lines,);
+  /**
+   Whether the task passed: a green exit, the work shown, and the switch between the two library sites on.
+   */
+  const passed = (status === 0) && evidence.found && (switchedOff === '');
   /**
    The downloads a repository did not serve, which only a task that did not pass is judged by.
    */
@@ -292,8 +302,17 @@ export async function checkTask({
         `the task ended green without showing it did its work`,
       ]
       : evidence.lines,
-    failing: passed ? [] : failingLinesOf(lines,),
+    failing: passed
+      ? []
+      : [
+        ...(switchedOff === '' ? [] : [switchedOff,]),
+        ...failingLinesOf(lines,),
+      ],
     refused,
+    notices: librarySiteNoticesOf({
+      name: task.task,
+      lines,
+    },),
   };
 }
 
@@ -425,6 +444,7 @@ export async function checkAndroidApp({
     const seconds = Math.round((performance.now() - startedAt) / MILLISECONDS_PER_SECOND,);
     say(`${result.verdict
       .toUpperCase()}: ${task.task} in ${String(seconds,)} s`,);
+    for (const notice of result.notices) say(notice,);
     if (result.verdict === 'download refused') say(refusalLineOf(result,),);
     results.push(result,);
   }
