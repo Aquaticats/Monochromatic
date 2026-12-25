@@ -21,7 +21,7 @@ export const QUOTED_END_CHARACTERS = 1_000;
  before it is recognized
 
  @returns the text as it is when its two ends would cover it, else its beginning,
- how much of how much is left out, and its end
+ how many bytes of how many are left out, and its end
 
  @example
  ```ts
@@ -36,13 +36,34 @@ export function excerptOfCommandOutput(text: string,): string {
   if (text.length <= covered)
     return text;
   /**
-   Characters between the two quoted ends.
+   Beginning and end quoted.
    */
-  const leftOut = text.length - covered;
+  const beginning = text.slice(
+    0,
+    QUOTED_END_CHARACTERS,
+  );
+  /**
+   End quoted.
+   */
+  const end = text.slice(-QUOTED_END_CHARACTERS,);
+  /**
+   Bytes of the quoted beginning and end together.
+   */
+  const quotedBytes = Buffer.byteLength(
+    beginning,
+    'utf8',
+  ) + Buffer.byteLength(
+    end,
+    'utf8',
+  );
+  /**
+   Bytes of the whole text.
+   */
+  const totalBytes = Buffer.byteLength(
+    text,
+    'utf8',
+  );
   return `${
-    text.slice(
-      0,
-      QUOTED_END_CHARACTERS,
-    )
-  }\n[... ${String(leftOut,)} of ${String(text.length,)} characters left out ...]\n${text.slice(-QUOTED_END_CHARACTERS,)}`;
+    beginning
+  }\n[... ${String(totalBytes - quotedBytes,)} of ${String(totalBytes,)} bytes left out ...]\n${end}`;
 }
