@@ -8,6 +8,8 @@
 
 import type { ToolCommand, } from '../libvirt-tools.ts';
 
+import type { ResourceReading, } from '@monochromatic-dev/computer-load-core/ts';
+
 export * from '@monochromatic-dev/computer-load-core/ts';
 
 //region Constants
@@ -25,9 +27,9 @@ export const KVM_DEVICE_PATH = '/dev/kvm';
  What one local resource probe answered.
  */
 export type LocalResourceProbe = {
-  readonly readings: readonly import('@monochromatic-dev/computer-load-core/ts').ResourceReading[];
+  readonly readings: readonly ResourceReading[];
   readonly atOrAboveThreshold: boolean;
-  readonly thresholdResource?: import('@monochromatic-dev/computer-load-core/ts').ResourceReading;
+  readonly thresholdResource?: ResourceReading;
 };
 
 /**
