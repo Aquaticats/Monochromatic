@@ -143,6 +143,7 @@ pub fn doctor_action(
         filesystem: &no_filesystem_section,
         route: &no_route_section,
         owed_index_records: &no_owed_index_records_section,
+        failed_work: &no_failed_work_section,
         worktree_place: &no_worktree_place_section,
     };
     return match run_on_runtime(read_for_doctor(context, cwd)) {
@@ -224,6 +225,9 @@ pub(crate) struct TheDoctorsSections<'a> {
     /// The owed index records the selected Git directory holds,
     /// which this report names and leaves as they are.
     pub owed_index_records: &'a dyn Fn(&CheckoutViewpoint<'_>) -> String,
+    /// The failed work records that failed lately,
+    /// summarized one line per kind and left where they are.
+    pub failed_work: &'a dyn Fn(&CheckoutViewpoint<'_>) -> String,
     /// The registered worktrees outside the repository's place,
     /// which this report names and never moves.
     pub worktree_place: &'a dyn Fn(&CheckoutViewpoint<'_>) -> String,
@@ -312,6 +316,22 @@ pub(crate) fn no_owed_index_records_section(_viewpoint: &CheckoutViewpoint<'_>) 
 }
 
 /// What:
+///  A failed-work section that is always empty,
+///  for every caller that judges the report without reading the work queue's failed records.
+/// Why:
+///   A control compares exact output,
+///  and its fixtures hold no failed record,
+///  so the caller names this function where it wants none of those lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noFailedWorkSection = (_viewpoint: CheckoutViewpoint) => '';
+/// ```
+pub(crate) fn no_failed_work_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
+    return String::new();
+}
+
+/// What:
 ///  A worktree-place section that is always empty,
 ///  for every caller that judges the report without reading registered worktrees.
 /// Why:
@@ -358,6 +378,7 @@ pub async fn doctor_action_with_section(
         filesystem: filesystem_section,
         route: &no_route_section,
         owed_index_records: &no_owed_index_records_section,
+        failed_work: &no_failed_work_section,
         worktree_place: &no_worktree_place_section,
     };
     return match read_for_doctor(context, cwd).await {
@@ -505,10 +526,11 @@ impl DoctorRead {
         // Why:      The records are read where they are and nothing of them is changed: a record whose index is not this
         //           worktree's is named here and settled by no command, so this report is where a person learns it stands.
         let notes: String = format!(
-            "{}{}{}",
+            "{}{}{}{}",
             render_notes(&findings),
             fsmonitor_said,
-            (sections.owed_index_records)(&viewpoint)
+            (sections.owed_index_records)(&viewpoint),
+            (sections.failed_work)(&viewpoint)
         );
         // A report changes nothing, so the earlier release's names in this directory are read where they are and never moved
         // (`SPEC.md`, section Doctor): moving them is left to the commands that write there.

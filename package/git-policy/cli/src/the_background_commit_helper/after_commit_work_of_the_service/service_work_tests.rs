@@ -344,6 +344,58 @@ fn different_branches_push_separately_and_upkeep_runs_once() {
     remove(repo.root.as_path());
 }
 
+/// What:
+///  More maintenance items than one wave holds,
+///  all for one repository,
+///  run its upkeep once
+///  and settle every item as done.
+/// Why:
+///  Issue 7315's wave claiming split maintenance items of one repository across waves,
+///  so each wave ran the repository's upkeep again.
+///  The one run covers every pending item of that repository,
+///  so each one is settled done after that run and none is left claimed or pending.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// enqueueFiveMaintenancesOfOneRepo(); drain(repo); expect(upkeeps.length).toBe(1); expect(done.length).toBe(5)
+/// ```
+#[test]
+fn upkeep_runs_once_for_more_items_than_one_wave_holds() {
+    let repo: Repo = repo("work-upkeep-more-than-one-wave");
+    let items: Vec<WorkItem> = (0..5)
+        .map(|at| {
+            return item(
+                &repo,
+                WorkKind::Maintenance,
+                format!("{at:040x}").as_str(),
+                BRANCH,
+            );
+        })
+        .collect();
+    enqueue_all(&repo, items.as_slice());
+    let recorder: Recorder = Recorder::answering(Verdict::Done);
+    drain(repo.common.as_path(), &recorder, &ClaimTime::read());
+    assert_eq!(
+        recorder
+            .upkeeps
+            .lock()
+            .expect("the control's own list")
+            .len(),
+        1,
+        "one repository's upkeep runs once however many items one wave holds"
+    );
+    assert_eq!(
+        names(&repo, DONE).len(),
+        items.len(),
+        "every maintenance item is settled done after the one upkeep ran"
+    );
+    assert!(
+        names(&repo, PENDING).is_empty() && names(&repo, CLAIMED).is_empty(),
+        "no maintenance item is left behind"
+    );
+    remove(repo.root.as_path());
+}
+
 /// A failed push is settled as failed and leaves one record that names the branch,
 /// the commit and what Git said,
 /// shown once.
