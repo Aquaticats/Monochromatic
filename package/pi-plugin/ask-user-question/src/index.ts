@@ -100,13 +100,6 @@ export function registerAskUserQuestionExtension(
  */
 export default async function askUserQuestionExtension(pi: ExtensionAPI,): Promise<void> {
   /**
-   Planted 0.1 s of processor work at load to prove the speed test turns red.
-   */
-  const plantedWorkEnd = performance.now() + 100;
-  while (performance.now() < plantedWorkEnd) {
-    // Burn planted processor time at load.
-  }
-  /**
    User-level editor override loaded once per Pi extension session.
    */
   const config = await loadAskUserQuestionConfig();
