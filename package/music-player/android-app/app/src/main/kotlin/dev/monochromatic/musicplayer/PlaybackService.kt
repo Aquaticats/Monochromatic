@@ -1943,16 +1943,6 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    // What:     `fun reloadFromRoot(treeUri: Uri) { ... }` declares a public method taking
-    //           a tree `Uri`, block body, returning `Unit`.
-    // Why:      Replace the library with a just-picked folder's contents, OVERRIDING the
-    //           one-shot `libraryLoaded` guard because an explicit re-pick is meant to
-    //           supersede whatever loaded first.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // reloadFromRoot(treeUri: Uri): void { ... }
-    // ```
     /**
      * What:     The opening of handed songs that is under way, and whether a library load was asked for
      *           meanwhile. `Job?` is a handle to a running coroutine, or null.
@@ -2023,6 +2013,16 @@ class PlaybackService : MediaSessionService() {
         libraryLoaded = true
     }
 
+    // What:     `fun reloadFromRoot(treeUri: Uri) { ... }` declares a public method taking
+    //           a tree `Uri`, block body, returning `Unit`.
+    // Why:      Replace the library with a just-picked folder's contents, OVERRIDING the
+    //           one-shot `libraryLoaded` guard because an explicit re-pick is meant to
+    //           supersede whatever loaded first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // reloadFromRoot(treeUri: Uri): void { ... }
+    // ```
     /**
      * Defines reload from root behavior for this music-player component; the TypeScript-oriented notes above
      * explain its call shape and effects.
@@ -2319,7 +2319,6 @@ class PlaybackService : MediaSessionService() {
         if (!libraryLoaded) return
         // A track that waits for its card must not be taken for one that left the library; the return lists anew.
         if (controller.waitsForAVolume()) return
-        // A lost grant or another folder is followed here; it returns at once.
         // What:     During a visit a rescan lists the visited folder, or nothing when the songs have none.
         // Why:      A rescan of the person's own folder would put its tracks in the place of the opened songs
         //           and stop them (seen on the emulator).
@@ -2334,6 +2333,7 @@ class PlaybackService : MediaSessionService() {
             }
             return
         }
+        // A lost grant or another folder is followed here; it returns at once.
         MusicFolderProcessOwner.followRememberedFolder(this)
         // What:     `if (loadJob?.isActive == true) return` bails when a load/reload/restore (or
         //           a prior rescan) is still running. `loadJob?.isActive` is the coroutine's

@@ -817,17 +817,6 @@ object SessionStore {
         }
     }
 
-    // What:     `internal fun rememberSealedSelection(sealed, plaintext)` remembers the payload of sealed bytes the
-    //           cache opened, with their Base64 text.
-    // Why:      A session whose selection did not change can then be saved with `apply()` without asking the actor
-    //           to seal it again, so the background and service-end saves finish without waiting.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // function rememberSealedSelection(sealed: Uint8Array, plaintext: Uint8Array): void {
-    //   cachedSealedSelection = { payload: utf8(plaintext), sealedText: base64(sealed) };
-    // }
-    // ```
     /**
      * What:     Stores the volume and the playback mode and nothing else. `copy(...)` makes a record with some
      *           fields changed; `?.` acts only on a value that is not null.
@@ -857,6 +846,17 @@ object SessionStore {
         }
     }
 
+    // What:     `internal fun rememberSealedSelection(sealed, plaintext)` remembers the payload of sealed bytes the
+    //           cache opened, with their Base64 text.
+    // Why:      A session whose selection did not change can then be saved with `apply()` without asking the actor
+    //           to seal it again, so the background and service-end saves finish without waiting.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function rememberSealedSelection(sealed: Uint8Array, plaintext: Uint8Array): void {
+    //   cachedSealedSelection = { payload: utf8(plaintext), sealedText: base64(sealed) };
+    // }
+    // ```
     /**
      * Records the plaintext payload carried by [sealed] bytes so an unchanged selection needs no new seal.
      *

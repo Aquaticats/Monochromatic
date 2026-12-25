@@ -295,7 +295,6 @@ internal class OutsideOpening(
         Log.i(TAG, "the folder of the opened songs holds ${whole.size} tracks: ${folder.key}")
     }
 
-
     /**
      * What:     The address the loaded track already has, when it names the same document as this song; else
      *           null. `takeIf` keeps a value only when the test holds.
