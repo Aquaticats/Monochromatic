@@ -240,9 +240,9 @@ pub(crate) fn update_the_worktree_after_a_landing(
         intent.paths.clone()
     };
     let old_entries = tree_entries(git, repository, intent.old.as_str(), names.as_slice())
-        .map_err(|_| FailureCode::Unavailable)?;
+        .map_err(|_| return FailureCode::Unavailable)?;
     let new_entries = tree_entries(git, repository, intent.new.as_str(), names.as_slice())
-        .map_err(|_| FailureCode::Unavailable)?;
+        .map_err(|_| return FailureCode::Unavailable)?;
     update_worktree_paths(
         git,
         repository,
@@ -250,7 +250,7 @@ pub(crate) fn update_the_worktree_after_a_landing(
         &new_entries,
         names.as_slice(),
     )
-    .map_err(|_| FailureCode::Unavailable)?;
+    .map_err(|_| return FailureCode::Unavailable)?;
     return Ok(());
 }
 
@@ -287,24 +287,24 @@ pub(crate) fn settle_owed_index_updates(
         }
         let old_entries = tree_entries(git, repository, owed.old.as_str(), names.as_slice())
             .map_err(|code| {
-                format!(
+                return format!(
                     "the old tree of batch {} cannot be read ({code:?})",
                     owed.seq
-                )
+                );
             })?;
         let new_entries = tree_entries(git, repository, owed.new.as_str(), names.as_slice())
             .map_err(|code| {
-                format!(
+                return format!(
                     "the new tree of batch {} cannot be read ({code:?})",
                     owed.seq
-                )
+                );
             })?;
         let live_entries =
             index_entries(git, repository, live_index, names.as_slice()).map_err(|code| {
-                format!(
+                return format!(
                     "the live index of batch {} cannot be read ({code:?})",
                     owed.seq
-                )
+                );
             })?;
         update_worktree_paths(
             git,

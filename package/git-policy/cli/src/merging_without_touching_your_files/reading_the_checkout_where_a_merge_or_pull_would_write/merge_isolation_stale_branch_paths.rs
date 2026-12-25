@@ -309,18 +309,18 @@ pub(crate) fn a_stale_path_that_would_get_markers(
             head,
             std::slice::from_ref(&path.path),
         )
-        .map_err(|code| Bail::from(format!("the branch tree cannot be read ({code:?})")))?;
+        .map_err(|code| return Bail::from(format!("the branch tree cannot be read ({code:?})")))?;
         let merged_entries = tree_entries(
             &session.context,
             root,
             merge_tree,
             std::slice::from_ref(&path.path),
         )
-        .map_err(|code| Bail::from(format!("the merge tree cannot be read ({code:?})")))?;
+        .map_err(|code| return Bail::from(format!("the merge tree cannot be read ({code:?})")))?;
         let Some((_mode, head_oid)) = head_entries.get(&path.path) else {
             continue;
         };
-        let Some((_mode, merged_oid)) = merged_entries.get(&path.path) else {
+        let Some((_merged_mode, merged_oid)) = merged_entries.get(&path.path) else {
             continue;
         };
         if head_oid == merged_oid {
