@@ -71,12 +71,6 @@ With a writer:
 - `test/pi-shared-extension-verification-every-pi-plugin-loads-within-times-of-an-empty-one`:
   speed tests for seventeen Pi plugins are written,
   and their comparison is being made to leave out the time Pi itself takes to load.
-- `perf/monorepo-task-core-exec-the-two-slowest-test-files-no-longer-hold-up-the-suite`:
-  the two slowest test files of `core-exec` take 16 and 45 s for 144 and 107,
-  no job fetches 3,387 branches for tests that read no history any more,
-  and the Windows cleanup of the music player no longer starts 56 searches at once,
-  which made its step red now and then.
-  Its run on GitHub decides.
 - `fix/multi-the-last-three-downloads-try-again-after-a-lost-connection`.
 - the fuzz runs no job starts,
   every night
@@ -154,6 +148,11 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   Pushes that arrive meanwhile wait,
   and only the newest of them gets a run:
   193 of the newest 200 runs were replaced that way without starting.
+  Since 2026-12-25T13:35-05:00 the suite of `core-exec` no longer waits for one file
+  (144 s became 16,
+  107 became 45),
+  and its job fetches no history,
+  which took 76 to 110 s and which no test read any more.
   Smaller checkouts were measured and dropped
   ([why](../planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md)).
 - **A lock file can be written without anyone asking for the age or the publisher of a crate**,
