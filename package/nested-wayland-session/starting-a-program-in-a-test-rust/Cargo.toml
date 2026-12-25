@@ -20,6 +20,10 @@ readme = "README.md"
 repository = "https://github.com/Aquaticats/Monochromatic.git"
 description = "Starts a built program in the repository's headless nested Wayland compositor for a test, with a home of its own, and follows it to its end."
 
+[dependencies]
+# Takes the turns of the window tests and judges their ratio (src/comparing_first_windows.rs).
+monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
+
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }
 disallowed_methods = "deny"

@@ -26,7 +26,7 @@
 ///     `provider_records_folder(home, override)` resolves the folder holding virtual-provider records;
 ///     `recorded_provider_of(name, folder)` reads one guest's recorded provider.
 /// Why:
-///     `hostname_of_run_backend` reads the provider record only for a `local-beam-gcloud` backend
+///     `hostname_of_run_backend` reads the provider record only for a `auto` backend
 ///     and returns the name unchanged for every other backend.
 ///
 /// In TS you'd write (pseudocode):
@@ -425,11 +425,11 @@ pub fn hostname_of_run_backend(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (backend.kind !== 'local-beam-gcloud') return backend.hostnameOf(name);
+    // if (backend.kind !== 'auto') return backend.hostnameOf(name);
     // const folder = providerRecordsFolder();
     // return virtualGuestHostnameOf({ name, provider: recordedProviderOf({ name, recordsDirectory: folder }) });
     // ```
-    if backend.kind != GuestBackendKind::LocalBeamGcloud {
+    if backend.kind != GuestBackendKind::AsksEachPlaceInTurn {
         return backend.hostname_of(name);
     }
     let folder: PathBuf = provider_records_folder(home, provider_records_override);

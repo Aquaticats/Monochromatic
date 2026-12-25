@@ -19,6 +19,7 @@
 
 import { userInfo, } from 'node:os';
 
+import { aptGetUpdateArgumentsForUbuntuPackageLists, } from './apt-get-update-arguments-for-ubuntu-package-lists.ts';
 import { legNeedsOf, } from './ci-push-checks-package-tests-runner-needs.ts';
 import { packageTestsShardFoldersOf, } from './ci-push-checks-package-tests-shards.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
@@ -137,7 +138,7 @@ async function prepareRunner(): Promise<void> {
     > 0) {
     await asRoot([
       'apt-get',
-      'update',
+      ...aptGetUpdateArgumentsForUbuntuPackageLists(),
     ],);
     await asRoot([
       'apt-get',

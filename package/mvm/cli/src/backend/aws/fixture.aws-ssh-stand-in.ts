@@ -32,6 +32,11 @@ import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
 import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 
 /**
+ How long the plugin that never ends by itself stays: one hour, far above the ten seconds a test gives it to go.
+ */
+const LONGER_THAN_ANY_TEST_MS = 3_600_000;
+
+/**
  Directory holding the case's state.
  */
 const stateDirectory = process.env
@@ -440,11 +445,8 @@ if ((tool === 'hold') || (tool === 'hold-forever')) {
       ),
       String(process.pid,),
     );
-    // Never ends by itself: only a signal or the end of the group it stands in ends it.
-    await once(
-      process.stdout,
-      'drain',
-    );
+    // Stays far longer than any test waits, so in a test only a signal or the end of the group it stands in ends it.
+    await delay(LONGER_THAN_ANY_TEST_MS,);
   }
   else {
     // Stands for the Session Manager plugin that outlives `ssh` and keeps the stream until released.

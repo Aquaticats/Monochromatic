@@ -10,6 +10,7 @@
  @module
  */
 
+import { curlDownloadRetryFlags, } from './download-retry.ts';
 import {
   appendToRunnerFile,
   runProgram,
@@ -143,6 +144,7 @@ export async function installNextestOnWindows({
     file: 'curl',
     args: [
       ...DOWNLOAD_ARGUMENTS,
+      ...curlDownloadRetryFlags(),
       '--output',
       `${dest}/${archive}`,
       releaseAddressOf({

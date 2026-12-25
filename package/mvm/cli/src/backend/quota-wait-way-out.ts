@@ -13,4 +13,4 @@
  this.
  */
 export const QUOTA_WAIT_WAY_OUT =
-  'to start on whichever of this workstation, Beam and Google Cloud has room first, use --backend local-beam-gcloud';
+  'to start on whichever of this workstation, Beam and Google Cloud has room first, use --backend auto';

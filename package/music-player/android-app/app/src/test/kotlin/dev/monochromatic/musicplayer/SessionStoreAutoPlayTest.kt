@@ -48,7 +48,6 @@ class SessionStoreAutoPlayTest {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
             .putString("selected", "content://invented/alpha/3")
             .putLong("position_bits", 12.5.toRawBits())
-            .putFloat("volume", 0.5f)
             .putString("playback_mode", "shuffle_all")
             .putString("template_TRACK_ROWS", "\$mi(title)\$")
             .commit()
@@ -57,7 +56,6 @@ class SessionStoreAutoPlayTest {
         val session: Session = SessionStore.load(context)
         assertEquals("content://invented/alpha/3", session.selected)
         assertEquals(12.5, session.positionSecs, 0.0)
-        assertEquals(0.5f, session.volume, 0.0f)
         assertEquals(PlaybackMode.SHUFFLE_ALL, session.playbackMode)
         assertEquals(null, rawValue())
     }
@@ -102,14 +100,13 @@ class SessionStoreAutoPlayTest {
         SessionStore.openBytes = { _, sealed -> sealed.reversedArray() }
         try {
             SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(title)\$")
-            SessionStore.save(context, Session(selected = "content://invented/alpha/2", volume = 0.25f))
+            SessionStore.save(context, Session(selected = "content://invented/alpha/2"))
             SessionStore.awaitPendingSaves()
             SessionStore.saveAutoPlayOnSelect(context, enabled = false)
             assertEquals("\$mi(title)\$", SessionStore.loadTemplate(context, TemplateKind.TRACK_ROWS))
             /** The session after the setting was saved. */
             val session: Session = SessionStore.load(context)
             assertEquals("content://invented/alpha/2", session.selected)
-            assertEquals(0.25f, session.volume, 0.0f)
         } finally {
             SessionStore.sealBytes = prevSeal
             SessionStore.openBytes = prevOpen
