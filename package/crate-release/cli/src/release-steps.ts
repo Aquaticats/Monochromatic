@@ -333,8 +333,9 @@ function publishDryRunStep({
  still checks here, because the check is the last compile before a version that can never be taken back exists.
 
  What an alpha gets instead depends on the crate it releases: for a crate that ships a binary, `cargo-publish.yml`
- builds that binary of the same commit on both Linux targets, so the compile evidence follows the push; a crate that
- ships none is compiled nowhere before its bump reaches `main`, and the next release's check is its first compile. A
+ tests the crate of the same commit before anything of it is released and builds that binary on both Linux targets, so
+ the evidence follows the push; a crate that ships none is compiled nowhere before its bump reaches `main`, and the next
+ release's check is its first compile. A
  version bump alone cannot break a compile, and the lockfile refresh (`lockTheCrateStep`) keeps the locked build
  resolvable, so an alpha's evidence is deferred and never invented.
 
