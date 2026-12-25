@@ -20,18 +20,18 @@ import type { CommitSource, } from './commit-source.ts';
 /**
  Folder of the per-run Git configuration file and setup markers.
  */
-export const RUN_COMMIT_PHASE_MARKER_DIRECTORY = '/root/.mvm';
+export const RUN_COMMIT_PHASE_MARKER_DIRECTORY: string = '/root/.mvm';
 
 /**
  Path of the empty global Git configuration one run's command writes.
  */
-export const RUN_COMMIT_GIT_CONFIG_PATH = `${RUN_COMMIT_PHASE_MARKER_DIRECTORY}/gitconfig`;
+export const RUN_COMMIT_GIT_CONFIG_PATH: string = `${RUN_COMMIT_PHASE_MARKER_DIRECTORY}/gitconfig`;
 
 /**
  Text in the setup phase script, which a stand-in command uses to tell setup
  from the caller's command; no guest program reads it.
  */
-export const RUN_COMMIT_SETUP_MARKER = 'mvm-run-commit-setup-phase';
+export const RUN_COMMIT_SETUP_MARKER: string = 'mvm-run-commit-setup-phase';
 
 //endregion Constants
 

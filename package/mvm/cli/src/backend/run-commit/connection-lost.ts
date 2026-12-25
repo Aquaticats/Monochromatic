@@ -25,7 +25,7 @@ export type GuestCommandOutcome =
  Exit status OpenSSH and the remote command transports use when the connection
  itself failed rather than the guest command answering.
  */
-export const CONNECTION_LOST_EXIT_STATUS = 255;
+export const CONNECTION_LOST_EXIT_STATUS: number = 255;
 
 //endregion Shapes
 
