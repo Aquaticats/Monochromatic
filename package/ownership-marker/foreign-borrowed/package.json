@@ -1,6 +1,6 @@
 {
   "name": "@monochromatic-dev/ownership-marker-foreign-borrowed",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "private": false,
   "type": "module",
   "description": "Zero-runtime TypeScript ownership marker for borrowed foreign values.",
@@ -18,7 +18,8 @@
     }
   },
   "devDependencies": {
-    "@monochromatic-dev/config-typescript": "workspace:*"
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*"
   },
   "author": {
     "name": "Aquaticat",

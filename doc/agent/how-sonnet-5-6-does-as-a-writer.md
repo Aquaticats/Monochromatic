@@ -1749,6 +1749,56 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A quick quit that lost the place, 2026-12-24
+
+- **Asked:**
+  a test that had failed twice on slow machines,
+  and the question whether a person can lose something.
+- **Time:**
+  about 44 minutes,
+  376 tool calls,
+  a history of 331,000 tokens.
+- **Done:**
+  it held the write back until the test failed with the same words,
+  cleared the player of that fault,
+  and found two others beside it that did lose something:
+  the playback mode and the place of a folder named at the start.
+- **Report against diff:**
+  it says which earlier guess was wrong,
+  and which standstill it could not explain.
+- **Found by the session:**
+  its report speaks of a lost volume,
+  which no person can set;
+  the session passed that on to the owner without looking.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
+### The deck as a round button, and its motion, 2026-12-24
+
+- **Asked:**
+  a motion to be measured from a video,
+  a component of the app's own parts,
+  and a page for the owner.
+- **Time:**
+  about 94 minutes,
+  586 tool calls,
+  a history of 400,000 tokens.
+- **Done:**
+  it measured the video's motion to within one percent,
+  found the round clip to work with and without a graphics card,
+  and made the controls fit where today they do not.
+  The owner decided from its page at once.
+- **Report against diff:**
+  it says what it redid after its last look at the page,
+  and what the next run has to take care of.
+- **Found by the session:**
+  the session first took the page for older than its recordings,
+  which was wrong.
+- **Rounds:**
+  one,
+  well past the size at which a run is to be handed over.
+
 ### The desktop app answers the media keys, 2026-12-24
 
 - **Asked:**

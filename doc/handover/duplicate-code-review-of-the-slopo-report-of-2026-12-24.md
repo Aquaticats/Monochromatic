@@ -137,9 +137,12 @@ pants --no-pantsd export-codegen //:slopo.analyze
 
 ## Problems reported by the writers, looked into on 2026-12-24
 
-- The watcher in `package/hardware-error/watch` waits for `notify-send` with no limit,
-  so one that hangs stops the watcher from recording what comes after it.
-  A Sonnet writer gives it a limit on the branch `fix/hardware-error-watch-gives-notify-send-a-limit`.
+- The watcher in `package/hardware-error/watch` was said to stop recording when `notify-send` hangs.
+  That was wrong:
+  the running watcher never starts `notify-send`,
+  so it has never shown a finding on the screen.
+  The branch `fix/hardware-error-watch-gives-notify-send-a-limit` holds a limit and its tests and is not merged,
+  because [plain `notify-send` is deprecated](../decision/plain-notify-send-is-deprecated-everywhere.md).
 - The unused import and the stale comment in `MainActivity.kt`,
   the README of `package/file-manager/variant-gtk-sticky`
   and the picker that `package/done/app/PLAN.md` called done are corrected.
@@ -153,7 +156,9 @@ pants --no-pantsd export-codegen //:slopo.analyze
 
 ## Next steps
 
-1.  Merge the limit for `notify-send` in the hardware watcher.
+1.  Move the programs off `notify-send`,
+    in the order the decision gives.
+    Its first step is on the branch `feat/desktop-notification-core-rust-channels-and-critical-urgency`.
 
 The owner said on 2026-12-24 that the DeepSeek Harness writer of the cost-dismissal log is off too,
 and it was removed from the `web` profile.

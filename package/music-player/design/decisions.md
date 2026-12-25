@@ -6036,3 +6036,53 @@ How the rest is read (**Written by Claude**):
 - The permission for the music of the device is still asked for only on a press (D151).
 - As no system that asks shows a reason today,
   the snackbar is the way on Android and on the Mac.
+
+### D171. Songs are opened from a file manager, never from inside the app (2026-12-24T22:06:32-05:00)
+
+The owner:
+"Avoid supporting opening a file or multiple files from a file manager from inside the app,
+ever;
+still properly support opening a file or multiple files from a file manager by clicking inside a file manager invoking our app;
+in situations where we'd have full control of the dir we open the most common parent dir;
+in situations where we'd not have full control of the dir and only have visibility into the opened files,
+we call it a virtual folder."
+
+What this replaces:
+until this day only Linux offered the player for songs,
+several songs at once ended it with "unexpected argument",
+and a song that was opened was selected but not played.
+From inside,
+both apps offer only folders,
+and that stays so.
+
+How the rest is read (**Written by Claude**):
+
+- It holds for Linux,
+  the Flatpak,
+  Windows,
+  the Mac and Android.
+  A virtual folder is what the Flatpak and Android get when the system hands over songs and not their folder.
+- The most common parent is the deepest folder that holds all the opened songs;
+  for one song it is the song's own folder.
+  It is opened like a folder a person chose,
+  so the next start shows it again.
+- The first of the opened songs is selected,
+  and "Auto-play on select" in Settings decides whether it plays
+  (D129,
+  on by default since D133),
+  as for a song clicked in the list.
+  The owner pointed to that setting (2026-12-24T22:07:18-05:00).
+  Until then the desktop passed it over:
+  only `--start-playing` on the command line made a named song play.
+- A virtual folder lists the opened songs and nothing else.
+  Nothing is written beside them;
+  their levels go to the private cache.
+  Where the system takes the permission back,
+  the next start shows the last real folder.
+- A player that already runs takes the songs,
+  and no second one starts.
+- Songs from different drives have no folder in common that anybody means,
+  so they make a virtual folder too.
+- The documents used "virtual folder" for the pages named by a letter;
+  those get another word,
+  so the term means one thing.

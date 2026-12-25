@@ -160,6 +160,7 @@ async function releaseOwnLock(
       expected: {
         ino: lockStat.ino,
         dev: lockStat.dev,
+        mtimeMs: lockStat.mtimeMs,
         owner,
       },
     },);

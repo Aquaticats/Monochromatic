@@ -77,6 +77,12 @@ export function runtimeInstallCommand(runtime: Runtime,): string {
 }
 
 /**
+ Preload of a node cell, by its path in the checkout a cell mounts at `/workspace`: the test file fails when it ends
+ with status 0 without having run a test. Bun and deno take no `--import`, so their cells rest on the harness alone.
+ */
+const NODE_PRELOAD_IN_CONTAINER = '/workspace/package/test-harness/core/src/refuse-a-test-file-that-ran-no-test.ts';
+
+/**
  Returns the shell command to execute a file with the given runtime.
 
  Every runtime runs its own locked binary under `$HOME`: node is the release
@@ -96,7 +102,7 @@ export function runtimeInstallCommand(runtime: Runtime,): string {
  // "$HOME/.bun/bin/bun run '/workspace/test.ts'"
 
  runtimeExecCommand({ runtime: 'node', filePath: '/workspace/test.ts' });
- // "$HOME/node/bin/node '/workspace/test.ts'"
+ // "$HOME/node/bin/node --import=/workspace/package/test-harness/core/src/refuse-a-test-file-that-ran-no-test.ts '/workspace/test.ts'"
  ```
  */
 export function runtimeExecCommand({
@@ -116,7 +122,7 @@ export function runtimeExecCommand({
   const quotedFilePath = shellQuote(filePath,);
 
   if (runtime === 'node')
-    return `${bin} ${quotedFilePath}`;
+    return `${bin} --import=${NODE_PRELOAD_IN_CONTAINER} ${quotedFilePath}`;
 
   if (runtime === 'deno')
     return `${bin} run --allow-all ${quotedFilePath}`;

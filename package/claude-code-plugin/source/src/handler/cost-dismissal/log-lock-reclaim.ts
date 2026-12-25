@@ -44,13 +44,15 @@ type LockInspection =
       readonly shape: 'held';
       readonly owner?: LockOwnerRecord;
       readonly ino: number;
-      readonly dev: number
+      readonly dev: number;
+      readonly mtimeMs: number
     }
     | {
       readonly shape: 'gone';
       readonly owner?: LockOwnerRecord;
       readonly ino: number;
-      readonly dev: number
+      readonly dev: number;
+      readonly mtimeMs: number
     }
     | {
       readonly shape: 'unknown';
@@ -163,12 +165,14 @@ async function inspectLock(
         shape: 'gone',
         ino: inspected.ino,
         dev: inspected.dev,
+        mtimeMs: inspected.mtimeMs,
       };
     }
     return {
       shape: 'held',
       ino: inspected.ino,
       dev: inspected.dev,
+      mtimeMs: inspected.mtimeMs,
     };
   }
   /**
@@ -186,6 +190,7 @@ async function inspectLock(
     owner,
     ino: inspected.ino,
     dev: inspected.dev,
+    mtimeMs: inspected.mtimeMs,
   };
 }
 
@@ -247,6 +252,7 @@ async function inspectTakeover(
     owner,
     ino: inspected.ino,
     dev: inspected.dev,
+    mtimeMs: inspected.mtimeMs,
   };
 }
 
@@ -374,7 +380,8 @@ async function takeOver(
       readonly shape: 'gone';
       readonly owner?: LockOwnerRecord;
       readonly ino: number;
-      readonly dev: number
+      readonly dev: number;
+      readonly mtimeMs: number
     };
     readonly owner: LockOwnerRecord;
     readonly staleMs: number;
@@ -408,7 +415,9 @@ async function takeOver(
     staleMs,
   },);
   if (current.shape !== 'gone') return false;
-  if ((current.ino !== inspection.ino) || (current.dev !== inspection.dev)) return false;
+  if ((current.ino !== inspection.ino) || (current.dev !== inspection.dev)
+    || (current.mtimeMs !== inspection.mtimeMs))
+    return false;
   /**
    Owner record of the freshly inspected lock, or the absent sentinel.
    */
