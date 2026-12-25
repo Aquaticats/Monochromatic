@@ -253,10 +253,36 @@ impl<'a> BranchReflogs<'a> {
         reference: &str,
     ) -> Option<Vec<u8>> {
         let path: PathBuf = self.path_of(reference);
-        let Ok(bytes) = read_plain_file(path.as_path(), REFLOG_LIMIT) else {
+        let Some(stamp) = stamp_of(path.as_path()) else {
+            self.learnt.borrow_mut().remove(reference);
+            return None;
+        };
+        {
+            let learnt = self.learnt.borrow();
+            if let Some(knowledge) = learnt.get(reference)
+                && knowledge.stamp == stamp
+            {
+                let oldest: &[u8] = match &knowledge.text {
+                    ReflogText::FirstLine(line) => line.split(is_line_end).next()?,
+                    ReflogText::Whole(text) => text.split(is_line_end).next()?,
+                };
+                // What: `to_vec` copies the borrowed line into an owned list of bytes.
+                // Why:  the borrow of the remembered reflog ends before the caller reads the word.
+                return Some(oldest.to_vec());
+            }
+        }
+        self.learnt.borrow_mut().remove(reference);
+        let Ok(bytes) = read_plain_file_first_line(path.as_path(), REFLOG_LIMIT) else {
             return None;
         };
         let oldest: Vec<u8> = bytes.split(is_line_end).next()?.to_vec();
+        self.learnt.borrow_mut().insert(
+            reference.to_owned(),
+            LearntReflog {
+                stamp,
+                text: ReflogText::FirstLine(bytes),
+            },
+        );
         return Some(oldest);
     }
 
@@ -317,10 +343,32 @@ impl<'a> BranchReflogs<'a> {
         merge_move: Option<MergeMove<'_>>,
     ) -> bool {
         let path: PathBuf = self.path_of(reference);
+        let Some(stamp) = stamp_of(path.as_path()) else {
+            self.learnt.borrow_mut().remove(reference);
+            return false;
+        };
+        {
+            let learnt = self.learnt.borrow();
+            if let Some(knowledge) = learnt.get(reference)
+                && knowledge.stamp == stamp
+                && let ReflogText::Whole(text) = &knowledge.text
+            {
+                return moved_onto_in_text(text.as_slice(), commit, merge_move);
+            }
+        }
+        self.learnt.borrow_mut().remove(reference);
         let Ok(text) = read_plain_file(path.as_path(), REFLOG_LIMIT) else {
             return false;
         };
-        return moved_onto_in_text(text.as_slice(), commit, merge_move);
+        let answer: bool = moved_onto_in_text(text.as_slice(), commit, merge_move);
+        self.learnt.borrow_mut().insert(
+            reference.to_owned(),
+            LearntReflog {
+                stamp,
+                text: ReflogText::Whole(text),
+            },
+        );
+        return answer;
     }
 }
 
