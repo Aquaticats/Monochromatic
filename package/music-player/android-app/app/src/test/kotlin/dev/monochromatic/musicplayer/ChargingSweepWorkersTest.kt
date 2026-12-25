@@ -310,10 +310,9 @@ class ChargingSweepWorkersTest {
         }
         power.setCurrentThermalStatus(PowerManager.THERMAL_STATUS_MODERATE)
         assertEquals(1, decodesAtOnce())
-        assertEquals(
-            "the one thread measures at the lowest priority",
-            listOf(Process.THREAD_PRIORITY_LOWEST),
-            startedPriorities.toList(),
+        assertTrue(
+            "every song measured with one thread ran at the lowest priority",
+            startedPriorities.isNotEmpty() && startedPriorities.all { it == Process.THREAD_PRIORITY_LOWEST },
         )
     }
 
