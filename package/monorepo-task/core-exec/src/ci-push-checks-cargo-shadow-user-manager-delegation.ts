@@ -125,9 +125,12 @@ async function giveTheUserManagerTheIoController(): Promise<void> {
     return;
   }
   /**
-   The account's uid and user manager unit, which must restart for the reloaded drop-in to take effect.
+   The account's uid.
    */
   const { uid, } = userInfo();
+  /**
+   The account's user manager unit, which must restart for the reloaded drop-in to take effect.
+   */
   const manager = `user@${String(uid,)}.service`;
   if (!(await asRoot({
     args: [
