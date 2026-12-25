@@ -25,11 +25,6 @@
       "monochromatic-file-manager-qt": "open gap found on 2026-12-24, no branch closes it: no test starts the Qt window program"
     }
   },
-  "package/ide/app": {
-    "starts-the-command": {
-      "ide-language-inspect": "open gap found on 2026-12-24, no branch closes it: only the manual inspect.* measurement tasks start it"
-    }
-  },
   "package/linter/kotlin": {
     "large-or-hostile-input": {
       "closingBranch": "test/multi-two-text-readers-are-tested-with-large-and-broken-input"
