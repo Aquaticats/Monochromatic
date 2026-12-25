@@ -55,6 +55,13 @@ fn the_parts_of_the_memory_add_up_to_what_is_not_free() {
     assert!(!sheet.knows("memory/zfs-cache"));
     assert_eq!(value_of(&sheet, "swap/used"), Some(40.0 * KILOBYTE));
     assert_eq!(titles_of(&sheet), ["Memory", "Swap"]);
+    // Swap adds up with the parts of the memory, as in `free --total`.
+    let sums: Vec<Option<&str>> = sheet
+        .lines()
+        .iter()
+        .map(|line| return line.adds_up_to)
+        .collect();
+    assert_eq!(sums, [Some(MEMORY_IN_USE); 4]);
     // Every part ends at the whole memory.
     assert_eq!(
         sheet.readings()[0].and_then(|reading| return reading.top),

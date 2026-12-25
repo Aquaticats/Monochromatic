@@ -195,7 +195,8 @@ fn put_memory(
                 "swap/used",
                 "In use",
                 Unit::Bytes,
-                None,
+                // `free --total` adds the two up as well: together they are what does not fit elsewhere.
+                Some(MEMORY_IN_USE),
                 &graph("swap", "Swap", false, place::SWAP),
             ),
             Reading {
