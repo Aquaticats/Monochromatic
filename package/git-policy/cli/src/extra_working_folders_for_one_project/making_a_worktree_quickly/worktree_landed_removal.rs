@@ -359,7 +359,7 @@ fn sweep_selected(
         if control.stop_if_requested(&mut sweep) {
             return sweep;
         }
-        if false && already_looked.contains(&one.admin) {
+        if already_looked.contains(&one.admin) {
             continue;
         }
         // Nothing can land on a branch a worktree does not have, so a registration on a detached `HEAD` is no candidate.
