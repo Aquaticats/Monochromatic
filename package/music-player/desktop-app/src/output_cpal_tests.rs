@@ -1,6 +1,12 @@
 //! Which of the reports a stream gets mean that it takes no more samples.
 
-use super::ends_stream;
+use super::{
+    DEVICE_NOT_AVAILABLE,
+    ROUTE_ENDED,
+    ends_stream,
+    note_for,
+    pulled_out,
+};
 use cpal::ErrorKind;
 
 #[test]
