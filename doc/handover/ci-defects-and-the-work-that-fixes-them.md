@@ -85,8 +85,8 @@ Briefed and waiting for one of the sixteen places for writers:
 - `test/multi-three-web-packages-are-tested-in-a-browser`.
 
 Being investigated:
-how the packages get speed tests,
-and what fills the Gradle cache of the Android tests.
+what fills the Gradle cache of the Android tests,
+and why CodeQL loses its machine on the Rust crates.
 
 Next,
 not begun:
@@ -190,6 +190,19 @@ so each gap is confirmed before a test is written.
   and nobody has `monochromatic-file-manager-qt`
   and the two commands of `package/pi-shared/subagent-driver` yet.
 - **249 packages have no speed test** (rule `HFM` in `AGENTS.md`).
+  [An investigation sorted them](../audit/ci-speed-tests-which-packages-need-one-2026-12-24.md):
+  28 have nothing to time,
+  89 are libraries whose time is their caller's,
+  and 132 need one.
+  In this order:
+  hooks and programs that run at every prompt,
+  key or agent call;
+  a count of files opened and programs started for the wrappers in front of every command;
+  a Rust crate that holds the way `async-prompt` compares two programs in turns;
+  functions over large input,
+  with `expectLinearTimeGrowth`,
+  which nothing uses yet;
+  the first picture of a window.
   Open.
 - **Four packages that read text have no growth or fuzz test**:
   `css/cli`,
@@ -312,6 +325,13 @@ Not a defect:
 and names each one it left out.
 
 ## Tools that say yes without looking
+
+- **768 test files print nothing when they pass.**
+  Their top suite has an empty name,
+  as the README of `package/test-harness/core` advises,
+  so a pass looks like a run that never started.
+  Rule `TRV` in `AGENTS.md` asks for the names of the tests in the output.
+  The owner is asked.
 
 - **`pants export-codegen` on a `run_shell_command` target does nothing and exits 0.**
   `//package/monorepo-task/core-exec:lint.oxlint` is one:
