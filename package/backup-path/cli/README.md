@@ -44,6 +44,7 @@ a path that does not exist prints a Node.js error with its stack trace instead o
    creating `./bak/` too when it is missing.
 5. Recursively copies the source into `./bak/<timestamp>/<basename>`,
    preserving file mtimes and atimes and rejecting a copy whose destination already exists.
+   Each copied file and folder gets the times its source had before the copy read it.
 
 ## Usage
 
@@ -86,6 +87,12 @@ No environment variables are read.
   so an invocation whose timestamped folder already exists fails there first,
   with `EEXIST` from `mkdir`.
   The millisecond-resolution timestamp makes that happen only for a second invocation inside the same millisecond.
-- The copy uses Node's `fs.cp` with `preserveTimestamps: true`.
-   File permissions and ownership follow the platform default of that API
+- The copy uses Node's `fs.cp` and sets the times itself,
+  not through `fs.cp`'s `preserveTimestamps`:
+  that option reads the source's access time after copying it,
+  so on a file system mounted with `relatime`,
+  the usual Linux default,
+  the backup carried the moment of the copy.
+  A symbolic link is copied as a link and keeps the times of its creation.
+- File permissions and ownership follow the platform default of `fs.cp`
   and are not explicitly preserved.
