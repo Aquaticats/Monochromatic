@@ -173,7 +173,8 @@ fn upsert_persists_across_handles() {
         "upsert did not become readable"
     );
     assert_eq!(cache.get_path(&miss_track), None);
-    assert!(cache.known_paths(&[track.clone(), miss_track.clone()]).contains(&track));
+    let page = cache.lookup_page_with_fit(&[track.clone(), miss_track.clone()]);
+    assert_eq!(page.decisions, vec![Some(exact(0.75)), None]);
     cache.flush();
     cache.close();
 

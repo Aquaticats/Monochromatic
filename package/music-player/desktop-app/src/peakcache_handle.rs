@@ -5,9 +5,6 @@
 //! refresh,
 //! and page-lookup request methods live in `peakcache_handle_listing_and_lookup.rs`,
 //! and asynchronous visible-row lookups and the test actor hold live in `peakcache_handle_visible_lookup.rs`.
-/// Import `HashSet` returned by `known_paths`.
-#[cfg(test)]
-use std::collections::HashSet;
 /// Import path types for track lookups and test directories.
 use std::path::{
     Path,
@@ -437,22 +434,6 @@ impl CacheHandle {
         }) {
             let _ = reply_rx.recv();
         }
-    }
-
-    /// Return the subset of `paths` that already carry an exact cached decision.
-    #[cfg(test)]
-    pub(crate) fn known_paths(
-        &self,
-        paths: &[PathBuf],
-    ) -> HashSet<PathBuf> {
-        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        if !self.read_tx.send(Read::KnownPaths {
-            paths: paths.to_vec(),
-            reply: reply_tx,
-        }) {
-            return HashSet::new();
-        }
-        return reply_rx.recv().unwrap_or_default();
     }
 
     /// Queue a whole-unit lock rebuild after a folder scan or sweep finishes.

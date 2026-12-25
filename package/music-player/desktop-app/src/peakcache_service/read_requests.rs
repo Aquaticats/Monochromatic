@@ -7,9 +7,6 @@
 //! the actor serves these strictly ahead of writes,
 //! and keeping the request list in its own file keeps the service module within the line budget.
 
-/// Imports the set of exact cached paths returned by the known-paths request.
-#[cfg(test)]
-use std::collections::HashSet;
 /// Imports the owned path type used by request payloads.
 use std::path::PathBuf;
 /// Imports the bounded one-shot reply channel sender.
@@ -39,14 +36,6 @@ pub(crate) enum Read {
         /// Controller thread to wake after the answer is sent,
         /// or `None` when the caller waits on the reply channel itself.
         wake: Option<Thread>,
-    },
-    /// Check which of `paths` already carry an exact cached decision.
-    #[cfg(test)]
-    KnownPaths {
-        /// Paths checked against the saved cache and dirty overlay.
-        paths: Vec<PathBuf>,
-        /// One-shot channel carrying the exact cached paths.
-        reply: SyncSender<HashSet<PathBuf>>,
     },
     /// Start a fresh listing whose finished folders may try time locks.
     BeginListing,
