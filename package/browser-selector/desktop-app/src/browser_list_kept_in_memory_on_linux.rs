@@ -203,6 +203,66 @@ const READ_AGAIN: &str = "browser list read again";
 const CHANGE_IGNORED: &str = "browser list change ignored";
 
 /// What:
+///     How many lines about changes one server writes in its life.
+/// Why:
+///     A running browser writes its files for as long as it is used,
+///     and the server's log stands in the runtime folder,
+///     which is memory.
+///     The first lines say that following works;
+///     a hundred of them are a few kilobytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LINES_ABOUT_CHANGES = 100;
+/// ```
+const LINES_ABOUT_CHANGES: usize = 100;
+
+/// What:
+///     The lines about changes that may still be written.
+///     `usize` is a whole number that is never negative,
+///     the type Rust counts things with.
+/// Why:
+///     The reading thread owns it,
+///     so no lock is needed for the count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class LinesAboutChanges { left = LINES_ABOUT_CHANGES; }
+/// ```
+struct LinesAboutChanges {
+    /// How many lines are left.
+    left: usize,
+}
+
+/// Writing one of them.
+impl LinesAboutChanges {
+    /// What:
+    ///     Writes `line` to the log while lines are left,
+    ///     and says after the last one that no more follow.
+    ///     `&mut self` lends the count for changing it.
+    /// Why:
+    ///     Someone who reads the log later must not take the silence for a server that stopped following.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// write(line: string): void
+    /// ```
+    fn write(
+        &mut self,
+        line: &str,
+    ) {
+        if self.left == 0 {
+            return;
+        }
+        self.left -= 1;
+        write_line(line);
+        if self.left == 0 {
+            write_line("picker server: further changes to the browser list are followed and not written here");
+        }
+    }
+}
+
+/// What:
 ///     How long GIO's change waits before the reading thread asks GIO again.
 ///     It is the same half second as the folder watcher's quiet time
 ///     (`package/debounced-folder-watch/core-rust/src/watch.rs`,
@@ -577,6 +637,10 @@ fn read_again_on_changes(
     followed: Arc<RwLock<Followed>>,
     mut browsers: BTreeMap<String, registered_applications::RegisteredApplication>,
 ) {
+    // `let mut` is a `let` that may change; this thread alone counts its lines.
+    let mut lines = LinesAboutChanges {
+        left: LINES_ABOUT_CHANGES,
+    };
     // What:     `for change in changes` waits for the next message; the loop ends when the senders do.
     // Why:      The watcher and GIO's monitor own the senders; their drop ends this thread.
     //
@@ -598,7 +662,7 @@ fn read_again_on_changes(
         // ```
         match change {
             ChangeToRead::Ignored => {
-                write_line(&format!("picker server: {CHANGE_IGNORED}"));
+                lines.write(&format!("picker server: {CHANGE_IGNORED}"));
             }
             ChangeToRead::Folder => {
                 // `.clone()` copies the map so the thread keeps its own snapshot when the reading succeeds.
@@ -611,6 +675,8 @@ fn read_again_on_changes(
                     &current,
                     &followable,
                     &logged_fallback,
+                    // `&mut` lends the count for changing it.
+                    &mut lines,
                 ) {
                     return;
                 }
@@ -628,7 +694,7 @@ fn read_again_on_changes(
                 // if (mapsEqual(freshBrowsers, browsers)) { log('browser list change ignored'); continue; }
                 // ```
                 if gio_browsers == browsers {
-                    write_line(&format!("picker server: {CHANGE_IGNORED}"));
+                    lines.write(&format!("picker server: {CHANGE_IGNORED}"));
                     continue;
                 }
                 if !read_the_list(
@@ -639,6 +705,8 @@ fn read_again_on_changes(
                     &current,
                     &followable,
                     &logged_fallback,
+                    // `&mut` lends the count for changing it.
+                    &mut lines,
                 ) {
                     return;
                 }
@@ -659,7 +727,7 @@ fn read_again_on_changes(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function readTheList(
-///   known, told, followed, browsers, current, followable, logged,
+///   known, told, followed, browsers, current, followable, logged, lines,
 /// ): boolean;
 /// ```
 fn read_the_list(
@@ -670,6 +738,7 @@ fn read_the_list(
     current: &Arc<RwLock<Arc<Vec<Choice>>>>,
     followable: &AtomicBool,
     logged_fallback: &AtomicBool,
+    lines: &mut LinesAboutChanges,
 ) -> bool {
     let began = Instant::now();
     let mut fresh_followed = Followed::default();
@@ -717,7 +786,7 @@ fn read_the_list(
     *current
         .write()
         .unwrap_or_else(std::sync::PoisonError::into_inner) = Arc::new(fresh);
-    write_line(&format!(
+    lines.write(&format!(
         "picker server: {READ_AGAIN} after a change ({rows} rows, {:.1} ms)",
         elapsed.as_secs_f64() * 1000.0
     ));
