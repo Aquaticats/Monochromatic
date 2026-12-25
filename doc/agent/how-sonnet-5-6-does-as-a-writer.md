@@ -7889,3 +7889,27 @@ which did the same for the container tests.
   which it said itself.
 - **Rounds:**
   one.
+
+### A commit waits for a service that is only slow, 2026-12-25
+
+- **Asked:**
+  let a commit wait for the commit service as long as that one is alive,
+  and say so,
+  instead of giving up after five seconds of silence.
+- **Time:**
+  149 minutes,
+  a restart of the harness included;
+  803,895 tokens.
+- **Done:**
+  that,
+  with the service's answers on a thread of their own,
+  so that a busy disk no longer silences them.
+- **Report against diff:**
+  the session read the source and it bore the report out.
+- **What to watch:**
+  it says that the cause on the day itself is inferred from the code and was not reproduced.
+  It ran every failing test on the base too,
+  before calling it an old failure.
+  Three limits that still end a command without a look at the process are named and left.
+- **Rounds:**
+  one.
