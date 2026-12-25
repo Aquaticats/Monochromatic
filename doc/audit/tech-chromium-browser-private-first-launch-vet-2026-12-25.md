@@ -124,6 +124,11 @@ because it had already failed.
   On 2026-12-25 the CachyOS package was at 159.0.8154.58,
   while stable Chromium had been at 159.0.8154.112 since 2026-12-17.
   The project's own [portable Linux build][ug-release] and the Flathub package were current.
+  CachyOS repackages the project's separate Arch build,
+  whose newest finished release was 159.0.8154.58.
+  Its [159.0.8154.107 build][arch-run] stopped at the checksum check,
+  because the recipe [still held the checksum of the 159.0.8154.58 source][arch-checksum].
+  No newer build had been started by 2026-12-25.
 - **Spellcheck needs a manual download.**
 
 ## How it was tested
@@ -186,6 +191,8 @@ Versions:
 [ug-contrib]: https://github.com/ungoogled-software/ungoogled-chromium/blob/f14b2da7fafc8546ae2b303fcbb5df360ecb04a3/docs/contributing.md?plain=1#L36-L45
 [ug-pruning]: https://github.com/ungoogled-software/ungoogled-chromium/blob/f14b2da7fafc8546ae2b303fcbb5df360ecb04a3/README.md?plain=1#L40
 [ug-release]: https://github.com/ungoogled-software/ungoogled-chromium-portablelinux/releases/tag/159.0.8154.112-1
+[arch-run]: https://github.com/ungoogled-software/ungoogled-chromium-archlinux/actions/runs/50159348401
+[arch-checksum]: https://github.com/ungoogled-software/ungoogled-chromium-archlinux/blob/d26402703b5eb71fa03902008cceb11b7466b617/PKGBUILD#L120
 [uazo-tool]: https://github.com/uazo/cromite/issues/2976#issuecomment-5467511236
 [uazo-paused]: https://github.com/uazo/cromite/issues/2976#issuecomment-4954877720
 [cromite-release]: https://github.com/uazo/cromite/releases/latest
