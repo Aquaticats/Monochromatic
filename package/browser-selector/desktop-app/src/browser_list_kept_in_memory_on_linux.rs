@@ -790,6 +790,14 @@ fn read_the_list(
         "picker server: {READ_AGAIN} after a change ({rows} rows, {:.1} ms)",
         elapsed.as_secs_f64() * 1000.0
     ));
+    // What:     `crate::` starts a path at this program's own top.
+    // Why:      The new list stands in memory the server had not locked yet.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // serverPagesKeptInMemory.lookAgain();
+    // ```
+    crate::server_pages_kept_in_memory::look_again();
     return true;
 }
 
