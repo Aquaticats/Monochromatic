@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/test-harness-core-expect",
   "description": "Jest-style assertions, scoped assertion tracking, and type assertions shared by the test harness.",
   "type": "module",
-  "version": "0.0.54",
+  "version": "0.0.55",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {

@@ -204,7 +204,7 @@ pub fn start_a_shell() -> Result<i32, String> {
         });
     }
     let shell: OsString = shell_of_the_person(&of_the_person)?;
-    remark(&format!("{}", what_this_shell_has(&variables)));
+    remark(&what_this_shell_has(&variables));
     let problem: std::io::Error = Command::new(&shell)
         .env_clear()
         .envs(of_the_person)
