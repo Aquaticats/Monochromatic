@@ -52,9 +52,10 @@ const SENTENCE = 'Firewall is on for this profile';
 /**
  Most processor time the command may take, as a multiple of an empty Node program, timed in turns.
 
- Placeholder until measured on a rented machine: replaced with one and a half times the highest of five measured ratios.
+ One and a half times the highest measured ratio, rounded up to a half.
+Measured 2026-12-25 on a rented Google Cloud c3-highcpu-4 (4 vCPUs, 8 GiB, Node 26.15.1), five runs of five turns each: 20.49 to 22.52.
  */
-const MOST_TIMES_EMPTY_NODE = 1_000;
+const MOST_TIMES_EMPTY_NODE = 34;
 
 await describe({
   name: 'how fast the windows-desktop-video command starts',
