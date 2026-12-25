@@ -1268,6 +1268,12 @@ jobs:
 # The delegated-control-group tests ask the job's user manager for a scope. GitHub's Ubuntu runner starts the job with no
 # logind session, so enable a lingering manager for this user.
         run: sudo loginctl enable-linger "$USER"
+      - name: Give the cargo-shadow suite's user manager the io controller
+        if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}
+        # Ubuntu's user@.service delegates pids memory cpu and not io, so the inherited-limits control finds no io.weight in its
+        # scope. Write a drop-in that delegates the controllers the delegated-control-group tests need, reload the system manager
+        # and restart the running user manager so the drop-in takes effect. The program says in words where a machine cannot.
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager-delegation.ts
       - name: Publish the lingering user manager's runtime directory and bus address
         if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}
 # The later cargo-shadow step reads these through GITHUB_ENV and Pants forwards them into test.push-check.
@@ -1277,7 +1283,7 @@ jobs:
         if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}
         continue-on-error: true
         timeout-minutes: 30
-        run: pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-suite.ts
       - name: record cargo-shadow-suite ci-push-checks-cargo-shadow-suite-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-record == 'on-success' && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' && steps.cargo-shadow-suite.outcome == 'success' }}
         run: echo cargo-shadow-suite passed at this commit
