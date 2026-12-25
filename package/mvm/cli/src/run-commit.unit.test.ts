@@ -3114,7 +3114,7 @@ await describe({
               sandbox: { ...sandbox, },
               cwd: fixture.work,
             },);
-            expect(result.exitCode,).toBe(0,);
+            expect(result.exitCode, result.stderr,).toBe(0,);
             expect(await readFile(join(fixture.work, 'report.txt',), 'utf8',),).toBe('the report\n',);
             const scpCalls = await gcloudCallsOf({ first: 'compute', second: 'scp', state, },);
             expect(scpCalls).toHaveLength(1,);
@@ -3141,7 +3141,7 @@ await describe({
               sandbox: { ...sandbox, },
               cwd: failedFixture.work,
             },);
-            expect(failed.exitCode,).toBe(7,);
+            expect(failed.exitCode, failed.stderr,).toBe(7,);
             const failedWorld = await readGcloudWorld({ state: failedState, },);
             expect(failedWorld.instances ?? [],).toEqual([],);
             expect(failedWorld.disks ?? [],).toHaveLength(1,);
