@@ -254,7 +254,8 @@ fn a_server_ends_when_its_compositor_goes_away() {
     let server = Command::new(SERVER_PROGRAM)
         .env_clear()
         .env("XDG_RUNTIME_DIR", &hosting.runtime)
-        .env("WAYLAND_DISPLAY", &display)
+        // The display's full path, which Wayland allows beside the name inside the runtime folder.
+        .env("WAYLAND_DISPLAY", hosting.runtime.join(&display))
         .env("HOME", hosting.folder.home())
         .env("XDG_DATA_DIRS", hosting.folder.path.join("no-system-data"))
         .spawn()
@@ -265,6 +266,26 @@ fn a_server_ends_when_its_compositor_goes_away() {
     assert_eq!(hosting.session.ask("quit"), "ok");
     // The server ends on its own; its status is not required to be success, since its display broke.
     ended_in_time(server);
+}
+
+/// What:
+///     With `--idle-seconds 0` the server does not end on its own.
+/// Why:
+///     Bazel's option means the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test.skipIf(noCompositor)('zero means never', () => { });
+/// ```
+#[test]
+#[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
+fn an_idle_time_of_zero_never_ends_the_server() {
+    let mut server = running_server::start("idle-never", 0);
+    let _bound = server.connect();
+    // Longer than a timer of zero would take, and than the server takes to start its event loop.
+    std::thread::sleep(Duration::from_secs(3));
+    let _window = server.send_link("https://example.test/still-there");
+    server.wait_for_windows(1);
 }
 
 /// A server that never got a request ends after its idle time too.

@@ -27,6 +27,39 @@ use crate::running_server;
 /// import { answer } from './running_server.ts';
 /// ```
 use crate::running_server::answer;
+/// Sending a report.
+/// What:
+///     `report` of the harness.
+/// Why:
+///     One test reports when nobody asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { report } from './running_server.ts';
+/// ```
+use crate::running_server::report;
+/// The client's reports.
+/// What:
+///     `Report` of the shared module.
+/// Why:
+///     The same test builds one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Report } from '@monochromatic-dev/browser-selector/requests-and-answers';
+/// ```
+use browser_selector::requests_and_answers_of_client_and_server::Report;
+/// Write one message.
+/// What:
+///     `write_message` of the message format.
+/// Why:
+///     The same test sends a message that no report type can write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeMessage } from '@monochromatic-dev/browser-selector/messages';
+/// ```
+use browser_selector::messages_between_client_and_server::write_message;
 /// Writing the registration of another browser.
 /// What:
 ///     `register` of the fixtures.
@@ -231,6 +264,60 @@ fn a_client_that_disappears_closes_its_window() {
     server.key("esc");
     assert_eq!(answer(&mut staying), Some(Answer::Done));
     server.wait_for_windows(0);
+}
+
+/// What:
+///     A client that reports without having been asked,
+///     or sends something that is no report,
+///     loses its window and its connection,
+///     and the server goes on.
+/// Why:
+///     One broken client must not leave a window behind or take the server down.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test.skipIf(noCompositor)('a broken conversation', () => { });
+/// ```
+#[test]
+#[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
+fn a_client_that_breaks_the_conversation_loses_its_window() {
+    let mut server = running_server::start("broken-conversation", 300);
+    let mut early = server.send_link("https://example.test/early-report");
+    server.wait_for_windows(1);
+    report(&mut early, &Report::Started);
+    assert_eq!(answer(&mut early), None);
+    server.wait_for_windows(0);
+    let mut garbled = server.send_link("https://example.test/garbled");
+    server.wait_for_windows(1);
+    // `&[b"nonsense"]` lends a message of one field that names no report.
+    write_message(&mut garbled, &[b"nonsense"]).expect("send a garbled report");
+    assert_eq!(answer(&mut garbled), None);
+    server.wait_for_windows(0);
+    let _served = server.send_link("https://example.test/after");
+    server.wait_for_windows(1);
+}
+
+/// What:
+///     A home without any registered browser gets a window that says so.
+/// Why:
+///     A window with no rows and no words would look broken.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test.skipIf(noCompositor)('no browsers', () => { });
+/// ```
+#[test]
+#[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
+fn a_desktop_without_browsers_says_so() {
+    let mut server = running_server::start("no-browsers", 300);
+    // The fixtures' registrations are removed before the first request reads them.
+    let applications = server.folder.home().join(".local/share/applications");
+    for entry in ["alpha-browser.desktop", "helium.desktop"] {
+        std::fs::remove_file(applications.join(entry)).expect("remove a desktop entry");
+    }
+    let _window = server.send_link("https://example.test/nobody");
+    server.wait_for_windows(1);
+    server.wait_for_text("No browsers are registered on this desktop.");
 }
 
 /// A request from another desktop session is refused without a window,

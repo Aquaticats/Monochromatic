@@ -137,7 +137,7 @@ adhoc_tool(
 adhoc_tool(
     name="_test.wayland_step_2",
     runnable="//:cargo",
-    args=["nextest", "run", "--release", "--test", "wayland_boundary", "--test", "picker_server_in_a_nested_wayland_session", "--run-ignored", "ignored-only"],
+    args=["nextest", "run", "--release", "--test", "wayland_boundary", "--test", "picker_in_a_nested_wayland_session", "--run-ignored", "ignored-only"],
     execution_dependencies=[":sources", "//:gitignore", ":_test.wayland_step_1"],
     workdir=".",
     environment="workspace",

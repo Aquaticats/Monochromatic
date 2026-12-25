@@ -1,9 +1,10 @@
-//! Tests of the picker server,
+//! Tests of the picker server and of the picker on its own,
 //! each running the real program inside the headless nested compositor
 //! with a runtime folder and a home of its own,
-//! and playing its client over the socket.
+//! and playing the server's client over its socket.
 //! Run through `pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.wayland`,
-//! which builds the compositor first.
+//! which builds the compositor first;
+//! the tests that need no compositor run with the `test` task.
 //!
 //! Files of this test,
 //! each using only files listed before it:
@@ -20,7 +21,12 @@
 //!   closing and vanishing.
 //! - `server_lifetime.rs`:
 //!   another build,
-//!   the idle stop and a second server.
+//!   the idle stop,
+//!   a second server and a lost compositor.
+//! - `the_picker_on_its_own.rs`:
+//!   the program the desktop runs today.
+//! - `without_a_compositor.rs`:
+//!   what needs no window.
 
 /// What:
 ///     `mod name;` makes the file of that name part of this test program.
@@ -38,5 +44,9 @@ mod fixtures;
 mod running_server;
 /// The server's life.
 mod server_lifetime;
+/// The picker that runs on its own.
+mod the_picker_on_its_own;
 /// The windows of requests.
 mod windows_of_requests;
+/// What needs no window.
+mod without_a_compositor;

@@ -276,6 +276,8 @@ fn a_failed_start_keeps_the_window_and_shows_why() {
     server.wait_for_text("Alpha Browser");
     server.key("enter");
     start_of(answer(&mut connection));
+    // A second press while the client is starting must not ask for a second start.
+    server.key("enter");
     report(
         &mut connection,
         &Report::Failed {
@@ -293,4 +295,34 @@ fn a_failed_start_keeps_the_window_and_shows_why() {
     assert_eq!(answer(&mut connection), Some(Answer::Done));
     assert_eq!(answer(&mut connection), None);
     server.wait_for_windows(0);
+}
+
+/// What:
+///     A profile whose folder is gone is reported in the window,
+///     and the client is told to start nothing.
+/// Why:
+///     A browser given a missing profile folder would make an empty profile.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test.skipIf(noCompositor)('a vanished profile', () => { });
+/// ```
+#[test]
+#[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
+fn a_profile_that_is_gone_is_reported_and_nothing_is_started() {
+    let mut server = running_server::start("profile-gone", 300);
+    let mut connection = server.send_link("https://example.test/profile-gone");
+    server.wait_for_windows(1);
+    server.wait_for_text("Helium · Work");
+    // `remove_dir` removes the empty folder the fixtures made for the profile.
+    std::fs::remove_dir(server.fixtures.helium_data.join("Profile 7")).expect("remove the profile");
+    server.key("down");
+    server.key("down");
+    server.key("enter");
+    server.wait_for_text(
+        "Could not open Helium · Work. The profile directory is no longer available.",
+    );
+    // The next answer is the cancel, so no "start" was sent for the gone profile.
+    server.key("esc");
+    assert_eq!(answer(&mut connection), Some(Answer::Done));
 }

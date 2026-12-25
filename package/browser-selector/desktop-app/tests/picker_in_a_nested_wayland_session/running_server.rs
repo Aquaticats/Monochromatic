@@ -281,6 +281,48 @@ pub fn start(
         name,
         "exec \"$PICKER_SERVER\" --idle-seconds \"$IDLE_SECONDS\"",
         &idle,
+        "",
+    );
+}
+
+/// What:
+///     Starts a compositor hosting the picker that runs on its own,
+///     with one argument,
+///     as a desktop starts it.
+/// Why:
+///     It shares its window and its opening with the server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startThePickerOnItsOwn(name: string, argument: string): RunningServer;
+/// ```
+pub fn start_the_picker_on_its_own(
+    name: &str,
+    argument: &str,
+) -> RunningServer {
+    return start_hosting(name, "exec \"$PICKER\" \"$ARGUMENT\"", "0", argument);
+}
+
+/// What:
+///     As `start_the_picker_on_its_own`,
+///     with a page of the argument's name written into the home before the picker starts.
+/// Why:
+///     The picker reads the file when it starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startThePickerOnItsOwnWithAPage(name: string, fileName: string): RunningServer;
+/// ```
+pub fn start_the_picker_on_its_own_with_a_page(
+    name: &str,
+    file_name: &str,
+) -> RunningServer {
+    // The script writes the page in its own current folder, the home, and then becomes the picker.
+    return start_hosting(
+        name,
+        "printf '<title>Fixture</title>' > \"$ARGUMENT\" && exec \"$PICKER\" \"$ARGUMENT\"",
+        "0",
+        file_name,
     );
 }
 
@@ -296,7 +338,7 @@ pub fn start(
 /// ```
 pub fn start_without_a_server(name: &str) -> RunningServer {
     // `sleep` outlives every test; the compositor ends it when it leaves.
-    return start_hosting(name, "exec sleep 600", "0");
+    return start_hosting(name, "exec sleep 600", "0", "");
 }
 
 /// What:
@@ -307,12 +349,13 @@ pub fn start_without_a_server(name: &str) -> RunningServer {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function startHosting(name: string, lastLine: string, idleSeconds: string): RunningServer;
+/// function startHosting(name: string, lastLine: string, idleSeconds: string, argument: string): RunningServer;
 /// ```
 fn start_hosting(
     name: &str,
     last_line: &str,
     idle: &str,
+    argument: &str,
 ) -> RunningServer {
     // What:     `TestFolder::new` makes the test's folders under the folder Cargo gives a test for its files.
     // Why:      The home and the runtime folder are the test's own.
@@ -377,6 +420,11 @@ fn start_hosting(
             ("IDLE_SECONDS", OsStr::new(idle)),
             ("RUNTIME_RECORD", runtime_record.as_os_str()),
             ("NO_SYSTEM_DATA", no_system_data.as_os_str()),
+            (
+                "PICKER",
+                OsStr::new(env!("CARGO_BIN_EXE_monochromatic-browser-selector")),
+            ),
+            ("ARGUMENT", OsStr::new(argument)),
         ],
     );
     // `|_| ...` is an arrow function that ignores its parameter.
@@ -757,6 +805,29 @@ impl RunningServer {
     }
 
     /// What:
+    ///     Waits for the program to end on its own with success and keeps the folders,
+    ///     which a test reads afterwards.
+    ///     The pair holds the folders and the fixtures.
+    /// Why:
+    ///     The picker that runs on its own ends right after a choice,
+    ///     before its browser has recorded anything.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// waitForEndKeepingFolders(): [TestFolder, Fixtures]
+    /// ```
+    pub fn wait_for_end_keeping_folders(self) -> (headless::TestFolder, Fixtures) {
+        let Self {
+            session,
+            folder,
+            fixtures,
+            ..
+        } = self;
+        session.wait_for_end();
+        return (folder, fixtures);
+    }
+
+    /// What:
     ///     Waits for the server to end on its own with success.
     ///     `self` takes the record,
     ///     which cannot be used afterwards.
@@ -805,6 +876,28 @@ fn decoded_tree(session: &headless::Session) -> String {
     // ```
     return gio::glib::Uri::unescape_string(&answered, None::<&str>)
         .map_or_else(|| return answered.clone(), |decoded| return decoded.to_string());
+}
+
+/// What:
+///     Waits until `ready` is true,
+///     without asking anything of a compositor.
+///     `impl Fn() -> bool` is any function or closure that answers yes or no.
+/// Why:
+///     Some records appear after the program that asked for them has ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitForFile(what: string, ready: () => boolean): void;
+/// ```
+pub fn wait_without_a_session(
+    what: &str,
+    ready: impl Fn() -> bool,
+) {
+    let began = Instant::now();
+    while !ready() {
+        assert!(began.elapsed() < ANSWER_LIMIT, "no {what} within {ANSWER_LIMIT:?}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
 }
 
 /// What:
