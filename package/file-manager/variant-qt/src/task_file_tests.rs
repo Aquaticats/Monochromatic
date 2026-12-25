@@ -46,7 +46,8 @@ const PINNED_FEDORA_QMAKE: &str = "QMAKE = \"/usr/bin/qmake6\"";
 /// ```ts
 /// const UNCONDITIONAL_WAYLAND_PLATFORM = "env: { ...process.env, QT_QPA_PLATFORM: 'wayland' },";
 /// ```
-const UNCONDITIONAL_WAYLAND_PLATFORM: &str = "env: { ...process.env, QT_QPA_PLATFORM: 'wayland' },";
+const UNCONDITIONAL_WAYLAND_PLATFORM: &str =
+    "env: { ...process.env, QT_QPA_PLATFORM: 'wayland' },";
 
 /// What:
 ///  the environment read that identifies a Wayland session for the run task.

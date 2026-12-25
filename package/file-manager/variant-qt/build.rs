@@ -52,14 +52,16 @@ fn main() {
     // ```
     let entry_url = format!("qrc:/qt/qml/{module_directories}/{QML_ENTRY_FILE}");
     println!("cargo:rustc-env=FMQT_QML_ENTRY_URL={entry_url}");
-    CxxQtBuilder::new_qml_module(QmlModule::new(QML_MODULE_URI).qml_file(QML_ENTRY_FILE))
-        // Qt Core is always linked; Qt Gui/Qml come from cxx-qt-lib's `full` feature. Qt Qml
-        // requires linking Qt Network on macOS, so declare it here for cross-platform builds.
-        .qt_module("Network")
-        .files(["src/cxxqt_object.rs"])
-        // Hand-written C++ shim installing the Qt -> tracing message handler (src/qt_log.cpp).
-        .cpp_file("src/qt_log.cpp")
-        // Hand-written C++ shim reading whether a QML engine has any root objects (src/qt_boot.cpp).
-        .cpp_file("src/qt_boot.cpp")
-        .build();
+    CxxQtBuilder::new_qml_module(
+        QmlModule::new(QML_MODULE_URI).qml_file(QML_ENTRY_FILE),
+    )
+    // Qt Core is always linked; Qt Gui/Qml come from cxx-qt-lib's `full` feature. Qt Qml
+    // requires linking Qt Network on macOS, so declare it here for cross-platform builds.
+    .qt_module("Network")
+    .files(["src/cxxqt_object.rs"])
+    // Hand-written C++ shim installing the Qt -> tracing message handler (src/qt_log.cpp).
+    .cpp_file("src/qt_log.cpp")
+    // Hand-written C++ shim reading whether a QML engine has any root objects (src/qt_boot.cpp).
+    .cpp_file("src/qt_boot.cpp")
+    .build();
 }
