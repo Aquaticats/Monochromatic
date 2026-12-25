@@ -171,6 +171,11 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
     let slice: HousekeepingOfOneRound = HousekeepingOfOneRound::starting_now(housekeeping);
     let mut housekeeping_has_started: bool = false;
     let mut left_for_a_later_round: Vec<Claimed> = Vec::new();
+    // What: the repositories whose upkeep already ran in this round.
+    // Why:  every maintenance item of one repository is settled by that one run,
+    // so a later wave of the same round does not run the upkeep again.
+    // In TS: `const upkeptRepositories: string[] = [];`
+    let mut upkept_repositories: Vec<PathBuf> = Vec::new();
     // What: the kinds this look takes first because a person or a program waits for them,
     // and the kinds it takes only afterward.
     // Why:  a relink, a snapshot ahead and a push must not wait behind housekeeping.
@@ -241,6 +246,7 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
                 None => LOOK_AGAIN_AFTER_DEFERRING,
             });
         }
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::landed_sweeps_waiting(work_dir.as_path(), claims.waiting_for_sweep.as_slice(), &mut look_again);
         let claimed: Vec<Claimed> = claims.claimed;
         for item in &claimed {
             held.hold(item);
@@ -260,6 +266,7 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
                         git_dir,
                         &slice,
                         still_pending.as_slice(),
+                        "still pending",
                     );
                     look_again = Some(LOOK_AGAIN_AFTER_DEFERRING);
                 }
@@ -323,6 +330,7 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
             &slice,
             &mut housekeeping_has_started,
             &mut left_for_a_later_round,
+            &mut upkept_repositories,
         )
         .await
         {

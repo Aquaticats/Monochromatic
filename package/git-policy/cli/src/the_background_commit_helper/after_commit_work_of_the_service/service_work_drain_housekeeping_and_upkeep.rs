@@ -36,6 +36,9 @@ use std::path::{
     PathBuf,
 };
 use std::time::Instant;
+use std::collections::BTreeMap;
+use std::sync::Mutex;
+use std::sync::OnceLock;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
@@ -101,8 +104,8 @@ pub(super) async fn upkeep_the_held_items_awaiting<H: WorkHandlers + Sync + ?Siz
     slice: &HousekeepingOfOneRound,
     housekeeping_has_started: &mut bool,
     left_for_a_later_round: &mut Vec<Claimed>,
+    upkept: &mut Vec<PathBuf>,
 ) -> Option<HeldClaims> {
-    let mut upkept: Vec<PathBuf> = Vec::new();
     let still_here: Vec<Claimed> = match still_held_awaiting(held, work_dir, upkeep).await {
         Some((back, mine)) => {
             held = back;
@@ -111,46 +114,55 @@ pub(super) async fn upkeep_the_held_items_awaiting<H: WorkHandlers + Sync + ?Siz
         None => return None,
     };
     for item in still_here {
+        // What: whether this repository's upkeep already ran in this round.
+        // Why:  every pending maintenance item of one repository is settled done by that one run,
+        // so a later wave does not run it again and no item waits for an upkeep that already happened.
+        // In TS: `const alreadyUpkept = upkept.includes(item.repository);`
+        if upkept.contains(&item.item.repository) {
+            match settle_all_awaiting(held, work_dir, vec![item], DONE).await {
+                Some(back) => held = back,
+                None => return None,
+            }
+            continue;
+        }
         // The person's push is the backup and the upkeep is what keeps the repository cheap to read, so a round that has
         //  spent its housekeeping ends here and the rest waits for a later round, named below.
         if !may_start_housekeeping(slice, housekeeping_has_started) {
             left_for_a_later_round.push(item);
             continue;
         }
-        if !upkept.contains(&item.item.repository) {
-            upkept.push(item.item.repository.clone());
-            let upkeep_began: Instant = Instant::now();
-            match handlers.maintenance_awaiting(&item.item).await {
-                // The upkeep removes no worktree, so no upkeep answers `LeftForAServiceThatSees`; were one to, its words are
-                // said as those of an upkeep that did not run.
-                Verdict::Failed(reason)
-                | Verdict::Retry(reason)
-                | Verdict::LeftForAServiceThatSees(reason) => {
-                    warn(format!("automatic maintenance did not run: {reason}").as_str())
-                }
-                // Only a push answers this, and the upkeep of this kind keeps no record; the address it names is said in the
-                //  journal beside the line that the upkeep ran.
-                Verdict::NoRemoteAtTheAddress {
-                    address,
-                    said,
-                } => warn(format!(
-                    "automatic maintenance ran and answered as a push whose address `{address}` holds no repository did: {said}"
-                ).as_str()),
-                // Only a push answers `Delivered`, and the upkeep of this kind keeps no record; what it said would be a line about
-                //  work that was not a push, so it is said in the journal beside the line that the upkeep ran.
-                Verdict::Delivered {
-                    said,
-                    ..
-                } => log(format!(
-                    "automatic maintenance ran maintenance_ms={} and said: {said}",
-                    upkeep_began.elapsed().as_millis()
-                ).as_str()),
-                Verdict::Done | Verdict::DoneWithNote(_) | Verdict::Skipped(_) => log(format!(
-                    "automatic maintenance ran maintenance_ms={}",
-                    upkeep_began.elapsed().as_millis()
-                ).as_str()),
-            };
-        }
+        upkept.push(item.item.repository.clone());
+        let upkeep_began: Instant = Instant::now();
+        match handlers.maintenance_awaiting(&item.item).await {
+            // The upkeep removes no worktree, so no upkeep answers `LeftForAServiceThatSees`; were one to, its words are
+            // said as those of an upkeep that did not run.
+            Verdict::Failed(reason)
+            | Verdict::Retry(reason)
+            | Verdict::LeftForAServiceThatSees(reason) => {
+                warn(format!("automatic maintenance did not run: {reason}").as_str())
+            }
+            // Only a push answers this, and the upkeep of this kind keeps no record; the address it names is said in the
+            //  journal beside the line that the upkeep ran.
+            Verdict::NoRemoteAtTheAddress {
+                address,
+                said,
+            } => warn(format!(
+                "automatic maintenance ran and answered as a push whose address `{address}` holds no repository did: {said}"
+            ).as_str()),
+            // Only a push answers `Delivered`, and the upkeep of this kind keeps no record; what it said would be a line about
+            //  work that was not a push, so it is said in the journal beside the line that the upkeep ran.
+            Verdict::Delivered {
+                said,
+                ..
+            } => log(format!(
+                "automatic maintenance ran maintenance_ms={} and said: {said}",
+                upkeep_began.elapsed().as_millis()
+            ).as_str()),
+            Verdict::Done | Verdict::DoneWithNote(_) | Verdict::Skipped(_) => log(format!(
+                "automatic maintenance ran maintenance_ms={}",
+                upkeep_began.elapsed().as_millis()
+            ).as_str()),
+        };
         match settle_all_awaiting(held, work_dir, vec![item], DONE).await {
             Some(back) => held = back,
             None => return None,
@@ -160,28 +172,140 @@ pub(super) async fn upkeep_the_held_items_awaiting<H: WorkHandlers + Sync + ?Siz
 }
 
 /// What:
-///  Say once in the journal which housekeeping items this round left for a later one.
+///  How many names of the housekeeping left for a later round the line says.
 /// Why:
-///  A person reading the journal sees where their trash went,
-/// whether the items were claimed and put back or still waiting in `pending`.
+///   A round with hundreds of items waiting left tens of kilobytes of names in one line on every look;
+///  the count and a few names say where the trash went without growing with the queue.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// sayHousekeepingLeftForALaterRound(gitDir, slice, names)
+/// const HOUSEKEEPING_NAMES_NAMED = 5;
+/// ```
+const HOUSEKEEPING_NAMES_NAMED: usize = 5;
+
+/// What:
+///  The items last said to be left,
+///  for each Git directory and each place they were left in.
+/// Why:
+///  Lock kept:
+///  one process can serve more than one Git directory and tests run several rounds at once,
+///  so the map that remembers the last items is read and written under one short lock that covers only the map insert;
+///  the line is logged outside it.
+///  The same deferral is said once while nothing changed,
+///  so a look that finds the same slice spent and the same items left does not repeat a line nobody needs again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LAST_HOUSEKEEPING_LEFT_LINE = new Map<string, string>();
+/// ```
+static LAST_HOUSEKEEPING_LEFT_LINE: OnceLock<Mutex<BTreeMap<(PathBuf, &'static str), String>>> =
+    OnceLock::new();
+
+/// What:
+///  The line naming the housekeeping a round left,
+///  with a count and only a few names.
+/// Why:
+///   A line that named every item grew with the queue;
+///  the count and the first few names say the same thing in a bounded line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function leftLine(names: string[], gitDir: string, spentMs: number, boundMs: number): string { const shown = names.slice(0, 5); const rest = names.length - shown.length; return `the round leaves ${names.length} housekeeping items of ${gitDir} for a later round, because it spent ${spentMs} ms of its ${boundMs} ms on housekeeping: ${shown.join(', ')}${rest > 0 ? `, and ${rest} more` : ''}`; }
+/// ```
+pub(super) fn housekeeping_left_line(
+    names: &[String],
+    git_dir: &Path,
+    spent_ms: u128,
+    bound_ms: u128,
+) -> String {
+    let shown: Vec<&str> = names
+        .iter()
+        .take(HOUSEKEEPING_NAMES_NAMED)
+        .map(String::as_str)
+        .collect();
+    let rest: usize = names.len().saturating_sub(shown.len());
+    let listed: String = if rest > 0 {
+        format!("{}, and {rest} more", shown.join(", "))
+    } else {
+        shown.join(", ")
+    };
+    return format!(
+        "the round leaves {} housekeeping items of {} for a later round, because it spent {} ms of its {} ms on housekeeping: {}",
+        names.len(),
+        git_dir.display(),
+        spent_ms,
+        bound_ms,
+        listed
+    );
+}
+
+/// What:
+///  Says the line for this Git directory and place unless the same items were left when it said one last,
+///  remembers the items,
+///  and answers whether it said the line.
+/// Why:
+///  The line is not said again while nothing changed.
+///  The items decide and not the line,
+///  because the line also names the milliseconds a round spent,
+///  which differ from round to round.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sayLeftOnce(leftAt: string, items: string, line: string): boolean {
+///   const previous = last.get(leftAt);
+///   last.set(leftAt, items);
+///   if (previous === items) return false;
+///   log(line);
+///   return true;
+/// }
+/// ```
+pub(super) fn say_the_left_line_once(
+    (git_dir, left_where): (&Path, &'static str),
+    items: &str,
+    line: &str,
+) -> bool {
+    let last: &Mutex<BTreeMap<(PathBuf, &'static str), String>> =
+        LAST_HOUSEKEEPING_LEFT_LINE.get_or_init(|| return Mutex::new(BTreeMap::new()));
+    let previous: Option<String> = match last.lock() {
+        Ok(mut held) => held.insert((git_dir.to_path_buf(), left_where), items.to_owned()),
+        Err(poisoned) => poisoned
+            .into_inner()
+            .insert((git_dir.to_path_buf(), left_where), items.to_owned()),
+    };
+    if previous.as_deref() == Some(items) {
+        return false;
+    }
+    log(line);
+    return true;
+}
+
+/// What:
+///  Says in the journal which housekeeping items this round left for a later one,
+///  and says it again only when other items are left.
+/// Why:
+///  A person reading the journal sees where their trash went,
+///  whether the items were claimed and put back or still wait in `pending`.
+///  `left_where` names which of the two it is:
+///  one round can say both,
+///  and with one memory for both each line would make the service forget the other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// sayHousekeepingLeftForALaterRound(gitDir, slice, names, 'pending')
 /// ```
 pub(super) fn say_housekeeping_left_for_a_later_round(
     git_dir: &Path,
     slice: &HousekeepingOfOneRound,
     names: &[String],
+    left_where: &'static str,
 ) {
-    log(format!(
-        "the round leaves {} housekeeping items of {} for a later round, because it spent {} ms of its {} ms on housekeeping: {}",
-        names.len(),
-        git_dir.display(),
-        slice.spent_ms(),
-        slice.bound().as_millis(),
-        names.join(", ")
-    ).as_str());
+    let line: String =
+        housekeeping_left_line(names, git_dir, slice.spent_ms(), slice.bound().as_millis());
+    let _said: bool = say_the_left_line_once(
+        (git_dir, left_where),
+        names.join(" ").as_str(),
+        line.as_str(),
+    );
 }
 
 /// What:
@@ -205,7 +329,7 @@ pub(super) async fn leave_housekeeping_for_a_later_round(
     slice: &HousekeepingOfOneRound,
 ) {
     let names: Vec<String> = left_for_a_later_round.iter().map(id_of_claimed).collect();
-    say_housekeeping_left_for_a_later_round(git_dir, slice, names.as_slice());
+    say_housekeeping_left_for_a_later_round(git_dir, slice, names.as_slice(), "handed back");
     // What this round set aside as not this service's goes back too, before the claims are given up.
     let Some(rest) = hand_back_the_unjudged(held, work_dir).await else {
         return;
@@ -219,3 +343,8 @@ pub(super) async fn leave_housekeeping_for_a_later_round(
     )
     .await;
 }
+
+/// Controls of the line that names the housekeeping left for a later round.
+#[cfg(test)]
+#[path = "service_work_drain_housekeeping_and_upkeep_tests.rs"]
+mod tests;

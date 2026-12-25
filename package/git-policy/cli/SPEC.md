@@ -976,6 +976,13 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   `doctor` writes no lock and removes no registration,
   and these lines leave its exit status unchanged.
   A directory that does not exist holds no hooks.
+- Failed work records that failed lately are summarized on standard error,
+  one line for each kind,
+  with the count and the reason that repeated most,
+  and no record is listed one by one or changed.
+  A record counts as lately while it is younger than `A_FINISHED_RECORD_IS_READ`,
+  the time a finished record is kept.
+  The exit status never depends on it.
 - Registered worktrees outside the repository's `worktree-place` place are named in a section of its own on standard error,
   one line for each,
   with the place and the move and remove commands,
@@ -4487,6 +4494,18 @@ and then it records the removal or destroys the subvolume,
 recording a notice for the person's next command.
 A service that cannot see every program of the computer runs no such sweep
 (see "A commit service that cannot see every program removes nothing").
+The service waits for one sweep no longer than `OBJECT_STEP_CEILING`.
+When that wait ends,
+the sweep thread stops by itself at its next worktree,
+and only one sweep of a repository runs at a time.
+Each worktree a sweep starts to look at is recorded beside its record,
+before the look,
+so a slow or stuck worktree costs its own turn only,
+and the next try skips what was already looked at and goes on with the worktrees that are left.
+A try that looked at a worktree buys one more try before the retry limit gives the item up,
+so every sweep ends after some tries,
+however many worktrees there are.
+Whether a worktree may be removed is decided by the same rule as before.
 Two merges that bring in the same branches at the same tips write one item with the same id,
 and a service killed while holding the item leaves it claimed for the next service to begin again.
 
@@ -4846,6 +4865,18 @@ and a record that is not a record at all,
 which no release can ever read,
 is settled in `failed`
 (`record_of_a_later_release` in `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_names_states_lease_and_verdicts_of_a_queued_work_item/work_item.rs`).
+Every record in `failed` carries `lastFailure` and `failedAt`,
+the last words of the failure and the moment it failed,
+including a record whose tries ran out or whose repository was refused.
+Each drain removes a failed record whose worktree or,
+for a removal,
+whose target path is proven gone,
+at once,
+and otherwise removes it once it is older than `A_FINISHED_RECORD_IS_READ`,
+the same time a finished record is kept;
+a whole-worktree removal an earlier release refused,
+which a person's command can still queue again,
+stays until that time as well.
 A retry examines names beginning with the published job kind `subvolume-delete-` in `failed`.
 It reads times only for these candidates,
 keeps oldest first with names breaking ties,
