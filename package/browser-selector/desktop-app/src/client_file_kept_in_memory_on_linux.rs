@@ -519,7 +519,7 @@ impl HeldClientFile {
         // ```ts
         // mlock(mapping, length);
         // ```
-        if let Err(error) = Ok::<(), io::Error>(()) {
+        if let Err(error) = unsafe { mm::mlock(mapping, length) } {
             // What:     `let _ = unsafe { mm::munmap(mapping, length) }` asks the kernel to remove the mapping
             //           again; `let _` discards the answer because the lock failure is what is returned.
             // Why:      The pages stay evictable, as they were before the server started.
