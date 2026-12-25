@@ -52,5 +52,11 @@
     "folder": "the_built_in_policies",
     "file": "worktree_place_destination_first_operand",
     "why": "It reads the first plain token of a git worktree add region and its index, which the worktree-place destination reader in this folder uses."
+  },
+  "native/running_every_check_in_order/the_built_in_policies/policy_shallow_fetch.rs": {
+    "crate": "cli",
+    "folder": "the_built_in_policies",
+    "file": "policy_shallow_fetch",
+    "why": "It is the shallow-fetch check itself, one of the checks the program ships from this folder."
   }
 }

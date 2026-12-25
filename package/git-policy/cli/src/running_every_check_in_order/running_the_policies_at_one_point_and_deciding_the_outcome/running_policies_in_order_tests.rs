@@ -251,6 +251,19 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
 
+/// The checks that run before a command when the settings name none,
+///  in the registry's order.
+/// A check that joins them is written here once,
+///  and every control of this file that counts or lists them follows.
+const RUN_BEFORE_A_COMMAND_WITHOUT_SETTINGS: &[PolicyId] = &[
+    PolicyId::RequireRoot,
+    PolicyId::LinkedWorktreeOnly,
+    PolicyId::BranchWorktreeOnly,
+    PolicyId::AddExplicit,
+    PolicyId::FinalNewline,
+    PolicyId::ShallowFetch,
+];
+
 /// A provider that answers from a script and records every check it was asked for.
 struct Scripted {
     /// Outcomes by policy;
@@ -446,24 +459,18 @@ fn off_escaped_and_unselected_policies_are_skipped() {
         &[],
         vec![],
     );
-    assert_eq!(
-        unlisted,
-        [
-            PolicyId::RequireRoot,
-            PolicyId::LinkedWorktreeOnly,
-            PolicyId::BranchWorktreeOnly,
-            PolicyId::AddExplicit,
-            PolicyId::FinalNewline,
-        ]
-    );
+    assert_eq!(unlisted, RUN_BEFORE_A_COMMAND_WITHOUT_SETTINGS);
     let off: PolicyConfig = with_severity(
         &PolicyConfig::defaults(),
         PolicyId::RequireRoot,
         Severity::Off,
     );
     let (_, without_root) = run(Trigger::PreForward, &off, &none, &[], vec![]);
-    assert_eq!(without_root.first(), Some(&PolicyId::LinkedWorktreeOnly));
-    assert_eq!(without_root.len(), 4);
+    // `split_first()` takes the first check, `require-root`, off the list and answers the rest.
+    assert_eq!(
+        RUN_BEFORE_A_COMMAND_WITHOUT_SETTINGS.split_first(),
+        Some((&PolicyId::RequireRoot, without_root.as_slice()))
+    );
     let mut escaped: Controls = no_controls();
     escaped.escaped = vec![PolicyId::AddExplicit, PolicyId::RequireRoot];
     let (_, after_escape) = run(
@@ -479,6 +486,7 @@ fn off_escaped_and_unselected_policies_are_skipped() {
             PolicyId::LinkedWorktreeOnly,
             PolicyId::BranchWorktreeOnly,
             PolicyId::FinalNewline,
+            PolicyId::ShallowFetch,
         ]
     );
     let (_, selected) = run(
@@ -539,7 +547,7 @@ fn first_error_stops_unless_keep_going() {
     keep_going.keep_going = true;
     let (continued, all_called) = run(Trigger::PreForward, &config, &keep_going, &[], script);
     assert_eq!(continued.end, StageEnd::Completed);
-    assert_eq!(all_called.len(), 5);
+    assert_eq!(all_called, RUN_BEFORE_A_COMMAND_WITHOUT_SETTINGS);
     assert_eq!(
         continued.events,
         [
@@ -583,7 +591,7 @@ fn warning_findings_do_not_stop_or_block() {
         ],
     );
     assert_eq!(result.end, StageEnd::Completed);
-    assert_eq!(called.len(), 5);
+    assert_eq!(called, RUN_BEFORE_A_COMMAND_WITHOUT_SETTINGS);
     // Both policies are warn-safe, so no configuration warning follows their findings.
     assert_eq!(
         result.events,
@@ -785,7 +793,8 @@ fn unavailable_policy_ends_the_pass_without_a_clean_result() {
             needs: "candidate content",
         })
     );
-    assert_eq!(called.len(), 5);
+    // The pass ended at the check that could not be evaluated: no later one was asked.
+    assert_eq!(called.last(), Some(&PolicyId::FinalNewline));
     assert_eq!(
         result.events,
         [PolicyEvent::WarnUnsafe {

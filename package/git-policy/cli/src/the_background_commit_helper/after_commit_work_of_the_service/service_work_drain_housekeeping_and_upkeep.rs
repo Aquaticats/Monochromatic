@@ -158,7 +158,9 @@ pub(super) async fn upkeep_the_held_items_awaiting<H: WorkHandlers + Sync + ?Siz
                 "automatic maintenance ran maintenance_ms={} and said: {said}",
                 upkeep_began.elapsed().as_millis()
             ).as_str()),
-            Verdict::Done | Verdict::DoneWithNote(_) | Verdict::Skipped(_) => log(format!(
+            // Skipped while the repository is shallow: the upkeep said so once itself, and nothing ran.
+            Verdict::Skipped(_) => {}
+            Verdict::Done | Verdict::DoneWithNote(_) => log(format!(
                 "automatic maintenance ran maintenance_ms={}",
                 upkeep_began.elapsed().as_millis()
             ).as_str()),

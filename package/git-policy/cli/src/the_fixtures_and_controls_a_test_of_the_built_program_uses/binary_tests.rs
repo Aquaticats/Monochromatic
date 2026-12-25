@@ -411,6 +411,12 @@ mod worktree_place;
 #[path = "binary_forced_push_tests.rs"]
 mod forced_push;
 
+/// A fetch or pull that would cut the history every linked worktree shares:
+///  each spelling is refused with its opt-out,
+///  and where nothing is shared it passes.
+#[path = "binary_shallow_fetch_tests.rs"]
+mod shallow_fetch;
+
 /// The command a Git alias really runs,
 ///  compared with the command real Git runs for the same configuration.
 #[path = "binary_alias_expansion_tests.rs"]
