@@ -390,6 +390,14 @@ async function buildOf({
   const compilerLines = recipe.split('\n',)
     .filter(function compiles(line,) {
       /**
+       Line without its leading indentation.
+       */
+      const trimmed = line.trim();
+      if (trimmed.startsWith('for package ',)
+        || trimmed.startsWith('printf ',)
+        || trimmed.startsWith('echo ',))
+        return false;
+      /**
        Line with parentheses as spaces so a word boundary is a plain space.
        */
       const padded = ` ${line.replaceAll('(', ' ').replaceAll(')', ' ')} `;

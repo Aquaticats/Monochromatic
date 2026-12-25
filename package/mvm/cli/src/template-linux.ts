@@ -41,6 +41,7 @@ import {
   type DevToolsRecipe,
 } from './dev-tools-recipe.ts';
 import { writeDevToolsTemplateReleases, } from './dev-tools-template-releases.ts';
+import { withVirtualizationTools, } from './dev-tools-virtualization.ts';
 import {
   newDatedTemplatePath,
   newestFixedImageTemplate,
@@ -159,6 +160,7 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
     }
     else {
       ({
+        recipe: baseRecipe,
         root: lockRoot,
         spec: effectiveSpec,
       } = choice);
@@ -190,11 +192,22 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
       /**
        Recipe installing those archives.
        */
-      recipe = await devToolsRecipeOf({
+      const compiledRecipe = await devToolsRecipeOf({
         compiledPrograms: compiledProgramRecipeEntriesOf(compiled,),
         root: lockRoot,
         system,
       },);
+      /**
+       Recipe with the virtualization tools in front, keeping the shared
+       recipe's digest for the template's name.
+       */
+      recipe = {
+        digest: baseRecipe.digest,
+        script: withVirtualizationTools({
+          recipe: compiledRecipe,
+          system,
+        },).script,
+      };
       /**
        Bytes of each finished archive and checksum delivered through the seed ISO.
        */
