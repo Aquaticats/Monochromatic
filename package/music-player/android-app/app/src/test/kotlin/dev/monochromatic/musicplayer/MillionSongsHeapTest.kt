@@ -38,13 +38,13 @@ private const val SETTLED_CEILING: Long = 125L
 /** Bytes a song while a list of wholly different songs is taken in as the first still plays. */
 private const val SECOND_LIST_CEILING: Long = 215L
 
-/** How many levels apart the ones looked up are. */
 /**
  * Bytes a song of a queue of a million that publishing the media session's rows may add: the queue's own cursor, not a
  * row a song.
  */
 private const val PUBLISHED_CEILING: Long = 10L
 
+/** How many levels apart the ones looked up are. */
 private const val LOOKED_UP_EVERY: Int = 99_991
 
 /** A million songs stay within the heap the phone gives, on the way of a start with a kept folder. */
