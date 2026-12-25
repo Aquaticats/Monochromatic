@@ -521,7 +521,9 @@ hold(
   'the template`s prepare calls the step',
   textHoldsCode({ text: templatePrepare, fragment: 'loadTheTemplateModuleStep(', },),
 );
-const worktreeLoader = recipe.split('function worktreeAddModuleStep(',)[1]?.split('\n}',)[0] ?? '';
+// A function that takes its input as one object ends that object's list of names with a brace at the line's start
+// as well, so the end of the function is the brace that stands alone on its line.
+const worktreeLoader = recipe.split('function worktreeAddModuleStep(',)[1]?.split('\n}\n',)[0] ?? '';
 hold(
   'worktree adds use the same module source as prepare for both templates and guest builds',
   textHoldsCode({ text: worktreeLoader, fragment: 'options.image !== undefined', },)
@@ -529,7 +531,7 @@ hold(
     && textHoldsCode({ text: worktreeLoader, fragment: 'loadTheBuiltModuleStep(', },),
 );
 for (const step of ['step10Pool', 'step10Arms',]) {
-  const body = recipe.split(`function ${step}(`,)[1]?.split('\n}',)[0] ?? '';
+  const body = recipe.split(`function ${step}(`,)[1]?.split('\n}\n',)[0] ?? '';
   hold(
     `${step} checks the worktree guest module before using the pool`,
     textHoldsCode({ text: body, fragment: 'worktreeAddModuleStep({ options', })

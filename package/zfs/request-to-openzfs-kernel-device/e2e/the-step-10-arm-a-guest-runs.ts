@@ -125,7 +125,10 @@ export async function step10({
   if (teardownFailure !== null) {
     if (failure === null)
       throw (Error.isError(teardownFailure,)) ? teardownFailure : new Error('the step 10 teardown failed with a value that is no error',);
-    console.error('step 10: the teardown also failed:', teardownFailure,);
+    console.error(
+      'step 10: the teardown also failed:',
+      teardownFailure,
+    );
   }
   /**
    The failure the record step threw, or null when it completed.
@@ -137,7 +140,10 @@ export async function step10({
     },);
   },);
   if (recordFailure !== null)
-    console.error('step 10: recording also failed:', recordFailure,);
+    console.error(
+      'step 10: recording also failed:',
+      recordFailure,
+    );
   if (failure !== null)
     throw (Error.isError(failure,)) ? failure : new Error('the step 10 arm failed with a value that is no error',);
 }
