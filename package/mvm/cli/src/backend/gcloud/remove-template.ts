@@ -15,12 +15,15 @@ import {
   listGcloudMachines,
 } from './machine-presence.ts';
 import { resolveGcloudProject, } from './runner.ts';
-import { RUN_COMMIT_RUN_LABEL, } from './run-commit-disk-owner.ts';
+import {
+  RUN_COMMIT_RUN_LABEL,
+  RUN_COMMIT_TEMPLATE_LABEL,
+} from './run-commit-disk-owner.ts';
+import { endExpiredKeptDisksInBackground, } from './run-commit-kept-disk-expiry.ts';
 import { acquireRunCommitLock, } from '../run-commit/run-commit-lock.ts';
 import {
   deleteGcloudRunCommitDisk,
   listRunCommitTemplateDisks,
-  RUN_COMMIT_TEMPLATE_LABEL,
 } from './run-commit-templates.ts';
 import { waitUntilGcloudDiskGone, } from './run-commit-machine-state.ts';
 import { resolveGcloudZones, } from './zones.ts';
@@ -112,6 +115,12 @@ export async function gcloudRemoveCommitTemplate({
   const templateDisks = await listRunCommitTemplateDisks({
     project,
     zones,
+  },);
+  await endExpiredKeptDisksInBackground({
+    disks: templateDisks,
+    exceptTemplateNames: candidates,
+    project,
+    rl,
   },);
   /**
    Disks a run of the name left before it saved them as its template.
