@@ -46,6 +46,7 @@ import {
   WINDOWS_FIREWALL_CHECK_ID,
 } from './ci-push-checks-windows-firewall-selection.ts';
 import type { RunKind, } from './ci-push-checks-decision.ts';
+import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import type { RootBuildImpactReader, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
 import type { PackageDecision, } from './ci-push-checks-per-package-decision.ts';
@@ -214,6 +215,8 @@ export type PackagePlanner = {
 
  @param rootImpactReaders - for each check that reads the root `BUILD` by its content, by its id
 
+ @param jobFilesReaders - for each check that took all of the task folder as a shared input, by its id
+
  @returns the planner, or nothing
 
  @example
@@ -238,6 +241,7 @@ export function packagePlannerOf({
   headCommit,
   textAt,
   rootImpactReaders,
+  jobFilesReaders,
 }: {
   readonly id: string;
   readonly record: RecordState;
@@ -255,6 +259,7 @@ export function packagePlannerOf({
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
   readonly rootImpactReaders?: ReadonlyMap<string, RootBuildImpactReader>;
+  readonly jobFilesReaders?: ReadonlyMap<string, JobFilesReader>;
 },): Absence<PackagePlanner> {
   /**
    This check's reader of the root `BUILD`, when it reads that file by its content.
@@ -264,6 +269,14 @@ export function packagePlannerOf({
    It as each decision takes it.
    */
   const rootImpact = rootReader === undefined ? {} : { rootImpactFrom: rootReader, };
+  /**
+   This check's reader of the files its job runs, when all of the task folder was a shared input of it.
+   */
+  const jobReader = jobFilesReaders?.get(id,);
+  /**
+   It as each decision takes it.
+   */
+  const jobFiles = jobReader === undefined ? {} : { jobFilesFrom: jobReader, };
   /**
    What every per-package decision reads of this run.
    */
@@ -280,6 +293,7 @@ export function packagePlannerOf({
         return await decideOxlintCheck({
           ...run,
           ...rootImpact,
+          ...jobFiles,
           ...(lintedFolders === undefined
             ? {}
             : {
@@ -303,6 +317,7 @@ export function packagePlannerOf({
         return await decideClosureRustCheck({
           ...run,
           ...rootImpact,
+          ...jobFiles,
           cargoFolders,
         },);
       },
@@ -329,6 +344,7 @@ export function packagePlannerOf({
         return await decideBrowserTestsCheck({
           ...run,
           ...rootImpact,
+          ...jobFiles,
           suites: browserSuites,
           headCommit,
           textAt,

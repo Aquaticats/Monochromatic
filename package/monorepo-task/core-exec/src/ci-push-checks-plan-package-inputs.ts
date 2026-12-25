@@ -6,8 +6,8 @@
  */
 
 import { ANDROID_APP_TASKS, } from './ci-push-checks-android-app-tasks.ts';
+import { isPlaywrightTestPath, } from './ci-push-checks-browser-tests-kinds.ts';
 import {
-  BROWSER_TEST_SUFFIX,
   browserSuitesOf,
   HARNESS_PAGE_PATH,
   HARNESS_ROUTES_PATH,
@@ -34,6 +34,8 @@ import {
   PACKAGE_TESTS_CHECK_ID,
   type CommitTextReader,
 } from './ci-push-checks-package-tests-check.ts';
+import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
+import { jobFilesReadersOf, } from './ci-push-checks-job-files-of-the-other-checks.ts';
 import { jobFilesOf, } from './ci-push-checks-package-tests-job-files.ts';
 import { rootImpactReadersOf, } from './ci-push-checks-root-build-reading-of-each-check.ts';
 import type { RootBuildImpactReader, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
@@ -84,8 +86,8 @@ function isPackageTaskFile(path: string,): boolean {
 }
 
 /**
- Whether one tracked path is a browser test file of a `package/<category>/<name>` folder, whose text says what its
- suite loads.
+ Whether one tracked path is a browser or end-to-end test file of a `package/<category>/<name>` folder, whose text says
+ what its suite loads.
 
  @param path - repository-relative path
 
@@ -93,11 +95,11 @@ function isPackageTaskFile(path: string,): boolean {
 
  @example
  ```ts
- isBrowserTestFile('package/wc/app/src/page.browser.test.ts'); // true
+ isSuiteTestFile('package/wc/app/src/page.browser.test.ts'); // true
  ```
  */
-function isBrowserTestFile(path: string,): boolean {
-  return path.endsWith(BROWSER_TEST_SUFFIX,)
+function isSuiteTestFile(path: string,): boolean {
+  return isPlaywrightTestPath(path,)
     && folderOfPath(path,)
       .present;
 }
@@ -157,7 +159,7 @@ export const OTHER_CHECKS_TASKS: readonly string[] = [
 /**
  What one run's package-by-package checks read beside its manifests.
 
- Every package's `BUILD` file, `tsconfig.json` and browser test files are read out of the commit under test, which is how
+ Every package's `BUILD` file, `tsconfig.json` and browser and end-to-end test files are read out of the commit under test, which is how
  the package tests, browser tests and Rust tests checks find what they can check without a list naming packages.
 
  @param manifests - every manifest the commit holds, whose `Cargo.toml` files name the crates
@@ -200,6 +202,7 @@ export async function packageInputsOf({
   readonly namedPackages: readonly string[];
   readonly lintedFolders: ReadonlySet<string>;
   readonly rootImpactReaders: ReadonlyMap<string, RootBuildImpactReader>;
+  readonly jobFilesReaders: ReadonlyMap<string, JobFilesReader>;
 }> {
   /**
    Every package's `BUILD` file, by its folder.
@@ -210,17 +213,17 @@ export async function packageInputsOf({
    */
   const tsconfigTexts = new Map<string, string>();
   /**
-   Every browser test file's text, by its path.
+   Every browser and end-to-end test file's text, by its path.
    */
   const testTexts = new Map<string, string>();
   for (const read of await packageFilesOf({
     commit,
     runner,
     isWanted: function isRead(path: string,): boolean {
-      return isPackageTaskFile(path,) || isBrowserTestFile(path,);
+      return isPackageTaskFile(path,) || isSuiteTestFile(path,);
     },
   },)) {
-    if (isBrowserTestFile(read.path,)) {
+    if (isSuiteTestFile(read.path,)) {
       testTexts.set(
         read.path,
         read.text,
@@ -394,6 +397,21 @@ export async function packageInputsOf({
     },),
     testablePackages,
     textAt,
+    jobFilesReaders: jobFilesReadersOf({
+      lintedFolders: [...buildFiles.keys(),].filter(function isLinted(folder: string,): boolean {
+        return declaresOxlintTask(buildFiles.get(folder,) ?? '',);
+      },),
+      suiteFolders: [...testTexts.keys(),].flatMap(function folderOfSuite(path: string,): readonly string[] {
+        /**
+         The package folder the test file sits in.
+         */
+        const folder = folderOfPath(path,);
+        return folder.present ? [folder.value,] : [];
+      },),
+      buildTextOf,
+      textsOf,
+      folderOfName,
+    },),
     rootImpactReaders: rootImpactReadersOf({
       testable: testablePackages,
       folders: [...buildFiles.keys(),],

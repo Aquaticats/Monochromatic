@@ -157,7 +157,7 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
   ],
   [
     'browser-tests',
-    'pants --no-pantsd run //:test.browser -- package/<category>/<name>/ (for each package the log of the check step names, after building what its pages load)',
+    'pants --no-pantsd run //:test.browser -- package/<category>/<name>/, and //:test.e2e for its end-to-end files (for each package the log of the check step names, after building what its pages load)',
   ],
   [
     'rust-lint',

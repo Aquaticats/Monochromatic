@@ -6,6 +6,14 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+XCM:
+External messages report results and never offer work ("happy to",
+"want me to").
+Ask the user first about decisions only they can make;
+ask recipients only what clears a blocker.
+
+### When to release
+
 RQB:
 Batch planned changes before costly checks,
 reuse valid results,

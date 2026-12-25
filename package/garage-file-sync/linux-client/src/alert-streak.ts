@@ -4,8 +4,8 @@
 
  The streak is remembered per unit in a file under the state directory, which survives
  logout (the previous script remembered nothing, so it alerted once per run). The file
- is written only after `notify-send` accepted the alert, so a failed notification does
- not silence the next attempt for an hour.
+ is written only after the desktop took the alert, so a failed notification does not
+ silence the next attempt for an hour.
 
  @module
  */
