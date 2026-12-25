@@ -74,6 +74,15 @@ import dev.monochromatic.musicplayer.core.FolderWalkResult
 // ```
 import dev.monochromatic.musicplayer.core.MediaStoreMark
 
+// What:     `SweepLook` is the stored folder and mark of the last complete look.
+// Why:      a held list is whole only when a stored look confirms it at the mark read now.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { SweepLook } from "./core/SweepLook";
+// ```
+import dev.monochromatic.musicplayer.core.SweepLook
+
 // What:     `SweepLedger` is the record of tracks already measured or failed.
 // Why:      the plan is made over it and a complete patient pass records it.
 //
@@ -156,14 +165,14 @@ internal class PreparedSweep(
     // ```
     /** Media index mark of the chosen folder read before the list, or null. */
     val chosenMark: MediaStoreMark?,
-    // What:     `Boolean` says whether the source listed every folder.
+    // What:     `Boolean` says whether the list is a whole look.
     // Why:      only a whole list registers views and records the mark.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // readonly complete: boolean;
     // ```
-    /** Whether every folder was listed. */
+    /** Whether the list is a whole look of the source. */
     val complete: Boolean,
     // What:     `Boolean` says whether the folder's own file holds levels.
     // Why:      that choice decides the plan and where measured levels go.
@@ -249,6 +258,7 @@ internal class PreparedSweep(
  * @param heldList rows the app holds, or null when it holds none
  * @param walkLibrary reads the library when the app holds no list
  * @param markOf reads the folder's media index mark
+ * @param readLook reads the stored look of the last complete look
  * @param placeOfFolder asks where the folder's levels belong
  * @param settleFolder writes levels a leaving card left unwritten
  * @param readLedger reads the stored sweep ledger
@@ -266,6 +276,7 @@ internal suspend fun prepareSweep(
     markOf: suspend (Context, Uri) -> MediaStoreMark? = { appContext, root ->
         withContext(Dispatchers.IO) { FolderIndexSource.mediaStoreMarkOf(appContext, root) }
     },
+    readLook: (Context) -> SweepLook? = ::readSweepLook,
     placeOfFolder: suspend (Context, String) -> MusicFolderPlace = { appContext, folder ->
         MusicFolderMeasuring.answerFor(appContext, folder)
     },
@@ -302,15 +313,33 @@ internal suspend fun prepareSweep(
     } else {
         markOf(context, chosenRoot)
     }
-    // What:     `theListToMeasure(heldList(context)) { walkLibrary(context) }` picks the app's list or walks.
+    // What:     `val held = heldList(context)` reads the rows the app holds, or null when none.
+    // Why:      the held list is a whole look only when a complete look confirmed it at the mark read now.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = heldList(context);
+    // ```
+    /** Rows the app holds, or null when it holds none. */
+    val held: PackedTracks? = heldList(context)
+    // What:     `heldListIsWhole(held, chosenKey, chosenMark, readLook(context))` confirms the held rows.
+    // Why:      a held list from the last start must not record the mark of a folder that gained a song.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const whole = heldListIsWhole(held, chosenKey, chosenMark, readLook(context));
+    // ```
+    /** Whether a whole look confirmed the held rows at the mark read now. */
+    val wholeLookConfirmed: Boolean = heldListIsWhole(held, chosenKey, chosenMark, readLook(context))
+    // What:     `theListToMeasure(held, wholeLookConfirmed) { walkLibrary(context) }` picks the list or walks.
     // Why:      the service must not hold a second walk's list beside the list the app already has.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const list = await theListToMeasure(heldList(context), () => walkLibrary(context));
+    // const list = await theListToMeasure(held, wholeLookConfirmed, () => walkLibrary(context));
     // ```
-    /** The list to measure and whether its source listed every folder. */
-    val list: SweepList = theListToMeasure(heldList(context)) { walkLibrary(context) }
+    /** The list to measure and why it is or is not a whole look. */
+    val list: SweepList = theListToMeasure(held, wholeLookConfirmed) { walkLibrary(context) }
     // What:     `chosenKey?.let { ... }` asks the folder where its levels belong, or null without one.
     // Why:      a folder that left takes its songs with it before any level is planned.
     //
@@ -374,7 +403,7 @@ internal suspend fun prepareSweep(
     if (list.complete) {
         registerViews(context, library)
     } else {
-        Log.w(PREPARE_TAG, "the folder walk was not whole; the cache views keep what they had")
+        Log.w(PREPARE_TAG, "the list is not a whole look; the cache views keep what they had")
     }
     // What:     `readLedger(context)` reads the stored sweep ledger, keeping a locked cache distinct.
     // Why:      a locked cache must not be overwritten with an empty ledger.

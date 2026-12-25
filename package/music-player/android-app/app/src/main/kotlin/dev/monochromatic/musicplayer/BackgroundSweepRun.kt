@@ -401,10 +401,16 @@ internal class BackgroundSweepRun(
 
     /**
      * The folder's songs as the media index lists them now, read from the app's own list when that is the same. A
-     * function of its own, so that the fresh listing is let go of with its frame.
+     * null listing stays null and never answers the held rows: a folder that left or lost its grant still ends the
+     * run as unavailable. A function of its own, so that the fresh listing is let go of with its frame.
      */
-    private suspend fun listFolder(root: Uri): List<Track>? =
-        listToMeasure(heldList(context), listIndex(context, root, heldList(context)))
+    private suspend fun listFolder(root: Uri): List<Track>? {
+        /** Rows the app holds, or null when it holds none. */
+        val held: PackedTracks? = heldList(context)
+        /** Listing the media index answered, or null when it could not list the folder. */
+        val listed: List<Track>? = listIndex(context, root, held)
+        return listToMeasure(held, listed)
+    }
 
     /** The body of [run], which lets the list it holds go afterwards. */
     private suspend fun runHoldingTheList(): BackgroundSweepResult {

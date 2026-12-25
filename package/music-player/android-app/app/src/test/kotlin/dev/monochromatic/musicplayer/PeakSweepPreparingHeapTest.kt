@@ -147,6 +147,7 @@ class PeakSweepPreparingHeapTest {
                 chosenRoot = tree,
                 heldList = { _ -> held },
                 markOf = { _, _ -> null },
+                readLook = { _ -> null },
                 placeOfFolder = { _, _ -> MusicFolderPlace.PRIVATE },
                 settleFolder = { _, _ -> },
                 readLedger = { SweepLedgerRead.Loaded(ledger = SweepLedger.EMPTY) },
@@ -166,6 +167,19 @@ class PeakSweepPreparingHeapTest {
         assertEquals(SONGS, prepared.tracks.size)
         assertEquals("the service walked no folder", 0, documents.queries)
         assertTrue("preparing added $added bytes a song", added <= PREPARING_ADDED_CEILING)
+        // The control holds the walk's list beside the held rows, as the old second walk did, and must exceed
+        // the ceiling so the case is shown able to fail.
+        val controlBefore: Long = liveHeapBytes()
+        var beside: List<Track>? = runBlocking { FolderIndexSource.query(application, tree)!! }
+        val controlAfter: Long = liveHeapBytes()
+        val controlAdded: Long = (controlAfter - controlBefore) / SONGS
+        assertEquals("the control listing stayed alive", SONGS, beside!!.size)
+        beside = null
+        println("control: a walk's list held beside the held rows adds $controlAdded bytes a song")
+        assertTrue(
+            "the control must exceed the ceiling $PREPARING_ADDED_CEILING: it added $controlAdded bytes a song",
+            controlAdded > PREPARING_ADDED_CEILING,
+        )
         HeldTrackFacts.release(holder)
     }
 }

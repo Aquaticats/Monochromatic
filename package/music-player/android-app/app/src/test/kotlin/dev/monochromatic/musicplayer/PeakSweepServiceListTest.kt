@@ -18,6 +18,9 @@ import android.provider.DocumentsContract.Document
 import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.core.FolderWalkResult
+import dev.monochromatic.musicplayer.core.MediaStoreMark
+import dev.monochromatic.musicplayer.core.SweepLedger
+import dev.monochromatic.musicplayer.core.SweepLook
 import dev.monochromatic.musicplayer.core.TrackSignatures
 import java.io.File
 import java.util.Collections
@@ -28,6 +31,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -225,9 +229,15 @@ class PeakSweepServiceListTest {
         return open
     }
 
-    // Starts the measuring service through Android's start command.
-    private fun startService() {
-        service = Robolectric.buildService(PeakSweepService::class.java).create().startCommand(0, 1)
+    // Starts the measuring service through Android's start command, with an optional mark seam.
+    private fun startService(mark: MediaStoreMark? = null) {
+        /** Service built and attached, before its first start command. */
+        val build: ServiceController<PeakSweepService> = Robolectric.buildService(PeakSweepService::class.java)
+            .create()
+        if (mark != null) {
+            build.get().markOf = { _, _ -> mark }
+        }
+        service = build.startCommand(0, 1)
     }
 
     // Waits until `condition` holds, letting the main looper work meanwhile.
@@ -334,6 +344,69 @@ class PeakSweepServiceListTest {
         awaitFinished()
         assertEquals(listOf(two), measured.toList())
         assertEquals("the service walked no folder", emptyList<String>(), documents.askedFolders)
+    }
+
+    /**
+     * A held list of two songs is not a whole look at a folder mark with a third song in it: the pass does not
+     * record that mark, and after the rescan adopts the three songs the end of the rescan starts a pass that
+     * measures the third.
+     */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aHeldListFromBeforeTheNewSongDoesNotRecordTheNewMark() {
+        /** Old stored look of the folder, from before the third song arrived. */
+        val oldMark = MediaStoreMark(version = "v", generation = 1L)
+        /** Mark of the folder with the third song in it, read by the pass. */
+        val newMark = MediaStoreMark(version = "v", generation = 2L)
+        writeSweepLook(context, folder, oldMark, trackCount = 2)
+        known.adopt(heldSongs(2))
+        startService(mark = newMark)
+        await("the two held songs were measured") { measured.size == 2 }
+        awaitFinished()
+        assertEquals("the pass kept the old mark", SweepLook(folder, "v", 1L), readSweepLook(context))
+        // The rescan ends after the pass: it adopts the three songs and asks for another pass.
+        heldSongs(3).also { three ->
+            known.adopt(three)
+            PeakSweepService.startIfNeeded(application, sweepAddressesOf(LibraryRows(three)))
+        }
+        assertNotNull("the rescan end starts the service", shadowOf(application).nextStartedService)
+        startService(mark = newMark)
+        await("the third song was measured") { measured.size == 3 }
+        awaitFinished()
+        /** Address of the third song, the one only the rescan found. */
+        val third: String = DocumentsContract.buildDocumentUriUsingTree(
+            tree,
+            "primary:Music/Song 0002.flac",
+        ).toString()
+        assertEquals("the third song measured", third, measured.last())
+        assertEquals("the pass still kept the old mark", SweepLook(folder, "v", 1L), readSweepLook(context))
+    }
+
+    /** An unconfirmed held list is not whole and registers no views, so the views keep what they had. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun anUnconfirmedHeldListIsNotWholeAndRegistersNoViews() {
+        known.adopt(heldSongs(2))
+        /** Views the preparing registered; a non-empty list would overwrite what they had. */
+        val registered: MutableList<List<String>> = mutableListOf()
+        /** What the preparing answered for the held list. */
+        val prepared: PreparedSweep? = runBlocking {
+            prepareSweep(
+                context = application,
+                holder = Any(),
+                retryFailed = false,
+                chosenRoot = tree,
+                heldList = { _ -> known.listHeld() },
+                markOf = { _, _ -> MediaStoreMark("v", 2L) },
+                readLook = { _ -> SweepLook(folder, "v", 1L) },
+                placeOfFolder = { _, _ -> MusicFolderPlace.PRIVATE },
+                settleFolder = { _, _ -> },
+                readLedger = { SweepLedgerRead.Loaded(ledger = SweepLedger.EMPTY) },
+                registerViews = { _, tracks -> registered.add(tracks.map { track -> track.uri }) },
+                measuredInFolder = { _, _ -> false },
+            )
+        }
+        assertNotNull("the held rows were prepared", prepared)
+        assertEquals("an unconfirmed held list is not whole", false, prepared!!.complete)
+        assertTrue("no views were registered", registered.isEmpty())
     }
 
     /**

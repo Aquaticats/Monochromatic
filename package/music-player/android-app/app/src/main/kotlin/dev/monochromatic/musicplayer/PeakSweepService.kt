@@ -20,6 +20,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
@@ -64,6 +65,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Foreground service that performs the parallel true-peak analysis of the tracks the analysis has not looked at.
@@ -78,6 +80,11 @@ class PeakSweepService : Service() {
 
     /** Dispatcher the sweep coroutine launches on; tests hold it to observe a start race without running the sweep. */
     internal var sweepDispatcher: CoroutineDispatcher = Dispatchers.Default
+
+    /** Reads the chosen folder's media index mark; tests supply a mark Robolectric does not hold. */
+    internal var markOf: suspend (Context, Uri) -> MediaStoreMark? = { appContext, root ->
+        withContext(Dispatchers.IO) { FolderIndexSource.mediaStoreMarkOf(appContext, root) }
+    }
 
     /** Publisher of the run in progress, or null before the first start command; touched on the main thread. */
     private var publisher: AnalysisNotificationPublisher? = null
@@ -243,6 +250,7 @@ class PeakSweepService : Service() {
             context = applicationContext,
             holder = this,
             retryFailed = retryFailed,
+            markOf = markOf,
         ) ?: return false
         retryFailed = false
         /** Chosen folder tree URI text used as the stored look's key, or null without a chosen folder. */

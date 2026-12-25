@@ -19,6 +19,33 @@ package dev.monochromatic.musicplayer
 // ```
 import android.content.Context
 
+// What:     `MediaStoreMark` is the media index version and generation pair.
+// Why:      a held list is whole only when a complete look confirmed it at this mark.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { MediaStoreMark } from "./core/FolderWalkGate";
+// ```
+import dev.monochromatic.musicplayer.core.MediaStoreMark
+
+// What:     `SweepLook` is the stored folder and mark of the last complete look.
+// Why:      comparing it with the folder's mark confirms or refuses the held list.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { SweepLook } from "./core/SweepLook";
+// ```
+import dev.monochromatic.musicplayer.core.SweepLook
+
+// What:     `lookIsCurrent` compares a stored look's folder and mark with the one read now.
+// Why:      a held list is whole only when that comparison is true.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { lookIsCurrent } from "./core/SweepLook";
+// ```
+import dev.monochromatic.musicplayer.core.lookIsCurrent
+
 // What:     `FolderWalkResult` is what one walk of the chosen folder found, with whether it was whole.
 // Why:      the service walks only when the app holds no list, and keeps the walk's completeness then.
 //
@@ -28,14 +55,14 @@ import android.content.Context
 // ```
 import dev.monochromatic.musicplayer.core.FolderWalkResult
 
-// What:     `SweepList` pairs the songs a sweep measures with whether the source listed every folder.
-// Why:      a held list answers nothing about completeness, while a walk does.
+// What:     `SweepList` pairs the songs a sweep measures with whether they are a whole look.
+// Why:      a held list is whole only when a complete look confirmed it at the folder's mark.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // type SweepList = { readonly tracks: readonly Track[]; readonly complete: boolean };
 // ```
-/** The songs one sweep measures, with whether the source that gave them listed every folder. */
+/** The songs one sweep measures, with whether they are a whole look. */
 internal class SweepList(
     // What:     `List<Track>` is a read-only list whose entries are made only when read.
     // Why:      the app's packed list is read through a view that keeps no row objects.
@@ -46,14 +73,14 @@ internal class SweepList(
     // ```
     /** Songs to measure, in path order. */
     val tracks: List<Track>,
-    // What:     `Boolean` is true or false; here true only when a walk listed every folder.
+    // What:     `Boolean` is true or false; here true only for a whole look.
     // Why:      registers views and records the folder's mark only on a whole look.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // readonly complete: boolean;
     // ```
-    /** Whether every folder of the source was listed. */
+    /** Whether the list is a whole look of the source. */
     val complete: Boolean,
 )
 
@@ -75,8 +102,8 @@ internal fun heldSweepList(context: Context): PackedTracks? =
  * In TS you'd write (pseudocode):
  * ```ts
  * function listToMeasure(held: PackedTracks | undefined, fresh: readonly Track[] | undefined) {
+ *   if (fresh === undefined) return undefined;
  *   if (held === undefined) return fresh;
- *   if (fresh === undefined) return new LibraryRows(held);
  *   const listing = fresh.packedRows();
  *   if (listing === undefined || listing === held) return fresh;
  *   return held.holdsTheSameSignedFiles(listing) ? new LibraryRows(held) : fresh;
@@ -85,14 +112,14 @@ internal fun heldSweepList(context: Context): PackedTracks? =
  *
  * @param held rows the app holds, or null when it holds none
  * @param fresh a listing just read, or null when the caller read none
- * @return the list to measure, or null when neither source gave one
+ * @return the list to measure, or null when the fresh listing was null
  */
 internal fun listToMeasure(held: PackedTracks?, fresh: List<Track>?): List<Track>? {
+    if (fresh == null) {
+        return null
+    }
     if (held == null) {
         return fresh
-    }
-    if (fresh == null) {
-        return LibraryRows(held)
     }
     // What:     `fresh.packedRows()` reads the columns behind the listing, or null for plain records.
     // Why:      comparing signatures walks the columns directly and builds no row for a song.
@@ -117,35 +144,64 @@ internal fun listToMeasure(held: PackedTracks?, fresh: List<Track>?): List<Track
 }
 
 /**
- * The list a sweep measures: the app's held rows when it holds them, else the walk [walk] answers.
+ * Answers whether [held] is a whole look confirmed by [lastLook] at [chosenKey] and [chosenMark].
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * async function theListToMeasure(held, walk) {
- *   if (held !== undefined) return { tracks: new LibraryRows(held), complete: true };
+ * const heldListIsWhole = (held, chosenKey, chosenMark, lastLook) =>
+ *   held !== undefined && chosenKey !== undefined && chosenMark !== undefined
+ *     && lookIsCurrent(lastLook, chosenKey, chosenMark);
+ * ```
+ *
+ * @param held rows the app holds, or null when it holds none
+ * @param chosenKey chosen folder tree URI text, or null without one
+ * @param chosenMark media index mark read before the list, or null
+ * @param lastLook stored look of the last complete look, or null
+ * @return whether the held rows are confirmed whole at the mark read now
+ */
+internal fun heldListIsWhole(
+    held: PackedTracks?,
+    chosenKey: String?,
+    chosenMark: MediaStoreMark?,
+    lastLook: SweepLook?,
+): Boolean = held != null && chosenKey != null && chosenMark != null &&
+    lookIsCurrent(lastLook, chosenKey, chosenMark)
+
+/**
+ * The list a sweep measures: the app's held rows when it holds them, else the walk [walk] answers.
+ *
+ * The held rows are whole only when [wholeLookConfirmed] says a whole look confirmed them at the mark
+ * read now; otherwise the pass measures them without recording the folder's mark or registering views.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * async function theListToMeasure(held, wholeLookConfirmed, walk) {
+ *   if (held !== undefined) return { tracks: new LibraryRows(held), complete: wholeLookConfirmed };
  *   const loaded = await walk();
  *   return { tracks: loaded.tracks, complete: loaded.complete };
  * }
  * ```
  *
  * @param held rows the app holds, or null when it holds none
+ * @param wholeLookConfirmed whether a whole look confirmed the held rows at the mark read now
  * @param walk reads the library when the app holds no list
  */
 internal suspend fun theListToMeasure(
     held: PackedTracks?,
+    wholeLookConfirmed: Boolean,
     walk: suspend () -> FolderWalkResult,
 ): SweepList {
     if (held != null) {
-        // What:     `listToMeasure(held, null)` gives a view of the app's rows <Track>.
+        // What:     `LibraryRows(held)` gives a view of the app's rows as <Track>.
         // Why:      the service reads the list through Track without copying its rows.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { tracks: new LibraryRows(held), complete: true };
+        // return { tracks: new LibraryRows(held), complete: wholeLookConfirmed };
         // ```
         /** View of the app's held rows as the tracks a sweep reads. */
         val tracks: List<Track> = LibraryRows(held)
-        return SweepList(tracks = tracks, complete = true)
+        return SweepList(tracks = tracks, complete = wholeLookConfirmed)
     }
     /** What the walk of the library answered. */
     val loaded: FolderWalkResult = walk()
