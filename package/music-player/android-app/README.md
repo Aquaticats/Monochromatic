@@ -268,7 +268,8 @@ and about two thirds of a second lie between its announcement and that.
   and 4.6,
   4.6 and 5.6 ms with it,
   three runs each (medians 7.6 ms to 4.6 ms).
-- **The estimate and the measuring take the held bytes:**
+- **Written by Claude:
+  the estimate and the measuring take the held bytes:**
   a second open of the same unchanged file finds the playing or next held file by device,
   inode,
   size and time

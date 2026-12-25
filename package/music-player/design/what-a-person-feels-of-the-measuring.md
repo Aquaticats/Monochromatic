@@ -3,6 +3,8 @@
 **Written by Claude**,
 from the code and tests read on 2026-12-25
 and a measurement on a rented machine the same day.
+**Revised by Claude** on 2026-12-25:
+the tapped song's estimate and measuring take the held bytes.
 The owner has not reviewed this page and may overrule any point.
 
 ## What a person feels now
