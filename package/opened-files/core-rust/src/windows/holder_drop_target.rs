@@ -448,3 +448,15 @@ pub(crate) fn new_slot() -> DropTargetSlot {
         released: false,
     };
 }
+
+/// Tests of a drop target server that registers after the holder released its name.
+/// Role of this sidecar:
+/// the late server is stopped instead of stored.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './holder_drop_target_tests';
+/// ```
+#[cfg(test)]
+#[path = "holder_drop_target_tests.rs"]
+mod tests;

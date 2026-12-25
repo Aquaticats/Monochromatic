@@ -662,6 +662,15 @@ impl DropTargetServer {
             // ```
             return;
         };
+        // What:     Counts every stopped server while tests run.
+        // Why:      The late-registration test proves a server that registers after release is stopped.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // stoppedServers += 1;
+        // ```
+        #[cfg(test)]
+        STOPPED_SERVER_COUNT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         // What:     Posts `WM_QUIT` to the COM thread.
         // Why:      `GetMessageW` then returns zero and the thread revokes its registration.
         //
@@ -752,6 +761,55 @@ impl Drop for DropTargetServer {
         // this.stopInner();
         // ```
         self.stop_inner();
+    }
+}
+
+/// What:
+///     `STOPPED_SERVER_COUNT` counts how many drop target servers `stop` stopped in test builds.
+/// Why:
+///     Tests can prove a late-registering server was stopped without inspecting COM tables.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let stoppedServerCount = 0;
+/// ```
+#[cfg(test)]
+pub(crate) static STOPPED_SERVER_COUNT: std::sync::atomic::AtomicUsize =
+    std::sync::atomic::AtomicUsize::new(0);
+
+/// What:
+///     `DropTargetServer::for_test` builds a handle around a given thread handle for tests.
+///     `join` is the thread the stop path joins.
+/// Why:
+///     The late-registration test needs a server whose stop is observable without COM.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function forTest(join: JoinHandle): DropTargetServer { return new DropTargetServer(0, join); }
+/// ```
+#[cfg(test)]
+impl DropTargetServer {
+    /// What:
+    ///     `for_test` builds a drop target server handle around `join`.
+    /// Why:
+    ///     Its stop increments `STOPPED_SERVER_COUNT` and joins the given thread.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static forTest(join: JoinHandle): DropTargetServer
+    /// ```
+    pub(crate) fn for_test(join: JoinHandle<()>) -> DropTargetServer {
+        // What:     Returns the handle with thread id zero and the given join handle.
+        // Why:      Posting a quit message fails harmlessly and the join returns.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return new DropTargetServer(0, join);
+        // ```
+        return DropTargetServer {
+            thread_id: 0,
+            join: Some(join),
+        };
     }
 }
 
