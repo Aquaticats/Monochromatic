@@ -51,6 +51,15 @@ They are in `~/.config/secret/`,
 as in the owner's drawing.
 The folder belongs to the administrator.
 
+The folder around it,
+`~/.config`,
+belongs to the person.
+So any program of theirs could move this folder away and put another in its place,
+with rules of its own.
+The installation therefore writes down the number that the folder has on its disk.
+The service and every command of the administrator refuse any other folder,
+and a folder that does not belong to the administrator.
+
 - `key`:
   readable by the administrator only.
 - `secrets/`:
