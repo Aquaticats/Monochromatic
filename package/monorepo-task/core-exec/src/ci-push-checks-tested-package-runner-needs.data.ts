@@ -34,8 +34,9 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'locked:dprint',
       'rust:rustfmt',
       'task://package/forbidden-strings/cli:build',
+      'task://package/terminal-recording/recorder:build',
     ],
-    reason: 'its tests replay past commits of main, format with dprint and the locked rustfmt, and run the built scanner',
+    reason: 'its tests replay past commits of main, format with dprint and the locked rustfmt, run the built scanner, and judge the built command of terminal-recorder',
   },
   {
     folder: 'package/music-player/readme-gallery',
