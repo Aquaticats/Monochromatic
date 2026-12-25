@@ -721,7 +721,9 @@ const NOT_A_CLONE: &str = "monochromatic-git-policy-cli: this add is not made as
 #[test]
 fn an_add_with_no_track_and_a_start_folder_goes_the_clone_way() {
     let fixture: Fixture = fixture("ladder-add-no-track");
-    let repo: PathBuf = populated_repository(&fixture, false);
+    // A main checkout that is a subvolume itself can be snapshotted, which is the clone way on btrfs.
+    let on_btrfs: bool = on_btrfs_or_acknowledged(&fixture, "ladder-add-no-track");
+    let repo: PathBuf = populated_repository(&fixture, on_btrfs);
     std::fs::create_dir_all(repo.join("ignored")).expect("ignored folder");
     std::fs::write(repo.join("ignored/state"), b"state\n").expect("ignored file");
     let repo_word: String = repo.display().to_string();
@@ -751,10 +753,15 @@ fn an_add_with_no_track_and_a_start_folder_goes_the_clone_way() {
         std::fs::read(topic.join("ignored/state")).expect("ignored state"),
         b"state\n"
     );
-    if on_btrfs_or_acknowledged(&fixture, "ladder-add-no-track") {
+    if on_btrfs {
         assert!(
             is_subvolume_root(topic.as_path()).expect("probe"),
             "the new worktree is a snapshot: {}",
+            stderr_of(&created)
+        );
+        assert!(
+            stderr_of(&created).contains("made the worktree as a snapshot"),
+            "{}",
             stderr_of(&created)
         );
     }
@@ -852,7 +859,7 @@ fn every_clone_option_makes_a_snapshot_with_a_clean_status() {
         remove(&fixture);
         return;
     }
-    let repo: PathBuf = populated_repository(&fixture, false);
+    let repo: PathBuf = populated_repository(&fixture, true);
     let main_before: Vec<u8> = git(&fixture, repo.as_path(), &["rev-parse", "main"]).stdout;
     for (name, options) in [
         ("checkout", ["--checkout", "-bcheckout"].as_slice()),
@@ -865,6 +872,10 @@ fn every_clone_option_makes_a_snapshot_with_a_clean_status() {
         ("tracked", ["--track", "-btracking"].as_slice()),
         ("guessed", ["--guess-remote", "-bguessing"].as_slice()),
         ("relative", ["--relative-paths", "-brelated"].as_slice()),
+        (
+            "relative-again",
+            ["--relative-paths", "-brelated-again"].as_slice(),
+        ),
         ("bundled", ["-fdq"].as_slice()),
     ] {
         let destination: String = format!("../{name}");
@@ -876,10 +887,18 @@ fn every_clone_option_makes_a_snapshot_with_a_clean_status() {
         let said: String = stderr_of(&created);
         assert_eq!(created.code, Some(0), "{name}: {said}");
         let root: PathBuf = fixture.root.join(name);
-        assert!(
-            is_subvolume_root(root.as_path()).expect("probe"),
-            "{name}: {said}"
-        );
+        // The first add with `--relative-paths` makes Git write `extensions.relativeWorktrees` into the repository,
+        // which the snapshot sees as a setting that changed under it, so that one add is Git's own checkout.
+        if name != "relative" {
+            assert!(
+                is_subvolume_root(root.as_path()).expect("probe"),
+                "{name}: {said}"
+            );
+            assert!(
+                said.contains("made the worktree as a snapshot") || name == "bundled",
+                "{name}: {said}"
+            );
+        }
         assert_eq!(
             std::fs::read(root.join("README.md")).expect("tracked"),
             b"readme\n",
@@ -892,5 +911,8 @@ fn every_clone_option_makes_a_snapshot_with_a_clean_status() {
         git(&fixture, repo.as_path(), &["rev-parse", "main"]).stdout,
         main_before
     );
+    for entry in std::fs::read_dir(fixture.root.as_path()).expect("list") {
+        eprintln!("LEFT {:?}", entry.expect("entry").file_name());
+    }
     remove(&fixture);
 }
