@@ -30,16 +30,32 @@ fn folders_are_left_out_only_inside_a_folder_cargo_marked_as_a_profile() {
     let left_out: WhatTheCloneLeavesOut = WhatTheCloneLeavesOut {
         local_packages: BTreeSet::from([String::from("own")]),
     };
-    let asked = |relative: String| return left_out.leaves_out(source.as_path(), Path::new(relative.as_str()));
+    let asked = |relative: String| {
+        return left_out.leaves_out(source.as_path(), Path::new(relative.as_str()));
+    };
     for profile in PROFILES {
         assert!(asked(format!("{profile}/incremental")), "{profile}");
         assert!(asked(format!("{profile}/build/own")), "{profile}");
-        assert!(!asked(format!("{profile}/build/registry_library")), "{profile}");
-        assert!(!asked(format!("{profile}/build/incremental")), "a registry package of that name ({profile})");
+        assert!(
+            !asked(format!("{profile}/build/registry_library")),
+            "{profile}"
+        );
+        assert!(
+            !asked(format!("{profile}/build/incremental")),
+            "a registry package of that name ({profile})"
+        );
         assert!(!asked(format!("{profile}/build")), "{profile}");
         assert!(!asked(format!("{profile}/own")), "{profile}");
-        assert!(!asked(format!("{profile}/build/registry_library/hash/out/incremental")), "{profile}");
-        assert!(!asked(format!("{profile}/build/registry_library/own")), "{profile}");
+        assert!(
+            !asked(format!(
+                "{profile}/build/registry_library/hash/out/incremental"
+            )),
+            "{profile}"
+        );
+        assert!(
+            !asked(format!("{profile}/build/registry_library/own")),
+            "{profile}"
+        );
     }
     // No lock, no profile: a layout this filter does not know is cloned whole.
     assert!(!asked(String::from("elsewhere/incremental")));
@@ -52,12 +68,7 @@ fn folders_are_left_out_only_inside_a_folder_cargo_marked_as_a_profile() {
 /// the two built in,
 /// one of another name,
 /// and each below a target triple.
-const PROFILES: [&str; 4] = [
-    "debug",
-    "release",
-    "mine",
-    "x86_64-unknown-linux-gnu/mine",
-];
+const PROFILES: [&str; 4] = ["debug", "release", "mine", "x86_64-unknown-linux-gnu/mine"];
 
 /// A package without a source is local,
 /// unless a package with a source bears its name too.
@@ -72,7 +83,10 @@ fn a_local_package_that_shares_its_name_with_a_registry_library_keeps_its_folder
     ]}"#;
     assert_eq!(
         path_package_names(answer),
-        Ok(BTreeSet::from([String::from("beside"), String::from("own")]))
+        Ok(BTreeSet::from([
+            String::from("beside"),
+            String::from("own")
+        ]))
     );
     assert!(path_package_names("not an answer").is_err());
     assert!(path_package_names("{}").is_err());

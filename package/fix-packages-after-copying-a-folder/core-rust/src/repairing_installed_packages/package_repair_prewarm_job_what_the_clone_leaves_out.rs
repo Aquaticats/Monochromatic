@@ -195,10 +195,7 @@ pub fn path_package_names(metadata: &str) -> Result<BTreeSet<String>, String> {
             ));
         }
     };
-    let Some(packages) = parsed
-        .get("packages")
-        .and_then(serde_json::Value::as_array)
-    else {
+    let Some(packages) = parsed.get("packages").and_then(serde_json::Value::as_array) else {
         return Err(String::from("cargo metadata names no packages"));
     };
     let mut local: BTreeSet<String> = BTreeSet::new();
@@ -248,16 +245,10 @@ pub(super) async fn what_the_clone_leaves_out(
     members: &[String],
     limits: ToolLimits,
 ) -> WhatTheCloneLeavesOut {
-    let arguments: Vec<OsString> = [
-        "metadata",
-        "--offline",
-        "--locked",
-        "--format-version",
-        "1",
-    ]
-    .iter()
-    .map(OsString::from)
-    .collect();
+    let arguments: Vec<OsString> = ["metadata", "--offline", "--locked", "--format-version", "1"]
+        .iter()
+        .map(OsString::from)
+        .collect();
     let command: ToolCommand = ToolCommand {
         arguments,
         directory: PathBuf::from(root),
@@ -289,7 +280,9 @@ pub(super) async fn what_the_clone_leaves_out(
             .as_str(),
         ),
     }
-    return WhatTheCloneLeavesOut { local_packages };
+    return WhatTheCloneLeavesOut {
+        local_packages,
+    };
 }
 
 /// The controls of which folders and which packages these are.

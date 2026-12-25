@@ -75,13 +75,13 @@ use crate::repairing_installed_packages::package_repair_prewarm_job_names::{
 /// Import the names of the worktree's own staged state,
 /// when the add moved it.
 use crate::repairing_installed_packages::package_repair_prewarm_job_staged_state::staged_names;
-use crate::repairing_installed_packages::package_repair_tree_clone::clone_tree_awaiting;
 /// Import the question of which folders the clone leaves out,
 /// and its answer.
 use crate::repairing_installed_packages::package_repair_prewarm_job_what_the_clone_leaves_out::{
     WhatTheCloneLeavesOut,
     what_the_clone_leaves_out,
 };
+use crate::repairing_installed_packages::package_repair_tree_clone::clone_tree_awaiting;
 /// Import the clone of a directory tree with its modes,
 /// times and links.
 use crate::repairing_installed_packages::package_repair_tree_clone_entries_and_places::Cloned;

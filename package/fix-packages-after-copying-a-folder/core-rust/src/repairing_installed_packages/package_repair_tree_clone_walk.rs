@@ -19,6 +19,8 @@
 //! function setTheModes(source: string, destination: string, entries: Entry[], directories: number[], rootMode: Permissions): void;
 //! ```
 
+/// Import which folders a filling's clone leaves out before it clones them.
+use crate::repairing_installed_packages::package_repair_prewarm_job_what_the_clone_leaves_out::WhatTheCloneLeavesOut;
 /// Import the two words a failed step is said in.
 use crate::repairing_installed_packages::package_repair_tree_clone_entries_and_places::say_where;
 /// Import what a walk of the source finds at one path,
@@ -29,8 +31,6 @@ use crate::repairing_installed_packages::package_repair_tree_clone_entries_and_p
     Kind,
     compare_by_relative_path,
 };
-/// Import which folders a filling's clone leaves out before it clones them.
-use crate::repairing_installed_packages::package_repair_prewarm_job_what_the_clone_leaves_out::WhatTheCloneLeavesOut;
 /// Import the metadata a directory's mode is read from.
 use std::fs::Metadata;
 /// Import the permission bits a directory keeps.
@@ -130,11 +130,7 @@ pub(super) fn walk(
 pub(super) fn walk_and_make_of(
     (source, destination, not_cloned): (PathBuf, PathBuf, Option<WhatTheCloneLeavesOut>)
 ) -> Result<TheWalk, String> {
-    return walk_and_make_directories(
-        source.as_path(),
-        destination.as_path(),
-        not_cloned.as_ref(),
-    );
+    return walk_and_make_directories(source.as_path(), destination.as_path(), not_cloned.as_ref());
 }
 
 /// What:

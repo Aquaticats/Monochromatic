@@ -56,7 +56,10 @@ fn a_counting_copy(
     from: &Path,
     to: &Path,
 ) -> Result<(), CopyFileFailure> {
-    ASKED.lock().expect("the list of clones").push(from.to_path_buf());
+    ASKED
+        .lock()
+        .expect("the list of clones")
+        .push(from.to_path_buf());
     return (the_programs_copy())(from, to);
 }
 
@@ -293,7 +296,11 @@ fn a_filled_worktree_compiles_no_registry_library_and_nothing_of_local_packages_
     let in_the_source: BTreeSet<PathBuf> = files_below(source.as_path());
     let usable: BTreeSet<PathBuf> = in_the_source
         .iter()
-        .filter(|file| return !unusable.iter().any(|folder| return file.starts_with(folder)))
+        .filter(|file| {
+            return !unusable
+                .iter()
+                .any(|folder| return file.starts_with(folder));
+        })
         .cloned()
         .collect();
     let asked: BTreeSet<PathBuf> = asked_below(source.as_path());
@@ -304,9 +311,19 @@ fn a_filled_worktree_compiles_no_registry_library_and_nothing_of_local_packages_
         asked.len(),
         asked.len().saturating_sub(published)
     );
-    assert!(usable.len() < in_the_source.len(), "there is something to leave out");
-    assert_eq!(asked, usable, "exactly the files a build there can use are cloned");
-    assert_eq!(published, asked.len(), "and the clean finds nothing left to remove");
+    assert!(
+        usable.len() < in_the_source.len(),
+        "there is something to leave out"
+    );
+    assert_eq!(
+        asked, usable,
+        "exactly the files a build there can use are cloned"
+    );
+    assert_eq!(
+        published,
+        asked.len(),
+        "and the clean finds nothing left to remove"
+    );
 
     for extra in &builds {
         let said: String = a_build(
