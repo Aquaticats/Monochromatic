@@ -192,7 +192,10 @@ the Windows session number and the current user's SID,
 with an SDDL permission list that allows only that person.
 The first start creates the one pipe instance and becomes the holder (D171).
 A later start connects to it within the crate's bound,
-gives the running player the right to come forward (`AllowSetForegroundWindow`),
+gives the running player's process,
+and no other,
+the right to come forward
+(`GetNamedPipeServerProcessId` then `AllowSetForegroundWindow`),
 sends its paths as exact UTF-16 code units and whether it named `--start-playing`,
 or sends none,
 reads the one-byte answer within the same bound and ends with `Started::HandedOver`.

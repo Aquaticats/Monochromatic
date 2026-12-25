@@ -292,16 +292,14 @@ impl Gather {
         // const deadline = this.deadline();
         // ```
         let deadline: Option<Instant> = self.deadline();
-        // What:     `let Some(at) = deadline` extracts the due time or returns nothing.
+        // What:     `deadline?` extracts the due time or returns nothing.
         // Why:      An empty gather has nothing to take.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // if (!deadline || performance.now() < deadline) return undefined;
         // ```
-        let Some(at) = deadline else {
-            return None;
-        };
+        let at = deadline?;
         // What:     `if Instant::now() < at` checks the quiet window is still running.
         // Why:      The burst is not delivered early.
         //

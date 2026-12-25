@@ -45,7 +45,10 @@ use std::os::windows::ffi::{
 /// ```ts
 /// type PathBuf = string;
 /// ```
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Imports the ordering answer of a path comparison.
 /// What:
 ///     `Ordering` says whether one value is less than,
@@ -335,7 +338,7 @@ fn matched_add(
     // ```
     return left
         .checked_add(right)
-        .ok_or_else(|| "the request length overflows".to_string());
+        .ok_or_else(|| return "the request length overflows".to_string());
 }
 
 /// What:
@@ -477,7 +480,7 @@ pub(crate) fn decode_request(bytes: &[u8]) -> Result<Request, String> {
         // ```ts
         // for (let at = cursor; at < end; at += 2) { ... }
         // ```
-        for pair in bytes[cursor..end].chunks_exact(2) {
+        for pair in bytes[cursor..end].as_chunks::<2>().0 {
             // What:     Appends this little-endian unit.
             // Why:      The path is rebuilt from the same units the encoder wrote.
             //
@@ -485,7 +488,7 @@ pub(crate) fn decode_request(bytes: &[u8]) -> Result<Request, String> {
             // ```ts
             // units.push(pair[0] | (pair[1] << 8));
             // ```
-            units.push(u16::from_le_bytes([pair[0], pair[1]]));
+            units.push(u16::from_le_bytes(*pair));
         }
         // What:     `path` is the owned path rebuilt from those units.
         // Why:      The owner opens the exact path Windows knows, lone surrogates included.
@@ -769,7 +772,7 @@ pub(crate) fn write_request(
 /// ```ts
 /// function sortPaths(paths: string[]): void { paths.sort(comparePaths); }
 /// ```
-pub(crate) fn sort_paths(paths: &mut Vec<PathBuf>) {
+pub(crate) fn sort_paths(paths: &mut [PathBuf]) {
     // What:     `sort_by` orders the list using `compare_paths` on each pair.
     // Why:      A deterministic order makes the same selection open as one readable list.
     //
@@ -777,7 +780,7 @@ pub(crate) fn sort_paths(paths: &mut Vec<PathBuf>) {
     // ```ts
     // paths.sort((a, b) => comparePaths(a, b));
     // ```
-    paths.sort_by(compare_paths);
+    paths.sort_by(|left, right| return compare_paths(left.as_path(), right.as_path()));
 }
 
 /// What:
@@ -792,8 +795,8 @@ pub(crate) fn sort_paths(paths: &mut Vec<PathBuf>) {
 /// function comparePaths(left: string, right: string): number
 /// ```
 fn compare_paths(
-    left: &PathBuf,
-    right: &PathBuf,
+    left: &Path,
+    right: &Path,
 ) -> Ordering {
     // What:     `left_units` iterates the left path's exact UTF-16 code units lazily.
     // Why:      Comparing iterators allocates no temporary path copies.

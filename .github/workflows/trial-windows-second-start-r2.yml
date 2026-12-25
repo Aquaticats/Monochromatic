@@ -62,8 +62,8 @@ jobs:
         git checkout HEAD -- package/opened-files/core-rust/src/windows/server.rs
         tail -120 "$RUNNER_TEMP/red-mends.log"
         if [ "$code" -eq 0 ]; then echo "RED WITHOUT MENDS 1 AND 2 UNEXPECTEDLY PASSED"; exit 1; fi
-        grep -q "a_client_that_waits_before_reading_its_answer_still_gets_it" "$RUNNER_TEMP/red-mends.log" || { echo "mend 1 test did not run red"; exit 1; }
-        grep -q "a_client_that_closes_at_once_does_not_shut_out_the_next_start" "$RUNNER_TEMP/red-mends.log" || { echo "mend 2 test did not run red"; exit 1; }
+        grep -aqE "FAIL.*a_client_that_waits_before_reading_its_answer_still_gets_it" "$RUNNER_TEMP/red-mends.log" || { echo "mend 1 test did not run red"; exit 1; }
+        grep -aqE "FAIL.*a_client_that_closes_at_once_does_not_shut_out_the_next_start" "$RUNNER_TEMP/red-mends.log" || { echo "mend 2 test did not run red"; exit 1; }
         grep -q "FAILED" "$RUNNER_TEMP/red-mends.log" || { echo "no FAILED line in red run"; exit 1; }
         echo "RED WITHOUT MENDS 1 AND 2 SHOWN"
     - name: Install the Clippy component

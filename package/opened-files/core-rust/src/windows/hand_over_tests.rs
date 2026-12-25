@@ -193,7 +193,7 @@ fn receive_into(holder: &super::Holder) -> Receiver<Opened> {
         // ```ts
         // const sender = sharedSender.lock();
         // ```
-        let sender = shared_sender.lock().expect("the test receiver lock is healthy");
+        let locked_sender = shared_sender.lock().expect("the test receiver lock is healthy");
         // What:     Sends the opened batch to the test thread.
         // Why:      The test asserts on its paths and count.
         //
@@ -201,7 +201,7 @@ fn receive_into(holder: &super::Holder) -> Receiver<Opened> {
         // ```ts
         // sender.send(opened);
         // ```
-        let _ = sender.send(opened);
+        let _ = locked_sender.send(opened);
     });
     // What:     Returns the receiving end to the test.
     // Why:      The test waits for the gathered open.
@@ -280,7 +280,7 @@ fn the_first_start_serves_and_a_later_start_hands_its_paths_to_it() {
     // const startedOwner = handOverOrServe(appId, [initial], STEP_BOUND);
     // const owner = startedOwner.kind === 'holding' ? startedOwner.holder : panic();
     // ```
-    let owner: super::Holder = match hand_over_or_serve(&app_id, &[initial.clone()], false, STEP_BOUND) {
+    let owner: super::Holder = match hand_over_or_serve(&app_id, std::slice::from_ref(&initial), false, STEP_BOUND) {
         Started::Holding(holder) => holder,
         Started::HandedOver => panic!("the first start must not be handed over"),
         Started::Alone => panic!("the first start must own the pipe"),
@@ -498,7 +498,7 @@ fn a_hung_owner_leaves_a_later_start_alone_within_the_bound() {
     // ```ts
     // const sharedLeaveReceiver = { receive: leaveReceiver.receive };
     // ```
-    let leave_receiver = Mutex::new(leave_receiver);
+    let shared_leave_receiver = Mutex::new(leave_receiver);
     // What:     Registers a callback that blocks until the test unblocks it.
     // Why:      The owner's pipe thread is hung inside delivery.
     //
@@ -522,8 +522,8 @@ fn a_hung_owner_leaves_a_later_start_alone_within_the_bound() {
         // ```ts
         // leaveReceiver.lock().receive();
         // ```
-        let receiver = leave_receiver.lock().expect("the test leave lock is healthy");
-        let _ = receiver.recv();
+        let locked_leave = shared_leave_receiver.lock().expect("the test leave lock is healthy");
+        let _ = locked_leave.recv();
     });
     // What:     Waits until the owner's callback has blocked.
     // Why:      Its pipe is then not answering.
@@ -862,40 +862,66 @@ fn a_client_that_waits_before_reading_its_answer_still_gets_it() {
 
 #[test]
 fn a_client_that_closes_at_once_does_not_shut_out_the_next_start() {
-    // What:     Starts an owner and opens and closes its pipe without a request.
-    // Why:      Windows reports ERROR_NO_DATA until the broken instance is disconnected.
+    // What:     Creates a listening pipe and lets a client connect and close before serving waits.
+    // Why:      Windows reports ERROR_NO_DATA on that instance until it is disconnected.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const owner = handOverOrServe(appId, [], false, STEP_BOUND);
+    // const pipe = createListeningPipe(address);
     // ```
     let app_id: String = test_app_id("instant-close");
-    let owner: super::Holder = match hand_over_or_serve(&app_id, &[], false, STEP_BOUND) {
-        Started::Holding(holder) => holder,
-        _ => panic!("the owner starts"),
-    };
-    let receiver: Receiver<Opened> = receive_into(&owner);
     let address = super::pipe_identity::address_of(&app_id).expect("the pipe address is built");
-    // What:     Gives the server a moment to start waiting for a connection.
-    // Why:      The early close must meet the pending connect.
+    let pipe = super::server::create_listening_pipe(&address)
+        .expect("the listening pipe is created");
+    // What:     `early` is the client that connects and drops its handle at once.
+    // Why:      Its close before the server's first ConnectNamedPipe leaves the broken state.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // await sleep(20);
+    // const early = tryConnect(address, deadline);
+    // if (early.kind === 'connected') early.handle.close();
     // ```
-    std::thread::sleep(Duration::from_millis(20));
-    if let super::client::ConnectOutcome::Connected(handle) =
-        client::try_connect(&address, Instant::now() + STEP_BOUND)
-    {
-        drop(handle);
+    match client::try_connect(&address, Instant::now() + STEP_BOUND) {
+        client::ConnectOutcome::Connected(early) => drop(early),
+        _ => panic!("the early client connects"),
     }
-    std::thread::sleep(Duration::from_millis(50));
+    let event = super::pipe_io::create_event().expect("the wait event is made");
+    let stop = super::pipe_io::create_stop_event().expect("the stop event is made");
+    let delivery = std::sync::Arc::new(crate::delivery::DeliveryState::new());
+    let (sender, receiver) = mpsc::channel::<Opened>();
+    let shared_sender = Mutex::new(sender);
+    delivery.deliver_to(move |opened| {
+        let locked_sender = shared_sender.lock().expect("the test receiver lock is healthy");
+        let _ = locked_sender.send(opened);
+    });
+    // What:     `stop_raw` carries the stop handle's value to the server thread.
+    // Why:      The stop event stays owned here while the thread waits on its handle.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stopRaw = stop.value;
+    // ```
+    let stop_raw: usize = stop.raw().0 as usize;
+    let server_delivery = std::sync::Arc::clone(&delivery);
+    let server_thread = thread::spawn(move || {
+        super::server::serve(
+            pipe,
+            event,
+            Vec::new(),
+            false,
+            server_delivery,
+            STEP_BOUND,
+            windows::Win32::Foundation::HANDLE(stop_raw as _),
+        );
+    });
+    std::thread::sleep(Duration::from_millis(100));
     let song = PathBuf::from("C:\\Music\\next.flac");
-    let answer: Started = hand_over_or_serve(&app_id, &[song.clone()], false, STEP_BOUND);
+    let answer: Started = hand_over_or_serve(&app_id, std::slice::from_ref(&song), false, STEP_BOUND);
     assert!(matches!(answer, Started::HandedOver), "the next start is served");
     let opened: Opened = receiver
         .recv_timeout(Duration::from_secs(5))
         .expect("the owner receives the next start's path");
     assert_eq!(opened.paths, vec![song]);
-    drop(owner);
+    let _ = unsafe { windows::Win32::System::Threading::SetEvent(stop.raw()) };
+    let _ = server_thread.join();
 }

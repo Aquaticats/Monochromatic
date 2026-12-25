@@ -68,7 +68,7 @@ function Reset-Config {
 function Seed-PausedSession {
   $dir = "$env:APPDATA\monochromatic\musicplayer\config"
   New-Item -ItemType Directory -Force -Path $dir | Out-Null
-  $json = '{"position_secs":0.0,"playback_mode":"InOrder","auto_play_on_select":false}'
+  $json = '{"position_secs":0.0,"playback_mode":"in_order","auto_play_on_select":false}'
   [System.IO.File]::WriteAllText("$dir\session.json", $json)
 }
 function Start-Player([string]$binary, [AllowEmptyCollection()][string[]]$arguments, [string]$name) {
