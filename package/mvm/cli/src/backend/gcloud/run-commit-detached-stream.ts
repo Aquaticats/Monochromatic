@@ -266,8 +266,19 @@ export async function streamDetachedGcloudCommand({
     },);
     if ((state.answer
       .sawEnd)
-      || wasAborted(signal,))
+      || wasAborted(signal,)) {
+      if (state.answer
+        .stderrTail
+        !== '')
+        process.stderr
+          .write(`${maskGcloudText({
+            project: target.project
+              .id,
+            text: state.answer
+              .stderrTail,
+          })}\n`,);
       break;
+    }
     if (state.answer
       .stderrTail
       !== '')
