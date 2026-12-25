@@ -108,6 +108,7 @@ export {
 export {
   diskOfRecord,
   disksFromListAnswer,
+  GcloudAnswerNotWholeError,
   machineOfRecord as gcloudMachineOfRecord,
   machineTypeOfRecord,
   machineTypesFromListAnswer,
@@ -377,3 +378,12 @@ export {
   snapshotNameOf,
 } from './clone-parts.ts';
 export { gcloudUpdate, } from './update.ts';
+/**
+ How a command's quoted output is cut, exposed for built-artifact verification.
+
+ @internal
+ */
+export {
+  excerptOfCommandOutput,
+  QUOTED_END_CHARACTERS,
+} from '../command-output-excerpt.ts';
