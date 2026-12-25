@@ -369,8 +369,10 @@ fn try_again_reading<W: Write + ?Sized>(
     let saved_at: String = match crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::look_up_name(session, side_ref)? {
         crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::NameLookup::Here(oid) => oid,
         crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::NameLookup::Missing => {
-            let _removed: Result<(), _> = remove_merge_intent(record);
-            let _marker: Result<(), _> = std::fs::remove_file(waiting_marker(record));
+            if waiting_marker(record).exists() {
+                let _removed: Result<(), _> = remove_merge_intent(record);
+                let _marker: Result<(), _> = std::fs::remove_file(waiting_marker(record));
+            }
             return Ok(Attempt::Leave);
         }
         crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::NameLookup::Unknown => {
@@ -397,6 +399,9 @@ fn try_again_reading<W: Write + ?Sized>(
     // ```ts
     // if (isAncestor(newOid, head)) { deleteSideRef(sideRef, newOid); removeRecord(record); return leave; }
     // ```
+    if head == intent.new_oid {
+        return Ok(Attempt::Leave);
+    }
     if is_behind(session, intent.new_oid.as_str(), head.as_str())? {
         let deleted: bool = crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::step_succeeded(
             session,
