@@ -470,21 +470,7 @@ await describe({
             prepared,
             sandbox,
           },);
-          process.stderr.write([
-            'DEBUG_NEXT_STDERR_BEGIN',
-            next.stderr,
-            'DEBUG_NEXT_STDERR_END',
-            ...(await gcloudCalls({ state: prepared.state, })).map(function lineOf(call,) {
-              return call.join(' ',);
-            },),
-            'DEBUG_CALLS_END',
-            '',
-          ].join(String.raw`
-`,),);
-          expect(
-            next.stderr.includes(`removing the machine ${String(left,)}`,)
-              || next.stderr.includes(`ended ${String(left,)} on the gcloud backend, which a run that ended left behind`,),
-          ).toBe(true,);
+          expect(next.stderr,).toContain(`removing the machine ${String(left,)}`,);
           expect(next.exitCode,).toBe(0,);
           expect(await machineNames(prepared,),).toEqual([],);
           expect((await gcloudCalls({ state: prepared.state, }))

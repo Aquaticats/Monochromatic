@@ -167,6 +167,7 @@ export function createGcloudRunCommitPort({
       return (kind === 'capacity') || (kind === 'outage');
     },
     kind: 'gcloud',
+    removesLeftMachinesItself: true,
     async listTemplates(): Promise<readonly string[]> {
       /**
        Project the listing runs in.

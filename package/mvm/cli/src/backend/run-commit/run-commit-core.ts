@@ -172,7 +172,7 @@ export async function runCommitWithPorts({
      Port of one attempt, which may already write its own run-owned record.
      */
     const { port, } = attempt;
-    if ((port.recordsOwnMachine === true)
+    if ((port.recordsOwnMachine === true) || (port.removesLeftMachinesItself === true)
       || (!isRecordProviderName(attempt.provider,))) {
       return attempt;
     }

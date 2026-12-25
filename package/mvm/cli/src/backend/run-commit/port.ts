@@ -186,6 +186,11 @@ export type RunCommitPort = {
    must not write a second one for it.
    */
   readonly recordsOwnMachine?: boolean;
+  /**
+   Whether this port itself removes a machine a killed run left on the next
+   run of its worktree, so a run-owned record sweep would race it.
+   */
+  readonly removesLeftMachinesItself?: boolean;
 };
 
 /**
