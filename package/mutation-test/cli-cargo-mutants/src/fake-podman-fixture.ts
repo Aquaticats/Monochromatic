@@ -7,6 +7,8 @@ import {
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
+import { writeControlGroupsWithDiskWeight, } from '@monochromatic-dev/container-limit-core/ts/fixture.control-groups.ts';
+
 import {
   fakeCargoMutantsBytes,
   fakeCargoSource,
@@ -83,6 +85,14 @@ export async function createFakePodman(): Promise<FakePodman> {
     directory,
     'path',
   );
+  /**
+   Made-up control groups with a disk weight, which the made-up adapters hand to their campaigns, so the container
+   arguments a scenario records do not follow what this machine offers.
+   */
+  const controlGroups = join(
+    directory,
+    'control-groups',
+  );
   await Promise.all([
     mkdir(
       join(
@@ -99,6 +109,7 @@ export async function createFakePodman(): Promise<FakePodman> {
       programs,
       { recursive: true },
     ),
+    writeControlGroupsWithDiskWeight({ folder: controlGroups, },),
   ]);
   await Promise.all([
     writeFile(
@@ -144,6 +155,7 @@ export async function createFakePodman(): Promise<FakePodman> {
       FAKE_DIR: directory,
       CARGO_HOME: cargoHome,
       HOME: directory,
+      MADE_UP_CONTROL_GROUPS: controlGroups,
     },
     async [Symbol.asyncDispose](): Promise<void> {
       await rm(

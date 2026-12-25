@@ -70,10 +70,7 @@ fn a_longer_prefix_wins_over_a_shorter_one_it_starts_with() {
         version_parts("PyCharmCE2026.2", &wanted),
         Some(vec![2026, 2])
     );
-    assert_eq!(
-        version_parts("PyCharm2026.1", &wanted),
-        Some(vec![2026, 1])
-    );
+    assert_eq!(version_parts("PyCharm2026.1", &wanted), Some(vec![2026, 1]));
     let dir = scratch_dir();
     for name in ["PyCharm2026.1", "PyCharmCE2026.2"] {
         std::fs::create_dir_all(dir.path().join(".config/JetBrains").join(name))

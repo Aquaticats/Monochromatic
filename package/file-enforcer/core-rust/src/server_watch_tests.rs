@@ -26,16 +26,15 @@ use crate::event::{
 use crate::json_build::object;
 use crate::launch::ServerLaunch;
 use crate::registry::RuleRegistry;
+use crate::rpc_protocol::{
+    notification_line,
+    result_line,
+};
 use crate::rule::{
     Change,
     Rule,
     RuleBuilder,
     RulePlan,
-};
-use crate::view::View;
-use crate::rpc_protocol::{
-    notification_line,
-    result_line,
 };
 use crate::server_tests::{
     TestServer,
@@ -47,6 +46,7 @@ use crate::test_support::{
     scratch_dir,
     write_files,
 };
+use crate::view::View;
 use serde_json::Value;
 use std::io::{
     BufRead,
@@ -632,16 +632,27 @@ fn a_rename_summary_event_adds_no_change() {
     )))
     .add_path(PathBuf::from("/repo/.out.tmp"))
     .add_path(PathBuf::from("/repo/out.txt"));
-    collect_changed(root, Ok(summary), &mut changed, &mut pending, &mut announced);
+    collect_changed(
+        root,
+        Ok(summary),
+        &mut changed,
+        &mut pending,
+        &mut announced,
+    );
     assert!(
         changed.is_empty(),
         "the Both summary must not add a second change: {changed:?}"
     );
-    let renamed_to = notify::Event::new(notify::EventKind::Modify(ModifyKind::Name(
-        RenameMode::To,
-    )))
-    .add_path(PathBuf::from("/repo/out.txt"));
-    collect_changed(root, Ok(renamed_to), &mut changed, &mut pending, &mut announced);
+    let renamed_to =
+        notify::Event::new(notify::EventKind::Modify(ModifyKind::Name(RenameMode::To)))
+            .add_path(PathBuf::from("/repo/out.txt"));
+    collect_changed(
+        root,
+        Ok(renamed_to),
+        &mut changed,
+        &mut pending,
+        &mut announced,
+    );
     assert_eq!(changed.len(), 1, "{changed:?}");
     assert!(changed.contains("out.txt"), "{changed:?}");
 }
@@ -668,7 +679,9 @@ fn conflict_marker_blocks_need_three_lines_in_order() {
     ));
     assert!(!has_conflict_markers(b""));
     assert!(!has_conflict_markers(b"<<<<<<< HEAD\nours\n=======\n"));
-    assert!(!has_conflict_markers(b"<<<<<<<HEAD\n=======\n>>>>>>> main\n"));
+    assert!(!has_conflict_markers(
+        b"<<<<<<<HEAD\n=======\n>>>>>>> main\n"
+    ));
 }
 
 /// What:
@@ -822,7 +835,11 @@ fn a_watch_request_with_an_outputs_member_is_refused_and_writes_no_outputs() {
         "watch never regenerates the local side a refused request did not ask for"
     );
     let event = refusal.expect("the watch request is refused with a server-error event");
-    assert!(event.message.contains("no outputs member"), "{}", event.message);
+    assert!(
+        event.message.contains("no outputs member"),
+        "{}",
+        event.message
+    );
     assert_eq!(code, 1, "a refused watch request exits 1");
 }
 
@@ -843,10 +860,13 @@ fn a_per_user_watch_request_naming_an_outputs_scope_is_refused() {
     stop(server);
     let code = watch.finish();
     let event = refusal.expect("the per-user watch is refused with a server-error event");
-    assert!(event.message.contains("no outputs member"), "{}", event.message);
+    assert!(
+        event.message.contains("no outputs member"),
+        "{}",
+        event.message
+    );
     assert_eq!(code, 1, "a refused per-user watch request exits 1");
 }
-
 
 /// What:
 ///  Replacing a watched folder makes the watch forget its registrations and read everything again.
@@ -867,8 +887,11 @@ fn watch_rereads_after_a_watched_folder_is_replaced() {
         dir.path(),
         &[
             ("file-enforcer.config.jsonc", text),
-            ("pkg/in.txt", "old
-"),
+            (
+                "pkg/in.txt",
+                "old
+",
+            ),
         ],
     );
     let config = dir.path().join("file-enforcer.config.jsonc");
@@ -876,18 +899,28 @@ fn watch_rereads_after_a_watched_folder_is_replaced() {
     let watch = WatchClient::start(&server.client(), &config);
     watch.wait_for("watch-started", 10);
     watch.wait_for("file-written", 10);
-    assert_eq!(read_text(dir.path(), "out.txt"), "old
-");
+    assert_eq!(
+        read_text(dir.path(), "out.txt"),
+        "old
+"
+    );
     let staged = dir.path().join("pkg-next");
     std::fs::create_dir(&staged).expect("stage the replacement folder");
-    std::fs::write(staged.join("in.txt"), "replaced
-").expect("write the new source");
+    std::fs::write(
+        staged.join("in.txt"),
+        "replaced
+",
+    )
+    .expect("write the new source");
     std::fs::rename(dir.path().join("pkg"), dir.path().join("pkg-old"))
         .expect("move the watched folder away");
     std::fs::rename(&staged, dir.path().join("pkg")).expect("move the new folder in");
     watch.wait_for("file-written", 10);
-    assert_eq!(read_text(dir.path(), "out.txt"), "replaced
-");
+    assert_eq!(
+        read_text(dir.path(), "out.txt"),
+        "replaced
+"
+    );
     stop(server);
     assert_eq!(watch.finish(), 0);
 }
@@ -994,10 +1027,7 @@ fn a_client_write_reuses_the_cache_of_an_attached_watch() {
     let runtime = short_runtime_dir();
     let dir = scratch_dir();
     let text = r#"{"rules": [{"kind": "concat", "id": "c", "output": "out.txt", "parts": ["x"]}]}"#;
-    write_files(
-        dir.path(),
-        &[("file-enforcer.config.jsonc", text)],
-    );
+    write_files(dir.path(), &[("file-enforcer.config.jsonc", text)]);
     let plans = Arc::new(AtomicUsize::new(0));
     let mut registry = RuleRegistry::with_defaults();
     registry.register(

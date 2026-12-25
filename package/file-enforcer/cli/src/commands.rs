@@ -143,10 +143,7 @@ pub fn dispatch(
                     Ok(resolved) => resolved,
                     Err(error) => return usage_failure(sink, &error),
                 };
-                extra.push((
-                    "expectedDir",
-                    Value::from(resolved.display().to_string()),
-                ));
+                extra.push(("expectedDir", Value::from(resolved.display().to_string())));
             }
             return request(
                 &endpoint,
@@ -216,13 +213,7 @@ fn dispatch_watch_service(
                 },
                 None => watch_binary(repository),
             };
-            return install_and_report(
-                repository,
-                &executable,
-                &units,
-                !*no_enable,
-                sink,
-            );
+            return install_and_report(repository, &executable, &units, !*no_enable, sink);
         }
     }
 }

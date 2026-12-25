@@ -480,6 +480,11 @@ export type TestablePackages = {
    The path patterns the root `BUILD` declares as inputs of every package's test.
    */
   readonly sharedInputs: readonly string[];
+  /**
+   The files the job itself runs, and the source folders of the workspace packages they import, a change to which selects
+   every package. Empty until the plan reads them from the commit.
+   */
+  readonly jobFiles: readonly string[];
 };
 
 /**
@@ -602,6 +607,7 @@ export function testedPackagesOf({
     leftOut,
     present: new Set(buildFiles.keys(),),
     sharedInputs: declared.rootInputs,
+    jobFiles: [],
   };
 }
 

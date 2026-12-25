@@ -36,7 +36,7 @@ import {
   rustLintShardCountOf,
   rustLintShardFoldersOf,
   summaryLinesOfLint,
-  type RustLintPrerequisite,
+  type RustJobPrerequisite,
 } from '../dist/final/node/ci-push-checks-rust-lint-testing.mjs';
 import { ANDROID_APP_TASKS, } from '../dist/final/node/ci-push-checks-android-app-testing.mjs';
 
@@ -304,7 +304,7 @@ async function standInRun({
   readonly answers?: ReadonlyMap<string, { readonly status: number; readonly output: string; }>;
   readonly fetchStatus?: number;
   readonly deadline?: number;
-  readonly prerequisites?: Readonly<Record<string, RustLintPrerequisite>>;
+  readonly prerequisites?: Readonly<Record<string, RustJobPrerequisite>>;
 },) {
   /**
    The tasks run, in order.

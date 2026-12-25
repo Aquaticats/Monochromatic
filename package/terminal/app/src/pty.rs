@@ -321,7 +321,10 @@ fn default_shell_path() -> String {
 /// Why:
 ///      Multiplying before narrowing keeps fractional cell widths from losing a fraction of a pixel per column,
 ///  and clamping keeps a tall grid from overflowing the field.
-fn pixel_extent(cell_px: f32, cells: u16) -> u16 {
+fn pixel_extent(
+    cell_px: f32,
+    cells: u16,
+) -> u16 {
     // What:     `let scaled = cell_px * f32::from(cells);` multiplies in `f32` before narrowing.
     // Why:      `f32` preserves the measured fractional cell metric across the whole grid.
     let scaled = cell_px * f32::from(cells);

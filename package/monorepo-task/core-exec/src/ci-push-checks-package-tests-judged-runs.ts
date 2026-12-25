@@ -35,9 +35,12 @@ export type RunTools = {
    */
   readonly runTest: PackageTestRunner;
   /**
-   Runs one of a package's other test, check or verify tasks.
+   Runs one of a package's other test, check or verify tasks, with the variables that package's tests are given.
    */
-  readonly runTestTask: (task: string,) => Promise<PackageTestRun>;
+  readonly runTestTask: (request: {
+    readonly folder: string;
+    readonly task: string;
+  },) => Promise<PackageTestRun>;
   /**
    Reads the moment, in milliseconds since the epoch.
    */
@@ -106,6 +109,8 @@ function judgedRunOf({
  Runs one of a package's other test, check or verify tasks, says how long it took and judges it. The line that says how
  long is what a change of the list of tasks no job runs is decided by.
 
+ @param folder - the package
+
  @param task - the task reference
 
  @param tools - what the shard checks with
@@ -114,13 +119,15 @@ function judgedRunOf({
 
  @example
  ```ts
- await judgedTestTaskOf({ task: '//package/a/core:test:scripts', tools });
+ await judgedTestTaskOf({ folder: 'package/a/core', task: '//package/a/core:test:scripts', tools });
  ```
  */
 async function judgedTestTaskOf({
+  folder,
   task,
   tools,
 }: {
+  readonly folder: string;
   readonly task: string;
   readonly tools: RunTools;
 },): Promise<JudgedRun> {
@@ -131,7 +138,10 @@ async function judgedTestTaskOf({
   /**
    What the task left.
    */
-  const run = await tools.runTestTask(task,);
+  const run = await tools.runTestTask({
+    folder,
+    task,
+  },);
   tools.print(`task-time ${task} ${String(tools.now() - startedAt,)}`,);
   /**
    Why it is red, or an empty string.
@@ -224,6 +234,7 @@ export async function judgedRunsOf({
   /* oxlint-disable eslint/no-await-in-loop -- the tasks share the checkout's build outputs, so they run one after another. */
   for (const task of testTasks) {
     runs.push(await judgedTestTaskOf({
+      folder,
       task,
       tools,
     },),);

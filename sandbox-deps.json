@@ -2216,6 +2216,36 @@
         "version": "3.0.0-2"
       }
     },
+    "package/desktop-notification/core": {
+      "@monochromatic-dev/async-time-core": {
+        "kind": "workspace",
+        "path": "package/async-time/core"
+      },
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/dom/core": {
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",

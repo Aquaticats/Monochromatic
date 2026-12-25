@@ -93,11 +93,14 @@ jobs:
     # Longest measured: 1.8 minutes (300 runs, read 2026-12-24).
     timeout-minutes: 10
     outputs:
+      crate_tests: ${{ steps.detect.outputs.crate_tests }}
       publish_stage_1: ${{ steps.detect.outputs.publish_stage_1 }}
       publish_stage_2: ${{ steps.detect.outputs.publish_stage_2 }}
       publish_stage_3: ${{ steps.detect.outputs.publish_stage_3 }}
+      publish_alpha: ${{ steps.detect.outputs.publish_alpha }}
       build_binaries: ${{ steps.detect.outputs.build_binaries }}
       releases: ${{ steps.detect.outputs.releases }}
+      releases_alpha: ${{ steps.detect.outputs.releases_alpha }}
       speed_checks: ${{ steps.detect.outputs.speed_checks }}
       detection_failed: ${{ steps.detect.outputs.detection_failed }}
       detection_errors: ${{ steps.detect.outputs.detection_errors }}
@@ -160,14 +163,99 @@ jobs:
         echo "::error::Detection failed for $DETECTION_ERRORS; the detect job's log names each reason and what was held back, and every other crate's jobs ran on their own state." >&2
         exit 1
 
+  # The tests of every crate this run publishes or releases, before anything of it is attested, uploaded or released. An
+  # alpha has none here: it waits for no extra work (the owner's standing rule of 2026-11-11, package/crate-release/cli's
+  # README), and the jobs that publish and release alphas need no job of this kind. It
+  # is a job of its own that holds no publishing credential: a crate's tests and everything they compile run as code, and
+  # a publish job holds the token crates.io trusts. One entry per crate and no fail-fast, so one crate's failure stops that
+  # crate alone: its publish job and its release job refuse without the record its entry uploads here, and every other
+  # crate's go on. The runner is prepared and the crate tested by the programs of the Rust crate tests of push-checks.yml,
+  # from the same tables. A crate no hosted runner can test, and a crate the registry names in notTestedBecause, is
+  # published all the same and named NOT TESTED in a warning of the run.
+  test-crate:
+    needs: detect
+    if: ${{ needs.detect.outputs.crate_tests != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.detect.outputs.crate_tests) }}
+    name: test-crate (${{ matrix.crate }})
+    runs-on: ubuntu-latest
+    # A crate's test task carries its own limit, 30 minutes at most (cargo-shadow's), and the setup before it took under
+    # 3 minutes in run 51689012866 (read 2026-12-24), so a hung test ends by its task, with its output, before the job does.
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        # Nothing here pushes, and the tests run with no token in .git/config.
+        persist-credentials: false
+
+    - name: Set up node, pnpm and the task CLI
+      uses: ./.github/actions/pants-setup
+
+    - name: Say whether a hosted runner can test the crate
+      id: plan
+      env:
+        LEG: ${{ toJSON(matrix) }}
+      run: node package/monorepo-task/core-exec/src/crate-publish-test-step.ts plan
+
+    # The step the push checks prepare a runner with, for this one crate, so both prepare it the same way.
+    - name: Say what the crate's tests need of the runner
+      id: needs
+      if: ${{ steps.plan.outputs.runs == 'true' }}
+      env:
+        PACKAGES: ${{ matrix.directory }}
+      run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-prepare-runner.ts
+
+    - name: Install the system libraries the crate's tests need
+      if: ${{ steps.plan.outputs.runs == 'true' }}
+      env:
+        LIBRARIES: ${{ steps.needs.outputs.libraries }}
+      run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
+
+    - name: Install the pinned Rust toolchain and the components the crate tests read
+      if: ${{ steps.plan.outputs.runs == 'true' }}
+      uses: ./.github/actions/rust-toolchain-setup
+      with:
+        components: rust-src clippy rustfmt rustc-dev llvm-tools
+
+    - name: Install the repository tools the crate's tests run
+      if: ${{ steps.plan.outputs.runs == 'true' }}
+      uses: ./.github/actions/repo-tools-setup
+      with:
+        tools: ${{ steps.needs.outputs.tools }}
+
+    - name: Test the crate
+      if: ${{ steps.plan.outputs.runs == 'true' }}
+      env:
+        LEG: ${{ toJSON(matrix) }}
+      run: node package/monorepo-task/core-exec/src/crate-publish-test-step.ts test
+
+    # The publish job and the release job of the crate download it. A crate name holds no dot, so the pattern there matches
+    # this crate alone.
+    - name: Upload the record of this crate's tests
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: tested.${{ matrix.crate }}
+        path: ${{ runner.temp }}/tested/${{ matrix.crate }}
+        if-no-files-found: error
+        # A second run of every job uploads the same name again.
+        overwrite: true
+        retention-days: ${{ inputs.dry-run && 1 || 7 }}
+
   # The crates.io side of every crate this run publishes or releases (.github/actions/cargo-publish-crate). A crate that
   # builds on another crate of the registry is uploaded in a later stage than it, because `cargo package` compiles the
   # packaged crate against what crates.io holds; the detect job works the stages out from the registry's pin files, and a
   # run that uploads one crate has it in the first. A failed entry does not skip a later stage: what needed it fails on
   # its own, and the rest goes on.
   publish-crate:
-    needs: detect
-    if: ${{ needs.detect.outputs.publish_stage_1 != '[]' }}
+    needs: [detect, test-crate]
+    # A failed test job does not skip this one: each entry asks for its own crate's record and refuses without it.
+    if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.publish_stage_1 != '[]' }}
     strategy:
       fail-fast: false
       matrix:
@@ -196,7 +284,7 @@ jobs:
         dry-run: ${{ inputs.dry-run }}
 
   publish-crate-stage-2:
-    needs: [detect, publish-crate]
+    needs: [detect, test-crate, publish-crate]
     if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.publish_stage_2 != '[]' }}
     strategy:
       fail-fast: false
@@ -225,7 +313,7 @@ jobs:
         dry-run: ${{ inputs.dry-run }}
 
   publish-crate-stage-3:
-    needs: [detect, publish-crate, publish-crate-stage-2]
+    needs: [detect, test-crate, publish-crate, publish-crate-stage-2]
     if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.publish_stage_3 != '[]' }}
     strategy:
       fail-fast: false
@@ -245,6 +333,36 @@ jobs:
       with:
         fetch-depth: 1
         # Nothing after the checkout pushes or fetches; cargo reads the tree only.
+        persist-credentials: false
+
+    - name: Publish the crate
+      uses: ./.github/actions/cargo-publish-crate
+      with:
+        leg: ${{ toJSON(matrix) }}
+        dry-run: ${{ inputs.dry-run }}
+
+  # The publish job of every alpha. It waits for no test job, so an alpha is not held by the tests of another crate of the
+  # same push; it uploads and attests nothing, because an alpha does not go to crates.io, and holds no credential that
+  # could.
+  publish-crate-alpha:
+    needs: detect
+    if: ${{ needs.detect.outputs.publish_alpha != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.detect.outputs.publish_alpha) }}
+    name: publish-crate-alpha (${{ matrix.crate }})
+    runs-on: ubuntu-latest
+    # Nothing is compiled for an alpha: its publish job took 55 seconds in run 51697920363 (monochromatic-podman-lean,
+    # read 2026-12-24).
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
         persist-credentials: false
 
     - name: Publish the crate
@@ -395,11 +513,12 @@ jobs:
     uses: ./.github/workflows/async-prompt-speed.yml
 
   # Immutable releases (a repository setting) mean `gh release create` must name every file at creation time, so one job
-  # waits for every build, writes the checksums file and creates the release in one call. Each entry refuses on its own:
-  # a missing archive, a publish job of its crate that did not pass, a speed check that did not pass. A failed build or
+  # waits for every build, writes the checksums file and creates the release in one call
+  # (.github/actions/cargo-github-release-crate). Each entry refuses on its own: a missing archive, tests of its crate that
+  # did not pass, a publish job of its crate that did not pass, a speed check that did not pass. A failed build, test or
   # publish of one crate therefore does not stop another crate's release.
   create-release:
-    needs: [detect, publish-crate, publish-crate-stage-2, publish-crate-stage-3, build-binary, async-prompt-speed]
+    needs: [detect, test-crate, publish-crate, publish-crate-stage-2, publish-crate-stage-3, build-binary, async-prompt-speed]
     if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.releases != '[]' }}
     strategy:
       fail-fast: false
@@ -407,7 +526,7 @@ jobs:
         include: ${{ fromJSON(needs.detect.outputs.releases) }}
     name: create-release (${{ matrix.crate }})
     runs-on: ubuntu-latest
-    # Longest measured: 0.4 minutes, the Git wrapper's release (run 51370887820; 300 runs, read 2026-12-24).
+    # Longest measured: 1 minute (run 51706280486, monochromatic-cargo-shadow, read 2026-12-24).
     timeout-minutes: 10
     permissions:
       contents: write
@@ -420,41 +539,38 @@ jobs:
         # gh takes its token from GH_TOKEN in the step that creates the release.
         persist-credentials: false
 
-    - name: Download all binary archives
-      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+    - name: Create the release
+      uses: ./.github/actions/cargo-github-release-crate
       with:
-        pattern: archive.${{ matrix.crate }}.*
-        path: ${{ runner.temp }}/assets
-        merge-multiple: true
+        leg: ${{ toJSON(matrix) }}
+        speed-check-result: ${{ needs.async-prompt-speed.result }}
 
-    # The crate's publish job uploads this file when it passed, so a release needs it as it would need the job: no
-    # immutable release exists for a version that is not on crates.io, where cargo-binstall reads the manifest.
-    - name: Download the record of this crate's publish job
-      if: ${{ matrix.requiresPublishPass }}
-      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+  # The releases of alphas. They need no test job and no publish job that needs one, so an alpha is released without
+  # waiting for the tests of another crate of the same push.
+  create-release-alpha:
+    needs: [detect, publish-crate-alpha, build-binary, async-prompt-speed]
+    if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.releases_alpha != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.detect.outputs.releases_alpha) }}
+    name: create-release-alpha (${{ matrix.crate }})
+    runs-on: ubuntu-latest
+    # As create-release.
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
-        pattern: published.${{ matrix.crate }}
-        path: ${{ runner.temp }}/published
-        merge-multiple: true
+        fetch-depth: 1
+        # gh takes its token from GH_TOKEN in the step that creates the release.
+        persist-credentials: false
 
-    - name: Refuse a release whose gates did not pass
-      env:
-        LEG: ${{ toJSON(matrix) }}
-        SPEED_CHECK_RESULT: ${{ needs.async-prompt-speed.result }}
-        PUBLISHED: ${{ runner.temp }}/published
-      run: node package/monorepo-task/core-exec/src/crate-github-release-step.ts refuse-unready
-
-    - name: Write the checksums file
-      env:
-        LEG: ${{ toJSON(matrix) }}
-        ASSETS: ${{ runner.temp }}/assets
-      run: node package/monorepo-task/core-exec/src/crate-github-release-step.ts checksums
-
-    - name: Create GitHub release with all archives
-      env:
-        LEG: ${{ toJSON(matrix) }}
-        ASSETS: ${{ runner.temp }}/assets
-        GH_TOKEN: ${{ github.token }}
-        SHA: ${{ github.sha }}
-        REPO: ${{ github.repository }}
-      run: node package/monorepo-task/core-exec/src/crate-github-release-step.ts create
+    - name: Create the release
+      uses: ./.github/actions/cargo-github-release-crate
+      with:
+        leg: ${{ toJSON(matrix) }}
+        speed-check-result: ${{ needs.async-prompt-speed.result }}

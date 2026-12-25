@@ -69,9 +69,10 @@ export type CrateTestExemption = {
 };
 
 /**
- What the Rust tests check can test, what it leaves alone and the crate graph a change spreads through.
+ What the Rust tests check can test, what it leaves alone and the crate graph a change spreads through. It has no job
+ files: the package tests job alone reads those.
  */
-export type TestableCrates = TestablePackages & {
+export type TestableCrates = Omit<TestablePackages, 'jobFiles'> & {
   /**
    The dependency graph of the crates alone, which `path =` entries of the `Cargo.toml` files make.
    */

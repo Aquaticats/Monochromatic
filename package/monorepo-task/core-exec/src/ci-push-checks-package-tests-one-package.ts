@@ -79,7 +79,7 @@ export type PackageTestOutcome = {
 /**
  Why one package's tests cannot run after one of its builds.
  */
-type BuildRefusal = {
+export type BuildRefusal = {
   /**
    Whether the build failed or could not be done here at all.
    */
@@ -114,7 +114,7 @@ type BuildRefusal = {
  buildRefusalOf({ built: { status: 1, stdout: '' }, named: 'it', task: '//package/a/core:build' });
  ```
  */
-function buildRefusalOf({
+export function buildRefusalOf({
   built,
   named,
   task,

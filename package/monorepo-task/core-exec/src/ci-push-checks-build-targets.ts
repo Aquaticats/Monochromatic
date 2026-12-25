@@ -45,6 +45,10 @@ export type BuildTarget = {
    The targets the target starts through a Pants goal of its own.
    */
   readonly invokes: readonly string[];
+  /**
+   The target's own text, from the line that opens it to the next target's.
+   */
+  readonly text: string;
 };
 
 /**
@@ -263,6 +267,7 @@ export function targetsIn(text: string,): ReadonlyMap<string, BuildTarget> {
           block,
           argument: 'args',
         },),
+        text: block,
       },
     );
   }
@@ -325,32 +330,50 @@ export function addressOf({
 }
 
 /**
- Every glob some targets and everything they run after declare as input, as repository-relative globs.
+ One target reached from some others, with the folder whose `BUILD` file declares it.
+ */
+export type ReachedTarget = {
+  /**
+   The folder, empty for the root.
+   */
+  readonly folder: string;
+  /**
+   The target.
+   */
+  readonly target: BuildTarget;
+};
+
+/**
+ Some targets and every target they run after, each once.
 
  @param starts - the targets to start from
 
  @param targetsOf - reads the targets of one folder's `BUILD` file
 
- @returns each glob once
+ @param followsInvoked - whether the targets a target starts through a Pants goal of its own are reached too
+
+ @returns each target reached
 
  @throws {@link Error} when an address names no target, so a renamed target can never pass as one that reads nothing
 
  @example
  ```ts
- closureInputsOf({ starts: [{ folder: 'package/a/b', name: 'test.unit' }], targetsOf });
+ targetsReachedFrom({ starts: [{ folder: 'package/a/b', name: 'test.unit' }], targetsOf });
  ```
  */
-export function closureInputsOf({
+export function targetsReachedFrom({
   starts,
   targetsOf,
+  followsInvoked = false,
 }: {
   readonly starts: readonly TargetAddress[];
   readonly targetsOf: (folder: string,) => ReadonlyMap<string, BuildTarget>;
-},): readonly string[] {
+  readonly followsInvoked?: boolean;
+},): readonly ReachedTarget[] {
   /**
-   The globs collected so far.
+   The targets reached so far.
    */
-  const globs = new Set<string>();
+  const reached: ReachedTarget[] = [];
   /**
    The targets followed so far.
    */
@@ -377,20 +400,66 @@ export function closureInputsOf({
     const target = targetsOf(next.folder,)
       .get(next.name,);
     if (target === undefined) throw new Error(`no target ${key} in its BUILD file`,);
-    for (const glob of target.inputs) {
-      globs.add(posix.join(
-        next.folder,
-        glob,
-      ),);
-    }
-    for (const dependency of target.dependencies) {
+    reached.push({
+      folder: next.folder,
+      target,
+    },);
+    for (const dependency of followsInvoked
+      ? [
+        ...target.dependencies,
+        ...target.invokes,
+      ]
+      : target.dependencies) {
       pending.push(addressOf({
         from: next.folder,
         address: dependency,
       },),);
     }
   }
-  return [...globs,];
+  return reached;
+}
+
+/**
+ Every glob some targets and everything they run after declare as input, as repository-relative globs.
+
+ @param starts - the targets to start from
+
+ @param targetsOf - reads the targets of one folder's `BUILD` file
+
+ @returns each glob once
+
+ @throws {@link Error} when an address names no target
+
+ @example
+ ```ts
+ closureInputsOf({ starts: [{ folder: 'package/a/b', name: 'test.unit' }], targetsOf });
+ ```
+ */
+export function closureInputsOf({
+  starts,
+  targetsOf,
+}: {
+  readonly starts: readonly TargetAddress[];
+  readonly targetsOf: (folder: string,) => ReadonlyMap<string, BuildTarget>;
+},): readonly string[] {
+  return [
+    ...new Set(targetsReachedFrom({
+      starts,
+      targetsOf,
+    },)
+      .flatMap(function inputsOfReached({
+        folder,
+        target,
+      }: ReachedTarget,): readonly string[] {
+        return target.inputs
+          .map(function fromRoot(glob: string,): string {
+            return posix.join(
+              folder,
+              glob,
+            );
+          },);
+      },),),
+  ];
 }
 
 //endregion Following what a target runs after

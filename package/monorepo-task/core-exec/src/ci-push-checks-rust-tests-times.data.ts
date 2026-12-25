@@ -3,7 +3,9 @@
 
  Each crate was compiled from nothing, as a push that changed it alone compiles it. The times come from run 51689012866 of
  2026-12-24, on the toolchain nightly-2026-12-24; a crate red in that run stopped at its first failing test, so its time is
- a lower bound. A crate no run has measured takes the default.
+ a lower bound. Two crates are from later runs of the same day, the first that ran their test targets to the end:
+ package/zfs/request-to-openzfs-kernel-device from run 51715573653 and package/ide/app, with the terminal image it builds
+ first, from run 51719161868. A crate no run has measured takes the default.
 
  @module
  */
@@ -48,7 +50,7 @@ export const CRATE_TEST_MILLISECONDS: Readonly<Record<string, number>> = {
   'package/fs-id/core-rust': 6_135,
   'package/git-policy/cli.bench': 344_688,
   'package/git-policy/cli.fuzz': 242_459,
-  'package/ide/app': 16_546,
+  'package/ide/app': 901_236,
   'package/jsonc-edit/core-rust': 10_521,
   'package/jsonc-edit/core-rust.fuzz': 14_837,
   'package/linter/monochromatic-lint-closure': 91_002,
@@ -71,5 +73,5 @@ export const CRATE_TEST_MILLISECONDS: Readonly<Record<string, number>> = {
   'package/trash-and-put-back/core-rust': 13_313,
   'package/xml-edit/core-rust': 2_633,
   'package/xml-edit/core-rust.fuzz': 16_589,
-  'package/zfs/request-to-openzfs-kernel-device': 14_316,
+  'package/zfs/request-to-openzfs-kernel-device': 444_339,
 };

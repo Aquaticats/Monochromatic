@@ -16,6 +16,7 @@ import {
 } from './ci-push-checks-build-targets.ts';
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import { DRIFT_CHECKS, } from './ci-push-checks-drift-check-logic.ts';
+import { BROWSER_TEST_TASK, } from './ci-push-checks-browser-tests-task.ts';
 import {
   leftOutAddressesOf,
   packageTasksOf,
@@ -83,8 +84,8 @@ export function addressesNamedIn(text: string,): readonly string[] {
 }
 
 /**
- The tasks the jobs' programs name: the catalogue's, the Android app's host checks and what the drift checks run through
- Pants. The tasks the package tests job leaves to other jobs' steps are not taken from its list of them: they count only
+ The tasks the jobs' programs name: the catalogue's, the Android app's host checks, the browser tests task and what the
+ drift checks run through Pants. The tasks the package tests job leaves to other jobs' steps are not taken from its list of them: they count only
  while a workflow names them, so a step that drops one turns the check red.
 
  @returns each as a Pants address
@@ -96,6 +97,7 @@ export function addressesNamedIn(text: string,): readonly string[] {
  */
 function addressesNamedByPrograms(): readonly string[] {
   return [
+    BROWSER_TEST_TASK,
     ...ANDROID_APP_TASKS.map(function taskOfHostCheck(hostCheck: { readonly task: string; },): string {
       return hostCheck.task;
     },),

@@ -13,7 +13,6 @@ import {
   mkdir,
   mkdtempDisposable,
 } from 'node:fs/promises';
-import { readFileSync, } from 'node:fs';
 import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
@@ -32,6 +31,7 @@ import {
   setupToolbarHandlers,
   switchToPage,
 } from '../../dist/final/node/index.mjs';
+import { ONE_PIXEL_PNG_BYTES, } from './fixture.one-pixel-png.ts';
 
 //region Fixtures
 
@@ -62,21 +62,6 @@ const PAGE_WIDTH_PX = 816;
  Page height in CSS pixels used by the fake container and canvas context.
  */
 const PAGE_HEIGHT_PX = 1_056;
-
-/**
- Valid PNG bytes read from the package asset, so a control reaches its planted
- step instead of failing earlier at image parsing.
- */
-const VALID_PNG_BYTES = new Uint8Array(
-  readFileSync(
-    join(
-      import.meta.dirname,
-      '..',
-      'asset',
-      'output_1.png',
-    ),
-  ),
-);
 
 /**
  Text entry with a non-percentage horizontal position, so the PDF text
@@ -459,10 +444,10 @@ function installFakeBrowser({
         arrayBuffer: async function arrayBuffer(): Promise<ArrayBuffer> {
           if (failureAt === 'array-buffer')
             throw new Error('planted arrayBuffer failure',);
-          return VALID_PNG_BYTES.buffer.slice(
-            VALID_PNG_BYTES.byteOffset,
-            VALID_PNG_BYTES.byteOffset
-              + VALID_PNG_BYTES.byteLength,
+          return ONE_PIXEL_PNG_BYTES.buffer.slice(
+            ONE_PIXEL_PNG_BYTES.byteOffset,
+            ONE_PIXEL_PNG_BYTES.byteOffset
+              + ONE_PIXEL_PNG_BYTES.byteLength,
           );
         },
       };

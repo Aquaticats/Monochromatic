@@ -36,12 +36,8 @@ export const TEST_TASKS_NO_JOB_RUNS: readonly TestTasksNoJobRuns[] = [
     ],
   },
   {
-    reason: 'needs the browsers of the Playwright container; the browser tests job is on the branch feat/monorepo-task-core-exec-push-checks-run-the-browser-tests',
-    tasks: [
-      '//:test.browser*',
-      '//:test.e2e',
-      '//package/test-harness/core:test.browser',
-    ],
+    reason: 'runs the end-to-end suites in the Playwright container, which no job does: the browser tests job runs browser test files alone, and the npm publish run starts this only for a package with end-to-end files, which none of its choices has',
+    tasks: ['//:test.e2e',],
   },
   {
     reason: 'builds or runs a container image of its own, which no job does for it yet',
@@ -158,6 +154,9 @@ export const TEST_TASKS_NO_JOB_RUNS: readonly TestTasksNoJobRuns[] = [
     reason: 'runs again what another task that is run already runs',
     tasks: [
       '//:test',
+      // The browser tests job runs the browser test files through //:test.browser, in all three engines.
+      '//:test.browser.{chromium,firefox,webkit}',
+      '//package/test-harness/core:test.browser',
       '//:test.unit',
       '//package/*/*:test.debug',
       '//package/advisor/pi-plugin:verify.source-lint',
