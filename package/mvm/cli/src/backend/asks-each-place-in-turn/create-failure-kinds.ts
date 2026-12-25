@@ -5,6 +5,7 @@
  @module
  */
 
+import type { AwsCreateFailureKind, } from '../aws/refusal-kinds.ts';
 import type { BeamCreateFailureKind, } from '../beam/failure.ts';
 import type { GcloudCreateFailureKind, } from '../gcloud/failure.ts';
 import type { ProviderName, } from '../provider-records.ts';
@@ -16,7 +17,8 @@ import type { ContainerRouteFailureKind, } from '../route-failure.ts';
  What kind of failure one cloud offer ended with.
  */
 export type OfferFailureKind =
-  | BeamCreateFailureKind
+  | AwsCreateFailureKind
+    | BeamCreateFailureKind
     | GcloudCreateFailureKind
     | ContainerRouteFailureKind;
 
@@ -39,6 +41,8 @@ export type OfferFailureKind =
 export function providerWords(provider: ProviderName,): string {
   if ((provider === 'beam') || (provider === 'beam-container'))
     return 'Beam';
+  if (provider === 'aws')
+    return 'AWS';
   if (provider === 'podman')
     return 'Podman';
   return 'Google Cloud';

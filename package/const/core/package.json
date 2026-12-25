@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/const-core",
   "description": "Universal constants: ASCII character sets, time/duration ratios, IEC and SI byte units, RFC 9110 HTTP status codes, fractions composed from the -2..2 exempt range, and names for the powers of one thousand.",
   "type": "module",
-  "version": "0.0.10",
+  "version": "0.0.11",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {

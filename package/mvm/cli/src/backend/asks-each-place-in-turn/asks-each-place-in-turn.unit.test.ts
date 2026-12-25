@@ -96,7 +96,7 @@ type StandInScenario = {
 /**
  Calls and machines one stand-in provider holds.
  */
-type StandInKind = 'beam' | 'beam-container' | 'gcloud' | 'gcloud-run' | 'libvirt' | 'podman';
+type StandInKind = 'aws' | 'beam' | 'beam-container' | 'gcloud' | 'gcloud-run' | 'libvirt' | 'podman';
 
 type StandIn = {
   readonly kind: StandInKind;
@@ -432,6 +432,7 @@ function usableContainerToolchain(): LocalContainerToolchainCheck {
  */
 type World = {
   readonly backend: Backend;
+  readonly aws: StandIn;
   readonly beam: StandIn;
   readonly beamContainer: StandIn;
   readonly gcloud: StandIn;
@@ -538,6 +539,10 @@ async function buildWorld({
    */
   const gcloudRun = createStandIn('gcloud-run',);
   /**
+   Stand-in AWS provider.
+   */
+  const aws = createStandIn('aws',);
+  /**
    Notifications the owner received.
    */
   const notifications: OwnerNotice[] = [];
@@ -601,6 +606,7 @@ async function buildWorld({
       return probe;
     },
     providers: {
+      aws: aws.backend,
       beam: beam.backend,
       'beam-container': beamContainer.backend,
       gcloud: gcloud.backend,
@@ -624,6 +630,7 @@ async function buildWorld({
   },);
   return {
     backend,
+    aws,
     beam,
     beamContainer,
     clean: async function remove(): Promise<void> {

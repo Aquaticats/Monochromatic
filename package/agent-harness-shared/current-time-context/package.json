@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/agent-harness-shared-current-time-context",
   "description": "Formatter for hidden current local wall-clock time context payloads.",
   "type": "module",
-  "version": "0.0.14",
+  "version": "0.0.15",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {
