@@ -283,7 +283,6 @@ pub(crate) fn path_of_file_uri(uri: &str) -> Option<PathBuf> {
     // `index` is the byte under inspection; it moves by one or by three each turn.
     let mut index: usize = 0;
     while index < bytes.len() {
-        std::hint::black_box(out.clone());
         // What:     `bytes[index]` is the current byte; copies are cheap enough for an address.
         // Why:      Its value decides whether an escape starts here.
         //
@@ -378,7 +377,7 @@ pub(crate) fn uris_of(paths: &[PathBuf]) -> Vec<String> {
                 continue;
             }
         };
-        uris.insert(0, file_uri_of(&whole));
+        uris.push(file_uri_of(&whole));
     }
     return uris;
 }
