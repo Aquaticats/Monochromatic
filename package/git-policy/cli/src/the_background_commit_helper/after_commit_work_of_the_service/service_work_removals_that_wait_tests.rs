@@ -40,7 +40,7 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drain_pending_claims::drain_pending_awaiting;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drained_and_replanning::Replanning;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers;
-use crate::the_background_commit_helper::after_commit_work_of_the_service::landed_sweep_one_per_repository::RUNNING_LANDED_SWEEPS;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::landed_sweep_one_per_repository::RUNNING_LANDED_SWEEPS;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_worktree_upkeep::landed_sweep_awaiting_within;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::{
@@ -548,19 +548,14 @@ fn a_stopped_sweep_stops_at_its_next_worktree_and_the_next_try_looks_at_the_rest
     let (reached_sender, reached_receiver) = std::sync::mpsc::channel::<()>();
     let reached_sender_cell: Arc<Mutex<Option<std::sync::mpsc::Sender<()>>>> =
         Arc::new(Mutex::new(Some(reached_sender)));
-    let (events_sender, events_receiver) = std::sync::mpsc::channel::<String>();
     let gate_for_look: Arc<(Mutex<bool>, Condvar)> = Arc::clone(&gate);
     let looks_for_look: Arc<Mutex<Vec<(std::thread::ThreadId, PathBuf)>>> = Arc::clone(&looks);
-    let events_for_look = events_sender.clone();
     let observer: Arc<dyn Fn(&Path) + Send + Sync> = Arc::new(move |worktree: &Path| {
         let first: bool = {
             let mut seen: std::sync::MutexGuard<'_, Vec<(std::thread::ThreadId, PathBuf)>> =
                 looks_for_look.lock().expect("the looks");
             let first: bool = seen.is_empty();
             seen.push((std::thread::current().id(), worktree.to_path_buf()));
-            if !first {
-                let _sent = events_for_look.send(format!("look:{}", worktree.display()));
-            }
             first
         };
         if !first {
@@ -602,56 +597,32 @@ fn a_stopped_sweep_stops_at_its_next_worktree_and_the_next_try_looks_at_the_rest
         .try_recv()
         .expect("the first try reached a worktree look before its wait ended");
     let first_thread: std::thread::ThreadId = looks.lock().expect("the looks")[0].0;
-    let second: Verdict = std::thread::scope(|scope| {
-        let events_for_second = events_sender.clone();
-        let handlers_for_second = &handlers;
-        let sweep_for_second = &sweep;
-        let table_for_second = table.clone();
-        let observer_for_second = Arc::clone(&observer);
-        let handle = scope.spawn(move || {
-            let verdict: Verdict = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
-                landed_sweep_awaiting_within(
-                    handlers_for_second,
-                    sweep_for_second,
-                    table_for_second,
-                    Duration::from_secs(60),
-                    Some(observer_for_second),
-                ),
-            )
-            .expect("the second call answers");
-            let _sent = events_for_second.send(format!("second:{verdict:?}"));
-            return verdict;
-        });
-        let event = events_receiver.recv_timeout(Duration::from_secs(3));
-        assert!(
-            event.is_err(),
-            "while the first look is held, no other sweep looks or finishes: {event:?}"
-        );
-        {
-            let (lock, wake) = &*gate;
-            let mut released: std::sync::MutexGuard<'_, bool> = lock.lock().expect("the gate");
-            *released = true;
-            wake.notify_all();
-        }
-        let finished = loop {
-            let next_event = events_receiver
-                .recv_timeout(Duration::from_secs(60))
-                .expect("the second call finishes after the running sweep ends");
-            if next_event.starts_with("second:") {
-                break next_event;
-            }
-        };
-        assert!(
-            finished.contains("Done"),
-            "the waiting try then finishes the sweep: {finished}"
-        );
-        return handle.join().expect("the second call's thread");
-    });
-    assert_eq!(
-        second,
-        Verdict::Done,
-        "the try that waited looked at the rest and finished"
+    let looks_before_second: usize = looks.lock().expect("the looks").len();
+    let second: Verdict = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+        landed_sweep_awaiting_within(
+            &handlers,
+            &sweep,
+            table.clone(),
+            Duration::from_secs(60),
+            Some(Arc::clone(&observer)),
+        ),
+    )
+    .expect("the second call answers");
+    assert!(
+        matches!(second, Verdict::Retry(ref reason) if reason.contains("another landed sweep")),
+        "a sweep that finds another one running gives the lane back: {second:?}"
     );
+    assert_eq!(
+        looks.lock().expect("the looks").len(),
+        looks_before_second,
+        "while the first look is held, no other sweep looks"
+    );
+    {
+        let (lock, wake) = &*gate;
+        let mut released: std::sync::MutexGuard<'_, bool> = lock.lock().expect("the gate");
+        *released = true;
+        wake.notify_all();
+    }
     let deadline: Instant = Instant::now() + Duration::from_secs(30);
     while RUNNING_LANDED_SWEEPS
         .lock()
@@ -674,9 +645,26 @@ fn a_stopped_sweep_stops_at_its_next_worktree_and_the_next_try_looks_at_the_rest
         from_first, 1,
         "the first try looked at its slow worktree only and stopped at the next"
     );
-    let mut seen: Vec<PathBuf> = records
-        .into_iter()
-        .map(|(_thread, path)| return path)
+    let later: Verdict = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+        landed_sweep_awaiting_within(
+            &handlers,
+            &sweep,
+            table,
+            Duration::from_secs(60),
+            None,
+        ),
+    )
+    .expect("the later try runs");
+    assert_eq!(
+        later,
+        Verdict::Done,
+        "the later try looked at the rest and finished"
+    );
+    let mut seen: Vec<PathBuf> = looks
+        .lock()
+        .expect("the looks")
+        .iter()
+        .map(|(_thread, path)| return path.clone())
         .collect();
     let mut expected: Vec<PathBuf> = worktrees;
     expected.sort();
@@ -704,6 +692,7 @@ struct SweepsAwaitingSlowly {
     table: PathBuf,
     ceiling: Duration,
     observer: Option<Arc<dyn Fn(&Path) + Send + Sync>>,
+    relinks: Option<Arc<Mutex<Vec<String>>>>,
 }
 
 impl WorkHandlers for SweepsAwaitingSlowly {
@@ -725,6 +714,16 @@ impl WorkHandlers for SweepsAwaitingSlowly {
         &self,
         _item: &WorkItem,
     ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn relink(
+        &self,
+        item: &WorkItem,
+    ) -> Verdict {
+        if let Some(seen) = self.relinks.as_ref() {
+            seen.lock().expect("the relinks").push(item.id());
+        }
         return Verdict::Done;
     }
 
@@ -790,6 +789,7 @@ fn a_look_longer_than_three_retries_still_finishes_the_sweep() {
         table,
         ceiling: Duration::from_millis(40),
         observer: Some(observer),
+        relinks: None,
     };
     let lease: Duration = Duration::from_millis(70);
     let started: Instant = Instant::now();
@@ -813,6 +813,151 @@ fn a_look_longer_than_three_retries_still_finishes_the_sweep() {
         done,
         "the item is still done in the end: {}",
         state_of(merged.common.as_path(), id.as_str())
+    );
+    remove(merged.root.as_path());
+}
+
+/// A relink begins while one sweep is held and another waits pending without a try.
+#[test]
+fn a_relink_begins_while_a_sweep_is_held_and_the_next_sweep_spends_no_try() {
+    let merged: Merged = a_merged_worktree("waits-sweep-while-relink-begins");
+    let table: PathBuf = an_empty_process_table(merged.root.as_path());
+    let gate: Arc<(Mutex<bool>, Condvar)> = Arc::new((Mutex::new(false), Condvar::new()));
+    let _release_the_gate: ReleaseTheSlowLook = ReleaseTheSlowLook(Arc::clone(&gate));
+    let releaser_gate: Arc<(Mutex<bool>, Condvar)> = Arc::clone(&gate);
+    let releaser = std::thread::spawn(move || {
+        let (lock, wake) = &*releaser_gate;
+        let deadline: Instant = Instant::now() + Duration::from_secs(10);
+        let mut released: std::sync::MutexGuard<'_, bool> = lock.lock().expect("the gate");
+        while !*released && Instant::now() < deadline {
+            let waited = wake
+                .wait_timeout(released, Duration::from_millis(100))
+                .expect("the gate wait");
+            released = waited.0;
+        }
+    });
+    let gate_for_look: Arc<(Mutex<bool>, Condvar)> = Arc::clone(&gate);
+    let observer: Arc<dyn Fn(&Path) + Send + Sync> = Arc::new(move |_worktree: &Path| {
+        let (lock, wake) = &*gate_for_look;
+        let mut released: std::sync::MutexGuard<'_, bool> = lock.lock().expect("the gate");
+        while !*released {
+            let waited = wake
+                .wait_timeout(released, Duration::from_secs(1))
+                .expect("the gate wait");
+            released = waited.0;
+        }
+    });
+    let relinks: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+    let handlers: SweepsAwaitingSlowly = SweepsAwaitingSlowly {
+        handlers: GitHandlers::new(git_context()),
+        table,
+        ceiling: Duration::from_millis(40),
+        observer: Some(observer),
+        relinks: Some(Arc::clone(&relinks)),
+    };
+    let lease: Duration = Duration::from_millis(200);
+    let _first: Option<Duration> = one_round_with_lease(merged.common.as_path(), &handlers, lease);
+    let first_id: String = merged.sweep.id();
+    assert_eq!(
+        state_of(merged.common.as_path(), first_id.as_str()),
+        CLAIMED,
+        "the first sweep keeps its claim while its look is held"
+    );
+    let before: crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::RegisteredBefore =
+        registered_before(merged.common.as_path()).expect("the registrations");
+    let second: WorkItem = record_sweep(
+        merged.common.as_path(),
+        &LandedSweepRecord {
+            landed_branch: String::from("main"),
+            before: String::from("1111111111111111111111111111111111111111"),
+            after: String::from("2222222222222222222222222222222222222222"),
+            source_root: Some(merged.root.join("repo")),
+            candidates: vec![LandedCandidate {
+                reference: String::from("refs/heads/no-such"),
+                tip: String::from("3333333333333333333333333333333333333333"),
+            }],
+            registered_before: before.admins(),
+        },
+    )
+    .expect("the second sweep record");
+    let second_id: String = second.id();
+    let relink: WorkItem = WorkItem {
+        kind: WorkKind::Relink,
+        repository: merged.root.join("repo"),
+        git_dir: merged.common.clone(),
+        branch_ref: String::from("refs/monochromatic/relink"),
+        oid: String::from("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"),
+        parent: String::from("{}"),
+        created: String::from("2026-12-25T00:00:00-05:00"),
+        tries: 0,
+        transport: false,
+    };
+    enqueue(work_directory(merged.common.as_path()).as_path(), &relink)
+        .expect("the relink is queued");
+    let began: Instant = Instant::now();
+    let _round: Option<Duration> = one_round_with_lease(merged.common.as_path(), &handlers, lease);
+    assert!(
+        relinks.lock().expect("the relinks").contains(&relink.id()),
+        "the relink began while the sweep's look is held"
+    );
+    assert!(
+        began.elapsed() < Duration::from_secs(5),
+        "the lane came back within the relink bound: {:?}",
+        began.elapsed()
+    );
+    assert_eq!(
+        state_of(merged.common.as_path(), second_id.as_str()),
+        PENDING,
+        "the second sweep waits pending while the first is held"
+    );
+    assert_eq!(
+        tries_of(merged.common.as_path(), second_id.as_str()),
+        0,
+        "waiting for the running sweep spent no try"
+    );
+    {
+        let (lock, wake) = &*gate;
+        let mut released: std::sync::MutexGuard<'_, bool> = lock.lock().expect("the gate");
+        *released = true;
+        wake.notify_all();
+    }
+    releaser.join().expect("the releaser");
+    let deadline: Instant = Instant::now() + Duration::from_secs(30);
+    while RUNNING_LANDED_SWEEPS
+        .lock()
+        .expect("the landed sweep registry")
+        .iter()
+        .any(|known| return known == &merged.common)
+    {
+        assert!(
+            Instant::now() < deadline,
+            "the first sweep's thread did not end"
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let mut done: bool = false;
+    let started: Instant = Instant::now();
+    while started.elapsed() < Duration::from_secs(20) {
+        let _round: Option<Duration> =
+            one_round_with_lease(merged.common.as_path(), &handlers, lease);
+        if state_of(merged.common.as_path(), second_id.as_str()) == DONE {
+            done = true;
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(done, "the second sweep ends done afterwards");
+    let done_text: String = std::fs::read_to_string(
+        state_directory(work_directory(merged.common.as_path()).as_path(), DONE)
+            .join(second_id.as_str()),
+    )
+    .expect("the second sweep's done record");
+    assert_eq!(
+        WorkItem::decode(done_text.as_str())
+            .expect("a record")
+            .tries,
+        0,
+        "the second sweep spent no try"
     );
     remove(merged.root.as_path());
 }

@@ -202,6 +202,7 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
                 None => LOOK_AGAIN_AFTER_DEFERRING,
             });
         }
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::landed_sweeps_waiting(claims.waiting_for_sweep.as_slice(), &mut look_again);
         let claimed: Vec<Claimed> = claims.claimed;
         for item in &claimed {
             held.hold(item);

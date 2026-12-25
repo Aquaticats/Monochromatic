@@ -34,7 +34,10 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
     record_removed_worktree,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal::sweep_landed_worktrees_for_record;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::landed_sweep_one_per_repository::LandedSweepWaiting;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedSweepControl;
+use crate::the_background_commit_helper::landing_commits::housekeeping_of_one_round::LOOK_AGAIN_AFTER_DEFERRING;
+use std::time::Duration;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::{
     LandedPlace,
     LandedSweep,
@@ -105,6 +108,28 @@ pub const LANDED_SWEEP_EXAMINING: &str = "landed-sweep-examining";
 
 /// The instant in a sweep at which the service stops itself if a control armed a fault here.
 pub const LANDED_SWEEP_BEFORE_EXAMINE: &str = "landed-sweep-before-examine";
+
+/// What:
+///  Log every landed sweep this look left pending and set when to look again.
+/// Why:
+///  The waiting sweep keeps its tries and its place,
+///  and the lane asks for another look after its own pause.
+///
+pub(crate) fn landed_sweeps_waiting(
+    waiting: &[LandedSweepWaiting],
+    look_again: &mut Option<Duration>,
+) {
+    if waiting.is_empty() {
+        return;
+    }
+    for one in waiting {
+        log(format!("the landed sweep {} stays queued: {}", one.id, one.reason).as_str());
+    }
+    *look_again = Some(match look_again {
+        Some(sooner) => sooner.min(LOOK_AGAIN_AFTER_DEFERRING),
+        None => LOOK_AGAIN_AFTER_DEFERRING,
+    });
+}
 
 /// What:
 ///  Record the notices for one finished sweep,

@@ -20,7 +20,7 @@
 //! function trashAwaiting(handlers: GitHandlers, item: WorkItem): Promise<Verdict> { /* ... */ }
 //! ```
 
-use super::landed_sweep_one_per_repository::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::landed_sweep_one_per_repository::{
     LandedSweepIsRunning,
     begin_a_landed_sweep,
 };
@@ -42,10 +42,7 @@ use std::sync::atomic::{
     AtomicBool,
     Ordering,
 };
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Duration;
 
 /// The thread name one removal of a whole worktree carries in a process listing,
 /// so a removal that gave no answer is recognisable.
@@ -324,19 +321,11 @@ pub(crate) fn landed_sweep_awaiting_within<'a>(
     before_worktree: Option<Arc<dyn Fn(&Path) + Send + Sync>>,
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
     return Box::pin(async move {
-        let wait_until: Instant = Instant::now()
-            + crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING;
-        let running: LandedSweepIsRunning = loop {
-            if let Some(running) = begin_a_landed_sweep(item.git_dir.as_path()) {
-                break running;
-            }
-            if Instant::now() >= wait_until {
-                return Verdict::Retry(format!(
-                    "the landed sweep of {} did not end while this try waited for it",
-                    item.repository.display()
-                ));
-            }
-            tokio::time::sleep(Duration::from_millis(25)).await;
+        let Some(running) = begin_a_landed_sweep(item.git_dir.as_path()) else {
+            return Verdict::Retry(format!(
+                "another landed sweep of {} is running",
+                item.repository.display()
+            ));
         };
         let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
             handlers.context.clone();
