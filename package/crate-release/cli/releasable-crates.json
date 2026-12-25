@@ -422,6 +422,7 @@
     "crateDir": "package/desktop-notification/core-rust",
     "scope": "desktop-notification/core-rust",
     "pinFiles": [
+      "package/before-enter/cli/Cargo.toml",
       "package/desktop-notification/c-library/Cargo.toml",
       "package/file-enforcer/core-rust/Cargo.toml",
       "package/media-controls/core-rust/Cargo.toml",
@@ -430,6 +431,7 @@
     ],
     "checkBins": [],
     "lockDirs": [
+      "package/before-enter/cli",
       "package/desktop-notification/c-library",
       "package/file-enforcer/cli",
       "package/file-enforcer/core-rust",
