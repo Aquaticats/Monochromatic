@@ -26,6 +26,7 @@ import {
   DEV_TOOLS_RUSTUP_HOME,
   DEV_TOOLS_RUSTUP_INIT_PATH,
 } from './dev-tools-recipe-paths.ts';
+import { cargoShadowInstallLinesOf, } from './dev-tools-recipe-cargo-shadow.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import {
   devToolsPackageCleanLinesOf,
@@ -180,8 +181,8 @@ export function devToolsRecipeTemplateOf({
     '  exit 0',
     'fi',
     `mkdir --parents ${DEV_TOOLS_ROOT}`,
-    'rm --recursive --force /opt/mvm-dev-tools/node /opt/mvm-dev-tools/pnpm /opt/mvm-dev-tools/pants /opt/mvm-dev-tools/linter /opt/mvm-dev-tools/podman /opt/mvm-dev-tools/git /opt/mvm-dev-tools/git-lfs /opt/mvm-dev-tools/openssh /opt/mvm-dev-tools/rustup /opt/mvm-dev-tools/rustup-cargo /opt/mvm-dev-tools/cargo-nextest /opt/mvm-dev-tools/bin',
-    'rm --force /opt/mvm-dev-tools/manifest',
+    'rm --recursive --force /opt/mvm-dev-tools/node /opt/mvm-dev-tools/pnpm /opt/mvm-dev-tools/pants /opt/mvm-dev-tools/linter /opt/mvm-dev-tools/podman /opt/mvm-dev-tools/git /opt/mvm-dev-tools/git-lfs /opt/mvm-dev-tools/openssh /opt/mvm-dev-tools/rustup /opt/mvm-dev-tools/rustup-cargo /opt/mvm-dev-tools/cargo-nextest /opt/mvm-dev-tools/cargo-shadow /opt/mvm-dev-tools/cargo-shadow-bin /opt/mvm-dev-tools/bin',
+    'rm --force /opt/mvm-dev-tools/manifest /etc/profile.d/mvm-dev-tools-cargo-shadow.sh /usr/local/sbin/cargo /usr/local/bin/cargo-shadow',
     ...devToolsPackageInstallLinesOf(system,),
     `echo ${quotedWord(`mvm dev tools: installing node ${pins.node
       .release}`,)}`,
@@ -221,6 +222,7 @@ export function devToolsRecipeTemplateOf({
       stripComponents: 0,
     },),
     `chmod 0755 ${DEV_TOOLS_NEXTEST_DIR}/cargo-nextest`,
+    ...cargoShadowInstallLinesOf({ release: pins.cargoShadow, }),
     ...archiveInstallLinesOf({
       archivePath: DEV_TOOLS_DOWNLOAD_PATH,
       compressFlag: '--gzip',
