@@ -259,7 +259,7 @@ async function prepareWorktree(sandbox: Sandbox,): Promise<{
       'HEAD',
     ],
     { env: gitEnv, },
-  ),).stdout.trim();
+  )).stdout.trim();
   return {
     bare,
     commit,
