@@ -1575,7 +1575,7 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
+        ":build",
         "//:workspace_sources_package_advisor_reviewer-prompt",
     ],
     workdir=".",
