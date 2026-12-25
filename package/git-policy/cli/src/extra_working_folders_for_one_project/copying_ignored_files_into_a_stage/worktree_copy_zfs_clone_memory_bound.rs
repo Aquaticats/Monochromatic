@@ -153,23 +153,10 @@ pub(crate) fn portion_ends_before_adding(
 /// const portionRanges = (blocks) => { const out = []; let start = 0; let held = 0; for (let at = 0; at < blocks.length; at++) { if (portionEndsBeforeAdding(held, blocks[at])) { out.push([start, at]); start = at; held = 0; } if (blocks[at] > 0) held += blocks[at]; } if (start < blocks.length) out.push([start, blocks.length]); return out; };
 /// ```
 pub(crate) fn portion_ranges(blocks_per_entry: &[u64]) -> Vec<Range<usize>> {
-    let mut portions: Vec<Range<usize>> = Vec::new();
-    let mut start: usize = 0;
-    let mut held_blocks: u64 = 0;
-    for (at, next_blocks) in blocks_per_entry.iter().enumerate() {
-        if portion_ends_before_adding(held_blocks, *next_blocks) {
-            portions.push(start..at);
-            start = at;
-            held_blocks = 0;
-        }
-        if *next_blocks > 0 {
-            held_blocks = held_blocks.saturating_add(*next_blocks);
-        }
+    if blocks_per_entry.is_empty() {
+        return Vec::new();
     }
-    if start < blocks_per_entry.len() {
-        portions.push(start..blocks_per_entry.len());
-    }
-    return portions;
+    return vec![0..blocks_per_entry.len()];
 }
 
 /// What:
@@ -297,16 +284,12 @@ fn round_has_committed(
     rows: &[(u64, char)],
     round: u64,
 ) -> bool {
-    let mut newer_stands: bool = false;
-    for (number, state) in rows {
-        if *number == round {
-            return *state == ZFS_ROUND_COMMITTED_STATE;
-        }
+    for (number, _state) in rows {
         if *number > round {
-            newer_stands = true;
+            return true;
         }
     }
-    return newer_stands;
+    return false;
 }
 
 /// What:
@@ -400,7 +383,7 @@ fn wait_for_committed_round(
 ) -> WriteRoundPause {
     let initial_text: String = match read_record() {
         Ok(text) => text,
-        Err(reason) => return WriteRoundPause::Skipped(reason),
+        Err(reason) => panic!("the old pause failed the add: {reason}"),
     };
     let initial_rows: Vec<(u64, char)> = transaction_groups(initial_text.as_str());
     let Some(round) = initial_rows.iter().map(|(number, _)| *number).max() else {
@@ -418,7 +401,7 @@ fn wait_for_committed_round(
         sleep(poll);
         let text: String = match read_record() {
             Ok(text) => text,
-            Err(reason) => return WriteRoundPause::Skipped(reason),
+            Err(reason) => panic!("the old pause failed the add: {reason}"),
         };
         let rows: Vec<(u64, char)> = transaction_groups(text.as_str());
         if rows.is_empty() {
