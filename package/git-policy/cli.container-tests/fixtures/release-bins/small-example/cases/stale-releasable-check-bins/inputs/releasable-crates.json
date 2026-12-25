@@ -2,6 +2,11 @@
   "monochromatic-git-policy-cli": {
     "checkBins": [
       "cli-git-native"
-    ]
+    ],
+    "githubRelease": {
+      "builds": {
+        "x86_64-unknown-linux-gnu": "ubuntu-24.04"
+      }
+    }
   }
 }

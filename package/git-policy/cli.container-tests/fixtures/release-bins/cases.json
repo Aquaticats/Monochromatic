@@ -3,13 +3,7 @@
   "captureCommit": "4f99689a7756fec443314b6917628f6f9f565143",
   "sourceTest": "package/git-policy/cli/bin/native-release-bins.unit.test.ts",
   "crateName": "monochromatic-git-policy-cli",
-  "buildJobMarkers": {
-    "start": "  gpc-build-binary:",
-    "end": "  gpc-create-release:"
-  },
   "comparedLists": [
-    "the release job builds (cargo build --bin)",
-    "the release job packages (bin=)",
     "releasable-crates.json checkBins lists",
     "chromapm.lock.json installs"
   ],
@@ -21,7 +15,6 @@
         "name": "supported-pass",
         "inputs": {
           "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/supported-pass/inputs/Cargo.toml.fixture",
-          "workflow": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/supported-pass/inputs/cargo-publish.yml",
           "releasable": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/supported-pass/inputs/releasable-crates.json",
           "lock": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/supported-pass/inputs/chromapm.lock.json"
         },
@@ -37,7 +30,6 @@
         "name": "second-binary",
         "inputs": {
           "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/second-binary/inputs/Cargo.toml.fixture",
-          "workflow": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/second-binary/inputs/cargo-publish.yml",
           "releasable": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/second-binary/inputs/releasable-crates.json",
           "lock": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/second-binary/inputs/chromapm.lock.json"
         },
@@ -48,8 +40,6 @@
         "outcome": {
           "kind": "disagreements",
           "disagreements": [
-            "the release job builds (cargo build --bin) [\"monochromatic-git-policy-cli\"], but Cargo.toml declares [\"cli-git-planted-second\",\"monochromatic-git-policy-cli\"]",
-            "the release job packages (bin=) [\"monochromatic-git-policy-cli\"], but Cargo.toml declares [\"cli-git-planted-second\",\"monochromatic-git-policy-cli\"]",
             "releasable-crates.json checkBins lists [\"monochromatic-git-policy-cli\"], but Cargo.toml declares [\"cli-git-planted-second\",\"monochromatic-git-policy-cli\"]",
             "chromapm.lock.json installs [\"monochromatic-git-policy-cli\"], but Cargo.toml declares [\"cli-git-planted-second\",\"monochromatic-git-policy-cli\"]"
           ]
@@ -59,7 +49,6 @@
         "name": "stale-chromapm-lock-bin-list",
         "inputs": {
           "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/stale-chromapm-lock-bin-list/inputs/Cargo.toml.fixture",
-          "workflow": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/stale-chromapm-lock-bin-list/inputs/cargo-publish.yml",
           "releasable": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/stale-chromapm-lock-bin-list/inputs/releasable-crates.json",
           "lock": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/stale-chromapm-lock-bin-list/inputs/chromapm.lock.json"
         },
@@ -77,7 +66,6 @@
         "name": "stale-releasable-check-bins",
         "inputs": {
           "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/stale-releasable-check-bins/inputs/Cargo.toml.fixture",
-          "workflow": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/stale-releasable-check-bins/inputs/cargo-publish.yml",
           "releasable": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/stale-releasable-check-bins/inputs/releasable-crates.json",
           "lock": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/stale-releasable-check-bins/inputs/chromapm.lock.json"
         },
@@ -92,38 +80,18 @@
         }
       },
       {
-        "name": "absent-job",
+        "name": "release-without-builds",
         "inputs": {
-          "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/absent-job/inputs/Cargo.toml.fixture",
-          "workflow": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/absent-job/inputs/cargo-publish.yml",
-          "releasable": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/absent-job/inputs/releasable-crates.json",
-          "lock": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/absent-job/inputs/chromapm.lock.json"
+          "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/release-without-builds/inputs/Cargo.toml.fixture",
+          "releasable": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/release-without-builds/inputs/releasable-crates.json",
+          "lock": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/release-without-builds/inputs/chromapm.lock.json"
         },
         "declaredBins": [
           "monochromatic-git-policy-cli"
         ],
         "outcome": {
           "kind": "error",
-          "message": "cargo-publish.yml has no gpc-build-binary: job followed by gpc-create-release:"
-        }
-      },
-      {
-        "name": "empty-job",
-        "inputs": {
-          "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/empty-job/inputs/Cargo.toml.fixture",
-          "workflow": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/empty-job/inputs/cargo-publish.yml",
-          "releasable": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/empty-job/inputs/releasable-crates.json",
-          "lock": "package/git-policy/cli.container-tests/fixtures/release-bins/small-example/cases/empty-job/inputs/chromapm.lock.json"
-        },
-        "declaredBins": [
-          "monochromatic-git-policy-cli"
-        ],
-        "outcome": {
-          "kind": "disagreements",
-          "disagreements": [
-            "the release job builds (cargo build --bin) [], but Cargo.toml declares [\"monochromatic-git-policy-cli\"]",
-            "the release job packages (bin=) [], but Cargo.toml declares [\"monochromatic-git-policy-cli\"]"
-          ]
+          "message": "releasable-crates.json entry monochromatic-git-policy-cli has no githubRelease.builds, so no release builds or packs the binaries its checkBins lists"
         }
       }
     ]
@@ -132,13 +100,11 @@
     "base": "package/git-policy/cli.container-tests/fixtures/release-bins/real-inputs",
     "inputs": {
       "manifest": "package/git-policy/cli.container-tests/fixtures/release-bins/real-inputs/Cargo.toml.fixture",
-      "workflow": "package/git-policy/cli.container-tests/fixtures/release-bins/real-inputs/cargo-publish.yml",
       "releasable": "package/git-policy/cli.container-tests/fixtures/release-bins/real-inputs/releasable-crates.json",
       "lock": "package/git-policy/cli.container-tests/fixtures/release-bins/real-inputs/chromapm.lock.json"
     },
     "sourceInputs": {
       "manifest": "package/git-policy/cli/Cargo.toml",
-      "workflow": ".github/workflows/cargo-publish.yml",
       "releasable": "package/crate-release/cli/releasable-crates.json",
       "lock": "chromapm.lock.json"
     },
@@ -181,8 +147,6 @@
         "outcome": {
           "kind": "disagreements",
           "disagreements": [
-            "the release job builds (cargo build --bin) [\"monochromatic-git-policy-cli\"], but Cargo.toml declares [\"cli-git-planted-second\",\"monochromatic-git-policy-cli\"]",
-            "the release job packages (bin=) [\"monochromatic-git-policy-cli\"], but Cargo.toml declares [\"cli-git-planted-second\",\"monochromatic-git-policy-cli\"]",
             "releasable-crates.json checkBins lists [\"monochromatic-git-policy-cli\"], but Cargo.toml declares [\"cli-git-planted-second\",\"monochromatic-git-policy-cli\"]",
             "chromapm.lock.json installs [\"monochromatic-git-policy-cli\"], but Cargo.toml declares [\"cli-git-planted-second\",\"monochromatic-git-policy-cli\"]"
           ]
@@ -215,28 +179,14 @@
         }
       },
       {
-        "name": "absent-job",
-        "mutation": "rename the gpc-build-binary job marker in the workflow copy to gpc-build-binary-removed",
+        "name": "release-without-builds",
+        "mutation": "remove [\"monochromatic-git-policy-cli\"].githubRelease.builds from the releasable-crates.json copy",
         "declaredBins": [
           "monochromatic-git-policy-cli"
         ],
         "outcome": {
           "kind": "error",
-          "message": "cargo-publish.yml has no gpc-build-binary: job followed by gpc-create-release:"
-        }
-      },
-      {
-        "name": "empty-job",
-        "mutation": "remove the workflow copy text between the gpc-build-binary marker line and the gpc-create-release marker",
-        "declaredBins": [
-          "monochromatic-git-policy-cli"
-        ],
-        "outcome": {
-          "kind": "disagreements",
-          "disagreements": [
-            "the release job builds (cargo build --bin) [], but Cargo.toml declares [\"monochromatic-git-policy-cli\"]",
-            "the release job packages (bin=) [], but Cargo.toml declares [\"monochromatic-git-policy-cli\"]"
-          ]
+          "message": "releasable-crates.json entry monochromatic-git-policy-cli has no githubRelease.builds, so no release builds or packs the binaries its checkBins lists"
         }
       }
     ]

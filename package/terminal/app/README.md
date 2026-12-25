@@ -67,6 +67,31 @@ The cargo tasks of this package run it first (a no-op when current) and pass `GH
 which skips this package with the task's name when they are missing.
 `pants --no-pantsd export-codegen //package/terminal/app:test.bin` checks the manifest rules.
 
+## Testing the built program
+
+`pants --no-pantsd export-codegen //package/terminal/app:test.wayland` starts the built `monochromatic-terminal`
+in the repository's nested Wayland compositor (`package/nested-wayland-session/cli`),
+headless and with software rendering,
+so it opens no window on the desktop and needs no graphics card.
+[The test](tests/the_built_terminal_starts_the_shell_in_its_window_and_ends_when_it_closes.rs)
+gives the terminal a `HOME` of its own and a `SHELL` that prints a coloured marker,
+waits for the marker in a picture of the window,
+closes the window
+and expects exit status 0 and no error line.
+The plain `test` task leaves this test out.
+[The module that starts a program in the compositor](tests/running_a_built_program_in_a_headless_compositor/mod.rs)
+is used by the file manager's test too.
+
+The host needs what `build` needs (`cargo`,
+`zig`,
+and `pkg-config` finding `fontconfig` and `freetype2`),
+what the compositor's build needs (`pkg-config` finding `wayland-server`,
+`xkbcommon` and `libdrm`),
+and at run time Mesa's EGL with its software renderer,
+`dbus-daemon` and a font.
+The test itself never runs in the container,
+which has no compositor.
+
 ## Scroll bridge
 
 Slint stores the pixel scroll offset in the `Flickable` viewport.

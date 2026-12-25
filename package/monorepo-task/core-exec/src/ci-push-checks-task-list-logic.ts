@@ -19,6 +19,11 @@ import {
   say,
   sayOnStandardError
 } from './github-actions-step-support.ts';
+import {
+  PANTS_PROGRAM,
+  pantsTaskInvocationOf,
+} from './pants-task-invocation.ts';
+import { shellWordAsPrintfQ, } from './shell-word-as-printf-q.ts';
 
 //region The lines
 
@@ -73,6 +78,47 @@ export function taskLinesOf({ text, }: { readonly text: string; },): readonly (r
 }
 
 //endregion The lines
+
+//region Repeating one
+
+/**
+ The command line that runs one task line again at the repository root, as this program runs it.
+
+ @param words - one task line's words, whose first is the task reference
+
+ @returns the Pants command, led by the variables its forwarded flags become
+
+ @example
+ ```ts
+ commandLineOfTask({ words: ['//package/logger/core.fuzz:fuzz', '--', '--budget', '3000'] });
+ // 'pants --no-pantsd run //package/logger/core.fuzz:fuzz -- --budget 3000'
+ ```
+ */
+export function commandLineOfTask({ words, }: { readonly words: readonly string[]; },): string {
+  /**
+   The arguments and variables the task line needs.
+   */
+  const invocation = pantsTaskInvocationOf({ words, },);
+  return [
+    ...Object.entries(invocation.env,)
+      .map(function assignmentOf([
+        name,
+        value,
+      ]: readonly [
+        string,
+        string
+      ],): string {
+        return `${name}=${shellWordAsPrintfQ(value,)}`;
+      },),
+    PANTS_PROGRAM,
+    ...invocation.args
+      .map(function quotedOf(word: string,): string {
+        return shellWordAsPrintfQ(word,);
+      },),
+  ].join(' ',);
+}
+
+//endregion Repeating one
 
 //region Running them
 

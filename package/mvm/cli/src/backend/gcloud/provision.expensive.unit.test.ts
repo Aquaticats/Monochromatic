@@ -36,6 +36,8 @@ import {
   describe,
   expect,
   it,
+  type NeedProbe,
+  testWithItsNeeds,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -44,8 +46,7 @@ import {
 } from '../../../dist/final/node/index.mjs';
 import {
   GCLOUD_PERMISSION_ABSENT_VARIABLE,
-  type NeedProbe,
-  testWithItsNeeds,
+  howToGoOnWithoutAnAbsentNeed,
 } from '../fixture.fail-or-skip-a-live-billed-run-whose-need-is-absent.ts';
 
 //region Names
@@ -95,7 +96,7 @@ await describe({
   children: [
     it({
       name: 'creates one spot machine, lists it, destroys it and confirms it gone',
-      ...testWithItsNeeds({ ...probeThePermission(), fn: async () => {
+      ...testWithItsNeeds({ ...probeThePermission(), howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
         /**
          Machine name generated at run time; no label is written in this file.
          */

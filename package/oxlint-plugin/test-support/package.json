@@ -1,6 +1,6 @@
 {
   "name": "@monochromatic-dev/oxlint-plugin-test-support",
-  "version": "0.0.77",
+  "version": "0.0.78",
   "private": true,
   "type": "module",
   "description": "Dev-only shared test harness helpers for Monochromatic oxlint plugin fixtures.",

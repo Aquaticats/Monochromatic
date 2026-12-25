@@ -30,7 +30,7 @@ MXQ:
 Size design matrices by consequential independent dimensions and meaningful variants,
 never by a number the user gave only as an example.
 
-HFM:
+HQF:
 Ask visual-design questions via one self-contained,
 verified HTML form:
 built options,

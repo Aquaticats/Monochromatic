@@ -4,7 +4,7 @@
   "description": "Visible child Pi session spawner with automatic parent result forwarding.",
   "type": "module",
   "private": true,
-  "version": "0.0.109",
+  "version": "0.0.110",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

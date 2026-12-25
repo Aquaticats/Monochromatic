@@ -485,7 +485,8 @@ and repeating a finished rollback from any state leaves the same files.
 - A plan command example is
   `{"trusted":true,"problems":[],"unreadable":[],"put_aside":[],"older":true,"unfinished":false,"rolling_back":false,"folders":49,"folder_answers":46,"folders_kept":3,"single_programs":6,"programs":1856,"answers":52,"old_rules":2009,"new_rules":1906,"rules_to_remove":1856,"rules_kept":153,...}`.
 
-The pure decision modules compile and run their branch tests on Linux:
+The pure decision modules compile and run their branch tests on Linux.
+The test in `tests/` starts the built `wfwc-svc` and expects a refusal that reports a failure:
 
 ```sh
 # package/windows-firewall/service-app/

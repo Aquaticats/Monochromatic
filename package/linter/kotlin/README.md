@@ -44,11 +44,31 @@ mirroring `require-tsdoc`:
   destructuring entries,
   and `init` blocks
 
-The implementation overrides a single choke point,
-`visitDeclaration`,
-because every declaration kind delegates to it in the PSI visitor chain.
-The `super` call preserves the tree walk into bodies,
-which is what reaches local and nested declarations.
+The implementation replaces the walk that `Rule` comes with (it overrides `visit`):
+it goes over every node of the file once,
+children before their parent,
+which reaches local and nested declarations,
+and looks at each node that is a `KtDeclaration`.
+The inherited walk calls itself once per level of the syntax tree,
+so deeply nested source overflowed the stack;
+this one follows the tree's own links and takes no stack for depth.
+It looks for a declaration's KDoc among its own child nodes,
+because the compiler's `docComment` property climbs to the top of the file for every declaration.
+
+detekt itself still recurses on deeply nested source,
+in its metrics,
+its built-in rules and its `@Suppress` filter:
+[what overflows and at what depth](../../../doc/troubleshooting/detekt-stack-overflow-on-deeply-nested-source.md).
+
+### Tests on large and deeply nested sources
+
+The package's `test` task runs the rule on small sources,
+on very long and very deeply nested ones,
+and through detekt's command line with the built jar as a plugin,
+there also on sources that break off inside a comment,
+a string or a class.
+The timing tests compare one round's runs at half and full size,
+never a number of milliseconds.
 
 ## How it runs monorepo-wide
 
@@ -83,6 +103,17 @@ Run one with `pants --no-pantsd export-codegen //package/linter/kotlin:<task>`.
 The Gradle wrapper reads the locked JDK path from `chromapm.lock.json` when
 `JAVA_HOME` is unset or invalid,
 so it finds the toolchain `chromapm` installed without a runner exporting it.
+
+## Tests
+
+`pants --no-pantsd export-codegen //package/linter/kotlin:test` runs them,
+and the log names each test.
+The task never counts as up to date,
+because the tests read files all over the repository that Gradle does not track.
+
+The push checks run them when a push changes this package or anything else they open
+([which changes those are](../../monorepo-task/core-exec/README.md#the-kotlin-linters-tests)),
+and the publish workflow runs them before it uploads.
 
 ## Maven Central publication
 

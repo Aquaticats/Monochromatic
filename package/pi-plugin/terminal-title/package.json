@@ -4,7 +4,7 @@
   "description": "Terminal tab title extension for pi: shows current tool, session state, and user prompt in the terminal window title",
   "type": "module",
   "private": true,
-  "version": "0.0.91",
+  "version": "0.0.92",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

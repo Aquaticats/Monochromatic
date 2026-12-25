@@ -153,6 +153,7 @@ use self::bounded_calls::{
 /// Re-exports the two questions asked before a pass.
 pub use self::bounded_calls::{
     repository_of,
+    run_program,
     why_podman_cannot_be_used,
 };
 /// Reads Podman's image and volume JSON rows.

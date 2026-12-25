@@ -119,16 +119,12 @@ impl Controller {
         first_index: usize,
         names: Vec<String>,
         paths: Vec<PathBuf>,
+        walk_waits: bool,
     ) {
         if !self.restore_matches(id) {
             return;
         }
-        self.note_walked_rows(first_index, paths);
-        self.emit(Update::ScanBatch {
-            first_index,
-            names,
-        });
-        self.list_the_walked_rows();
+        self.take_walked_batch(first_index, names, paths, walk_waits);
     }
 
     /// Finishes a restore when the whole opened folder has been walked.

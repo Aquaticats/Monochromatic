@@ -2,11 +2,16 @@
  The last job of `.github/workflows/push-checks.yml`: what the plan said would run compared with what the jobs concluded,
  and the one status the finishing run's commit gets.
 
- The quick job never fails on a check's result, so a red check would otherwise end a green run: every check step carries
- `continue-on-error`, and a step's `continue-on-error` is what makes the jobs API report a failing step as `success`
- (measured in `advisory-core.yml` run 47659907688). Every job publishes each of its checks' own step outcomes, and this
- program compares them with the plan's `check-<id>-runs` and `check-<id>-fail` answers: a planned check that did not pass
- is the run's failure, and so is a check whose record could not be read, which the plan refuses to run at all.
+ Every check step carries `continue-on-error`, so that the checks and record steps behind it still run, and the job's
+ last step (`ci-push-checks-job-gate.ts`) turns the job red once they have. Every job publishes each of its checks' own
+ step outcomes, and this program compares them with the plan's `check-<id>-runs` and `check-<id>-fail` answers: a planned
+ check that did not pass is the run's failure, and so is a check whose record could not be read, which the plan refuses to
+ run at all.
+
+ A check's own step outcome is its answer. A job that carries several checks ends red when any of them fails, so its
+ conclusion says nothing about one of them. Only a sharded check, for which the plan writes `check-<id>-matrix`, takes its
+ job's conclusion too: each shard publishes the same output, so the outcome says what one shard did and the conclusion
+ says what all of them did. A job conclusion the workflow did not hand over is never read as a pass.
 
  The workflow runs one whole run at a time per event and ref, and a newer pending run replaces only the waiting run
  before any of its jobs start. A run that starts therefore keeps every job it selected, and no job is replaced while it
@@ -43,10 +48,9 @@ const SUCCEEDED = 'success';
 const SKIPPED = 'skipped';
 
 /**
- The job results that let a planned check keep the verdict its own step reported.
+ The job results that let a sharded check keep the verdict its published step outcome reported.
  */
 const THROUGH_JOB_RESULTS: ReadonlySet<string> = new Set([
-  '',
   SUCCEEDED,
   SKIPPED,
 ],);
@@ -71,6 +75,10 @@ const REASON_KEY_TAIL = '-reason';
  The key a job publishes one check's own step outcome under.
  */
 const OUTCOME_KEY_TAIL = '-outcome';
+/**
+ The key the plan's answers name a sharded check's matrix under, as its last part.
+ */
+const MATRIX_KEY_TAIL = '-matrix';
 
 /**
  The job that holds the plan and the quick checks, as `jobs.<id>` spells it.
@@ -143,6 +151,10 @@ export type CheckReport = {
    */
   readonly id: string;
   /**
+   The job that runs it, as `jobs.<id>` spells it, which is where a reader looks.
+   */
+  readonly job: string;
+  /**
    What its answer is.
    */
   readonly verdict: CheckVerdict;
@@ -161,7 +173,7 @@ export type RunReport = {
    */
   readonly checks: readonly CheckReport[];
   /**
-   One line per job whose conclusion is a failure, which is a job that failed outside any check's own result.
+   One line per job that neither passed nor was skipped, whether a check in it failed or something around them did.
    */
   readonly failedJobs: readonly string[];
   /**
@@ -263,9 +275,6 @@ function outcomeOf({
 /**
  The conclusion the job that carries one check reported, or an empty string when the input names no such job.
 
- A matrix job's conclusion is the aggregate of its shards, so a shard whose step failed reddens the job even when
- another shard's output overwrote the shared outcome key.
-
  @param input - the plan's answers and every job's own answer
 
  @param check - the check whose job is read
@@ -316,12 +325,19 @@ export function reportOf({
    What the plan's own line for this check said.
    */
   const reason = input.plan[`${RUNS_KEY_LEAD}${check.id}${REASON_KEY_TAIL}`] ?? 'the plan gave no reason';
+  /**
+   What every answer about this check starts with.
+   */
+  const named = {
+    id: check.id,
+    job: check.job,
+  };
   if (reportedFailed({
     plan: input.plan,
     id: check.id,
   },)) {
     return {
-      id: check.id,
+      ...named,
       verdict: 'unreadable',
       detail: `${reason}. Nothing was run for it: a check whose last passed commit no read could settle must not run blind, and the Actions API read has to be fixed before its next run can tell anything.`,
     };
@@ -331,7 +347,7 @@ export function reportOf({
     id: check.id,
   },)) {
     return {
-      id: check.id,
+      ...named,
       verdict: 'not-needed',
       detail: reason,
     };
@@ -343,31 +359,42 @@ export function reportOf({
     input,
     check,
   },);
-  if (outcome === SUCCEEDED) {
-    /**
-     The conclusion the job that carries this check reported.
-     */
-    const jobResult = jobResultOf({
-      input,
-      check,
-    },);
-    if (!THROUGH_JOB_RESULTS.has(jobResult,)) {
-      return {
-        id: check.id,
-        verdict: 'failed',
-        detail: `${reason}. The job that carries it ended "${jobResult}", so one of its steps or shards did not carry it through; read that job's logs.`,
-      };
-    }
+  if (outcome !== SUCCEEDED) {
     return {
-      id: check.id,
-      verdict: 'passed',
-      detail: reason,
+      ...named,
+      verdict: 'failed',
+      detail: `${reason}. Its own step ended "${outcome === '' ? 'unreported' : outcome}", so the job it belongs to did not carry it through; read that job's log.`,
+    };
+  }
+  /**
+   The conclusion the job that carries this check reported.
+   */
+  const jobResult = jobResultOf({
+    input,
+    check,
+  },);
+  if (jobResult === '') {
+    return {
+      ...named,
+      verdict: 'failed',
+      detail: `${reason}. The last job was handed no result for the job "${check.job}", so nothing says it carried the check through; list the job in the "needs" of the status job and hand its result over in the env of the status step.`,
+    };
+  }
+  /**
+   Whether the plan split this check into shards, whose one job conclusion covers all of them.
+   */
+  const sharded = `${RUNS_KEY_LEAD}${check.id}${MATRIX_KEY_TAIL}` in input.plan;
+  if (sharded && (!THROUGH_JOB_RESULTS.has(jobResult,))) {
+    return {
+      ...named,
+      verdict: 'failed',
+      detail: `${reason}. The job that carries its shards ended "${jobResult}", so at least one shard did not carry it through; read that job's logs.`,
     };
   }
   return {
-    id: check.id,
-    verdict: 'failed',
-    detail: `${reason}. Its own step ended "${outcome === '' ? 'unreported' : outcome}", so the job it belongs to did not carry it through; read that job's log.`,
+    ...named,
+    verdict: 'passed',
+    detail: reason,
   };
 }
 
@@ -406,7 +433,7 @@ export function verdictOf({ input, }: { readonly input: StatusInput; },): RunRep
   const failedJobs: string[] = [];
   for (const job of input.jobs) {
     if ((job.result === SUCCEEDED) || (job.result === SKIPPED)) continue;
-    failedJobs.push(`${job.job} ended "${job.result}"`,);
+    failedJobs.push(job.result === '' ? `${job.job} reported no result` : `${job.job} ended "${job.result}"`,);
   }
   /**
    The checks whose answer is not a pass and not a decision the plan made on purpose.

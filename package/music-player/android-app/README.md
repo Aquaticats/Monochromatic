@@ -1639,8 +1639,13 @@ The other three section 8a notices do:
 - The last-track line is a neutral feedback pill with a warning glyph,
   in its own `KEYSTORE_LINE` slot so it can stand beside the measuring-again notice.
   `PlaybackService.ensureLibraryLoaded` reports `LaunchFolderReopened` when a saved sealed selection exists,
-  then `FirstAlbumListed` after the first library delivery,
-  and `PlayerController` reports `TrackPicked` through its callback.
+  then `LastTrackStayedSealed` once the library is listed and the saved track did not come back:
+  the sealed name did not open,
+  the folder's own record did not bring it back,
+  and nothing was chosen meanwhile.
+  `PlayerController` reports `TrackPicked` through its callback.
+  Listing another folder takes down this line and the measuring-again notice
+  (`KeystoreNoticeController.folderListed`).
   `TruePeakGain.openSelected` reports `SecretOpened` when a retained secret reopens a sealed payload.
   Its wording is `KEYSTORE_NOTICE_LAST_TRACK_TEXT` in the core file.
 - The no-keystore line appears only in Settings,

@@ -1,0 +1,28 @@
+@@traversal
+# read is .*
+$ printf pw-search-91c4 | secret get ../key
+secret: "../key" is not a secret name
+$ printf pw-search-91c4 | secret get ../app-passwords/search | cut -c1-24
+secret: "../app-passwords/search" is not a secret name
+# read is EXA_API_KEY and LINKUP_.*
+$ printf pw-search-91c4 | secret get ../key
+secret: "../key" is not a secret name
+@@overwrite
+$ sudo secret approve
+secret: the protected folder is missing or is a link, so nothing was read or written
+  /etc/important.conf now begins: precious system settings 
+@@no-new-rights
+$ printf pw-search-91c4 | setpriv --no-new-privs secret get EXA_API_KEY
+secret: this program was started in a way that takes away the right to read the key
+@@brackets
+suggested: "~/tools/a\\[1\\]"]
+my-tool 1: works (key ends in 3a91)
+suggested: "~/tools/a\\^b"]
+my-tool 1: works (key ends in 3a91)
+suggested: "~/tools/a\"b"]
+my-tool 1: works (key ends in 3a91)
+exit 0
+@@@ all earlier steps
+same results as before
+@@@ agents and this setting
+NoNewPrivs:	0

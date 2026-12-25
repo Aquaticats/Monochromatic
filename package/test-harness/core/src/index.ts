@@ -18,6 +18,15 @@ export {
 } from '@monochromatic-dev/test-harness-core-diagnostic/ts';
 export type { AssertionSite, } from '@monochromatic-dev/test-harness-core-diagnostic/ts';
 
+export {
+  NeedAbsentError,
+  testWithItsNeeds,
+} from './fail-or-skip-a-test-whose-need-is-absent.ts';
+export type {
+  Lack,
+  NeedProbe,
+} from './fail-or-skip-a-test-whose-need-is-absent.ts';
+
 export { describe, } from './describe.ts';
 export type {
   DescribeChild,

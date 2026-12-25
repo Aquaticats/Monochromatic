@@ -64,6 +64,9 @@ ureq = { workspace = true, default-features = false, features = ["rustls"] }
 # time stamps and the rule for a wall clock set forward.
 monochromatic-old-leftover-removal = { path = "../../old-leftover-removal/core-rust", version = "=0.1.0-alpha.1" }
 
+# Asks the user manager without reloading it, for `lean service-install`; `podman-lean` installs its timer with it too.
+monochromatic-installing-a-user-unit = { path = "../../installing-a-user-unit/core-rust", version = "=0.1.0-alpha.1" }
+
 # Parses and validates rust-catalog.toml, the one source of the release-age and trust settings.
 monochromatic-dependency-catalog = { path = "../../dependency-catalog/core-native", version = "=0.2.2" }
 
