@@ -29,6 +29,7 @@ import {
   theEnvironmentTheSubjectIsGiven,
   useTheHomeACheckWritesUnder,
 } from './fixture.the-home-a-check-writes-under.ts';
+import { theRecipesOwnText, } from './the-recipe-files-a-check-reads.ts';
 
 //region The stand-ins
 
@@ -597,7 +598,16 @@ for (const expectation of EXPECTATIONS) {
 
 // The recipe's own text, which must not remove or insert a module anywhere else: a
 // second copy of the old lines would be a second place with the old fault.
-const recipe = readFileSync(join(import.meta.dirname, 'run-fixture.ts',), 'utf8',);
+const recipe = await theRecipesOwnText({
+  keeps: function isModuleCallSite(name: string,): boolean {
+    return [
+      'run-fixture.ts',
+      'preparing-the-guest.ts',
+      'the-step-6-gate-arms-a-guest-runs.ts',
+      'which-loaded-module-a-worktree-add-checks.ts',
+    ].includes(name,);
+  },
+},);
 hold(
   'the recipe imports the step rather than repeating its shell',
   recipe.includes(`from './load-the-built-module-step.ts'`,),

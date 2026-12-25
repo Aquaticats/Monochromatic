@@ -33,6 +33,7 @@ import {
   theEnvironmentTheSubjectIsGiven,
   useTheHomeACheckWritesUnder,
 } from './fixture.the-home-a-check-writes-under.ts';
+import { theRecipesOwnText, } from './the-recipe-files-a-check-reads.ts';
 
 //region The stand-ins
 
@@ -499,7 +500,17 @@ for (const expectation of EXPECTATIONS) {
 // The recipe's own text: the template's prepare calls this step, and no line of it loads
 // a module of its own, because a second copy of the old lines would be a second place
 // with the old fault.
-const recipe = readFileSync(join(import.meta.dirname, 'run-fixture.ts',), 'utf8',);
+const recipe = await theRecipesOwnText({
+  keeps: function isModuleCallSite(name: string,): boolean {
+    return [
+      'run-fixture.ts',
+      'preparing-the-guest.ts',
+      'the-step-6-gate-arms-a-guest-runs.ts',
+      'which-loaded-module-a-worktree-add-checks.ts',
+      'the-step-10-add-suite-a-guest-runs.ts',
+    ].includes(name,);
+  },
+},);
 const templatePrepare = recipe.split('function prepareFromTemplate(',)[1]?.split('function prepare(',)[0]
   ?? '';
 hold(
@@ -521,7 +532,8 @@ for (const step of ['step10Pool', 'step10Arms',]) {
   const body = recipe.split(`function ${step}(`,)[1]?.split('\n}',)[0] ?? '';
   hold(
     `${step} checks the worktree guest module before using the pool`,
-    body.includes('worktreeAddModuleStep(options',),
+    body.includes('worktreeAddModuleStep({ options',)
+      || body.includes('worktreeAddModuleStep(options',),
   );
 }
 hold(

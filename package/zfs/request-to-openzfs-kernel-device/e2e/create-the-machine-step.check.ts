@@ -35,6 +35,7 @@ import {
   hold,
 } from './the-claims-a-check-holds.ts';
 import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
+import { theRecipesOwnText, } from './the-recipe-files-a-check-reads.ts';
 import {
   NOTHING_IS_LEFT_WORDS,
   REMOVED_WORDS,
@@ -443,13 +444,11 @@ hold({
 /**
  The recipe's own text, read once, so its call site is what the claims below are about.
  */
-const recipeText = await readFile(
-  join(
-    import.meta.dirname,
-    'run-fixture.ts',
-  ),
-  'utf8',
-);
+const recipeText = await theRecipesOwnText({
+  keeps: function isRecipeStep(name: string,): boolean {
+    return (name !== 'guest-backend.ts') && (name !== 'create-the-machine-step.ts');
+  },
+},);
 
 hold({
   claim: 'the recipe\'s create step is the one this check drove',
