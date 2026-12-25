@@ -462,7 +462,6 @@
         "manual": true,
         "binaries": [
           "git",
-          "notify-send",
           "pi",
           "podman",
           "ps",
