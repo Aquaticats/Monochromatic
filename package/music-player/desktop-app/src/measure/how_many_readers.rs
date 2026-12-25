@@ -156,9 +156,10 @@ impl ReaderCount {
     /// The one step,
     /// for a window the answers or the time ended.
     fn next_with_window(&mut self, rate: f64, answers_set_the_window: bool) -> usize {
-        // TEMPORARY: the arm before this change, for the bench's before and after.
+        // TEMPORARY: the arm before this change, and the simpler rule, for the bench's arms.
         let arm = std::env::var("MP_ARM");
         let before: bool = matches!(arm.as_deref(), Ok("before"));
+        let simple: bool = matches!(arm.as_deref(), Ok("simple"));
         match self.trial {
             Trial::More(readers) => {
                 if worth_it(self.kept, readers, self.rate, rate) {
@@ -169,14 +170,19 @@ impl ReaderCount {
                     && self.rates_jump
                     && self.kept == 1
                     && self.doubling
-                    && answers_set_the_window
                     && readers < self.most
                     && rate >= self.rate * FELL_WHEN_RATES_JUMP
+                    && (simple && readers == 2 || !simple && answers_set_the_window)
                 {
                     // What:     a trial of more readers brought nothing while the drive was slow to answer,
                     //           so the next window asks twice as many.
                     // Why:      requests on one connection can wait for each other until enough are out at once,
-                    //           and two then gain nothing while eight gain much.
+                    //           and two then gain nothing while four or eight gain much.
+                    if simple {
+                        // Keep two as the number to beat, so four's gain over two is not judged against one.
+                        self.kept = readers;
+                        self.rate = rate;
+                    }
                     self.trial = Trial::More((readers * 2).min(self.most));
                 } else {
                     // What:     the first trial that does not pay ends the doubling and, after a doubling
