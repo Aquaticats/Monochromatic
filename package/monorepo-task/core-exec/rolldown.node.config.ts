@@ -32,7 +32,6 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/append.ts',
     './src/depends.ts',
     './src/oxlint-wrapper.ts',
-    './src/pants-command-goal-guard.ts',
     './src/pnpm-filter.ts',
     './src/tsrs-filter.ts',
     './src/playwright-image.ts',

@@ -1,28 +1,50 @@
 /**
- Decides whether a Pants command line asks `export-codegen` to run targets whose BUILD kinds cannot generate codegen
- files, and words the refusal for the Pants command launcher.
+ Decides whether a Pants command line asks `export-codegen` for a target it runs nothing for, and words the refusal.
 
- The installed Pants 2.34.0 `pants/backend/codegen/export_codegen_goal.py` logs `No codegen files/targets matched` and
- returns exit code 0 when every named target has no codegen source, and it exposes no option for that warning. A
- `run_shell_command` target is the common case: `run` runs it and `export-codegen` skips it.
+ The locked Pants 2.34.0 `pants/backend/codegen/export_codegen_goal.py` leaves out every target without a codegen
+ source and ends with status 0: it warns `No codegen files/targets matched` when nothing is left, and says nothing when
+ another named target still has a source. It declares no option to make either an error. A `run_shell_command` or
+ `system_binary` target is run by `run` and has no such source.
+
+ It refuses only what it is certain of. Everything else goes to Pants: another goal beside `export-codegen`, a help or
+ version request, an option that leaves targets out, a target written some other way than one address, and a BUILD file
+ that cannot be read. Imports only `node:` modules and sibling files that do.
 
  @module
  */
 
 import {
+  existsSync,
+} from 'node:fs';
+import {
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+} from 'node:path';
+
+import {
   NO_TARGET_KIND,
+  PANTS_CONFIG_FILE,
   pantsTargetKindOfAddress,
+  repositoryRootOf,
 } from './pants-target-kind-of-build.ts';
+import {
+  shellWordAsPrintfQ,
+} from './shell-word-as-printf-q.ts';
+
+/* oxlint-disable no-restricted-syntax/no-sync -- the Pants command guard looks for pants.toml before it starts anything. */
 
 //region Constants
 
 /**
- Pants goal that runs codegen sources and warns with exit 0 when every named target has none.
+ Pants goal that leaves out, without an error, a target that has no codegen source.
  */
 const EXPORT_CODEGEN_GOAL = 'export-codegen';
 
 /**
- Exit status of a command the launcher refuses.
+ Exit status of a command the guard refuses.
  */
 export const REFUSAL_EXIT_CODE = 2;
 
@@ -32,43 +54,55 @@ export const REFUSAL_EXIT_CODE = 2;
 export const NO_REFUSAL: unique symbol = Symbol('the command reaches Pants unchanged',);
 
 /**
- Target kinds the installed Pants 2.34.0 `export-codegen` goal accepts, taken from the target types its warning names:
- `adhoc_tool, experimental_wrap_as_resources, file, package_shell_command, resource, shell_command,
- test_shell_command`. A concrete target whose kind is outside this set has no codegen source for that goal.
+ Target kinds that `run` accepts and `export-codegen` runs nothing for. A kind outside this set, a macro's word among
+ them, is left to Pants.
  */
-export const EXPORT_CODEGEN_KINDS: ReadonlySet<string> = new Set([
-  'adhoc_tool',
-  'experimental_wrap_as_resources',
-  'file',
-  'package_shell_command',
-  'resource',
-  'shell_command',
-  'test_shell_command',
-],);
-
-/**
- Target kinds the installed Pants 2.34.0 `run` goal accepts, from its `NoApplicableTargetsException`.
- */
-const RUN_KINDS: ReadonlySet<string> = new Set([
-  'package_shell_command',
+export const RUN_ONLY_TARGET_KINDS: ReadonlySet<string> = new Set([
   'run_shell_command',
-  'shell_command',
   'system_binary',
-  'test_shell_command',
 ],);
 
 /**
- Separator between Pants goals and words forwarded to the chosen target.
+ Separator between Pants' own words and the words it forwards to a target.
  */
 const PASSTHROUGH_SEPARATOR = '--';
 
 /**
- Environment variable naming the real Pants program when PATH search cannot tell it apart from the launcher.
+ Options that stand alone and ask Pants to print something instead of running a goal.
  */
-export const REAL_PANTS_PROGRAM_VARIABLE = 'PANTS_REAL_PROGRAM';
+const PRINTING_OPTIONS: ReadonlySet<string> = new Set([
+  '-h',
+  '-v',
+  '-V',
+  '--version',
+],);
 
 /**
- Characters allowed in a concrete Pants target address.
+ Starts of the options that make Pants print help, leave targets out, or read targets from somewhere else than the
+ committed BUILD files.
+ */
+const CHANGING_OPTION_STARTS: readonly string[] = [
+  '--help',
+  '--filter-',
+  '--tag',
+  '--changed-',
+  '--build-',
+  '--pants-buildroot',
+  '--pants-config-files',
+  '--pants-ignore',
+];
+
+/**
+ Options that already say whether Pants uses its daemon.
+ */
+const DAEMON_OPTIONS: ReadonlySet<string> = new Set([
+  '--pantsd',
+  '--no-pantsd',
+],);
+
+/**
+ Characters a written address has and this guard reads. A glob, a generated target's `#` and a parametrized `@` are left
+ to Pants.
  */
 const ADDRESS_CHARACTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_./:-';
 
@@ -77,220 +111,370 @@ const ADDRESS_CHARACTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz
 //region Reading the command line
 
 /**
- Position of the `export-codegen` goal in a Pants argument vector.
-
- @param words - arguments passed to Pants
-
- @returns the goal's index, or -1 when no `export-codegen` goal stands before the passthrough separator
+ The words of a command line that asks `export-codegen` alone to run targets.
  */
-function exportCodegenGoalIndex(words: readonly string[],): number {
-  for (let index = 0; index < words.length; index += 1) {
-    /**
-     Word at the current position.
-     */
-    const word = words[index] ?? '';
-    if (word === PASSTHROUGH_SEPARATOR) return -1;
-    if (word === EXPORT_CODEGEN_GOAL) return index;
-  }
-  return -1;
+type ExportCodegenCommand = {
+  /**
+   Words that start with a dash, before the separator.
+   */
+  readonly options: readonly string[];
+  /**
+   Words naming targets or files.
+   */
+  readonly specs: readonly string[];
+  /**
+   Words after the separator.
+   */
+  readonly passthrough: readonly string[];
+};
+
+/**
+ Answer of {@link exportCodegenCommandOf} for every other command line.
+ */
+const NOT_THAT_COMMAND: unique symbol = Symbol('not an export-codegen command this guard judges',);
+
+/**
+ Whether an option changes what a command runs, so the named targets no longer say what Pants would do.
+
+ @param option - word that starts with a dash
+
+ @returns true for a printing, filtering or target-source option, and for a spec that leaves targets out
+
+ @example
+ ```ts
+ changesWhatRuns('-//package/a:b'); // true
+ changesWhatRuns('--no-pantsd'); // false
+ ```
+ */
+function changesWhatRuns(option: string,): boolean {
+  if (PRINTING_OPTIONS.has(option,))
+    return true;
+  if (option.startsWith(PASSTHROUGH_SEPARATOR,))
+    return CHANGING_OPTION_STARTS.some(function starts(start,) {
+      return option.startsWith(start,);
+    },);
+  // One dash before a path or an address takes targets away from the command.
+  return option.includes(':',) || option.includes('/',);
 }
 
 /**
- Whether one word is a concrete Pants target address.
+ Reads a command line as `export-codegen` over some targets.
 
- @param word - candidate word
+ @param words - arguments given to Pants
 
- @returns true when the word names one target and no glob or override
+ @returns the parts, or {@link NOT_THAT_COMMAND} when `export-codegen` is absent, is not the only goal, or an option
+ changes what runs
+
+ @example
+ ```ts
+ exportCodegenCommandOf(['--no-pantsd', 'export-codegen', '//a:b']);
+ // { options: ['--no-pantsd'], specs: ['//a:b'], passthrough: [] }
+ ```
  */
-function isConcreteAddress(word: string,): boolean {
-  if ((!word.startsWith('//',)) || word.includes('...',)) return false;
+function exportCodegenCommandOf(words: readonly string[],): ExportCodegenCommand | typeof NOT_THAT_COMMAND {
   /**
-   Position of the colon between package path and target name.
+   Where the forwarded words start, or -1.
    */
-  const colonAt = word.indexOf(
-    ':',
-    2,
+  const separatorAt = words.indexOf(PASSTHROUGH_SEPARATOR,);
+  /**
+   Words Pants itself reads.
+   */
+  const own = separatorAt === (-1) ? words : words.slice(
+    0,
+    separatorAt,
   );
-  if ((colonAt === (-1)) || (colonAt === (word.length - 1))) return false;
-  for (const character of word) {
-    if (!ADDRESS_CHARACTERS.includes(character,)) return false;
-  }
-  return true;
+  if (!own.includes(EXPORT_CODEGEN_GOAL,))
+    return NOT_THAT_COMMAND;
+  /**
+   Dash words.
+   */
+  const options = own.filter(function isOption(word,) {
+    return word.startsWith('-',);
+  },);
+  if (options.some(changesWhatRuns,))
+    return NOT_THAT_COMMAND;
+  /**
+   The other words but the goal.
+   */
+  const specs = own.filter(function isSpec(word,) {
+    return (!word.startsWith('-',)) && (word !== EXPORT_CODEGEN_GOAL);
+  },);
+  // A bare word is another goal, `help` among them, or something this cannot tell from one.
+  if (specs.some(function isBareWord(word,) {
+    return !(word.includes(':',) || word.includes('/',));
+  },))
+    return NOT_THAT_COMMAND;
+  return {
+    options,
+    specs,
+    passthrough: separatorAt === (-1) ? [] : words.slice(separatorAt + 1,),
+  };
 }
 
 /**
- Concrete target addresses named after the `export-codegen` goal.
-
- @param words - arguments passed to Pants
-
- @param goalIndex - index of the `export-codegen` goal
-
- @returns every concrete address before the passthrough separator
+ Answer of {@link rootAddressOf} for a spec that does not name one target in the repository.
  */
-function concreteTargetAddressesOf({
-  goalIndex,
-  words,
+const NOT_ONE_TARGET: unique symbol = Symbol('the spec is not one address',);
+
+/**
+ The address from the repository root that a written spec names, read as Pants reads it: after `//` from the root,
+ otherwise from the folder the command runs in.
+
+ @param spec - word naming a target
+
+ @param workingDirectory - absolute folder the command runs in
+
+ @param repositoryRoot - absolute repository root
+
+ @returns the `//folder:name` address, or {@link NOT_ONE_TARGET} for a glob, a file, a folder or a path outside the
+ repository
+
+ @example
+ ```ts
+ rootAddressOf({ spec: ':lint', workingDirectory: '/repo/a', repositoryRoot: '/repo' });
+ // '//a:lint'
+ ```
+ */
+function rootAddressOf({
+  spec,
+  workingDirectory,
+  repositoryRoot,
 }: {
-  readonly goalIndex: number;
-  readonly words: readonly string[];
-},): readonly string[] {
+  readonly spec: string;
+  readonly workingDirectory: string;
+  readonly repositoryRoot: string;
+},): string | typeof NOT_ONE_TARGET {
   /**
-   Addresses found after the goal.
+   Position of the colon before the target name.
    */
-  const addresses: string[] = [];
-  for (let index = goalIndex + 1; index < words.length; index += 1) {
-    /**
-     Word at the current position.
-     */
-    const word = words[index] ?? '';
-    if (word === PASSTHROUGH_SEPARATOR) break;
-    if (isConcreteAddress(word,)) addresses.push(word,);
-  }
-  return addresses;
-}
-
-/**
- Words forwarded to the target after the passthrough separator.
-
- @param words - arguments passed to Pants
-
- @returns words after the first `--`, empty when there is none
- */
-function passthroughWordsOf(words: readonly string[],): readonly string[] {
+  const colonAt = spec.lastIndexOf(':',);
+  if ((colonAt === (-1)) || (colonAt === (spec.length - 1)) || (spec.charAt(colonAt - 1,) === ':'))
+    return NOT_ONE_TARGET;
+  if (Array.from(spec,)
+    .some(function unknown(character,) {
+      return !ADDRESS_CHARACTERS.includes(character,);
+    },))
+    return NOT_ONE_TARGET;
   /**
-   Index of the passthrough separator.
+   The part before the colon.
    */
-  const separatorIndex = words.indexOf(PASSTHROUGH_SEPARATOR,);
-  return separatorIndex === (-1) ? [] : words.slice(separatorIndex + 1,);
+  const written = spec.slice(
+    0,
+    colonAt,
+  );
+  /**
+   Folder the spec names.
+   */
+  const folder = written.startsWith('//',)
+    ? join(
+      repositoryRoot,
+      written.slice('//'.length,),
+    )
+    : resolve(
+      workingDirectory,
+      written,
+    );
+  /**
+   That folder from the root.
+   */
+  const fromRoot = relative(
+    repositoryRoot,
+    folder,
+  );
+  if ((fromRoot === '..') || fromRoot.startsWith(`..${sep}`,)
+    || isAbsolute(fromRoot,))
+    return NOT_ONE_TARGET;
+  return `//${fromRoot.split(sep,)
+    .join('/',)}:${spec.slice(colonAt + 1,)}`;
 }
 
 //endregion Reading the command line
 
-//region Refusing an unmatched goal
+//region Wording
 
 /**
- Working command that runs one target the `run` goal accepts.
+ One line a shell reads back as the given Pants words.
 
- @param address - target address the caller named
+ @param words - arguments for Pants
 
- @param passthrough - words the caller forwarded after `--`
+ @returns the command
 
- @returns `pants run` command with the repository's usual daemon-free option and any forwarded words
+ @example
+ ```ts
+ pantsCommandLine(['run', '//a:b', '--', 'two words']);
+ // 'pants run //a:b -- two\\ words'
+ ```
  */
-function runnableCommandOf({
-  address,
-  passthrough,
-}: {
-  readonly address: string;
-  readonly passthrough: readonly string[];
-},): string {
-  /**
-   Command with the `run` goal and the repository's usual daemon-free option.
-   */
-  const base = `pants --no-pantsd run ${address}`;
-  return passthrough.length === 0 ? base : `${base} -- ${passthrough.join(' ',)}`;
+function pantsCommandLine(words: readonly string[],): string {
+  return [
+    'pants',
+    ...words.map(shellWordAsPrintfQ,),
+  ].join(' ',);
 }
 
 /**
- Diagnosis for one target whose kind `export-codegen` does not run.
-
- @param address - target address the caller named
-
- @param kind - target kind its BUILD file declares
-
- @param passthrough - words the caller forwarded after `--`
-
- @returns the refusal lines for that target
+ One named target the goal runs nothing for.
  */
-function refusalOfTarget({
-  address,
-  kind,
-  passthrough,
-}: {
-  readonly address: string;
+type SkippedTarget = {
+  readonly spec: string;
   readonly kind: string;
-  readonly passthrough: readonly string[];
-},): string {
-  /**
-   Lines of the diagnosis.
-   */
-  const lines = [
-    `pants: \`export-codegen\` would run nothing for ${address}: its BUILD kind is \`${kind}\`, which has no codegen source, so Pants would print "[WARN] No codegen files/targets matched." and exit 0.`,
-  ];
-  if (RUN_KINDS.has(kind,)) {
-    lines.push(`Run it with: ${runnableCommandOf({
-      address,
-      passthrough,
-    },)}`);
-  }
-  else lines.push('Name a target whose BUILD kind generates codegen files, or run the target with the goal that accepts its kind.',);
-  return lines.join('\n',);
-}
+};
 
 /**
- Refusal message for a Pants command line that asks `export-codegen` to run targets whose kinds cannot generate
- codegen files, or {@link NO_REFUSAL} when the command should reach Pants unchanged.
+ The refusal for a command: each target that would be left out with the command that runs it, and the command for the
+ targets that are fine.
 
- @param words - arguments passed to Pants
+ @param command - the parsed command
 
- @param repositoryRoot - repository root holding `pants.toml`
+ @param skipped - targets the goal would leave out
 
- @returns the refusal message, or {@link NO_REFUSAL} when Pants should receive the command
+ @returns the message
+
+ @example
+ ```ts
+ refusalText({ command, skipped: [{ spec: '//a:b', kind: 'run_shell_command' }] });
+ ```
+ */
+function refusalText({
+  command,
+  skipped,
+}: {
+  readonly command: ExportCodegenCommand;
+  readonly skipped: readonly SkippedTarget[];
+},): string {
+  /**
+   Options every suggested command keeps, with the daemon choice this repository writes when none is made.
+   */
+  const options = command.options.some(function choosesDaemon(option,) {
+    return DAEMON_OPTIONS.has(option,);
+  },)
+    ? command.options
+    : [
+      '--no-pantsd',
+      ...command.options,
+    ];
+  /**
+   Words forwarded to each suggested command.
+   */
+  const forwarded = command.passthrough.length === 0 ? [] : [
+    PASSTHROUGH_SEPARATOR,
+    ...command.passthrough,
+  ];
+  /**
+   Targets named beside the refused ones.
+   */
+  const others = command.specs.filter(function isFine(spec,) {
+    return skipped.every(function differs(target,) {
+      return target.spec !== spec;
+    },);
+  },);
+  return [
+    `pants: nothing was run. \`${EXPORT_CODEGEN_GOAL}\` leaves out a target it has no source to generate from, and Pants still ends with status 0, which reads as a passed check.`,
+    ...skipped.map(function lineOf(target,) {
+      return `${target.spec} is a \`${target.kind}\` target. Run it with: ${pantsCommandLine([
+        ...options,
+        'run',
+        target.spec,
+        ...forwarded,
+      ],)}`;
+    },),
+    ...(others.length === 0
+      ? []
+      : [`The other targets still go through ${EXPORT_CODEGEN_GOAL}: ${pantsCommandLine([
+        ...options,
+        EXPORT_CODEGEN_GOAL,
+        ...others,
+        ...forwarded,
+      ],)}`,]),
+  ].join('\n',);
+}
+
+//endregion Wording
+
+//region Judging
+
+/**
+ The refusal for a Pants command line that asks `export-codegen` to run a target it would leave out, or
+ {@link NO_REFUSAL} when Pants should receive the command.
+
+ @param words - arguments given to Pants
+
+ @param workingDirectory - absolute folder the command runs in
+
+ @param reportUnreadable - told about each target whose BUILD file could not be read; such a target is left to Pants
+
+ @returns the refusal message, or {@link NO_REFUSAL}
 
  @example
  ```ts
  pantsCommandRefusalOf({
    words: ['--no-pantsd', 'export-codegen', '//package/monorepo-task/core-exec:lint.oxlint'],
-   repositoryRoot: '/repo',
+   workingDirectory: '/repo',
+   reportUnreadable: console.error,
  });
- // 'pants: `export-codegen` would run nothing for //package/monorepo-task/core-exec:lint.oxlint: ...
  ```
  */
 export function pantsCommandRefusalOf({
-  repositoryRoot,
   words,
+  workingDirectory,
+  reportUnreadable,
 }: {
-  readonly repositoryRoot: string;
   readonly words: readonly string[];
+  readonly workingDirectory: string;
+  readonly reportUnreadable: (line: string) => void;
 },): string | typeof NO_REFUSAL {
   /**
-   Position of the `export-codegen` goal.
+   The command, when it is one to judge.
    */
-  const goalIndex = exportCodegenGoalIndex(words,);
-  if (goalIndex === (-1)) return NO_REFUSAL;
+  const command = exportCodegenCommandOf(words,);
+  if (command === NOT_THAT_COMMAND)
+    return NO_REFUSAL;
   /**
-   Concrete target addresses the command names.
+   Root the addresses are written against.
    */
-  const addresses = concreteTargetAddressesOf({
-    goalIndex,
-    words,
-  },);
-  if (addresses.length === 0) return NO_REFUSAL;
+  const repositoryRoot = repositoryRootOf(workingDirectory,);
+  if (!existsSync(join(
+    repositoryRoot,
+    PANTS_CONFIG_FILE,
+  ),))
+    return NO_REFUSAL;
   /**
-   Words forwarded after `--`.
+   Named targets the goal would leave out.
    */
-  const passthrough = passthroughWordsOf(words,);
-  /**
-   Diagnoses for the targets whose kind the goal cannot run.
-   */
-  const refusals: string[] = [];
-  for (const address of addresses) {
+  const skipped: SkippedTarget[] = [];
+  for (const spec of command.specs) {
     /**
-     Kind the target's committed BUILD file declares.
+     The spec from the root.
      */
-    const kind = pantsTargetKindOfAddress({
-      address,
+    const address = rootAddressOf({
+      spec,
+      workingDirectory,
       repositoryRoot,
     },);
-    if (kind === NO_TARGET_KIND) continue;
-    if (EXPORT_CODEGEN_KINDS.has(kind,)) continue;
-    refusals.push(refusalOfTarget({
-      address,
-      kind,
-      passthrough,
-    },),);
+    if (address === NOT_ONE_TARGET)
+      continue;
+    try {
+      /**
+       Kind its BUILD file declares.
+       */
+      const kind = pantsTargetKindOfAddress({
+        address,
+        repositoryRoot,
+      },);
+      if ((kind !== NO_TARGET_KIND) && RUN_ONLY_TARGET_KINDS.has(kind,))
+        skipped.push({
+          spec,
+          kind,
+        },);
+    }
+    catch (error) {
+      reportUnreadable(`pants: could not check ${spec}, so Pants gets it as written: ${String(error,)}`,);
+    }
   }
-  return refusals.length === 0 ? NO_REFUSAL : refusals.join('\n',);
+  return skipped.length === 0 ? NO_REFUSAL : refusalText({
+    command,
+    skipped,
+  },);
 }
 
-//endregion Refusing an unmatched goal
+//endregion Judging

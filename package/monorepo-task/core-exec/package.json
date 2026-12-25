@@ -66,7 +66,6 @@
   },
   "main": "src/command.ts",
   "bin": {
-    "pants": "src/pants-command-goal-guard.ts",
     "task-command": "src/command.ts",
     "task-append": "src/append.ts",
     "task-depends": "src/depends.ts",
@@ -81,7 +80,6 @@
   },
   "publishConfig": {
     "bin": {
-      "pants": "dist/final/node/pants-command-goal-guard.published.mjs",
       "task-command": "dist/final/node/command.published.mjs",
       "task-append": "dist/final/node/append.published.mjs",
       "task-depends": "dist/final/node/depends.published.mjs",

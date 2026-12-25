@@ -1,0 +1,107 @@
+/**
+ Turns the guard's own process into Pants, so that signals, the exit status, the terminal and standard streams are
+ Pants' own, with no process in between.
+
+ Node blocks `SIGUSR1` and ignores `SIGPIPE` and `SIGXFSZ` in itself, and a replaced process keeps both, down to the
+ tasks Pants runs. GNU `env` puts all three back. Where `env` cannot (macOS), `SIGPIPE` and `SIGXFSZ` are put back by
+ listening to them, and `SIGUSR1` stays blocked. Imports only `node:` modules.
+
+ @module
+ */
+
+/* oxlint-disable no-restricted-syntax/no-sync -- one short question to env before this process is replaced. */
+
+import {
+  spawnSync,
+} from 'node:child_process';
+
+/**
+ Program that can put signals back before it runs another.
+ */
+const ENVIRONMENT_PROGRAM = '/usr/bin/env';
+
+/**
+ Option of GNU `env` that unblocks these signals and gives them their default actions.
+ */
+const SIGNAL_RESET_OPTION = '--default-signal=PIPE,XFSZ,USR1';
+
+/**
+ Signals Node ignores in itself; a listener makes the replaced program start with their default actions.
+ */
+const SIGNALS_NODE_IGNORES: readonly NodeJS.Signals[] = [
+  'SIGPIPE',
+  'SIGXFSZ',
+];
+
+/**
+ Listener that does nothing.
+ */
+function ignoreSignal(): void {
+  // Listening is what matters: a listened signal returns to its default action when the process is replaced.
+}
+
+/**
+ Replaces this process with Pants.
+
+ @param program - Pants program
+
+ @param words - arguments for Pants
+
+ @param environment - environment for Pants
+
+ @throws Error when this Node cannot replace its process, or the program cannot be started
+
+ @example
+ ```ts
+ replaceWithPants({ program: '/repo/.cache/chromapm-bin/pants', words: ['--version'], environment: process.env });
+ ```
+ */
+export function replaceWithPants({
+  program,
+  words,
+  environment,
+}: {
+  readonly program: string;
+  readonly words: readonly string[];
+  readonly environment: Readonly<Record<string, string | undefined>>;
+},): never {
+  if (process.execve === undefined)
+    throw new Error(`this Node, ${process.version}, has no process.execve; the Pants command guard needs Node 22.18 or later`,);
+  /**
+   Whether `env` can put the signals back. A program path holding `=` would be read by `env` as a variable.
+   */
+  const resettable = (!program.includes('=',))
+    && (spawnSync(
+      ENVIRONMENT_PROGRAM,
+      [
+        SIGNAL_RESET_OPTION,
+        '--version',
+      ],
+      { stdio: 'ignore', },
+    )
+      .status === 0);
+  if (resettable)
+    process.execve(
+      ENVIRONMENT_PROGRAM,
+      [
+        'env',
+        SIGNAL_RESET_OPTION,
+        program,
+        ...words,
+      ],
+      environment as NodeJS.ProcessEnv,
+    );
+  for (const signal of SIGNALS_NODE_IGNORES)
+    process.on(
+      signal,
+      ignoreSignal,
+    );
+  return process.execve(
+    program,
+    [
+      program,
+      ...words,
+    ],
+    environment as NodeJS.ProcessEnv,
+  );
+}

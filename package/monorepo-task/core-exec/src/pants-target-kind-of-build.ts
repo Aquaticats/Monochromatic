@@ -1,39 +1,49 @@
 /**
- Reads the target kind a committed BUILD file declares, so a caller can tell whether a Pants goal can run a target.
+ Reads which kind of Pants target a committed BUILD file declares under one name.
 
- A target is declared as a top-level block (`adhoc_tool(\n    name="task",`) or inline (`files(name="task", ...)`).
- The kind is the word before the opening parenthesis of the declaration that carries the target's name.
+ A BUILD file is Python. This reads only what that needs: strings, comments and brackets, so that text inside a string
+ or a comment is never taken for a declaration, and `name="..."` of a call that is not nested in another call. A target
+ whose name this cannot read for certain has no kind here, and the Pants command guard then hands the command to Pants.
+
+ Imports only `node:` modules, because the guard runs before any dependency is installed.
 
  @module
  */
 
-/* oxlint-disable no-restricted-syntax/no-sync -- the Pants launcher and push checks read one committed BUILD file synchronously before work starts. */
+/* oxlint-disable no-restricted-syntax/no-sync -- the Pants command guard and the task runner read a few committed BUILD files before any work starts. */
 
 import {
   existsSync,
+  readdirSync,
   readFileSync,
 } from 'node:fs';
 import {
+  dirname,
   join,
 } from 'node:path';
 
 //region Sentinels
 
 /**
- Answer of {@link targetKindInBuildText} and {@link pantsTargetKindOfAddress} when no declaration names the target.
+ Answer of {@link targetKindInBuildText} and {@link pantsTargetKindOfAddress} when the target's kind is not known.
  */
-export const NO_TARGET_KIND: unique symbol = Symbol('no committed BUILD declaration names the target',);
+export const NO_TARGET_KIND: unique symbol = Symbol('no one committed declaration names the target',);
 
 //endregion Sentinels
 
-//region Repositories and addresses
+//region Repository
 
 /**
- Finds the repository root above a starting directory.
+ File whose folder is the root Pants resolves `//` addresses against.
+ */
+export const PANTS_CONFIG_FILE = 'pants.toml';
 
- @param start - directory to search from
+/**
+ Finds the repository root at or above a folder.
 
- @returns the directory holding `pants.toml`, or the start when none is found
+ @param start - absolute folder to search from
+
+ @returns the folder holding `pants.toml`, or the start when no folder above it does
 
  @example
  ```ts
@@ -42,156 +52,322 @@ export const NO_TARGET_KIND: unique symbol = Symbol('no committed BUILD declarat
  ```
  */
 export function repositoryRootOf(start: string,): string {
-  if (
-    existsSync(
-      join(
-        start,
-        'pants.toml',
-      ),
-    )
-  ) return start;
-  /**
-   Parent directory of the start.
-   */
-  const parent = join(
-    start,
-    '..',
-  );
-  return parent === start ? start : repositoryRootOf(parent,);
+  for (
+    let folder = start;
+    ;
+    folder = dirname(folder,)
+  ) {
+    if (existsSync(join(
+      folder,
+      PANTS_CONFIG_FILE,
+    ),))
+      return folder;
+    if (dirname(folder,) === folder)
+      return start;
+  }
 }
 
+//endregion Repository
+
+//region Tokens
+
 /**
- Splits a Pants target address into its package path and target name.
-
- @param address - Pants address such as `//package/a/b:task` or `//:task`
-
- @returns the package path, empty for a root target, and the target name, or {@link NO_TARGET_KIND} when the address is
- not concrete
+ One word, string or other character of a BUILD file.
  */
-function targetAddressPartsOf(address: string,): {
-  readonly packagePath: string;
-  readonly targetName: string
-} | typeof NO_TARGET_KIND {
-  if (!address.startsWith('//',)) return NO_TARGET_KIND;
+type BuildToken = {
+  readonly type: 'word' | 'string' | 'mark';
+  readonly value: string;
+};
+
+/**
+ Characters a Python name or keyword is made of.
+ */
+const WORD_CHARACTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_';
+
+/**
+ Characters that separate tokens and mean nothing here.
+ */
+const BLANK_CHARACTERS = ' \t\r\n\\';
+
+/**
+ How many quote characters open and close a string that may hold line breaks.
+ */
+const LONG_QUOTE_LENGTH = 3;
+
+/**
+ {@link WORD_CHARACTERS} as a set, asked once for every character of a BUILD file.
+ */
+const WORDS: ReadonlySet<string> = new Set(WORD_CHARACTERS,);
+
+/**
+ {@link BLANK_CHARACTERS} as a set.
+ */
+const BLANKS: ReadonlySet<string> = new Set(BLANK_CHARACTERS,);
+
+/**
+ Position just past the string that starts at a quote character, and the text between its quotes as written.
+
+ @param text - BUILD file text
+
+ @param start - position of the opening quote
+
+ @returns the position after the closing quote, or the end of the text for an unclosed string, and the contents
+
+ @example
+ ```ts
+ stringAt({ text: '"a" b', start: 0, });
+ // { end: 3, value: 'a' }
+ ```
+ */
+function stringAt({
+  text,
+  start,
+}: {
+  readonly text: string;
+  readonly start: number;
+},): {
+  readonly end: number;
+  readonly value: string;
+} {
   /**
-   Address without its leading double slash.
+   The quote character.
    */
-  const withoutSlashes = address.slice(2,);
+  const quote = text.charAt(start,);
   /**
-   Position of the colon that separates the package path and target name.
+   Three of it, which opens a string that may hold line breaks and single quotes.
    */
-  const colonAt = withoutSlashes.indexOf(':',);
-  if (colonAt === (-1)) return NO_TARGET_KIND;
+  const long = quote.repeat(LONG_QUOTE_LENGTH,);
   /**
-   Target name after the colon.
+   What opens and closes this string.
    */
-  const targetName = withoutSlashes.slice(colonAt + 1,);
-  if (targetName === '') return NO_TARGET_KIND;
+  const closer = text.startsWith(
+    long,
+    start,
+  ) ? long : quote;
+  for (
+    let at = text.indexOf(
+      closer,
+      start + closer.length,
+    );
+    at !== (-1);
+    at = text.indexOf(
+      closer,
+      at + 1,
+    )
+  ) {
+    /**
+     Backslashes right before this quote; an odd number makes the quote part of the string.
+     */
+    let backslashes = 0;
+    while (text.charAt(at - 1 - backslashes,) === '\\')
+      backslashes += 1;
+    if ((backslashes % 2) === 0)
+      return {
+        end: at + closer.length,
+        value: text.slice(
+          start + closer.length,
+          at,
+        ),
+      };
+  }
   return {
-    packagePath: withoutSlashes.slice(
-      0,
-      colonAt,
-    ),
-    targetName,
+    end: text.length,
+    value: text.slice(start + closer.length,),
   };
 }
 
-//endregion Repositories and addresses
-
-//region Reading BUILD text
-
 /**
- Whether one character separates a field from the surrounding declaration text.
+ The words, strings and marks of a BUILD file, with comments and blanks left out.
 
- @param character - character just before a field name
+ @param text - BUILD file text
 
- @returns true when the field starts a declaration, argument list or comma-separated field
+ @returns the tokens in order
+
+ @example
+ ```ts
+ [...buildTokensOf('files(name="a") # b')].map((token) => token.value);
+ // ['files', '(', 'name', '=', 'a', ')']
+ ```
  */
-function isFieldBoundary(character: string,): boolean {
-  return (character === '') || (character === '(')
-    || (character === ',')
-    || (character === ' ')
-    || (character === '\t')
-    || (character === '\n');
-}
-
-/**
- Whether one inline declaration line carries the named target's `name` field.
-
- @param line - one top-level BUILD line
-
- @param targetName - name field value to find
-
- @returns true when the line declares that target name
- */
-function lineDeclaresTargetName({
-  line,
-  targetName,
-}: {
-  readonly line: string;
-  readonly targetName: string;
-},): boolean {
-  for (
-    const quote of [
-      '"',
-      '\'',
-    ]
-  ) {
+function* buildTokensOf(text: string,): Generator<BuildToken> {
+  for (let at = 0; at < text.length;) {
     /**
-     Exact field text whose value is the target name.
+     The character at this position.
      */
-    const needle = `name=${quote}${targetName}${quote}`;
-    /**
-     Position of the next occurrence of the field text.
-     */
-    let at = line.indexOf(needle,);
-    while (at !== (-1)) {
-      /**
-       Character immediately before the field name.
-       */
-      const before = at === 0 ? '(' : line.charAt(at - 1,);
-      /**
-       Character immediately after the closing quote.
-       */
-      const after = line.charAt(at + needle.length,);
-      if (
-        isFieldBoundary(before,)
-          && ((after === ',') || (after === ')')
-            || (after === ' ')
-            || (after === '\t'))
-      ) return true;
-      at = line.indexOf(
-        needle,
-        at + 1,
-      );
+    const character = text.charAt(at,);
+    if (BLANKS.has(character,)) {
+      at += 1;
+      continue;
     }
+    if (character === '#') {
+      /**
+       End of the comment's line.
+       */
+      const lineEnd = text.indexOf(
+        '\n',
+        at,
+      );
+      at = lineEnd === (-1) ? text.length : lineEnd;
+      continue;
+    }
+    if ((character === '"') || (character === '\'')) {
+      /**
+       The string that starts here.
+       */
+      const string = stringAt({
+        text,
+        start: at,
+      },);
+      yield {
+        type: 'string',
+        value: string.value,
+      };
+      at = string.end;
+      continue;
+    }
+    if (WORDS.has(character,)) {
+      /**
+       Position just past the word.
+       */
+      let end = at + 1;
+      while ((end < text.length) && WORDS.has(text.charAt(end,),))
+        end += 1;
+      yield {
+        type: 'word',
+        value: text.slice(
+          at,
+          end,
+        ),
+      };
+      at = end;
+      continue;
+    }
+    yield {
+      type: 'mark',
+      value: character,
+    };
+    at += 1;
   }
-  return false;
+}
+
+//endregion Tokens
+
+//region Declarations
+
+/**
+ One target a BUILD file declares with a name written as a string.
+ */
+export type DeclaredTarget = {
+  readonly kind: string;
+  readonly name: string;
+};
+
+/**
+ How many of the last tokens show a `name` argument: what stands before `name`, `name`, `=` and the string.
+ */
+const NAME_ARGUMENT_LENGTH = 4;
+
+/**
+ Every target a BUILD file's text declares with a literal name: the call's own word is its kind.
+
+ @param text - BUILD file text
+
+ @returns the declarations in order
+
+ @example
+ ```ts
+ targetsDeclaredInBuildText('files(name="sources", sources=[])\n');
+ // [{ kind: 'files', name: 'sources' }]
+ ```
+ */
+export function targetsDeclaredInBuildText(text: string,): readonly DeclaredTarget[] {
+  /**
+   Declarations found so far.
+   */
+  const declared: DeclaredTarget[] = [];
+  /**
+   The last tokens seen, newest last.
+   */
+  const recent: BuildToken[] = [];
+  /**
+   How many brackets are open.
+   */
+  let depth = 0;
+  /**
+   Word of the outermost open call, empty when none is open.
+   */
+  let call = '';
+  for (const token of buildTokensOf(text,)) {
+    /**
+     Whether the token ends an argument of the outermost call.
+     */
+    const endsArgument = (depth === 1) && (token.type === 'mark')
+      && ((token.value === ',') || (token.value === ')'));
+    if (endsArgument && (call !== '')) {
+      /**
+       What stands before `name`, `name`, `=` and the value.
+       */
+      const [before, keyword, equals, value,] = recent;
+      if (((before?.value === '(') || (before?.value === ','))
+        && (keyword?.value === 'name') && (equals?.value === '=')
+        && (value?.type === 'string'))
+        declared.push({
+          kind: call,
+          name: value.value,
+        },);
+    }
+    if ((token.type === 'mark') && ('([{'.includes(token.value,))) {
+      if (depth === 0) {
+        /**
+         What stands right before the bracket.
+         */
+        const word = recent.at(-1,);
+        call = ((token.value === '(') && (word?.type === 'word')) ? word.value : '';
+      }
+      depth += 1;
+    }
+    else if ((token.type === 'mark') && (')]}'.includes(token.value,))) {
+      depth = Math.max(
+        depth - 1,
+        0,
+      );
+      if (depth === 0)
+        call = '';
+    }
+    recent.push(token,);
+    if (recent.length > NAME_ARGUMENT_LENGTH)
+      recent.shift();
+  }
+  return declared;
 }
 
 /**
- Whether a line is a block field carrying the named target's `name` field.
+ The kind of the one declaration that carries a name.
 
- @param line - one BUILD line
+ @param declared - declarations to look through
 
- @param targetName - name field value to find
+ @param targetName - name to find
 
- @returns true when the trimmed line is the matching name field
+ @returns the kind, or {@link NO_TARGET_KIND} when no declaration or more than one carries the name
  */
-function lineIsBlockTargetName({
-  line,
+function kindOfOnlyDeclaration({
+  declared,
   targetName,
 }: {
-  readonly line: string;
+  readonly declared: readonly DeclaredTarget[];
   readonly targetName: string;
-},): boolean {
+},): string | typeof NO_TARGET_KIND {
   /**
-   Line without its indentation.
+   Declarations of that name.
    */
-  const trimmed = line.trim();
-  return (trimmed === `name="${targetName}",`) || (trimmed === `name='${targetName}',`)
-    || (trimmed === `name="${targetName}"`)
-    || (trimmed === `name='${targetName}'`);
+  const named = declared.filter(function carriesName(target,) {
+    return target.name === targetName;
+  },);
+  /**
+   The first of them.
+   */
+  const [only,] = named;
+  return ((named.length === 1) && only) ? only.kind : NO_TARGET_KIND;
 }
 
 /**
@@ -201,8 +377,7 @@ function lineIsBlockTargetName({
 
  @param targetName - name field value to find
 
- @returns the kind word before the declaration's opening parenthesis, or {@link NO_TARGET_KIND} when no declaration
- names it
+ @returns the kind, or {@link NO_TARGET_KIND} when no declaration or more than one carries the name
 
  @example
  ```ts
@@ -217,75 +392,28 @@ export function targetKindInBuildText({
   readonly text: string;
   readonly targetName: string;
 },): string | typeof NO_TARGET_KIND {
-  /**
-   Lines of the BUILD file.
-   */
-  const lines = text.split('\n',);
-  for (const line of lines) {
-    if ((line === '') || line.startsWith(' ',)
-      || line.startsWith('\t',)) continue;
-    /**
-     Position of the declaration's opening parenthesis.
-     */
-    const open = line.indexOf('(',);
-    if (open === (-1)) continue;
-    /**
-     Declaration kind before the parenthesis.
-     */
-    const kind = line.slice(
-      0,
-      open,
-    )
-      .trim();
-    if ((kind !== '') && lineDeclaresTargetName({
-      line,
-      targetName,
-    },)) return kind;
-  }
-  /**
-   Line index of the block's name field.
-   */
-  const nameIndex = lines.findIndex(function isNameLine(line: string,): boolean {
-    return lineIsBlockTargetName({
-      line,
-      targetName,
-    },);
+  return kindOfOnlyDeclaration({
+    declared: targetsDeclaredInBuildText(text,),
+    targetName,
   },);
-  if (nameIndex === (-1)) return NO_TARGET_KIND;
-  for (let index = nameIndex; index >= 0; index -= 1) {
-    /**
-     Line at the current position.
-     */
-    const line = lines[index] ?? '';
-    if ((line === '') || line.startsWith(' ',)
-      || line.startsWith('\t',)) continue;
-    /**
-     Position of the declaration's opening parenthesis.
-     */
-    const open = line.indexOf('(',);
-    if (open === (-1)) continue;
-    /**
-     Declaration kind before the parenthesis.
-     */
-    const kind = line.slice(
-      0,
-      open,
-    )
-      .trim();
-    if (kind !== '') return kind;
-  }
-  return NO_TARGET_KIND;
 }
 
 /**
- The target kind a committed BUILD file declares for one concrete Pants address.
+ Name Pants reads as a build file beside `BUILD` itself.
+ */
+const BUILD_FILE_NAME = 'BUILD';
 
- @param address - Pants address such as `//package/a/b:task`
+/**
+ The target kind the BUILD files of one folder declare for one concrete address.
+
+ @param address - address from the repository root, such as `//package/a/b:task` or `//:task`
 
  @param repositoryRoot - repository root holding `pants.toml`
 
- @returns the kind word, or {@link NO_TARGET_KIND} when the address is not concrete or its BUILD file declares no such
- target
+ @returns the kind, or {@link NO_TARGET_KIND} when the address is not of that form, its folder is absent, or no single
+ declaration carries the name
+
+ @throws Error when a BUILD file of the folder cannot be read
 
  @example
  ```ts
@@ -301,31 +429,47 @@ export function pantsTargetKindOfAddress({
   readonly repositoryRoot: string;
 },): string | typeof NO_TARGET_KIND {
   /**
-   Package path and target name of the address.
+   Position of the colon between the folder and the target name.
    */
-  const parts = targetAddressPartsOf(address,);
-  if ((typeof parts) === 'symbol') return NO_TARGET_KIND;
+  const colonAt = address.indexOf(':',);
+  if ((!address.startsWith('//',)) || (colonAt === (-1)))
+    return NO_TARGET_KIND;
   /**
-   Committed BUILD file that would declare the target.
+   Folder that declares the target.
    */
-  const buildFile = parts.packagePath === ''
-    ? join(
-      repositoryRoot,
-      'BUILD',
-    )
-    : join(
-      repositoryRoot,
-      parts.packagePath,
-      'BUILD',
-    );
-  if (!existsSync(buildFile,)) return NO_TARGET_KIND;
-  return targetKindInBuildText({
-    text: readFileSync(
-      buildFile,
-      'utf8',
+  const folder = join(
+    repositoryRoot,
+    address.slice(
+      '//'.length,
+      colonAt,
     ),
-    targetName: parts.targetName,
+  );
+  if (!existsSync(folder,))
+    return NO_TARGET_KIND;
+  /**
+   Declarations of every build file in the folder.
+   */
+  const declared = readdirSync(
+    folder,
+    { withFileTypes: true, },
+  )
+    .filter(function isBuildFile(entry,) {
+      return (!entry.isDirectory())
+        && ((entry.name === BUILD_FILE_NAME) || entry.name.startsWith(`${BUILD_FILE_NAME}.`,));
+    },)
+    .flatMap(function declarationsOf(entry,) {
+      return targetsDeclaredInBuildText(readFileSync(
+        join(
+          folder,
+          entry.name,
+        ),
+        'utf8',
+      ),);
+    },);
+  return kindOfOnlyDeclaration({
+    declared,
+    targetName: address.slice(colonAt + 1,),
   },);
 }
 
-//endregion Reading BUILD text
+//endregion Declarations

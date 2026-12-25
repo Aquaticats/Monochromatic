@@ -109,17 +109,20 @@ export {
 
 export { availableProcessors, } from './processor-allowance.ts';
 export {
-  EXPORT_CODEGEN_KINDS,
   NO_REFUSAL,
   pantsCommandRefusalOf,
-  REAL_PANTS_PROGRAM_VARIABLE,
   REFUSAL_EXIT_CODE,
+  RUN_ONLY_TARGET_KINDS,
 } from './pants-goal-refusal.ts';
+export {
+  GUARD_STARTS_VARIABLE,
+  MOST_GUARD_STARTS_IN_ONE_CHAIN,
+} from './pants-program-on-search-path.ts';
 export {
   NO_TARGET_KIND,
   pantsTargetKindOfAddress,
-  repositoryRootOf,
   targetKindInBuildText,
+  targetsDeclaredInBuildText,
 } from './pants-target-kind-of-build.ts';
 export {
   type BackendUsability,
