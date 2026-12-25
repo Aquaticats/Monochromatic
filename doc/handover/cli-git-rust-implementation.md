@@ -310,6 +310,15 @@ Still open:
   needed by no release:
   - a `run-commit` on `local-beam-gcloud` goes on to Beam when Google is full
     ([issue 7297](https://github.com/Aquaticats/Monochromatic/issues/7297));
+  - **AWS joins `mvm`**:
+    the owner's bar of 2026-12-19 was met on 2026-12-24
+    ([decision](../decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md),
+    "AWS joins the lineup when local,
+    Beam and Google Cloud are all full").
+    The facts are being gathered (unit `pi-aws-as-a-provider-of-mvm-6360`);
+    the design with its choices then goes to the owner before anything is built.
+    The limits of the owner's AWS account are unread,
+    because its sign-in has expired;
   - a red check of the gate stops no other check
     (`fix/git-policy-cli-container-tests-one-red-check-of-the-gate-stops-no-other`):
     one cut off the tests of the mutation package after 20 minutes on 2026-12-24;
