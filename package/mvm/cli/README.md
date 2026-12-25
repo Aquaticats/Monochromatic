@@ -1572,9 +1572,14 @@ are the authority for which machines exist.
 A machine a `run` or `run-commit` makes for itself carries `owner: "run"`,
 written before the provider is asked for the machine and removed only after the
 provider confirmed its end.
-A later `mvm` command for that provider ends each such machine whose owner
-process has ended,
-says so in one line and removes its record;
+A later `mvm` command for that provider starts a worker of its own that ends each such machine whose owner
+process has ended and removes its record,
+one worker for a provider at a time;
+the command does not wait for it,
+and asks the provider nothing while every owner lives.
+What was ended,
+or could not be,
+the next command after that says once on standard error;
 a record whose owner still runs,
 a record of a machine a person created,
 and a
@@ -3890,8 +3895,8 @@ libvirt,
 Podman,
 and Google Cloud when its own day has not come)
 is covered by the run-owned provider record:
-a later `mvm` command for that provider ends the machine a killed run left,
-says so in one line and removes its record.
+a later `mvm` command for that provider has the machine a killed run left ended in the background,
+and the next one says so once.
 A record whose process still runs,
 a process number another program reused,
 a machine a person made with `create` and a machine of another computer are
