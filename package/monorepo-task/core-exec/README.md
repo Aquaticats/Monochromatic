@@ -3392,6 +3392,21 @@ The repository changes fast enough that most nights select every task:
 the Rust nightly moves almost daily,
 and a tool lock that moves it selects everything.
 
+#### What a night costs
+
+Measured on 2026-12-24 and 2026-12-25 in the manual runs that brought the tasks up,
+and added up,
+since no one run has run all of them.
+The tasks take about 160 minutes of hosted runner,
+planned as four legs of 38 to 45 minutes.
+Each leg adds about two minutes of setup,
+and the quick job about two,
+so a night that selects every task costs about 170 runner minutes and about 50 minutes of waiting.
+A night that selects nothing costs the quick job alone.
+Replaying the fifteen nights to 2026-12-25 over the tasks and dependencies of that day selected every task on thirteen,
+and 21 and 5 tasks on the other two,
+so at that pace a usual night costs what a whole one does.
+
 #### How a leg runs
 
 The tasks of one package run in one leg,
