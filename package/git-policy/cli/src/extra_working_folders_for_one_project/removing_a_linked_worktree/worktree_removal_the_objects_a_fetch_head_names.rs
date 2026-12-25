@@ -105,7 +105,9 @@ fn line_is_a_proven_network_remote(line: &[u8]) -> bool {
         return false;
     };
     let without_line_end: &str = text.strip_suffix('\n').unwrap_or(text);
-    let without_carriage_return: &str = without_line_end.strip_suffix('\r').unwrap_or(without_line_end);
+    let without_carriage_return: &str = without_line_end
+        .strip_suffix('\r')
+        .unwrap_or(without_line_end);
     return matches!(
         parse_fetch_head_line(without_carriage_return),
         Some(AddressKind::NetworkRemote)

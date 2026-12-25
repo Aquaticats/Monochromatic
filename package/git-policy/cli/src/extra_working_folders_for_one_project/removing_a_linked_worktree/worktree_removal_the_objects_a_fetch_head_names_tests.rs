@@ -80,7 +80,10 @@ fn fetched_line(
 /// ```ts
 /// const filtered = (text, flag) => fetchHeadWithoutNetworkRemotes(bytes(text), flag);
 /// ```
-fn filtered(text: &str, remote_fetch_is_no_reason: bool) -> Vec<u8> {
+fn filtered(
+    text: &str,
+    remote_fetch_is_no_reason: bool,
+) -> Vec<u8> {
     return fetch_head_without_network_remotes(text.as_bytes(), remote_fetch_is_no_reason);
 }
 
@@ -100,7 +103,7 @@ fn one_line_from_https_is_removed_when_the_flag_is_set() {
     );
     assert_eq!(
         filtered(line.as_str(), true),
-        Vec::new(),
+        Vec::<u8>::new(),
         "an https fetched line is filtered out for a landed worktree"
     );
 }
@@ -120,21 +123,21 @@ fn ssh_scp_and_not_for_merge_network_lines_are_removed() {
         "branch 'main' of ",
         "ssh://git@example.invalid/owner/repo.git",
     );
-    assert_eq!(filtered(ssh.as_str(), true), Vec::new());
+    assert_eq!(filtered(ssh.as_str(), true), Vec::<u8>::new());
     let scp_with_user: String = fetched_line(
         object.as_str(),
         "",
         "branch 'main' of ",
         "git@example.invalid:owner/repo.git",
     );
-    assert_eq!(filtered(scp_with_user.as_str(), true), Vec::new());
+    assert_eq!(filtered(scp_with_user.as_str(), true), Vec::<u8>::new());
     let anonymized_scp: String = fetched_line(
         object.as_str(),
         "",
         "branch 'main' of ",
         "example.invalid:owner/repo.git",
     );
-    assert_eq!(filtered(anonymized_scp.as_str(), true), Vec::new());
+    assert_eq!(filtered(anonymized_scp.as_str(), true), Vec::<u8>::new());
 }
 
 /// What:
@@ -146,10 +149,9 @@ fn ssh_scp_and_not_for_merge_network_lines_are_removed() {
 fn a_network_address_with_a_password_is_removed() {
     let object: String = an_object_name();
     let userinfo: String = format!("{}:{}", "user", "secret-password");
-    let line: String = format!(
-        "{object}\t\tbranch 'main' of https://{userinfo}@example.invalid/repo.git\n"
-    );
-    assert_eq!(filtered(line.as_str(), true), Vec::new());
+    let line: String =
+        format!("{object}\t\tbranch 'main' of https://{userinfo}@example.invalid/repo.git\n");
+    assert_eq!(filtered(line.as_str(), true), Vec::<u8>::new());
 }
 
 /// What:
@@ -253,7 +255,12 @@ fn with_the_flag_off_every_line_passes_through() {
 fn unknown_and_unreadable_lines_stay() {
     let object: String = an_object_name();
     let cases: Vec<String> = vec![
-        fetched_line(object.as_str(), "", "branch 'main' of ", "ext::sh -c helper"),
+        fetched_line(
+            object.as_str(),
+            "",
+            "branch 'main' of ",
+            "ext::sh -c helper",
+        ),
         fetched_line(
             object.as_str(),
             "",
@@ -300,9 +307,8 @@ fn bytes_that_are_not_text_stay() {
         "bytes that are not text stay"
     );
     let object: String = an_object_name();
-    let network: String = format!(
-        "{object}\t\tbranch 'main' of https://example.invalid/owner/repo.git\n"
-    );
+    let network: String =
+        format!("{object}\t\tbranch 'main' of https://example.invalid/owner/repo.git\n");
     let mixed: Vec<u8> = [network.as_bytes(), not_text].concat();
     assert_eq!(
         fetch_head_without_network_remotes(mixed.as_slice(), true),

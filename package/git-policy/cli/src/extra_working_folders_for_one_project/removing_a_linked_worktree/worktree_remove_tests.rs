@@ -152,7 +152,10 @@ fn an_ext_helper_fetch_head_line_whose_object_is_on_main_keeps_no_ordinary_remov
         served(&repo, worktree.as_path()),
         "an ordinary removal removes the worktree when the unknown line names a commit on main"
     );
-    assert!(!worktree.exists(), "the ordinary removal removed the worktree");
+    assert!(
+        !worktree.exists(),
+        "the ordinary removal removed the worktree"
+    );
     remove(root.as_path());
 }
 
