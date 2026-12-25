@@ -86,7 +86,7 @@ mod interrupt_from_volume_service_jni;
 /// so its file can be closed.
 #[cfg(any(target_os = "android", test))]
 mod read_ahead;
-/// The charging job's measuring reads go behind what is heard,
+/// Both measuring jobs' reads go behind what is heard,
 /// one at a time.
 #[cfg(any(target_os = "android", test))]
 mod measuring_reads_take_turns;
@@ -145,6 +145,11 @@ mod engine_jni;
 /// ```
 #[cfg(target_os = "android")]
 mod engine_jni_read_stopped;
+/// The entries Kotlin calls to read the next track ahead.
+/// Compiled for the tests on the host too,
+/// so their signatures are checked there.
+#[cfg(any(target_os = "android", test))]
+mod engine_jni_read_ahead;
 
 /// The paired-text library uses the caller's live Compose text measurements.
 mod heading_jni;

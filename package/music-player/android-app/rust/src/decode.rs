@@ -823,7 +823,7 @@ pub fn open_borrowed_fd(fd: RawFd) -> Result<Box<dyn Source>, PlayerError> {
     // return openMediaSource(file, new Hint());
     // ```
     // What:     `if let Some(turns)` runs the block only when there is a value.
-    // Why:      a thread of the charging job reads in turns, behind what is heard.
+    // Why:      a measuring thread of either job reads in turns, behind what is heard.
     //
     // In TS you'd write (pseudocode):
     // ```ts

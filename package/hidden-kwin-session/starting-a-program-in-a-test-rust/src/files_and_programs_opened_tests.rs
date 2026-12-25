@@ -28,6 +28,12 @@ fn the_options_name_the_record_last() {
     // `Path::new` lends a text as a path.
     let words = strace_options(std::path::Path::new("/a/record"));
     // `.last()` is the last word or nothing.
-    assert_eq!(words.last().and_then(|word| return word.to_str()), Some("/a/record"));
-    assert!(words.iter().any(|word| return word == "--daemonize"), "{words:?}");
+    assert_eq!(
+        words.last().and_then(|word| return word.to_str()),
+        Some("/a/record")
+    );
+    assert!(
+        words.iter().any(|word| return word == "--daemonize"),
+        "{words:?}"
+    );
 }

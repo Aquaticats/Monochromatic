@@ -38,7 +38,7 @@ use std::time::{
 /// Time the imitated drive takes for one read.
 const ONE_READ: Duration = Duration::from_millis(3);
 
-/// Readers of the charging job on a phone with eight cores.
+/// Readers of a measuring job on a phone with eight cores.
 const SEVERAL: usize = 8;
 
 /// How long a test waits for something that should happen.
@@ -326,7 +326,7 @@ fn read_as_the_private_measuring_does(file: File) {
 }
 
 #[test]
-fn the_charging_jobs_threads_wait_and_others_read_as_before() {
+fn the_measuring_threads_wait_and_others_read_as_before() {
     for open in [read_as_the_folder_measuring_does, read_as_the_private_measuring_does] {
         assert!(waits_for_what_is_heard(true, open));
         assert!(!waits_for_what_is_heard(false, open));

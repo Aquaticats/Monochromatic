@@ -70,7 +70,10 @@ const CAPTURED: [&str; 18] = [
 /// ```
 fn window_in(lines: &[&str]) -> Option<super::NewWindow> {
     // `.iter().filter_map(|line| message_of(line)).collect()` reads each line into the list of messages.
-    let messages: Vec<_> = lines.iter().filter_map(|line| return message_of(line)).collect();
+    let messages: Vec<_> = lines
+        .iter()
+        .filter_map(|line| return message_of(line))
+        .collect();
     return new_window_in(&messages);
 }
 
@@ -96,8 +99,12 @@ fn a_captured_window_is_followed_from_its_surface_to_its_first_frame_and_the_key
     assert!(window.has_had_the_keyboard);
     assert_eq!(window.subsurfaces, 0);
     assert!(window.activated_with.is_empty(), "{window:?}");
-    let committed = window.first_frame_committed.expect("a commit with a picture");
-    let shown = window.first_frame_shown.expect("its frame callback was answered");
+    let committed = window
+        .first_frame_committed
+        .expect("a commit with a picture");
+    let shown = window
+        .first_frame_shown
+        .expect("its frame callback was answered");
     // What:     `UNIX_EPOCH` plus a span is a moment; the stamps are read against a start on the same day's count.
     // Why:      The difference between the two stamps is KWin's part of the frame.
     //
