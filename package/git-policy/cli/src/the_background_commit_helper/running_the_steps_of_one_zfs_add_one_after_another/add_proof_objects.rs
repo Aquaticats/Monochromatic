@@ -319,6 +319,9 @@ pub(crate) enum TheRecordedClone {
 ///  Destroy the clone this record names,
 ///  waiting for a passing holder,
 ///  and say whether it stands because the pool still calls it busy.
+///  `written_before_the_last_proof` is the written space read before the proof that let the clone go,
+///  and nothing where that read failed,
+///  which leaves the destroy asked without a wait.
 /// Why:
 ///  Both proof settles of an add ask this,
 ///  and each then finishes the worktree from a clone that stays.
@@ -328,11 +331,12 @@ pub(crate) enum TheRecordedClone {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function destroyTheAddedCloneUnlessItStaysBusy(steps, record): TheRecordedClone
+/// function destroyTheAddedCloneUnlessItStaysBusy(steps, record, writtenBefore?): TheRecordedClone
 /// ```
 pub(crate) fn destroy_the_added_clone_unless_it_stays_busy(
     steps: &Steps<'_>,
     record: &BindingRecord,
+    written_before_the_last_proof: Option<u64>,
 ) -> Result<TheRecordedClone, StepRefusal> {
     // What: `let ... else` takes both values out of their options, or leaves at once.
     // Why:  a record without the pair names no clone to destroy.
@@ -349,6 +353,7 @@ pub(crate) fn destroy_the_added_clone_unless_it_stays_busy(
         Some((guid, txg)),
         record.origin_snapshot.as_str(),
         Some(steps.waiting()),
+        written_before_the_last_proof,
     ) {
         Ok(_guid) => Ok(TheRecordedClone::Gone),
         Err(refusal) if refusal.busy => {
@@ -374,8 +379,14 @@ pub(crate) fn destroy_the_added_clone_unless_it_stays_busy(
 pub(crate) fn destroy_the_added_objects(
     steps: &Steps<'_>,
     record: &BindingRecord,
+    written_before_the_last_proof: Option<u64>,
 ) -> Result<TheRecordedClone, StepRefusal> {
-    if destroy_the_added_clone_unless_it_stays_busy(steps, record)? == TheRecordedClone::StillBusy {
+    let clone: TheRecordedClone = destroy_the_added_clone_unless_it_stays_busy(
+        steps,
+        record,
+        written_before_the_last_proof,
+    )?;
+    if clone == TheRecordedClone::StillBusy {
         return Ok(TheRecordedClone::StillBusy);
     }
     // A second clone that will not go goes to the service, and the snapshot it was made from with it.

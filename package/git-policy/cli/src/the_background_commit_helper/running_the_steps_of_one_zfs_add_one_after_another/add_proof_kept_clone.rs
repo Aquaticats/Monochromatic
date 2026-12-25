@@ -27,14 +27,7 @@
 //! ```
 
 use super::add_proof_objects::keep_a_tree_the_add_did_not_write;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finding_who_keeps_a_refused_destroy_busy::who_keeps_a_refused_destroy_busy::{
-    AWayOfKeeping,
-    WhoKeepsItBusy,
-};
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::{
-    FreshHolderScan,
-    TheLiveHolderScan,
-};
+use super::add_proof_who_holds_the_copy::the_holders_of_the_copy;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_at;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::checking_the_origin_mark_and_where_a_process_stands::this_accounts_holder_in_another_mount_namespace::a_holder_in_this_accounts_other_mount_namespace;
 use super::add_proof_retry::{
@@ -183,49 +176,6 @@ pub(crate) fn a_verified_mounted_clone_is_held(
 }
 
 /// What:
-///  The processes the search for holders finds keeping this add's copy,
-///  each in the words every report names a process with.
-///  A process of this command's own mount namespace counts only when it uses the folder itself,
-///  because that namespace holds the copy's own mount.
-/// Why:
-///  The line that says the copy stays names who holds it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const holders = whoKeepsItBusy(clone, slot).keepers.filter(holdsIt).map((keeper) => keeper.words);
-/// ```
-fn the_holders_of_the_copy(
-    steps: &Steps<'_>,
-    record: &BindingRecord,
-) -> Vec<String> {
-    // What: `who_keeps_it_busy` is a method of the trait `FreshHolderScan`, answered by the live value.
-    // Why:  it is the search a removal makes after a refused destroy.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const found = liveHolderScan.whoKeepsItBusy(clone, slot);
-    // ```
-    let found: WhoKeepsItBusy = TheLiveHolderScan.who_keeps_it_busy(
-        record.clone_dataset.as_str(),
-        steps.route.destination.as_path(),
-    );
-    let mut holders: Vec<String> = Vec::new();
-    for keeper in &found.keepers {
-        if keeper.pid == std::process::id() {
-            continue;
-        }
-        let uses_it: bool = keeper
-            .ways
-            .iter()
-            .any(|way| return !matches!(way, AWayOfKeeping::AMount { .. }));
-        if uses_it || !keeper.in_our_mount_namespace {
-            holders.push(keeper.words.clone());
-        }
-    }
-    return holders;
-}
-
-/// What:
 ///  Keep this attempt's clone mounted and finish the worktree from it with Git's own checkout.
 /// Why:
 ///  The handler refused the unmount because another mount namespace holds the clone;
@@ -264,7 +214,12 @@ fn keep_the_clone_after_its_tree(
 ) -> Result<Option<PendingTrash>, StepRefusal> {
     say(kept_clone_started_line(
         steps.route.slot.as_str(),
-        the_holders_of_the_copy(steps, record).as_slice(),
+        the_holders_of_the_copy(
+            steps.route.destination.as_path(),
+            record.clone_dataset.as_str(),
+            record.clone_guid,
+        )
+        .as_slice(),
     )
     .as_str());
     write_settle_marker(

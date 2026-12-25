@@ -161,7 +161,9 @@ pub(super) fn roll_back_the_unfinished_add(
             Err(refusal) => return Err(refusal.message),
         };
         match made {
-            AsItWasMade::Untouched => {
+            AsItWasMade::Untouched {
+                ..
+            } => {
                 tree_proved = true;
                 late_checked = true;
             }

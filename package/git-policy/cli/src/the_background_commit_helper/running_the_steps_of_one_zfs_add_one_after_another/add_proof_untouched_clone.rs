@@ -142,7 +142,12 @@ pub(crate) fn the_copy_holds_what_it_was_made_with(
 pub(crate) enum AsItWasMade {
     /// The copy is unmounted and nobody wrote into it,
     /// so it may be destroyed.
-    Untouched,
+    Untouched {
+        /// The written space read before the last proof,
+        /// and nothing where it could not be read.
+        /// A destroy asked again after a wait compares with it.
+        written_before_the_last_proof: Option<u64>,
+    },
     /// Nothing proves the copy untouched,
     /// so the frozen proof decides.
     ProveIt,
@@ -152,6 +157,36 @@ pub(crate) enum AsItWasMade {
     /// for an add that waited,
     /// a process that keeps it busy.
     Held,
+}
+
+impl AsItWasMade {
+    /// What:
+    ///  The written space an untouched answer carries,
+    ///  and nothing for another answer.
+    ///  `Option<u64>` is `number | undefined`.
+    /// Why:
+    ///  The destroy that follows is asked again only over that value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const written = made.kind === 'untouched' ? made.writtenBeforeTheLastProof : undefined;
+    /// ```
+    pub(crate) fn written_before_the_last_proof(self) -> Option<u64> {
+        // What: `if let` runs the block only for the variant it names, and binds what it carries.
+        // Why:  only an untouched copy carries a value.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (self.kind === 'untouched') return self.writtenBeforeTheLastProof;
+        // ```
+        if let AsItWasMade::Untouched {
+            written_before_the_last_proof,
+        } = self
+        {
+            return written_before_the_last_proof;
+        }
+        return None;
+    }
 }
 
 /// Wait at one step when a guest control names it.
@@ -261,8 +296,15 @@ fn ask_and_unmount(
         }
     }
     hold_at(HOLD_AFTER_THE_UNMOUNT_STEP)?;
-    // No writer is left after the unmount, so each way asks once more about what happened before it. Where the
-    // written space was enough, the value recorded when the copy was made has to stand.
+    // The written space a later ask for the destroy compares with is read before the last proof that follows: a
+    // write after this read changes it, and a write before it is one that proof sees. Where the written space was
+    // enough, that proof is that the value recorded when the copy was made still stands.
+    let written_before_the_last_proof: Option<u64> = if shown.is_some() {
+        written_now(place, record).ok()
+    } else {
+        Some(made_with)
+    };
+    // No writer is left after the unmount, so each way asks once more about what happened before it.
     match shown {
         Some(found) => {
             let changed: Option<String> =
@@ -281,7 +323,12 @@ fn ask_and_unmount(
             }
         }
     }
-    return Ok((AsItWasMade::Untouched, lines));
+    return Ok((
+        AsItWasMade::Untouched {
+            written_before_the_last_proof,
+        },
+        lines,
+    ));
 }
 
 /// What:

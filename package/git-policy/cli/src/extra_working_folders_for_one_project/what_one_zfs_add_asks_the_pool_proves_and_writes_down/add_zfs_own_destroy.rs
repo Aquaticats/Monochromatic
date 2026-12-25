@@ -205,7 +205,13 @@ impl OpenedDevice {
         recorded: Option<(DatasetGuid, u64)>,
         origin_snapshot: &str,
     ) -> Result<Option<DatasetGuid>, String> {
-        return match self.destroy_the_clone_trying_again(name, recorded, origin_snapshot, None) {
+        return match self.destroy_the_clone_trying_again(
+            name,
+            recorded,
+            origin_snapshot,
+            None,
+            None,
+        ) {
             Ok(guid) => Ok(guid),
             Err(refusal) => Err(refusal.message),
         };
@@ -214,12 +220,16 @@ impl OpenedDevice {
     /// What:
     ///  [`destroy_the_clone_with_or_without_recorded_identity`],
     ///  asking again while the pool calls the clone busy and the lent wait lasts.
-    ///  The written space of the clone is read before the first ask and after every pause.
+    ///  Before each later ask the written space of the clone must still be `written_before_the_last_proof`,
+    ///  the value the caller read before the last proof that let the clone go.
+    ///  Without that value the clone is asked for no longer.
     /// Why:
     ///  A holder that leaves must cost the add its time and nothing else.
-    ///  The caller's proof that nobody wrote into the clone was made before the first ask,
-    ///  so a clone that counts another value after a pause is not destroyed:
-    ///  somebody holds it and may have written.
+    ///  A holder may write between that proof and a later ask,
+    ///  and a clone that then counts another value is not destroyed.
+    ///  The value is read before the proof and not after it,
+    ///  because the read begins with a sync that can take seconds,
+    ///  and a write made in them would otherwise count as proven.
     ///
     /// # Errors
     /// The same refusals,
@@ -227,7 +237,7 @@ impl OpenedDevice {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function destroyTheCloneTryingAgain(name, recorded, origin, waiting?): DatasetGuid | null
+    /// function destroyTheCloneTryingAgain(name, recorded, origin, waiting?, writtenBefore?): DatasetGuid | null
     /// ```
     pub(crate) fn destroy_the_clone_trying_again(
         &self,
@@ -235,6 +245,7 @@ impl OpenedDevice {
         recorded: Option<(DatasetGuid, u64)>,
         origin_snapshot: &str,
         waiting: Option<TheWaitAnAddLends<'_>>,
+        written_before_the_last_proof: Option<u64>,
     ) -> Result<Option<DatasetGuid>, ACloneNotDestroyed> {
         let Some(live): Option<ObjectIdentity> = live_identity(&self.device, name)? else {
             return Ok(recorded.map(the_recorded_guid));
@@ -264,17 +275,6 @@ impl OpenedDevice {
         // is a clone of the snapshot only this add made. A timer snapshots every dataset, this one included, so
         // the clone's own snapshots go with it: the pool answers busy to the destroy of a clone that has one.
         // A timer may take the next one between the two requests, so a refused destroy is tried once more.
-        // What: the written space before the first ask, and nothing where no wait was lent or the pool cannot say.
-        // Why:  a later ask is made only over the same value.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const writtenBefore = waiting ? writtenAfterASync(pool, name, origin) : undefined;
-        // ```
-        let written_before: Option<u64> = match waiting {
-            Some(_waiting) => self.written_of_the_clone(name, origin_snapshot),
-            None => None,
-        };
         let mut tries: u32 = 0;
         loop {
             tries += 1;
@@ -301,7 +301,7 @@ impl OpenedDevice {
                     // ```
                     if refusal.busy
                         && let Some(lent) = waiting
-                        && let Some(before) = written_before
+                        && let Some(before) = written_before_the_last_proof
                         && lent.wait.another_try(lent.slot, refusal.message.as_str())
                         && self.written_of_the_clone(name, origin_snapshot) == Some(before)
                     {
@@ -322,7 +322,7 @@ impl OpenedDevice {
 
     /// The written space the clone counts since its origin snapshot,
     /// or nothing where the pool cannot say.
-    fn written_of_the_clone(
+    pub(crate) fn written_of_the_clone(
         &self,
         name: &str,
         origin_snapshot: &str,

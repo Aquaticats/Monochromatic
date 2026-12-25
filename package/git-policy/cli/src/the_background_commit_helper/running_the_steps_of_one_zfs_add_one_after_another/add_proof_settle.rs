@@ -198,10 +198,16 @@ fn run_the_retry_settle(
     }
     let made: AsItWasMade = unmount_the_added_clone_if_nobody_wrote_into_it(steps, record)?;
     let mut held: bool = made == AsItWasMade::Held;
+    // The written space a later ask for the destroy compares with, read before the proof that lets the copy go.
+    let mut written_before_the_last_proof: Option<u64> = made.written_before_the_last_proof();
     if made == AsItWasMade::ProveIt {
         let writes = keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
         held = unmount_the_added_clone(steps, record)? == AddedCloneUnmount::Held;
         if !held {
+            written_before_the_last_proof = steps.device.written_of_the_clone(
+                record.clone_dataset.as_str(),
+                record.origin_snapshot.as_str(),
+            );
             keep_the_tree_if_written_after_the_comparison_at_slot(writes, steps, record)
                 .map_err(StepRefusal::refused)?;
         }
@@ -209,8 +215,11 @@ fn run_the_retry_settle(
     // A clone the pool keeps calling busy after the wait becomes the worktree, as one that could not be
     // unmounted does: the fill mounts it at its slot again and proves its tree first.
     if !held {
-        held = destroy_the_added_clone_unless_it_stays_busy(steps, record)?
-            == TheRecordedClone::StillBusy;
+        held = destroy_the_added_clone_unless_it_stays_busy(
+            steps,
+            record,
+            written_before_the_last_proof,
+        )? == TheRecordedClone::StillBusy;
     }
     if held {
         let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(

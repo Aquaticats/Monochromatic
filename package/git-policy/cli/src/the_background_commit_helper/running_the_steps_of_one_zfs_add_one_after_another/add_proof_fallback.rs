@@ -310,16 +310,22 @@ pub(crate) fn finish_with_gits_own_checkout(
         }
         let made: AsItWasMade = unmount_the_added_clone_if_nobody_wrote_into_it(steps, record)?;
         let mut held: bool = made == AsItWasMade::Held;
+        let mut written_before_the_last_proof: Option<u64> = made.written_before_the_last_proof();
         if made == AsItWasMade::ProveIt {
             let writes = keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
             held = unmount_the_added_clone(steps, record)? == AddedCloneUnmount::Held;
             if !held {
+                written_before_the_last_proof = steps.device.written_of_the_clone(
+                    record.clone_dataset.as_str(),
+                    record.origin_snapshot.as_str(),
+                );
                 keep_the_tree_if_written_after_the_comparison_at_slot(writes, steps, record)
                     .map_err(StepRefusal::refused)?;
             }
         }
         if !held {
-            held = destroy_the_added_objects(steps, record)? == TheRecordedClone::StillBusy;
+            held = destroy_the_added_objects(steps, record, written_before_the_last_proof)?
+                == TheRecordedClone::StillBusy;
         }
         if held {
             let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(

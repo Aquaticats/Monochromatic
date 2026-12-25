@@ -140,6 +140,8 @@
 //! - `add_proof_retry.rs`:
 //!   the proof attempt bound,
 //!   the settle marker and the retry's lines.
+//! - `add_proof_who_holds_the_copy.rs`:
+//!   naming the processes that keep an add's copy.
 //! - `add_proof_kept_clone.rs`:
 //!   finishing the worktree from the clone another mount namespace held,
 //!   using Git's own checkout in place.
@@ -329,6 +331,9 @@ pub(crate) mod add_proof_objects;
 /// The proof attempt bound,
 /// the settle marker and the retry's lines.
 pub(crate) mod add_proof_retry;
+
+/// Naming the processes that keep an add's copy.
+pub(crate) mod add_proof_who_holds_the_copy;
 
 /// Finishing the worktree from the clone another mount namespace held.
 pub(crate) mod add_proof_kept_clone;

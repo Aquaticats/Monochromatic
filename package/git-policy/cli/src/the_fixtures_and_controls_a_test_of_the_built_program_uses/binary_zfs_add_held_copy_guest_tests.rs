@@ -301,6 +301,15 @@ fn an_open_file_that_stays_is_named_and_the_worktree_is_finished() {
 }
 
 #[test]
+fn a_private_mount_that_stays_is_named_and_the_worktree_is_finished() {
+    a_holder_that_stays_is_named_and_the_worktree_is_finished(
+        "held-private-staying",
+        Holding::APrivateMount,
+        true,
+    );
+}
+
+#[test]
 fn a_detached_mount_that_stays_still_gets_a_finished_worktree() {
     a_holder_that_stays_is_named_and_the_worktree_is_finished(
         "held-detached-staying",

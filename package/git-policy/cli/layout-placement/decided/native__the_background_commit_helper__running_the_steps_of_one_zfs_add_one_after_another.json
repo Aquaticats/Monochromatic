@@ -17,6 +17,12 @@
     "file": "add_proof_kept_clone",
     "why": "It finishes the worktree from a clone another mount namespace holds, which is the end of the add's proof refusal path this folder holds."
   },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_who_holds_the_copy.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_who_holds_the_copy",
+    "why": "It names the processes that keep the copy an add could not throw away, for the line the settle steps of this folder print."
+  },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_objects.rs": {
     "crate": "cli",
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",

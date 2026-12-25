@@ -119,6 +119,7 @@ export const asRoot = [
   'untouched_clone::held_copy::a_detached_mount_that_goes_costs_the_add_only_its_time',
   'untouched_clone::held_copy::a_working_folder_that_stays_is_named_and_the_worktree_is_finished',
   'untouched_clone::held_copy::an_open_file_that_stays_is_named_and_the_worktree_is_finished',
+  'untouched_clone::held_copy::a_private_mount_that_stays_is_named_and_the_worktree_is_finished',
   'untouched_clone::held_copy::a_detached_mount_that_stays_still_gets_a_finished_worktree',
   'untouched_clone::held_copy::a_write_made_while_the_add_waits_keeps_the_copy',
   'only_the_named_idle_sweep_can_wait_for_the_next_request',
