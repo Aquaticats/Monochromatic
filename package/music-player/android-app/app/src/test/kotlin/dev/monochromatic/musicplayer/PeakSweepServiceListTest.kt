@@ -123,6 +123,9 @@ class PeakSweepServiceListTest {
     // Activity the player opened, paused or closed by the case.
     private var player: ActivityController<MainActivity>? = null
 
+    // Whether the case already paused the player, so teardown pauses it once.
+    private var playerPaused: Boolean = false
+
     // Puts the owner, seams and process state in place before each case.
     @Before
     fun setUp() {
@@ -183,7 +186,9 @@ class PeakSweepServiceListTest {
         finish.release(SONGS * 4)
         service?.destroy()
         player?.let { open ->
-            open.pause()
+            if (!playerPaused) {
+                open.pause()
+            }
             open.stop()
             open.destroy()
         }
@@ -346,6 +351,7 @@ class PeakSweepServiceListTest {
         val open: ActivityController<MainActivity> = openPlayer()
         await("every foreground worker") { running.get() == FOREGROUND_SWEEP_WORKERS }
         open.pause()
+        playerPaused = true
         finish.release(FOREGROUND_SWEEP_WORKERS)
         await("back to one") { measured.size == FOREGROUND_SWEEP_WORKERS && running.get() == 1 }
         staysAt(1)
