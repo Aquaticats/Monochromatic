@@ -28,7 +28,10 @@ import {
   MS_PER_MINUTE,
 } from '@monochromatic-dev/const-core/ts';
 
-import { startDetachedProcess, } from '../background-process.ts';
+import {
+  scriptOfThisProgramsWorkers,
+  startDetachedProcess,
+} from '../background-process.ts';
 import { isRunCommitLockHeld, } from '../run-commit/run-commit-lock.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import { RUN_COMMIT_TEMPLATE_LABEL, } from './run-commit-disk-owner.ts';
@@ -283,10 +286,10 @@ function startBackgroundDiskDelete({
   readonly project: GcloudProject;
 },): void {
   /**
-   Entry script of this running command, which the detached worker runs again.
+   Script of this program, which the detached worker runs again, when it answers a worker's words.
    */
-  const [, entry] = process.argv;
-  if (entry === undefined)
+  const entry = scriptOfThisProgramsWorkers();
+  if (entry === '')
     return;
   startDetachedProcess({
     args: [

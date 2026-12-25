@@ -429,35 +429,35 @@ const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<s
     [],
   ],
   [
-    'needs.quick.outputs.check-closure-rust-matrix',
+    'needs.plan.outputs.check-closure-rust-matrix',
     [{ shard: 1, shards: 1, },],
   ],
   [
-    'needs.quick.outputs.check-oxlint-packages-matrix',
+    'needs.plan.outputs.check-oxlint-packages-matrix',
     [{ shard: 1, shards: 1, },],
   ],
   [
-    'needs.quick.outputs.check-package-tests-matrix',
+    'needs.plan.outputs.check-package-tests-matrix',
     [{ shard: 1, shards: 1, },],
   ],
   [
-    'needs.quick.outputs.check-rust-lint-matrix',
+    'needs.plan.outputs.check-rust-lint-matrix',
     [{ shard: 1, shards: 1, },],
   ],
   [
-    'needs.quick.outputs.check-rust-tests-matrix',
+    'needs.plan.outputs.check-rust-tests-matrix',
     [{ shard: 1, shards: 1, },],
   ],
   [
-    'needs.quick.outputs.check-container-tests-matrix',
+    'needs.plan.outputs.check-container-tests-matrix',
     [{ shard: 1, shards: 1, },],
   ],
   [
-    'needs.quick.outputs.check-fuzz-matrix',
+    'needs.plan.outputs.check-fuzz-matrix',
     [{ shard: 1, shards: 1, },],
   ],
   [
-    'needs.quick.outputs.check-browser-tests-matrix',
+    'needs.plan.outputs.check-browser-tests-matrix',
     [{ shard: 1, shards: 1, },],
   ],
 ]);

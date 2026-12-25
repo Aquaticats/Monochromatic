@@ -1141,14 +1141,16 @@ Run these commands from the repository root.
 The [play triangle](desktop-app/asset/icon.svg) has equal sides.
 Its center of mass sits at the center of the square,
 so the tip has a narrower margin than the vertical side.
-The white outline has a transparent center and surround.
-Android adaptive icons use a black background under the same outline,
+On computers a light outline lies on the same triangle in a thicker dark stroke,
+so the icon shows on light and on dark surfaces;
+its center and surround are transparent.
+On Android the outline is white on the black background of the adaptive icon,
 and themed launchers can tint the monochrome layer.
 
 Run `pants --no-pantsd export-codegen //package/music-player/desktop-app:gen.icons` after changing the vector.
-Commit the regenerated macOS and Windows icons and the legacy Android launcher PNGs.
-Keep the matching path in [the Android vector](android-app/app/src/main/res/drawable/ic_stat_analysis.xml)
-in sync for notifications and the adaptive foreground.
+Commit the regenerated macOS and Windows icons.
+Android's notifications and the adaptive foreground draw
+[a vector of their own](android-app/app/src/main/res/drawable/ic_stat_analysis.xml).
 
 ### The desktop application
 
