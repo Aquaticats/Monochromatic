@@ -145,9 +145,9 @@ const PAUSE_BETWEEN_TURNS: Duration = Duration::from_millis(60);
 /// with half the digits,
 /// and the whole-number types).
 /// Why:
-/// In five runs on GitHub's runner on 2026-12-23 and 2026-12-24 (UTC),
-/// two shells with one and the same program differed by up to 4 percent in bash and zsh
-/// and up to 15 percent in fish and PowerShell.
+/// In five runs on GitHub's runner on 2026-12-25 (UTC),
+/// two shells with one and the same program differed by up to 6 percent in bash and zsh,
+/// up to 3 percent in fish and up to 9 percent in PowerShell.
 /// With one and the same source on both sides (run 51503136076),
 /// the program built in the job took 3 to 8 percent longer in zsh than the downloaded release,
 /// so a few percent there come from this comparison and not from a change.
@@ -313,10 +313,6 @@ fn start(
     scratch.use_program(&arm.program);
     if let Some(reading) = arm.forced_wait_channel {
         scratch.set_variable(FORCED_WAIT_CHANNEL_VARIABLE, reading);
-    }
-    if arm.label.starts_with("this-build") {
-        let micros: u64 = SLOW_RENDER_MICROS.load(std::sync::atomic::Ordering::SeqCst);
-        scratch.set_variable("ASYNC_PROMPT_SLOW_RENDER_MICROS", &micros.to_string());
     }
     let round_file: PathBuf = scratch.root().join("round");
     fs::write(&round_file, "none\n").expect("write the first round's name");
@@ -695,20 +691,6 @@ fn zsh_is_as_fast_as_the_last_release() {
 #[test]
 #[ignore = "timing: async-prompt-speed.yml runs it on GitHub's runners"]
 fn fish_is_as_fast_as_the_last_release() {
-    // TEMPORARY, not to be merged: this build is made 1.3 times as slow as the last release,
-    // by three tenths of what a prompt of the last release takes alone on this machine.
-    let alone: Vec<RunningArm> = take_turns(
-        ShellOnScreen::Fish,
-        vec![Arm {
-            label: "last-release alone",
-            program: last_release(),
-            forced_wait_channel: None,
-        }],
-    );
-    let micros: u64 = (middle(&alone[0].until_prompt) * 0.3 * 1000.0) as u64;
-    println!("SLOWED this build's render waits {micros} microseconds");
-    SLOW_RENDER_MICROS.store(micros, std::sync::atomic::Ordering::SeqCst);
-    drop(alone);
     the_build_is_as_fast_as_the_last_release(ShellOnScreen::Fish);
 }
 
@@ -806,7 +788,3 @@ fn late_parts_in_bash_are_as_fast_under_every_kernel_name() {
         "without a known name the late parts took {waited:.0} ms, and one wait for the whole prompt allows {longest:.0} ms"
     );
 }
-
-/// TEMPORARY,
-/// not to be merged.
-static SLOW_RENDER_MICROS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
