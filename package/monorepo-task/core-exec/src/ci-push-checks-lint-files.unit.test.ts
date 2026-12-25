@@ -438,9 +438,10 @@ await describe({
              */
             const linted: RecordedRequest[] = [];
             /**
-             The stand-in Git, which answers the diff and then the whole-tree arm's own questions.
+             The stand-in Git, which answers that the range changed nothing about the linter, then the diff and then the
+             whole-tree arm's own questions.
              */
-            const { run } = sequenceGit({ listings: ['a.md\0b.rs\0', '', '',], },);
+            const { run } = sequenceGit({ listings: ['', 'a.md\0b.rs\0', '', '',], },);
             /**
              The status the lint answered.
              */

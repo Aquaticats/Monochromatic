@@ -153,27 +153,35 @@ function gitOf({ range, }: { readonly range: Range; },): GitRunner {
     };
   }
   /**
-   What Git prints for one object, or its refusal when the range does not hold it.
+   What `git show` prints for each object the range holds, by the object's name.
    */
-  function shownOf(text: string | false,): GitAnswer {
-    return text === false
+  const objects = new Map<string, string>(Object.entries(configurations,)
+    .map(function atHead([path, text,],): [string, string] {
+      return [
+        `HEAD:${path}`,
+        text,
+      ];
+    },),);
+  if (lockAtStart !== undefined) objects.set(`${SINCE_COMMIT}:${LOCK}`, lockAtStart,);
+  if (lockAtHead !== undefined) objects.set(`HEAD:${LOCK}`, lockAtHead,);
+  return async function answer({ args, },): Promise<GitAnswer> {
+    const [verb, object = '',] = args;
+    if (verb === 'diff') return listingOf(args.includes('--diff-filter=ACMRT',) ? staticFiles : changed,);
+    if (verb === 'ls-files')
+      return listingOf(args.includes(`:(glob)**/${ROOT_CONFIGURATION}`,) ? Object.keys(configurations,) : [],);
+    /**
+     What the object holds, which a range that does not hold it cannot answer.
+     */
+    const shown = objects.get(object,);
+    return shown === undefined
       ? {
         status: FAILED_STATUS,
         stdout: '',
       }
       : {
         status: OK_STATUS,
-        stdout: text,
+        stdout: shown,
       };
-  }
-  return async function answer({ args, },): Promise<GitAnswer> {
-    const [verb, object = '',] = args;
-    if (verb === 'diff') return listingOf(args.includes('--diff-filter=ACMRT',) ? staticFiles : changed,);
-    if (verb === 'ls-files')
-      return listingOf(args.includes(`:(glob)**/${ROOT_CONFIGURATION}`,) ? Object.keys(configurations,) : [],);
-    if (object === `${SINCE_COMMIT}:${LOCK}`) return shownOf(lockAtStart ?? false,);
-    if (object === `HEAD:${LOCK}`) return shownOf(lockAtHead ?? false,);
-    return shownOf(configurations[object.slice('HEAD:'.length,)] ?? false,);
   };
 }
 
@@ -393,10 +401,13 @@ async function createClone({ second, }: { readonly second: Readonly<Record<strin
   /**
    Runs one Git command that must succeed, and answers what it printed.
    */
-  async function git(
-    at: string,
-    ...args: readonly string[]
-  ): Promise<string> {
+  async function git({
+    at,
+    args,
+  }: {
+    readonly at: string;
+    readonly args: readonly string[];
+  },): Promise<string> {
     const answer = await gitIn({
       folder,
       checkout: at,
@@ -415,13 +426,28 @@ async function createClone({ second, }: { readonly second: Readonly<Record<strin
         await mkdir(dirname(join(source, path,),), { recursive: true, },);
         await writeFile(join(source, path,), text,);
       },),);
-    await git(source, 'add', '--', ...Object.keys(files,),);
-    await git(source, 'commit', '--quiet', '-m', 'fixture', '--', ...Object.keys(files,),);
-    return await git(source, 'rev-parse', 'HEAD',);
+    await git({
+      at: source,
+      args: ['add', '--', ...Object.keys(files,),],
+    },);
+    await git({
+      at: source,
+      args: ['commit', '--quiet', '-m', 'fixture', '--', ...Object.keys(files,),],
+    },);
+    return await git({
+      at: source,
+      args: ['rev-parse', 'HEAD',],
+    },);
   }
-  await git(source, 'init', '--quiet', '--initial-branch=main', '.',);
+  await git({
+    at: source,
+    args: ['init', '--quiet', '--initial-branch=main', '.',],
+  },);
   // GitHub always allows a filtered clone; a local repository has to be told to.
-  await git(source, 'config', 'uploadpack.allowFilter', 'true',);
+  await git({
+    at: source,
+    args: ['config', 'uploadpack.allowFilter', 'true',],
+  },);
   /**
    The first commit holds the first lock.
    */
@@ -430,7 +456,10 @@ async function createClone({ second, }: { readonly second: Readonly<Record<strin
     'doc/a.md': 'one\n',
   },);
   await commit(second,);
-  await git(folder, 'clone', '--quiet', '--filter=blob:none', `file://${source}`, checkout,);
+  await git({
+    at: folder,
+    args: ['clone', '--quiet', '--filter=blob:none', `file://${source}`, checkout,],
+  },);
   return {
     source,
     checkout,

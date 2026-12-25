@@ -2357,7 +2357,7 @@ with no record the plan hands this check the whole tree,
 which on 2026-12-06 was 11,914 paths and 814,151 bytes,
 and run 47677572586 of the workflow ended on `Error: spawn E2BIG`
 (`doc/troubleshooting/a-task-runner-joins-forwarded-paths-into-one-argument.md`).
-So the step has three arms,
+So the step has these arms,
 and the log says which one ran:
 
 - `whole-tree` passes the linter **no path at all**,
@@ -2378,6 +2378,8 @@ and the log says which one ran:
   Every `.github` workflow and composite action is selected,
   which the walk answered itself.
 - a commit range passes each changed file as an argument of its own.
+- a commit range that changes what the linter reports on unchanged files lints the whole tree instead,
+  and the log names what changed (see "A range that changes what the linter reports").
 - a range whose whole argument list the kernel refuses (`E2BIG`) lints the whole tree instead,
   which covers every file the range names,
   and the log says the kernel refused the list and how long it was.
@@ -2427,6 +2429,53 @@ the whole-tree arm walks the checkout,
 so a page CI names can lint clean here while its edits are in flight.
 To see what CI read,
 read the file at the CI commit with `git show <commit>:<path>`.
+
+### A range that changes what the linter reports
+
+Status:
+unapproved and non-final,
+written by the round that added it on 2026-12-25,
+no review by another vendor has read it.
+
+A push run lints the static files its range changed,
+so a rule that starts to apply to an unchanged file would show up in the daily run alone.
+`ci-push-checks-lint-rule-changes.ts` has the step lint the whole tree when the range added,
+changed or removed one of these:
+
+- a `monochromatic-lint.config.jsonc`,
+  in any folder;
+- a file a configuration gives an option,
+  such as a layout rule's allow list
+  (a file a configuration only lists under `files` or `ignores` is linted as any changed file is);
+- a program of the check itself,
+  `ci-push-checks-lint-*.ts`,
+  because the exemptions decide which findings fail and the selection which files are read;
+- the `cargo:monochromatic-lint` row of `chromapm.lock.json`,
+  which is the release the quick job installs.
+  The rest of the lock changes far more often and starts nothing.
+
+The linter's sources are not in this list:
+the step runs the release the lock names,
+so a change under `package/linter/monochromatic-lint` reaches this check with the lock's row.
+The linter cannot say which rules a new release or configuration changes,
+so no narrower set of files can be chosen than all of them.
+
+Two things stay as they were.
+The runner has no `cargo-dylint`,
+so `rust/avoidable-closure` is skipped here with a warning per package,
+and `closure-rust` is the check that runs it.
+A new release of zizmor does not start it over unchanged workflows.
+
+The lock at the start of the range is the one older file the quick job reads:
+its clone holds no file of an older commit,
+so Git fetches that one on demand,
+and a lock that cannot be read counts as a changed release.
+
+Measured 2026-12-25:
+the whole-tree lint step took 15 to 23 s in the daily runs of 19 to 24 December,
+and in the 30 days before,
+39 first-parent commits of `main` changed a linter configuration or the locked release,
+and 74 changed an allow list.
 
 ### The Oxlint package check
 
@@ -3710,8 +3759,8 @@ an unresolved alias and malformed YAML,
 one job of several offending,
 the step's printed lines and status,
 and the lint step's range and whole-tree calls.
-The lint check's marker is `ci-push-checks-static-changed-v4`,
-so a record written before the permission check ran whole-tree first.
+The permission check took the lint check's marker to `ci-push-checks-static-changed-v4`,
+so a record written before it ran whole-tree first.
 
 The repository default is not read by the check:
 the push-checks job holds no permission for the settings API,
@@ -4438,11 +4487,13 @@ and the id in the step's name is what tells their records apart:
 - `ci-push-checks-changed-tree-v1`:
   `forbidden-strings`,
   the whole tree.
-- `ci-push-checks-static-changed-v4`:
+- `ci-push-checks-static-changed-v5`:
   `lint`,
   the changed Markdown,
   Rust and workflow files,
-  or the whole tree when the plan's range is the whole tree or the range's argument list is refused.
+  or the whole tree when the plan's range is the whole tree,
+  when the range changes what the linter reports on unchanged files,
+  or when the range's argument list is refused.
   `v2` is the bump that route and that whole-tree coverage took:
   a `v1` record was written by a step that handed a task runner the paths.
   `v3` is the bump the exemptions took,
@@ -4450,6 +4501,9 @@ and the id in the step's name is what tells their records apart:
   they change what a pass means.
   `v4` is the bump the workflow permission check took:
   the step now fails a workflow that asks for or inherits pull-request write access.
+  `v5` is the bump the whole-tree run on a rule change took:
+  a `v4` record could be written by a push that changed a configuration or the linter's release
+  and read none of the unchanged files they judge.
 - `ci-push-checks-oxlint-packages-v5`:
   `oxlint-packages`,
   the packages the plan selected or every package when the record is absent or unreadable,
