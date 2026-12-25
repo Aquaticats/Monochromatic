@@ -105,6 +105,7 @@ pub(super) fn install_uv_keeping_the_old_tool(
     args: &[&str],
     may_compile: bool,
 ) -> Result<(), ToolchainError> {
+    recover_leftover_uv_backups(ctx, tool)?;
     let package: String = package_name(tool);
     let name: String = the_uv_name(&package);
     let real_tool_root: PathBuf = uv_tool_dir(ctx.env, &ctx.scope.home);
@@ -167,13 +168,15 @@ pub(super) fn install_uv_keeping_the_old_tool(
         };
     if !real_outcome.succeeded() {
         let failure: ToolchainError = the_uv_failure(tool, &real_outcome, may_compile);
-        let restored: Result<(), ToolchainError> = Ok(());
+        let restored: Result<(), ToolchainError> =
+            restore_a_uv_backup(&real_environment, &backup_root, true, &old_entrypoints);
         remove_quietly(&staging_root);
         remove_quietly(&backup_root);
         return Err(join_restore_failure(failure, restored));
     }
     if let Err(read_back_error) = read_back_installed_uv_tool(ctx, tool) {
-        let restored: Result<(), ToolchainError> = Ok(());
+        let restored: Result<(), ToolchainError> =
+            restore_a_uv_backup(&real_environment, &backup_root, true, &old_entrypoints);
         remove_quietly(&staging_root);
         remove_quietly(&backup_root);
         return Err(join_restore_failure(read_back_error, restored));
