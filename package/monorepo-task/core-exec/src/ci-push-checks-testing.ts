@@ -44,13 +44,6 @@ export {
   pathMatches,
 } from './ci-push-checks-paths.ts';
 export {
-  gradleTestsOf,
-  LINTER_KOTLIN_TASK,
-  LINTER_KOTLIN_TEST_FOLDER,
-  linterKotlinReportOf,
-  type GradleTest,
-} from './ci-push-checks-linter-kotlin-logic.ts';
-export {
   changedTypeScriptFiles,
   isCleanOxlintRun,
   OxlintSelectionError,

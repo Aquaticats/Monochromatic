@@ -19,7 +19,7 @@ import {
 import {
   gradleTestsOf,
   linterKotlinReportOf,
-} from '../dist/final/node/ci-push-checks-testing.mjs';
+} from '../dist/final/node/ci-push-checks-android-app-testing.mjs';
 
 /**
  Gradle's lines of a run with every test passing, with the lines around them that end like one.
