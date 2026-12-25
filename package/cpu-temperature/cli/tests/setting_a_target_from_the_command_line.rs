@@ -591,8 +591,12 @@ mod how_fast_storing_a_target_is {
     ///     How far the two arms of `true` may differ before the run says nothing.
     /// Why:
     ///     The fastest turn is compared,
-    ///     which a busy moment barely moves;
-    ///     this bound is provisional until the measured spread is written here.
+    ///     which a busy moment barely moves.
+    ///     Measured 2026-12-25 (rented Google Cloud machine,
+    ///     4 processors,
+    ///     with nothing else to do):
+    ///     the two arms differed by 0.7 to 4.0 percent over five runs.
+    ///     A quarter is about six times the most of those.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -604,14 +608,18 @@ mod how_fast_storing_a_target_is {
     ///     Most processor time storing a target may take,
     ///     as a multiple of what `true` takes.
     /// Why:
-    ///     The bound is set from five measured runs on unchanged code;
-    ///     the value below is provisional until those measurements are written here.
+    ///     One and a half times the highest ratio measured on unchanged code,
+    ///     rounded up to a hundredth.
+    ///     Measured 2026-12-25 (rented Google Cloud machine,
+    ///     4 processors,
+    ///     with nothing else to do):
+    ///     ratios 1.946 to 2.030 over five runs.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const MOST_TIMES_DOING_NOTHING = 1_000_000;
+    /// const MOST_TIMES_DOING_NOTHING = 3.05;
     /// ```
-    const MOST_TIMES_DOING_NOTHING: f64 = 1_000_000.0;
+    const MOST_TIMES_DOING_NOTHING: f64 = 3.05;
 
     /// What:
     ///     Starts one program with `stdin` closed and both streams thrown away,

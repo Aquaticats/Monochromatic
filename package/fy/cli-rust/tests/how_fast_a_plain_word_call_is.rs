@@ -192,8 +192,13 @@ const COUNTED_ROUNDS_AT_MOST: usize = 15;
 /// What:
 ///     How far the two arms of `true` may differ before the run says nothing.
 /// Why:
-///     The fastest turn is compared;
-///     this bound is provisional until the measured spread is written here.
+///     The fastest turn is compared,
+///     which a busy moment barely moves.
+///     Measured 2026-12-25 (rented Google Cloud machine,
+///     4 processors,
+///     with nothing else to do):
+///     the two arms differed by 0.6 to 6.6 percent over five runs.
+///     A quarter is about four times the most of those.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -205,14 +210,18 @@ const MOST_SPREAD_OF_TRUE: f64 = 1.25;
 ///     Most processor time one call may take,
 ///     as a multiple of what `true` takes.
 /// Why:
-///     The bound is set from five measured runs on unchanged code;
-///     the value below is provisional until those measurements are written here.
+///     One and a half times the highest ratio measured on unchanged code,
+///     rounded up to a hundredth.
+///     Measured 2026-12-25 (rented Google Cloud machine,
+///     4 processors,
+///     with nothing else to do):
+///     ratios 117.647 to 126.626 over five runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_TIMES_DOING_NOTHING = 1_000_000;
+/// const MOST_TIMES_DOING_NOTHING = 189.94;
 /// ```
-const MOST_TIMES_DOING_NOTHING: f64 = 1_000_000.0;
+const MOST_TIMES_DOING_NOTHING: f64 = 189.94;
 
 /// What:
 ///     Starts one program with both streams thrown away,

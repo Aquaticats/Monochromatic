@@ -261,8 +261,13 @@ const COUNTED_ROUNDS_AT_MOST: usize = 15;
 /// What:
 ///     How far the two arms of the control may differ before the run says nothing.
 /// Why:
-///     The fastest turn is compared;
-///     this bound is provisional until the measured spread is written here.
+///     The fastest turn is compared,
+///     which a busy moment barely moves.
+///     Measured 2026-12-25 (rented Google Cloud machine,
+///     4 processors,
+///     with nothing else to do):
+///     the two arms differed by 0.5 to 8.5 percent over five runs.
+///     A quarter is about three times the most of those.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -274,14 +279,18 @@ const MOST_SPREAD_OF_THE_CONTROL: f64 = 1.25;
 ///     Most processor time a headless start until the first answer may take,
 ///     as a multiple of what `--version` takes.
 /// Why:
-///     The bound is set from five measured runs on unchanged code;
-///     the value below is provisional until those measurements are written here.
+///     One and a half times the highest ratio measured on unchanged code,
+///     rounded up to a hundredth.
+///     Measured 2026-12-25 (rented Google Cloud machine,
+///     4 processors,
+///     with nothing else to do):
+///     ratios 78.855 to 86.636 over five runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_TIMES_THE_VERSION = 1_000_000;
+/// const MOST_TIMES_THE_VERSION = 129.96;
 /// ```
-const MOST_TIMES_THE_VERSION: f64 = 1_000_000.0;
+const MOST_TIMES_THE_VERSION: f64 = 129.96;
 
 /// What:
 ///     One started headless compositor with its private folders.
