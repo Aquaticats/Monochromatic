@@ -5908,13 +5908,18 @@ Asked to choose between lines of equal length and letters that are never spaced 
 the owner took neither:
 "we are using a pretext-like algorithm to layout the text as good as it can be within limits."
 
-So breaks and spacing are weighed together,
-as the sections of 2026-12-18 under D136 began it
-("bounded changes to letter and word spacing",
-the break before the spacing).
-Equal length is wanted and not forced:
-where it would take more spacing than the limit,
-the lines stay unequal.
+So the layout of `paired-text` stays as it is,
+with the limits it has:
+up to 0.022 of the letter size to fit a line,
+and up to 0.088 to give two lines of a name the same right edge.
+The second one comes from the study of 2026-12-18,
+where the owner chose "Rebalance and fit" with letters spaced that far before their eyes
+([the record](HANDOFF.md)).
+A line that would need more stays shorter than the other.
+
+The owner on that second limit when Claude had read the answer as ruling it out:
+"wouldn't that be fine?"
+It is.
 
 ### D168. The Flatpak may ask the system about drives (2026-12-24T20:02:24-05:00)
 
