@@ -736,6 +736,17 @@ fn read_the_list(
     lines: &mut LinesAboutChanges,
 ) -> bool {
     let began = Instant::now();
+    // What:     `followed_state` holds the write lock on the followed folders for the whole reading.
+    // Why:      A change made while this reading runs waits at that lock and is then judged against this reading's folders,
+    //           not the folders of the reading before.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const followedState = followed.write();
+    // ```
+    let mut followed_state = followed
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut fresh_followed = Followed::default();
     let mut failed: Option<PathBuf> = None;
     // What:     Read the whole list, telling the watcher of any new folder and its role before reading it.
@@ -766,9 +777,9 @@ fn read_the_list(
         log_cannot_follow(logged_fallback, &folder.display().to_string());
         return false;
     }
-    *followed
-        .write()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = fresh_followed;
+    *followed_state = fresh_followed;
+    // `drop(followed_state)` lets the watcher callback read the folders this reading found.
+    drop(followed_state);
     let elapsed: Duration = began.elapsed();
     let rows = fresh.len();
     // What:     Replace the shared list under the write lock.
