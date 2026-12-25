@@ -36,8 +36,7 @@ in the comment before the attribute:
 "May appear" is all the text promises.
 In the emulator image
 (`google_apis_playstore_ps16k` 37.2 revision 7,
-build `CP41.260831.015`)
-the flag's method in `framework.jar` returns false,
+build `CP41.260831.015`) the flag's method in `framework.jar` returns false,
 as `dexdump -d` prints it:
 
 ```text
@@ -57,8 +56,7 @@ So in this image nothing in the dialog's app asks for the text.
 
 Versions tried:
 Android 17 QPR2 (API 37.2,
-the image named under `Root cause`)
-and the Canary image of 2026-12-09,
+the image named under `Root cause`) and the Canary image of 2026-12-09,
 both on the emulator.
 No phone was tried.
 

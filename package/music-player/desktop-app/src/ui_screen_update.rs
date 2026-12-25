@@ -307,10 +307,7 @@ pub(crate) fn apply_update(
         Update::AudioOutputBack => crate::ui_system_notices::sound_output_back(app),
         // What the person just did is answered here (D148).
         Update::PlayUnheard => {
-            crate::ui_overlays::show_notice(
-                app,
-                crate::ui_notices::audio_unavailable_message(),
-            );
+            crate::ui_overlays::show_notice(app, crate::ui_notices::audio_unavailable_message());
         }
         // A chosen file that cannot be opened: the row is marked and the window says so (D148).
         Update::TapUnplayable(path) => {

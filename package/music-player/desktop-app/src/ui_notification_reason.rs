@@ -24,8 +24,8 @@ use std::time::{
 use i_slint_backend_winit::winit;
 /// Imports the handle of the watch and the sentence.
 use music_player::notification_permission::{
-    PermissionWatch,
     NOTIFICATION_REASON,
+    PermissionWatch,
 };
 /// Imports the handle's component trait,
 /// which gives `window()`.
@@ -101,14 +101,22 @@ pub(crate) fn window_came(window: &AppWindow) {
     }
 }
 
-/// `with_borrow` reads the slot;
-/// `if let Some` runs where there is a watch.
+/// `with_borrow` reads the slot and hands it to the function named.
 fn tell_the_watch() {
-    WATCH.with_borrow(|slot| {
-        if let Some(watch) = slot {
-            watch.measuring();
-        }
-    });
+    WATCH.with_borrow(report_measuring);
+}
+
+/// Report to the watch in the slot;
+/// `if let Some` runs where there is one.
+fn report_measuring(slot: &Option<PermissionWatch>) {
+    if let Some(watch) = slot {
+        watch.measuring();
+    }
+}
+
+/// When a message shown now ends by itself.
+fn end_from_now() -> Instant {
+    return Instant::now() + SHOWN_AT_MOST;
 }
 
 /// The watch says a question started (`true`) or was answered (`false`).
@@ -117,7 +125,7 @@ pub(crate) fn asking(
     waiting: bool,
 ) {
     // `then(..)` gives the value only when the flag is true, else nothing.
-    SHOWN_UNTIL.set(waiting.then(|| return Instant::now() + SHOWN_AT_MOST));
+    SHOWN_UNTIL.set(waiting.then(end_from_now));
     crate::ui_overlays::project(window);
 }
 
@@ -135,8 +143,8 @@ pub(crate) fn expire(
     window: &AppWindow,
     now: Instant,
 ) {
-    // `is_some_and` is true when there is a moment and it passed the test.
-    if SHOWN_UNTIL.get().is_some_and(|until| return now >= until) {
+    // `matches!(.. if ..)` is true when there is a moment and it passed the test.
+    if matches!(SHOWN_UNTIL.get(), Some(until) if now >= until) {
         take_away(window);
     }
 }
@@ -161,6 +169,7 @@ pub(crate) fn item() -> Option<FeedbackItem> {
 /// a key or a finger going down.
 /// `matches!` is true when the value has one of the shapes listed.
 pub(crate) fn is_press(event: &winit::event::WindowEvent) -> bool {
+    /// The shapes of the events that are a press.
     use winit::event::{
         ElementState,
         KeyEvent,

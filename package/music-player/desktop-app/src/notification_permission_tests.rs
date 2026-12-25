@@ -159,7 +159,11 @@ fn every_other_press_opens_the_settings_and_asks_nothing() {
         let stage = stage(system, state);
         stage.watch.press();
         stage.finish();
-        assert_eq!(stage.called.try_iter().collect::<Vec<_>>(), vec!["open"], "{system:?} {state:?}");
+        assert_eq!(
+            stage.called.try_iter().collect::<Vec<_>>(),
+            vec!["open"],
+            "{system:?} {state:?}"
+        );
     }
 }
 
@@ -170,11 +174,20 @@ fn windows_settings_are_opened_by_explorer_at_the_notifications_page() {
     let mut started: Vec<(String, Vec<String>)> = Vec::new();
     open_settings_with(PermissionSystem::Windows, |command| {
         let program = command.get_program().to_string_lossy().into_owned();
-        let arguments = command.get_args().map(|argument| return argument.to_string_lossy().into_owned()).collect();
+        let arguments = command
+            .get_args()
+            .map(|argument| return argument.to_string_lossy().into_owned())
+            .collect();
         started.push((program, arguments));
         return Ok(());
     });
-    assert_eq!(started, [("explorer.exe".to_owned(), vec!["ms-settings:notifications".to_owned()])]);
+    assert_eq!(
+        started,
+        [(
+            "explorer.exe".to_owned(),
+            vec!["ms-settings:notifications".to_owned()]
+        )]
+    );
 }
 
 #[test]
@@ -189,7 +202,11 @@ fn a_read_reports_a_change_only_when_the_answer_differs() {
     assert_eq!(stage.next(), Permission::Allowed);
     stage.finish();
     assert_eq!(stage.changes.try_iter().count(), 1);
-    assert_eq!(stage.called.try_iter().count(), 0, "a read asks and opens nothing");
+    assert_eq!(
+        stage.called.try_iter().count(),
+        0,
+        "a read asks and opens nothing"
+    );
 }
 
 #[test]
@@ -203,7 +220,10 @@ fn the_first_measuring_on_macos_asks_once_and_says_so_until_the_answer() {
     stage.watch.measuring();
     stage.finish();
     assert_eq!(stage.called.try_iter().collect::<Vec<_>>(), vec!["ask"]);
-    assert_eq!(stage.questions.try_iter().collect::<Vec<_>>(), vec![true, false]);
+    assert_eq!(
+        stage.questions.try_iter().collect::<Vec<_>>(),
+        vec![true, false]
+    );
     assert!(*stage.asked_before.lock().expect("not poisoned"));
 }
 
@@ -221,8 +241,16 @@ fn measuring_asks_nobody_who_answered_or_was_asked_or_has_no_such_question() {
         assert_eq!(stage.next(), state);
         stage.watch.measuring();
         stage.finish();
-        assert_eq!(stage.called.try_iter().count(), 0, "{system:?} {state:?} {asked_already}");
-        assert_eq!(stage.questions.try_iter().count(), 0, "{system:?} {state:?} {asked_already}");
+        assert_eq!(
+            stage.called.try_iter().count(),
+            0,
+            "{system:?} {state:?} {asked_already}"
+        );
+        assert_eq!(
+            stage.questions.try_iter().count(),
+            0,
+            "{system:?} {state:?} {asked_already}"
+        );
     }
 }
 
@@ -234,7 +262,10 @@ fn a_press_asks_again_while_unanswered_and_says_what_for() {
     assert_eq!(stage.next(), Permission::Allowed);
     stage.finish();
     assert_eq!(stage.called.try_iter().collect::<Vec<_>>(), vec!["ask"]);
-    assert_eq!(stage.questions.try_iter().collect::<Vec<_>>(), vec![true, false]);
+    assert_eq!(
+        stage.questions.try_iter().collect::<Vec<_>>(),
+        vec![true, false]
+    );
 }
 
 #[test]

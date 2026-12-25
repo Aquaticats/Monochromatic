@@ -3,10 +3,6 @@
 //! tells whoever asks that it came back,
 //! and brings it there after a click on a notification.
 
-/// Imports the command enum sent to the engine.
-use music_player::command::Command;
-/// Imports the engine handle used to queue the command.
-use music_player::engine::Engine;
 /// Imports the Slint window type.
 use crate::AppWindow;
 /// Imports the winit accessor on Slint windows.
@@ -15,6 +11,10 @@ use i_slint_backend_winit::{
     WinitWindowAccessor,
     winit,
 };
+/// Imports the command enum sent to the engine.
+use music_player::command::Command;
+/// Imports the engine handle used to queue the command.
+use music_player::engine::Engine;
 /// Imports Slint's component handle trait.
 use slint::ComponentHandle;
 

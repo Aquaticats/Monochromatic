@@ -23,16 +23,16 @@ use i_slint_backend_winit::winit::{
         WindowEvent,
     },
 };
+/// Imports the permission answers.
+use monochromatic_desktop_notification::notice::Permission;
 /// Imports what the watch needs of a system and the watch.
 use music_player::notification_permission::{
     Listener,
+    NOTIFICATION_REASON,
     PermissionSystem,
     PermissionWatch,
     SystemSettings,
-    NOTIFICATION_REASON,
 };
-/// Imports the permission answers.
-use monochromatic_desktop_notification::notice::Permission;
 /// Imports the model trait that lists the window's rows.
 use slint::{
     ComponentHandle,
@@ -162,7 +162,10 @@ fn the_first_report_with_work_left_puts_the_question_once() {
     let (watch, asked) = watched();
     measuring(&app, 0, 0);
     measuring(&app, 5, 5);
-    assert!(asked.recv_timeout(Duration::from_millis(300)).is_err(), "nothing is being measured");
+    assert!(
+        asked.recv_timeout(Duration::from_millis(300)).is_err(),
+        "nothing is being measured"
+    );
     measuring(&app, 0, 5);
     measuring(&app, 1, 5);
     asked.recv_timeout(WAIT).expect("the question is put");
@@ -177,7 +180,10 @@ fn a_question_that_finds_the_window_minimized_waits_for_it() {
     app.window().set_minimized(true);
     measuring(&app, 0, 5);
     window_came(&app);
-    assert!(asked.recv_timeout(Duration::from_millis(300)).is_err(), "no window to say it in");
+    assert!(
+        asked.recv_timeout(Duration::from_millis(300)).is_err(),
+        "no window to say it in"
+    );
     app.window().set_minimized(false);
     window_came(&app);
     asked.recv_timeout(WAIT).expect("the question is put");

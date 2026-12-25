@@ -17,31 +17,32 @@
 
 /// Imports the file that remembers that the person was asked.
 use std::path::PathBuf;
+/// Imports the shared pointer through which every clone of the watch reaches one thread.
+use std::sync::Arc;
 /// Imports how a wait on the queue ends without an input:
 /// the time passed,
 /// or the queue closed.
 use std::sync::mpsc::RecvTimeoutError;
-/// Imports the shared pointer through which every clone of the watch reaches one thread.
-use std::sync::Arc;
 /// Imports a length of time.
 use std::time::Duration;
 
-/// Imports the thread and queue a notifier runs on.
-use monochromatic_desktop_notification::notifier_thread::NotifierThread;
+/// Imports the crate's way to read and ask.
+use monochromatic_desktop_notification::Poster;
 /// Imports what the system says about the permission and how the app names itself.
 use monochromatic_desktop_notification::notice::{
     AppIdentity,
     Permission,
 };
-/// Imports the crate's way to read and ask.
-use monochromatic_desktop_notification::Poster;
+/// Imports the thread and queue a notifier runs on.
+use monochromatic_desktop_notification::notifier_thread::NotifierThread;
 
 /// What the window says while the system's question about notifications waits (D170),
 /// in the words the Permissions page uses;
 /// the Android app says the same sentence.
 /// `&str` is a borrowed text,
 /// here one built into the program.
-pub const NOTIFICATION_REASON: &str = "Notifications tell you about measuring and about files that can't be played.";
+pub const NOTIFICATION_REASON: &str =
+    "Notifications tell you about measuring and about files that can't be played.";
 
 /// How often a question that waits for an answer is read again.
 const WAITING_READ_EVERY: Duration = Duration::from_secs(1);
@@ -116,7 +117,10 @@ pub trait SystemSettings {
 /// Windows has no documented link to one app's page from outside a package.
 pub fn settings_opener(system: PermissionSystem) -> (&'static str, &'static str) {
     return match system {
-        PermissionSystem::MacOs => ("open", "x-apple.systempreferences:com.apple.Notifications-Settings.extension"),
+        PermissionSystem::MacOs => (
+            "open",
+            "x-apple.systempreferences:com.apple.Notifications-Settings.extension",
+        ),
         // `explorer.exe` hands the address to Windows without opening a console window.
         PermissionSystem::Windows => ("explorer.exe", "ms-settings:notifications"),
     };
@@ -132,13 +136,19 @@ pub struct DesktopSettings {
     asked_mark: Option<PathBuf>,
 }
 
+/// The mark's path inside the player's configuration folder;
+/// `join` adds a file name to a path.
+fn asked_mark_in(folder: PathBuf) -> PathBuf {
+    return folder.join(ASKED_MARK);
+}
+
 /// Methods of `DesktopSettings`.
 impl DesktopSettings {
     /// Build it for the app named by `identity`;
     /// nothing is asked of the system.
     pub fn new(identity: AppIdentity) -> DesktopSettings {
-        // `.map(|folder| ...)` changes the folder if there is one; `join` adds a file name to a path.
-        let asked_mark = crate::identity::config_dir().map(|folder| return folder.join(ASKED_MARK));
+        // `.map(..)` changes the folder if there is one.
+        let asked_mark = crate::identity::config_dir().map(asked_mark_in);
         return DesktopSettings {
             poster: Poster::session(identity),
             asked_mark,
@@ -264,6 +274,10 @@ pub struct Listener {
     pub asking: Box<dyn Fn(bool) + Send + 'static>,
 }
 
+/// What a listener does about a question until `with_question` gives it something to do:
+/// nothing.
+fn nobody_hears_the_question(_waiting: bool) {}
+
 /// Methods of `Listener`.
 impl Listener {
     /// What the watch calls with every read,
@@ -276,14 +290,16 @@ impl Listener {
             // `Box::new` puts a function on the heap, so that any function fits the field.
             read: Box::new(read),
             changed: Box::new(changed),
-            // `|_| {}` is a function that takes a value and does nothing.
-            asking: Box::new(|_| {}),
+            asking: Box::new(nobody_hears_the_question),
         };
     }
 
     /// Also tell `asking` when a question starts and ends.
     /// `mut self` takes the listener to change it and hands it back.
-    pub fn with_question(mut self, asking: impl Fn(bool) + Send + 'static) -> Listener {
+    pub fn with_question(
+        mut self,
+        asking: impl Fn(bool) + Send + 'static,
+    ) -> Listener {
         self.asking = Box::new(asking);
         return self;
     }
