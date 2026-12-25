@@ -1372,6 +1372,7 @@ await describe({
              The script as a machine runs it, with its checkout inside the sandbox.
              */
             const script = runCommitScriptOf({
+              home: sandbox.home,
               repositoryDir: join(sandbox.home, 'machine', 'repository',),
               source: {
                 commit: fixture.commit,

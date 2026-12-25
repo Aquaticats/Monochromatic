@@ -82,6 +82,8 @@ function buildToolsVersionOf(pins: ToolchainPins,): string {
 
  @param what - lock field named in the error
 
+ @param root - absolute toolchain root folder
+
  @returns the absolute folder path inside the machine's toolchain root
 
  @throws Error when the relative path is absolute, empty, or climbs upward
@@ -111,6 +113,8 @@ function toolchainFolderOf({
  @param androidDigest - digest of the JDK and Android SDK pins
 
  @param pins - releases, digests, packages and folders from the lock
+
+ @param home - home folder the toolchain lives under, `/root` when omitted
 
  @returns the shell lines, in order
 
