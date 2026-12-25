@@ -22,6 +22,16 @@ import {
 
 import { pathExists, } from './chromapm-lock-fetch.ts';
 import {
+  CAPABILITIES_KEY,
+  OPEN_WITH_PROGIDS_KEY,
+  PROGID_KEY,
+  REGISTERED_APPLICATION_NAME,
+  REGISTERED_APPLICATIONS_KEY,
+  registryHas,
+  SONG_PROGID,
+  waitForTheUninstallerToRemove,
+} from './music-player-desktop-action-windows-setup-checks.ts';
+import {
   failWith,
   requiredEnvironment,
   runProgram,
@@ -50,133 +60,14 @@ const PLAYER_DATA_FOLDER = join(
 );
 
 /**
- Registry key the open command and file types register under.
- */
-const PROGID_KEY = String.raw`HKCU\Software\Classes\Monochromatic.MusicPlayer.Song`;
-
-/**
- Registry key the Default apps page reads.
- */
-const CAPABILITIES_KEY = String.raw`HKCU\Software\Monochromatic\MusicPlayer\Capabilities`;
-
-/**
- Registry key that lists registered applications.
- */
-const REGISTERED_APPLICATIONS_KEY = String.raw`HKCU\Software\RegisteredApplications`;
-
-/**
- Registry value name the player registers in the capabilities list.
- */
-const REGISTERED_APPLICATION_NAME = 'Music Player';
-
-/**
- One file extension the smoke test checks under `OpenWithProgids`.
- */
-const SMOKE_EXTENSION = '.flac';
-
-/**
- Program id registered under each extension.
- */
-const SONG_PROGID = 'Monochromatic.MusicPlayer.Song';
-
-/**
  Seconds the launched installed player is given to stay up before closing.
  */
 const PLAYER_LAUNCH_WAIT_SECONDS = 5;
 
 /**
- Tries the uninstaller's folder check gets on a slow runner.
- */
-const UNINSTALL_WAIT_ATTEMPTS = 30;
-
-/**
  Milliseconds in one second.
  */
 const MILLISECONDS_PER_SECOND = 1_000;
-
-/**
- Milliseconds between uninstaller checks.
- */
-const UNINSTALL_POLL_MILLISECONDS = MILLISECONDS_PER_SECOND;
-
-/**
- Waits until the uninstaller has removed the program folder, or the poll limit passes.
-
- @param installDirectory - Installed program folder
-
- @throws {@link StepExitError} With status 1 when the folder is still there after the poll limit
-
- @example
- ```ts
- await waitForTheUninstallerToRemove('C:/Users/a/AppData/Local/Programs/Music Player');
- ```
- */
-async function waitForTheUninstallerToRemove(installDirectory: string,): Promise<void> {
-  // Inno's uninstaller may hand off to a temporary copy, so wait for the folder to go before asserting it is gone.
-  /* oxlint-disable eslint/no-await-in-loop -- each poll depends on the folder still existing. */
-  for (let attempt = 0; attempt < UNINSTALL_WAIT_ATTEMPTS; attempt += 1) {
-    if (!(await pathExists(installDirectory,))) {
-      return;
-    }
-    await waitForMilliseconds(UNINSTALL_POLL_MILLISECONDS,);
-  }
-  /* oxlint-enable eslint/no-await-in-loop */
-  failWith({
-    message: `::error::The uninstaller left ${installDirectory} after ${String(UNINSTALL_WAIT_ATTEMPTS,)} seconds.`,
-    status: 1,
-  },);
-}
-
-/**
- Queries one registry key or value.
-
- @param key - Registry key under `HKCU`
-
- @param valueName - Value to look for, omitted for the key's default value
-
- @returns True when `reg query` succeeded
-
- @example
- ```ts
- const registered = await registryHas({ key: PROGID_KEY });
- ```
- */
-async function registryHas(
-  {
-    key,
-    valueName,
-  }: {
-    readonly key: string;
-    readonly valueName?: string;
-  },
-): Promise<boolean> {
-  /**
-   The words `reg query` takes for a key or one named value.
-   */
-  const args = valueName === undefined
-    ? [
-      'query',
-      key,
-      '/ve',
-    ]
-    : [
-      'query',
-      key,
-      '/v',
-      valueName,
-    ];
-  /**
-   What the registry query answered.
-   */
-  const result = await runProgram({
-    file: 'reg',
-    args,
-    cwd: process.cwd(),
-    captureStdout: true,
-    discardStderr: true,
-  },);
-  return result.status === 0;
-}
 
 /**
  Smoke-tests one built setup file and leaves its settings and cache checks behind.
@@ -327,7 +218,7 @@ export async function smokeTestWindowsSetup(
    Whether the FLAC file type offers the player under Open with.
    */
   const flacPresent = await registryHas({
-    key: `HKCU\\Software\\Classes\\${SMOKE_EXTENSION}\\OpenWithProgids`,
+    key: OPEN_WITH_PROGIDS_KEY,
     valueName: SONG_PROGID,
   },);
   if (!(progIdPresent && capabilitiesPresent
@@ -479,7 +370,7 @@ export async function smokeTestWindowsSetup(
     },);
   }
   if (await registryHas({
-    key: `HKCU\\Software\\Classes\\${SMOKE_EXTENSION}\\OpenWithProgids`,
+    key: OPEN_WITH_PROGIDS_KEY,
     valueName: SONG_PROGID,
   },)) {
     failWith({

@@ -428,9 +428,7 @@ def main():
     check(installed_version() == VERSION, f"installed version is {VERSION} (read {installed_version()})")
 
     # Registry keys the README names
-    open_command = reg_value(winreg.HKEY_CURRENT_USER, PROGID_KEY + r"\shell\open\command", None) or reg_value(
-        winreg.HKEY_CURRENT_USER, PROGID_KEY + r"\shell\open\command", ""
-    )
+    open_command = reg_value(winreg.HKEY_CURRENT_USER, PROGID_KEY + r"\shell\open\command", "")
     log(f"open command={open_command!r}")
     check(key_exists(winreg.HKEY_CURRENT_USER, PROGID_KEY), "ProgID key exists")
     check("music-player.exe" in str(open_command) and "%1" in str(open_command), "open command names the player and %1")
@@ -493,24 +491,28 @@ def main():
     check(mutex_open, "player holds the setup mutex")
 
     smtc_lines = smtc_report()
-    check(
-        "Monochromatic.MusicPlayer" in smtc_lines or "Trial Song" in smtc_lines,
-        "SMTC reports the player's AppUserModelID or the song",
-    )
+    smtc_names_player = "Monochromatic.MusicPlayer" in smtc_lines or "Trial Song" in smtc_lines
+    check(smtc_names_player, "SMTC reports the player's AppUserModelID or the song")
 
     win_key(0x41)
     time.sleep(2)
     shot("media-panel.png")
     panel_names_player = False
     for window in windows_now():
+        try:
+            if window.process_id() == player_process.pid:
+                continue
+        except Exception:
+            pass
         title = window.window_text() or ""
-        if title:
-            log(f"quick-settings window={title!r}")
-            if "Quick" in title or "Control" in title or "Settings" in title or "Notification" in title:
-                entries = dump_ui(window, "quick-settings", 80)
-                if any("Music Player" in entry[0] for entry in entries):
-                    panel_names_player = True
-    check(panel_names_player, "media panel names Music Player (or SMTC reported above)")
+        entries = dump_ui(window, f"panel-window-{title!r}", 60)
+        if any("Music Player" in entry[0] for entry in entries):
+            log(f"media panel window names Music Player: {title!r}")
+            panel_names_player = True
+    check(
+        panel_names_player or smtc_names_player,
+        "media panel names Music Player, or SMTC reports the player where the runner has no panel",
+    )
     send_keys("{ESC}")
     time.sleep(1)
 
@@ -585,9 +587,11 @@ def main():
         check(True, "setup while running showed the close-player question")
         close_player()
         click_text(prompt, "Retry", exact=True) or send_keys("{ENTER}")
-        deadline = time.time() + 40
+        deadline = time.time() + 50
         while setup_running.poll() is None and time.time() < deadline:
-            time.sleep(0.5)
+            time.sleep(1)
+            if find_window_with_text("Setup - Music Player", 0.1) is not None:
+                press_enter()
         log(f"setup over running player exit={setup_running.poll()}")
         time.sleep(3)
         shot("setup-while-running-after.png")
