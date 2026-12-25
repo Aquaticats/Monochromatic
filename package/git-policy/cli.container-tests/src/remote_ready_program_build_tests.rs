@@ -196,7 +196,7 @@ fn a_build_whose_container_was_killed_says_it_was_ended_at_its_memory_bound() {
     assert_eq!(
         reason_of_failed("run", 137, ""),
         format!(
-            "building the program was ended at its memory bound of {GATE_BUILD_MEMORY}: its container was killed (status 137)"
+            "building the program ended because its container was killed (status 137): it met its memory bound of {GATE_BUILD_MEMORY}, or this computer ran out of memory"
         )
     );
 }
@@ -210,7 +210,7 @@ fn a_build_whose_compiler_was_killed_says_it_was_ended_at_its_memory_bound() {
     assert_eq!(
         reason_of_failed("run", 101, said),
         format!(
-            "building the program was ended at its memory bound of {GATE_BUILD_MEMORY}: a compiler in it was killed (status 101)"
+            "building the program ended because a compiler in it was killed (status 101): it met its memory bound of {GATE_BUILD_MEMORY}, or this computer ran out of memory"
         )
     );
 }
@@ -223,7 +223,7 @@ fn an_image_build_that_was_killed_says_it_was_ended_at_its_memory_bound() {
     assert_eq!(
         reason_of_failed("build", 1, said),
         format!(
-            "making the build image was ended at its memory bound of {GATE_BUILD_MEMORY}: a step of it was killed (status 1)"
+            "making the build image ended because a step of it was killed (status 1): it met its memory bound of {GATE_BUILD_MEMORY}, or this computer ran out of memory"
         )
     );
 }

@@ -188,9 +188,9 @@ fn run_of(
             && let Some(sign) = memory_kill_sign(ran.status, said.as_str())
         {
             return Err(format!(
-                "{what} was ended at its memory bound of {}: {sign} (status {})",
-                build_bounds().memory,
-                ran.status
+                "{what} ended because {sign} (status {}): it met its memory bound of {}, or this computer ran out of memory",
+                ran.status,
+                build_bounds().memory
             ));
         }
         return Err(format!(
