@@ -28,17 +28,19 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    and the cheapest size that fits on ovh,
    or the smallest numbers when no hourly price can be read.
    On gcloud it takes the cheapest fitting machine type by the spot or standard
-   rate read from Google Cloud's Cloud Billing Catalog price list at the choice,
-   and under `local-beam-gcloud` the virtual provider tries this workstation
-   first while the `LXO` threshold admits it and then orders every fitting offer
-   of the kind the job needs by hourly price:
+   rate read from Google Cloud's Cloud Billing Catalog price list at the choice.
+   Under `local-beam-gcloud` the virtual provider tries this workstation first
+   while its room allows it,
+   then orders every fitting cloud offer of the kind
+   the job needs by hourly price:
    containers on Podman,
    Beam container sandboxes and Google Cloud Run jobs,
    or virtual machines on libvirt,
    Beam and Google Cloud Compute Engine,
-   moving to the next price up
-   after a capacity or quota refusal and naming every choice's price,
-   region and price-list read date.
+   moving to the next price up after a capacity or quota refusal and naming every
+   choice's price,
+   region and price-list read date,
+   and tries this workstation again at the end if only its load sent the job away.
    A call that writes neither floor is given the default floors of 4 vCPUs and 8 GiB on every backend,
    except a libvirt `reactos` guest,
    which is given 3 GiB because its devices reach no memory above 4 GiB,
@@ -181,8 +183,9 @@ landed on,
 names it in its answer and its listing,
 and sweeps all three providers
 on destroy and cleanup;
-a create orders every fitting offer of the kind the job needs by hourly price
-after this workstation while `LXO` admits it:
+a create tries this workstation first while its room allows it,
+then every fitting cloud offer of the kind the job needs by hourly price,
+and this workstation again at the end if only its load sent the job away:
 containers unless `needs_vm` declares a need only a virtual machine meets.
 Under `gcloud` the server carries the full backend:
 list,
@@ -224,14 +227,15 @@ all with the same `backend` argument on every follow-up call.
    `MVM_GCLOUD_COMMAND`,
    `MVM_GCLOUD_DATA_DIR`.
 - **local-beam-gcloud**:
-   the virtual provider that tries this workstation first while the `LXO`
-   threshold admits the work,
-   then every fitting offer of the kind the job needs
+   the virtual provider that tries this workstation first while its room admits
+   the work,
+   then every fitting cloud offer of the kind the job needs
    (a container on Podman,
    Beam container sandboxes and Google Cloud Run jobs,
    or a virtual machine on libvirt,
    Beam and Google Cloud Compute Engine)
-   in every region in hourly price order from each provider's own price list;
+   in every region in hourly price order from each provider's own price list,
+   and this workstation again at the end if only its load sent the job away;
    a capacity or quota refusal moves to the next price up,
    and the all-full notification fires only when every offer refused.
 - **libvirt**:
