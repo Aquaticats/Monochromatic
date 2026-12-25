@@ -60,8 +60,10 @@ With a writer:
 - `style/multi-every-rust-crate-is-formatted`:
   the crates without a format check,
   and a check that a crate has one.
-- `fix/multi-packages-that-need-something-of-the-machine-pass-their-tests-on-github`:
-  seven of the packages that are red on GitHub.
+- `fix/electron-infra-core-a-control-command-reads-its-reply-before-it-gives-up`:
+  a test of `electron-infra/core` that fails now and then
+  (red in run 51714066850,
+  green in 51709127237).
 - `fix/multi-no-task-lists-a-folder-while-it-is-built`:
   five tasks list a package's built files while a step of theirs rebuilds them.
   That turned `logger-fuzz` red in run 51706823465 on `main` before any of its tests ran.
@@ -144,25 +146,15 @@ Counted on 2026-12-24 over 309 package folders,
 by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name
 ([the counts](../audit/ci-package-and-job-counts-of-2026-12-24.md)).
 
-- **9 TypeScript packages are red on GitHub**,
-  where the push checks test every one since 2026-12-24
-  (run 51706823465 on `main` names these nine,
-  six that are mended since,
-  and `monorepo-task/core-exec`,
-  whose four causes are mended since;
-  until then at most 20 packages had any test in CI).
-  Under `package/`:
-  `doodle-widget/app`,
-  `music-player/design`,
-  `music-player/desktop-e2e`,
-  `mutation-test/cli`,
-  `mutation-test/cli-cargo-mutants`,
-  `mvm/cli`,
-  `pi-shared/subagent-driver`,
-  `wg/core-allowedips`
-  and `zfs/request-to-openzfs-kernel-device`.
-  `subagent-driver` and `mvm` are with the session that owns them,
-  the others in work.
+- **Two TypeScript packages are red on GitHub**:
+  `package/pi-shared/subagent-driver` and `package/mvm/cli`,
+  both with the session that owns them.
+  The push checks test every package since 2026-12-24
+  (until then at most 20 packages had any test in CI);
+  15 were red in the first run,
+  and the other thirteen passed there since
+  (runs 51707350633 and 51714066850).
+  A full run on `main` has not shown it yet.
 - **A change to `package/monorepo-task/` tests all 211 packages**,
   an hour of machine time;
   18% of the merges of the last two weeks touched it.
