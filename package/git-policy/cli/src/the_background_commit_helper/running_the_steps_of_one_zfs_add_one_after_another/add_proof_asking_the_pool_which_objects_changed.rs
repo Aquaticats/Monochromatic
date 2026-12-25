@@ -13,7 +13,7 @@
 //! const facts = objects.factsOf(ranges[0].first);
 //! ```
 
-/// Import the judgement's view of the pool.
+/// Import the two questions and one answer.
 /// What:
 ///  `ObjectsOfTheClone` is the pair of questions the judgement asks,
 ///  and `ObjectFacts` is one answer.
@@ -23,9 +23,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ObjectFacts, ObjectsOfTheClone } from './add_proof_no_object_changed_since_it_was_made';
+/// import type { ObjectFacts, ObjectsOfTheClone } from './add_proof_questions_about_a_clones_objects';
 /// ```
-use super::add_proof_no_object_changed_since_it_was_made::{
+use super::add_proof_questions_about_a_clones_objects::{
     ObjectFacts,
     ObjectsOfTheClone,
 };
@@ -213,6 +213,16 @@ impl LiveObjects {
     }
 }
 
+/// Read the whole of a file from its start.
+fn read_from_the_start(
+    file: &mut File,
+    bytes: &mut Vec<u8>,
+) -> std::io::Result<()> {
+    let _start: u64 = file.seek(SeekFrom::Start(0))?;
+    let _length: usize = file.read_to_end(bytes)?;
+    return Ok(());
+}
+
 impl ObjectsOfTheClone for LiveObjects {
     fn ranges_rewritten(&mut self) -> Result<Vec<(u64, u64)>, String> {
         // SAFETY: the name is a NUL-terminated literal, and the flags ask only for closing on exec.
@@ -237,10 +247,7 @@ impl ObjectsOfTheClone for LiveObjects {
             ));
         }
         let mut bytes: Vec<u8> = Vec::new();
-        if let Err(error) = answer
-            .seek(SeekFrom::Start(0))
-            .and_then(|_at| return answer.read_to_end(&mut bytes))
-        {
+        if let Err(error) = read_from_the_start(&mut answer, &mut bytes) {
             return Err(format!("the pool's answer cannot be read ({error})"));
         }
         return ranges_in_use(bytes.as_slice());

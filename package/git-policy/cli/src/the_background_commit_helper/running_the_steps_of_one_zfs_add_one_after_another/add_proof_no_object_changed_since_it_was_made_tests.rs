@@ -4,14 +4,14 @@
 //! no pool is asked here,
 //! and the guest controls ask a real one.
 
-use super::{
-    ObjectFacts,
-    ObjectsOfTheClone,
-    what_the_objects_say,
-};
+use super::what_the_objects_say;
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_asking_the_pool_which_objects_changed::{
     facts_from_answer,
     ranges_in_use,
+};
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_questions_about_a_clones_objects::{
+    ObjectFacts,
+    ObjectsOfTheClone,
 };
 
 /// The clone's making in these controls,

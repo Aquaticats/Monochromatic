@@ -24,6 +24,21 @@
 /// import { LiveObjects } from './add_proof_asking_the_pool_which_objects_changed';
 /// ```
 use super::add_proof_asking_the_pool_which_objects_changed::LiveObjects;
+/// Import the two questions and one answer.
+/// What:
+///  `ObjectsOfTheClone` is the pair of questions the judgement asks,
+///  and `ObjectFacts` is one answer.
+/// Why:
+///  A control answers them without a pool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ObjectFacts, ObjectsOfTheClone } from './add_proof_questions_about_a_clones_objects';
+/// ```
+use super::add_proof_questions_about_a_clones_objects::{
+    ObjectFacts,
+    ObjectsOfTheClone,
+};
 /// Import the type of a change time.
 /// What:
 ///  `ChangeTime` is seconds and nanoseconds since 1970.
@@ -51,44 +66,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_te
 
 /// The switch a guest control sets so that the pool is not asked and the walk answers.
 const NO_OBJECT_LIST_SWITCH: &str = "CLI_GIT_TEST_ONLY_ZFS_ADD_ASKS_NO_OBJECT_LIST";
-
-/// What the pool says one object is.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub(super) struct ObjectFacts {
-    /// When the object's content or facts last changed.
-    pub(super) changed_at: ChangeTime,
-    /// Its path below the clone root,
-    /// starting with `/`,
-    /// or empty when the pool cannot say one.
-    pub(super) path: Vec<u8>,
-}
-
-/// What:
-///  The two questions about one snapshot of a clone.
-///  A trait is an interface.
-/// Why:
-///  A control answers them without a pool.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface ObjectsOfTheClone {
-///   rangesRewritten(): [bigint, bigint][];
-///   factsOf(object: bigint): ObjectFacts | undefined;
-/// }
-/// ```
-pub(super) trait ObjectsOfTheClone {
-    /// Ranges of object numbers,
-    /// both ends included,
-    /// whose objects are in use in blocks rewritten since the origin snapshot.
-    fn ranges_rewritten(&mut self) -> Result<Vec<(u64, u64)>, String>;
-
-    /// The facts of one object,
-    /// or nothing when the number names no file or folder.
-    fn facts_of(
-        &mut self,
-        object: u64,
-    ) -> Result<Option<ObjectFacts>, String>;
-}
 
 /// What the rewritten objects said.
 #[derive(Clone, Debug, Eq, PartialEq)]

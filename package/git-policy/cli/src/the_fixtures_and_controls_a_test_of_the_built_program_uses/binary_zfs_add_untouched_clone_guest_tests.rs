@@ -1152,7 +1152,10 @@ fn a_clone_zfs_itself_wrote_into_is_destroyed_without_comparing(asking: Asking) 
                 "zfsProofObjectsAskedUnmounted",
             ] {
                 let asked: usize = noted_number(timing.as_str(), key);
-                println!("MEASUREMENT zfs-add {key}={asked} entries_beside={}", many_entries());
+                println!(
+                    "MEASUREMENT zfs-add {key}={asked} entries_beside={}",
+                    many_entries()
+                );
                 assert!(asked > 0 && asked < MANY_ENTRIES / 2, "{timing}");
             }
         }
