@@ -48,6 +48,20 @@ use std::os::unix::net::UnixStream;
 use zeroize::Zeroizing;
 
 /// What:
+/// Write a line of the answer and one beside it.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remark, say } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::{
+    remark,
+    say,
+};
+
+/// What:
 /// Asking the service,
 /// opening the folder and finding out who asks.
 /// Why:
@@ -181,7 +195,7 @@ pub fn change_an_app_password(
     if remove {
         return match passwords.remove(&name) {
             Ok(true) => {
-                println!("The app password {name} was removed.");
+                say(&format!("The app password {name} was removed."));
                 Ok(0)
             }
             Ok(false) => Err(format!("there is no app password {name}")),
@@ -192,8 +206,17 @@ pub fn change_an_app_password(
         Ok(password) => password,
         Err(problem) => return Err(format!("{name} could not be saved: {problem}")),
     };
-    eprintln!("The new app password {name} is shown only now. Give it to the app to keep.");
-    eprintln!("The rules say which app may use it, under appPasswords.{name}.");
-    println!("{}", *password);
-    return Ok(0);
+    remark(&format!(
+        "The new app password {name} is shown only now. Give it to the app to keep."
+    ));
+    remark(&format!(
+        "The rules say which app may use it, under appPasswords.{name}."
+    ));
+    let line: Zeroizing<String> = Zeroizing::new(format!("{}\n", *password));
+    return match io::stdout().write_all(line.as_bytes()) {
+        Ok(()) => Ok(0),
+        Err(problem) => Err(format!(
+            "{name} was made but could not be shown: {problem}; to make another one, type the same again"
+        )),
+    };
 }

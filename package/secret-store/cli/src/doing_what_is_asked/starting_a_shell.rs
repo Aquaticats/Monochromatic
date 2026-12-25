@@ -58,6 +58,17 @@ use std::process::Command;
 use rustix::process::getuid;
 
 /// What:
+/// Writes a line beside the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::remark;
+
+/// What:
 /// Asking the service.
 /// Why:
 /// It says what a program gets.
@@ -180,22 +191,22 @@ pub fn start_a_shell() -> Result<i32, String> {
         && value_of(&of_the_person, MARK).is_none()
         && !own.is_empty()
     {
-        eprintln!(
+        remark(&format!(
             "secret: your own setting HTTPS_PROXY={} does not count in this shell",
             own.display()
-        );
+        ));
     }
     let mut settings: Vec<Variable> = to_trust_the_service(&certificate_files());
     settings.extend(to_go_through_the_service(&go_between));
     if let Some(place) = for_ssh {
-        eprintln!("SSH programs in this shell sign in with your keys in secret.");
+        remark("SSH programs in this shell sign in with your keys in secret.");
         settings.push(Variable {
             name: SSH_ASKS_AT.to_owned(),
             value: place,
         });
     }
     let shell: OsString = shell_of_the_person(&of_the_person)?;
-    eprintln!("{}", what_this_shell_has(&variables));
+    remark(&what_this_shell_has(&variables));
     let problem: std::io::Error = Command::new(&shell)
         .env_clear()
         .envs(of_the_person)

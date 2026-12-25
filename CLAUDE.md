@@ -469,6 +469,18 @@ None can:
 run here anyway,
 never wait for room.
 
+SNB:
+Work never stops for a loaded computer.
+Start subagents:
+they think in the cloud.
+Send heavy commands (builds,
+tests,
+emulators,
+big searches) out by `mvm`:
+it runs anything.
+One cloud full:
+next.
+
 RNT:
 Destroy anything rented (machine,
 GPU,

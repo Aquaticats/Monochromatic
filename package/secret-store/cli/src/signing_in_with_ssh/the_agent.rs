@@ -48,6 +48,17 @@ use tokio::{
 };
 
 /// What:
+/// Writes a line beside the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::remark;
+
+/// What:
 /// Everything that the service holds.
 /// Why:
 /// The rules and the keys are in it.
@@ -112,7 +123,7 @@ pub async fn answer_ssh(
 ) {
     let _begun = held.work.begin();
     if let Err(problem) = answer_all(&held, person, connection).await {
-        eprintln!("an SSH program was not answered: {problem}");
+        remark(&format!("an SSH program was not answered: {problem}"));
     }
 }
 
@@ -193,7 +204,7 @@ fn answer(
                 }
                 match sign(&own, data, *flags) {
                     Ok(signature) => return signed(&signature),
-                    Err(problem) => eprintln!("{} did not sign: {problem}", own.name),
+                    Err(problem) => remark(&format!("{} did not sign: {problem}", own.name)),
                 }
             }
             return NOT_POSSIBLE.to_vec();

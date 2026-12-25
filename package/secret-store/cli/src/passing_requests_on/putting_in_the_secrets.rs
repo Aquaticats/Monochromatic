@@ -47,6 +47,17 @@ use hyper::{
 };
 
 /// What:
+/// Writes a line beside the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::remark;
+
+/// What:
 /// The site that a connection was opened for.
 /// Why:
 /// Requests for another one are not sent.
@@ -182,10 +193,10 @@ fn put_in_secrets_now(
     let result: Result<Option<Bytes>, SwapProblem> =
         replace_everywhere(&mut swap, &mut parts, text.as_deref(), kind);
     for refusal in &swap.refusals {
-        eprintln!(
+        remark(&format!(
             "{} did not get {}: {}",
             site.name, refusal.name, refusal.why
-        );
+        ));
     }
     let new_text: Option<Bytes> = match result {
         Ok(new_text) => new_text,

@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/terminal-recording-player-page",
   "description": "The static GitHub Pages player page for the repository's terminal recordings: validates a recording path, checks and bounds the cast, and plays it with the pinned asciinema-player bundle.",
   "type": "module",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "main": "dist/final/node/index.mjs",

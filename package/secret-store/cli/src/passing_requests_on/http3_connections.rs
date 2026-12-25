@@ -162,6 +162,17 @@ use tokio::sync::mpsc::{
 use tokio_stream::wrappers::ReceiverStream;
 
 /// What:
+/// Writes a line beside the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::remark;
+
+/// What:
 /// Texts on their way and any kind of error.
 /// Why:
 /// What comes in is passed on.
@@ -311,7 +322,7 @@ impl ResolvesServerCert for ByName {
         return match self.held.certificates.for_site(&name) {
             Ok(certificate) => Some(Arc::new(certificate)),
             Err(problem) => {
-                eprintln!("{name}: {problem}");
+                remark(&format!("{name}: {problem}"));
                 None
             }
         };
@@ -369,7 +380,7 @@ async fn talk_and_log(
 ) {
     let _begun = held.work.begin();
     if let Err(problem) = talk(held, incoming).await {
-        eprintln!("HTTP/3: {}", with_causes(problem.as_ref()));
+        remark(&format!("HTTP/3: {}", with_causes(problem.as_ref())));
     }
 }
 
@@ -436,7 +447,10 @@ async fn answer_and_log(
     request: RequestResolver<h3_quinn::Connection, Bytes>,
 ) {
     if let Err(problem) = answer(held, &name, request).await {
-        eprintln!("{name} over HTTP/3: {}", with_causes(problem.as_ref()));
+        remark(&format!(
+            "{name} over HTTP/3: {}",
+            with_causes(problem.as_ref())
+        ));
     }
 }
 

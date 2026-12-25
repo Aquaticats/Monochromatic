@@ -50,6 +50,17 @@ use std::io::{
 use zeroize::Zeroizing;
 
 /// What:
+/// Writes a line of the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { say } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::say;
+
+/// What:
 /// Typing a value without showing it.
 /// Why:
 /// `secret set` asks for one.
@@ -194,8 +205,10 @@ pub fn set(typed: &str) -> Result<i32, String> {
     }
     let secrets: FolderOfSecrets = FolderOfSecrets::at(folder.at(folder_files::SECRETS));
     match secrets.set(&name, &value, &key.for_writing()) {
-        Ok(SetResult::Added) => println!("{name} was added."),
-        Ok(SetResult::Changed) => println!("{name} was changed. The old value was not opened."),
+        Ok(SetResult::Added) => say(&format!("{name} was added.")),
+        Ok(SetResult::Changed) => say(&format!(
+            "{name} was changed. The old value was not opened."
+        )),
         Err(problem) => return Err(problem.to_string()),
     }
     return Ok(0);
@@ -290,7 +303,7 @@ pub fn remove(typed: &str) -> Result<i32, String> {
     let secrets: FolderOfSecrets = FolderOfSecrets::at(folder.at(folder_files::SECRETS));
     return match secrets.remove(&name) {
         Ok(()) => {
-            println!("{name} was removed.");
+            say(&format!("{name} was removed."));
             Ok(0)
         }
         Err(problem) => Err(problem.to_string()),

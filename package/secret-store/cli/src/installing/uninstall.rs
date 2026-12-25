@@ -45,6 +45,17 @@ use std::io;
 use std::path::Path;
 
 /// What:
+/// Writes a line of the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { say } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::say;
+
+/// What:
 /// Starting other programs.
 /// Why:
 /// systemd has to stop the service first.
@@ -117,11 +128,11 @@ pub fn uninstall() -> Result<i32, String> {
     if nobody_else_uses_it()? {
         remove_what_all_share()?;
     }
-    println!("secret is uninstalled for {}.", person.name);
-    println!(
+    say(&format!("secret is uninstalled for {}.", person.name));
+    say(&format!(
         "Your secrets, the rules and the key are still in {}.",
         folder_of(&person).display()
-    );
+    ));
     return Ok(0);
 }
 

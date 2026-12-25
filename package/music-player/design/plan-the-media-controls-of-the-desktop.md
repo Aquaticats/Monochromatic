@@ -10,8 +10,10 @@ Steps 1 to 3 are built and tested on Linux,
 and step 5 on a Windows 11 laptop;
 step 6 (macOS) is done as far as it goes without a person,
 see "What the Mac showed";
-step 4 is open,
-and so is what a person sees on Windows.
+step 4 is open.
+What a person sees on Windows was looked at in a Windows Server 2025 guest
+([audit](../../../doc/audit/music-player-desktop-media-controls-in-a-windows-guest-2026-12-25.md)),
+not on Windows 11.
 
 ## Recommendation
 
@@ -298,17 +300,15 @@ so a key does what a click does:
 - Windows:
   the player passes `identity::WINDOWS_APP_USER_MODEL_ID` and the window handle (`window_handle` in `ui_progress.rs`),
   and starts the package at the first publication that has a handle.
-  Measured on a Windows 11 laptop:
-  the entry's source AppUserModelId is the program's file name,
-  not the id passed,
-  and Windows has no display name for it
-  (`AppInfo` finds none and `shell:AppsFolder` has no such entry),
-  so the panel is expected to say "Unknown app";
-  the panel itself was not looked at.
-  A process that calls `SetCurrentProcessExplicitAppUserModelID` first is listed under that id instead.
-  Apps without a Start menu shortcut
-  [have shown as "Unknown app"](https://forum.obsidian.md/t/windows-media-controls-show-obsidian-as-unknown-app/119966),
-  and [a shortcut with the id named one](https://stackoverflow.com/questions/79081153/how-does-the-windows-action-center-get-the-name-and-icon-of-an-application-playi).
+  Without more,
+  the entry's source AppUserModelId is the program's file name
+  and the panel says "Unknown app" (seen in a Windows Server 2025 guest).
+  `SetCurrentProcessExplicitAppUserModelID` changes the listed id,
+  and even with the notifications' registry key the panel said "Unknown app",
+  so the player does not call it.
+  A Start menu shortcut to the program that carries the id gave the name and icon,
+  with or without the call
+  ([audit](../../../doc/audit/music-player-desktop-media-controls-in-a-windows-guest-2026-12-25.md#the-name)).
 
 ## Flatpak
 
@@ -398,16 +398,13 @@ headphone buttons;
 lock screen;
 dragging the bar.
 
-Windows laptop:
+Windows 11 computer:
 
-- name and icon,
-  or "Unknown app";
-- keyboard keys and headset,
-  with the window minimized;
-- the timeline,
-  and dragging it;
-- the entry goes at quit;
-  what two copies show.
+- the panel and lock screen,
+  also whether they show a bar to drag
+  (Windows Server 2025 shows none);
+- a keyboard's and a headset's own keys;
+- a release's program.
 
 Mac,
 with a signed release on a real screen,
@@ -498,18 +495,11 @@ which keeps the test program out).
 ## Open for the owner
 
 Windows has no name for the player's entry (see "Name and icon").
-The known way to name it has two parts:
-
-- the player calls `SetCurrentProcessExplicitAppUserModelID("Monochromatic.MusicPlayer")` at start,
-  which stores nothing;
-- a shortcut `Music Player.lnk` under `%APPDATA%\Microsoft\Windows\Start Menu\Programs`,
-  pointing at `music-player.exe`,
-  with its `System.AppUserModel.ID` property set to the same id.
-
+What names it is a shortcut `Music Player.lnk` under `%APPDATA%\Microsoft\Windows\Start Menu\Programs`,
+whose target is the program,
+with its `System.AppUserModel.ID` property set to `Monochromatic.MusicPlayer`
+and an icon.
+It also lists the player in the Start menu,
+and would have to follow the program when that moves.
 D160 says nothing is stored,
 so the shortcut needs the owner's yes.
-Untried and cheaper:
-the player's notifications already write a registry key,
-`HKCU\Software\Classes\AppUserModelId\Monochromatic.MusicPlayer`,
-with a display name and icon,
-and the first part alone may be enough for the panel to read it.

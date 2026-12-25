@@ -1749,6 +1749,30 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The desktop player's media controls looked at in a Windows guest, 2026-12-25
+
+- **Asked:**
+  what a person sees and does with the media panel,
+  the keys and the notifications on Windows,
+  in a guest and not on the owner's laptop,
+  and the player's name and icon in the panel.
+- **Time:**
+  three hours and 17 minutes,
+  ended by itself.
+- **Done:**
+  everything a guest can show,
+  with pictures,
+  a control for the claim that a short notification does not flash,
+  and the code it had written for the name taken back once the guest showed that it does nothing.
+- **Report against diff:**
+  held.
+  It named what was injected and not typed,
+  and which Windows the pictures are of.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The deck of the desktop player as a round button in a short window, 2026-12-25
 
 - **Asked:**
@@ -6789,3 +6813,103 @@ which did the same for the container tests.
   tests and record could have been three tasks.
 - **Rounds:**
   one.
+
+### Markup characters in a notification, 2026-12-25
+
+- **Asked:**
+  a notification's text arrives as the caller wrote it,
+  also with `<`,
+  `>` and `&`,
+  tests first.
+- **Time:**
+  31 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked.
+  It ran Plasma's own function to see what is lost,
+  and asks the server once for each connection.
+- **Report against diff:**
+  the diff bore it out.
+  It named the one place it left,
+  Plasma's job view,
+  because the brief had limited it to notifications.
+- **Rounds:**
+  one.
+
+### A program creates its notification channel, 2026-12-25
+
+- **Asked:**
+  the crate creates the channel a program posts on,
+  and never overwrites the person's choice.
+- **Time:**
+  80 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  tried on a real Plasma at the end.
+  It rejected the brief's suggestion to start `kwriteconfig6`,
+  after measuring writes of 3 to 91 seconds here,
+  and took KConfig's own lock instead.
+- **Report against diff:**
+  the diff bore it out.
+- **What to watch:**
+  it read 740,000 tokens and ran past the hour.
+  Writing the file and switching the pop-up off could have been two tasks.
+- **Rounds:**
+  one.
+
+### The page on `kwriteconfig6 --notify`, 2026-12-25
+
+- **Asked:**
+  one troubleshooting page after its skill,
+  with the cause shown by a run and not only read.
+- **Time:**
+  two and a half hours,
+  ended after the session told it to start nothing more on the overloaded computer.
+- **Done:**
+  the page and a patch.
+  It showed the cause three ways and that a patched QtDBus loses nothing.
+- **What to watch:**
+  the page was committed only at the end,
+  so for two and a half hours two documents linked to nothing.
+  The brief should have asked for the workaround first and the cause after it.
+- **Rounds:**
+  one.
+
+### Three troubleshooting records on KDE System Monitor, 2026-12-25
+
+- **Asked:**
+  one record each on the page the program saves by itself,
+  on saved widget presets and on a crash,
+  each from the session's findings "to check,
+  not to copy".
+  Two fresh writers then closed the open checks of the first two records.
+- **Time:**
+  65,
+  67 and 65 minutes,
+  then 35 and 90,
+  the last one mostly waiting for its harness.
+  The first two ended when the session asked them to commit and report,
+  because nothing was committed at the hour.
+- **Done:**
+  all three records,
+  with harnesses that run when copied out of the page,
+  and one patch that removes both faults its harness shows.
+- **Report against diff:**
+  they agree.
+  Each report listed what had not run,
+  which is what the second round then closed.
+- **Found by the writers:**
+  four of the session's findings on the crash were wrong,
+  and so were four void steps of its page test.
+  One writer found that its own harness caused the delay it had recorded as unexplained.
+- **Found by a review:**
+  a filing recommendation without its evidence,
+  a patch whose hunk header did not apply,
+  and a harness result the text did not explain.
+  Behind that last one lay the worst defect of the three,
+  a page saved without its charts.
+- **Rounds:**
+  two for two of the records,
+  one for the third,
+  with small corrections by the session.
