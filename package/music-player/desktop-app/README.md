@@ -1488,8 +1488,10 @@ for a song directly in the opened folder it is the opened folder's name,
 where the deck shows the letter of the page.
 On Windows the controls start at the first publication that finds the window's handle
 (`src/media_controls_start.rs`),
-and the system knows the player only by its program's file name:
-[the plan](../design/plan-the-media-controls-of-the-desktop.md) says what a name and icon would take.
+and Windows calls the player "Unknown app":
+a name and icon take a Start menu shortcut,
+which the player does not write (D160;
+[tried in a guest](../../../doc/audit/music-player-desktop-media-controls-in-a-windows-guest-2026-12-25.md)).
 On macOS the same code publishes to Now Playing and answers its commands,
 tried from inside the player's process (step 6);
 no key was pressed and no panel looked at.

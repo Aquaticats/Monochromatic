@@ -87,6 +87,10 @@ The rule as built:
   so the `ALLOWED` row now names the one wrapper file that calls it,
   `service_server_start_by_the_wrapper.rs`,
   and `exec-of-a-program` reads a call of the library's start as it reads `execv`.
+  Note of 2026-12-25:
+  that wrapper file now calls the library's `start_and_wait_until_it_answers`,
+  which makes both starts,
+  so `exec-of-a-program` reads a call of it and of `start_through_the_manager` the same way.
 - The wrapper never writes shell text:
   no `sh -c`,
   no script file,

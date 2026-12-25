@@ -90,6 +90,17 @@ use tokio::{
 };
 
 /// What:
+/// Writes a line beside the answer.
+/// Why:
+/// A reader that has gone away must not end the program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::remark;
+
+/// What:
 /// Patterns for sites.
 /// Why:
 /// A program with a real value can only reach these.
@@ -233,7 +244,7 @@ async fn lead_and_tell(
     to: Arc<LeadTo>,
 ) {
     if let Err(problem) = lead_one(connection, &to).await {
-        eprintln!("secret: {problem}");
+        remark(&format!("secret: {problem}"));
     }
 }
 
