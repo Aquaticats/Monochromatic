@@ -431,7 +431,7 @@ fn run_scripted(ratios: Vec<u32>) -> (usize, Option<String>) {
     // ```ts
     // const readClock = () => clockScript.nextReading();
     // ```
-    let mut read_clock = move || return clock_script.borrow_mut().next_reading();
+    let read_clock = move || return clock_script.borrow_mut().next_reading();
     // What:     `catch_unwind` runs a closure and answers `Ok` or the caught panic payload.
     //           `AssertUnwindSafe(...)` wraps the closure that changes the shared script.
     // Why:      The all-series-over test must inspect the failure instead of stopping the test.
@@ -447,7 +447,7 @@ fn run_scripted(ratios: Vec<u32>) -> (usize, Option<String>) {
             FIRST_SIZE,
             make_input,
             &mut run,
-            &mut read_clock,
+            Some(read_clock),
         );
     }));
     // The number of series whose first-size input was built.

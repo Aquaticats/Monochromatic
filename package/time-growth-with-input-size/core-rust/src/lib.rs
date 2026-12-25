@@ -681,33 +681,52 @@ pub fn assert_time_grows_linearly<Input>(
         first_size,
         make_input,
         run,
-        thread_processor_time,
+        None::<fn() -> Duration>,
     );
 }
 
 /// What:
 ///     Runs up to `MOST_SERIES` measurement series,
-///     taking clock readings from `read_clock` instead of the thread's processor clock.
-///     `read_clock` is any function or closure that takes no arguments and answers a length of time.
+///     taking clock readings from `scripted_clock` when one is given,
+///     and otherwise reading the thread's processor clock through `measure_growth`.
+///     `Option<impl FnMut() -> Duration>` is either no clock or a function or closure
+///     that takes no arguments and answers a length of time.
 /// Why:
 ///     This is the private entry point for tests with scripted times:
 ///     no test waits,
 ///     and none depends on how fast the machine is.
-///     The public call reaches the same series loop with the real processor clock.
+///     The public call reaches the same series loop with no scripted clock,
+///     and downstream tests that include this file still see `measure_growth` used.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function assertTimeGrowsLinearlyWithClock<Input>(shape: string, firstSize: number, makeInput: (size: number) => Input, run: (input: Input) => void, readClock: () => number): void
+/// function assertTimeGrowsLinearlyWithClock<Input>(shape: string, firstSize: number, makeInput: (size: number) => Input, run: (input: Input) => void, scriptedClock: (() => number) | undefined): void
 /// ```
 pub(crate) fn assert_time_grows_linearly_with_clock<Input>(
     shape: &str,
     first_size: usize,
     make_input: impl Fn(usize) -> Input,
     mut run: impl FnMut(&mut Input),
-    mut read_clock: impl FnMut() -> Duration,
+    mut scripted_clock: Option<impl FnMut() -> Duration>,
 ) {
     assert_over_series(shape, || {
-        return measure_growth_with_clock(first_size, &make_input, &mut run, &mut read_clock);
+        // What:     `match scripted_clock.as_mut()` picks the Some or None arm of the optional clock.
+        //           `Some(read_clock)` binds the borrowed scripted clock.
+        // Why:      With no scripted clock the public measurement path runs;
+        //           with one the scripted measurement path runs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return scriptedClock === undefined
+        //   ? measureGrowth(firstSize, makeInput, run)
+        //   : measureGrowthWithClock(firstSize, makeInput, run, scriptedClock);
+        // ```
+        return match scripted_clock.as_mut() {
+            None => measure_growth(first_size, &make_input, &mut run),
+            Some(read_clock) => {
+                measure_growth_with_clock(first_size, &make_input, &mut run, read_clock)
+            }
+        };
     });
 }
 
