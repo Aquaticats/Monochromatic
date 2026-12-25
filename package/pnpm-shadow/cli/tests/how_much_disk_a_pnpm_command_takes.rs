@@ -331,11 +331,7 @@ fn a_plain_start_is_looked_up_once_and_the_real_pnpm_started_once() -> io::Resul
             &[("failedOpens", number(LOOKS_FOR_A_LAUNCHER_RECORD))],
         ),
         // Each name the start makes under the runtime folder is made once.
-        allowance(
-            "under",
-            &runtime,
-            &[("changes", number(MADE_ONCE))],
-        ),
+        allowance("under", &runtime, &[("changes", number(MADE_ONCE))]),
         // The shadow learns its own path from the running process, so it opens none of its own file.
         allowance(
             "path",
@@ -354,7 +350,11 @@ fn a_plain_start_is_looked_up_once_and_the_real_pnpm_started_once() -> io::Resul
     // ```
     counter
         .arg(COUNTER)
-        .args(["--what", "one plain pnpm command through the shadow", "--folder"])
+        .args([
+            "--what",
+            "one plain pnpm command through the shadow",
+            "--folder",
+        ])
         .arg(&root)
         .arg("--folder")
         .arg(&own_file)
@@ -365,11 +365,7 @@ fn a_plain_start_is_looked_up_once_and_the_real_pnpm_started_once() -> io::Resul
     for stated in &allowances {
         counter.arg("--allow").arg(stated);
     }
-    let output = counter
-        .arg("--")
-        .arg(&shadow)
-        .arg(PASSED_WORD)
-        .output()?;
+    let output = counter.arg("--").arg(&shadow).arg(PASSED_WORD).output()?;
     assert!(
         output.status.success(),
         "{}",
