@@ -27,7 +27,7 @@ Replay every case through the package's Rust test target:
 
 ```sh
 # package/git-policy/cli.container-tests/fixtures/remote-verdict/REPRODUCE.md
-pants --no-pantsd export-codegen //package/git-policy/cli.container-tests:test.selected -- remote_verdict
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- remote_verdict
 ```
 
 The live TypeScript unit suites at the capture revision are:
