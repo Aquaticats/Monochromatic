@@ -120,7 +120,10 @@ pub fn split_calls(log: &str) -> Vec<Vec<String>> {
         if record.is_empty() {
             continue;
         }
-        let arguments: Vec<String> = record.split(ARGUMENT_SEPARATOR).map(String::from).collect();
+        let arguments: Vec<String> = record
+            .split(ARGUMENT_SEPARATOR)
+            .map(String::from)
+            .collect();
         calls.push(arguments);
     }
     return calls;

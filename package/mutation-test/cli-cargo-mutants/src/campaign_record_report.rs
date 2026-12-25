@@ -12,6 +12,42 @@
 //! ```
 
 /// What:
+///  `CampaignRecordError` is the shared failure type returned by report composition.
+/// Why:
+///  A missing earlier directory or stale attempt entry must keep its Node error code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // throw error;
+/// ```
+use crate::campaign_record_error::CampaignRecordError;
+/// What:
+///  `JsObject`,
+///  `JsValue` and `evidence_json` build and render the composed outcomes record.
+/// Why:
+///  The composed `outcomes.json` must preserve the last outcome's key order and print like JavaScript.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // JSON.stringify(record, null, 2) + '\n'
+/// ```
+use crate::campaign_record_json::{
+    JsObject,
+    JsValue,
+};
+/// Import the evidence writer that appends one final newline.
+use crate::campaign_record_json_write::evidence_json;
+/// What:
+///  `read_json_value` reads the plan list and treats any failure as an unknown plan.
+/// Why:
+///  A kill can tear or remove `mutants.json`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // try { JSON.parse(await readFile(...)); } catch { return []; }
+/// ```
+use crate::campaign_record_files::read_json_value;
+/// What:
 ///  The constants name the report directory,
 ///  outcome lists,
 ///  outcome file,
@@ -37,41 +73,15 @@ use crate::campaign_record_constants::{
     UNVIABLE_LIST_NAME,
 };
 /// What:
-///  `CampaignRecordError` is the shared failure type returned by report composition.
+///  `join_path` builds paths below a campaign's evidence directory.
 /// Why:
-///  A missing earlier directory or stale attempt entry must keep its Node error code.
+///  Attempt directories and report files are joined from evidence roots and fixed names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // throw error;
+/// // join(evidence, reportDirectoryName)
 /// ```
-use crate::campaign_record_error::CampaignRecordError;
-/// What:
-///  `read_json_value` reads the plan list and treats any failure as an unknown plan.
-/// Why:
-///  A kill can tear or remove `mutants.json`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // try { JSON.parse(await readFile(...)); } catch { return []; }
-/// ```
-use crate::campaign_record_files::read_json_value;
-/// What:
-///  `JsObject`,
-///  `JsValue` and `evidence_json` build and render the composed outcomes record.
-/// Why:
-///  The composed `outcomes.json` must preserve the last outcome's key order and print like JavaScript.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // JSON.stringify(record, null, 2) + '\n'
-/// ```
-use crate::campaign_record_json::{
-    JsObject,
-    JsValue,
-};
-/// Import the evidence writer that appends one final newline.
-use crate::campaign_record_json_write::evidence_json;
+use crate::campaign_record_path::join_path;
 /// What:
 ///  The ledger functions list attempts and read their scored lists.
 /// Why:
@@ -85,16 +95,6 @@ use crate::campaign_record_ledger::{
     attempt_directories,
     read_scored_names,
 };
-/// What:
-///  `join_path` builds paths below a campaign's evidence directory.
-/// Why:
-///  Attempt directories and report files are joined from evidence roots and fixed names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // join(evidence, reportDirectoryName)
-/// ```
-use crate::campaign_record_path::join_path;
 /// What:
 ///  The attempt readers and copiers supply outcome entries and report files.
 /// Why:
@@ -300,10 +300,7 @@ pub fn planned_mutant_count(evidence: &str) -> Option<usize> {
     // const path = join(evidence, reportDirectoryName, 'mutants.json');
     // ```
     let report_directory = join_path(evidence, REPORT_DIRECTORY_NAME);
-    let path = join_path(
-        &report_directory,
-        crate::campaign_record_constants::MUTANTS_FILE_NAME,
-    );
+    let path = join_path(&report_directory, crate::campaign_record_constants::MUTANTS_FILE_NAME);
     // What: Read and parse the list,
     //  swallowing any failure as an unknown plan.
     // Why:  A kill can leave the list absent or torn.

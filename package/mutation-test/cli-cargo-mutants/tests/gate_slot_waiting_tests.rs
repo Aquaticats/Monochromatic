@@ -35,14 +35,8 @@ use monochromatic_mutation_test_cli_cargo_mutants::gate_slot_taking::{
     SlotTaken,
     take_any_slot,
 };
-use std::sync::atomic::{
-    AtomicUsize,
-    Ordering,
-};
-use std::sync::{
-    Arc,
-    Mutex,
-};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use tempfile::TempDir;
 use tokio::time::{
     Duration,
@@ -80,7 +74,10 @@ fn take_held(options: &GateSlotOptions) -> SlotTaken {
 /// Releases a held slot's lock and claim.
 fn release_held(taken: &mut SlotTaken) {
     taken.legacy_lock.release();
-    taken.claim.release().expect("claim released");
+    taken
+        .claim
+        .release()
+        .expect("claim released");
 }
 
 /// A full wait writes one notice and wakes when a slot is released.
@@ -181,10 +178,7 @@ async fn stops_after_many_polls_in_one_loop() {
     .await
     .expect("loop run status");
     assert_eq!(status, 0);
-    assert!(
-        looks.load(Ordering::SeqCst) >= 10,
-        "the wait polled many times"
-    );
+    assert!(looks.load(Ordering::SeqCst) >= 10, "the wait polled many times");
 }
 
 /// Notices start with the waiting text and repeat with the elapsed seconds.
@@ -289,7 +283,10 @@ async fn wakes_within_fallback_when_holder_killed() {
         .expect("killed wake status");
     assert_eq!(status, 0);
     assert_eq!(started.lock().expect("started lock").as_slice(), &[1]);
-    let generations: Vec<u64> = list_generations(options.lock_directory.as_str(), "slot-1.owner")
-        .expect("generations listed");
+    let generations: Vec<u64> = list_generations(
+        options.lock_directory.as_str(),
+        "slot-1.owner",
+    )
+    .expect("generations listed");
     assert_eq!(generations, vec![2]);
 }

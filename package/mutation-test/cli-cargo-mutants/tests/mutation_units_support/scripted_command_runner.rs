@@ -45,8 +45,7 @@ impl CommandRunner for ScriptedCommandRunner {
     fn run<'call>(
         &'call mut self,
         call: CommandCall,
-    ) -> Pin<Box<dyn Future<Output = Result<CapturedResult, MutationUnitsError>> + Send + 'call>>
-    {
+    ) -> Pin<Box<dyn Future<Output = Result<CapturedResult, MutationUnitsError>> + Send + 'call>> {
         return Box::pin(async move {
             // What: Record the call before answering.
             // Why: Call assertions inspect this list after the function returns.

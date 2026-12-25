@@ -25,16 +25,9 @@ use rustix::process::{
     test_kill_process,
 };
 use serde_json::Value;
-use std::io::{
-    BufRead,
-    BufReader,
-};
+use std::io::{BufRead, BufReader};
 use std::os::unix::process::ExitStatusExt;
-use std::process::{
-    Child,
-    Command,
-    Stdio,
-};
+use std::process::{Child, Command, Stdio};
 use tempfile::TempDir;
 use tokio::time::{
     Duration,
@@ -68,7 +61,9 @@ fn first_line(child: &mut Child) -> String {
 
 /// Tells whether a process with this id still exists.
 fn process_alive(pid: u64) -> bool {
-    let named = i32::try_from(pid).ok().and_then(Pid::from_raw);
+    let named = i32::try_from(pid)
+        .ok()
+        .and_then(Pid::from_raw);
     let Some(process) = named else {
         return false;
     };
@@ -84,7 +79,9 @@ fn signal_process(
     pid: u64,
     signal: Signal,
 ) {
-    let named = i32::try_from(pid).ok().and_then(Pid::from_raw);
+    let named = i32::try_from(pid)
+        .ok()
+        .and_then(Pid::from_raw);
     if let Some(process) = named {
         let _sent = kill_process(process, signal);
     }
@@ -126,11 +123,7 @@ async fn check_signal_row(row: &Value) {
         .try_into()
         .expect("status fits i32");
     assert_eq!(status.code(), Some(expected_status), "{id}: gate status");
-    assert_eq!(
-        status.signal(),
-        None,
-        "{id}: no signal closed the gate itself"
-    );
+    assert_eq!(status.signal(), None, "{id}: no signal closed the gate itself");
     let worker_alive: bool = process_alive(pid);
     if id.contains("direct command") {
         assert!(!worker_alive, "{id}: direct command must be ended");

@@ -75,9 +75,7 @@ fn refusing_paths_keeps_the_claim_and_directory() {
     });
     let error = kept.expect_err("directory refused");
     assert!(error.message().contains(path.to_str().expect("UTF-8 path")));
-    assert!(
-        fs::symlink_metadata(path.as_path())
-            .map(|metadata| return metadata.is_dir())
-            .unwrap_or(false)
-    );
+    assert!(fs::symlink_metadata(path.as_path())
+        .map(|metadata| return metadata.is_dir())
+        .unwrap_or(false));
 }

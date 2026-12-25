@@ -9,26 +9,26 @@
 //! // import { coverageSummary, takeMutantRegex, takeShard } from './scope-tools.ts';
 //! ```
 
-/// Import the ordered JSON tree used for evidence output.
-use crate::campaign_record_json::{
-    JsObject,
-    JsValue,
-};
-/// Import the one-pass character-set check.
-use crate::mutation_arguments_character_sets::uses_only;
-/// Import the decimal digit set used by shard validation.
-use crate::mutation_arguments_constants::DECIMAL_DIGITS;
 /// Import the shared tooling error returned by option rejections.
 use crate::mutation_arguments_error::CargoMutantsToolingError;
+/// Import the decimal digit set used by shard validation.
+use crate::mutation_arguments_constants::DECIMAL_DIGITS;
+/// Import the one-pass character-set check.
+use crate::mutation_arguments_character_sets::uses_only;
 /// Import the shared `undefined` and JSON quoting text helpers.
 use crate::mutation_arguments_json_text::{
     javascript_json_string,
     optional_text,
 };
-/// Import serialization for fixture comparisons.
-use serde::Serialize;
+/// Import the ordered JSON tree used for evidence output.
+use crate::campaign_record_json::{
+    JsObject,
+    JsValue,
+};
 /// Import the hash set used for name membership.
 use std::collections::HashSet;
+/// Import serialization for fixture comparisons.
+use serde::Serialize;
 
 /// What:
 ///  Separator of the two numbers in a `--shard k/n` value.
@@ -211,7 +211,10 @@ pub fn take_shard(options: &[String]) -> Result<ShardSelection, CargoMutantsTool
     // What: Compare the two numbers when the shape was valid.
     // Why: k must be strictly smaller than n.
     let ordered: bool = if well_formed {
-        match (parts[0].parse::<f64>(), parts[1].parse::<f64>()) {
+        match (
+            parts[0].parse::<f64>(),
+            parts[1].parse::<f64>(),
+        ) {
             (Ok(left), Ok(right)) => left < right,
             _ => false,
         }
@@ -265,7 +268,7 @@ pub struct MutantRegexSelection {
 /// return { examine: taken.value, rest: taken.rest };
 /// ```
 pub fn take_mutant_regex(
-    options: &[String]
+    options: &[String],
 ) -> Result<MutantRegexSelection, CargoMutantsToolingError> {
     // What: Remove the pattern option and its optional value.
     // Why: Duplicate detection and rest copying match the shard parser.
@@ -443,19 +446,16 @@ pub fn coverage_summary_js_value(summary: &CoverageSummary) -> JsValue {
     // Why: The evidence JSON nested object preserves scope order.
     let mut per_scope_object: JsObject = JsObject::new();
     for (option, count) in &summary.per_scope {
-        per_scope_object.set(option.clone(), JsValue::number_from_integer(*count as i64));
+        per_scope_object.set(
+            option.clone(),
+            JsValue::number_from_integer(*count as i64),
+        );
     }
     object.set(String::from("perScope"), JsValue::object(per_scope_object));
     // What: Insert the outside and unknown name lists.
     // Why: Both arrays keep their captured order.
-    object.set(
-        String::from("outside"),
-        JsValue::strings(summary.outside.as_slice()),
-    );
-    object.set(
-        String::from("unknown"),
-        JsValue::strings(summary.unknown.as_slice()),
-    );
+    object.set(String::from("outside"), JsValue::strings(summary.outside.as_slice()));
+    object.set(String::from("unknown"), JsValue::strings(summary.unknown.as_slice()));
     // What: Wrap the object as a JSON value.
     // Why: The evidence writer takes one JsValue.
     return JsValue::object(object);

@@ -126,7 +126,9 @@ pub struct HoldLegacyLockInput<'a> {
 /// ```ts
 /// const hold = await holdLegacyLock({ path: '/l/slot-1.lock', create: true });
 /// ```
-pub fn hold_legacy_lock(input: &HoldLegacyLockInput<'_>) -> Result<LegacyHold, GateSlotError> {
+pub fn hold_legacy_lock(
+    input: &HoldLegacyLockInput<'_>,
+) -> Result<LegacyHold, GateSlotError> {
     let program: &str = program_or_default(input.program);
     let mut attempts: u32 = match input.attempts_left {
         Some(value) => value,
@@ -171,7 +173,9 @@ pub fn hold_legacy_lock(input: &HoldLegacyLockInput<'_>) -> Result<LegacyHold, G
         // Why: A replaced or removed path makes this hold stale and requires another attempt.
         let current: Option<DiskIdentity> = stat_on_disk(input.path)?;
         let same_file: bool = match current {
-            Some(found) => found.device == status.device && found.inode == status.inode,
+            Some(found) => {
+                found.device == status.device && found.inode == status.inode
+            }
             None => false,
         };
         if !same_file {

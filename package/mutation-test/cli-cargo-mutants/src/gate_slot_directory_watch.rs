@@ -10,6 +10,14 @@
 //! // import { watchDirectoryChanges, type DirectoryWatch } from './directory-watch.ts';
 //! ```
 
+/// Import future boxing for the object-safe watch trait.
+use std::future::Future;
+/// Import pinning for the boxed future.
+use std::pin::Pin;
+/// Import the owned descriptor type.
+use std::os::fd::OwnedFd;
+/// Import the tokio descriptor readiness wrapper.
+use tokio::io::unix::AsyncFd;
 /// Import rustix inotify creation,
 /// watching and flags.
 use rustix::fs::inotify::{
@@ -17,14 +25,6 @@ use rustix::fs::inotify::{
     CreateFlags,
     WatchFlags,
 };
-/// Import future boxing for the object-safe watch trait.
-use std::future::Future;
-/// Import the owned descriptor type.
-use std::os::fd::OwnedFd;
-/// Import pinning for the boxed future.
-use std::pin::Pin;
-/// Import the tokio descriptor readiness wrapper.
-use tokio::io::unix::AsyncFd;
 
 /// What:
 ///  A watch on one directory that settles on the first change.

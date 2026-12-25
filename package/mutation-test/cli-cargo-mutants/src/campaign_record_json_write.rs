@@ -438,7 +438,10 @@ fn write_pretty(
     // switch (typeof value) { ... }
     // ```
     match value {
-        JsValue::Null | JsValue::Bool(_) | JsValue::Number(_) | JsValue::String(_) => {
+        JsValue::Null
+        | JsValue::Bool(_)
+        | JsValue::Number(_)
+        | JsValue::String(_) => {
             // What: Reuse the compact writer for scalar values.
             // Why:  Scalars have the same spelling in both layouts.
             //

@@ -13,19 +13,6 @@
 //! function runMode(mode) { ... }
 //! ```
 
-/// Import the fixture directory and runner under test.
-use crate::bounded_tool_fixture_directory::BoundedToolFixture;
-/// Import the reaper child loop.
-use crate::bounded_tool_process_group::run_reaper_from_stdin;
-/// Import the fixture runner and its owned request record.
-use crate::bounded_tool_run_fixture::{
-    FixtureProgramRequest,
-    run_in_fixture,
-};
-/// Import the signal type for self-signalling.
-use rustix::process::Signal;
-/// Import owned arguments for fixture calls.
-use std::ffi::OsString;
 /// Import filesystem calls for fixture artifacts and pid files.
 use std::fs;
 /// Import standard streams for exact writes and stdin reads.
@@ -33,17 +20,30 @@ use std::io::{
     Read,
     Write,
 };
+/// Import owned arguments for fixture calls.
+use std::ffi::OsString;
 /// Import path types.
 use std::path::{
     Path,
     PathBuf,
 };
-/// Import process spawning for descendant modes.
-use std::process::Command;
 /// Import thread sleep and durations.
 use std::thread;
 /// Import the duration type of the stalled-child and ceiling modes.
 use std::time::Duration;
+/// Import process spawning for descendant modes.
+use std::process::Command;
+/// Import the fixture directory and runner under test.
+use crate::bounded_tool_fixture_directory::BoundedToolFixture;
+/// Import the fixture runner and its owned request record.
+use crate::bounded_tool_run_fixture::{
+    FixtureProgramRequest,
+    run_in_fixture,
+};
+/// Import the reaper child loop.
+use crate::bounded_tool_process_group::run_reaper_from_stdin;
+/// Import the signal type for self-signalling.
+use rustix::process::Signal;
 
 // What: The C library's `signal` function for the stuck-child mode that ignores `SIGTERM`.
 // Why:  The standard library exposes no signal disposition call and the helper needs one inert mode.
@@ -54,10 +54,7 @@ use std::time::Duration;
 // ```
 unsafe extern "C" {
     /// Set one signal disposition and return the previous value.
-    fn signal(
-        signal_number: i32,
-        handler: usize,
-    ) -> usize;
+    fn signal(signal_number: i32, handler: usize) -> usize;
 }
 
 /// What:

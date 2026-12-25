@@ -10,10 +10,10 @@ use std::sync::Mutex;
 
 #[path = "mutation_units_support/fixture_basics.rs"]
 mod fixture_basics;
-#[path = "mutation_units_support/plan_reader.rs"]
-mod plan_reader;
 #[path = "mutation_units_support/string_reader.rs"]
 mod string_reader;
+#[path = "mutation_units_support/plan_reader.rs"]
+mod plan_reader;
 
 use fixture_basics::{
     load_fixture,
@@ -100,7 +100,9 @@ async fn captured_launch_cases_match_the_fixture() {
         let id: &str = text_field(row, "id");
         let input: &Value = row.get("input").expect("launch row input");
         let plans = plans_of(input.get("plans").expect("launch plans"));
-        let refused: Vec<String> = string_list(input.get("refused").expect("launch refused list"));
+        let refused: Vec<String> = string_list(
+            input.get("refused").expect("launch refused list"),
+        );
         let also_wait_for: Vec<String> = optional_string_list(input, "alsoWaitFor");
         // What: Build a recording starter with the row's refused units.
         // Why: No systemd-run is started and calls are recorded in plan order.
@@ -114,18 +116,26 @@ async fn captured_launch_cases_match_the_fixture() {
         let outcome = launch_units(plans.as_slice(), &starter, also_wait_for.as_slice())
             .await
             .expect("captured launch case succeeds");
-        let actual: Value = serde_json::to_value(&outcome).expect("launch outcome serializes");
+        let actual: Value = serde_json::to_value(&outcome)
+            .expect("launch outcome serializes");
         assert_eq!(
-            actual, row["expected"]["value"]["outcome"],
+            actual,
+            row["expected"]["value"]["outcome"],
             "{id}: launch outcome differs"
         );
         // What: Read the recorded starter calls and compare them with the oracle.
         // Why: Starting every unit in plan order is part of the contract.
-        let asked: Vec<String> = starter.asked.lock().expect("starter record lock").clone();
-        let asked_value: Value =
-            Value::Array(asked.into_iter().map(Value::String).collect::<Vec<Value>>());
+        let asked: Vec<String> = starter
+            .asked
+            .lock()
+            .expect("starter record lock")
+            .clone();
+        let asked_value: Value = Value::Array(
+            asked.into_iter().map(Value::String).collect::<Vec<Value>>(),
+        );
         assert_eq!(
-            asked_value, row["expected"]["value"]["asked"],
+            asked_value,
+            row["expected"]["value"]["asked"],
             "{id}: asked units differ"
         );
     }

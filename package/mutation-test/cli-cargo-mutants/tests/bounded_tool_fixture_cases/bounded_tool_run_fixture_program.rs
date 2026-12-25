@@ -11,6 +11,22 @@
 //! for (const row of fixture.cases) assert.deepEqual(runInFixture(row.input), row.expected);
 //! ```
 
+/// Import path types for the fixture helper.
+use std::path::PathBuf;
+/// Import durations for descendant cleanup polling.
+use std::time::Duration;
+/// Import fixture creation and the runner under test.
+use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_fixture_directory::BoundedToolFixture;
+use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_run_fixture::{
+    FixtureProgramRequest,
+    run_in_fixture,
+};
+/// Import process cleanup for a control that detects a surviving descendant.
+use rustix::process::{
+    Pid,
+    Signal,
+    kill_process,
+};
 /// Import the fixture readers and comparisons.
 use super::support::{
     argument_list,
@@ -24,24 +40,8 @@ use super::support::{
     text_field,
     wait_gone,
 };
-/// Import fixture creation and the runner under test.
-use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_fixture_directory::BoundedToolFixture;
-use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_run_fixture::{
-    FixtureProgramRequest,
-    run_in_fixture,
-};
-/// Import process cleanup for a control that detects a surviving descendant.
-use rustix::process::{
-    Pid,
-    Signal,
-    kill_process,
-};
 /// Import JSON values.
 use serde_json::Value;
-/// Import path types for the fixture helper.
-use std::path::PathBuf;
-/// Import durations for descendant cleanup polling.
-use std::time::Duration;
 
 /// What:
 ///  Adds extra fields to a JSON object outcome.
@@ -113,7 +113,8 @@ fn replay_ordinary(row: &Value) {
     let helper: PathBuf = helper_program();
     let extra_environment = environment_map(input, "extraEnvironment");
     let arguments = argument_list(input, "programArguments");
-    let fixture: BoundedToolFixture = BoundedToolFixture::create().expect("fixture directory");
+    let fixture: BoundedToolFixture =
+        BoundedToolFixture::create().expect("fixture directory");
     let request = FixtureProgramRequest {
         fixture: &fixture,
         program: helper.as_path(),
@@ -146,7 +147,8 @@ fn replay_descendant(row: &Value) {
     let extra_environment = environment_map(input, "extraEnvironment");
     let arguments = argument_list(input, "programArguments");
     let ceiling = optional_millis(input, "ceilingMilliseconds");
-    let fixture: BoundedToolFixture = BoundedToolFixture::create().expect("fixture directory");
+    let fixture: BoundedToolFixture =
+        BoundedToolFixture::create().expect("fixture directory");
     let request = FixtureProgramRequest {
         fixture: &fixture,
         program: helper.as_path(),

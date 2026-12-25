@@ -8,12 +8,12 @@
 //! JSON.parse(readFileSync(path, 'utf8'));
 //! ```
 
-/// Import JSON values for fixture comparison.
-use serde_json::Value;
 /// Import filesystem reading for committed fixtures.
 use std::fs;
 /// Import the path type for fixture locations.
 use std::path::Path;
+/// Import JSON values for fixture comparison.
+use serde_json::Value;
 
 /// What:
 ///  Read one committed fixture file by its relative name.

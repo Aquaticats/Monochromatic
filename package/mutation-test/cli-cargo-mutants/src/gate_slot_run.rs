@@ -122,7 +122,10 @@ fn notice_text(
 ) -> String {
     // What: Join each holder description in slot order.
     // Why: A notice lists every slot that blocks this gate.
-    let described: Vec<String> = holders.iter().map(describe_holder).collect();
+    let described: Vec<String> = holders
+        .iter()
+        .map(describe_holder)
+        .collect();
     let held: String = described.join("; ");
     let seconds: u64 = elapsed_ms / MILLISECONDS_PER_SECOND;
     if first {
@@ -406,7 +409,8 @@ where
     let started_at: u64 = (environment.now)();
     let clock: WaitClock = WaitClock {
         started_at,
-        next_notice_at: started_at.saturating_add(NOTICE_GRACE_MS.min(options.notice_interval_ms)),
+        next_notice_at: started_at
+            .saturating_add(NOTICE_GRACE_MS.min(options.notice_interval_ms)),
         noticed: false,
     };
     let taken: SlotTaken = acquire_slot(options, environment, clock).await?;

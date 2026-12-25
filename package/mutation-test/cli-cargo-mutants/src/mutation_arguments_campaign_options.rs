@@ -38,14 +38,12 @@ use crate::mutation_arguments_passes::Passes;
 use serde::Serialize;
 
 /// Characters a mutation scope glob may contain between prefix and suffix.
-const SCOPE_NAME_CHARACTERS: &str =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_*?.-";
+const SCOPE_NAME_CHARACTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_*?.-";
 /// Characters of an `--examine` pattern:
 /// names,
 /// alternation,
 /// grouping and wildcards.
-const EXAMINE_CHARACTERS: &str =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_|:.*?()\\ -";
+const EXAMINE_CHARACTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_|:.*?()\\ -";
 /// Lowercase letters and underscore that may start a test-path segment.
 const SEGMENT_START_CHARACTERS: &str = "abcdefghijklmnopqrstuvwxyz_";
 /// Smallest number of segments a test path must have.

@@ -167,8 +167,7 @@ impl CommandRunner for SharedCommandRunner {
     fn run<'call>(
         &'call mut self,
         call: CommandCall,
-    ) -> Pin<Box<dyn Future<Output = Result<CapturedResult, MutationUnitsError>> + Send + 'call>>
-    {
+    ) -> Pin<Box<dyn Future<Output = Result<CapturedResult, MutationUnitsError>> + Send + 'call>> {
         return Box::pin(async move {
             // What: Build the standard-library command with its program and arguments.
             // Why: Arguments pass one by one and never through a shell.

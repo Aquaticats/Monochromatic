@@ -10,8 +10,6 @@
 //! // import { runPodman } from './podman.ts';
 //! ```
 
-/// Import the shared `undefined` text helper for an absent first argument.
-use crate::mutation_arguments_json_text::optional_text;
 /// Import the typed command call and runner seam.
 use crate::mutation_units_command::{
     CapturedResult,
@@ -21,6 +19,8 @@ use crate::mutation_units_command::{
 };
 /// Import the failure carrier returned by Podman calls.
 use crate::mutation_units_failure::MutationUnitsError;
+/// Import the shared `undefined` text helper for an absent first argument.
+use crate::mutation_arguments_json_text::optional_text;
 
 /// What:
 ///  Run Podman with the arguments in order and wait for it.

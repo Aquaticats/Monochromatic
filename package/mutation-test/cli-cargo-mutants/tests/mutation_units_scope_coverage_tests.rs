@@ -15,10 +15,10 @@ use std::pin::Pin;
 
 #[path = "mutation_units_support/fixture_basics.rs"]
 mod fixture_basics;
-#[path = "mutation_units_support/scripted_command_runner.rs"]
-mod scripted_command_runner;
 #[path = "mutation_units_support/string_reader.rs"]
 mod string_reader;
+#[path = "mutation_units_support/scripted_command_runner.rs"]
+mod scripted_command_runner;
 
 use fixture_basics::{
     load_fixture,
@@ -53,8 +53,7 @@ impl CommandRunner for FakeCargoRunner {
     fn run<'call>(
         &'call mut self,
         call: CommandCall,
-    ) -> Pin<Box<dyn Future<Output = Result<CapturedResult, MutationUnitsError>> + Send + 'call>>
-    {
+    ) -> Pin<Box<dyn Future<Output = Result<CapturedResult, MutationUnitsError>> + Send + 'call>> {
         return Box::pin(async move {
             // What: Record the complete cargo argument array.
             // Why: The corpus pins exclusions and selection order.
@@ -104,8 +103,8 @@ fn evidence_files_json(directory: &Path) -> (Vec<String>, Value) {
     // Why: Captured evidence compares exact file text.
     let mut object = Map::new();
     for name in &names {
-        let text: String =
-            fs::read_to_string(directory.join(name)).expect("evidence file readable");
+        let text: String = fs::read_to_string(directory.join(name))
+            .expect("evidence file readable");
         object.insert(name.clone(), Value::String(text));
     }
     return (names, Value::Object(object));
@@ -117,7 +116,10 @@ fn normalized_text(
     evidence_path: Option<&Path>,
 ) -> String {
     return match evidence_path {
-        Some(path) => text.replace(path.to_string_lossy().as_ref(), "<EVIDENCE>"),
+        Some(path) => text.replace(
+            path.to_string_lossy().as_ref(),
+            "<EVIDENCE>",
+        ),
         None => String::from(text),
     };
 }
@@ -149,7 +151,9 @@ async fn captured_coverage_cases_match_the_fixture() {
         // Why: Ids identify failures while inputs become the typed request.
         let id: &str = text_field(row, "id");
         let input: &Value = row.get("input").expect("coverage row input");
-        let expected: &Value = row.get("expected").expect("coverage row expected");
+        let expected: &Value = row
+            .get("expected")
+            .expect("coverage row expected");
         // What: Parse each scope pair into the typed listing.
         // Why: The request API takes typed scope records.
         let mut scopes: Vec<ScopeListing> = Vec::<ScopeListing>::new();
@@ -160,7 +164,9 @@ async fn captured_coverage_cases_match_the_fixture() {
         {
             let fields = pair.as_array().expect("scope pair array");
             scopes.push(ScopeListing {
-                option: String::from(fields[0].as_str().expect("scope option text")),
+                option: String::from(
+                    fields[0].as_str().expect("scope option text"),
+                ),
                 select: string_list(&fields[1]),
             });
         }
@@ -173,7 +179,11 @@ async fn captured_coverage_cases_match_the_fixture() {
         let evidence_root_path: PathBuf = row_dir.path().join("evidence");
         let request = ScopeCoverageRequest {
             scopes,
-            unscoped_select: string_list(input.get("unscopedSelect").expect("unscoped select")),
+            unscoped_select: string_list(
+                input
+                    .get("unscopedSelect")
+                    .expect("unscoped select"),
+            ),
             additional_exclusions: string_list(
                 input
                     .get("additionalExclusions")
@@ -208,10 +218,15 @@ async fn captured_coverage_cases_match_the_fixture() {
         let mut evidence_path: Option<PathBuf> = None;
         if evidence_root_exists {
             let mut directories: Vec<PathBuf> = Vec::<PathBuf>::new();
-            for entry in fs::read_dir(evidence_root_path.as_path()).expect("evidence root readable")
+            for entry in fs::read_dir(evidence_root_path.as_path())
+                .expect("evidence root readable")
             {
                 let readable = entry.expect("evidence entry readable");
-                if readable.file_type().expect("entry type readable").is_dir() {
+                if readable
+                    .file_type()
+                    .expect("entry type readable")
+                    .is_dir()
+                {
                     directories.push(readable.path());
                 }
             }
@@ -224,23 +239,19 @@ async fn captured_coverage_cases_match_the_fixture() {
             report_lines
                 .iter()
                 .map(|line| {
-                    return Value::String(normalized_text(line.as_str(), evidence_path.as_deref()));
+                    return Value::String(normalized_text(
+                        line.as_str(),
+                        evidence_path.as_deref(),
+                    ));
                 })
                 .collect::<Vec<Value>>(),
         );
-        assert_eq!(
-            normalized_report, expected["report"],
-            "{id}: report lines differ"
-        );
+        assert_eq!(normalized_report, expected["report"], "{id}: report lines differ");
         // What: Compare the outcome or the normalized rejection.
         // Why: The error names the evidence directory after checking coverage.
         match outcome {
             Ok(result) => {
-                assert_eq!(
-                    expected["ok"],
-                    Value::Bool(true),
-                    "{id}: expected rejection"
-                );
+                assert_eq!(expected["ok"], Value::Bool(true), "{id}: expected rejection");
                 assert_eq!(
                     Some(result.evidence_directory.as_path()),
                     evidence_path.as_deref(),

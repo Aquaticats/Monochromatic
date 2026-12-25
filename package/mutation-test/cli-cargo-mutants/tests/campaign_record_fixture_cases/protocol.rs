@@ -9,6 +9,27 @@
 //! ```
 
 /// What:
+///  `JsValue` is the JSON result tree the replay helpers compare.
+/// Why:
+///  A successful protocol write returns no value,
+///  represented by JSON null in fixtures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // return;
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::JsValue;
+/// What:
+///  `record_started_marker_protocol` writes the protocol record under test.
+/// Why:
+///  Each case runs the real production writer on its disposable directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // await recordStartedMarkerProtocol(attemptDirectory);
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_protocol::record_started_marker_protocol;
+/// What:
 ///  `input_string` fills the case root into the attempt directory path.
 /// Why:
 ///  Captured input paths keep `<root>` for replay anywhere.
@@ -32,27 +53,6 @@ use super::replay_support::{
     OperationOutcome,
     replay_fixture,
 };
-/// What:
-///  `JsValue` is the JSON result tree the replay helpers compare.
-/// Why:
-///  A successful protocol write returns no value,
-///  represented by JSON null in fixtures.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // return;
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::JsValue;
-/// What:
-///  `record_started_marker_protocol` writes the protocol record under test.
-/// Why:
-///  Each case runs the real production writer on its disposable directory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // await recordStartedMarkerProtocol(attemptDirectory);
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_protocol::record_started_marker_protocol;
 /// What:
 ///  `Path` names the disposable case root.
 /// Why:

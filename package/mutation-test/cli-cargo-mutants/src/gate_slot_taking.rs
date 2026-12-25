@@ -23,8 +23,6 @@ use crate::gate_slot_claims::{
 };
 /// Import the typed failure.
 use crate::gate_slot_errors::GateSlotError;
-/// Import the earlier lock standing values.
-use crate::gate_slot_legacy_common::LegacyStanding;
 /// Import keeping the earlier release's lock.
 use crate::gate_slot_legacy_hold::{
     LegacyHold,
@@ -33,6 +31,8 @@ use crate::gate_slot_legacy_hold::{
 };
 /// Import probing the earlier release's lock.
 use crate::gate_slot_legacy_probe::probe_legacy_lock_default;
+/// Import the earlier lock standing values.
+use crate::gate_slot_legacy_common::LegacyStanding;
 
 /// What:
 ///  A slot held by a live process of this release.
@@ -173,7 +173,9 @@ fn holder_of_locked_slot(
 /// ```ts
 /// const attempt = await takeAnySlot({ options });
 /// ```
-pub fn take_any_slot(options: &GateSlotOptions) -> Result<SlotAttempt, GateSlotError> {
+pub fn take_any_slot(
+    options: &GateSlotOptions,
+) -> Result<SlotAttempt, GateSlotError> {
     // What: Collect holders in slot order while trying each slot once.
     // Why: The first free slot is taken and every earlier slot contributes its holder.
     let mut holders: Vec<SlotHolder> = Vec::new();
@@ -191,7 +193,8 @@ pub fn take_any_slot(options: &GateSlotOptions) -> Result<SlotAttempt, GateSlotE
         // What: Try to take this slot's numbered claim.
         // Why: Exclusive publication decides whether this gate owns the slot.
         let prefix: String = slot_claim_prefix(slot);
-        let outcome: ClaimOutcome = take_claim(options.lock_directory.as_str(), prefix.as_str())?;
+        let outcome: ClaimOutcome =
+            take_claim(options.lock_directory.as_str(), prefix.as_str())?;
         match outcome {
             ClaimOutcome::Held {
                 claim,

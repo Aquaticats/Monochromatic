@@ -24,18 +24,13 @@ pub fn assert_error_matches(
     expected: &Value,
     root: &str,
 ) {
-    assert_eq!(
-        expected["ok"].as_bool(),
-        Some(false),
-        "{id}: expected refusal"
+    assert_eq!(expected["ok"].as_bool(), Some(false), "{id}: expected refusal");
+    assert_eq!(actual.name(), gate_slot_fixture_load::text(expected, "name"), "{id}: name");
+    let normalized: Value = gate_slot_normalize::normalize(
+        &Value::String(String::from(actual.message())),
+        root,
+        "",
     );
-    assert_eq!(
-        actual.name(),
-        gate_slot_fixture_load::text(expected, "name"),
-        "{id}: name"
-    );
-    let normalized: Value =
-        gate_slot_normalize::normalize(&Value::String(String::from(actual.message())), root, "");
     assert_eq!(
         normalized.as_str().expect("normalized message"),
         gate_slot_fixture_load::text(expected, "message"),

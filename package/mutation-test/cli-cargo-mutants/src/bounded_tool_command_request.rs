@@ -14,18 +14,18 @@
 //! type Request = { program: string; args: string[]; cwd?: string; input?: Buffer; environment?: Record<string,string>; deadlineMs?: number };
 //! ```
 
-/// Import the supervised runners.
-use crate::bounded_tool_command::{
-    run_bounded_command,
-    run_bounded_command_awaiting,
-};
+/// Import bounded failures.
+use crate::bounded_tool_error::BoundedToolError;
 /// Import the shared options record.
 use crate::bounded_tool_command_options::{
     BoundedToolOptions,
     StandardInput,
 };
-/// Import bounded failures.
-use crate::bounded_tool_error::BoundedToolError;
+/// Import the supervised runners.
+use crate::bounded_tool_command::{
+    run_bounded_command,
+    run_bounded_command_awaiting,
+};
 /// Import the shared result record.
 use crate::bounded_tool_output::BoundedToolOutput;
 /// Import ordered environment entries.

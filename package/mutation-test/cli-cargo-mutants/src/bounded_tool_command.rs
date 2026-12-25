@@ -126,9 +126,11 @@ fn apply_input(
             command.stdin(Stdio::null());
         }
         StandardInput::Bytes(bytes) => {
-            let descriptor: std::os::fd::OwnedFd =
-                rustix::fs::memfd_create("standard input", rustix::fs::MemfdFlags::CLOEXEC)
-                    .map_err(std::io::Error::from)?;
+            let descriptor: std::os::fd::OwnedFd = rustix::fs::memfd_create(
+                "standard input",
+                rustix::fs::MemfdFlags::CLOEXEC,
+            )
+            .map_err(std::io::Error::from)?;
             let mut file: std::fs::File = std::fs::File::from(descriptor);
             file.write_all(bytes.as_slice())?;
             file.seek(SeekFrom::Start(0))?;
@@ -227,12 +229,13 @@ pub async fn run_bounded_command_awaiting(
         on_ended,
     } = options;
     let program: String = command.get_program().to_string_lossy().into_owned();
-    let capture: Option<Capture> =
-        if standard_output == OutputTarget::Capture || standard_error == OutputTarget::Capture {
-            Some(Capture::new()?)
-        } else {
-            None
-        };
+    let capture: Option<Capture> = if standard_output == OutputTarget::Capture
+        || standard_error == OutputTarget::Capture
+    {
+        Some(Capture::new()?)
+    } else {
+        None
+    };
     if let Some(files) = capture.as_ref() {
         let (out, err) = files.stdio()?;
         apply_output(standard_output, Some(out), true, command);

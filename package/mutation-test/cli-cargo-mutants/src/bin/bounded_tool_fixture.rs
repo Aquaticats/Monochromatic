@@ -22,6 +22,8 @@ use clap::{
     Parser,
     Subcommand,
 };
+/// Import path types for owner and fixture directories.
+use std::path::PathBuf;
 /// Import the mode executors.
 use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_fixture_actions::{
     echo_stdin,
@@ -37,8 +39,6 @@ use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_fixture_actions:
     write_stdout,
     write_stuck,
 };
-/// Import path types for owner and fixture directories.
-use std::path::PathBuf;
 
 /// What:
 ///  The helper's command-line modes.

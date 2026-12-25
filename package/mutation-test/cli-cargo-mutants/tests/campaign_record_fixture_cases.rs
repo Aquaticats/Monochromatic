@@ -9,33 +9,33 @@
 //! // for (const fixture of fixtures) for (const testCase of fixture.cases) assert.deepEqual(run(testCase), testCase.expected);
 //! ```
 
-/// Replay of the per-attempt report fixture.
-#[path = "campaign_record_fixture_cases/attempts.rs"]
-mod attempts;
-/// Filesystem setup and comparison helpers for fixture replay.
-#[path = "campaign_record_fixture_cases/filesystem_state_comparison.rs"]
-mod filesystem_state_comparison;
-/// Input field extraction helpers for the replay modules.
-#[path = "campaign_record_fixture_cases/input_fields.rs"]
-mod input_fields;
-/// Value conversion and comparison helpers for fixture replay.
-#[path = "campaign_record_fixture_cases/json_value_comparison.rs"]
-mod json_value_comparison;
-/// Replay of the campaign ledger fixture.
-#[path = "campaign_record_fixture_cases/ledger.rs"]
-mod ledger;
 /// Replay of the protocol record fixture.
 #[path = "campaign_record_fixture_cases/protocol.rs"]
 mod protocol;
-/// Replay outcome types and the shared fixture case driver.
-#[path = "campaign_record_fixture_cases/replay_support.rs"]
-mod replay_support;
+/// Replay of the campaign ledger fixture.
+#[path = "campaign_record_fixture_cases/ledger.rs"]
+mod ledger;
+/// Replay of the per-attempt report fixture.
+#[path = "campaign_record_fixture_cases/attempts.rs"]
+mod attempts;
 /// Replay of the campaign report fixture.
 #[path = "campaign_record_fixture_cases/report.rs"]
 mod report;
 /// Replay of the campaign resume fixture.
 #[path = "campaign_record_fixture_cases/resume.rs"]
 mod resume;
+/// Input field extraction helpers for the replay modules.
+#[path = "campaign_record_fixture_cases/input_fields.rs"]
+mod input_fields;
+/// Value conversion and comparison helpers for fixture replay.
+#[path = "campaign_record_fixture_cases/json_value_comparison.rs"]
+mod json_value_comparison;
+/// Filesystem setup and comparison helpers for fixture replay.
+#[path = "campaign_record_fixture_cases/filesystem_state_comparison.rs"]
+mod filesystem_state_comparison;
+/// Replay outcome types and the shared fixture case driver.
+#[path = "campaign_record_fixture_cases/replay_support.rs"]
+mod replay_support;
 
 /// What:
 ///  Replays every captured protocol record case.

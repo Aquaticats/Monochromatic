@@ -36,29 +36,15 @@ fn js_object_keeps_insertion_order_and_overwrites_in_place() {
     object.set("b".to_string(), JsValue::number_from_integer(1));
     object.set("a".to_string(), JsValue::number_from_integer(2));
     object.set("b".to_string(), JsValue::number_from_integer(3));
-    assert_eq!(
-        stringify_compact(&JsValue::object(object)),
-        r#"{"b":3,"a":2}"#
-    );
+    assert_eq!(stringify_compact(&JsValue::object(object)), r#"{"b":3,"a":2}"#);
     let mut second_object = JsObject::new();
     second_object.set("b".to_string(), JsValue::number_from_integer(1));
     second_object.set("a".to_string(), JsValue::Null);
-    assert_eq!(
-        second_object.get("b").map(stringify_compact),
-        Some("1".to_string())
-    );
+    assert_eq!(second_object.get("b").map(stringify_compact), Some("1".to_string()));
     assert_eq!(second_object.get("missing"), None);
     assert_eq!(second_object.remove("missing"), None);
-    assert_eq!(
-        second_object
-            .remove("b")
-            .map(|value| return stringify_compact(&value)),
-        Some("1".to_string())
-    );
-    assert_eq!(
-        stringify_compact(&JsValue::object(second_object)),
-        r#"{"a":null}"#
-    );
+    assert_eq!(second_object.remove("b").map(|value| return stringify_compact(&value)), Some("1".to_string()));
+    assert_eq!(stringify_compact(&JsValue::object(second_object)), r#"{"a":null}"#);
     let default_object = JsObject::default();
     assert!(default_object.entries().is_empty());
     assert_eq!(default_object, JsObject::new());
@@ -78,30 +64,17 @@ fn js_value_builders_and_inspectors_cover_every_kind() {
     let mut object = JsObject::new();
     object.set("field".to_string(), JsValue::number_from_integer(4));
     let value = JsValue::object(object);
-    assert_eq!(
-        value.get("field").map(stringify_compact),
-        Some("4".to_string())
-    );
+    assert_eq!(value.get("field").map(stringify_compact), Some("4".to_string()));
     assert_eq!(value.get("missing"), None);
     assert_eq!(JsValue::Null.get("field"), None);
     assert_eq!(stringify_compact(&JsValue::Null), "null");
     assert!(JsValue::Null.is_null());
     assert!(!JsValue::Bool(false).is_null());
-    assert_eq!(
-        JsValue::array(vec![JsValue::Null])
-            .as_array()
-            .map(|items| return items.len()),
-        Some(1)
-    );
+    assert_eq!(JsValue::array(vec![JsValue::Null]).as_array().map(|items| return items.len()), Some(1));
     assert_eq!(JsValue::Null.as_array(), None);
     assert_eq!(JsValue::string("text").as_str(), Some("text"));
     assert_eq!(JsValue::Bool(true).as_str(), None);
-    assert_eq!(
-        JsValue::number_from_integer(7)
-            .as_number()
-            .map(|number| return number.as_f64()),
-        Some(7.0)
-    );
+    assert_eq!(JsValue::number_from_integer(7).as_number().map(|number| return number.as_f64()), Some(7.0));
     assert_eq!(JsValue::Null.as_number(), None);
 }
 
@@ -151,10 +124,7 @@ fn js_writers_match_javascript_escaping_and_layout() {
         "[null,true,false,3,\"a\\n\\\"\\\\\\u0001\u{2028}é😀\"]"
     );
     let mut object = JsObject::new();
-    object.set(
-        "b".to_string(),
-        JsValue::array(vec![JsValue::number_from_integer(1)]),
-    );
+    object.set("b".to_string(), JsValue::array(vec![JsValue::number_from_integer(1)]));
     object.set("a".to_string(), JsValue::object(JsObject::new()));
     let value = JsValue::object(object);
     assert_eq!(
@@ -191,34 +161,13 @@ fn json_parser_keeps_order_escapes_and_rejects_torn_text() {
 fn sha256_matches_node_vectors_across_padding_boundaries() {
     let thousand = "a".repeat(1000);
     let vectors: [(&str, &str); 7] = [
-        (
-            "empty",
-            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        ),
-        (
-            "abc",
-            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-        ),
-        (
-            "55a",
-            "9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318",
-        ),
-        (
-            "56a",
-            "b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a",
-        ),
-        (
-            "64a",
-            "ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb",
-        ),
-        (
-            "1000a",
-            "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3",
-        ),
-        (
-            "unicode",
-            "1184d1f608158eea09d297565575892231550c403aaa913008d867a97cfd5c76",
-        ),
+        ("empty", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
+        ("abc", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
+        ("55a", "9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318"),
+        ("56a", "b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a"),
+        ("64a", "ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb"),
+        ("1000a", "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3"),
+        ("unicode", "1184d1f608158eea09d297565575892231550c403aaa913008d867a97cfd5c76"),
     ];
     let inputs: [&str; 7] = [
         "",

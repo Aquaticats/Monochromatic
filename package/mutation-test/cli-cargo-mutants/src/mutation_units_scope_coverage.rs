@@ -10,13 +10,6 @@
 //! // import { checkScopeCoverage, listMutants } from './scope-tools.ts';
 //! ```
 
-/// Import the ordered JSON evidence writer and pretty renderer.
-use crate::campaign_record_json_write::{
-    evidence_json,
-    stringify_pretty,
-};
-/// Import the one-pass character check for scope option names.
-use crate::mutation_arguments_character_sets::uses_only;
 /// Import the typed command call and runner seam.
 use crate::mutation_units_command::{
     CommandCall,
@@ -25,6 +18,13 @@ use crate::mutation_units_command::{
 };
 /// Import the failure carrier returned by listing and evidence writes.
 use crate::mutation_units_failure::MutationUnitsError;
+/// Import the ordered JSON evidence writer and pretty renderer.
+use crate::campaign_record_json_write::{
+    evidence_json,
+    stringify_pretty,
+};
+/// Import the shared repository-wide mutant exclusions.
+use crate::rust_module_excluded_mutants::exclusion_arguments;
 /// Import the pure scope option helpers and coverage summary.
 use crate::mutation_units_scope_options::{
     CoverageSummary,
@@ -34,12 +34,12 @@ use crate::mutation_units_scope_options::{
     coverage_summary_js_value,
     quoted_scope_option,
 };
-/// Import the shared repository-wide mutant exclusions.
-use crate::rust_module_excluded_mutants::exclusion_arguments;
-/// Import the ordered set used to catch duplicate scope options.
-use std::collections::HashSet;
+/// Import the one-pass character check for scope option names.
+use crate::mutation_arguments_character_sets::uses_only;
 /// Import filesystem directory and file writers for evidence.
 use std::fs;
+/// Import the ordered set used to catch duplicate scope options.
+use std::collections::HashSet;
 /// Import path types for evidence files.
 use std::path::{
     Path,
@@ -230,7 +230,8 @@ pub async fn check_scope_coverage(
         let name: &str = scope.option.strip_prefix("--").unwrap_or_default();
         // What: Check that the name is non-empty and uses safe file-name characters.
         // Why: A slash or dot would escape the evidence directory.
-        let safe_name: bool = !name.is_empty() && uses_only(name, EVIDENCE_NAME_CHARACTERS);
+        let safe_name: bool =
+            !name.is_empty() && uses_only(name, EVIDENCE_NAME_CHARACTERS);
         if !named || !safe_name {
             // What: Quote the rejected option the way the captured message did.
             // Why: The message shows the exact option text.
@@ -276,10 +277,7 @@ pub async fn check_scope_coverage(
     // What: Write the unscoped names one per line with a final newline.
     // Why: The evidence keeps the exact listing text.
     let unscoped_text: String = format!("{}\n", all.join("\n"));
-    write_evidence(
-        evidence_directory.join("unscoped.txt").as_path(),
-        unscoped_text.as_str(),
-    )?;
+    write_evidence(evidence_directory.join("unscoped.txt").as_path(), unscoped_text.as_str())?;
     // What: List each scope in order and write its evidence file.
     // Why: The summaries and comparison use these names in scope order.
     let mut listings: Vec<(String, Vec<String>)> = Vec::<(String, Vec<String>)>::new();
@@ -294,10 +292,7 @@ pub async fn check_scope_coverage(
         .await?;
         // What: Take the scope's evidence stem from its option without leading hyphens.
         // Why: The validated name is safe as a file name.
-        let stem: &str = scope
-            .option
-            .strip_prefix("--")
-            .unwrap_or(scope.option.as_str());
+        let stem: &str = scope.option.strip_prefix("--").unwrap_or(scope.option.as_str());
         // What: Write the scope names one per line with a final newline.
         // Why: Each scope has its own text evidence file.
         let names_text: String = format!("{}\n", names.join("\n"));
@@ -317,10 +312,7 @@ pub async fn check_scope_coverage(
     // What: Write the pretty JSON summary with its final newline.
     // Why: Evidence readers expect the exact two-space layout.
     let summary_text: String = evidence_json(&summary_value);
-    write_evidence(
-        evidence_directory.join("summary.json").as_path(),
-        summary_text.as_str(),
-    )?;
+    write_evidence(evidence_directory.join("summary.json").as_path(), summary_text.as_str())?;
     // What: Report the summary and evidence location before judging coverage.
     // Why: The TypeScript function printed both before throwing on a mismatch.
     report(stringify_pretty(&summary_value).as_str());

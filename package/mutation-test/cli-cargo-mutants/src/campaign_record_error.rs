@@ -10,16 +10,6 @@
 //! ```
 
 /// What:
-///  `std::error::Error` marks the shared error type as a standard failure with a source.
-/// Why:
-///  Callers propagate and inspect the failure through Rust's error trait.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class CampaignRecordError extends Error {}
-/// ```
-use std::error::Error;
-/// What:
 ///  `std::fmt` supplies `Display`,
 ///  the trait that renders an error as its printable sentence.
 ///  Its sibling `Debug` renders a diagnostic for developers.
@@ -31,6 +21,16 @@ use std::error::Error;
 /// // override toString(): string { return this.message; }
 /// ```
 use std::fmt;
+/// What:
+///  `std::error::Error` marks the shared error type as a standard failure with a source.
+/// Why:
+///  Callers propagate and inspect the failure through Rust's error trait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class CampaignRecordError extends Error {}
+/// ```
+use std::error::Error;
 /// What:
 ///  `std::io` supplies `Error` and `ErrorKind`,
 ///  Rust's operating-system failure value and its coarse classification.

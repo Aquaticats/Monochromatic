@@ -198,14 +198,13 @@ fn decide(
     };
     // What: Judge whether the recorded owner still runs.
     // Why: A released claim or a dead owner can be replaced.
-    let live: Result<Option<u64>, crate::claim_identity_errors::ClaimIdentityError> =
-        live_owner_pid(
-            &found,
-            path.as_str(),
-            u64::from(std::process::id()),
-            Path::new(DEFAULT_PROC_ROOT),
-            Path::new(DEFAULT_BOOT_ID_PATH),
-        );
+    let live: Result<Option<u64>, crate::claim_identity_errors::ClaimIdentityError> = live_owner_pid(
+        &found,
+        path.as_str(),
+        u64::from(std::process::id()),
+        Path::new(DEFAULT_PROC_ROOT),
+        Path::new(DEFAULT_BOOT_ID_PATH),
+    );
     let owner_pid: Option<u64> = match live {
         Ok(value) => value,
         Err(error) => return Err(GateSlotError::from_claim_error(error)),
@@ -407,14 +406,13 @@ pub fn live_owner_of(
     };
     // What: Judge whether the recorded owner runs.
     // Why: Released or dead claims name no live holder.
-    let live: Result<Option<u64>, crate::claim_identity_errors::ClaimIdentityError> =
-        live_owner_pid(
-            &found,
-            path.as_str(),
-            u64::from(std::process::id()),
-            Path::new(DEFAULT_PROC_ROOT),
-            Path::new(DEFAULT_BOOT_ID_PATH),
-        );
+    let live: Result<Option<u64>, crate::claim_identity_errors::ClaimIdentityError> = live_owner_pid(
+        &found,
+        path.as_str(),
+        u64::from(std::process::id()),
+        Path::new(DEFAULT_PROC_ROOT),
+        Path::new(DEFAULT_BOOT_ID_PATH),
+    );
     let owner_pid: Option<u64> = match live {
         Ok(value) => value,
         Err(error) => return Err(GateSlotError::from_claim_error(error)),

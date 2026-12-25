@@ -12,6 +12,8 @@
 //! import { runProgram } from './run-program.ts';
 //! ```
 
+/// Import the bounded failure records.
+use crate::bounded_tool_error::BoundedToolError;
 /// Import the reusable command options and supervisors.
 use crate::bounded_tool_command::{
     run_bounded_command,
@@ -23,8 +25,6 @@ use crate::bounded_tool_command_options::{
     OutputTarget,
     StandardInput,
 };
-/// Import the bounded failure records.
-use crate::bounded_tool_error::BoundedToolError;
 /// Import the shared result record.
 use crate::bounded_tool_output::BoundedToolOutput;
 /// Import owned program and argument text.
@@ -174,7 +174,9 @@ pub async fn run_program_awaiting(
 /// ```ts
 /// runProgramSync(request);
 /// ```
-pub fn run_program(request: &ProgramRequest) -> Result<ProgramResult, BoundedToolError> {
+pub fn run_program(
+    request: &ProgramRequest
+) -> Result<ProgramResult, BoundedToolError> {
     let mut command: std::process::Command = command_of(request);
     let output: BoundedToolOutput = run_bounded_command(&mut command, request.options())?;
     return Ok(program_result(output));

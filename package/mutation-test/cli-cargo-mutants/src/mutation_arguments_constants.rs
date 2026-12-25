@@ -69,35 +69,26 @@ pub const LOCK_DIRECTORY_ENVIRONMENT_VARIABLE: &str = "GATE_SLOT_DIRECTORY";
 /// Longest whole-number text accepted by launcher options.
 pub const MAXIMUM_WHOLE_NUMBER_DIGITS: usize = 10;
 /// Characters kept in a systemd unit name part.
-pub const UNIT_NAME_CHARACTERS: &str =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-";
+pub const UNIT_NAME_CHARACTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-";
 /// Characters kept in a log file name part.
-pub const LOG_NAME_CHARACTERS: &str =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-";
+pub const LOG_NAME_CHARACTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-";
 /// Characters allowed after the first character of a label or prefix.
-pub const PLAIN_NAME_CHARACTERS: &str =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
+pub const PLAIN_NAME_CHARACTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
 /// Characters allowed in a systemd resource value.
-pub const SYSTEMD_VALUE_CHARACTERS: &str =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.%";
+pub const SYSTEMD_VALUE_CHARACTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.%";
 /// Characters allowed after the first character of an image tag.
-pub const IMAGE_TAG_CHARACTERS: &str =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-";
+pub const IMAGE_TAG_CHARACTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-";
 /// Characters allowed in an image repository after its first character.
-pub const IMAGE_REPOSITORY_CHARACTERS: &str =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-/:";
+pub const IMAGE_REPOSITORY_CHARACTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-/:";
 /// Characters allowed after the first character of an environment variable name.
-pub const ENVIRONMENT_NAME_CHARACTERS: &str =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_";
+pub const ENVIRONMENT_NAME_CHARACTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_";
 /// Decimal digits accepted by whole-number checks.
 pub const DECIMAL_DIGITS: &str = "0123456789";
 /// Letters and digits accepted as a first character of a plain name.
-pub const ALPHANUMERIC_CHARACTERS: &str =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+pub const ALPHANUMERIC_CHARACTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 /// Letters and underscore accepted as a first character of an environment variable.
 pub const WORD_START_CHARACTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_";
 /// First characters allowed in an image tag:
 /// letters,
 /// digits and underscore.
-pub const IMAGE_TAG_FIRST_CHARACTERS: &str =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_";
+pub const IMAGE_TAG_FIRST_CHARACTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_";

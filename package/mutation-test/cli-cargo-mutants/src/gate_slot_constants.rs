@@ -10,10 +10,10 @@
 //! // import { defaultSlotCount, slotNiceAdjustment, flockProgram, ... } from './constants.ts';
 //! ```
 
-/// Re-export the lock directory environment name for gate slot callers.
-pub use crate::mutation_arguments_constants::LOCK_DIRECTORY_ENVIRONMENT_VARIABLE as GATE_SLOT_DIRECTORY_VARIABLE;
 /// Re-export the slot count environment name for gate slot callers.
 pub use crate::mutation_arguments_constants::SLOT_COUNT_ENVIRONMENT_VARIABLE as GATE_SLOT_COUNT_VARIABLE;
+/// Re-export the lock directory environment name for gate slot callers.
+pub use crate::mutation_arguments_constants::LOCK_DIRECTORY_ENVIRONMENT_VARIABLE as GATE_SLOT_DIRECTORY_VARIABLE;
 
 /// What:
 ///  Number of campaign containers allowed on the host at once by default.

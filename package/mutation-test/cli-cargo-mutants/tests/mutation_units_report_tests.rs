@@ -5,10 +5,10 @@
 
 #[path = "mutation_units_support/fixture_basics.rs"]
 mod fixture_basics;
-#[path = "mutation_units_support/number_reader.rs"]
-mod number_reader;
 #[path = "mutation_units_support/string_reader.rs"]
 mod string_reader;
+#[path = "mutation_units_support/number_reader.rs"]
+mod number_reader;
 
 use fixture_basics::{
     load_fixture,
@@ -43,15 +43,17 @@ fn captured_report_cases_match_the_fixture() {
             .and_then(|expected| return expected.get("value"))
             .expect("report row expected value");
         let actual: String = if function == "formatStartLine" {
-            let status: i32 =
-                i32::try_from(unsigned_field(input, "status")).expect("status fits in i32");
+            let status: i32 = i32::try_from(unsigned_field(input, "status"))
+                .expect("status fits in i32");
             format_start_line(
                 text_field(input, "unit"),
                 status,
                 text_field(input, "stderr"),
             )
         } else if function == "formatWaitHint" {
-            let units: Vec<String> = string_list(input.get("units").expect("wait hint units"));
+            let units: Vec<String> = string_list(
+                input.get("units").expect("wait hint units"),
+            );
             format_wait_hint(units.as_slice())
         } else {
             panic!("unknown report function {function}");

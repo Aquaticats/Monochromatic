@@ -7,14 +7,14 @@
 
 #[path = "mutation_units_support/fixture_basics.rs"]
 mod fixture_basics;
-#[path = "mutation_units_support/mutation_error_assert.rs"]
-mod mutation_error_assert;
-#[path = "mutation_units_support/options_reader.rs"]
-mod options_reader;
-#[path = "mutation_units_support/plan_reader.rs"]
-mod plan_reader;
 #[path = "mutation_units_support/string_reader.rs"]
 mod string_reader;
+#[path = "mutation_units_support/plan_reader.rs"]
+mod plan_reader;
+#[path = "mutation_units_support/options_reader.rs"]
+mod options_reader;
+#[path = "mutation_units_support/mutation_error_assert.rs"]
+mod mutation_error_assert;
 
 use fixture_basics::{
     load_fixture,
@@ -58,8 +58,7 @@ impl CommandRunner for ImageFakeRunner {
     fn run<'call>(
         &'call mut self,
         call: CommandCall,
-    ) -> Pin<Box<dyn Future<Output = Result<CapturedResult, MutationUnitsError>> + Send + 'call>>
-    {
+    ) -> Pin<Box<dyn Future<Output = Result<CapturedResult, MutationUnitsError>> + Send + 'call>> {
         return Box::pin(async move {
             // What: Record every call before answering.
             // Why: The test compares call arguments and environments with the corpus.
@@ -69,7 +68,11 @@ impl CommandRunner for ImageFakeRunner {
             if call.args.first().map(String::as_str) == Some("image")
                 && call.args.get(1).map(String::as_str) == Some("inspect")
             {
-                let reference = call.args.get(2).expect("inspect has a reference").clone();
+                let reference = call
+                    .args
+                    .get(2)
+                    .expect("inspect has a reference")
+                    .clone();
                 return match self.registry.get(reference.as_str()) {
                     Some(known) => Ok(CapturedResult {
                         status: 0,
@@ -96,7 +99,11 @@ impl CommandRunner for ImageFakeRunner {
                         stderr: String::from("fake podman failure: tag\n"),
                     });
                 }
-                let source_operand = call.args.get(1).expect("tag has a source").clone();
+                let source_operand = call
+                    .args
+                    .get(1)
+                    .expect("tag has a source")
+                    .clone();
                 let by_reference: Option<String> =
                     self.registry.get(source_operand.as_str()).cloned();
                 let source: Option<String> = match by_reference {
@@ -115,7 +122,11 @@ impl CommandRunner for ImageFakeRunner {
                 };
                 return match source {
                     Some(value) => {
-                        let target = call.args.get(2).expect("tag has a target").clone();
+                        let target = call
+                            .args
+                            .get(2)
+                            .expect("tag has a target")
+                            .clone();
                         let landed: String = match self.tag_lands_on.clone() {
                             Some(override_id) => override_id,
                             None => value,
@@ -201,7 +212,11 @@ async fn captured_image_cases_match_the_fixture() {
         // Why: The same fake runner replays one row.
         let id: &str = text_field(row, "id");
         let input: &Value = row.get("input").expect("image row input");
-        let options = options_of(input.get("optionsInput").expect("image options input"));
+        let options = options_of(
+            input
+                .get("optionsInput")
+                .expect("image options input"),
+        );
         let plans = plans_of(input.get("plans").expect("image plans"));
         // What: Copy the starting fake registry from the row.
         // Why: The fake Podman reads and writes this map.

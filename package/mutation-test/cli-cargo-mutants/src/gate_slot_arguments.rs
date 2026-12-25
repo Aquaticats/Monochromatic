@@ -11,6 +11,15 @@
 //! // import { parseGateSlotArguments, splitGateSlotArguments, slotClaimPrefix, slotLockPath } from './gate-slot.ts';
 //! ```
 
+/// Import the shared environment map type.
+use crate::mutation_arguments_launcher_options::Environment;
+/// Import the pure POSIX join and resolve helpers.
+use crate::mutation_arguments_paths::{
+    join_posix,
+    resolve_posix,
+};
+/// Import the shared positive whole-number validator.
+use crate::mutation_arguments_validate::positive_whole_number;
 /// Import clap raw field parsing for the validated options.
 use crate::gate_slot_cli_flags::{
     GateSlotFlags,
@@ -30,15 +39,6 @@ use crate::gate_slot_constants::{
 use crate::gate_slot_errors::GateSlotError;
 /// Import the exact usage text appended to option errors.
 use crate::gate_slot_usage::GATE_SLOT_USAGE;
-/// Import the shared environment map type.
-use crate::mutation_arguments_launcher_options::Environment;
-/// Import the pure POSIX join and resolve helpers.
-use crate::mutation_arguments_paths::{
-    join_posix,
-    resolve_posix,
-};
-/// Import the shared positive whole-number validator.
-use crate::mutation_arguments_validate::positive_whole_number;
 /// Import serialization for fixture comparison.
 use serde::Serialize;
 /// Import sorted maps for option values,
@@ -245,7 +245,7 @@ pub fn canonical_arguments_for_clap(split: &GateSlotSplit) -> Vec<String> {
 /// parseGateSlotArguments({ argv: ['pants', '--no-pantsd', 'run'], environment: {}, home: '/h' });
 /// ```
 pub fn parse_gate_slot_arguments(
-    input: &GateSlotParseInput<'_>
+    input: &GateSlotParseInput<'_>,
 ) -> Result<GateSlotOptions, GateSlotError> {
     // What: Split and validate the raw grammar first.
     // Why: Unknown options and missing values must produce the exact tooling sentences with usage.
@@ -293,7 +293,8 @@ pub fn options_from_flags(
             .get(GATE_SLOT_COUNT_VARIABLE)
             .map(String::as_str),
     };
-    let slot_count: u64 = whole_number_or("--slot-count", slot_count_text, DEFAULT_SLOT_COUNT)?;
+    let slot_count: u64 =
+        whole_number_or("--slot-count", slot_count_text, DEFAULT_SLOT_COUNT)?;
     // What: Validate the poll interval option when present.
     // Why: The wait fallback must be a positive number of milliseconds.
     let poll_interval_ms: u64 = whole_number_or(
@@ -312,12 +313,15 @@ pub fn options_from_flags(
     // Why: Every launcher on the host shares the same default slot directory.
     let chosen_lock_directory: String = match flags.lock_dir.as_deref() {
         Some(value) => String::from(value),
-        None => match environment.get(GATE_SLOT_DIRECTORY_VARIABLE) {
+        None => match environment
+            .get(GATE_SLOT_DIRECTORY_VARIABLE)
+        {
             Some(value) => value.clone(),
             None => join_posix(&[home, "temp", "agent", LOCK_DIRECTORY_SEGMENT]),
         },
     };
-    let lock_directory: String = resolve_posix(working_directory, chosen_lock_directory.as_str());
+    let lock_directory: String =
+        resolve_posix(working_directory, chosen_lock_directory.as_str());
     return Ok(GateSlotOptions {
         slot_count,
         lock_directory,
@@ -350,10 +354,7 @@ pub fn slot_claim_prefix(slot: u64) -> String {
 /// ```ts
 /// join(lockDirectory, `slot-${slot}.lock`);
 /// ```
-pub fn slot_lock_path(
-    lock_directory: &str,
-    slot: u64,
-) -> String {
+pub fn slot_lock_path(lock_directory: &str, slot: u64) -> String {
     let name: String = format!("slot-{slot}.lock");
     return join_posix(&[lock_directory, name.as_str()]);
 }

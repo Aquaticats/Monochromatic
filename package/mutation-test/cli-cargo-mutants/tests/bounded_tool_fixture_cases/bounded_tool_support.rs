@@ -9,27 +9,27 @@
 //! function loadFixture(name: string): unknown { return JSON.parse(readFileSync(name, 'utf8')); }
 //! ```
 
-/// Import the captured result type.
-use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_captured::CapturedResult;
-/// Import the bounded error type.
-use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_error::BoundedToolError;
-/// Import the program result type.
-use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_program::ProgramResult;
-/// Import the fixture script result type.
-use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_run_fixture::ScriptRun;
-/// Import JSON values for fixture comparison.
-use serde_json::{
-    Map,
-    Value,
-};
-/// Import ordered environment entries.
-use std::collections::BTreeMap;
 /// Import filesystem reading.
 use std::fs;
 /// Import path types for fixture and helper paths.
 use std::path::{
     Path,
     PathBuf,
+};
+/// Import ordered environment entries.
+use std::collections::BTreeMap;
+/// Import the bounded error type.
+use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_error::BoundedToolError;
+/// Import the program result type.
+use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_program::ProgramResult;
+/// Import the captured result type.
+use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_captured::CapturedResult;
+/// Import the fixture script result type.
+use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_run_fixture::ScriptRun;
+/// Import JSON values for fixture comparison.
+use serde_json::{
+    Map,
+    Value,
 };
 
 /// What:
@@ -115,9 +115,7 @@ pub fn optional_millis(
     key: &str,
 ) -> Option<std::time::Duration> {
     let found: &Value = value.get(key)?;
-    let milliseconds: u64 = found
-        .as_u64()
-        .expect("fixture millisecond field is unsigned");
+    let milliseconds: u64 = found.as_u64().expect("fixture millisecond field is unsigned");
     return Some(std::time::Duration::from_millis(milliseconds));
 }
 
@@ -212,10 +210,7 @@ pub fn normalize_program(
     program: &Path,
 ) -> String {
     let spelling: String = program.to_string_lossy().into_owned();
-    return String::from(text)
-        .split(spelling.as_str())
-        .collect::<Vec<&str>>()
-        .join("<PROGRAM>");
+    return String::from(text).split(spelling.as_str()).collect::<Vec<&str>>().join("<PROGRAM>");
 }
 
 /// What:
@@ -275,8 +270,9 @@ pub fn error_value(
     error: &BoundedToolError,
     program: &Path,
 ) -> Value {
-    let normalized: String =
-        normalize_location(normalize_program(error.message().as_str(), program).as_str());
+    let normalized: String = normalize_location(
+        normalize_program(error.message().as_str(), program).as_str(),
+    );
     return object_value(vec![
         ("ok", Value::Bool(false)),
         (

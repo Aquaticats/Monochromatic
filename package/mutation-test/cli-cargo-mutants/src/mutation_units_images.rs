@@ -12,10 +12,10 @@
 //! // import { ensureUnitImages, inspectionEnvironment, imageReferenceOf } from './unit-images.ts';
 //! ```
 
-/// Import JavaScript-compatible string quoting for the image fallback text.
-use crate::mutation_arguments_json_text::javascript_json_string;
 /// Import the validated launcher options read by image preparation.
 use crate::mutation_arguments_launcher_options::LauncherOptions;
+/// Import JavaScript-compatible string quoting for the image fallback text.
+use crate::mutation_arguments_json_text::javascript_json_string;
 /// Import the typed command call and runner seam.
 use crate::mutation_units_command::{
     CommandCall,
@@ -281,8 +281,7 @@ fn missing_tags_error(
     ));
     // What: Compute the placeholder reference for the gate tag.
     // Why: Each suggested command uses the same repository and a visible placeholder.
-    let gate_reference: String =
-        image_reference_of(options.image_repository.as_str(), "<gate-tag>");
+    let gate_reference: String = image_reference_of(options.image_repository.as_str(), "<gate-tag>");
     for tag in missing {
         lines.push(format!("  podman tag {gate_reference} {}", tag.reference));
     }
@@ -319,8 +318,7 @@ async fn tag_unit(
 ) -> Result<Vec<String>, MutationUnitsError> {
     // What: Build this unit's full image reference.
     // Why: The same reference is inspected, tagged and named in errors.
-    let reference: String =
-        image_reference_of(options.image_repository.as_str(), plan.tag.as_str());
+    let reference: String = image_reference_of(options.image_repository.as_str(), plan.tag.as_str());
     // What: Build the human-readable tag command with full IDs.
     // Why: Error messages quote this exact command.
     let command: String = format!("podman tag {} {reference}", source.image);
@@ -342,7 +340,11 @@ async fn tag_unit(
         // Why: Using the ID keeps a moving source tag from changing the target.
         let call: CommandCall = CommandCall {
             program: String::from("podman"),
-            args: vec![String::from("tag"), source.image.clone(), reference.clone()],
+            args: vec![
+                String::from("tag"),
+                source.image.clone(),
+                reference.clone(),
+            ],
             capture: true,
             environment: Some(environment),
         };
@@ -458,7 +460,8 @@ pub async fn ensure_unit_images(
     };
     // What: Build the full source reference in the launch repository.
     // Why: Both lookup and messages address the source by this reference.
-    let source_reference: String = image_reference_of(options.image_repository.as_str(), from_tag);
+    let source_reference: String =
+        image_reference_of(options.image_repository.as_str(), from_tag);
     // What: Look up the source image by its tag.
     // Why: A missing source image stops the launch before any tag is written.
     let source_answer = look_up_tag(options, from_tag, runtime_directory, runner).await?;

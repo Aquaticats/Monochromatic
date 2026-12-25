@@ -14,22 +14,16 @@ use crate::claim_identity_record::{
     ClaimPathInput,
     ClaimRecord,
     ClaimRecordLookup,
-    ListGenerationsInput,
     claim_path,
     decode_claim_record,
     encode_claim_record,
     list_generations as list_record_generations,
+    ListGenerationsInput,
 };
-/// Import the claim file read limit.
-use crate::gate_slot_constants::CLAIM_READ_LIMIT;
 /// Import the typed failure and system error mapper.
 use crate::gate_slot_errors::GateSlotError;
-/// Import rustix file opening flags and mode type.
-use rustix::fs::{
-    Mode,
-    OFlags,
-    open,
-};
+/// Import the claim file read limit.
+use crate::gate_slot_constants::CLAIM_READ_LIMIT;
 /// Import filesystem and I/O calls.
 use std::fs::File;
 /// Import reading and writing trait methods.
@@ -43,6 +37,12 @@ use std::path::Path;
 use tempfile::{
     Builder,
     NamedTempFile,
+};
+/// Import rustix file opening flags and mode type.
+use rustix::fs::{
+    Mode,
+    OFlags,
+    open,
 };
 
 /// What:
@@ -186,8 +186,7 @@ pub fn publish_new(
     let temporary: NamedTempFile = write_private(directory, record)?;
     // What: Link the private file under the target generation name.
     // Why: link fails with EEXIST when another process already published that generation.
-    let linked: Result<(), std::io::Error> =
-        std::fs::hard_link(temporary.path(), Path::new(target));
+    let linked: Result<(), std::io::Error> = std::fs::hard_link(temporary.path(), Path::new(target));
     match linked {
         Ok(()) => {}
         Err(error) => {
@@ -222,7 +221,8 @@ pub fn rewrite_as_released(
     // What: Write a released record into a private file first.
     // Why: Renaming it over the claim replaces the record in one step.
     let temporary: NamedTempFile = write_private(directory, &ClaimRecord::Released)?;
-    let persisted: Result<File, tempfile::PersistError> = temporary.persist(Path::new(path));
+    let persisted: Result<File, tempfile::PersistError> =
+        temporary.persist(Path::new(path));
     match persisted {
         Ok(_file) => {}
         Err(error) => return Err(GateSlotError::from_io(error.error)),

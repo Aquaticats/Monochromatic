@@ -33,14 +33,8 @@ use monochromatic_mutation_test_cli_cargo_mutants::gate_slot_taking::{
     SlotHolder,
     take_any_slot,
 };
-use std::sync::atomic::{
-    AtomicUsize,
-    Ordering,
-};
-use std::sync::{
-    Arc,
-    Mutex,
-};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use tempfile::TempDir;
 use tokio::time::{
     Duration,
@@ -65,7 +59,10 @@ async fn run_one(
             peak_moved.fetch_max(current, Ordering::SeqCst);
             sleep(Duration::from_millis(150)).await;
             running_moved.fetch_sub(1, Ordering::SeqCst);
-            finished_moved.lock().expect("finished lock").push(index);
+            finished_moved
+                .lock()
+                .expect("finished lock")
+                .push(index);
             return Ok(index);
         };
     })
@@ -87,9 +84,7 @@ async fn never_runs_more_commands_than_slots() {
         return Box::new(PendingWatch);
     };
     let write = |_text: &str| {};
-    let now = || -> u64 {
-        return 0;
-    };
+    let now = || -> u64 { return 0; };
     let environment: GateSlotEnvironment<'_> = GateSlotEnvironment {
         watch_directory: &watch,
         write: &write,
@@ -146,10 +141,7 @@ async fn never_runs_more_commands_than_slots() {
     }
     statuses.sort_unstable();
     assert_eq!(statuses, vec![1, 2, 3, 4, 5]);
-    assert!(
-        peak.load(Ordering::SeqCst) <= 2,
-        "peak stays within the slot count"
-    );
+    assert!(peak.load(Ordering::SeqCst) <= 2, "peak stays within the slot count");
     assert_eq!(finished.lock().expect("finished lock").len(), 5);
 }
 

@@ -10,6 +10,27 @@
 //! ```
 
 /// What:
+///  `CampaignRecordError` is the error returned by the production operations under replay.
+/// Why:
+///  Rejected cases compare its JavaScript class name,
+///  Node code and exact message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // expect(error).toBeInstanceOf(CargoMutantsToolingError);
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_error::CampaignRecordError;
+/// What:
+///  `JsValue` is the ordered JSON result tree the driver compares.
+/// Why:
+///  Successful cases compare returned values against captured expected values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // assert.deepEqual(actual, expected)
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::JsValue;
+/// What:
 ///  `compare_filesystem` compares observed files,
 ///  directories and modes with the fixture outcome.
 /// Why:
@@ -41,26 +62,15 @@ use super::json_value_comparison::{
     root_text,
 };
 /// What:
-///  `CampaignRecordError` is the error returned by the production operations under replay.
+///  `Path` names the disposable case root.
 /// Why:
-///  Rejected cases compare its JavaScript class name,
-///  Node code and exact message.
+///  Each case runs in its own temporary directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // expect(error).toBeInstanceOf(CargoMutantsToolingError);
+/// // const root = await mkdtempDisposable(...);
 /// ```
-use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_error::CampaignRecordError;
-/// What:
-///  `JsValue` is the ordered JSON result tree the driver compares.
-/// Why:
-///  Successful cases compare returned values against captured expected values.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // assert.deepEqual(actual, expected)
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::JsValue;
+use std::path::Path;
 /// What:
 ///  `fs` creates the shared temporary parent directory.
 /// Why:
@@ -71,16 +81,6 @@ use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::JsValue
 /// // await mkdir(targetTmp, { recursive: true });
 /// ```
 use std::fs;
-/// What:
-///  `Path` names the disposable case root.
-/// Why:
-///  Each case runs in its own temporary directory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // const root = await mkdtempDisposable(...);
-/// ```
-use std::path::Path;
 
 /// What:
 ///  `OperationOutcome` is one production operation's result for a fixture case.
@@ -107,7 +107,8 @@ pub enum OperationOutcome {
 /// ```ts
 /// type Operation = (input: Record<string, unknown>, root: Path) => Promise<unknown>;
 /// ```
-pub type FixtureOperation = fn(&serde_json::Value, &Path) -> OperationOutcome;
+pub type FixtureOperation =
+    fn(&serde_json::Value, &Path) -> OperationOutcome;
 
 /// What:
 ///  `require_string` borrows a required string field from a fixture object.
@@ -156,8 +157,8 @@ pub fn replay_fixture(
     // ```ts
     // const fixture = JSON.parse(fixtureText);
     // ```
-    let fixture: serde_json::Value =
-        serde_json::from_str(fixture_text).expect("committed fixture is valid JSON");
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text)
+        .expect("committed fixture is valid JSON");
     let cases = fixture
         .get("cases")
         .and_then(serde_json::Value::as_array)
@@ -240,8 +241,9 @@ pub fn replay_fixture(
                     };
                     panic!("case {case_id} should return a value but failed: {error}");
                 };
-                let expected_value =
-                    convert_serde_json(expected.get("value").expect("case holds expected value"));
+                let expected_value = convert_serde_json(
+                    expected.get("value").expect("case holds expected value"),
+                );
                 let normalized_value = normalize_root(actual_value, &root_string);
                 assert!(
                     js_values_equal(&normalized_value, &expected_value),

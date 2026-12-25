@@ -10,17 +10,18 @@
 //! ```
 
 /// What:
-///  `BTreeMap` owns the observed and expected file maps keyed by normalized path.
-///  Its sibling `HashMap` has unordered iteration,
-///  which the comparison does not need.
+///  `Path` and `PathBuf` name the disposable case root and its observed files.
 /// Why:
-///  File contents compare by normalized path.
+///  Setup and comparison walk the same directory tree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // const files = new Map<string, string>();
+/// // const root = await mkdtempDisposable(...);
 /// ```
-use std::collections::BTreeMap;
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// What:
 ///  `fs` supplies setup creation and observed state walking.
 /// Why:
@@ -42,18 +43,17 @@ use std::fs;
 /// ```
 use std::os::unix::fs::PermissionsExt;
 /// What:
-///  `Path` and `PathBuf` name the disposable case root and its observed files.
+///  `BTreeMap` owns the observed and expected file maps keyed by normalized path.
+///  Its sibling `HashMap` has unordered iteration,
+///  which the comparison does not need.
 /// Why:
-///  Setup and comparison walk the same directory tree.
+///  File contents compare by normalized path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // const root = await mkdtempDisposable(...);
+/// // const files = new Map<string, string>();
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::collections::BTreeMap;
 
 /// What:
 ///  `setup_case(root: &Path, setup: &serde_json::Value)` creates the directories and files a case names.
@@ -154,9 +154,7 @@ pub fn collect_files(
         // ```ts
         // const relative = path.relative(root, path);
         // ```
-        let relative = path
-            .strip_prefix(root)
-            .expect("observed path is below root");
+        let relative = path.strip_prefix(root).expect("observed path is below root");
         let normalized = format!("<root>/{}", relative.to_string_lossy());
         // What: Check whether the entry is a directory.
         // Why:
@@ -196,9 +194,7 @@ pub fn collect_dirs(
         let entry = entry_result.expect("observed directory entry is readable");
         let path = entry.path();
         if path.is_dir() {
-            let relative = path
-                .strip_prefix(root)
-                .expect("observed path is below root");
+            let relative = path.strip_prefix(root).expect("observed path is below root");
             dirs.push(format!("<root>/{}", relative.to_string_lossy()));
             collect_dirs(root, &path, dirs);
         }
@@ -248,15 +244,10 @@ pub fn compare_filesystem(
         "file count differs in {case_id}: {files:?}"
     );
     for (path, expected_content) in expected_files {
-        let expected_text = expected_content
-            .as_str()
-            .expect("expected file content is a string");
+        let expected_text = expected_content.as_str().expect("expected file content is a string");
         match files.get(path) {
             Some(actual_text) => {
-                assert_eq!(
-                    actual_text, expected_text,
-                    "file {path} differs in {case_id}"
-                );
+                assert_eq!(actual_text, expected_text, "file {path} differs in {case_id}");
             }
             None => {
                 panic!("case {case_id} did not write {path}");

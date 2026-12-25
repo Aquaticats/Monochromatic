@@ -34,27 +34,6 @@ use crate::mutation_arguments_constants::{
     SLOT_COUNT_ENVIRONMENT_VARIABLE,
     UNIT_TEMPORARY_SEGMENT,
 };
-/// Import the clap reader of typed raw launcher fields.
-use crate::mutation_arguments_launcher_flags::{
-    LauncherFlags,
-    parse_launcher_flags,
-};
-/// Import the typed error and options record this parser produces.
-use crate::mutation_arguments_launcher_options::{
-    LauncherOptions,
-    LauncherOptionsError,
-    LauncherParseInput,
-};
-/// Import the flag fallback and usage-suffix helpers.
-use crate::mutation_arguments_option_fallbacks::{
-    flag_or_environment,
-    with_usage,
-};
-/// Import the pure POSIX join and resolve helpers.
-use crate::mutation_arguments_paths::{
-    join_posix,
-    resolve_posix,
-};
 /// Import the validator functions for every option value.
 use crate::mutation_arguments_validate::{
     environment_entry,
@@ -64,6 +43,27 @@ use crate::mutation_arguments_validate::{
     plain_name,
     positive_whole_number,
     systemd_value,
+};
+/// Import the clap reader of typed raw launcher fields.
+use crate::mutation_arguments_launcher_flags::{
+    LauncherFlags,
+    parse_launcher_flags,
+};
+/// Import the flag fallback and usage-suffix helpers.
+use crate::mutation_arguments_option_fallbacks::{
+    flag_or_environment,
+    with_usage,
+};
+/// Import the typed error and options record this parser produces.
+use crate::mutation_arguments_launcher_options::{
+    LauncherOptions,
+    LauncherOptionsError,
+    LauncherParseInput,
+};
+/// Import the pure POSIX join and resolve helpers.
+use crate::mutation_arguments_paths::{
+    join_posix,
+    resolve_posix,
 };
 
 /// What:
@@ -78,7 +78,7 @@ use crate::mutation_arguments_validate::{
 /// parseLauncherOptions({ argv, environment, home, packageDirectory })
 /// ```
 pub fn parse_launcher_options(
-    input: &LauncherParseInput<'_>
+    input: &LauncherParseInput<'_>,
 ) -> Result<LauncherOptions, LauncherOptionsError> {
     // What: Ask clap for the raw fields and convert its rejection into the parser variant.
     // Why: Unknown flags and flag values missing at the end are parser errors, not tooling errors.
@@ -122,7 +122,11 @@ pub fn parse_launcher_options(
     }
     // What: Build the scratch directory under home.
     // Why: Default log and temporary directories live below it.
-    let scratch: String = join_posix(&[input.home, SCRATCH_SEGMENT_TEMP, SCRATCH_SEGMENT_AGENT]);
+    let scratch: String = join_posix(&[
+        input.home,
+        SCRATCH_SEGMENT_TEMP,
+        SCRATCH_SEGMENT_AGENT,
+    ]);
     // What: Read the slot count from the flag or environment fallback.
     // Why: The units do not inherit the environment, so the launcher forwards this value.
     let slot_count: Option<&str> = flag_or_environment(
@@ -238,7 +242,12 @@ pub fn parse_launcher_options(
     let scope_flag: String = non_empty_text("--scope-flag", scope_flag_value)?;
     // What: Derive the default root path from the package directory.
     // Why: The package directory is three levels below the checkout root.
-    let default_root_joined: String = join_posix(&[input.package_directory, "..", "..", ".."]);
+    let default_root_joined: String = join_posix(&[
+        input.package_directory,
+        "..",
+        "..",
+        "..",
+    ]);
     let root_source: String = match raw.root.as_deref() {
         Some(value) => String::from(value),
         None => match input.environment.get(ROOT_ENVIRONMENT_VARIABLE) {
@@ -276,7 +285,11 @@ pub fn parse_launcher_options(
     let log_prefix: String = plain_name("--log-prefix", log_prefix_value)?;
     // What: Resolve the limiter script path or default to this package's script.
     // Why: The units run the limiter through this absolute path.
-    let default_gate_slot: String = join_posix(&[input.package_directory, "bin", "gate-slot.ts"]);
+    let default_gate_slot: String = join_posix(&[
+        input.package_directory,
+        "bin",
+        "gate-slot.ts",
+    ]);
     let gate_slot_source: String = match raw.gate_slot.as_deref() {
         Some(value) => String::from(value),
         None => default_gate_slot,

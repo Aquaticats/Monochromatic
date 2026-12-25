@@ -12,56 +12,6 @@
 //! ```
 
 /// What:
-///  Input helpers read string fields,
-///  string arrays and scored-name records from fixture input JSON.
-/// Why:
-///  The handlers stay typed while fixture JSON stores plain values.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // input[name] ?? defaultValue
-/// ```
-use super::input_fields::{
-    input_scored_names,
-    input_string,
-    input_string_array,
-    optional_string_array,
-    parse_scored_names,
-    scored_names_value,
-    string_list_value,
-};
-/// What:
-///  `OperationOutcome` and `replay_fixture` drive cases and compare outcomes.
-/// Why:
-///  Every ledger case shares setup,
-///  result,
-///  error and filesystem comparison.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // replayFixture(ledgerFixture, operations)
-/// ```
-use super::replay_support::{
-    OperationOutcome,
-    replay_fixture,
-};
-/// What:
-///  The constants are checked against the captured constants case.
-/// Why:
-///  Record names and protocol version must stay identical to TypeScript.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // reportDirectoryName, scoredListNames, campaignKeyLength, ...
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_constants::{
-    ATTEMPT_PROTOCOL_FILE_NAME,
-    CAMPAIGN_KEY_LENGTH,
-    REPORT_DIRECTORY_NAME,
-    SCORED_LIST_NAMES,
-    STARTED_MARKER_PROTOCOL_VERSION,
-};
-/// What:
 ///  `JsObject` and `JsValue` build the JSON values fixtures compare.
 /// Why:
 ///  Ledger operations return strings,
@@ -117,6 +67,56 @@ use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_scored_names:
     ScoredNames,
     merge_scored_names,
     scored_count,
+};
+/// What:
+///  The constants are checked against the captured constants case.
+/// Why:
+///  Record names and protocol version must stay identical to TypeScript.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // reportDirectoryName, scoredListNames, campaignKeyLength, ...
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_constants::{
+    ATTEMPT_PROTOCOL_FILE_NAME,
+    CAMPAIGN_KEY_LENGTH,
+    REPORT_DIRECTORY_NAME,
+    SCORED_LIST_NAMES,
+    STARTED_MARKER_PROTOCOL_VERSION,
+};
+/// What:
+///  Input helpers read string fields,
+///  string arrays and scored-name records from fixture input JSON.
+/// Why:
+///  The handlers stay typed while fixture JSON stores plain values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // input[name] ?? defaultValue
+/// ```
+use super::input_fields::{
+    input_scored_names,
+    parse_scored_names,
+    input_string,
+    input_string_array,
+    optional_string_array,
+    scored_names_value,
+    string_list_value,
+};
+/// What:
+///  `OperationOutcome` and `replay_fixture` drive cases and compare outcomes.
+/// Why:
+///  Every ledger case shares setup,
+///  result,
+///  error and filesystem comparison.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // replayFixture(ledgerFixture, operations)
+/// ```
+use super::replay_support::{
+    OperationOutcome,
+    replay_fixture,
 };
 /// What:
 ///  `Path` names the disposable case root.
@@ -425,7 +425,13 @@ fn identity(
         .unwrap_or(1);
     let mut index: u64 = 0;
     while index < repeat {
-        match record_campaign_identity(&evidence, &base_image, &command, &key_parts, passes) {
+        match record_campaign_identity(
+            &evidence,
+            &base_image,
+            &command,
+            &key_parts,
+            passes,
+        ) {
             Ok(()) => {}
             Err(error) => {
                 return OperationOutcome::Error(error);
