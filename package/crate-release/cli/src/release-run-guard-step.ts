@@ -6,6 +6,7 @@ import {
   dryRunVariable,
   manifestFileName,
   releaseBranchNamespace,
+  releaseCommitVariable,
   repositoryVariable,
 } from './constants.ts';
 import type { CrateRegistry } from './crate-registry.ts';
@@ -17,11 +18,6 @@ import {
   type ProgramResult,
   spawnProgram,
 } from './run-program.ts';
-
-/**
- Environment variable that names the release commit the release workflow pushed, empty for every other event.
- */
-const releaseCommitVariable = 'RELEASE_COMMIT';
 
 /**
  Environment variable that names the commit this run is built from.

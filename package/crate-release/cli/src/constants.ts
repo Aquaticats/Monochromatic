@@ -178,6 +178,21 @@ export const runStatusCompleted = 'completed';
  */
 export const unfinishedRunLimit = 20;
 
+/**
+ The job of `cargo-publish.yml` that has to have passed before anything is merged: it decides what the run does.
+ */
+export const requiredJobName = 'detect';
+
+/**
+ The jobs of `cargo-publish.yml` that publish a crate; a run in which none of them passed published nothing.
+ */
+export const publishJobNames: readonly string[] = [
+  'publish-crate',
+  'publish-crate-stage-2',
+  'publish-crate-stage-3',
+  'publish-crate-alpha',
+];
+
 //endregion Release branches
 
 //region Origin containment before a dispatch
@@ -355,6 +370,11 @@ export const planOutputFields = {
  Environment variable that says whether the run is a rehearsal, as the workflow's `dry-run` input gives it.
  */
 export const dryRunVariable = 'DRY_RUN';
+
+/**
+ Environment variable that names the release commit the release workflow pushed, empty for every other event.
+ */
+export const releaseCommitVariable = 'RELEASE_COMMIT';
 
 /**
  Environment variable GitHub sets to the repository as `owner/name`, which the release tag lookup asks about.
