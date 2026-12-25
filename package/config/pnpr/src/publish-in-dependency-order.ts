@@ -1,7 +1,7 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import dedent from 'string-dedent';
 
-import type { PlannedPublish, } from './publish-planned-package.ts';
+import type { PlannedPublish, } from './publish-tested-package.ts';
 
 //region Publishing the planned versions, holding back what depends on a failure
 
@@ -19,7 +19,7 @@ const moduleLogger = tagged({ tag: 'pnpr-publish', },);
 
  @param byName - Planned publish for each name in `order`.
 
- @param publishOne - Builds, packs, tests and publishes one package, throwing when any of those fails.
+ @param publishOne - Publishes one package, throwing when it was held back or the upload fails.
 
  @param preflightRefused - Names the registry refused before any build, with the refusal.
 
@@ -150,7 +150,7 @@ export async function publishInDependencyOrder(
     },))
       continue;
     /**
-     Deferred dependencies that must publish or fail before this package can build.
+     Deferred dependencies that must publish or fail before this package can.
      */
     const deferredBlockers = item.dependencyNames
       .filter(function isDeferred(dependency,) {
@@ -160,7 +160,7 @@ export async function publishInDependencyOrder(
       deferred.add(name,);
       continue;
     }
-    // oxlint-disable-next-line eslint/no-await-in-loop -- builds must finish in dependency order before dependents build or publish.
+    // oxlint-disable-next-line eslint/no-await-in-loop -- a package is uploaded after the packages it depends on.
     await publishOrRecord({
       name,
       item,

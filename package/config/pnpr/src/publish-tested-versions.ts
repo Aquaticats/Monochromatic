@@ -4,7 +4,7 @@ import { join, } from 'node:path';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { workspaceDependencyNames, } from './built-runtime-dependencies.ts';
+import { readPublishPlan, } from './publish-plan-file.ts';
 import {
   publishFailureMessage,
   publishInDependencyOrder,
@@ -13,24 +13,24 @@ import {
   orderForPublishing,
   readPnprPublishTarget,
 } from './publish-plan.ts';
-import {
-  type PlannedPublish,
-  publishPlannedPackage,
-} from './publish-planned-package.ts';
 import { preflightPnprPublishTrust, } from './publish-preflight.ts';
 import { FORBIDDEN_RETRY_WINDOW_MS, } from './publish-retry.ts';
 import { requestPublishToken, } from './publish-steps.ts';
 import {
-  fetchPublishedVersions,
+  type PlannedPublish,
+  publishTestedPackage,
+  readTestedResults,
+} from './publish-tested-package.ts';
+import {
   readWorkspace,
   REPOSITORY_ROOT,
-  type WorkspaceEntry,
+  workspaceDependencyNames,
 } from './registry-read.ts';
 
 //region Run
 
 /**
- Logger root for the pnpr publish run.
+ Logger root for the publish job.
  */
 const moduleLogger = tagged({ tag: 'pnpr-publish', },);
 
@@ -63,66 +63,46 @@ function reportPreflightRetry(
 }
 
 /**
- Whether to stop after packing and testing, for local checks without credentials.
+ Whether to stop before the registry is asked anything, for a rebuild check without credentials.
  */
 const DRY_RUN = process.argv
   .includes('--dry-run',);
 
 /**
- Narrows configured names to `PNPR_PUBLISH_ONLY` (comma-separated) for local checks and targeted retries.
+ A required variable of the job.
 
- @param packageNames - Names trusted in the generated config.
+ @param name - Variable name.
 
- @returns All names when the variable is unset or empty, otherwise the listed ones.
+ @returns Its value.
 
- @throws Error when a listed name is not in the config, since pnpr would refuse its workload publish.
+ @throws Error when it is unset or empty.
 
  @example
  ```ts
- selectedNames({ packageNames: ['@monochromatic-dev/or-throw-core'] });
+ jobVariable('PNPR_PLAN');
  ```
  */
-function selectedNames({ packageNames, }: { readonly packageNames: readonly string[]; },): readonly string[] {
+function jobVariable(name: string,): string {
   /**
-   Raw filter value.
+   The value the workflow passes.
    */
-  const only = process.env
-    .PNPR_PUBLISH_ONLY;
-  if ((only === undefined) || (only.trim() === ''))
-    return packageNames;
-  /**
-   Requested names.
-   */
-  const requested = only.split(',',)
-    .map(function trimName(name,) {
-      return name.trim();
-    },)
-    .filter(function isNonEmpty(name,) {
-      return name !== '';
-    },);
-  /**
-   Requested names missing from the trusted list.
-   */
-  const unknown = requested.filter(function notConfigured(name,) {
-    return !packageNames.includes(name,);
-  },);
-  if (unknown.length > 0)
-    throw new Error(`PNPR_PUBLISH_ONLY names packages absent from config.yaml: ${unknown.join(', ',)}`,);
-  moduleLogger.info(`PNPR_PUBLISH_ONLY limits this run to ${requested.join(', ',)}`,);
-  return requested;
+  const value = process.env[name];
+  if ((value === undefined) || (value === ''))
+    throw new Error(`${name} is not set; .github/workflows/pnpr-publish.yml sets it for this step`,);
+  return value;
 }
 
 /**
- Publishes every configured package version pnpr lacks, in dependency order.
+ Publishes every planned version the test shards reported green, in dependency order.
 
- @throws Error listing packages that failed or were blocked by a failed dependency.
+ @throws Error listing packages that were held back, failed, or were blocked by one of those.
 
  @example
  ```ts
- await publishMissingVersions();
+ await publishTestedVersions();
  ```
  */
-async function publishMissingVersions(): Promise<void> {
+async function publishTestedVersions(): Promise<void> {
   /**
    Last moment a forbidden publish may be retried; a push that adds names also redeploys the registry.
    */
@@ -138,71 +118,60 @@ async function publishMissingVersions(): Promise<void> {
     'utf8',
   ),);
   /**
-   Origin to talk to; overridable for a local registry container.
+   A registry named for this run instead, such as a local container; the workflow leaves it empty for a publish.
    */
-  const origin = process.env
+  const override = process.env
     .PNPR_REGISTRY_ORIGIN
-    ?? target.origin;
+    ?? '';
+  /**
+   Origin to talk to.
+   */
+  const origin = override === '' ? target.origin : override;
+  /**
+   Folder the shards' tarballs and results were downloaded into.
+   */
+  const directory = jobVariable('PNPR_TESTED_DIRECTORY',);
+  /**
+   What the shards reported, by package folder.
+   */
+  const results = await readTestedResults({ directory, },);
   /**
    Workspace packages by name.
    */
   const workspace = await readWorkspace();
   /**
-   Configured package versions pnpr lacks.
-   */
-  const planned: readonly PlannedPublish[] = (await Promise.all(selectedNames({ packageNames: target.packageNames, },)
-    .map(async function checkPackage(name,): Promise<readonly PlannedPublish[]> {
-    /**
-     Workspace entry for a configured name.
-     */
-      const entry = workspace.get(name,);
-      if (entry === undefined)
-        throw new Error(`config.yaml lists ${name}, which is not a workspace package; run pants --no-pantsd export-codegen //:sync.files`,);
-    /**
-     Versions already published.
-     */
-      const published = await fetchPublishedVersions({
-        origin,
-        name,
-      },);
-    /**
-     Manifest version to publish.
-     */
-      const version = String(entry.manifest
-        .version,);
-      if (published.versions
-        .has(version,))
-        return [];
-      return [{
-        entry,
-        version,
-        ...(published.latest === undefined ? {} : { latest: published.latest, }),
-        dependencyNames: workspaceDependencyNames({
-          entry,
-          workspace,
-        },),
-      },];
-    },),)).flat();
-  moduleLogger.info(`${planned.length} of ${target.packageNames
-    .length} package versions are missing from ${origin}`,);
-
-  /**
    Planned publishes by package name.
    */
-  const byName: ReadonlyMap<string, PlannedPublish> = new Map(planned.map(function toPair(item,) {
-    return [
-      item.entry
-        .name,
-      item,
-    ];
-  },),);
+  const byName: ReadonlyMap<string, PlannedPublish> = new Map(readPublishPlan(jobVariable('PNPR_PLAN',),)
+    .map(function toPair({
+      name,
+      version,
+    },) {
+      /**
+       Workspace entry of a planned name.
+       */
+      const entry = workspace.get(name,);
+      if (entry === undefined)
+        throw new Error(`PNPR_PLAN names ${name}, which is not a workspace package`,);
+      return [
+        name,
+        {
+          entry,
+          version,
+          dependencyNames: workspaceDependencyNames({
+            entry,
+            workspace,
+          },),
+        },
+      ] as const;
+    },),);
   /**
    Dependency-first order, plus any names that sat in cycles.
    */
   const {
     order,
     cycleMembers,
-  } = orderForPublishing(planned.map(function toCandidate(item,) {
+  } = orderForPublishing([...byName.values(),].map(function toCandidate(item,) {
     return {
       name: item.entry
         .name,
@@ -211,17 +180,27 @@ async function publishMissingVersions(): Promise<void> {
   },),);
   if (cycleMembers.length > 0)
     moduleLogger.warn(`dependency cycle among ${cycleMembers.join(', ',)}; publishing them in name order`,);
-
   /**
-   Packages the preflight refused before any build, keyed by package name.
+   Names a shard reported green, the only ones the registry is asked about.
+   */
+  const green = order.filter(function isGreen(name,) {
+    return results.get(byName.get(name,)
+      ?.entry
+      .directory
+      ?? '',)
+      ?.verdict
+      === 'green';
+  },);
+  /**
+   Packages the registry refused before any upload, keyed by package name.
    */
   const preflightRefused = new Map<string, string>(
-    DRY_RUN || (order.length === 0)
+    DRY_RUN || (green.length === 0)
       ? []
       : (await preflightPnprPublishTrust({
         origin,
         target,
-        packageNames: order,
+        packageNames: green,
         requestToken: function requestPreflightToken() {
           return requestPublishToken({ audience: target.origin, },);
         },
@@ -235,7 +214,7 @@ async function publishMissingVersions(): Promise<void> {
   for (const [name, reason,] of preflightRefused)
     moduleLogger.error(`${name}: ${reason}`,);
   if (preflightRefused.size > 0) {
-    moduleLogger.error(`registry refuses ${preflightRefused.size} planned package name(s) before any build: ${[...preflightRefused.keys(),].join(', ',)}; publishing the other missing versions first, then retrying these names until the deployment window closes`,);
+    moduleLogger.error(`registry refuses ${preflightRefused.size} planned package name(s) before any upload: ${[...preflightRefused.keys(),].join(', ',)}; publishing the other versions first, then retrying these names until the deployment window closes`,);
   }
   /**
    Packages that did not publish, with the reason.
@@ -244,9 +223,16 @@ async function publishMissingVersions(): Promise<void> {
     order,
     byName,
     preflightRefused,
-    publishOne: function publishOne(item,) {
-      return publishPlannedPackage({
+    publishOne: async function publishOne(item,) {
+      /**
+       What the package's shard reported.
+       */
+      const result = results.get(item.entry
+        .directory,);
+      await publishTestedPackage({
         item,
+        ...(result === undefined ? {} : { result, }),
+        directory,
         target,
         origin,
         deadline: forbiddenRetryDeadline,
@@ -272,6 +258,6 @@ async function publishMissingVersions(): Promise<void> {
     throw new Error(publishFailureMessage(failures,),);
 }
 
-await publishMissingVersions();
+await publishTestedVersions();
 
 //endregion Run

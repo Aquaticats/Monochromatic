@@ -45,32 +45,23 @@ export {
   smokeTestPackedTarballs,
 } from './smoke-packed-tarball.ts';
 export {
-  dependenciesToBuildBeforeTests,
-  workspaceDependencyNames,
-} from './built-runtime-dependencies.ts';
-export {
-  planPackageTest,
-  type PackageTestPlan,
-  TEST_TARGET_NAMES,
-  UnrunnableTestTargetError,
-} from './package-test-plan.ts';
-export {
-  failingTestLines,
-  PackageTestsFailedError,
-  PackageTestsNotRunError,
-  runAndForward,
-  type TaskRunResult,
-  testIfDeclared,
-} from './package-test-run.ts';
-export {
   publishFailureMessage,
   publishInDependencyOrder,
 } from './publish-in-dependency-order.ts';
 export {
+  NotTestedGreenError,
   type PlannedPublish,
-  publishPlannedPackage,
-  type PublishSteps,
-} from './publish-planned-package.ts';
+  publishTestedPackage,
+  readTestedResults,
+  tarballRelease,
+  type TestedResult,
+  type UploadSteps,
+} from './publish-tested-package.ts';
+export {
+  type PlannedVersion,
+  PublishPlanShapeError,
+  readPublishPlan,
+} from './publish-plan-file.ts';
 export {
   isTypeScriptSourcePath,
   orderForPublishing,
@@ -100,6 +91,7 @@ export { requestPublishToken, } from './publish-steps.ts';
 export {
   readWorkspaceEntries,
   type WorkspaceEntry,
+  workspaceDependencyNames,
 } from './registry-read.ts';
 export {
   chooseDistTag,
