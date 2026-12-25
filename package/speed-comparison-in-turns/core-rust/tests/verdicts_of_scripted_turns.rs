@@ -48,6 +48,18 @@ use monochromatic_speed_comparison_in_turns::judging_the_turns::Figure;
 /// Import the three verdicts (What,
 /// Why and TypeScript as for `Rounds`).
 use monochromatic_speed_comparison_in_turns::judging_the_turns::Verdict;
+/// Import which arms are the subject (What,
+/// Why and TypeScript as for `Rounds`).
+use monochromatic_speed_comparison_in_turns::judging_the_turns::WhichArms;
+/// Import the judge of arms (What,
+/// Why and TypeScript as for `Rounds`).
+use monochromatic_speed_comparison_in_turns::judging_the_turns::judge;
+/// Import the interface of anything with arms (What,
+/// Why and TypeScript as for `Rounds`).
+use monochromatic_speed_comparison_in_turns::taking_turns::TakeATurn;
+/// Import the record of turns (What,
+/// Why and TypeScript as for `Rounds`).
+use monochromatic_speed_comparison_in_turns::taking_turns::Turns;
 /// Import the order of a round (What,
 /// Why and TypeScript as for `Rounds`).
 use monochromatic_speed_comparison_in_turns::taking_turns::order_of_round;
@@ -273,5 +285,175 @@ fn the_report_holds_every_number_the_verdict_was_made_from() {
         "scripted | Within | ratio 1.100, at most 1.5 allowed | control against itself 1.000, at most 1.2 allowed \
          | Fastest turn 11.00 ms against 10.00 ms | ms of the subject, arm 0: 11.00 11.00 11.00 \
          | ms of the control, arm 1: 10.00 10.00 10.00; arm 2: 10.00 10.00 10.00"
+    );
+}
+
+/// Arms whose turns give two measures each:
+/// the arm's own number of milliseconds,
+/// and twice that.
+struct TwoMeasures {
+    /// Milliseconds of each arm's first measure.
+    arms: Vec<u64>,
+}
+
+/// Each arm's turns are the same every time.
+impl TakeATurn for TwoMeasures {
+    fn take_a_turn(
+        &mut self,
+        arm: usize,
+    ) -> Vec<Duration> {
+        return vec![
+            Duration::from_millis(self.arms[arm]),
+            Duration::from_millis(2 * self.arms[arm]),
+        ];
+    }
+}
+
+/// Several arms a side and several measures a turn are judged one measure at a time.
+#[test]
+fn every_measure_of_several_arms_is_judged_on_its_own() {
+    let mut taker: TwoMeasures = TwoMeasures {
+        arms: vec![10, 30, 10, 30],
+    };
+    let mut turns: Turns = Turns::after_warm_up(&mut taker, 4, 1);
+    turns.take_rounds(&mut taker, 4);
+    assert_eq!(turns.counted_rounds(), 4);
+    let which: WhichArms = WhichArms {
+        subject: vec![1, 3],
+        control: vec![0, 2],
+    };
+    for measure in [0, 1] {
+        let judged = judge(&turns, measure, &which, bounds(Figure::Middle));
+        assert_eq!(judged.verdict, Verdict::Over, "{}", judged.line("scripted"));
+        // Three times the control in both measures, and the second measure is twice the first.
+        let first: f64 = 30.0;
+        assert_eq!(judged.subject_milliseconds, first * (measure as f64 + 1.0));
+        assert_eq!(judged.ratio, 3.0);
+    }
+}
+
+/// A verdict of one comparison whose control gives `control` and whose subject gives `subject` milliseconds.
+fn judged_scripted(
+    subject: u64,
+    control: Vec<u64>,
+) -> monochromatic_speed_comparison_in_turns::judging_the_turns::Judgement {
+    let mut programs: Scripted = Scripted {
+        subject: vec![subject],
+        control,
+        taken: Vec::new(),
+    };
+    return compare_two_programs(
+        &mut programs,
+        Rounds {
+            warm_up: 0,
+            at_least: 2,
+            at_most: 2,
+        },
+        bounds(Figure::Middle),
+    );
+}
+
+/// A subject within its bound stops no test.
+#[test]
+fn expecting_within_lets_a_subject_within_its_bound_pass() {
+    judged_scripted(10, vec![10]).expect_within("scripted");
+}
+
+/// A subject over its bound stops the test,
+/// saying how many times it took.
+#[test]
+#[should_panic(expected = "it takes 2.00 times what the control takes, which is over its bound")]
+fn expecting_within_stops_on_a_subject_over_its_bound() {
+    judged_scripted(20, vec![10]).expect_within("scripted");
+}
+
+/// A run that says nothing stops the test too,
+/// in words that do not call the program slow.
+#[test]
+#[should_panic(expected = "this run says nothing about it")]
+fn expecting_within_stops_on_a_run_that_says_nothing() {
+    judged_scripted(10, vec![10, 20, 20, 10]).expect_within("scripted");
+}
+
+/// Without a counted round there is no verdict to give.
+#[test]
+#[should_panic(expected = "take at least one counted round")]
+fn a_comparison_of_no_counted_round_is_refused() {
+    compare_two_programs(
+        &mut Scripted {
+            subject: vec![10],
+            control: vec![10],
+            taken: Vec::new(),
+        },
+        Rounds {
+            warm_up: 1,
+            at_least: 0,
+            at_most: 0,
+        },
+        bounds(Figure::Fastest),
+    );
+}
+
+/// Turns without an arm are refused.
+#[test]
+#[should_panic(expected = "a comparison needs at least one arm")]
+fn turns_of_no_arm_are_refused() {
+    Turns::after_warm_up(
+        &mut TwoMeasures {
+            arms: Vec::new(),
+        },
+        0,
+        0,
+    );
+}
+
+/// A control that runs only once has nothing to be compared with itself.
+#[test]
+#[should_panic(expected = "name at least two arms")]
+fn a_control_of_one_arm_is_refused() {
+    let mut taker: TwoMeasures = TwoMeasures {
+        arms: vec![10, 10],
+    };
+    let mut turns: Turns = Turns::after_warm_up(&mut taker, 2, 0);
+    turns.take_rounds(&mut taker, 1);
+    let which: WhichArms = WhichArms {
+        subject: vec![1],
+        control: vec![0],
+    };
+    judge(&turns, 0, &which, bounds(Figure::Fastest));
+}
+
+/// A verdict about no subject would be one that cannot fail.
+#[test]
+#[should_panic(expected = "name at least one arm of the subject")]
+fn a_comparison_without_a_subject_is_refused() {
+    let mut taker: TwoMeasures = TwoMeasures {
+        arms: vec![10, 10],
+    };
+    let mut turns: Turns = Turns::after_warm_up(&mut taker, 2, 0);
+    turns.take_rounds(&mut taker, 1);
+    let which: WhichArms = WhichArms {
+        subject: Vec::new(),
+        control: vec![0, 1],
+    };
+    judge(&turns, 0, &which, bounds(Figure::Fastest));
+}
+
+/// Turns that were warmed up and never counted give no verdict.
+#[test]
+#[should_panic(expected = "take at least one counted round")]
+fn turns_without_a_counted_round_are_not_judged() {
+    let mut taker: TwoMeasures = TwoMeasures {
+        arms: vec![10, 10],
+    };
+    let turns: Turns = Turns::after_warm_up(&mut taker, 2, 1);
+    judge(
+        &turns,
+        0,
+        &WhichArms {
+            subject: vec![0],
+            control: vec![0, 1],
+        },
+        bounds(Figure::Fastest),
     );
 }

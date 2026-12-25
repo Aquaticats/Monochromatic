@@ -9,12 +9,16 @@
 //! when two runs of one program differ too much,
 //! no verdict about another program from that run is worth anything.
 //!
-//! The files of this folder,
-//! each using only those before it:
+//! Files in this folder,
+//! each using only files listed before it:
 //!
-//! - `taking_turns.rs`
-//! - `judging_the_turns.rs`
-//! - `comparing_two_programs.rs`
+//! - `taking_turns.rs`:
+//!   the order arms take turns in,
+//!   and the times the turns gave.
+//! - `judging_the_turns.rs`:
+//!   the verdict on the counted turns.
+//! - `comparing_two_programs.rs`:
+//!   the whole comparison of a program with a control.
 
 /// The order in which arms take their turns,
 /// and the times the turns gave.

@@ -24,8 +24,10 @@ use monochromatic_speed_comparison_in_turns::comparing_two_programs::{
 };
 use monochromatic_speed_comparison_in_turns::judging_the_turns::{Bounds, Figure, Verdict};
 
+/// The new build and the last release.
 struct Programs;
 
+/// Each turn starts the program of its side and times it on the clock.
 impl TimeASide for Programs {
     fn time(&mut self, side: Side) -> Duration {
         let program = if side == Side::Subject { "new-build" } else { "last-release" };
@@ -35,6 +37,7 @@ impl TimeASide for Programs {
     }
 }
 
+/// Fails unless the new build takes at most a quarter longer than the last release.
 fn main() {
     let judged = compare_two_programs(
         &mut Programs,
