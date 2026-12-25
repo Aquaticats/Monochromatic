@@ -2068,7 +2068,8 @@ making a wall-clock concurrency assertion flaky under load.
 Browser acceptance builds a consumer of the neutral artifact and runs it in disposable Playwright contexts:
 
 ```bash
-# Chromium, Firefox, and WebKit in a container limited to 2 GiB RAM and 2 CPUs.
+# Every *.browser.test.ts file of this package, in Chromium, Firefox, and WebKit,
+# in a container limited to 2 GiB RAM and 2 CPUs.
 pants --no-pantsd run //package/test-harness/core:test.browser
 ```
 
