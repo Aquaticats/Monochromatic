@@ -53,7 +53,10 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_dirty_paths::dirty_paths;
 /// The paths whose bytes are only an earlier commit's bytes on this branch.
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_stale_branch_paths::{
-    reset_stale_paths_to_branch,
+    StalePath,
+    a_stale_path_that_would_get_markers,
+    merge_tree_object,
+    short_commit,
     stale_branch_paths,
 };
 /// The questions an isolated merge asks Git.
@@ -381,13 +384,7 @@ pub(crate) fn attempt_round(
         touched.as_slice(),
     )?);
     let candidates: Vec<Vec<u8>> = overlapping_paths(dirty.as_slice(), touched.as_slice());
-    let stale: Vec<Vec<u8>> = stale_branch_paths(&session, root, head, candidates.as_slice())?;
-    if !stale.is_empty() {
-        reset_stale_paths_to_branch(&session, head, stale.as_slice())?;
-        dirty.retain(|path| {
-            return !stale.contains(path);
-        });
-    }
+    let stale: Vec<StalePath> = stale_branch_paths(&session, root, head, candidates.as_slice())?;
     let in_the_way: Vec<Vec<u8>> = overlapping_paths(dirty.as_slice(), touched.as_slice());
     let carrying: bool = !in_the_way.is_empty();
     // A merge that would open an editor is native Git's while the checkout holds nothing the merge would write over:
@@ -402,6 +399,26 @@ pub(crate) fn attempt_round(
     let judging_here: bool = carrying || open_merge.is_some() || main_checkout;
     if opens_editor && !staged_work && !judging_here {
         return Err(Bail::Forward(None));
+    }
+    if let Some(tree) = merge_tree_object(&session, head, target)?
+        && let Some(conflict) = a_stale_path_that_would_get_markers(
+            &session,
+            root,
+            head,
+            tree.as_str(),
+            stale.as_slice(),
+        )?
+    {
+        let short: String = short_commit(&session, conflict.commit.as_str())?;
+        let file: String = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text(
+            conflict.path.as_slice(),
+        );
+        return Err(refused(
+            1,
+            format!(
+                "monochromatic-git-policy-cli: git merge {reference}: {file} holds what commit {short} held and not what the branch holds, so the merge would write conflict markers into it and nothing was changed. If nobody wanted that, run `git restore {file}`; if somebody did, commit it with `git commit --message <message> -- {file}`; then run `git merge {reference}` again.\n"
+            ),
+        ));
     }
     // The merge tree and the word pass over its conflicts run at the top of the work tree too, so the same pair is
     //  carried there.

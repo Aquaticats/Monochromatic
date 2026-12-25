@@ -1,15 +1,17 @@
 //! What:
-//!  Finds the paths a merge would write over whose bytes are only an earlier commit's bytes of that path on this branch.
+//!  Finds paths whose bytes equal an earlier commit's content of that path on this branch,
+//!  and the ones where carrying those bytes through the merge would write conflict markers.
 //! Why:
-//!  A landed commit can leave its old bytes in the worktree or index for a moment,
-//!  and a merge that took them for a person's edit wrote conflict markers into files nobody edited.
-//!  A path whose index and worktree hold an earlier commit's content and nothing of a person is no uncommitted change,
-//!  so the merge resets it to the branch and takes its own side there.
+//!  A landed commit can leave its old bytes behind for a moment,
+//!  but a person may also set a file back to an earlier commit's content on purpose.
+//!  The wrapper never overwrites uncommitted work:
+//!  a record of the owed landing settles its own stale paths,
+//!  and without one the merge refuses before changing anything when carrying the path would write markers.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const stale = staleBranchPaths(session, root, head, candidatePaths);
-//! resetStalePathsToBranch(session, head, stale);
+//! const conflict = aStalePathThatWouldGetMarkers(session, root, head, mergeTree, stale);
 //! ```
 
 /// The questions a merge asks its configuration and repository.
@@ -20,6 +22,11 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_changes::{
     WorktreeState,
     worktree_state,
+};
+/// Reading the word-level result of a three-way text merge.
+use crate::combining_two_versions_of_the_same_file::merging_text_by_line_and_by_word::word_merge::{
+    WordMerge,
+    merge_by_word,
 };
 /// Reading the entries a tree holds at named paths.
 use crate::the_background_commit_helper::landing_commits::owed_index_entries::tree_entries;
@@ -124,7 +131,7 @@ fn index_entry_of(
 }
 
 /// What:
-///  The commits on the branch's first history that last changed one path.
+///  The commits on the branch's history that last changed one path.
 /// Why:
 ///  The path's content is compared with the earlier commits that gave it that content.
 ///
@@ -160,24 +167,39 @@ fn earlier_commits(
     return Ok(commits);
 }
 
+/// One path whose worktree content equals an earlier commit's content of that path on this branch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StalePath = { path: Uint8Array; commit: string; object: string };
+/// ```
+pub(crate) struct StalePath {
+    /// The repository-relative path.
+    pub(crate) path: Vec<u8>,
+    /// The earlier commit whose content this path holds.
+    pub(crate) commit: String,
+    /// The worktree content's object name.
+    pub(crate) object: String,
+}
+
 /// What:
 ///  The candidates whose worktree content equals an earlier commit's content of that path on this branch,
 ///  with an index entry that is that content or the branch's own.
 /// Why:
-///  Exactly those paths are the landing's leftovers,
-///  never a person's uncommitted edit.
+///  Such a path may be a person's deliberate restore of earlier bytes,
+///  so the merge must never overwrite it silently.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function staleBranchPaths(session, root, head, candidates): Uint8Array[];
+/// function staleBranchPaths(session, root, head, candidates): StalePath[];
 /// ```
 pub(crate) fn stale_branch_paths(
     session: &Session,
     root: &Path,
     head: &str,
     candidates: &[Vec<u8>],
-) -> Result<Vec<Vec<u8>>, Bail> {
-    let mut stale: Vec<Vec<u8>> = Vec::new();
+) -> Result<Vec<StalePath>, Bail> {
+    let mut stale: Vec<StalePath> = Vec::new();
     for path in candidates {
         let state: WorktreeState =
             worktree_state(&session.context, root, path.as_slice()).map_err(Bail::from)?;
@@ -188,7 +210,7 @@ pub(crate) fn stale_branch_paths(
         else {
             continue;
         };
-        let worktree_entry: (String, String) = (mode, object);
+        let worktree_entry: (String, String) = (mode, object.clone());
         let head_entries = tree_entries(&session.context, root, head, std::slice::from_ref(path))
             .map_err(|code| {
             return Bail::from(format!("the branch tree cannot be read ({code:?})"));
@@ -216,7 +238,11 @@ pub(crate) fn stale_branch_paths(
                 return Bail::from(format!("an earlier tree cannot be read ({code:?})"));
             })?;
             if entries.get(path) == Some(&worktree_entry) {
-                stale.push(path.clone());
+                stale.push(StalePath {
+                    path: path.clone(),
+                    commit,
+                    object: object.clone(),
+                });
                 break;
             }
         }
@@ -224,36 +250,152 @@ pub(crate) fn stale_branch_paths(
     return Ok(stale);
 }
 
+/// Runs Git and requires success.
+fn git_text(
+    session: &Session,
+    arguments: Vec<OsString>,
+) -> Result<String, String> {
+    let output: GitOutput = run_arguments(session, arguments)?;
+    if !output.succeeded() {
+        return Err(format!("git failed: {}", output.error_text()));
+    }
+    return Ok(String::from_utf8_lossy(output.stdout.as_slice())
+        .trim()
+        .to_owned());
+}
+
+/// Reads one blob's bytes.
+fn blob_bytes(
+    session: &Session,
+    oid: &str,
+) -> Result<Vec<u8>, String> {
+    let output: GitOutput = run_arguments(
+        session,
+        vec![
+            OsString::from("cat-file"),
+            OsString::from("blob"),
+            OsString::from(oid),
+        ],
+    )?;
+    if !output.succeeded() {
+        return Err(format!("git cat-file failed: {}", output.error_text()));
+    }
+    return Ok(output.stdout);
+}
+
 /// What:
-///  Resets the stale paths' index and worktree entries to the branch's head.
+///  The first stale path on which carrying the person's bytes through the merge would write markers.
 /// Why:
-///  Nothing of a person stands there,
-///  and the branch's own bytes are what the merge must start from.
+///  The merge then refuses before changing anything,
+///  naming the path,
+///  the commit whose content it holds,
+///  and both ways on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// for (const path of paths) await git(['reset', '--hard', head, '--', spec]);
+/// function aStalePathThatWouldGetMarkers(session, root, head, mergeTree, stale): StalePath | undefined;
 /// ```
-pub(crate) fn reset_stale_paths_to_branch(
+pub(crate) fn a_stale_path_that_would_get_markers(
     session: &Session,
+    root: &Path,
     head: &str,
-    paths: &[Vec<u8>],
-) -> Result<(), Bail> {
-    for path in paths {
-        let arguments: Vec<OsString> = vec![
-            OsString::from("checkout"),
-            OsString::from(head),
-            OsString::from("--"),
-            literal_spec(path.as_slice()),
-        ];
-        let output: GitOutput = run_arguments(session, arguments).map_err(Bail::from)?;
-        if !output.succeeded() {
-            return Err(Bail::from(format!(
-                "the stale path {} cannot be reset to the branch: {}",
-                String::from_utf8_lossy(path.as_slice()),
-                output.error_text()
-            )));
+    merge_tree: &str,
+    stale: &[StalePath],
+) -> Result<Option<StalePath>, Bail> {
+    for path in stale {
+        let head_entries = tree_entries(
+            &session.context,
+            root,
+            head,
+            std::slice::from_ref(&path.path),
+        )
+        .map_err(|code| Bail::from(format!("the branch tree cannot be read ({code:?})")))?;
+        let merged_entries = tree_entries(
+            &session.context,
+            root,
+            merge_tree,
+            std::slice::from_ref(&path.path),
+        )
+        .map_err(|code| Bail::from(format!("the merge tree cannot be read ({code:?})")))?;
+        let Some((_mode, head_oid)) = head_entries.get(&path.path) else {
+            continue;
+        };
+        let Some((_mode, merged_oid)) = merged_entries.get(&path.path) else {
+            continue;
+        };
+        if head_oid == merged_oid {
+            continue;
+        }
+        let base: Vec<u8> = blob_bytes(session, head_oid.as_str()).map_err(Bail::from)?;
+        let ours: Vec<u8> = blob_bytes(session, path.object.as_str()).map_err(Bail::from)?;
+        let theirs: Vec<u8> = blob_bytes(session, merged_oid.as_str()).map_err(Bail::from)?;
+        if matches!(
+            merge_by_word(base.as_slice(), ours.as_slice(), theirs.as_slice()),
+            WordMerge::Conflict { .. }
+        ) {
+            return Ok(Some(StalePath {
+                path: path.path.clone(),
+                commit: path.commit.clone(),
+                object: path.object.clone(),
+            }));
         }
     }
-    return Ok(());
+    return Ok(None);
+}
+
+/// The tree `git merge-tree --write-tree` computes for two commits,
+/// even when it reports conflicts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function mergeTreeObject(session, head, target): string | undefined;
+/// ```
+pub(crate) fn merge_tree_object(
+    session: &Session,
+    head: &str,
+    target: &str,
+) -> Result<Option<String>, Bail> {
+    let output: GitOutput = run_arguments(
+        session,
+        vec![
+            OsString::from("merge-tree"),
+            OsString::from("--write-tree"),
+            OsString::from("-z"),
+            OsString::from("--no-messages"),
+            OsString::from(head),
+            OsString::from(target),
+        ],
+    )
+    .map_err(Bail::from)?;
+    if !matches!(output.code, Some(0) | Some(1)) {
+        return Ok(None);
+    }
+    let first = output
+        .stdout
+        .split(|byte| {
+            return *byte == 0;
+        })
+        .next()
+        .unwrap_or(&[]);
+    let tree: String = String::from_utf8_lossy(first).trim().to_owned();
+    if tree.len() == 40 || tree.len() == 64 {
+        return Ok(Some(tree));
+    }
+    return Ok(None);
+}
+
+/// The short name of a commit as Git writes it.
+pub(crate) fn short_commit(
+    session: &Session,
+    commit: &str,
+) -> Result<String, Bail> {
+    return git_text(
+        session,
+        vec![
+            OsString::from("rev-parse"),
+            OsString::from("--short"),
+            OsString::from(commit),
+        ],
+    )
+    .map_err(Bail::from);
 }

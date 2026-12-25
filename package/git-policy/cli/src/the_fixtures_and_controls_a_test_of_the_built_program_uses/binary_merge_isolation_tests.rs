@@ -3062,3 +3062,73 @@ fn the_summary_switches_decide_the_printed_diffstat() {
     );
     remove_settled(&fixture);
 }
+
+/// A file a person set back on purpose to an earlier commit's bytes,
+/// staged or unstaged,
+/// is refused before the merge changes anything and keeps every byte,
+/// with a message naming the file,
+/// the commit and both ways on.
+#[test]
+fn a_file_set_back_on_purpose_is_refused_by_the_built_program_and_keeps_its_bytes() {
+    for staged in [true, false] {
+        let fixture: Fixture = fixture(format!("merge-set-back-program-{staged}").as_str());
+        let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+        std::fs::write(repo.join("a.txt"), b"one\ntwo\nthree\n").expect("base");
+        git(&fixture, repo.as_path(), &["add", "--", "a.txt"]);
+        git(
+            &fixture,
+            repo.as_path(),
+            &["commit", "--quiet", "--message=base"],
+        );
+        let base: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
+        std::fs::write(repo.join("a.txt"), b"MAIN\ntwo\nthree\n").expect("main");
+        git(
+            &fixture,
+            repo.as_path(),
+            &["commit", "--quiet", "--all", "--message=main"],
+        );
+        git(
+            &fixture,
+            repo.as_path(),
+            &["switch", "--quiet", "--create", "feature", base.as_str()],
+        );
+        std::fs::write(repo.join("a.txt"), b"TOPIC\ntwo\nthree\n").expect("topic");
+        git(
+            &fixture,
+            repo.as_path(),
+            &["commit", "--quiet", "--all", "--message=topic"],
+        );
+        git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+        std::fs::write(repo.join("a.txt"), b"one\ntwo\nthree\n").expect("set back");
+        if staged {
+            git(&fixture, repo.as_path(), &["add", "--", "a.txt"]);
+        }
+        let short_base: String = git_text(
+            &fixture,
+            repo.as_path(),
+            &["rev-parse", "--short", base.as_str()],
+        );
+        let before: Snapshot = snapshot(&fixture, repo.as_path());
+        let observed: Observed = run(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
+        let said: String = text(&observed.stderr);
+        assert_eq!(observed.code, Some(1), "{said}");
+        assert!(said.contains("a.txt"), "names the file: {said}");
+        assert!(
+            said.contains("holds what commit") && said.contains(short_base.as_str()),
+            "names the commit: {said}"
+        );
+        assert!(said.contains("git restore a.txt"), "names restore: {said}");
+        assert!(said.contains("commit it"), "names commit: {said}");
+        assert_eq!(
+            std::fs::read(repo.join("a.txt")).expect("the file"),
+            b"one\ntwo\nthree\n",
+            "every byte is kept"
+        );
+        assert_eq!(
+            snapshot(&fixture, repo.as_path()),
+            before,
+            "nothing changed"
+        );
+        remove_settled(&fixture);
+    }
+}
