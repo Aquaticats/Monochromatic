@@ -1,23 +1,16 @@
 import { resolve } from 'node:path';
 
-import { defaultPushAttempts } from './constants.ts';
-import {
-  type CrateRegistry,
-  findCrate,
-} from './crate-registry.ts';
+import { releaseBranchNamespace } from './constants.ts';
 import { CrateReleaseError } from './error.ts';
 import {
   optionValue,
   requiredValue,
   rootOf,
   splitArguments,
-  valueOr,
 } from './option-parsing.ts';
 import {
   parseBranchName,
-  parseCrateName,
   parseRepository,
-  parseWholeNumber,
 } from './validate.ts';
 
 /**
@@ -41,22 +34,6 @@ export type PushOptions = {
    */
   readonly scratchDirectory: string;
   /**
-   Name of the crate that was released, as in the registry.
-   */
-  readonly crateName: string;
-  /**
-   Repository-relative directory of the crate, whose files the release depends on.
-   */
-  readonly crateDirectory: string;
-  /**
-   Repository-relative directories whose lockfile the release refreshed, whose files it also depends on.
-   */
-  readonly lockDirectories: readonly string[];
-  /**
-   Most times the commit is sent, the first send included.
-   */
-  readonly maxAttempts: number;
-  /**
    Absolute path of the workflow step's output file to append the created commit's object name to, when the release
    workflow passes its commit to the publish job. Absent when no caller needs the object name.
    */
@@ -68,11 +45,9 @@ export type PushOptions = {
  */
 const pushOptionDefinitions = {
   'root': { type: 'string' },
-  'crate': { type: 'string' },
   'repo': { type: 'string' },
   'branch': { type: 'string' },
   'scratch-dir': { type: 'string' },
-  'max-attempts': { type: 'string' },
   'commit-output': { type: 'string' },
 } as const;
 
@@ -83,25 +58,21 @@ const pushOptionDefinitions = {
 
  @param root - repository root used when `--root` is absent, or a function that finds it only when needed
 
- @param registry - the registry of releasable crates
-
  @returns the validated options
 
  @throws CrateReleaseError naming the argument and the valid form when anything is missing, malformed or unsafe
 
  @example
  ```ts
- parsePushArguments({ argv: ['--crate', 'c', '--repo', 'o/r', '--branch', 'main', '--scratch-dir', '/t'], root: '/r', registry });
+ parsePushArguments({ argv: ['--repo', 'o/r', '--branch', 'release/a-1.0.0', '--scratch-dir', '/t'], root: '/r' });
  ```
  */
 export function parsePushArguments({
   argv,
   root,
-  registry,
 }: {
   readonly argv: readonly string[];
   readonly root: string | (() => string);
-  readonly registry: () => CrateRegistry;
 }): PushOptions {
   /**
    Options and positionals, split but not yet validated.
@@ -126,23 +97,6 @@ export function parsePushArguments({
   if (!scratchDirectory.startsWith('/'))
     throw new CrateReleaseError(`--scratch-dir must be an absolute path, got ${JSON.stringify(scratchDirectory)}.`);
   /**
-   The crate, checked as a name and found in the registry.
-   */
-  const crateName = parseCrateName({
-    option: '--crate',
-    value: requiredValue({
-      raw,
-      name: 'crate'
-    })
-  });
-  /**
-   The crate's arguments in the registry.
-   */
-  const entry = findCrate({
-    registry: registry(),
-    name: crateName
-  });
-  /**
    The workflow output file, when the caller hands the created commit to a later job.
    */
   const commitOutput = optionValue({
@@ -165,6 +119,20 @@ export function parsePushArguments({
         `--commit-output must be an absolute path without NUL, got ${JSON.stringify(commitOutput.value)}.`,
       );
   }
+  /**
+   The branch the commit goes to, which only a release branch may be: the default branch gets the bump by a merge.
+   */
+  const branch = parseBranchName({
+    option: '--branch',
+    value: requiredValue({
+      raw,
+      name: 'branch'
+    })
+  });
+  if (!branch.startsWith(releaseBranchNamespace))
+    throw new CrateReleaseError(
+      `--branch must be a release branch, one that starts with ${releaseBranchNamespace}, got ${JSON.stringify(branch)}.`,
+    );
   return {
     root: resolve(rootOf({
       raw,
@@ -177,25 +145,8 @@ export function parsePushArguments({
         name: 'repo'
       })
     }),
-    branch: parseBranchName({
-      option: '--branch',
-      value: requiredValue({
-        raw,
-        name: 'branch'
-      })
-    }),
+    branch,
     scratchDirectory,
-    crateName,
-    crateDirectory: entry.crateDirectory,
-    lockDirectories: entry.lockDirectories,
-    maxAttempts: parseWholeNumber({
-      option: '--max-attempts',
-      value: valueOr({
-        raw,
-        name: 'max-attempts',
-        fallback: String(defaultPushAttempts)
-      })
-    }),
     ...(commitOutput.found ? { commitOutputFile: commitOutput.value } : {}),
   };
 }

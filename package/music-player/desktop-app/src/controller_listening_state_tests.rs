@@ -274,7 +274,6 @@ fn two_libraries_opened_in_turn_each_come_back_to_its_own_track() {
         root: lib_a.clone(),
         selected: Some(lib_a.join("a2.flac")),
         position: 0.0,
-        volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
     });
     wait_until(&mut controller, |c| return c.queue.current_path() == Some(&lib_a.join("a2.flac")), "a2");
@@ -292,7 +291,6 @@ fn two_libraries_opened_in_turn_each_come_back_to_its_own_track() {
         root: lib_b.clone(),
         selected: Some(lib_b.join("b1.flac")),
         position: 0.0,
-        volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
     });
     wait_until(&mut controller, |c| return c.queue.current_path() == Some(&lib_b.join("b1.flac")), "b1");
@@ -306,7 +304,6 @@ fn two_libraries_opened_in_turn_each_come_back_to_its_own_track() {
         root: lib_a.clone(),
         selected: None,
         position: 0.0,
-        volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
     });
     wait_until(&mut again, |c| return c.queue.current_path() == Some(&lib_a.join("a2.flac")), "a came back to a2");
@@ -345,7 +342,6 @@ fn the_place_written_last_wins_wherever_it_lies() {
         root: root.clone(),
         selected: None,
         position: 0.0,
-        volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
     });
     wait_until(&mut controller, |c| return c.queue.current_path() == Some(&root.join("a.wav")) && c.source.is_some(), "a loaded");
@@ -364,7 +360,6 @@ fn the_place_written_last_wins_wherever_it_lies() {
         root: root.clone(),
         selected: None,
         position: 0.0,
-        volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
     });
     wait_until(&mut second, |c| return c.queue.current_path() == Some(&root.join("b.wav")) && c.source.is_some(), "b loaded");
@@ -383,7 +378,6 @@ fn the_place_written_last_wins_wherever_it_lies() {
         root: root.clone(),
         selected: None,
         position: 0.0,
-        volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
     });
     wait_until(&mut third, |c| return c.queue.current_path() == Some(&root.join("a.wav")) && c.source.is_some(), "a loaded again");
@@ -419,7 +413,6 @@ fn a_newer_sealed_track_in_the_session_is_asked_from_the_keystore() {
         root: root.clone(),
         selected: None,
         position: 3.0,
-        volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
     });
     wait_until(&mut controller, |c| return c.queue.tracks().len() == 2, "the list shown");
@@ -551,7 +544,6 @@ fn another_devices_state_is_never_read_and_a_gone_track_is_not_restored() {
         root: root.clone(),
         selected: Some(root.join("a.flac")),
         position: 0.0,
-        volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
     });
     wait_until(&mut controller, |c| return c.queue.current_path() == Some(&root.join("a.flac")), "own session track");
@@ -562,7 +554,6 @@ fn another_devices_state_is_never_read_and_a_gone_track_is_not_restored() {
         root: root.clone(),
         selected: None,
         position: 0.0,
-        volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
     });
     wait_until(&mut second, |c| return c.queue.tracks().len() == 2, "list from cache");
@@ -624,7 +615,6 @@ fn a_newer_format_or_damaged_start_is_left_alone_and_the_session_fallback_counts
             root: root.clone(),
             selected: Some(root.join("b.flac")),
             position: 0.0,
-            volume: 1.0,
             playback_mode: PlaybackMode::InOrder,
         });
         wait_until(&mut controller, |c| return c.source.is_some(), "session fallback loaded");
@@ -758,7 +748,6 @@ fn a_position_past_the_end_starts_the_track_at_its_beginning() {
         root: root.clone(),
         selected: None,
         position: 0.0,
-        volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
     });
     wait_until(&mut controller, |c| return c.queue.current_path() == Some(&root.join("a.wav")) && c.source.is_some(), "a loaded");
@@ -867,7 +856,6 @@ fn session_fallback_loads_without_the_keystore_when_the_music_folder_holds_the_t
         root: root.clone(),
         selected: None,
         position: 0.0,
-        volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
     });
     wait_until(&mut controller, |c| return c.queue.current_path() == Some(&root.join("a.flac")), "music folder track without keystore");
@@ -894,7 +882,6 @@ fn a_saved_track_the_kept_list_does_not_hold_yet_is_chosen_once_the_walk_finds_i
         root: root.clone(),
         selected: None,
         position: 0.0,
-        volume: 1.0,
         playback_mode: PlaybackMode::InOrder,
     });
     wait_until(&mut controller, |state| return state.music_folder_start.integrated_looks > 0, "the look");
@@ -955,7 +942,6 @@ fn the_last_place_comes_back_while_its_write_is_still_on_the_way(tag: &str, rest
             root: root.clone(),
             selected: session.selected,
             position: session.position_secs,
-            volume: 1.0,
             playback_mode: PlaybackMode::InOrder,
         });
     } else {

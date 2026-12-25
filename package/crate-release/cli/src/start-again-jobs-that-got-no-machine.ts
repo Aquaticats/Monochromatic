@@ -34,9 +34,10 @@ import type {
   ProgramResult,
 } from './run-program.ts';
 import {
-  buildJobAnnotationsArguments,
   buildRerunFailedArguments,
-} from './service-arguments.ts';
+  buildRerunFailedRequestArguments,
+} from './run-request-arguments.ts';
+import { buildJobAnnotationsArguments } from './service-arguments.ts';
 
 /**
  Conclusion GitHub gives a run in which a job did not pass and no person cancelled the run.
@@ -294,11 +295,14 @@ export async function startJobsWithoutMachineAgain({
   }
   print(`${workflow} run ${runId}: GitHub had no machine for ${named}; starting the failed jobs again: ${rerunLine}`);
   /**
-   Answer of `gh run rerun`.
+   Answer to the request `gh run rerun` would make, made with `gh api` so a refusal's headers can be read.
    */
   const rerun = await run({
     program: ghProgram,
-    args: rerunArguments,
+    args: buildRerunFailedRequestArguments({
+      runId,
+      ...(options.repo === undefined ? {} : { repo: options.repo })
+    }),
     cwd: options.root,
   });
   if (rerun.status === 0)

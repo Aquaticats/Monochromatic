@@ -53,7 +53,9 @@ export function gcloudFailureText({
    How the command was ended before it finished, or empty text when it ended by itself.
    */
   const ended = answer.timedOut
-    ? 'the command was stopped at its deadline'
+    ? ((answer.deadlineMs === undefined)
+      ? 'the command was stopped at its deadline'
+      : `the command was stopped at its deadline of ${String(answer.deadlineMs,)}ms`)
     : ((answer.signalName === undefined) ? '' : `the command was ended by ${answer.signalName}`);
   if (said !== '')
     return (ended === '') ? said : `${ended} before it finished; it wrote: ${said}`;

@@ -36,7 +36,10 @@ import {
   LIST_TIMEOUT_MS,
   listPodmanDevToolsImages,
 } from './dev-tools-image-listing.ts';
-import { runPodman, } from './runner.ts';
+import {
+  podmanOutputExcerpt,
+  runPodman,
+} from './runner.ts';
 
 //region Constants
 
@@ -424,7 +427,7 @@ export async function updatePodmanDevToolsImage({
       deadlineMs: RM_TIMEOUT_MS,
     },);
     if (removed.status !== 0) {
-      rl.info(`kept ${entry.reference}, because podman image rm refused: ${`${removed.stderr}${removed.stdout}`.trim()}`,);
+      rl.info(`kept ${entry.reference}, because podman image rm refused: ${podmanOutputExcerpt(removed,)}`,);
       continue;
     }
     // oxlint-disable-next-line no-await-in-loop -- one old image at a time
