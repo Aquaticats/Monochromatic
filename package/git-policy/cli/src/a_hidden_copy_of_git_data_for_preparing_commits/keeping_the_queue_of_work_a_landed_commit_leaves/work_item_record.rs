@@ -138,7 +138,7 @@ impl WorkItem {
                 "{}-{}-{}",
                 self.kind.name(),
                 self.oid,
-                if self.branch_ref == WORKTREE_REMOVAL_REFERENCE && self.oid.len() == SHA256_HEX_LENGTH { parent_digest(&format!("{}\0{}", self.parent, self.created)) } else { parent_digest(self.parent.as_str()) }
+                parent_digest(self.parent.as_str())
             );
         }
         return format!("{}-{}", self.kind.name(), self.oid);
