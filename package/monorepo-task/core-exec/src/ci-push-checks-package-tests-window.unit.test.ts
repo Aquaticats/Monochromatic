@@ -68,7 +68,7 @@ const PASSED_RUN: PackageTestRun = {
  ```
  */
 async function outcomeWith(windowRun: PackageTestRun,): Promise<{
-  readonly outcome: PackageTestOutcome | undefined;
+  readonly outcome: PackageTestOutcome;
   readonly ran: readonly string[];
 }> {
   /**
@@ -110,6 +110,7 @@ async function outcomeWith(windowRun: PackageTestRun,): Promise<{
       // The lines go to the step's log in the job.
     },
   },);
+  if (outcome === undefined) throw new Error('testPackages gave no outcome for the one package',);
   return {
     outcome,
     ran,
@@ -179,7 +180,7 @@ await describe({
               '//package/window/app:test:unit',
               '//package/window/app:test:wayland',
             ],);
-            expect(outcome?.verdict,).toBe('passed',);
+            expect(outcome.verdict,).toBe('passed',);
           },
         },),
         it({
@@ -192,10 +193,10 @@ await describe({
               status: 1,
               output: 'Error: The app opened no window within 60000ms.\n',
             },);
-            expect(outcome?.verdict,).toBe('failed',);
-            expect(outcome?.reason,).toBe('its window test ended with exit status 1',);
-            expect(outcome?.redTasks,).toStrictEqual(['//package/window/app:test:wayland',],);
-            expect(outcome?.failingLines,).toStrictEqual(['Error: The app opened no window within 60000ms.',],);
+            expect(outcome.verdict,).toBe('failed',);
+            expect(outcome.reason,).toBe('its window test ended with exit status 1',);
+            expect(outcome.redTasks,).toStrictEqual(['//package/window/app:test:wayland',],);
+            expect(outcome.failingLines,).toStrictEqual(['Error: The app opened no window within 60000ms.',],);
           },
         },),
       ],
@@ -207,15 +208,30 @@ await describe({
           name: 'installs the toolchain when a leg needs it, and uploads what a red window test left',
           fn: async () => {
             /**
-             The workflow from the job's first line to the next job's.
+             The workflow's lines from the job's name on.
              */
-            const [, fromJob,] = (await textOf('.github/workflows/push-checks.yml',)).split('\n  package-tests:\n',);
+            const lines = (await textOf('.github/workflows/push-checks.yml',)).split('\n',);
+            /**
+             Those from the line after the job's name.
+             */
+            const fromJob = lines.slice(lines.indexOf('  package-tests:',) + 1,);
+            /**
+             Where the next job's name stands, two spaces in.
+             */
+            const end = fromJob.findIndex(function namesAJob(line: string,): boolean {
+              return line.startsWith('  ',) && (!line.startsWith('   ',)) && line.endsWith(':',);
+            },);
             /**
              The job alone.
              */
-            const [job,] = (fromJob ?? '').split(/\n {2}[a-z][a-z-]*:\n/u,);
-            expect(job,).toContain('if: ${{ steps.needs.outputs.toolchain != \'\' }}',);
-            expect(job,).toContain('if: ${{ !cancelled() && steps.package-tests.outcome == \'failure\' }}',);
+            const job = fromJob.slice(
+              0,
+              end,
+            )
+              .join('\n',);
+            expect(end,).toBeGreaterThan(0,);
+            expect(job,).toContain(`if: \${{ steps.needs.outputs.toolchain != '' }}`,);
+            expect(job,).toContain(`if: \${{ !cancelled() && steps.package-tests.outcome == 'failure' }}`,);
             expect(job,).toContain('path: target/window-test-evidence/',);
           },
         },),
