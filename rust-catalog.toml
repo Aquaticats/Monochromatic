@@ -120,6 +120,7 @@ percent-encoding = ">=2.3.2"
 pipewire = ">=0.10.1"
 playwire = ">=2.2.0"
 portable-pty = { git = "https://github.com/wezterm/wezterm", rev = "f78f72f2f18bf459561e3681f016365273d3e281" }
+procfs = ">=0.18.0"
 psl = ">=2.1.284"
 quick-xml = ">=0.43.0"
 quinn = ">=0.11.12"
