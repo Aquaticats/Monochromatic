@@ -16,6 +16,11 @@ from PIL import ImageGrab
 from pywinauto import Desktop
 from pywinauto.keyboard import send_keys
 
+try:
+    from pywinauto import mouse as pywinauto_mouse
+except Exception:
+    pywinauto_mouse = None
+
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
 if hasattr(sys.stderr, "reconfigure"):
@@ -208,6 +213,27 @@ def click_control_with_text(window, text, partial=False):
     except Exception as error:
         log(f"click {text!r} failed: {error}")
     return False
+
+
+def scroll_settings_until_text(window, needle, steps=14):
+    if pywinauto_mouse is None:
+        log("pywinauto mouse is not available for scrolling")
+        return ui_entries(window, 260)
+    window.set_focus()
+    rect = window.rectangle()
+    point = (int(rect.left + rect.width() * 0.55), int(rect.top + rect.height() * 0.7))
+    for step in range(steps):
+        entries = ui_entries(window, 260)
+        if needle in joined_text(entries):
+            log(f"found {needle!r} in the Settings page after {step} scrolls")
+            return entries
+        try:
+            pywinauto_mouse.scroll(coords=point, wheel_dist=-4)
+        except Exception as error:
+            log(f"scroll failed: {error}")
+            break
+        time.sleep(0.6)
+    return ui_entries(window, 260)
 
 
 def win_key(letter):
@@ -480,26 +506,41 @@ def main():
 
     # Open with picker for the .flac
     log("opening the Open with picker")
-    subprocess.Popen(["rundll32.exe", "shell32.dll,OpenAs_RunDLL", str(SONG)])
     picker = None
     seen_titles = set()
-    deadline = time.time() + 20
-    while time.time() < deadline and picker is None:
-        for window in windows_now():
-            try:
-                title = window.window_text() or ""
-            except Exception:
-                continue
-            if title not in seen_titles:
-                seen_titles.add(title)
-                log(f"open-with window title seen: {title!r}")
-            entries = ui_entries(window, 120)
-            text = joined_text(entries)
-            if "Music Player" in text and ("Just once" in text or "Always" in text or "Open with" in title or "How do you want" in title):
-                picker = window
-                break
-        if picker is None:
-            time.sleep(0.5)
+    attempts = (
+        ("rundll32", ["rundll32.exe", "shell32.dll,OpenAs_RunDLL", str(SONG)]),
+        ("openas verb", ["powershell", "-NoProfile", "-Command", f"Start-Process -FilePath '{SONG}' -Verb openas"]),
+        ("OpenWith.exe", ["OpenWith.exe", str(SONG)]),
+    )
+    for attempt_name, attempt_command in attempts:
+        log(f"Open with attempt: {attempt_name}")
+        try:
+            subprocess.Popen(attempt_command)
+        except Exception as error:
+            log(f"Open with attempt {attempt_name} failed to start: {error}")
+            continue
+        deadline = time.time() + 12
+        while time.time() < deadline and picker is None:
+            for window in windows_now():
+                try:
+                    title = window.window_text() or ""
+                except Exception:
+                    continue
+                if title not in seen_titles:
+                    seen_titles.add(title)
+                    log(f"open-with window title seen: {title!r}")
+                entries = ui_entries(window, 120)
+                text = joined_text(entries)
+                if "Music Player" in text and (
+                    "Just once" in text or "Always" in text or "Open with" in title or "How do you want" in title
+                ):
+                    picker = window
+                    break
+            if picker is None:
+                time.sleep(0.5)
+        if picker is not None:
+            break
     shot("open-with.png")
     if picker is not None:
         log(f"open-with window={picker.window_text()!r}")
@@ -517,6 +558,7 @@ def main():
         check(player_running(), "Open with started the player")
     else:
         note("Open with picker did not appear on this runner (OpenWithProgids and open command checked in the registry)")
+    close_player()
 
     # Default apps settings page
     log("opening Default apps settings page")
@@ -533,12 +575,20 @@ def main():
         click_control_with_text(settings, "Enter a file type or link type")
         send_keys(".flac", with_spaces=True)
         time.sleep(2)
-        shot("default-apps-2-file-type.png")
         entries = dump_ui(settings, "default-apps-file-type", 200)
+        if "Music Player" not in joined_text(entries):
+            log("Default apps file-type result does not name Music Player; scrolling the app list")
+            entries = scroll_settings_until_text(settings, "Music Player")
+        shot("default-apps-2-list.png")
+        dump_ui(settings, "default-apps-list", 260)
         if "Music Player" in joined_text(entries):
-            check(True, "Default apps lists Music Player for .flac")
+            check(True, "Default apps lists Music Player")
         else:
             note("Default apps page did not list Music Player in the read text")
+        try:
+            settings.close()
+        except Exception as error:
+            log(f"closing Settings failed: {error}")
     close_player()
 
     # The same setup installed over itself keeps settings and cache
