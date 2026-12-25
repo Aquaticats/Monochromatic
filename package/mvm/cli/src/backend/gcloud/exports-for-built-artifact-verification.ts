@@ -172,10 +172,8 @@ export {
   runCommitMachineGoneSentence,
 } from '../run-commit/machine-gone.ts';
 export {
-  streamGcloudCommand,
-} from './run-commit-stream.ts';
-export {
   streamDetachedGcloudCommand,
+  streamSshKeepAliveOptions,
 } from './run-commit-detached-stream.ts';
 export {
   DETACHED_CHUNK_BYTES,

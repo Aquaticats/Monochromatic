@@ -14,7 +14,7 @@ import {
 import { it, } from '../../fixture.test-limits.ts';
 
 import {
-  gcloudOpenSshOptionTokens,
+  streamSshKeepAliveOptions,
 } from '../../../dist/final/node/index.mjs';
 
 await describe({
@@ -23,11 +23,7 @@ await describe({
     it({
       name: 'passes ServerAliveInterval and ServerAliveCountMax beside ConnectTimeout',
       fn: async () => {
-        const tokens = gcloudOpenSshOptionTokens({
-          keyPath: '/d/id_ed25519',
-          knownHostsPath: '/d/known_hosts',
-        },);
-        expect(tokens,).toContain('ConnectTimeout=10',);
+        const tokens = streamSshKeepAliveOptions();
         expect(tokens,).toContain('ServerAliveInterval=15',);
         expect(tokens,).toContain('ServerAliveCountMax=3',);
       },

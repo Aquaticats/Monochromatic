@@ -64,6 +64,45 @@ import {
 const RECONNECT_DELAY_MS = 250;
 
 /**
+ Seconds between OpenSSH's own signs of life, which keep a silent streamed
+ command's session from looking idle to a relay on the way.
+
+ Measured against a silent Amazon Session Manager session with
+ `ServerAliveInterval=30` and `ServerAliveCountMax=20` that held for 4,200
+ seconds on this computer (`ssh-through-session.ts` on
+ `feat/mvm-cli-aws-makes-reaches-and-ends-a-machine`), so this computer's
+ firewall ends no silent connection as such, and against three silent Google
+ Cloud sessions that broke off after 19 to 21 minutes on 2026-12-25, whose
+ `gcloud compute ssh` call passed no keep-alive option.
+ */
+const STREAM_ALIVE_INTERVAL_SECONDS = 15;
+
+/**
+ Unanswered signs of life after which a streamed connection is taken as dead:
+ three messages of fifteen seconds, so a dead connection is noticed within 45
+ seconds while a silent command keeps its session open.
+ */
+const STREAM_ALIVE_COUNT_MAX = 3;
+
+/**
+ The OpenSSH options a streamed connection passes to keep a silent command's
+ session alive and to notice a dead one.
+
+ @example
+ ```ts
+ const options = streamSshKeepAliveOptions();
+ ```
+ */
+export function streamSshKeepAliveOptions(): readonly string[] {
+  return [
+    '-o',
+    `ServerAliveInterval=${String(STREAM_ALIVE_INTERVAL_SECONDS,)}`,
+    '-o',
+    `ServerAliveCountMax=${String(STREAM_ALIVE_COUNT_MAX,)}`,
+  ];
+}
+
+/**
  Environment variable names naming mvm's own commands, which a guest connection
  does not need passed on.
  */
@@ -193,6 +232,8 @@ async function runAttempt({
         `${gcloudGuestAccountOf(target.machine
           .labels,)}@${VM_PREFIX}${name}`,
         ...targetSshArgs(target,),
+        `--ssh-flag=ServerAliveInterval=${String(STREAM_ALIVE_INTERVAL_SECONDS,)}`,
+        `--ssh-flag=ServerAliveCountMax=${String(STREAM_ALIVE_COUNT_MAX,)}`,
         `--command=${shellLine}`,
       ];
     })()
@@ -202,6 +243,7 @@ async function runAttempt({
         variable: GCLOUD_SSH_COMMAND_ENV,
       },),
       ...way.options,
+      ...streamSshKeepAliveOptions(),
       '-o',
       'ControlPath=none',
       '-o',

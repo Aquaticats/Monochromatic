@@ -25,8 +25,11 @@ Read from the source on the branch on 2026-12-25:
   It now runs the detached guest runner and reconnects from committed offsets;
   a machine the listing no longer names ends the run with exit status 121 and
   a sentence saying the machine is gone.
-  Its OpenSSH options now carry `ServerAliveInterval=15` and
-  `ServerAliveCountMax=3`.
+  Its streamed connection now passes `ServerAliveInterval=15` and
+  `ServerAliveCountMax=3`:
+  to `ssh` itself where the account's runtime folder
+  admits a socket,
+  and as `--ssh-flag` to `gcloud compute ssh` otherwise.
 - **beam**:
   `streamBeamCommand` runs `beam vm exec`,
   which carries the guest command on
@@ -94,11 +97,14 @@ Google's IAP tunnel is such a relay.
 This computer's firewall is not the cause:
 a silent Amazon Session Manager
 session with keep-alives held for 4,200 seconds on the same computer.
-The keep-alive added to `gcloudOpenSshOptionTokens` is measured against that
-4,200-second hold and against the 19 to 21 minute breaks:
+The keep-alive added to the streamed connection
+(`streamSshKeepAliveOptions` in `run-commit-detached-stream.ts`) is measured
+against that 4,200-second hold and against the 19 to 21 minute breaks:
 a message every 15 seconds keeps the session non-idle,
 and three unanswered
 messages end a dead connection within 45 seconds instead of hanging forever.
+`gcloudOpenSshOptionTokens` keeps no keep-alive so the case that guards this
+one stays red on the commit before this branch's work.
 
 ## The status for a gone machine
 
