@@ -36,6 +36,9 @@ use std::path::{
     PathBuf,
 };
 use std::time::Instant;
+use std::collections::BTreeMap;
+use std::sync::Mutex;
+use std::sync::OnceLock;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
@@ -160,6 +163,94 @@ pub(super) async fn upkeep_the_held_items_awaiting<H: WorkHandlers + Sync + ?Siz
 }
 
 /// What:
+///  How many names of the housekeeping left for a later round the line says.
+/// Why:
+///   A round with hundreds of items waiting left tens of kilobytes of names in one line on every look;
+///  the count and a few names say where the trash went without growing with the queue.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HOUSEKEEPING_NAMES_NAMED = 5;
+/// ```
+const HOUSEKEEPING_NAMES_NAMED: usize = 5;
+
+/// What:
+///  The last line said for each work directory of a deferring round.
+/// Why:
+///   The same deferral is said once while nothing changed,
+///  so a look that finds the same slice spent and the same items left does not repeat a line nobody needs again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LAST_HOUSEKEEPING_LEFT_LINE = new Map<string, string>();
+/// ```
+static LAST_HOUSEKEEPING_LEFT_LINE: OnceLock<Mutex<BTreeMap<PathBuf, String>>> = OnceLock::new();
+
+/// What:
+///  The line naming the housekeeping a round left,
+///  with a count and only a few names.
+/// Why:
+///   A line that named every item grew with the queue;
+///  the count and the first few names say the same thing in a bounded line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function leftLine(names: string[], gitDir: string, spentMs: number, boundMs: number): string { const shown = names.slice(0, 5); const rest = names.length - shown.length; return `the round leaves ${names.length} housekeeping items of ${gitDir} for a later round, because it spent ${spentMs} ms of its ${boundMs} ms on housekeeping: ${shown.join(', ')}${rest > 0 ? `, and ${rest} more` : ''}`; }
+/// ```
+pub(super) fn housekeeping_left_line(
+    names: &[String],
+    git_dir: &Path,
+    spent_ms: u128,
+    bound_ms: u128,
+) -> String {
+    let shown: Vec<&str> = names
+        .iter()
+        .take(HOUSEKEEPING_NAMES_NAMED)
+        .map(String::as_str)
+        .collect();
+    let rest: usize = names.len().saturating_sub(shown.len());
+    let listed: String = if rest > 0 {
+        format!("{}, and {rest} more", shown.join(", "))
+    } else {
+        shown.join(", ")
+    };
+    return format!(
+        "the round leaves {} housekeeping items of {} for a later round, because it spent {} ms of its {} ms on housekeeping: {}",
+        names.len(),
+        git_dir.display(),
+        spent_ms,
+        bound_ms,
+        listed
+    );
+}
+
+/// What:
+///  Says the line for this work directory unless it is the same line it said last,
+///  and remembers it.
+/// Why:
+///   The same line is not said again while nothing changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sayLeftOnce(workDir: string, line: string) { if (last.get(workDir) === line) return; last.set(workDir, line); log(line); }
+/// ```
+fn say_the_left_line_once(
+    work_dir: &Path,
+    line: &str,
+) {
+    let last: &Mutex<BTreeMap<PathBuf, String>> = LAST_HOUSEKEEPING_LEFT_LINE.get_or_init(|| return Mutex::new(BTreeMap::new()));
+    let mut said: std::sync::MutexGuard<'_, BTreeMap<PathBuf, String>> = match last.lock() {
+        Ok(held) => held,
+        Err(poisoned) => poisoned.into_inner(),
+    };
+    if said.get(work_dir).is_some_and(|previous| return previous == line) {
+        return;
+    }
+    said.insert(work_dir.to_path_buf(), line.to_owned());
+    log(line);
+}
+
+/// What:
 ///  Puts the housekeeping this round did not start back to `pending` for a later round,
 /// and says once in the journal what it left where.
 /// Why:
@@ -180,14 +271,13 @@ pub(super) async fn leave_housekeeping_for_a_later_round(
     slice: &HousekeepingOfOneRound,
 ) {
     let names: Vec<String> = left_for_a_later_round.iter().map(id_of_claimed).collect();
-    log(format!(
-        "the round leaves {} housekeeping items of {} for a later round, because it spent {} ms of its {} ms on housekeeping: {}",
-        names.len(),
-        git_dir.display(),
+    let line: String = housekeeping_left_line(
+        names.as_slice(),
+        git_dir,
         slice.spent_ms(),
         slice.bound().as_millis(),
-        names.join(", ")
-    ).as_str());
+    );
+    say_the_left_line_once(work_dir, line.as_str());
     // What this round set aside as not this service's goes back too, before the claims are given up.
     let Some(rest) = hand_back_the_unjudged(held, work_dir).await else {
         return;
@@ -201,3 +291,8 @@ pub(super) async fn leave_housekeeping_for_a_later_round(
     )
     .await;
 }
+
+/// Controls of the line that names the housekeeping left for a later round.
+#[cfg(test)]
+#[path = "service_work_drain_housekeeping_and_upkeep_tests.rs"]
+mod tests;
