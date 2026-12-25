@@ -225,9 +225,68 @@ async function diagnose(): Promise<void> {
   console.log('BENCH DONE');
 }
 
+async function bench(): Promise<void> {
+  const programs = { node: process.execPath, rclone: 'rclone' };
+  const LOCAL = '/var/tmp/local-tree';
+  rmSync(LOCAL, { recursive: true, force: true });
+  tree(`${LOCAL}/small`, 400, 5);
+  scattered(`${LOCAL}/scattered`, 40, 40);
+  rmSync(LIBRARY, { recursive: true, force: true });
+  tree(`${LIBRARY}/small`, 400, 5);
+  tree(`${LIBRARY}/large`, 8, 1000);
+  writeFileSync(`${LIBRARY}/song.bin`, Buffer.alloc(SONG_BYTES, 1));
+
+  const armOrder = ['before', 'new'];
+  async function runTree(label: string, root: string, song: string | undefined, rounds: number): Promise<void> {
+    for (const playing of song ? [false, true] : [false]) {
+      for (let round = 0; round < rounds; round += 1) {
+        for (let step = 0; step < armOrder.length; step += 1) {
+          const arm = armOrder[(round + step) % armOrder.length]!;
+          execFileSync('sync');
+          writeFileSync('/proc/sys/vm/drop_caches', '3');
+          await pause(250);
+          const walked = walk(root, arm, playing ? song : undefined);
+          console.log(`WALKED ${label} tree=${root.split('/').at(-1)} arm=${arm} song=${playing ? 'yes' : 'no'} round=${round} ${walked}`);
+        }
+      }
+    }
+  }
+
+  await runTree('local', `${LOCAL}/small`, undefined, rounds);
+  await runTree('local', `${LOCAL}/scattered`, undefined, rounds);
+
+  const oldCifs = process.env.MP_CIFS_OPTIONS;
+  delete process.env.MP_CIFS_OPTIONS;
+  rmSync(LIBRARY, { recursive: true, force: true });
+  tree(`${LIBRARY}/small`, 100, 5);
+  tree(`${LIBRARY}/large`, 8, 500);
+  const share = await mountStorage({ storage: { family: 'network', protocol: 'smb', roundTripMs: 90 }, library: LIBRARY, programs });
+  await runTree('share', `${share.library}/small`, undefined, rounds);
+  await runTree('share', `${share.library}/large`, undefined, rounds);
+  await share.unmount();
+  if (oldCifs !== undefined) process.env.MP_CIFS_OPTIONS = oldCifs;
+
+  rmSync(LIBRARY, { recursive: true, force: true });
+  tree(`${LIBRARY}/small`, 400, 5);
+  tree(`${LIBRARY}/large`, 8, 1000);
+  writeFileSync(`${LIBRARY}/song.bin`, Buffer.alloc(SONG_BYTES, 1));
+  const block = { family: 'block' as const, model: 'queued-hard-disk' };
+  const exfat = await mountStorage({
+    storage: { ...block, mkfs: ['mkfs.exfat', '-c', '4M'] },
+    library: LIBRARY,
+    programs,
+  });
+  await runTree('disk-exfat', `${exfat.library}/small`, `${exfat.library}/song.bin`, rounds);
+  await runTree('disk-exfat', `${exfat.library}/large`, `${exfat.library}/song.bin`, rounds);
+  await exfat.unmount();
+  console.log('BENCH DONE');
+}
+
 async function main(): Promise<void> {
   if (mode === 'diagnose')
     await diagnose();
+  else if (mode === 'bench')
+    await bench();
   else
     throw new Error(`unknown mode ${mode}`);
 }

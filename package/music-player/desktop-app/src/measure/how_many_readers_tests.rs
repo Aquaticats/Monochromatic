@@ -94,6 +94,47 @@ fn after_a_lucky_first_window() -> ReaderCount {
     return count;
 }
 
+/// Answers a second on a distant share:
+/// two askers are no faster than one,
+/// then many are far faster.
+fn distant_share_rate(readers: usize) -> f64 {
+    return match readers {
+        1 | 2 => 2.0,
+        4 => 4.0,
+        8 => 15.0,
+        _ => 24.0,
+    };
+}
+
+#[test]
+fn where_rates_jump_a_trial_that_waited_for_its_answers_goes_on_to_more_readers() {
+    let mut count = ReaderCount::for_rates_that_jump(32);
+    count.next_when_the_answers_set_the_window(distant_share_rate(1));
+    assert_eq!(count.allowed(), 2);
+    count.next_when_the_answers_set_the_window(distant_share_rate(2));
+    assert_eq!(count.allowed(), 4, "two brought nothing, so more are tried");
+    count.next_when_the_answers_set_the_window(distant_share_rate(4));
+    assert_eq!(count.allowed(), 8);
+    count.next_when_the_answers_set_the_window(distant_share_rate(8));
+    assert_eq!(count.allowed(), 16);
+}
+
+#[test]
+fn where_rates_jump_a_trial_that_fell_or_a_window_the_time_ended_keeps_one() {
+    // A drive that got slower with two is not tried with more.
+    let mut fell = ReaderCount::for_rates_that_jump(32);
+    fell.next_when_the_answers_set_the_window(10.0);
+    assert_eq!(fell.allowed(), 2);
+    fell.next_when_the_answers_set_the_window(4.0);
+    assert_eq!(fell.allowed(), 1, "a trial below half is a fall");
+    // A drive fast enough to fill the window's time ends the doubling as before.
+    let mut fast = ReaderCount::for_rates_that_jump(32);
+    fast.next(20.0);
+    assert_eq!(fast.allowed(), 2);
+    fast.next(20.0);
+    assert_eq!(fast.allowed(), 1, "the window ended by its time, not by its answers");
+}
+
 #[test]
 fn where_rates_jump_a_trial_that_did_not_pay_does_not_end_the_doubling() {
     let mut count = after_a_lucky_first_window();
