@@ -146,8 +146,17 @@ private const val DEEP_NESTING: Int = 2_000
 /** Rounds run and thrown away first, while the Java machine is still compiling the hot code. */
 private const val WARMUP_ROUNDS: Int = 10
 
+/** Nesting at the smaller size of the depth timing, doubled for the larger one. */
+private const val TIMED_NESTING: Int = 250
+
 /** Measured rounds. An odd number, so the middle one is a round that happened. */
 private const val MEASURED_ROUNDS: Int = 9
+
+/** Walks timed together as one sample of the long file, whose walk takes tens of milliseconds. */
+private const val WALKS_OF_THE_LONG_FILE: Int = 3
+
+/** Walks timed together as one sample of the nested file, whose walk takes well under a millisecond. */
+private const val WALKS_OF_THE_NESTED_FILE: Int = 200
 
 /**
  * Largest accepted ratio of the time at full size to the time at half size.
@@ -177,14 +186,16 @@ class RequireKDocOnLargeSourcesTest {
     // ```
     @Test
     fun reportsEveryUndocumentedDeclarationOfALongFile() {
-        // What:     `compile = false` is a named argument: the parameter's name is written at the call.
-        //           `false` tells `lint` not to type-check the text before the rule reads it.
-        // Why:      The rule reads syntax only, and type-checking a file this large takes far longer.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const findings = lint(rule, source, { compile: false });
-        // ```
+        /**
+         * What:     `compile = false` is a named argument: the parameter's name is written at the call.
+         *           `false` tells `lint` not to type-check the text before the rule reads it.
+         * Why:      The rule reads syntax only, and type-checking a file this large takes far longer.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * const findings = lint(rule, source, { compile: false });
+         * ```
+         */
         val findings: List<Finding> = RequireKDoc().lint(flatFunctions(MANY_DECLARATIONS, documentedEvery = 2), compile = false)
 
         assertEquals(oddNames(MANY_DECLARATIONS), reportedNames(findings))
@@ -193,8 +204,8 @@ class RequireKDocOnLargeSourcesTest {
     /** Functions nested far deeper than a call stack allows are all read, and reported. */
     @Test
     fun reportsEveryUndocumentedDeclarationOfDeeplyNestedFunctions() {
-        // The same call on a nested source.
-        val findings: List<Finding> = RequireKDoc().lint(nestedFunctions(DEEP_NESTING, documentedEvery = 2), compile = false)
+        /** The findings of the rule's own walk over a nested source. */
+        val findings: List<Finding> = findingsOfTheRule(nestedFunctions(DEEP_NESTING, documentedEvery = 2))
 
         assertEquals(oddNames(DEEP_NESTING), reportedNames(findings))
     }
@@ -202,8 +213,8 @@ class RequireKDocOnLargeSourcesTest {
     /** Declarations around very many nested blocks are found. */
     @Test
     fun reportsTheDeclarationsAroundVeryManyNestedBlocks() {
-        // The same call on nested blocks.
-        val findings: List<Finding> = RequireKDoc().lint(nestedBlocks(DEEP_NESTING), compile = false)
+        /** The findings of the rule's own walk over nested blocks. */
+        val findings: List<Finding> = findingsOfTheRule(nestedBlocks(DEEP_NESTING))
 
         // What:     `setOf(...)` builds a set, a collection where order does not count.
         // Why:      Which names are reported is the meaning; the order is not promised.
@@ -222,23 +233,51 @@ class RequireKDocOnLargeSourcesTest {
             shape = "declarations side by side",
             half = compileContentForTest(flatFunctions(MANY_DECLARATIONS / 2, documentedEvery = 2)),
             full = compileContentForTest(flatFunctions(MANY_DECLARATIONS, documentedEvery = 2)),
+            walksPerSample = WALKS_OF_THE_LONG_FILE,
         )
     }
 
     /**
      * The walk over twice as deep a source takes about twice as long.
      *
-     * Every function is documented, so nothing is reported: for each finding detekt itself
-     * walks from the declaration to the top of the file, which would measure detekt
+     * Everything is documented, so nothing is reported: for each finding detekt itself
+     * climbs from the declaration to the top of the file, which would measure detekt
      * (doc/troubleshooting/detekt-stack-overflow-on-deeply-nested-source.md).
      */
     @Test
     fun takesTimeInProportionToTheDepthOfNesting() {
         assertTimeInProportion(
             shape = "declarations inside one another",
-            half = compileContentForTest(nestedFunctions(DEEP_NESTING, documentedEvery = 1)),
-            full = compileContentForTest(nestedFunctions(DEEP_NESTING * 2, documentedEvery = 1)),
+            half = compileContentForTest(nestedDocumentedBlocks(TIMED_NESTING)),
+            full = compileContentForTest(nestedDocumentedBlocks(TIMED_NESTING * 2)),
+            walksPerSample = WALKS_OF_THE_NESTED_FILE,
         )
+    }
+
+    /**
+     * What:
+     *     Parses a source and returns what the rule reports for it: `visitFile` is the rule's own
+     *     entry point, without the filter for `@Suppress` that `lint` adds afterwards.
+     * Why:
+     *     detekt's filter climbs from each finding to the top of the file by calling itself, so
+     *     on deeply nested source it overflows before the rule's answer can be seen
+     *     (doc/troubleshooting/detekt-stack-overflow-on-deeply-nested-source.md).
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * function findingsOfTheRule(source: string): Finding[]
+     * ```
+     */
+    private fun findingsOfTheRule(source: String): List<Finding> {
+        // What:     `compileContentForTest` parses the text; `visitFile` runs the rule over the tree.
+        //           `LanguageVersionSettingsImpl.DEFAULT` is the compiler's default language settings.
+        // Why:      These two steps are what `lint` does before it filters.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return rule.visitFile(parse(source), LanguageVersionSettings.DEFAULT);
+        // ```
+        return RequireKDoc().visitFile(compileContentForTest(source), LanguageVersionSettingsImpl.DEFAULT)
     }
 
     /**
@@ -255,22 +294,26 @@ class RequireKDocOnLargeSourcesTest {
      * ```
      */
     private fun reportedNames(findings: List<Finding>): Set<String> {
-        // What:     `map { ... }` calls the block once per finding; `it` is the finding.
-        //           `substringAfter` and `substringBefore` cut at the first quote mark.
-        // Why:      The name stands between the two quote marks of the message.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const names = findings.map((finding) => finding.message.split("'")[1]);
-        // ```
+        /**
+         * What:     `map { ... }` calls the block once per finding; `it` is the finding.
+         *           `substringAfter` and `substringBefore` cut at the first quote mark.
+         * Why:      The name stands between the two quote marks of the message.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * const names = findings.map((finding) => finding.message.split("'")[1]);
+         * ```
+         */
         val names: List<String> = findings.map { it.message.substringAfter('\'').substringBefore('\'') }
-        // What:     `toSet()` turns a list into a set, dropping repeats.
-        // Why:      If any name was reported twice, the set is smaller than the list.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const unique = new Set(names);
-        // ```
+        /**
+         * What:     `toSet()` turns a list into a set, dropping repeats.
+         * Why:      If any name was reported twice, the set is smaller than the list.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * const unique = new Set(names);
+         * ```
+         */
         val unique: Set<String> = names.toSet()
         assertEquals(names.size, unique.size, "a declaration was reported twice")
         return unique
@@ -310,17 +353,19 @@ class RequireKDocOnLargeSourcesTest {
      *
      * In TS you'd write (pseudocode):
      * ```ts
-     * function assertTimeInProportion(shape: string, half: SourceFile, full: SourceFile): void
+     * function assertTimeInProportion(shape: string, half: SourceFile, full: SourceFile, walksPerSample: number): void
      * ```
      */
-    private fun assertTimeInProportion(shape: String, half: KtFile, full: KtFile) {
-        // What:     `ManagementFactory.getThreadMXBean()` returns the object that reports on threads.
-        // Why:      Its `currentThreadCpuTime` is the processor time of this thread, in nanoseconds.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const threads = process;
-        // ```
+    private fun assertTimeInProportion(shape: String, half: KtFile, full: KtFile, walksPerSample: Int) {
+        /**
+         * What:     `ManagementFactory.getThreadMXBean()` returns the object that reports on threads.
+         * Why:      Its `currentThreadCpuTime` is the processor time of this thread, in nanoseconds.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * const threads = process;
+         * ```
+         */
         val threads = ManagementFactory.getThreadMXBean()
         assertTrue(threads.isCurrentThreadCpuTimeSupported, "this Java machine cannot measure a thread's processor time")
 
@@ -333,9 +378,12 @@ class RequireKDocOnLargeSourcesTest {
         // const walk = (file: SourceFile): number => { ... };
         // ```
         fun walk(file: KtFile): Long {
-            // The thread's processor time before the walk.
+            /** The thread's processor time before the walks. */
             val started: Long = threads.currentThreadCpuTime
-            RequireKDoc().visitFile(file, LanguageVersionSettingsImpl.DEFAULT)
+            // Several walks in one sample, so a sample is long enough to measure.
+            repeat(walksPerSample) {
+                RequireKDoc().visitFile(file, LanguageVersionSettingsImpl.DEFAULT)
+            }
             return threads.currentThreadCpuTime - started
         }
 
@@ -351,19 +399,21 @@ class RequireKDocOnLargeSourcesTest {
             walk(full)
         }
 
-        // What:     `mutableListOf<Double>()` is an empty list that can grow; `listOf` cannot.
-        //           `Double` is the 64-bit fraction type, its sibling `Float` the 32-bit one.
-        // Why:      One ratio and one noise figure are collected per round.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const ratios: number[] = [];
-        // ```
+        /**
+         * What:     `mutableListOf<Double>()` is an empty list that can grow; `listOf` cannot.
+         *           `Double` is the 64-bit fraction type, its sibling `Float` the 32-bit one.
+         * Why:      One ratio and one noise figure are collected per round.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * const ratios: number[] = [];
+         * ```
+         */
         val ratios = mutableListOf<Double>()
-        // The noise figure of each round.
+        /** The noise figure of each round. */
         val differences = mutableListOf<Double>()
         repeat(MEASURED_ROUNDS) {
-            // Half size, full size, half size again.
+            /** Half size, full size, half size again. */
             val before: Long = walk(half)
             val doubled: Long = walk(full)
             val after: Long = walk(half)
@@ -385,21 +435,25 @@ class RequireKDocOnLargeSourcesTest {
             differences.add(maxOf(before, after).toDouble() / minOf(before, after).toDouble())
         }
 
-        // What:     `sorted()` returns a sorted copy; `[MEASURED_ROUNDS / 2]` is its middle element.
-        // Why:      One disturbed round cannot decide the answer.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const median = [...ratios].sort((a, b) => a - b)[Math.floor(MEASURED_ROUNDS / 2)];
-        // ```
+        /**
+         * What:     `sorted()` returns a sorted copy; `[MEASURED_ROUNDS / 2]` is its middle element.
+         * Why:      One disturbed round cannot decide the answer.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * const median = [...ratios].sort((a, b) => a - b)[Math.floor(MEASURED_ROUNDS / 2)];
+         * ```
+         */
         val median: Double = ratios.sorted()[MEASURED_ROUNDS / 2]
-        // What:     A text with values in it; `%.2f`.format(x) writes a fraction with two decimals.
-        // Why:      A passing run still shows what was measured and how noisy it was.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const report = `${shape}: ratio ${median.toFixed(2)}, equal runs differ by up to ${worst.toFixed(2)}x`;
-        // ```
+        /**
+         * What:     A text with values in it; `%.2f`.format(x) writes a fraction with two decimals.
+         * Why:      A passing run still shows what was measured and how noisy it was.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * const report = `${shape}: ratio ${median.toFixed(2)}, equal runs differ by up to ${worst.toFixed(2)}x`;
+         * ```
+         */
         val report = "$shape: full size takes ${"%.2f".format(median)} times half size; " +
             "two equal runs differ by up to ${"%.2f".format(differences.max())} times"
         println(report)

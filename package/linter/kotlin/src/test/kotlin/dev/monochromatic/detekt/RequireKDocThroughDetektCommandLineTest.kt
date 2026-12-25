@@ -72,8 +72,11 @@ import java.util.concurrent.TimeUnit
 /** Declarations in the long file. Every second one lacks KDoc where the test expects findings. */
 private const val LONG_FILE: Int = 5_000
 
-/** Levels in the nested file, more than twice what the inherited walk could read. */
-private const val NESTED_FILE: Int = 2_000
+/**
+ * Levels in the nested file. The inherited walk overflowed at 400 levels through the command line;
+ * detekt's own filter for `@Suppress` overflows somewhere above 800, for any rule's findings.
+ */
+private const val NESTED_FILE: Int = 600
 
 /** Minutes a run of the program may take before the test stops it and fails. */
 private const val DEADLINE_MINUTES: Long = 5
@@ -118,13 +121,15 @@ class RequireKDocThroughDetektCommandLineTest {
     ) {
         writeSource(folder, flatFunctions(LONG_FILE, documentedEvery = 2))
 
-        // What:     `listOf(...)` is a list that cannot change.
-        // Why:      These are the arguments `detektCheck` in build.gradle.kts adds as well.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const run = detekt(folder, ["--config", config, "--build-upon-default-config"]);
-        // ```
+        /**
+         * What:     `listOf(...)` is a list that cannot change.
+         * Why:      These are the arguments `detektCheck` in build.gradle.kts adds as well.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * const run = detekt(folder, ["--config", config, "--build-upon-default-config"]);
+         * ```
+         */
         val run: Run = detekt(folder, listOf("--config", required("detekt.config"), "--build-upon-default-config"))
 
         assertEquals(ISSUES_FOUND, run.exitStatus, run.output)
@@ -137,7 +142,7 @@ class RequireKDocThroughDetektCommandLineTest {
         // `documentedEvery = 1` documents every function.
         writeSource(folder, flatFunctions(LONG_FILE, documentedEvery = 1))
 
-        // The same arguments as for the undocumented file.
+        /** The same arguments as for the undocumented file. */
         val run: Run = detekt(folder, listOf("--config", required("detekt.config"), "--build-upon-default-config"))
 
         assertEquals(0, run.exitStatus, run.output)
@@ -153,16 +158,18 @@ class RequireKDocThroughDetektCommandLineTest {
     @Test
     fun reportsDeeplyNestedDeclarationsWhenOnlyThisRuleWalksTheTree(@TempDir folder: File) {
         writeSource(folder, nestedFunctions(NESTED_FILE, documentedEvery = 2))
-        // What:     `File(folder, "name")` is the path of a file inside the folder.
-        //           `writeText` creates it with that content.
-        //           `"""..."""` is a text over several lines; `trimIndent()` removes the
-        //           indentation the source code gives it.
-        // Why:      A configuration that turns detekt's metrics off and this rule on.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // writeFileSync(join(folder, "only-this-rule.yml"), yaml);
-        // ```
+        /**
+         * What:     `File(folder, "name")` is the path of a file inside the folder.
+         *           `writeText` creates it with that content.
+         *           `"""..."""` is a text over several lines; `trimIndent()` removes the
+         *           indentation the source code gives it.
+         * Why:      A configuration that turns detekt's metrics off and this rule on.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * writeFileSync(join(folder, "only-this-rule.yml"), yaml);
+         * ```
+         */
         val config = File(folder, "only-this-rule.yml")
         config.writeText(
             """
@@ -176,7 +183,7 @@ class RequireKDocThroughDetektCommandLineTest {
             """.trimIndent(),
         )
 
-        // `--disable-default-rulesets` leaves out every rule that does not come from a plugin.
+        /** `--disable-default-rulesets` leaves out every rule that does not come from a plugin. */
         val run: Run = detekt(folder, listOf("--config", config.path, "--disable-default-rulesets"))
 
         assertEquals(ISSUES_FOUND, run.exitStatus, run.output)
@@ -195,13 +202,15 @@ class RequireKDocThroughDetektCommandLineTest {
      * ```
      */
     private fun writeSource(folder: File, source: String) {
-        // What:     `mkdir()` creates the folder.
-        // Why:      The sources are kept apart from the run's other files.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // mkdirSync(join(folder, "src"));
-        // ```
+        /**
+         * What:     `mkdir()` creates the folder.
+         * Why:      The sources are kept apart from the run's other files.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * mkdirSync(join(folder, "src"));
+         * ```
+         */
         val sources = File(folder, "src")
         sources.mkdir()
         // A file named after the class detekt would expect in it is not needed: it declares functions only.
@@ -268,21 +277,25 @@ class RequireKDocThroughDetektCommandLineTest {
      * ```
      */
     private fun detekt(folder: File, extra: List<String>): Run {
-        // What:     The `java` program of the Java installation that runs the tests.
-        // Why:      The same Java for both, so nothing else has to be installed.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const java = process.execPath;
-        // ```
+        /**
+         * What:     The `java` program of the Java installation that runs the tests.
+         * Why:      The same Java for both, so nothing else has to be installed.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * const java = process.execPath;
+         * ```
+         */
         val java = File(System.getProperty("java.home"), "bin/java")
-        // What:     `+` joins two lists into a new one.
-        // Why:      The fixed arguments, then the ones of this test.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const command = [java, "-cp", classpath, "dev.detekt.cli.Main", ...fixed, ...extra];
-        // ```
+        /**
+         * What:     `+` joins two lists into a new one.
+         * Why:      The fixed arguments, then the ones of this test.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * const command = [java, "-cp", classpath, "dev.detekt.cli.Main", ...fixed, ...extra];
+         * ```
+         */
         val command: List<String> = listOf(
             java.path,
             "-Duser.home=${folder.path}",
@@ -294,16 +307,18 @@ class RequireKDocThroughDetektCommandLineTest {
             "--plugins",
             required("detekt.rule.jar"),
         ) + extra
-        // Everything the program prints goes to this file.
+        /** Everything the program prints goes to this file. */
         val printed = File(folder, "detekt-output.txt")
-        // What:     `ProcessBuilder` describes a program to start: its arguments, its folder,
-        //           where its output goes. `redirectErrorStream(true)` sends errors there too.
-        // Why:      A file, so a long output cannot fill a pipe and stall the program.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const child = spawn(command[0], command.slice(1), { cwd: folder, stdio: [..., output, output] });
-        // ```
+        /**
+         * What:     `ProcessBuilder` describes a program to start: its arguments, its folder,
+         *           where its output goes. `redirectErrorStream(true)` sends errors there too.
+         * Why:      A file, so a long output cannot fill a pipe and stall the program.
+         *
+         * In TS you'd write (pseudocode):
+         * ```ts
+         * const child = spawn(command[0], command.slice(1), { cwd: folder, stdio: [..., output, output] });
+         * ```
+         */
         val builder = ProcessBuilder(command).directory(folder).redirectErrorStream(true).redirectOutput(printed)
         // What:     `environment()` is the map of environment variables the program will see.
         // Why:      Its home is the test's folder.
@@ -313,7 +328,7 @@ class RequireKDocThroughDetektCommandLineTest {
         // env.HOME = folder;
         // ```
         builder.environment()["HOME"] = folder.path
-        // The program starts here.
+        /** The program starts here. */
         val process = builder.start()
         // What:     `waitFor(n, unit)` waits that long at most and says whether the program ended.
         //           `!` turns the answer around.

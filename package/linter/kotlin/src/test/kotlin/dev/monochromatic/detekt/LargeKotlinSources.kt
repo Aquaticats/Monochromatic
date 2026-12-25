@@ -21,14 +21,16 @@ package dev.monochromatic.detekt
  * ```
  */
 internal fun flatFunctions(count: Int, documentedEvery: Int): String {
-    // What:     `StringBuilder()` is a growable text buffer; its sibling `String` cannot change,
-    //           so adding to a `String` in a loop copies all of it every time.
-    // Why:      The source is built in one pass.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const source: string[] = [];
-    // ```
+    /**
+     * What:     `StringBuilder()` is a growable text buffer; its sibling `String` cannot change,
+     *           so adding to a `String` in a loop copies all of it every time.
+     * Why:      The source is built in one pass.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * const source: string[] = [];
+     * ```
+     */
     val source = StringBuilder()
     // What:     `0 until count` is the range of whole numbers from 0 up to but not including `count`.
     // Why:      One declaration per number.
@@ -74,7 +76,7 @@ internal fun flatFunctions(count: Int, documentedEvery: Int): String {
  * ```
  */
 internal fun nestedFunctions(depth: Int, documentedEvery: Int): String {
-    // A growable text buffer, as in `flatFunctions`.
+    /** A growable text buffer, as in `flatFunctions`. */
     val source = StringBuilder()
     // One opening line per level.
     for (index in 0 until depth) {
@@ -118,4 +120,31 @@ internal fun nestedBlocks(depth: Int): String {
     // return "fun f() {\n" + "run {\n".repeat(depth) + "val x = 1\n" + "}\n".repeat(depth) + "}\n";
     // ```
     return "fun f() {\n" + "run {\n".repeat(depth) + "val x = 1\n" + "}\n".repeat(depth) + "}\n"
+}
+
+/**
+ * What:
+ *     A function holding `depth` blocks of `run { ... }` inside one another, each preceded by a
+ *     property, with a KDoc comment on the function and on every property.
+ * Why:
+ *     Every declaration is deeper than the one before and none is reported, so the time the rule
+ *     takes on it is the time of looking, not of reporting. A block adds several levels to the
+ *     compiler's tree, which makes any step that climbs from a declaration to the top show up.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * export function nestedDocumentedBlocks(depth: number): string
+ * ```
+ */
+internal fun nestedDocumentedBlocks(depth: Int): String {
+    /** A growable text buffer, started with the outer function. */
+    val source = StringBuilder("/** Documented. */\nfun f() {\n")
+    // One documented property and one opening block per level.
+    for (index in 0 until depth) {
+        source.append("/** Documented. */\nval p$index = 1\nrun {\n")
+    }
+    // Every block, then the function, is closed.
+    source.append("}\n".repeat(depth + 1))
+    // The finished text.
+    return source.toString()
 }
