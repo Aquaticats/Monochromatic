@@ -23,6 +23,7 @@ import { mergeRelease } from './release-merge.ts';
 import {
   answered,
   compared,
+  mergingRules,
   refAt,
   refNotFound,
   standInRunner,
@@ -37,7 +38,6 @@ const bump = 'b'.repeat(40);
 const mainHead = 'c'.repeat(40);
 const later = 'd'.repeat(40);
 const mergedTree = 'e'.repeat(40);
-const mainTree = 'f'.repeat(40);
 
 /**
  Folder the requests of the merge are written to in a test.
@@ -86,52 +86,6 @@ const tagged: StandInRule = {
 };
 
 /**
- Git and GitHub answer a merge of the bump into main that goes through: main lacks the bump, Git merges the two, and
- GitHub makes the tree and a commit it signs and moves the branch.
- */
-const merges: readonly StandInRule[] = [
-  {
-    when: 'git/ref/heads/main',
-    answers: [refAt(mainHead)],
-  },
-  {
-    when: '/compare/',
-    answers: [compared({
-      status: 'diverged',
-      files: [],
-    })],
-  },
-  {
-    when: 'git fetch',
-    answers: [succeeded()],
-  },
-  {
-    when: 'git merge-tree',
-    answers: [succeeded(`${mergedTree}\n`)],
-  },
-  {
-    when: 'git rev-parse',
-    answers: [succeeded(`${mainTree}\n`)],
-  },
-  {
-    when: 'git diff-tree',
-    answers: [succeeded()],
-  },
-  {
-    when: '/git/trees ',
-    answers: [answered({ sha: mergedTree })],
-  },
-  {
-    when: '/git/commits ',
-    answers: [answered(captured.commitByJobToken)],
-  },
-  {
-    when: '--method=PATCH',
-    answers: [succeeded(JSON.stringify(captured.refUpdated))],
-  },
-];
-
-/**
  The release branch is at the published bump.
  */
 const branchAtBump: StandInRule = {
@@ -174,7 +128,10 @@ async function merge(over: Run = {}): Promise<{
     ...(over.rules ?? []),
     onCratesIo,
     tagged,
-    ...merges,
+    ...mergingRules({
+      base: 'main',
+      baseHead: mainHead,
+    }),
     branchAtBump,
     deletes,
   ]);
@@ -287,6 +244,27 @@ await describe({
               return call.includes('--method=DELETE');
             })).toEqual([]);
             expect(lines).toContain('crate-a 0.1.1 is published');
+            expect(lines).toContain('git merge origin/release/crate-a-0.1.1');
+          },
+        }),
+        it({
+          name: 'merges nothing and keeps the branch when a manifest of the merged tree requires another version, and names it with the commands',
+          fn: async () => {
+            const { status, calls, lines } = await merge({
+              rules: [
+                {
+                  when: 'git grep',
+                  answers: [succeeded(`${mergedTree}:package/new-dependent/Cargo.toml\0`)],
+                },
+                {
+                  when: 'git cat-file',
+                  answers: [succeeded('[dependencies]\ncrate-a = { path = "../a", version = "=0.1.0" }\n')],
+                },
+              ],
+            });
+            expect(status).toBe(failureExitCode);
+            expect(writes(calls)).toEqual([]);
+            expect(lines).toContain('package/new-dependent/Cargo.toml requires "=0.1.0"');
             expect(lines).toContain('git merge origin/release/crate-a-0.1.1');
           },
         }),

@@ -30,6 +30,7 @@ import {
   rehearsalTargetBranchName,
 } from './release-branch-names.ts';
 import { mergeBranchInto } from './release-merge-commit.ts';
+import { assertPinsReleasedVersion } from './release-merge-pins.ts';
 import {
   createBranch,
   deleteBranch,
@@ -161,6 +162,14 @@ async function mergeInto({
       head: merge.releaseCommit,
       message: `Merge branch '${merge.branch}': ${merge.crate} ${merge.version} is published`,
       scratchDirectory: merge.scratchDirectory,
+      checkMergedTree: async function pinsTheReleasedVersion(tree) {
+        await assertPinsReleasedVersion({
+          access,
+          tree,
+          crate: merge.crate,
+          version: merge.version,
+        });
+      },
       print,
     });
   }
@@ -394,7 +403,7 @@ export async function mergeRelease({
     print,
   }))) {
     print(
-      `::error::${merge.crate} ${merge.version} is published, and ${merge.defaultBranch} does not hold its version bump. Merge it by hand: git fetch origin, then on ${merge.defaultBranch}: git merge origin/${merge.branch}; a conflict can only be in version lines and lock files (keep the newer version, then run cargo update --workspace beside each conflicted Cargo.lock), commit and push. The push publishes nothing, because the version is released. Then delete the branch ${merge.branch}.`,
+      `::error::${merge.crate} ${merge.version} is published, and ${merge.defaultBranch} does not hold its version bump. Merge it by hand: git fetch origin, then on ${merge.defaultBranch}: git merge origin/${merge.branch}; a conflict can only be in version lines and lock files (keep the newer version, then run cargo update --workspace beside each conflicted Cargo.lock), and a manifest named here as requiring another version takes this one; commit and push. The push publishes nothing, because the version is released. Then delete the branch ${merge.branch}.`,
     );
     return failureExitCode;
   }

@@ -4,7 +4,10 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
 import {
   describe,
@@ -25,6 +28,7 @@ import {
   mergeBranchInto,
   treeRequestFileName,
 } from './release-merge-commit.ts';
+import { assertPinsReleasedVersion } from './release-merge-pins.ts';
 import {
   type ProgramCall,
   type ProgramResult,
@@ -117,11 +121,16 @@ async function commitFile({
   readonly path: string;
   readonly text: string;
 }): Promise<string> {
+  const target = join(
+    root,
+    path,
+  );
+  await mkdir(
+    dirname(target),
+    { recursive: true },
+  );
   await writeFile(
-    join(
-      root,
-      path,
-    ),
+    target,
     text,
   );
   await git({
@@ -371,6 +380,18 @@ async function merge({
     head: at.bump,
     message: 'Merge a release',
     scratchDirectory: at.scratch,
+    checkMergedTree: async function pinsTheReleasedVersion(tree) {
+      await assertPinsReleasedVersion({
+        access: {
+          root: at.root,
+          repo: 'o/r',
+          run,
+        },
+        tree,
+        crate: 'a',
+        version: '0.1.1',
+      });
+    },
     print: function record(line) {
       lines.push(line);
     },
@@ -495,6 +516,72 @@ await describe({
               }],
             });
           },
+        }),
+        ...[
+          {
+            name: 'an inline table',
+            path: 'dependent/Cargo.toml',
+            text: '[dependencies]\na = { path = "..", version = "=0.1.0" }\n',
+          },
+          {
+            name: 'a table of its own, deep in the tree',
+            path: 'package/b/cli/Cargo.toml',
+            text: '[dependencies.a]\npath = "../../.."\nversion = "=0.1.0"\n',
+          },
+        ].map(function pinsTheOldVersion({
+          name,
+          path,
+          text,
+        }) {
+          return it({
+            name: `merges nothing when the default branch gained a dependent that pins the crate to another version in ${name}, and names the manifest`,
+            fn: async () => {
+              await using at = await repository({
+                path,
+                text,
+              });
+              const caught = await thrownByMerge({
+                at,
+                github: {},
+              });
+              expect(caught).toBeInstanceOf(CrateReleaseError);
+              expect(String(caught)).toContain(path);
+              expect(String(caught)).toContain('"=0.1.1"');
+            },
+          });
+        }),
+        ...[
+          {
+            name: 'a dependent that pins the released version',
+            path: 'dependent/Cargo.toml',
+            text: '[dependencies]\na = { path = "..", version = "=0.1.1" }\n',
+          },
+          {
+            name: 'a dependent that takes the old version from the registry, without a path',
+            path: 'dependent/Cargo.toml',
+            text: '[dependencies]\na = { version = "=0.1.0" }\n',
+          },
+          {
+            name: 'a fixture manifest, which is built by no one',
+            path: 'package/b/fixtures/broken/Cargo.toml',
+            text: '[dependencies]\na = { path = "..", version = "=0.1.0" }\n',
+          },
+        ].map(function resolves({
+          name,
+          path,
+          text,
+        }) {
+          return it({
+            name: `merges beside ${name}`,
+            fn: async () => {
+              await using at = await repository({
+                path,
+                text,
+              });
+              const { merged } = await merge({ at });
+              expect(merged).toBe(true);
+            },
+          });
         }),
         it({
           name: 'writes each request to a file of the scratch directory, because a lockfile is too long for an argument',

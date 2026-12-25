@@ -184,6 +184,10 @@ type BranchMerge = {
   readonly head: string;
   readonly message: string;
   readonly scratchDirectory: string;
+  /**
+   Looks at the merged tree before anything is made of it, and throws when it must not be merged.
+   */
+  readonly checkMergedTree: (tree: string) => Promise<void>;
   readonly print: (line: string) => void;
 };
 
@@ -242,6 +246,7 @@ async function makeMergeCommit({
     print(`${head} conflicts with ${base} at ${baseHead} in ${conflicted.join(', ')}`);
     return missingValue('The two conflict.');
   }
+  await merge.checkMergedTree(merged.tree);
   /**
    The tree of the branch's head.
    */
@@ -384,7 +389,8 @@ async function attemptMerge({
  number of times.
 
  @param merge - repository access, the branch merged into, the commit to merge (whose parent the checkout holds), the
- message of the merge commit, the directory the requests are written to, and a printer of one line
+ message of the merge commit, the directory the requests are written to, the check of the merged tree, and a printer of
+ one line
 
  @returns true when the branch holds the commit afterwards, false when the merge conflicts, is not signed, or the
  branch moved during every attempt
@@ -393,7 +399,7 @@ async function attemptMerge({
 
  @example
  ```ts
- await mergeBranchInto({ access, base: 'main', head, message: 'Merge a release', scratchDirectory: '/tmp', print: console.log });
+ await mergeBranchInto({ access, base: 'main', head, message: 'Merge a release', scratchDirectory, checkMergedTree, print: console.log });
  ```
  */
 export async function mergeBranchInto(merge: BranchMerge): Promise<boolean> {
