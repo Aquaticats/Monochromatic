@@ -17,7 +17,7 @@ import {
   type DiskWorkRequest,
   expectDiskWorkWithin,
   type WorkAllowed,
-} from '@monochromatic-dev/test-harness-core-expect/ts';
+} from '@monochromatic-dev/test-harness-core-expect/ts/disk-work.ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { stat, } from 'node:fs/promises';
 import { isAbsolute, } from 'node:path';

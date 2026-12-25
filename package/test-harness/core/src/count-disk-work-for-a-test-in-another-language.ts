@@ -23,7 +23,7 @@ import {
   diskWorkLines,
   expectDiskWorkWithin,
   type WorkAllowed,
-} from '@monochromatic-dev/test-harness-core-expect/ts';
+} from '@monochromatic-dev/test-harness-core-expect/ts/disk-work.ts';
 import { realpath, } from 'node:fs/promises';
 import { resolve, } from 'node:path';
 import { text, } from 'node:stream/consumers';
