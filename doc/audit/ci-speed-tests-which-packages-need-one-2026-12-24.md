@@ -758,6 +758,70 @@ pieces 7 to 9 are 20 or 30 one-hour pieces mapping one-to-one onto sorts C and D
   `windows-firewall/service-app` (command versus library),
   and the single-page generators in D versus A.
 
+## Corrections after the 2026-12-24 sort
+
+Added 2026-12-25T08:43:33-05:00 by Claude when writing the `HFM` check.
+The sort above stays as the investigating agent wrote it.
+Where the check now sees otherwise,
+`speed_test_entries.json` holds the corrected entry.
+
+- `package/config/rolldown` (sort F) has a shared speed test in its own unit tests,
+  so it needs no entry.
+- 45 packages the audit sorted A to E now use a shared speed-test helper and need no entry.
+  They are the judged packages in those sorts absent from `speed_test_entries.json`.
+- `package/music-player/asset`,
+  `package/music-player/changelog`,
+  `package/music-player/help` and
+  `package/upstream-fork/deepmerge-ts.fuzz` are newer than the audit and are `nothing-takes-time`.
+- The audit's two sidecars `package/dependency-catalog/cli-tighten.matrix` and
+  `package/mutation-test/cli.fixture` are not judged packages and have no entry.
+- The packages the audit sorted E whose caller has no speed test yet are `test-still-to-be-written` rather than
+  `covered-by`:
+  `package/agent-harness-shared/neuralwatt-listing`,
+  `package/agent-harness-shared/qwen-token-plan-individual-listing`,
+  `package/array-at/core`,
+  `package/async-iter/core`,
+  `package/claude-cpu-cap/daemon`,
+  `package/dependency-catalog/core-pnpm`,
+  `package/dependency-catalog/core-rust`,
+  `package/dom/core`,
+  `package/electron-infra/core`,
+  `package/fix-packages-after-copying-a-folder/core-rust`,
+  `package/fs-id/c-library`,
+  `package/fs-id/core`,
+  `package/function-arity/core`,
+  `package/fuzz/coverage-gate`,
+  `package/hardware-error/watch`,
+  `package/i18n-compose/core`,
+  `package/imitated-storage/core`,
+  `package/kv-store/core`,
+  `package/kv-store/memoize`,
+  `package/observable/core`,
+  `package/oxlint-plugin/stylistic`,
+  `package/oxlint-plugin/test-import`,
+  `package/oxlint-plugin/tsdoc`,
+  `package/pi-shared/model-pool`,
+  `package/pi-shared/model-review`,
+  `package/pipe/core`,
+  `package/pnpm-override/shim-node-domexception`,
+  `package/pnpm-override/shim-proper-lockfile`,
+  `package/pnpm-override/shim-readable-stream`,
+  `package/pnpm-override/shim-ungap-structured-clone`,
+  `package/test-container/core`,
+  `package/throws/core`,
+  `package/upstream-fork/conf`,
+  `package/upstream-fork/make-asynchronous`,
+  `package/upstream-fork/matcher`,
+  `package/upstream-fork/p-map`,
+  `package/upstream-fork/p-memoize`,
+  `package/upstream-fork/pify`,
+  `package/upstream-fork/quick-lru`,
+  `package/wg/core-allowedips`,
+  `package/windows-firewall/rule-core-rust`,
+  `package/windows-firewall/service-messages-rust`,
+  `package/windows-firewall/windows-access-rust`,
+  `package/zfs/request-to-openzfs-kernel-device`.
+
 ## Appendix: the packages of each sort
 
 ### A. A command a person waits for (53)

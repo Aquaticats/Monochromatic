@@ -68,6 +68,8 @@ path = "src/main.rs"
 # One grammar serves the native command, its aliases and help output.
 clap = { workspace = true }
 flate2 = { workspace = true }
+# Reads the tar stream inside a .deb's data.tar through the catalog's tar reader; the refusals stay ours.
+tar = { workspace = true }
 
 # The direct registry lookups (registry.npmjs.org, pypi.org) and archive downloads: HTTPS only, behind the `HttpGet`
 # trait in `src/toolchain/http.rs` so tests use a local fake. Approved by the owner on 2026-10-30, `hyper-rustls` with its
@@ -135,6 +137,7 @@ rustls = { version = ">=0.23.49", default-features = false }
 serde = ">=1.0.230"
 serde_json = ">=1.0.157"
 sha2 = ">=0.11.3"
+tar = ">=0.4.47"
 tempfile = ">=3.27.0"
 tokio = ">=1.55.0"
 toml = ">=1.2.3"

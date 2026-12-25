@@ -60,12 +60,19 @@ pub enum Route {
     RustupComponents,
     /// Android command-line tools plus `sdkmanager` packages.
     AndroidSdk,
+    /// What:
+    /// A Debian package whose one named program is unpacked into the tool's version directory.
+    /// Why:
+    /// The Session Manager plugin is published only as `.deb` and `.rpm`;
+    /// the deb route reads the package's data archive itself,
+    /// never runs `dpkg` and never runs a package script.
+    Deb,
 }
 
 /// Every route with its lock spelling,
 /// in declaration order;
 /// `Route::parse` and `Route::as_str` read this one table.
-pub(crate) const ROUTE_NAMES: [(Route, &str); 10] = [
+pub(crate) const ROUTE_NAMES: [(Route, &str); 11] = [
     (Route::BinSourced, "bin-sourced"),
     (Route::Archive, "archive"),
     (Route::CargoBinstall, "cargo-binstall"),
@@ -76,6 +83,7 @@ pub(crate) const ROUTE_NAMES: [(Route, &str); 10] = [
     (Route::RustupToolchain, "rustup-toolchain"),
     (Route::RustupComponents, "rustup-components"),
     (Route::AndroidSdk, "android-sdk"),
+    (Route::Deb, "deb"),
 ];
 
 /// The methods of `Route`.
@@ -258,6 +266,14 @@ pub struct Options {
     pub bin_aliases: Option<Vec<(String, String)>>,
     /// Bootstrap metadata.
     pub bootstrap: Option<Bootstrap>,
+    /// What:
+    /// The path inside a `.deb`'s `data.tar` of the one program the `deb` route installs,
+    /// relative to the archive root (`usr/local/sessionmanagerplugin/bin/session-manager-plugin`).
+    /// Why:
+    /// Only this one file goes into the version directory;
+    /// every other member of the package is read and refused when hostile,
+    /// and none is written.
+    pub deb_program: Option<String>,
 }
 
 /// The methods of `Options`.
