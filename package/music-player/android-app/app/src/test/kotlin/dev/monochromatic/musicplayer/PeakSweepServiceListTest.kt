@@ -17,6 +17,7 @@ import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.core.FolderWalkGate
 import dev.monochromatic.musicplayer.core.FolderWalkResult
 import dev.monochromatic.musicplayer.core.MediaStoreMark
 import dev.monochromatic.musicplayer.core.SweepLedger
@@ -182,6 +183,7 @@ class PeakSweepServiceListTest {
         PlayerInFront.resetForTests()
         PeakSweepService.resetStartStateForTests()
         ProcessStartCacheGate.resetForTests()
+        FolderWalkGate.clear()
     }
 
     // Puts back the process's owner, seams and service.
@@ -202,6 +204,7 @@ class PeakSweepServiceListTest {
         PlayerInFront.resetForTests()
         PeakSweepService.resetStartStateForTests()
         ProcessStartCacheGate.resetForTests()
+        FolderWalkGate.clear()
         HeldTrackFacts.clear()
     }
 
@@ -379,6 +382,19 @@ class PeakSweepServiceListTest {
         ).toString()
         assertEquals("the third song measured", third, measured.last())
         assertEquals("the pass still kept the old mark", SweepLook(folder, "v", 1L), readSweepLook(context))
+    }
+
+    /** A whole look the app's own finished walk recorded at the mark read now makes the held rows it left whole. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aWalkTheAppRecordedMakesTheHeldListWhole() {
+        /** Mark of the folder the finished walk observed. */
+        val walkedMark = MediaStoreMark(version = "v", generation = 2L)
+        known.adopt(heldSongs(2))
+        FolderWalkGate.recordFinishedWalk(folder, walkedMark, 0L, heldRows = known.listHeld())
+        startService(mark = walkedMark)
+        await("the two held songs were measured") { measured.size == 2 }
+        awaitFinished()
+        assertEquals("the pass recorded the walked mark", SweepLook(folder, "v", 2L), readSweepLook(context))
     }
 
     /** An unconfirmed held list is not whole and registers no views, so the views keep what they had. */

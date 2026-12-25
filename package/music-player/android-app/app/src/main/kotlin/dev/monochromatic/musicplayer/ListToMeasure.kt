@@ -19,6 +19,16 @@ package dev.monochromatic.musicplayer
 // ```
 import android.content.Context
 
+// What:     `Handler` and `Looper` reach the main thread's message queue.
+// Why:      the finished-walk gate is touched on the main thread alone and is asked from the sweep's thread.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Handler, Looper } from "android/os";
+// ```
+import android.os.Handler
+import android.os.Looper
+
 // What:     `MediaStoreMark` is the media index version and generation pair.
 // Why:      a held list is whole only when a complete look confirmed it at this mark.
 //
@@ -54,6 +64,15 @@ import dev.monochromatic.musicplayer.core.lookIsCurrent
 // import type { FolderWalkResult } from "./core/FolderWalkResult";
 // ```
 import dev.monochromatic.musicplayer.core.FolderWalkResult
+
+// What:     `FolderWalkGate` remembers the app's own finished folder walk and the rows it left.
+// Why:      a held list is also whole when that walk is at the mark read now and brought those rows.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FolderWalkGate } from "./core/FolderWalkGate";
+// ```
+import dev.monochromatic.musicplayer.core.FolderWalkGate
 
 // What:     `SweepList` pairs the songs a sweep measures with whether they are a whole look.
 // Why:      a held list is whole only when a complete look confirmed it at the folder's mark.
@@ -148,15 +167,20 @@ internal fun listToMeasure(held: PackedTracks?, fresh: List<Track>?): List<Track
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * const heldListIsWhole = (held, chosenKey, chosenMark, lastLook) =>
+ * const heldListIsWhole = (held, chosenKey, chosenMark, lastLook, finishedRows) =>
  *   held !== undefined && chosenKey !== undefined && chosenMark !== undefined
- *     && lookIsCurrent(lastLook, chosenKey, chosenMark);
+ *     && (lookIsCurrent(lastLook, chosenKey, chosenMark)
+ *       || finishedRows(chosenKey, chosenMark) === held);
  * ```
+ *
+ * The identity check `finishedRows(chosenKey, chosenMark) === held` is what stops a pass from finding the new mark
+ * beside the old rows: the app records its finished walk before the asynchronous adoption of the walk's rows ends.
  *
  * @param held rows the app holds, or null when it holds none
  * @param chosenKey chosen folder tree URI text, or null without one
  * @param chosenMark media index mark read before the list, or null
  * @param lastLook stored look of the last complete look, or null
+ * @param finishedRows rows the app's own finished walk at that mark left; asked on the main thread
  * @return whether the held rows are confirmed whole at the mark read now
  */
 internal fun heldListIsWhole(
@@ -164,8 +188,35 @@ internal fun heldListIsWhole(
     chosenKey: String?,
     chosenMark: MediaStoreMark?,
     lastLook: SweepLook?,
+    finishedRows: (String, MediaStoreMark) -> Any? = ::finishedWalkRowsOnMain,
 ): Boolean = held != null && chosenKey != null && chosenMark != null &&
-    lookIsCurrent(lastLook, chosenKey, chosenMark)
+    (lookIsCurrent(lastLook, chosenKey, chosenMark) || finishedRows(chosenKey, chosenMark) === held)
+
+/**
+ * Answers the rows the app's own finished walk at [mark] left, asking on the main thread when called elsewhere.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const finishedWalkRowsOnMain = (folderKey, mark) =>
+ *   onMain ? FolderWalkGate.finishedRows(folderKey, mark)
+ *     : runAndWait(post, () => answer = FolderWalkGate.finishedRows(folderKey, mark));
+ * ```
+ *
+ * @param folderKey text of the granted folder tree URI
+ * @param mark media index version and generation read now
+ */
+internal fun finishedWalkRowsOnMain(folderKey: String, mark: MediaStoreMark): Any? {
+    if (Looper.myLooper() == Looper.getMainLooper()) {
+        return FolderWalkGate.finishedRows(folderKey, mark)
+    }
+    /** Answer the main thread fills in before the wait ends. */
+    var answer: Any? = null
+    runAndWait(
+        post = { work -> Handler(Looper.getMainLooper()).post(work) },
+        work = { answer = FolderWalkGate.finishedRows(folderKey, mark) },
+    )
+    return answer
+}
 
 /**
  * The list a sweep measures: the app's held rows when it holds them, else the walk [walk] answers.

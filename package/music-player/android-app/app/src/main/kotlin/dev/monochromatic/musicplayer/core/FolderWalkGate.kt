@@ -10,6 +10,15 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
+// What:     `WeakReference` holds a reference that does not keep its object alive.
+// Why:      holding the walk's rows in the gate must not stop the previous list from being collected.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // WeakRef<T>
+// ```
+import java.lang.ref.WeakReference
+
 // What:     `data class MediaStoreMark(version, generation)` is the pair of MediaStore values Android exposes for a
 //           volume: its version text and its generation number.
 // Why:      Android changes either value when rows of the volume's audio collection change, so comparing the pair
@@ -45,7 +54,8 @@ object FolderWalkGate {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // type FinishedWalk = { readonly mark: MediaStoreMark; readonly folderChanges: number };
+    // type FinishedWalk = { readonly mark: MediaStoreMark; readonly folderChanges: number;
+    //   readonly heldRows?: WeakRef<object> };
     // ```
     /** Media index mark and folder observer count at one finished walk. */
     private data class FinishedWalk(
@@ -53,6 +63,8 @@ object FolderWalkGate {
         val mark: MediaStoreMark,
         /** Folder observer change count when the finished walk started. */
         val folderChanges: Long,
+        /** Rows of the library the finished walk left, weakly held, or null when none was named. */
+        val heldRows: WeakReference<Any>? = null,
     )
 
     /** Last finished walk of each folder keyed by granted tree URI text; touched on the main thread alone. */
@@ -116,9 +128,35 @@ object FolderWalkGate {
      * @param folderKey text of the granted folder tree URI
      * @param mark media index version and generation the walk observed
      * @param folderChanges count of folder observer reports the walk started with
+     * @param heldRows rows of the library the walk left, or null when the caller names none; held weakly
      */
-    fun recordFinishedWalk(folderKey: String, mark: MediaStoreMark, folderChanges: Long) {
-        finished[folderKey] = FinishedWalk(mark = mark, folderChanges = folderChanges)
+    fun recordFinishedWalk(
+        folderKey: String,
+        mark: MediaStoreMark,
+        folderChanges: Long,
+        heldRows: Any? = null,
+    ) {
+        finished[folderKey] = FinishedWalk(
+            mark = mark,
+            folderChanges = folderChanges,
+            heldRows = heldRows?.let { rows -> WeakReference(rows) },
+        )
+    }
+
+    /**
+     * Answers the rows the finished walk of [folderKey] at exactly [mark] left, or null when its walk had another
+     * mark, none finished, or the rows were collected.
+     *
+     * @param folderKey text of the granted folder tree URI
+     * @param mark media index version and generation read now
+     */
+    fun finishedRows(folderKey: String, mark: MediaStoreMark): Any? {
+        /** Recorded values of this folder's last finished walk, or null when none finished. */
+        val last: FinishedWalk = finished[folderKey] ?: return null
+        if (last.mark != mark) {
+            return null
+        }
+        return last.heldRows?.get()
     }
 
     // What:     `fun forgetFinishedWalk(folderKey)` removes the remembered finished walk of one folder, so the next

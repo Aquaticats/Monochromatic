@@ -201,8 +201,8 @@ class PlaybackServiceIndexWalkWiringTest {
                 preparing.indexOf("theListToMeasure(held, wholeLookConfirmed)"),
         )
         assertTrue(
-            "the held list is whole only when a stored whole look confirms it at the mark read now",
-            preparing.contains("heldListIsWhole(held, chosenKey, chosenMark, readLook(context))"),
+            "a stored whole look or the app's finished walk confirms the held list at the mark read now",
+            preparing.contains("heldListIsWhole(held, chosenKey, chosenMark, readLook(context), finishedRows)"),
         )
         assertTrue(
             "both complete branches of the analysis service store the mark",

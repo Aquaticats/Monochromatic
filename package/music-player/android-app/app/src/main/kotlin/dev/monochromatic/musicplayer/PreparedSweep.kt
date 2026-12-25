@@ -259,6 +259,7 @@ internal class PreparedSweep(
  * @param walkLibrary reads the library when the app holds no list
  * @param markOf reads the folder's media index mark
  * @param readLook reads the stored look of the last complete look
+ * @param finishedRows reads the rows the app's own finished walk at a mark left
  * @param placeOfFolder asks where the folder's levels belong
  * @param settleFolder writes levels a leaving card left unwritten
  * @param readLedger reads the stored sweep ledger
@@ -277,6 +278,7 @@ internal suspend fun prepareSweep(
         withContext(Dispatchers.IO) { FolderIndexSource.mediaStoreMarkOf(appContext, root) }
     },
     readLook: (Context) -> SweepLook? = ::readSweepLook,
+    finishedRows: (String, MediaStoreMark) -> Any? = ::finishedWalkRowsOnMain,
     placeOfFolder: suspend (Context, String) -> MusicFolderPlace = { appContext, folder ->
         MusicFolderMeasuring.answerFor(appContext, folder)
     },
@@ -330,7 +332,7 @@ internal suspend fun prepareSweep(
     // const whole = heldListIsWhole(held, chosenKey, chosenMark, readLook(context));
     // ```
     /** Whether a whole look confirmed the held rows at the mark read now. */
-    val wholeLookConfirmed: Boolean = heldListIsWhole(held, chosenKey, chosenMark, readLook(context))
+    val wholeLookConfirmed: Boolean = heldListIsWhole(held, chosenKey, chosenMark, readLook(context), finishedRows)
     // What:     `theListToMeasure(held, wholeLookConfirmed) { walkLibrary(context) }` picks the list or walks.
     // Why:      the service must not hold a second walk's list beside the list the app already has.
     //
