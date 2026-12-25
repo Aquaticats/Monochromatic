@@ -402,6 +402,15 @@ function toolchainLockTextOf(): string {
       'cargo:cargo-nextest': {
         version: '9.9.9',
       },
+      'cargo:monochromatic-cargo-shadow': {
+        artifacts: {
+          'linux-x64': {
+            sha256: '9'.repeat(64,),
+            url: 'https://example.invalid/cargo-shadow.tar.gz',
+          },
+        },
+        version: '0.1.5-alpha.66',
+      },
       'cargo:monochromatic-lint': {
         artifacts: {
           'linux-x64': {

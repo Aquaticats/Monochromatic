@@ -14,6 +14,10 @@ import {
   readToolchainPins,
   type DownloadedRelease,
 } from './backend/run-commit/toolchain-pins.ts';
+import {
+  cargoShadowReleaseInLock,
+  type CargoShadowRelease,
+} from './dev-tools-recipe-cargo-shadow.ts';
 
 export {
   DEV_TOOLS_GUEST_SCRIPT_PATH,
@@ -300,6 +304,7 @@ export type DevToolsRecipePins = {
   readonly pants: DownloadedRelease;
   readonly linter: DownloadedRelease;
   readonly nextest: DevToolsRelease;
+  readonly cargoShadow: CargoShadowRelease;
   readonly podman: DevToolsRelease;
   readonly rustupInit: DevToolsRelease;
   readonly git: DevToolsRelease;
@@ -347,7 +352,12 @@ export async function devToolsPinsOf({
     root,
     ...((lockText === undefined) ? {} : { lockText, }),
   },);
+  const cargoShadow = await cargoShadowReleaseInLock({
+    root,
+    ...((lockText === undefined) ? {} : { lockText, }),
+  },);
   return {
+    cargoShadow,
     git: {
       release: GIT_RELEASE,
       sha256: GIT_TARBALL_SHA256,

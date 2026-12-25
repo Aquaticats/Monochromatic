@@ -67,6 +67,15 @@ async function rootWithFixedLock(): Promise<string> {
         version: '35.0.0',
       },
       'cargo:cargo-nextest': { version: '0.9.100', },
+      'cargo:monochromatic-cargo-shadow': {
+        artifacts: {
+          'linux-x64': {
+            sha256: '77'.repeat(32,),
+            url: 'https://example.invalid/cargo-shadow.tar.gz',
+          },
+        },
+        version: '0.1.5-alpha.66',
+      },
       'cargo:monochromatic-lint': {
         artifacts: {
           'linux-x64': {
