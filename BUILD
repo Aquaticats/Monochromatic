@@ -2113,6 +2113,7 @@ files(
         "package/const/core/**",
         "package/container-limit/core/**",
         "package/dependency-catalog/core-native/**",
+        "package/desktop-notification/core-rust/**",
         "package/file-enforcer/core-rust/**",
         "package/fs-path/core/**",
         "package/jsonc-edit/core-rust/**",
@@ -2130,7 +2131,10 @@ files(
 
 files(
     name="workspace_sources_package_file-enforcer_core-rust",
-    sources=["package/jsonc-edit/core-rust/**"],
+    sources=[
+        "package/desktop-notification/core-rust/**",
+        "package/jsonc-edit/core-rust/**",
+    ],
 )
 
 files(
