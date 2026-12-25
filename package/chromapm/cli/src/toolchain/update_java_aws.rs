@@ -34,6 +34,7 @@ use super::update_resolve::{
     Resolution,
     ResolveError,
     get_json,
+    get_text,
     hash_download,
     is_arm64,
     is_macos,

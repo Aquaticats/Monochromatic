@@ -32,6 +32,8 @@ use super::layout::{
     is_executable,
     tool_install_dir,
 };
+/// Imports `ToolchainError` from `super::error`.
+use super::error::ToolchainError;
 /// Imports the model types a deb lock row is built from.
 use super::model::{
     Artifact,
@@ -41,7 +43,6 @@ use super::model::{
     OsFamily,
     Request,
     Route,
-    ToolchainError,
 };
 /// Imports `observe_tool` from `super::observe`.
 use super::observe::observe_tool;
@@ -409,7 +410,7 @@ fn a_setuid_member_is_refused() {
 
 #[test]
 fn a_truncated_member_is_refused() {
-    let mut header: [u8; 512] = tar_header(&Member {
+    let header: [u8; 512] = tar_header(&Member {
         name: DEB_PROGRAM,
         mode: 0o755,
         flag: b'0',
@@ -417,7 +418,7 @@ fn a_truncated_member_is_refused() {
         link: "",
     });
     let mut tar: Vec<u8> = Vec::new();
-    tar.append(&mut header);
+    tar.extend_from_slice(&header);
     tar.extend_from_slice(b"short");
     let package: Vec<u8> = ar_archive(&[("data.tar.gz", &gzip_of(&tar))]);
     let (directory, result) = unpack_fixture(&package);
