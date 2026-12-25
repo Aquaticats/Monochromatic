@@ -6,6 +6,16 @@ beside each other and without slowing down this computer.
 checks the commit out,
 runs one command and removes the machine;
 the prepared state stays for the next run under the name given with `--name`.
+
+Never name one provider:
+`--backend local-beam-gcloud` takes the cheapest one that has room,
+and goes to the next when one is full.
+A run that named Beam waited 16 minutes for room on 2026-12-24 while Google Cloud was free,
+because `--backend beam` waits without an end.
+`--needs-vm own-kernel` belongs to it:
+without it the job goes into a container,
+which keeps no prepared state.
+
 On Google Cloud that state is a disk of its own,
 which costs money until it is gone:
 use one name for all runs of one piece of work,
@@ -15,11 +25,12 @@ which that command refuses:
 once its name is shown to be your own and no machine uses it,
 delete it with `gcloud compute disks delete mvm-<name> --zone=<its zone>`.
 
-## Android, on Beam
+## Android
 
 ```sh
 # the worktree's root
-./node_modules/.bin/launcher exec -- mvm --backend beam run-commit --name mp-android --vcpus 16 --memory 32 -- \
+./node_modules/.bin/launcher exec -- mvm --backend local-beam-gcloud run-commit --needs-vm own-kernel \
+  --name mp-android-1 --vcpus 7 --memory 16 -- \
   "cd package/music-player/android-app && ./gradlew --console=plain :app:testDebugUnitTest"
 ```
 
@@ -29,11 +40,12 @@ It also gets a Gradle init script that loads Maven Central's libraries from Goog
 because Maven Central refuses some downloads to Beam's machines
 ([what that costs](../troubleshooting/gradle-compose-plugin-rate-limit.md#googles-mirror-on-a-rented-machine)).
 
-## Desktop, on Google Cloud
+## Desktop
 
 ```sh
 # the worktree's root
-./node_modules/.bin/launcher exec -- mvm --backend gcloud run-commit --name mp-desktop --vcpus 16 --memory 32 -- \
+./node_modules/.bin/launcher exec -- mvm --backend local-beam-gcloud run-commit --needs-vm own-kernel \
+  --name mp-desktop-1 --vcpus 7 --memory 16 -- \
   "sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq \
    && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
       build-essential cmake ninja-build clang libclang-dev pkg-config libpipewire-0.3-dev libasound2-dev \
@@ -91,10 +103,12 @@ The end-to-end scenarios need the nested compositor and a graphics card and stay
 Beam and Google Cloud refuse more processors than the account may use at once
 (30 on Beam and 32 on Google Cloud on 2026-12-24,
 for all sessions together),
-and `mvm` waits for room and says so in its output,
+and with `--backend beam` or `--backend gcloud` `mvm` waits for room and says so in its output,
 where nobody looks while a run is taken for a slow one.
-`mvm --backend gcloud list` shows who holds them.
-Take the other backend instead of waiting.
+`--backend local-beam-gcloud` does not wait:
+it goes to the next provider,
+and ends with a refusal that names every offer only when all are full.
+`mvm --backend beam list` and `mvm --backend gcloud list` show who holds them.
 
 One name (`--name`) carries one run at a time:
 a second run with the same name ends at once and says so.
@@ -105,7 +119,7 @@ A new name starts from an empty machine:
 it installs about a hundred packages and builds every library anew,
 which took 8 to 20 minutes on Beam on 2026-12-24,
 against about 3 with a prepared state.
-So several pieces of work share a few names on Beam:
+So several pieces of work share a few names:
 `mp-desktop-1` to `mp-desktop-4`,
 and `mp-android-1` to `mp-android-3`.
 Take the first one that is free,
@@ -115,9 +129,9 @@ The checkout is reset to the commit of each run;
 only what Git ignores,
 such as the built libraries,
 stays from the run before.
-On Beam such a state costs no machine;
-on Google Cloud it is a disk that costs money,
-so there keep a name of your own and remove it.
+A run that lands on Google Cloud keeps its state there as a disk,
+which costs money:
+whoever ends a day of such runs removes those disks.
 
 ## End a run before it is over
 
