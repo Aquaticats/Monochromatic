@@ -294,6 +294,23 @@ fn serve_the_services_look(
     }
 }
 
+/// Serve the root handler until the commit service keeps the set-aside clone somebody wrote into,
+/// and fail at once when it removed the clone instead.
+fn wait_until_the_service_keeps(
+    fixture: &Fixture,
+    key: &str,
+    clone: &str,
+) {
+    serve_the_services_look(fixture, key, clone, "the service's finding", &|| {
+        return the_look_at(fixture, key).contains("state=stays")
+            || set_aside_clones(fixture).is_empty();
+    });
+    assert!(
+        the_look_at(fixture, key).contains("state=stays"),
+        "the service removed {clone}, which somebody wrote into"
+    );
+}
+
 /// Require that the add set its first clone aside,
 /// and answer the name its records are filed under.
 fn the_key_of_the_set_aside_clone(
@@ -328,13 +345,7 @@ pub(super) fn require_that_the_service_keeps_the_written_clone(
     let key: String = clones[0].0.clone();
     // A service the add woke may be looking already; this pass then finds its claim and the wait is for that one.
     let lines: Vec<String> = run_one_service_pass(fixture);
-    serve_the_services_look(
-        fixture,
-        key.as_str(),
-        clone.as_str(),
-        "the service's finding",
-        &|| return the_look_at(fixture, key.as_str()).contains("state=stays"),
-    );
+    wait_until_the_service_keeps(fixture, key.as_str(), clone.as_str());
     assert!(fixture.dataset_stands(clone.as_str()), "{lines:?}");
     assert!(fixture.snapshot_stands(clones[0].1.origin_snapshot.as_str()));
     let notice: String = what_a_person_is_told(fixture, clone.as_str());
@@ -597,13 +608,7 @@ fn a_write_into_the_first_clone_keeps_it(
     );
     let key: String = the_key_of_the_set_aside_clone(&fixture, name, said.as_str());
     let clone: String = fixture.clone(name);
-    serve_the_services_look(
-        &fixture,
-        key.as_str(),
-        clone.as_str(),
-        "the service's finding",
-        &|| return the_look_at(&fixture, key.as_str()).contains("state=stays"),
-    );
+    wait_until_the_service_keeps(&fixture, key.as_str(), clone.as_str());
     assert!(fixture.dataset_stands(clone.as_str()));
     let record: BindingRecord = set_aside_clones(&fixture)[0].1.clone();
     assert!(fixture.snapshot_stands(record.origin_snapshot.as_str()));
@@ -1566,13 +1571,7 @@ fn one_change_keeps_the_clone(
     );
     let key: String = the_key_of_the_set_aside_clone(&fixture, name, said.as_str());
     let clone: String = fixture.clone(name);
-    serve_the_services_look(
-        &fixture,
-        key.as_str(),
-        clone.as_str(),
-        "the service's finding",
-        &|| return the_look_at(&fixture, key.as_str()).contains("state=stays"),
-    );
+    wait_until_the_service_keeps(&fixture, key.as_str(), clone.as_str());
     let record: BindingRecord = set_aside_clones(&fixture)[0].1.clone();
     assert!(fixture.dataset_stands(clone.as_str()));
     assert!(fixture.snapshot_stands(record.origin_snapshot.as_str()));
