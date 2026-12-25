@@ -12,8 +12,10 @@
 //!  A server started here is apart from the command that asks for it:
 //!  a command that exits,
 //!  a terminal that closes or a shell that is killed must not take the server along.
-//!  Nothing here waits for the server to answer:
-//!  how a caller learns that its server is up is the caller's own affair.
+//!  The two starts make the process exist and wait for no answer;
+//!  `server_start_that_waits_until_the_server_answers.rs` puts them in the one order a caller wants them
+//!  and waits,
+//!  asking the caller what an answer of its server is.
 //!
 //! Files in this folder,
 //! each using only files listed before it:
@@ -24,6 +26,9 @@
 //!   which needs no service manager.
 //! - `server_start_through_the_service_manager.rs`:
 //!   the enhancement of that start where there is a service manager to ask.
+//! - `server_start_that_waits_until_the_server_answers.rs`:
+//!   both starts in their order,
+//!   with the wait for the server to answer.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -41,5 +46,11 @@ pub mod server_start_as_a_process_of_its_own;
 /// where there is a service manager that can be asked,
 /// the server is started as something that manager looks after.
 pub mod server_start_through_the_service_manager;
+
+/// Both starts in the order a caller wants them,
+/// with the wait for the server to answer:
+/// the manager first where one can be asked,
+/// and the plain start in every other case.
+pub mod server_start_that_waits_until_the_server_answers;
 
 //endregion The files of this folder
