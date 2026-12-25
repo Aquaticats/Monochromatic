@@ -1055,6 +1055,8 @@ run the real Git unchanged.
   the add sets the clone aside,
   takes a new snapshot and a new clone under another dataset name (`<slot>-<12 hexadecimal digits>`),
   and goes on.
+  The add's binding keeps naming that set-aside clone until the worktree stands or a removal drops it,
+  so a rerun or a removal recognises the clone as already set aside.
   The commit service looks through a set-aside clone once the worktree stands,
   one at a time at low priority:
   it destroys a clone that holds only what the add made it with,
@@ -1101,10 +1103,18 @@ run the real Git unchanged.
   including the marker at `next=fill` of a kept clone's fill.
   A next add that names the branch a stopped add made continues that add's record,
   where the record holds a new-branch request for that same branch name.
-  A refused settle leaves the slot for the next add or `git worktree remove`,
-  which serves a mounted settling binding and takes the clone,
+  A refused settle leaves the slot for the next add or `git worktree remove`.
+  A mounted settling binding is served by the removal,
+  which takes the clone,
   its snapshots and its records,
   and the refusal names both.
+  Once the clone was set aside,
+  the add's binding no longer names a clone of that slot:
+  the next add finishes the interrupted checkout without clone work,
+  and a `git worktree remove` without `--force` is refused,
+  changes nothing and names the add again and `--force`.
+  A `git worktree remove --force` drops the binding and lets Git remove the half-filled slot,
+  while the set-aside copy and its records stay for the commit service.
   A kill at any step leaves the claim,
   the slot and the registration,
   and the next add at the slot resumes from the phase the record names.
@@ -1124,8 +1134,11 @@ run the real Git unchanged.
   or remove the slot from the main checkout,
   which makes the try let go.
   In the folder a failed add left with nobody holding it,
-  the line names `git worktree add` to finish it and `git worktree remove` to remove it,
+  the line names `git worktree add` to finish it,
+  and for a registered slot also `git worktree remove` to remove it,
   typed from the main checkout.
+  A settling add names only the add again,
+  which finishes its settle.
   Commands the add itself or the commit service starts run as usual.
   An unfinished add whose clone already stands costs the commands of other worktrees one record read:
   they take no claim,

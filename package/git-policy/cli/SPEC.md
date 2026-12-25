@@ -6727,8 +6727,7 @@ and every step reads the state a kill at the step before it leaves:
   A settle that cannot finish leaves its marker and binding at `settling` and names both ways forward:
   run the add again at the same slot,
   which continues the settle,
-  or remove the worktree with `git worktree remove -- <slot>`,
-  adding `--force` if Git refuses it.
+  or remove the worktree with `git worktree remove --force -- <slot>`.
   An unmounted binding at `cloned` or `settling` remains a pending add for a retry.
   For removal it is an unmounted managed clone.
   An unforced removal leaves its slot and registration intact.
@@ -6739,6 +6738,12 @@ and every step reads the state a kill at the step before it leaves:
   so the removal serves it and takes the clone,
   its snapshots and its records;
   a kept tree asks the person to save or move what they wrote there first.
+  A binding at `settling` whose clone already stands in the set-aside folder is no longer this slot's:
+  the next add finishes the interrupted Git checkout without clone work,
+  an unforced removal refuses,
+  changes nothing and leaves the binding standing,
+  and a forced removal drops the binding and leaves the half-filled slot to Git's own removal,
+  while the set-aside copy and its records stay for the commit service.
 - The leave-outs remove the copies of other worktrees' stubs and the copies of other adds' trash,
   and set the inherited trash aside for the disposal.
 - The fill writes the captured index under `index.pending` in the new worktree's administrative directory,
@@ -6901,7 +6906,7 @@ a wrapped Git command other than a management command whose start directory,
   a slot whose `.git` file names a registration with an index runs the command,
   because the record outlived its add;
   any other slot ends the command with one line that says to run the same `git worktree add` again from the main checkout,
-  and from `registered` on also names `git worktree remove`;
+  and a slot at `registered` also names `git worktree remove`;
 - with no holder,
   at phases `snapshotted`,
   `cloned` and `mounted`,
@@ -7285,6 +7290,13 @@ so the next attempt takes an origin snapshot of a new name and a clone `<slot>-<
 as a later add at that slot does while the set-aside clone stands.
 A clone another mount namespace holds is not set aside:
 it stays mounted and finishes the worktree as before.
+Until the worktree stands,
+the add's binding still names the clone it set aside:
+a later add at that slot skips clone work and finishes Git's own checkout,
+an unforced `git worktree remove` of the slot refuses and leaves the binding standing,
+and a `git worktree remove --force` drops the binding and leaves the half-filled slot to Git's own removal,
+because that clone is not the slot's.
+The set-aside copy's records stand until the commit service looks through them.
 Once the worktree stands,
 the add queues one upkeep record of reference `refs/worktree/cli-git-service/given-up-clone`
 and wakes the commit service,
