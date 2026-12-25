@@ -2745,6 +2745,35 @@ async function computeSsh({
   },);
   if (readinessProbe)
     return;
+  // The detached runner frames the guest command's output on its standard
+  // output; a guest folder runs it for real, any other world answers the
+  // frame with its configured streams and status.
+  if (command.includes('mvm-detached-runner',)) {
+    if (world.guestFolder !== undefined) {
+      await answerStandInGuestCommand({
+        command,
+        folder: world.guestFolder,
+      },);
+      return;
+    }
+    /**
+     Base64 of the configured standard output.
+     */
+    const out = Buffer.from(
+      world.sshStdout ?? '',
+      'utf8',
+    )
+      .toString('base64',);
+    if (out !== '')
+      process.stdout
+        .write(`MVM1 OUT ${out}\n`,);
+    if (world.sshStderr !== undefined)
+      process.stderr
+        .write(world.sshStderr,);
+    process.stdout
+      .write(`MVM1 END ${String(world.sshExitCode ?? 0,)}\n`,);
+    return;
+  }
   if (world.guestFolder !== undefined) {
     if (!command.includes('systemd-run',)) {
       /**

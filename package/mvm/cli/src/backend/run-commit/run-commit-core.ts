@@ -16,6 +16,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { isRecordProviderName, } from '../provider-records.ts';
 import { ownedRunRecordPort, } from '../run-owned-machines.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
+import { runCommitCommandWasLost, } from './command-was-lost.ts';
 import { keepCleaningUpThroughSignals, } from './keep-cleaning-up-through-signals.ts';
 import { acquireRunCommitLock, } from './run-commit-lock.ts';
 import { chooseAttempt, } from './run-commit-choose-attempt.ts';
@@ -24,7 +25,7 @@ import {
   type RunCommitArguments,
 } from './run-commit-plan.ts';
 import { runCommitNoOfferMessage, } from './run-commit-refusal-message.ts';
-import { bringBackRunCommitResults, } from './run-commit-results.ts';
+import { readWhatTheCommandLeft, } from './read-what-the-command-left.ts';
 import type {
   RunCommitAttempt,
   RunCommitPort,
@@ -393,14 +394,23 @@ async function runOnChosenPort({
     ],
   },);
   /**
-   Result files that could not be copied out of the machine.
+   Whether the command did not finish cleanly because its machine or its
+   connection was lost, so nothing is left to pull or save.
    */
-  const failures = await bringBackRunCommitResults({
+  const commandWasLost = runCommitCommandWasLost(commandExitCode,);
+  /**
+   What the finished command left on its machine, read while that still stands.
+   */
+  const left = await readWhatTheCommandLeft({
+    commandWasLost,
+    interrupted: interrupted.flag,
+    ...(job === undefined ? {} : { job, }),
     machineName,
-    pullFile: port.pullFile,
-    targets: results,
+    port,
+    quietReport,
+    results,
   },);
-  for (const failure of failures) {
+  for (const failure of left.failures) {
     rl.error(`could not bring back ${failure.guestPath}: ${failure.reason}`,);
   }
   /**
@@ -409,6 +419,7 @@ async function runOnChosenPort({
    A run whose guest ended before its command started keeps no template.
    */
   if ((!interrupted.flag)
+    && (!commandWasLost)
     && (commandExitCode !== RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS)) {
     try {
       /**
@@ -434,7 +445,9 @@ async function runOnChosenPort({
   /**
    The command's status, or 1 when it succeeded but a named file did not come back.
    */
-  const exitCode = ((failures.length > 0) && (commandExitCode === 0))
+  const exitCode = ((left.failures
+    .length
+    > 0) && (commandExitCode === 0))
     ? 1
     : commandExitCode;
   await teardownOnce();
@@ -443,11 +456,9 @@ async function runOnChosenPort({
       created: chosen.created,
       job,
       machineCreateMilliseconds,
-      machineName,
-      port,
+      ...((left.metricsText === undefined) ? {} : { metricsText: left.metricsText, }),
       provider: chosen.attempt
         .provider,
-      quietReport,
       status: exitCode,
     },);
   }
