@@ -50,6 +50,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::UNVERIFIED_CREATION;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume_records::record_left_in_place;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_service_git_and_pool::the_service_git;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drain_housekeeping_and_upkeep::say_the_left_line_once;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drain_landed_sweeps::no_wake;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault;
@@ -110,21 +111,38 @@ pub const LANDED_SWEEP_EXAMINING: &str = "landed-sweep-examining";
 pub const LANDED_SWEEP_BEFORE_EXAMINE: &str = "landed-sweep-before-examine";
 
 /// What:
-///  Log every landed sweep this look left pending and set when to look again.
+///  Say once in the journal which landed sweeps wait for the one that runs,
+///  and set when to look again.
 /// Why:
 ///  The waiting sweep keeps its tries and its place,
 ///  and the lane asks for another look after its own pause.
+///  A sweep can run for minutes and the lane looks every few seconds,
+///  so the same sweeps still waiting are not said again.
 ///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function landedSweepsWaiting(workDir: string, waiting: LandedSweepWaiting[], lookAgain: { in?: number }): void
+/// ```
 pub(crate) fn landed_sweeps_waiting(
+    work_dir: &Path,
     waiting: &[LandedSweepWaiting],
     look_again: &mut Option<Duration>,
 ) {
-    if waiting.is_empty() {
+    let Some(first) = waiting.first() else {
         return;
-    }
-    for one in waiting {
-        log(format!("the landed sweep {} stays queued: {}", one.id, one.reason).as_str());
-    }
+    };
+    // The ids decide whether anything changed since the line was said last.
+    let ids: String = waiting
+        .iter()
+        .map(|one| return one.id.as_str())
+        .collect::<Vec<&str>>()
+        .join(" ");
+    let line: String = format!("landed sweeps stay queued, because {}: {ids}", first.reason);
+    let _said: bool = say_the_left_line_once(
+        (work_dir, "waits for the sweep that runs"),
+        ids.as_str(),
+        line.as_str(),
+    );
     *look_again = Some(match *look_again {
         Some(sooner) => sooner.min(LOOK_AGAIN_AFTER_DEFERRING),
         None => LOOK_AGAIN_AFTER_DEFERRING,

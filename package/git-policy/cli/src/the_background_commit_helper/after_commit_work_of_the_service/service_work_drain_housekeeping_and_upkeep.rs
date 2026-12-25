@@ -250,7 +250,7 @@ pub(super) fn housekeeping_left_line(
 ///   return true;
 /// }
 /// ```
-fn say_the_left_line_once(
+pub(super) fn say_the_left_line_once(
     (git_dir, left_where): (&Path, &'static str),
     items: &str,
     line: &str,

@@ -961,3 +961,57 @@ fn a_relink_begins_while_a_sweep_is_held_and_the_next_sweep_spends_no_try() {
     );
     remove(merged.root.as_path());
 }
+
+/// What:
+///  A sweep that waits is named once,
+///  and named again only when other sweeps wait.
+/// Why:
+///  The lane looks every few seconds while another sweep runs for minutes,
+///  and a line at every look fills the journal with one unchanged fact.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const look of [1, 2, 3]) landedSweepsWaiting(workDir, [first], lookAgain);
+/// expect(linesNaming(first)).toHaveLength(1);
+/// ```
+#[test]
+fn a_waiting_sweep_is_named_once_however_often_the_lane_looks() {
+    // Only the memory of what was said is kept under this folder's name; nothing reads or makes it.
+    let work_dir: PathBuf = PathBuf::from("/the-folder-of/a-sweep-that-waits");
+    let waits = |id: &str| -> crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::landed_sweep_one_per_repository::LandedSweepWaiting {
+        return crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::landed_sweep_one_per_repository::LandedSweepWaiting {
+            id: String::from(id),
+            reason: String::from("another one runs"),
+        };
+    };
+    let first = [waits("the-first-sweep")];
+    let both = [waits("the-first-sweep"), waits("the-second-sweep")];
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
+        for waiting in [
+            first.as_slice(),
+            first.as_slice(),
+            first.as_slice(),
+            both.as_slice(),
+            both.as_slice(),
+        ] {
+            let mut look_again: Option<Duration> = None;
+            crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::landed_sweeps_waiting(
+                work_dir.as_path(),
+                waiting,
+                &mut look_again,
+            );
+            assert!(look_again.is_some(), "every look asks for the next one");
+        }
+    });
+    let said: Vec<&str> = entries
+        .iter()
+        .map(|entry| return entry.message.as_str())
+        .collect();
+    assert_eq!(
+        said,
+        vec![
+            "landed sweeps stay queued, because another one runs: the-first-sweep",
+            "landed sweeps stay queued, because another one runs: the-first-sweep the-second-sweep",
+        ]
+    );
+}
