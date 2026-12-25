@@ -173,6 +173,17 @@ use crate::preparing_rules::rules_ready_to_run::CompiledProgram;
 use crate::preparing_rules::listing_mistakes_once::mistake_with_its_rule;
 
 /// What:
+/// Where this program keeps what it has to remember.
+/// Why:
+/// The record of what a session was told lies there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { folderForRememberedThings } from './folder_for_remembered_things.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::folder_for_remembered_things::folder_for_remembered_things;
+
+/// What:
 /// What a session has not been told yet.
 /// Why:
 /// Both kinds of news are remembered in the same file,
@@ -262,35 +273,20 @@ pub fn news_for(
 /// What:
 /// Gives the path of the file for one kind of shell.
 /// Why:
-/// The standard for these folders has one for what a program remembers,
-/// apart from what a person configures.
 /// Shells of different kinds never wait for or overwrite each other.
 fn state_file(shell: Shell) -> Option<PathBuf> {
     // What:
-    // `var_os` gives a variable or `None`,
-    // `filter` turns an empty one into `None` as well,
-    // and `or_else` tries the next way when there is `None`.
-    // The `?` ends the function with `None` when that fails too.
+    // The `?` ends the function with `None` when there is no folder to remember anything in.
+    // `join` appends the file's name, and `Some(..)` marks the path as present.
     // Why:
-    // The standard says that an empty variable counts as not set.
+    // Without a folder nothing is remembered, and the caller tells everything again.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const state = process.env.XDG_STATE_HOME || (home && join(home, '.local', 'state'));
+    // const folder = folderForRememberedThings(); if (folder === undefined) return undefined;
+    // return join(folder, `${shellName(shell)}.state`);
     // ```
-    let state: PathBuf = std::env::var_os("XDG_STATE_HOME")
-        .filter(|value| return !value.is_empty())
-        .map(PathBuf::from)
-        .or_else(|| {
-            let home = std::env::var_os("HOME")?;
-            return Some(PathBuf::from(home).join(".local").join("state"));
-        })?;
-    return Some(
-        state
-            .join("monochromatic-dev")
-            .join("before-enter")
-            .join(format!("{}.state", shell_name(shell))),
-    );
+    return Some(folder_for_remembered_things()?.join(format!("{}.state", shell_name(shell))));
 }
 
 /// What:

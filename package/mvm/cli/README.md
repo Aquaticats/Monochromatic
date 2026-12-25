@@ -668,7 +668,11 @@ reaches mvm's output.
 
 `mvm run-commit` runs one command line in a checkout of the current worktree's commit on a fresh machine and returns that command's output and exit code.
 It knows nothing of tasks,
-so any shell command line works:
+so any shell command line works.
+A line of several steps goes on after one that fails,
+as in any shell,
+and the exit code is that of the last step:
+join steps with `&&` when a failure is to end the line.
 
 ```sh
 # Run one command line on a fresh machine from the worktree's prepared template

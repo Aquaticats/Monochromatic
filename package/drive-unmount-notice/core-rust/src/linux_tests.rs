@@ -106,7 +106,7 @@ const PATIENCE: Duration = Duration::from_secs(10);
 /// How long to listen for a notice that must not come.
 const SILENCE: Duration = Duration::from_millis(500);
 /// Where the played drive is mounted.
-const MOUNT_POINT: &str = "/media/root/TRIAL";
+pub(crate) const MOUNT_POINT: &str = "/media/root/TRIAL";
 /// The played drive's block device.
 const BLOCK: &str = "/org/freedesktop/UDisks2/block_devices/loop0";
 
@@ -119,10 +119,10 @@ type Objects = HashMap<OwnedObjectPath, HashMap<String, HashMap<String, OwnedVar
 
 /// The played UDisks:
 /// whether the drive is mounted.
-struct Udisks {
+pub(crate) struct Udisks {
     /// Shared with the test,
     /// which flips it.
-    mounted: Arc<Mutex<bool>>,
+    pub(crate) mounted: Arc<Mutex<bool>>,
 }
 
 /// Turn any D-Bus value into an owned one.
@@ -167,11 +167,11 @@ impl Udisks {
 
 /// A private bus,
 /// ended when the test is.
-struct Bus {
+pub(crate) struct Bus {
     /// The running `dbus-daemon`.
     daemon: Child,
     /// How to connect to it.
-    address: String,
+    pub(crate) address: String,
 }
 
 /// Ending the program with the value.
@@ -187,7 +187,7 @@ impl Drop for Bus {
 
 /// Start a `dbus-daemon` on an abstract socket,
 /// which leaves no file.
-fn private_bus() -> Bus {
+pub(crate) fn private_bus() -> Bus {
     let mut daemon = Command::new("dbus-daemon")
         .args([
             "--session",
@@ -209,7 +209,7 @@ fn private_bus() -> Bus {
 }
 
 /// A new link to the private bus.
-fn connect(address: &str) -> Connection {
+pub(crate) fn connect(address: &str) -> Connection {
     let built: zbus::Result<Connection> = zbus::block_on(async {
         return zbus::connection::Builder::address(address).build().await;
     });

@@ -614,8 +614,13 @@ internal fun trackListPlaceholder(
                 ) / 2
             ).coerceAtLeast(0.dp)
     }
-    /** Padding that clears the navigation bar where the area reaches the screen edge. */
-    val edge: Modifier = if (reachesScreenEdge) {
+    /** Room the round button takes at the window's bottom, or nothing where it does not stand. */
+    val clearance: Dp = deckButtonClearance()
+    /** Padding that keeps the area clear of the button or the navigation bar. */
+    val edge: Modifier = if (clearance > 0.dp) {
+        // The round button floats over the window's bottom, and its clearance holds the system bar's height too.
+        Modifier.padding(bottom = clearance)
+    } else if (reachesScreenEdge) {
         Modifier.windowInsetsPadding(WindowInsets.navigationBars)
     } else {
         Modifier

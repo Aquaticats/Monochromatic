@@ -266,7 +266,12 @@ and on the owner's machine the switch stood after the first one.
     one writer each.
     Moved and running:
     `package/claude-cpu-cap/daemon`,
-    `package/garage-file-sync/linux-client`.
+    `package/garage-file-sync/linux-client`,
+    `package/pi-shared/subagent-driver`,
+    `package/claude-code-plugin/stop-reminder`,
+    `package/monorepo-task/core-exec` (the daily update),
+    `package/hardware-error/watch`.
     Moved,
-    and running on this machine only once an alpha of it is out and installed:
-    `package/file-enforcer` (`5c39bdfdeb4`).
+    and running on this machine only once an alpha of each is out and installed:
+    `package/file-enforcer` (`5c39bdfdeb4`),
+    `package/before-enter/cli` (`3de1f8f7e48`).
