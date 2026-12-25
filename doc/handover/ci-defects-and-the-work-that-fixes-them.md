@@ -43,34 +43,36 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T08:33-05:00.
+as of 2026-12-25T08:52-05:00.
 
 With a writer:
 
 - `feat/monorepo-task-core-exec-a-product-release-takes-a-commit-the-push-checks-passed`:
   the releases of the IDE and the music player.
+  Built;
+  a second look found four cases in which an older pass beat a newer red
+  (2026-12-25),
+  and its writer mends them before it lands.
   When no run on `main` proves the commit,
   the release starts the push checks for it itself,
   because of 120 player commits a run on `main` would have proven 13.
 - `perf/monorepo-task-core-exec-the-closure-check-compiles-each-dependency-once`:
   101 and 111 job minutes in the last two finished runs on `main`,
   a quarter of each.
-- `fix/forbidden-strings-cli-its-container-tests-start-on-any-machine`:
-  four container tests of the scanner build on an image that only one computer has.
-- `perf/environment-launcher-starts-from-one-bundled-file`:
-  a start of `launcher` opens 74 source files of ours,
-  and took 126 to 138 ms where its bundle took 46 and an empty Node 25
-  (measured in turns on 2026-12-25);
-  with the disk count of `terminal-exec/cli`.
+- the ninth bundle,
+  on `fix/forbidden-strings-cli-its-container-tests-start-on-any-machine`:
+  four container tests of the scanner built on an image that only one computer has,
+  and pass on GitHub now;
+  and the server of `file-enforcer` looked at its worktree every 20 ms while it waited,
+  and does so once a second now.
 - `refactor/nested-wayland-session-the-window-speed-tests-use-the-shared-comparison`:
   the speed tests of the windows and `package/speed-comparison-in-turns/core-rust` each take turns with code of their own.
-- `test/fs-id-cli-counts-the-disk-work-of-a-question` and
-  `test/file-enforcer-cli-counts-the-disk-work-of-a-check`.
-- the eighth bundle,
-  on `ci/multi-apt-asks-only-ubuntus-own-lists`:
-  `apt-get update` asks other vendors' package lists too,
-  and one of them answered 403 from 2026-12-12 to 2026-12-16;
-  with the disk count of `dependency-catalog/cli-tighten`.
+- disk counts for `page-weight/cli`,
+  `repository-link/check` and `wg/cli-allowedips`,
+  a growth test for `forbidden-strings/cli`,
+  and the fuzz runs no job starts,
+  every night
+  (`ci/multi-the-fuzz-runs-no-job-starts-run-every-night`).
 - `feat/monorepo-task-core-exec-every-package-has-a-speed-test-or-says-whose-test-covers-it`.
 - `fix/monorepo-task-core-exec-every-download-tries-again-after-a-lost-connection`:
   eight programs start `curl` once;
@@ -317,6 +319,15 @@ Found by a review on 2026-12-24 and confirmed at the source.
   "Wait for the tests".
   In work,
   with the music player's.
+- **The files of a release can be fetched before its tests ended.**
+  The builds upload them as artifacts of the workflow run,
+  the APK signed with the release key among them,
+  and this repository is public.
+  They stay for seven days,
+  also when the release is refused.
+  Nothing is attested,
+  tagged or released from them.
+  Open.
 - **On Windows,
   Node is checked against a list from the server it came from**,
   because the lock file records no Windows archive.
@@ -401,5 +412,6 @@ and names each one it left out.
   counted on 2026-12-25.
   And a command built from many modules opens each:
   56 of one library for one `backup-path`.
-  If the bundled `launcher` holds,
+  `launcher` starts from one bundled file since 2026-12-25T08:49-05:00;
+  if that holds,
   the other small commands can follow it.
