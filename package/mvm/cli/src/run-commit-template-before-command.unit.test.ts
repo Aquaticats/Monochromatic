@@ -236,7 +236,7 @@ await describe({
       },
     },),
     it({
-      name: 'on Google Cloud snapshots the disk after setup and before the command, and publishes only the snapshot',
+      name: 'on Google Cloud labels the disk as template after setup and before the command, with no snapshot',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         const fixture = await gitFixture(sandbox,);
@@ -263,19 +263,21 @@ await describe({
         const setupAt = calls.findIndex(function isSetup(call,) {
           return call.includes('compute ssh') && call.includes(RUN_COMMIT_SETUP_MARKER,);
         },);
-        const snapshotAt = calls.findIndex(function isSnapshot(call,) {
-          return call.includes('compute snapshots create',);
+        const labelAt = calls.findIndex(function isLabel(call,) {
+          return call.includes('compute disks update') && call.includes('--update-labels=mvm-template=');
         },);
         const commandAt = calls.findIndex(function isCommand(call,) {
           return call.includes('compute ssh') && call.includes('echo hi',) && (!call.includes(RUN_COMMIT_SETUP_MARKER,));
         },);
-        const publishAt = calls.findIndex(function isPublish(call,) {
-          return call.includes('compute disks create') && call.includes('--source-snapshot=',);
-        },);
         expect(setupAt,).toBeGreaterThanOrEqual(0,);
-        expect(snapshotAt,).toBeGreaterThan(setupAt,);
-        expect(commandAt,).toBeGreaterThan(snapshotAt,);
-        expect(publishAt,).toBeGreaterThan(commandAt,);
+        expect(labelAt,).toBeGreaterThan(setupAt,);
+        expect(commandAt,).toBeGreaterThan(labelAt,);
+        expect(calls.some(function isSnapshot(call,) {
+          return call.includes('compute snapshots create',);
+        },),).toBe(false,);
+        expect(calls.some(function isPublish(call,) {
+          return call.includes('compute disks create') && call.includes('--source-snapshot=',);
+        },),).toBe(false,);
         const world = await readGcloudWorld({ state, },);
         expect(world.instances ?? [],).toEqual([],);
         expect(world.snapshots ?? [],).toEqual([],);

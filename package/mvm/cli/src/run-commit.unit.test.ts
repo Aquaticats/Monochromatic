@@ -2465,16 +2465,10 @@ await describe({
             expect(disk?.name,).toBe(`mvm-${templateName}`,);
             expect(disk?.labels?.mvm,).toBe('true',);
             const diskCreates = await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },);
-            const imageDiskCreates = diskCreates.filter(function fromImage(call,) {
-              return !call.join(' ',).includes('--source-snapshot=',);
-            },);
-            expect(imageDiskCreates,).toHaveLength(1,);
-            const diskCreateText = imageDiskCreates[0]?.join(' ',) ?? '';
+            expect(diskCreates,).toHaveLength(1,);
+            const diskCreateText = diskCreates[0]?.join(' ',) ?? '';
             expect(diskCreateText,).toContain('--image-family=ubuntu-2404-lts-amd64',);
             expect(diskCreateText,).toContain('--image-project=ubuntu-os-cloud',);
-            expect(diskCreates.filter(function fromSnapshot(call,) {
-              return call.join(' ',).includes('--source-snapshot=',);
-            },),).toHaveLength(1,);
             const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
             expect(creates,).toHaveLength(1,);
             const createText = creates[0]?.join(' ',) ?? '';
@@ -2537,9 +2531,8 @@ await describe({
               cwd: fixture.work,
             },);
             expect(result.exitCode,).toBe(0,);
-            const diskCreates = await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },);
-            expect(diskCreates,).toHaveLength(1,);
-            expect(diskCreates[0]?.join(' ',),).toContain('--source-snapshot=',);
+            expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },),)
+              .toEqual([],);
             const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
             expect(creates,).toHaveLength(1,);
             expect(creates[0]?.join(' ',),).toContain(`--disk=name=mvm-${templateName},boot=yes,auto-delete=no`,);
@@ -3290,11 +3283,8 @@ await describe({
             expect(creates[1]?.join(' ',),).toContain('--provisioning-model=STANDARD',);
             expect(creates[0]?.join(' ',),).toContain('--disk=name=mvm-wt-',);
             expect(creates[1]?.join(' ',),).toContain('--disk=name=mvm-wt-',);
-            const spotDiskCreates = await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },);
-            expect(spotDiskCreates.filter(function fromImage(call,) {
-              return !call.join(' ',).includes('--source-snapshot=',);
-            },),).toHaveLength(1,);
-            expect(spotDiskCreates,).toHaveLength(2,);
+            expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },),)
+              .toHaveLength(1,);
             const world = await readGcloudWorld({ state, },);
             expect(world.instances ?? [],).toEqual([],);
             expect(world.disks ?? [],).toHaveLength(1,);

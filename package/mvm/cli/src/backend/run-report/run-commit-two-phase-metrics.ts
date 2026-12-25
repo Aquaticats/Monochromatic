@@ -58,15 +58,24 @@ export function runCommitTwoPhaseGuestScripts({
   readonly setupScript: string;
   readonly commandScript: string;
 } {
+  /**
+   Shell preamble shared by both phases.
+   */
   const preamble = metricsShellPreamble({
     checkoutMarkPath: posixQuotedWord(checkoutMarkPath,),
     markPath: posixQuotedWord(markPath,),
     metricsPath: posixQuotedWord(metricsPath,),
   },);
+  /**
+   Mark paths exported to the inner scripts.
+   */
   const exports = [
     `export ${RUN_METRICS_CHECKOUT_ENV}=${posixQuotedWord(checkoutMarkPath,)}`,
     `export ${RUN_METRICS_MARK_ENV}=${posixQuotedWord(markPath,)}`,
   ];
+  /**
+   Shell lines stopping a phase sampler.
+   */
   const stopSampler = [
     'if [ -n "$mvm_sampler_pid" ]; then',
     '  kill -TERM "$mvm_sampler_pid" 2>/dev/null || true',
@@ -74,6 +83,9 @@ export function runCommitTwoPhaseGuestScripts({
     '  mvm_sampler_pid=""',
     'fi',
   ];
+  /**
+   Shell lines that write the final metrics file.
+   */
   const epilogue = metricsShellEpilogue('$mvm_metrics_status',);
   return {
     commandScript: [
@@ -102,7 +114,7 @@ export function runCommitTwoPhaseGuestScripts({
       String.raw`  printf 'mvm_metrics_total_start=%s\n' "$mvm_metrics_total_start"`,
       String.raw`  printf 'mvm_metrics_cpus=%s\n' "$mvm_metrics_cpus"`,
       String.raw`  printf 'mvm_metrics_usec_start=%s\n' "$mvm_metrics_usec_start"`,
-      '} > "${mvm_metrics_file}.state"',
+      String.raw`} > "${mvm_metrics_file}.state"`,
       'exit 0',
       '',
     ].join('\n',),

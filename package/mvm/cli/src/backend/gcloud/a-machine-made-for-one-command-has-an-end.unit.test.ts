@@ -453,7 +453,7 @@ await describe({
             },);
           }
           await killWhileItsCommandRuns({
-            commandsBefore: savedTemplate ? 1 : 0,
+            commandsBefore: savedTemplate ? 2 : 0,
             prepared,
             sandbox,
           },);

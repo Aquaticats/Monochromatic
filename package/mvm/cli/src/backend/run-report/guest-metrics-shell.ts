@@ -319,7 +319,7 @@ export function metricsShellEpilogue(innerStatus: string,): readonly string[] {
     String.raw`  printf 'highest_processors_centi=%s\n' "$mvm_metrics_peak_cpu"`,
     String.raw`  printf 'peak_memory_bytes=%s\n' "$mvm_metrics_peak_mem"`,
     '} 2>/dev/null > "$mvm_metrics_file" || true',
-    'rm --force "$mvm_metrics_peak_file" "$mvm_metrics_mark_file" "$mvm_metrics_checkout_file" "${mvm_metrics_file}.state" 2>/dev/null || true',
+    String.raw`rm --force "$mvm_metrics_peak_file" "$mvm_metrics_mark_file" "$mvm_metrics_checkout_file" "${mvm_metrics_file}.state" 2>/dev/null || true`,
   ];
 }
 

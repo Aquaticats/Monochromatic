@@ -9,6 +9,7 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import type { GuestCommandOutcome, } from './connection-lost.ts';
+import { runCommitTwoPhaseGuestScripts, } from '../run-report/run-commit-two-phase-metrics.ts';
 import type { RunCommitPort, } from './port.ts';
 
 //region Shapes
@@ -307,6 +308,106 @@ export async function saveRunCommitTemplateAfterCommand({
   catch (error: unknown) {
     rl.info(`could not update the template ${templateName}: ${caughtValueText(error,)}`,);
   }
+}
+
+
+/**
+ Runs the command of one chosen provider port, measuring both guest phases
+ unless the report is off.
+
+ @param commandScript - plain command phase script
+
+ @param interrupted - flag set when a signal interrupts this run
+
+ @param machineName - ephemeral machine name without mvm's prefix
+
+ @param port - chosen provider port
+
+ @param quietReport - whether the caller asked for no report
+
+ @param rl - logger
+
+ @param script - one-script guest script for providers without two phases
+
+ @param setupScript - plain setup phase script
+
+ @param signal - abort signal that stops the streams
+
+ @param templateName - worktree template name
+
+ @param templatePresent - whether a template existed before this run
+
+ @param templateState - flag destroy reads to decide whether to keep a template
+
+ @returns the command's exit status
+
+ @example
+ ```ts
+ const code = await runChosenPortCommand({ commandScript, interrupted, machineName, port, quietReport: false, rl, script, setupScript, signal, templateName, templatePresent, templateState });
+ ```
+ */
+export async function runChosenPortCommand({
+  commandScript,
+  interrupted,
+  machineName,
+  port,
+  quietReport,
+  rl,
+  script,
+  setupScript,
+  signal,
+  templateName,
+  templatePresent,
+  templateState,
+}: {
+  readonly commandScript: string;
+  readonly interrupted: { readonly flag: boolean; };
+  readonly machineName: string;
+  readonly port: RunCommitPort;
+  readonly quietReport: boolean;
+  readonly rl: PhaseLogger;
+  readonly script: string;
+  readonly setupScript: string;
+  readonly signal: AbortSignal;
+  readonly templateName: string;
+  readonly templatePresent: boolean;
+  readonly templateState: { saved: boolean; };
+},): Promise<number> {
+  if (port.templateBeforeCommand !== true) {
+    return await port.streamCommand({
+      name: machineName,
+      signal,
+      words: [
+        'sh',
+        '-c',
+        script,
+      ],
+    },);
+  }
+  /**
+   Measured scripts for a two-phase provider, spanning both guest phases.
+   */
+  const measured = (quietReport)
+    ? {
+      commandScript,
+      setupScript,
+    }
+    : runCommitTwoPhaseGuestScripts({
+      commandScript,
+      setupScript,
+    },);
+  return (await runRunCommitGuestPhases({
+    commandScript: measured.commandScript,
+    interrupted,
+    machineName,
+    port,
+    rl,
+    setupScript: measured.setupScript,
+    signal,
+    templateName,
+    templatePresent,
+    templateState,
+  },)).code;
 }
 
 //endregion Phases

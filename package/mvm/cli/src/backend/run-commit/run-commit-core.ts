@@ -18,7 +18,7 @@ import { ownedRunRecordPort, } from '../run-owned-machines.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import { keepCleaningUpThroughSignals, } from './keep-cleaning-up-through-signals.ts';
 import {
-  runRunCommitGuestPhases,
+  runChosenPortCommand,
   saveRunCommitTemplateAfterCommand,
 } from './run-commit-guest-phases.ts';
 import { acquireRunCommitLock, } from './run-commit-lock.ts';
@@ -38,7 +38,6 @@ import type { CreatedMachine, } from '../types.ts';
 import {
   runCommitGuestScript,
 } from '../run-report/guest-metrics.ts';
-import { runCommitTwoPhaseGuestScripts, } from '../run-report/run-commit-two-phase-metrics.ts';
 import {
   reportRunCommit,
   runCommitJobOf,
@@ -395,33 +394,22 @@ async function runOnChosenPort({
    The command's own exit code.
    */
   /**
-   Measured scripts for a two-phase provider, spanning both guest phases.
+   The command's own exit code.
    */
-  const measured = (quietReport)
-    ? { commandScript, setupScript, }
-    : runCommitTwoPhaseGuestScripts({ commandScript, setupScript, },);
-  const commandExitCode = (port.templateBeforeCommand === true)
-    ? (await runRunCommitGuestPhases({
-      commandScript: measured.commandScript,
-      interrupted,
-      machineName,
-      port,
-      rl,
-      setupScript: measured.setupScript,
-      signal: abort.signal,
-      templateName,
-      templatePresent: chosen.templatePresent,
-      templateState,
-    },)).code
-    : await port.streamCommand({
-      name: machineName,
-      signal: abort.signal,
-      words: [
-        'sh',
-        '-c',
-        script,
-      ],
-    },);
+  const commandExitCode = await runChosenPortCommand({
+    commandScript,
+    interrupted,
+    machineName,
+    port,
+    quietReport,
+    rl,
+    script,
+    setupScript,
+    signal: abort.signal,
+    templateName,
+    templatePresent: chosen.templatePresent,
+    templateState,
+  },);
   /**
    Result files that could not be copied out of the machine.
    */
