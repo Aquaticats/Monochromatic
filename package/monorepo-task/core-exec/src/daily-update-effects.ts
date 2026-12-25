@@ -91,8 +91,16 @@ export async function git({
  throw errorWithWhatGitPrinted(error,);
  ```
  */
-export function errorWithWhatGitPrinted(error: SubprocessError,): Error {
-  return new Error(`${error.message}\n${error.output.slice(-OUTPUT_TAIL_CHARACTERS,)}`, { cause: error, },);
+export function errorWithWhatGitPrinted(error: Readonly<Pick<SubprocessError, 'message' | 'output'>>,): Error {
+  /**
+   The last of what Git and its hooks printed.
+   */
+  const printed = error.output
+    .slice(-OUTPUT_TAIL_CHARACTERS,);
+  return new Error(
+    `${error.message}\n${printed}`,
+    { cause: error, },
+  );
 }
 
 /**
