@@ -274,6 +274,10 @@ class FolderStartHeapTest {
         val levelled: Long = states.settled("levels known")
         assertEquals(0.5f, known.trackOf(listed.uriAt(0))?.gain)
 
+        runBlocking {
+            val fresh: PackedTracks = FolderIndexSource.query(application, tree)!!.packedRows()!!
+            println("highest 0 DEBUG held=${known.listHeld() === listed} files=${listed.holdsTheSameFiles(fresh)} signed=${listed.holdsTheSameSignedFiles(fresh)} ${fresh.sizeBytesAt(0)}/${listed.sizeBytesAt(0)} ${fresh.modifiedMsAt(0)}/${listed.modifiedMsAt(0)} ${fresh.uriAt(0)} ${listed.uriAt(0)}")
+        }
         measureTheFirst(known) { states.settled("measuring") }
         println("index: highest ${states.peak}, levelled $levelled")
         scanned.search.close()
