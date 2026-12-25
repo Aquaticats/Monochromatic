@@ -84,13 +84,24 @@ and no error line.
 It sets `GDK_DISABLE=vulkan`,
 because GTK's Vulkan renderer picks a graphics card itself.
 The plain `test` task leaves this test out.
-[The module that starts a program in the compositor](../../terminal/app/tests/running_a_built_program_in_a_headless_compositor/mod.rs)
-lies in the terminal's package.
+[The crate that starts a program in the compositor](../../nested-wayland-session/starting-a-program-in-a-test-rust/README.md)
+is shared with the other window tests.
 
 The host needs GTK 4's development files,
 what the compositor's build needs (`pkg-config` finding `wayland-server`,
 `xkbcommon` and `libdrm`),
 and at run time Mesa's EGL with its software renderer and `dbus-daemon`.
+
+## Speed
+
+`test.wayland` also times the first window against the smallest GTK 4 window,
+taking turns in one compositor,
+and fails when the file manager's fastest turn takes more than 1.75 times the control's.
+On 2026-12-25 on GitHub's runner it took 1.36 times (110.8 ms against 81.6 ms),
+and against itself 1.00.
+
+It counts what a start does to the files of the start folder until the first window:
+each entry is looked at once and none is opened.
 
 ## Platform notes
 

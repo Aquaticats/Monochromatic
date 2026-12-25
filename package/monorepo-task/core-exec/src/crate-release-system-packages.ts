@@ -5,6 +5,7 @@
  @module
  */
 
+import { aptGetUpdateArgumentsForUbuntuPackageLists, } from './apt-get-update-arguments-for-ubuntu-package-lists.ts';
 import { runProgramOrEnd, } from './github-actions-step-support.ts';
 
 /**
@@ -51,7 +52,7 @@ export async function installSystemPackages(
     file: 'sudo',
     args: [
       'apt-get',
-      'update',
+      ...aptGetUpdateArgumentsForUbuntuPackageLists(),
     ],
     cwd: process.cwd(),
   },);

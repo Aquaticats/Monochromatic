@@ -64,6 +64,13 @@ The root `pants --no-pantsd export-codegen //:lint` checks `rust/require-rustdoc
 (this package is a cxx-qt file,
 so `rust/require-rustdoc` exempts its `use` imports and trait-impl methods).
 
+## Speed
+
+`test.wayland` times the first window against the smallest Qt Quick window,
+run by Qt's `qml` tool,
+and fails over 1.45 times the control's.
+On 2026-12-25 on GitHub's runner it took 1.10 times (127.6 ms against 116.4 ms).
+
 ## Layout
 
 - `src/main.rs`:

@@ -1326,7 +1326,16 @@ a pnpm version is a version or a tag,
 and a folder is one absolute path on one line.
 `src/pants-setup.unit.test.ts` holds these.
 
-## The test step of an npm publish
+## The build and test steps of an npm publish
+
+The workflow offers every workspace package that is not private,
+and `src/npm-publish-offers-every-public-package.unit.test.ts` fails when its list says otherwise.
+npm takes a package from the workflow only once the package's trusted publisher names it
+([the first publish](../../../doc/runbook/publish-npm-package-first-time.md)).
+
+`src/npm-publish-build.ts` builds the chosen package through its `build` target,
+and does nothing for a package that declares none:
+its sources publish as they are.
 
 `src/test-packed-npm-package.ts` runs in the pack job of `.github/workflows/npm-publish.yml`,
 after the tarball is packed and before it is uploaded as an artifact.
@@ -1347,6 +1356,10 @@ after the tarball is packed and before it is uploaded as an artifact.
   the package's `dist/` folders are replaced with the ones in the tarball,
   and compared with them again after every task,
   because a task may rebuild the package and may write only the same bytes.
+  A package with no `build` target has no `dist/`:
+  every file of its tarball but the manifest has to be the folder's,
+  before the first task and after every one,
+  and the license `pnpm pack` takes from the repository's root has to be that one.
   The tarball's manifest is not put in place:
   it drops the `./ts` entries the repository's own imports use,
   and the pack job's tarball inspection and smoke test check it.
@@ -3936,6 +3949,26 @@ which is the case this guard is written for.
 
 [reuse]: https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations
 [github-merge-keys]: https://github.com/orgs/community/discussions/185877
+
+### The apt-get update check the lint step runs
+
+GitHub's Ubuntu runner images carry package lists of other vendors in `/etc/apt/sources.list.d`,
+and `apt-get update` fails when one of them does not answer
+([it happened][tests-red-audit]).
+So a workflow step writes
+`node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts`,
+which asks only Ubuntu's own lists and tries a failed one again;
+the CI programs that run the command take the same arguments from
+`src/apt-get-update-arguments-for-ubuntu-package-lists.ts`,
+which says what each option is for.
+
+The lint step refuses a workflow or composite action that writes `apt-get update` itself,
+and names the program to write instead
+(`src/ci-push-checks-workflow-apt-get-update.ts`).
+It reads line by line,
+so it does not see a command split over two lines.
+
+[tests-red-audit]: ../../../doc/audit/tests-red-now-and-then-on-github-2026-12-25.md
 
 ### The family this check stops counting
 
