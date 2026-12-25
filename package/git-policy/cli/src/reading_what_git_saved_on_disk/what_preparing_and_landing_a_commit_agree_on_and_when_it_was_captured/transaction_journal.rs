@@ -315,7 +315,7 @@ pub fn write_correction_debts(
 
 /// Reads the corrections a request carried,
 /// or none when it carried none.
-pub fn read_correction_debts(scratch: &Path) -> Vec<CorrectionDebt> {
+pub fn read_correction_debts(scratch: &std::path::Path) -> Vec<CorrectionDebt> {
     let text: String =
         std::fs::read_to_string(scratch.join(CORRECTIONS_FILE_NAME)).unwrap_or_default();
     return correction_debts_of_json(text.as_str());
