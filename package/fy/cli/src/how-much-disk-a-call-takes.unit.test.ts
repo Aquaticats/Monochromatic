@@ -64,7 +64,7 @@ const MODULE_FILE = 'basket.mjs';
  */
 const MODULE_TEXT = [
   'export function order(item, count) {',
-  '  return `${count} x ${item}`;',
+  "  return String(count) + ' x ' + item;",
   '}',
   '',
 ].join('\n',);
@@ -107,7 +107,7 @@ async function allowed(path: string,): Promise<WorkAllowed> {
    What reading the path once allows.
    */
   const once = await readingEachFileOnce(path,);
-  if (path.endsWith('/package.json',) && once.opens === undefined) {
+  if (path.endsWith('/package.json',) && (once.opens === undefined)) {
     return {
       failedOpens: 1,
       stats: ANY_NUMBER,
