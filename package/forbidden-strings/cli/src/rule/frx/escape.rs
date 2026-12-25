@@ -53,6 +53,46 @@ fn needs_escape(ch: char) -> bool {
     );
 }
 
+/// What:
+///     Whether `ch` does something in a pattern instead of matching itself,
+///     or can only be written escaped.
+///     `char` is one character;
+///     `matches!` answers whether it is one of those listed,
+///     with `|` read as "or".
+///     Unlike `needs_escape`,
+///     it leaves out whitespace,
+///     `#`,
+///     `-` and `/`,
+///     which match themselves where a word is written.
+/// Why:
+///     A body of several lines without any of these is plain words,
+///     not a pattern somebody wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isPatternSyntax = (ch: string): boolean => '.[](){}?|&~^$\\*+'.includes(ch);
+/// ```
+pub(super) fn is_pattern_syntax(ch: char) -> bool {
+    return matches!(
+        ch,
+        '.' | '['
+            | ']'
+            | '('
+            | ')'
+            | '{'
+            | '}'
+            | '?'
+            | '|'
+            | '&'
+            | '~'
+            | '^'
+            | '$'
+            | '\\'
+            | '*'
+            | '+'
+    );
+}
+
 /// Escapes one literal line into a verbose-dialect pattern matching it exactly.
 ///
 /// Each escapable metacharacter and whitespace byte gains a leading backslash;

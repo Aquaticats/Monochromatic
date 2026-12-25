@@ -403,7 +403,8 @@ fn a_large_rule_text_is_checked_in_one_pass() {
 // Words appended under one heading would be joined into one word that nobody wrote.
 #[test]
 fn several_lines_of_plain_text_under_one_heading_fail_closed() {
-    let err = parse_sections("==> qqq-words <==\nfirst-word\nsecond word\n").expect_err("two words");
+    let err =
+        parse_sections("==> qqq-words <==\nfirst-word\nsecond word\n").expect_err("two words");
     assert_eq!(
         err,
         LoadError::PlainTextLines {
