@@ -256,10 +256,11 @@ until step 4 reaches that program.
 2.  Done on 2026-12-24 (`f5062bf1249`):
     `package/desktop-notification/c-library`,
     and `package/desktop-notification/core` with `postNotification`.
-3.  The crate creates a channel at its first notification,
-    with the quiet start for one that asks for it.
-    Beside it,
-    the crate writes `<` and `&` so that a server which reads markup shows them.
+3.  Done on 2026-12-25 (`29fc0b546ed`,
+    `21d696d475f`):
+    the crate creates a channel at its first notification,
+    with the quiet start for one that asks for it,
+    and writes `<` and `&` so that a server which reads markup shows them.
+    Tried on a real Plasma 6.8.4 in a container.
 4.  Each program that uses `notify-send`,
-    one at a time,
-    the hardware watcher first.
+    one writer each.
