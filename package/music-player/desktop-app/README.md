@@ -432,6 +432,16 @@ and `music-player` takes any number of songs and folders there.
   The list keeps no walk,
   watcher,
   library file or place in the songs' folders.
+- A path below `$XDG_RUNTIME_DIR/doc/`,
+  which a Flatpak's document portal lends,
+  makes the whole opening that same list named "Opened songs",
+  even beside a folder or a song below `~/Music`,
+  because the portal's own mount is not a folder anyone chose (Written by Claude).
+  A lent song's track menu offers Play,
+  Start shuffle from here,
+  File details and Copy filename only:
+  no trash and no "Show in file manager",
+  because nothing may be written beside it and its folder cannot be shown.
 - A path that is not there and a file that is no song are passed over when something else opens.
   When the answered songs make a list,
   a song whose drive has not answered after a second and a half
