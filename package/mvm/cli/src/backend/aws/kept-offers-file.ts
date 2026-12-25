@@ -16,6 +16,10 @@ import {
 import { dirname, } from 'node:path';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  MS_PER_DAY,
+  MS_PER_MINUTE,
+} from '@monochromatic-dev/const-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import {
   hasErrorCode,
@@ -41,26 +45,6 @@ import {
 //region Constants
 
 /**
- Hours in a day.
- */
-const HOURS_PER_DAY = 24;
-
-/**
- Minutes in an hour.
- */
-const MINUTES_PER_HOUR = 60;
-
-/**
- Seconds in a minute.
- */
-const SECONDS_PER_MINUTE = 60;
-
-/**
- Milliseconds in a second.
- */
-const MILLISECONDS_PER_SECOND = 1_000;
-
-/**
  Minutes between updates of Amazon's published spot prices, which its Spot
  pricing page gives (https://aws.amazon.com/ec2/spot/pricing/, read 2026-12-25).
  */
@@ -76,10 +60,7 @@ const QUOTA_MAX_AGE_MINUTES = 15;
  Longest the instance types are used, in milliseconds: a day, as the Google
  Cloud machine types are kept, since what a type holds changes rarely.
  */
-export const KEPT_INSTANCE_TYPES_MAX_AGE_MS: number = HOURS_PER_DAY
-  * MINUTES_PER_HOUR
-  * SECONDS_PER_MINUTE
-  * MILLISECONDS_PER_SECOND;
+export const KEPT_INSTANCE_TYPES_MAX_AGE_MS: number = MS_PER_DAY;
 
 /**
  Longest a region's on-demand prices are used, in milliseconds: a day, as the
@@ -88,10 +69,7 @@ export const KEPT_INSTANCE_TYPES_MAX_AGE_MS: number = HOURS_PER_DAY
  with SNS notice (https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/price-changes.html,
  read 2026-12-25), so a day is short against such a change.
  */
-export const KEPT_ON_DEMAND_PRICES_MAX_AGE_MS: number = HOURS_PER_DAY
-  * MINUTES_PER_HOUR
-  * SECONDS_PER_MINUTE
-  * MILLISECONDS_PER_SECOND;
+export const KEPT_ON_DEMAND_PRICES_MAX_AGE_MS: number = MS_PER_DAY;
 
 /**
  Longest a region's spot prices are used, in milliseconds: five minutes.
@@ -103,10 +81,7 @@ export const KEPT_ON_DEMAND_PRICES_MAX_AGE_MS: number = HOURS_PER_DAY
  read 2026-12-25). One update interval keeps "cheapest first" right to the
  precision Amazon publishes, while a second listing a minute later asks nothing.
  */
-export const KEPT_SPOT_PRICES_MAX_AGE_MS: number = SPOT_PRICE_REFRESH_MINUTES
-  * MINUTES_PER_HOUR
-  * SECONDS_PER_MINUTE
-  * MILLISECONDS_PER_SECOND;
+export const KEPT_SPOT_PRICES_MAX_AGE_MS: number = SPOT_PRICE_REFRESH_MINUTES * MS_PER_MINUTE;
 
 /**
  Longest a region's quota values are used, in milliseconds: a quarter hour.
@@ -116,10 +91,7 @@ export const KEPT_SPOT_PRICES_MAX_AGE_MS: number = SPOT_PRICE_REFRESH_MINUTES
  quarter hour is short against a person asking for more and long enough that
  repeated listings in one piece of work ask nothing.
  */
-export const KEPT_QUOTAS_MAX_AGE_MS: number = QUOTA_MAX_AGE_MINUTES
-  * MINUTES_PER_HOUR
-  * SECONDS_PER_MINUTE
-  * MILLISECONDS_PER_SECOND;
+export const KEPT_QUOTAS_MAX_AGE_MS: number = QUOTA_MAX_AGE_MINUTES * MS_PER_MINUTE;
 
 /**
  Shape of the kept file, part of its name. Raise it when a kept record gains a

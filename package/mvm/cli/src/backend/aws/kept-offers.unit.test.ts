@@ -8,6 +8,7 @@
 
 import { join, } from 'node:path';
 
+import { MS_PER_HOUR, } from '@monochromatic-dev/const-core/ts';
 import {
   describe,
   expect,
@@ -16,6 +17,8 @@ import {
 import {
   AWS_OWN_PROFILE,
   createFleetOfOne,
+  KEPT_QUOTAS_MAX_AGE_MS,
+  KEPT_SPOT_PRICES_MAX_AGE_MS,
   keptOffersPath,
   readKeptOffers,
 } from '../../../dist/final/node/index.mjs';
@@ -130,7 +133,15 @@ function cases(): readonly {
 await describe({
   name: 'AWS kept offers and refusals',
   concurrency: 1,
-  children: cases()
+  children: [
+    it({
+      name: 'keeps spot prices and quotas for minutes, never for hours',
+      fn: () => {
+        expect(KEPT_SPOT_PRICES_MAX_AGE_MS,).toBeLessThan(MS_PER_HOUR,);
+        expect(KEPT_QUOTAS_MAX_AGE_MS,).toBeLessThan(MS_PER_HOUR,);
+      },
+    },),
+    ...cases()
       .map(function refusalCase({
         code,
         keptAfter,
@@ -225,4 +236,5 @@ await describe({
           },
         },);
       },),
+  ],
 },);
