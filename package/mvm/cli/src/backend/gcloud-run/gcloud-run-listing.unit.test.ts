@@ -50,6 +50,7 @@ import {
 } from '../../fixture.cli-harness.ts';
 import type { FakeGcloudRunWorld, } from './fixture.gcloud-run-cli-stand-in.ts';
 import { it, } from '../../fixture.test-limits.ts';
+import { finishedInTime, } from '../../fixture.wait-with-an-end.ts';
 
 //region Fixtures
 
@@ -309,28 +310,30 @@ async function runBuiltCliOnFixture({
     /**
      Completed CLI run.
      */
-    const result = await spawn(
-      process.execPath,
-      [
-        CLI_PATH,
-        ...GCLOUD_RUN_WORDS,
-        ...args,
-      ],
-      {
-        env: checkedSandboxEnvironment({
-          env: {
-            [CONTAINER_ROUTES_DIR_ENV]: fixture.routes,
-            [FAKE_STATE_ENV]: fixture.state,
-            [GCLOUD_COMMAND_ENV]: JSON.stringify([
-              process.execPath,
-              STAND_IN_PATH,
-            ],),
-            PATH: '',
-          },
-          home: fixture.home,
-        },),
-      },
-    );
+    const result = await finishedInTime({
+      running: spawn(
+        process.execPath,
+        [
+          CLI_PATH,
+          ...GCLOUD_RUN_WORDS,
+          ...args,
+        ],
+        {
+          env: checkedSandboxEnvironment({
+            env: {
+              [CONTAINER_ROUTES_DIR_ENV]: fixture.routes,
+              [FAKE_STATE_ENV]: fixture.state,
+              [GCLOUD_COMMAND_ENV]: JSON.stringify([
+                process.execPath,
+                STAND_IN_PATH,
+              ],),
+              PATH: '',
+            },
+            home: fixture.home,
+          },),
+        },
+      ),
+    },);
     return {
       exitCode: 0,
       stderr: result.stderr,

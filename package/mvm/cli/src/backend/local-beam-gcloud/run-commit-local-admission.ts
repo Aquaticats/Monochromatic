@@ -1,6 +1,9 @@
 /**
- Whether this workstation takes one `run-commit` job, and whether before every
- other place or only after them.
+ Whether this workstation is asked for one job at all, and if it is, before
+ every other place or only after them.
+
+ `create`, `run-commit` and `sizes` all read this answer, so the place order one
+ command states is the order the others follow.
 
  @module
  */
@@ -8,6 +11,7 @@
 import type { MachineKind, } from '../machine-kind.ts';
 import { localRefusalReason, } from './chain.ts';
 import type { VirtualContext, } from './chain-types.ts';
+import type { ImageExclusions, } from './image-exclusions.ts';
 import { jobAsk, } from './job-ask.ts';
 
 //region Admission
@@ -18,22 +22,35 @@ import { jobAsk, } from './job-ask.ts';
  */
 export type LocalAdmission =
   | {
+    /**
+     Why this workstation is not asked, in words a person reads.
+     */
     readonly order: 'never';
     readonly reason: string;
   }
-    | { readonly order: 'first'; }
+    | {
+      readonly order: 'first';
+      /**
+       Why this machine's load would pass it over, or empty text.
+       */
+      readonly loadRefusal: string;
+    }
     | {
       readonly order: 'last';
       readonly reason: string;
     };
 
 /**
- Asks the toolchain whether this workstation can run the job, and the readings
- whether it takes it before the other places.
+ Asks whether this workstation's route for this kind of job can run it, and the
+ readings whether it takes it before the other places.
 
  @param ctx - virtual context
 
  @param kind - kind of machine the job runs on
+
+ @param exclusions - places that cannot make the request's image
+
+ @param image - image the caller named, when one
 
  @param memoryGiB - memory the caller wrote, when any
 
@@ -48,15 +65,33 @@ export type LocalAdmission =
  */
 export async function admitThisWorkstation({
   ctx,
+  exclusions,
+  image,
   kind,
   memoryGiB,
   vcpus,
 }: {
   readonly ctx: VirtualContext;
+  readonly exclusions?: ImageExclusions;
+  readonly image?: string;
   readonly kind: MachineKind;
   readonly memoryGiB?: number;
   readonly vcpus?: number;
 },): Promise<LocalAdmission> {
+  /**
+   This workstation's route for this kind of job.
+   */
+  const localPlace = (kind === 'container') ? 'podman' : 'libvirt';
+  /**
+   Why this route cannot make the image, when it cannot.
+   */
+  const leftOut = exclusions?.get(localPlace,);
+  if (leftOut !== undefined) {
+    return {
+      order: 'never',
+      reason: leftOut,
+    };
+  }
   /**
    Toolchain answer of this kind's local route.
    */
@@ -66,11 +101,13 @@ export async function admitThisWorkstation({
   if (!toolchain.usable) {
     return {
       order: 'never',
-      reason: toolchain.reason,
+      reason: (kind === 'container')
+        ? `local container route cannot run: ${toolchain.reason}`
+        : `local backend cannot run: ${toolchain.reason}`,
     };
   }
   /**
-   This machine's readings at the moment of the run.
+   This machine's readings at the moment of the ask.
    */
   const probe = await ctx.probeResources();
   ctx.logReadings(probe,);
@@ -79,6 +116,7 @@ export async function admitThisWorkstation({
    */
   const reason = localRefusalReason({
     ask: jobAsk({
+      ...((image === undefined) ? {} : { image, }),
       kind,
       ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
       ...((vcpus === undefined) ? {} : { vcpus, }),
@@ -86,7 +124,10 @@ export async function admitThisWorkstation({
     probe,
   },);
   return (reason === '')
-    ? { order: 'first', }
+    ? {
+      loadRefusal: '',
+      order: 'first',
+    }
     : {
       order: 'last',
       reason,
