@@ -91,8 +91,9 @@ impl Rig {
     fn visit(&mut self, song: &str, start_playing: bool, auto_play: bool) {
         self.name(&[song], start_playing, auto_play);
         let wanted = self.tree.path(song);
+        // The paths are asked about on another thread, so also a song that is current already is waited for.
         self.turn_until("the named song was not selected", |controller| {
-            return controller.queue.current_path() == Some(&wanted);
+            return controller.folder_wait.is_none() && controller.queue.current_path() == Some(&wanted);
         });
     }
 

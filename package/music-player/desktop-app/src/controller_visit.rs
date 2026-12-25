@@ -40,6 +40,17 @@ use std::path::PathBuf;
 use crate::controller::Controller;
 
 /// What:
+///     `Command` is what the window asks of the engine.
+/// Why:
+///     Play is asked for as the Play button asks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Command } from './command';
+/// ```
+use crate::command::Command;
+
+/// What:
 ///     `PendingOpenKind` says what an opening is to do once its list has come.
 /// Why:
 ///     A song named meanwhile changes that.
@@ -185,20 +196,22 @@ impl Controller {
             }
             return;
         }
-        // The song may stand in the finished list, or only among the rows a walk has shown so far.
-        let row: Option<usize> = self
-            .queue
-            .position_of_path(&song)
-            .or_else(|| {
-                let shown = &self.folder_questions.rows;
-                return (0..shown.len()).find(|row| return shown.get(*row) == Some(&song));
-            });
-        let Some(found) = row else {
+        // A song of the list is selected as a press selects it, and started like Play when it is to play.
+        if let Some(found) = self.queue.position_of_path(&song) {
+            self.select_row(found);
+            if play {
+                self.handle_command(Command::Play);
+            }
+            return;
+        }
+        // A walk that still runs has shown the song as a row, and the list has not got it yet.
+        let shown = &self.folder_questions.rows;
+        let Some(row) = (0..shown.len()).find(|row| return shown.get(*row) == Some(&song)) else {
             tracing::info!(path = %song.display(), "the named song is not in the open folder's list");
             return;
         };
         let activation: RowActivation = if play { RowActivation::SelectAndPlay } else { RowActivation::SelectOnly };
-        self.press_row(found, &song, activation);
+        self.press_row(row, &song, activation);
     }
 }
 
