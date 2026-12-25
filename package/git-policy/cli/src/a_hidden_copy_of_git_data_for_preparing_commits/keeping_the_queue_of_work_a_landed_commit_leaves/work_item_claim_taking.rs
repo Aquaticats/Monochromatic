@@ -552,7 +552,7 @@ fn take_entry(
     return match WorkItem::decode(text.as_str()) {
         // The record is the work the file name says;
         // a record of other work would be settled as done under this id.
-        Ok(item) if item.id() == id || item.id_before_the_branch() == id => Ok(Some(Claimed {
+        Ok(item) if item.matches_record_name(id) => Ok(Some(Claimed {
             id: id.to_owned(),
             name,
             item,
