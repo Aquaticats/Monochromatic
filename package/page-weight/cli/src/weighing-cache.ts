@@ -7,15 +7,12 @@
 
 import { readFile, } from 'node:fs/promises';
 
-import {
-  wireSize,
-  WIRE_SIZE_UNAVAILABLE,
-} from './size.ts';
+import { wireSize, } from './size.ts';
 
 /**
  Result of measuring a file's wire size: its bytes, or the sentinel when the file cannot be measured.
  */
-export type WireSizeResult = number | typeof WIRE_SIZE_UNAVAILABLE;
+export type WireSizeResult = Awaited<ReturnType<typeof wireSize>>;
 
 /**
  Reads and wire sizes shared by every page of one run, so a file that two pages name is read and measured once.
