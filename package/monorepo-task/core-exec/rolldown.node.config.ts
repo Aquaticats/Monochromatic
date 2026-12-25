@@ -53,6 +53,7 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/ci-push-checks-testing.ts',
     './src/ci-push-checks-closure-testing.ts',
     './src/ci-push-checks-package-testing.ts',
+    './src/ci-push-checks-rust-lint-testing.ts',
     './src/ci-push-checks-rust-tests-testing.ts',
     './src/ci-push-checks-android-app-testing.ts',
     './src/rust-ubuntu-packages.ts',

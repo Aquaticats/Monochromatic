@@ -5622,3 +5622,100 @@ which did the same for the container tests.
   and said so in its first sentence.
 - **Rounds:**
   None.
+
+### The texts of 33 issues brought up to date, and three new ones, 2026-12-24
+
+- **Asked:**
+  one subagent for one issue of the October duplicate-code review:
+  write its text again so that every statement is true of the checkout today,
+  and change nothing else.
+  Then the text of a new issue for each group of copies no issue covered.
+- **Time:**
+  8 to 28 minutes for the 26 runs whose time was still at hand,
+  all ended by themselves,
+  16 at once.
+- **Done:**
+  every text arrived and named what was met,
+  what was open and what it could not settle.
+- **Report against result:**
+  for every text the session ran the counts again,
+  looked up the commits and paths,
+  and read the code behind the claims that decide something.
+  It did not repeat every sentence.
+  Two texts held a false claim:
+  one took a private function for the shared one of the same name,
+  and one said no copy of a helper was left where three stood.
+- **Found by the session:**
+  one new text said a lock could be taken over while it is held,
+  read from the code;
+  the session ran it and it was so.
+- **What to watch:**
+  some runs counted thousands of tool calls
+  (10043 for #618 and 13964 for #667),
+  though the brief said never to repeat a command only to wait.
+  A text is not finished when its file appears:
+  one was still edited after the session had filed it.
+- **Rounds:**
+  none went back;
+  the session made the corrections.
+
+### `tomlSet` reaches an array of tables inside one element, 2026-12-24
+
+- **Asked:**
+  repair one defect of `package/toml-edit/core`,
+  with a test that fails before it.
+- **Time:**
+  10 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  tests first and committed red.
+  It found that reading was broken in the same way and repaired that too.
+- **Report against diff:**
+  every claim that was checked held.
+  It named six other path shapes that are wrong and left them alone,
+  which became issue #7286.
+- **Found by the session:**
+  nothing to send back.
+- **What to watch:**
+  its report does not say that the tests read the built package,
+  so they fail on `main` until it is built there.
+- **Rounds:**
+  one.
+
+### An ordinary worktree add sets folders aside in less time, 2026-12-24
+
+- **Asked:**
+  Find what the 15 seconds are that an add spends setting folders aside,
+  and shorten them,
+  on a rented guest and not by a time measured on the owner's computer.
+- **Time:**
+  219 minutes,
+  558 tool calls:
+  more than three times the hour one task is meant to take.
+- **Done:**
+  Six commits:
+  the snapshot's folders are listed side by side,
+  one depth at a time,
+  and what was found is moved afterwards.
+  Half the time in the guest,
+  cold and warm;
+  new values in the timing record split the walk from the moves.
+- **Report against diff:**
+  They agree.
+  Its second sentence says that the 15 seconds here are not explained:
+  the old code took 2.2 on the same shape of tree in the guest.
+- **Found by the session:**
+  Nothing to change.
+  Left for later:
+  a lookup for each folder that only a Btrfs checkout needs.
+- **What to watch:**
+  It did not turn a halved time in a guest into a promise for the owner's computer,
+  and built the measurement that will show it there.
+  The task was too large:
+  finding the cause,
+  the change and the comparison of the whole suite would have been three.
+  On the way it met a fault of `mvm`
+  (a kept disk offered to a machine that cannot use it) and reported it.
+- **Rounds:**
+  None.

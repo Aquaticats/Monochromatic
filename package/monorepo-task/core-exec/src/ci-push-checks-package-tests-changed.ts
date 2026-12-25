@@ -2,7 +2,7 @@
 
 /**
  The step of the package tests check of `.github/workflows/push-checks.yml`: the packages the plan selected, this matrix
- leg's part of them built and tested.
+ leg's part of them built, type checked and tested.
 
  The work is `ci-push-checks-package-tests-run.ts` beside this file. This entry reads the plan's `PACKAGES` list, the leg's
  `SHARD` and the time the leg may keep starting packages, `START_LIMIT_MINUTES`, which the workflow gives the step as
@@ -20,11 +20,11 @@ import {
   testPackages,
   type PackageTestOutcome,
 } from './ci-push-checks-package-tests-run.ts';
-import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
+import { packageTestsOutputLinesOf, } from './ci-push-checks-package-tests-step-outputs.ts';
 import {
-  publishRedState,
-  startDeadlineOf,
-} from './ci-push-checks-per-package-step.ts';
+  parsePackageShard,
+  shardTokenOf,
+} from './ci-push-checks-per-package-shards.ts';
 import {
   appendToRunnerFile,
   failWith,
@@ -33,6 +33,44 @@ import {
   say,
   StepExitError,
 } from './github-actions-step-support.ts';
+
+/**
+ How many milliseconds one minute holds.
+ */
+const MILLISECONDS_PER_MINUTE = 60_000;
+
+/**
+ The moment after which this leg starts no further package.
+
+ @param startedAt - when the step started
+
+ @returns the moment, or no limit when `START_LIMIT_MINUTES` is unset
+
+ @example
+ ```ts
+ startDeadlineOf(Date.now());
+ ```
+ */
+function startDeadlineOf(startedAt: number,): number {
+  /**
+   The workflow's limit, as text.
+   */
+  const text = process.env
+    .START_LIMIT_MINUTES
+    ?? '';
+  if (text === '') return Number.POSITIVE_INFINITY;
+  /**
+   The limit as a number of minutes.
+   */
+  const minutes = Number(text,);
+  if ((!Number.isFinite(minutes,)) || (minutes <= 0)) {
+    failWith({
+      message: `::error::START_LIMIT_MINUTES is not a number of minutes: ${text}`,
+      status: 1,
+    },);
+  }
+  return startedAt + (minutes * MILLISECONDS_PER_MINUTE);
+}
 
 /**
  Tests this leg's packages, writing the state its record step carries even when some package is red.
@@ -66,11 +104,11 @@ async function runPackageTestsStep(): Promise<void> {
   // was lost on the way. Passing it would record that nothing is red.
   if (folders.length === 0) {
     failWith({
-      message: '::error::PACKAGES names no package for this shard, so nothing would be tested; the plan step writes the list',
+      message: '::error::PACKAGES names no package for this shard, so nothing would be checked; the plan step writes the list',
       status: 1,
     },);
   }
-  say(`Testing ${String(folders.length,)} package(s): ${folders.join(' ',)}`,);
+  say(`Type checking and testing ${String(folders.length,)} package(s): ${folders.join(' ',)}`,);
   /**
    What became of each.
    */
@@ -81,29 +119,21 @@ async function runPackageTestsStep(): Promise<void> {
   },);
   for (const line of summaryLinesOf({ outcomes, },)) say(line,);
   /**
-   The packages the next push must look at again.
+   The packages that are red, which end the step red.
    */
   const red = outcomes.filter(function isRed(outcome: PackageTestOutcome,): boolean {
     return outcome.verdict !== 'passed';
-  },)
-    .map(function folderOfOutcome(outcome: PackageTestOutcome,): string {
-      return outcome.folder;
-    },);
-  await publishRedState({
-    redPackages: red,
-    shard,
   },);
   if ((process.env
     .GITHUB_OUTPUT
-    ?? '') !== '') {
-    // The job's last step prints these beside the check's name, one command for each red package.
-    await appendToRunnerFile({
+    ?? '') !== '') await appendToRunnerFile({
       variable: 'GITHUB_OUTPUT',
-      text: `repeat=${JSON.stringify(red.map(function commandOf(folder: string,): string {
-        return `pants --no-pantsd export-codegen //${folder}:test.unit`;
-      },),)}\n`,
+      text: `${packageTestsOutputLinesOf({
+      outcomes,
+      shardToken: shardTokenOf({ shard, },),
+    },)
+        .join('\n',)}\n`,
     },);
-  }
   if (red.length > 0) throw new StepExitError(1,);
 }
 

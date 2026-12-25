@@ -465,7 +465,7 @@ export async function runLineCoverageGate({
             return `  ${regression.file}: ${String(regression.baseline,)} -> ${String(regression.current,)} covered lines${uncoveredLines}`;
           },)
           .join('\n',)
-      }\nReach the lost lines again, or, if the drop is intended (for example a node release shifted V8 coverage), refreeze the baseline with the fuzz:coverage --write task.`,
+      }\nReach the lost lines again, or, if the drop is intended (for example a node release shifted V8 coverage), refreeze the baseline with pants --no-pantsd run //package/<path>:fuzz.coverage -- --write.`,
     );
   }
 }

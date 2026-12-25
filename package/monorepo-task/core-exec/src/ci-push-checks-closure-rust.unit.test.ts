@@ -380,9 +380,9 @@ await describe({
               'package/starting-and-watching-programs/core-rust',
               'package/terminal/app',
               'package/wg/cli-quicker-exempt',
-              'package/windows-firewall/cli',
-              'package/windows-firewall/core-rust',
-              'package/windows-firewall/windows-service',
+              'package/windows-firewall/command-app',
+              'package/windows-firewall/rule-core-rust',
+              'package/windows-firewall/service-app',
               'package/xml-edit/core-rust',
               'package/zfs/request-to-openzfs-kernel-device',
             ];
@@ -427,7 +427,7 @@ await describe({
               'package/parallel-work-within-a-budget/core-rust',
               'package/pnpm-shadow/cli',
               'package/search-shadow/cli',
-              'package/windows-firewall/windows-service',
+              'package/windows-firewall/service-app',
               'package/zfs/request-to-openzfs-kernel-device',
             ];
             const packages = selection.join(' ',);

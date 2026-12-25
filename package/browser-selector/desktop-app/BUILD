@@ -201,3 +201,20 @@ adhoc_tool(
     tags=["manual"],
     log_output=True,
 )
+
+# task //package/browser-selector/desktop-app:lint:clippy
+# Workspace: Cargo reads and writes its target folder and records it in the checkout
+adhoc_tool(
+    name="lint.clippy",
+    runnable="//:cargo",
+    args=["clippy", "--all-targets", "--", "--deny", "warnings"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "README.md", "build.rs", "share/**", "src/**", "tests/**", "ui/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "SLINT_ENABLE_EXPERIMENTAL_FEATURES="],
+    timeout=900,
+    log_output=True,
+)

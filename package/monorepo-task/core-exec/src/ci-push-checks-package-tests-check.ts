@@ -1,6 +1,6 @@
 /**
- What the package tests check brings to the shared per-package decision: which paths every package's tests read, how a
- change of a lock file reaches only some packages, and which packages can be tested at all.
+ What the package tests check brings to the shared per-package decision: which paths every package's type check and tests
+ read, how a change of a lock file reaches only some packages, and which packages can be checked at all.
 
  @module
  */
@@ -49,7 +49,7 @@ export const PACKAGE_TESTS_CHECK_ID = 'package-tests';
 /**
  The marker the package tests check's record step carries.
  */
-export const PACKAGE_TESTS_MARKER = 'ci-push-checks-package-tests-v1';
+export const PACKAGE_TESTS_MARKER = 'ci-push-checks-package-tests-v2';
 
 //endregion Constants
 
@@ -68,11 +68,12 @@ export type CommitTextReader = (request: {
 //region Selecting the packages one range tests
 
 /**
- The dependency graph with the edges the test targets add: a package whose test runs another package's task reads it.
+ The dependency graph with the edges the packages' own declarations add: a package that runs another package's task reads
+ it, and so does one whose `tsconfig.json` names a file of it.
 
  @param graph - the manifests' own graph
 
- @param tested - the test targets
+ @param tested - the packages the check runs
 
  @returns the graph with both kinds of edges
 
@@ -93,14 +94,19 @@ export function graphWithTaskEdges({
    */
   const declares = new Map(graph.declares,);
   for (const target of tested.values()) {
-    if (target.taskDependencyFolders
-      .length
-      === 0) continue;
+    /**
+     The packages this one reads that its manifest need not declare.
+     */
+    const added = [
+      ...target.taskDependencyFolders,
+      ...target.tsconfigFolders,
+    ];
+    if (added.length === 0) continue;
     declares.set(
       target.folder,
       orderedFoldersOf([
         ...(declares.get(target.folder,) ?? []),
-        ...target.taskDependencyFolders,
+        ...added,
       ],),
     );
   }
@@ -440,8 +446,8 @@ export async function decidePackageTestsCheck({
     check: {
       id: PACKAGE_TESTS_CHECK_ID,
       words: {
-        does: 'tests',
-        reads: 'tests read',
+        does: 'type checks and tests',
+        reads: 'type checks and tests read',
       },
       everyPackage: function everyTestedPackage(redPackages: readonly string[],): string {
         return orderedFoldersOf([

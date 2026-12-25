@@ -288,6 +288,10 @@ function crateTargetOf({
   },);
   return present({
     folder,
+    // A crate's test runs Cargo, so it has no TypeScript unit test, type check or tsconfig of the package kind.
+    unitTestTask: '',
+    typeCheckTask: '',
+    tsconfigFolders: [],
     taskDependencyFolders: [...new Set(dependencyFolders,),],
     outsideReads: readsOfCrate({
       folder,

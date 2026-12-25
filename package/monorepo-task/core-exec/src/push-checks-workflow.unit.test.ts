@@ -97,6 +97,7 @@ const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'oxlint-packages',
   'closure-rust',
   'package-tests',
+  'rust-lint',
   'rust-tests',
 ]);
 /**
@@ -997,8 +998,8 @@ await describe({
              */
             const startLimit = Number(limitLine.slice(limitLine.indexOf("'",) + 1, limitLine.lastIndexOf("'",),),);
             expect(startLimit,).toBeGreaterThan(0,);
-            // A package's build and its tests are two Pants processes with a time limit of fifteen minutes each.
-            expect(jobLimit - startLimit,).toBeGreaterThanOrEqual(2 * 15,);
+            // A package's build, type check and tests are three Pants processes with a time limit of fifteen minutes each.
+            expect(jobLimit - startLimit,).toBeGreaterThanOrEqual(3 * 15,);
           },
         },),
         it({
@@ -1167,7 +1168,7 @@ await describe({
                 const guard = record.step.fields.get('if',) ?? '';
                 expect(guard,).toContain(`check-${check.id}-runs == 'true'`,);
                 if ((check.id === 'oxlint-packages') || (check.id === 'closure-rust') || (check.id === 'package-tests')
-                  || (check.id === 'rust-tests')) {
+                  || (check.id === 'rust-lint') || (check.id === 'rust-tests')) {
                   // The record steps of the per-package checks record the packages that passed even when another
                   // package is red, so they run whenever the check's step wrote its state rather than only on a green
                   // outcome.
