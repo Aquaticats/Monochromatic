@@ -138,7 +138,7 @@ pub(crate) struct StalePath {
 /// The object format of a tree's entries,
 /// by the length of their object names.
 fn object_format_of<'a>(mut oids: impl Iterator<Item = &'a (String, String)> + 'a) -> crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat{
-    if oids.any(|(_, oid)| oid.len() == 64) {
+    if oids.any(|(_, oid)| return oid.len() == 64) {
         return crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha256;
     }
     return crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha1;
