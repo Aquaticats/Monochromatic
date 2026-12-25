@@ -356,10 +356,26 @@ export async function createGcloudRunCommitMachine({
     },
   );
   return {
+    machineKind: 'virtual-machine',
+    osFamily: 'linux',
     project: setup.project
       .id,
     provider: 'gcloud',
     providerName: setup.fullName,
+    size: {
+      ...((madeOption.priceUsdPerHour === undefined)
+        ? {}
+        : { hourlyPrice: {
+          amount: madeOption.priceUsdPerHour,
+          currency: 'USD',
+        }, }),
+      memoryGiB: madeOption.attempt
+        .memoryGiB,
+      name: madeOption.attempt
+        .machineType,
+      vcpus: madeOption.attempt
+        .vcpus,
+    },
     sizeLine: state.made
       .line,
     zone: madeOption.attempt
