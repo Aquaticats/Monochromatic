@@ -77,6 +77,23 @@ function makeRuleTesterSynchronous(): void {
 type RuleContext = Parameters<Extract<OxlintRule, { createOnce: unknown; }>['createOnce']>[0];
 
 /**
+ Narrows an extended context value to the rule context shape.
+
+ @param value - value returned by context.extend
+
+ @returns whether value carries every field a rule context exposes
+ */
+function isRuleContext(value: unknown,): value is RuleContext {
+  return ((typeof value) === 'object')
+    && (value !== null)
+    && ('extend' in value)
+    && ((typeof value.extend) === 'function')
+    && ('id' in value)
+    && ('options' in value)
+    && ('report' in value);
+}
+
+/**
  Replaces one rule context's report with a counter, keeping every other value.
 
  @param context - Oxlint's own context for this rule run
@@ -84,6 +101,8 @@ type RuleContext = Parameters<Extract<OxlintRule, { createOnce: unknown; }>['cre
  @param reported - counter incremented for each report
 
  @returns context whose report counts instead of recording a diagnostic
+
+ @throws Error when the extended context lacks the rule context fields
  */
 function contextCountingReports({
   context,
@@ -92,20 +111,14 @@ function contextCountingReports({
   readonly context: RuleContext;
   readonly reported: ReportCounter;
 },): RuleContext {
-  return new Proxy(context, {
-    get(target, property,) {
-      if (property === 'report') {
-        return function countReport(): void {
-          reported.count += 1;
-        };
-      }
-      return Reflect.get(
-        target,
-        property,
-        target,
-      );
+  const counted = context.extend({
+    report(): void {
+      reported.count += 1;
     },
   },);
+  if (!isRuleContext(counted,))
+    throw new Error('extended rule context lacks the fields a rule context exposes',);
+  return counted;
 }
 
 /**
@@ -124,10 +137,11 @@ function countingRule({
   readonly rule: OxlintRule;
   readonly reported: ReportCounter;
 },): OxlintRule {
+  const meta = rule.meta === undefined ? {} : { meta: rule.meta, };
   if (('createOnce' in rule) && ((typeof rule.createOnce) === 'function')) {
     const createOnce = rule.createOnce;
     return {
-      meta: rule.meta,
+      ...meta,
       createOnce(context,) {
         return createOnce.call(
           rule,
@@ -142,7 +156,7 @@ function countingRule({
   if (('create' in rule) && ((typeof rule.create) === 'function')) {
     const create = rule.create;
     return {
-      meta: rule.meta,
+      ...meta,
       create(context,) {
         return create.call(
           rule,
