@@ -5728,3 +5728,36 @@ which on a drive that knows only whole files comes to more than a terabyte for a
 
 The numbers and the ways that were not taken are in
 [the facts file on a cloud drive](plan-the-levels-file-on-a-cloud-drive.md).
+
+### D160. The desktop player answers media keys and the system's media controls (2026-12-24T18:51:49-05:00)
+
+On 2026-12-24 a trial of the Flatpak showed that media keys,
+headphone buttons and the player panel of the desktop do nothing,
+with and without Flatpak,
+because the player offers no such service on any desktop system.
+Asked whether it should,
+with "All three systems",
+"Linux first" and "Leave it" to choose from,
+the owner chose "All three systems":
+Linux,
+macOS and Windows.
+
+What the question said about it holds:
+
+- The player tells the system the song's title,
+  its folder and whether it plays,
+  and the system sends back play,
+  pause,
+  next,
+  previous and seek.
+- Nothing is stored and no permission is asked for.
+- The title can show in the system's panel and,
+  as the person has set their system,
+  on the lock screen.
+- There are no cover pictures (D19).
+
+D102 says "Media and volume keys stay with the operating system".
+That stands:
+the app binds none of these keys itself,
+the system receives them and passes them on.
+Volume stays with the system altogether (D43).

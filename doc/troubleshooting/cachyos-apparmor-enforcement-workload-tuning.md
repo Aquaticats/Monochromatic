@@ -7311,3 +7311,33 @@ include <abstractions/perl>
   programs under the `git` profile may read Perl's modules and start `perl` under the same profile.
 - **To undo it:**
   put back `/etc/apparmor.d/local/git.before-send-email-2026-12-24` and reload `git`.
+
+## `systemd-tmpfiles` may lock the scratch tree of the second drive, loaded 2026-12-24T18:50:52-05:00
+
+The new rule `~/.config/user-tmpfiles.d/scratch-on-the-second-drive.conf` ages `/mnt/encrypted/temp`
+as `temp.conf` ages `~/temp`.
+Its first real run ended after a second with status 0 and had removed only the loose entries at the top.
+`SYSTEMD_LOG_LEVEL=debug` printed for each folder
+"Couldn't acquire exclusive BSD lock on directory,
+skipping:
+Permission denied",
+and `/var/log/audit/audit.log` held the records
+(`profile="systemd-tmpfiles"`,
+`operation="file_lock"`,
+`requested_mask="k"`).
+A dry run takes no lock,
+so it had named ten million entries just before.
+
+Under the owner's "Always widen apparmor."
+of 2026-11-25 this line was appended and the profile reloaded:
+
+```text
+# /etc/apparmor.d/local/systemd-tmpfiles
+/mnt/encrypted/temp/{,**} rwk,
+```
+
+- **What it opens:**
+  `systemd-tmpfiles` may read,
+  remove and lock below that one folder.
+- **To undo it:**
+  put back `/etc/apparmor.d/local/systemd-tmpfiles.before-the-second-drive-2026-12-24` and reload the profile.

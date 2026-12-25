@@ -103,6 +103,9 @@ class MusicFolderCacheFacadeTest {
         val event = MusicFolderEventResult().apply {
             kind = OPENED_KIND
             paths = arrayOf("A/1.flac", "A/2.flac")
+            sizes = longArrayOf(10L, 20L)
+            // The second time is not a whole millisecond; a walk gives whole ones.
+            timesNanos = longArrayOf(5_000_000L, 7_999_999L)
             gains = floatArrayOf(Float.NaN, 0.5f)
             kinds = byteArrayOf(0, 2)
         }
@@ -110,6 +113,7 @@ class MusicFolderCacheFacadeTest {
             MusicFolderAnswer.Opened(
                 paths = listOf("A/1.flac", "A/2.flac"),
                 levels = listOf(MusicFolderLevel(path = "A/2.flac", gain = 0.5f, kind = 2)),
+                facts = mapOf("A/1.flac" to FileFacts(10L, 5L), "A/2.flac" to FileFacts(20L, 7L)),
             ),
             answerOf(event),
         )
