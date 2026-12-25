@@ -28,7 +28,7 @@
   "dependencies": {
     "@monochromatic-dev/logger-core": "workspace:*"
   },
-  "version": "0.0.92",
+  "version": "0.0.93",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

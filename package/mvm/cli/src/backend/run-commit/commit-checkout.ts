@@ -2,10 +2,10 @@
  The guest script a Beam run executes: check out one pushed commit, prepare
  the toolchain and run the caller's command line in that checkout.
 
- The tree keeps its ignored files between runs in the worktree's Beam
- template, so a later run reuses its dependency and build folders; tracked
- changes and untracked non-ignored files are reset so every run starts from
- exactly the pushed commit.
+ The tree keeps between runs, in the worktree's kept template, only the
+ dependency and build folders whose own tool checks them, so a later run is
+ fast; tracked changes, untracked files and every other ignored file are reset,
+ so every run starts from exactly the pushed commit.
 
  @module
  */
@@ -15,6 +15,7 @@ import { dirname, } from 'node:path';
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import type { CommitSource, } from './commit-source.ts';
+import { removeIgnoredFilesNoToolChecksLineOf, } from './remove-ignored-files-no-tool-checks.ts';
 
 //region Constants
 
@@ -137,6 +138,10 @@ export function runCommitScriptOf({
     'fi',
     `git -C ${dir} reset --hard --quiet ${commit}`,
     `git -C ${dir} clean --force -d --quiet`,
+    removeIgnoredFilesNoToolChecksLineOf({
+      dir,
+      git: 'git',
+    },),
     `if test "$(git -C ${dir} rev-parse HEAD)" != ${commit}; then`,
     `  rm --recursive --force ${dir}`,
     '  exit 1',
