@@ -99,6 +99,54 @@ fn only_the_work_of_a_task_is_a_finding_and_a_pool_job_is_not() {
     );
 }
 
+/// Each start of the program library that waits on its caller's thread is found inside an `async fn`,
+/// and the same call in a closure handed to the blocking pool,
+/// or in a function that is not `async`,
+/// is not.
+#[test]
+fn a_start_of_the_program_library_from_a_task_is_found() {
+    let found: Vec<Finding> = scan(
+        "blocking-scan-library-start",
+        &[
+            ("lib.rs", "mod begin;\n"),
+            (
+                "begin.rs",
+                "async fn on_a_task() {\n    start_and_wait_until_it_answers(&background, wait, &server);\n    \
+                 start_as_a_process_of_its_own(&background);\n    start_through_the_manager(program, &background);\n    \
+                 manager_that_answers(&background);\n}\n\nasync fn on_the_pool() {\n    let ended = run_blocking_job(move || {\n        \
+                 start_and_wait_until_it_answers(&background, wait, &server)\n    });\n}\n\nfn on_a_thread() {\n    \
+                 start_and_wait_until_it_answers(&background, wait, &server);\n}\n",
+            ),
+        ],
+    )
+    .expect("a resolvable layout");
+    assert_eq!(
+        found,
+        vec![
+            (
+                String::from("begin.rs"),
+                "blocking-library-start-on-a-task",
+                2
+            ),
+            (
+                String::from("begin.rs"),
+                "blocking-library-start-on-a-task",
+                3
+            ),
+            (
+                String::from("begin.rs"),
+                "blocking-library-start-on-a-task",
+                4
+            ),
+            (
+                String::from("begin.rs"),
+                "blocking-library-start-on-a-task",
+                5
+            ),
+        ]
+    );
+}
+
 /// A child started inside a function that builds a `Command` is found,
 /// while a method named `status` on something else in a function that holds no command is not.
 #[test]
