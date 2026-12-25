@@ -38,7 +38,7 @@ import { runAws, tellAws, } from './runner.ts';
  made a dev-tools image in about two minutes on 2026-12-23, and Amazon's copy of
  a 50 GiB disk may take longer, so fifteen minutes is a last resort.
  */
-export const AWS_IMAGE_AVAILABLE_TIMEOUT_MS = 15 * MS_PER_MINUTE;
+export const AWS_IMAGE_AVAILABLE_TIMEOUT_MS: number = 15 * MS_PER_MINUTE;
 
 /**
  Delay between two looks at an image being built, in milliseconds, when
