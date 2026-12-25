@@ -16,6 +16,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     LeftoverBlocker,
     LeftoverProof,
     leftover_identity,
+    leftover_identity_of,
     proof_path,
     read_proofs,
     stamp_of_relative,
@@ -337,6 +338,47 @@ fn a_kept_leftover_is_queued_again_only_when_main_or_its_blocker_moved() {
         "a blocker that changed queues another look"
     );
     assert!(pending.is_file(), "the blocker's lookup waits in pending");
+}
+
+/// What:
+///  A proof written by an older wrapper without a birth time keeps its old meaning.
+/// Why:
+///  Its digest named the folder by device and inode,
+///  so the folder is still recognised as that leftover.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// proofKeptByOwnFile(common, folder); writeProof(common, { ...proof, identity: identityOf(folder, device, inode) }); expect(requeue(...)).toBe(false); expect(readProofs(common)).toHaveLength(1);
+/// ```
+#[test]
+fn a_proof_written_without_a_birth_time_keeps_its_old_meaning() {
+    use std::os::unix::fs::MetadataExt as _;
+    let (common, folder): (PathBuf, PathBuf) =
+        a_repository_and_leftover("leftover-command-old-proof");
+    std::fs::write(folder.join("own.txt"), b"mine\n").expect("the blocker file");
+    let proof: LeftoverProof = proof_kept_by_own_file(common.as_path(), folder.as_path());
+    let found: std::fs::Metadata =
+        std::fs::symlink_metadata(folder.as_path()).expect("the folder");
+    let legacy: String =
+        leftover_identity_of(folder.as_path(), found.dev(), found.ino(), None);
+    write_proof(
+        common.as_path(),
+        &LeftoverProof {
+            identity: legacy,
+            ..proof
+        },
+    )
+    .expect("the old proof record");
+    let _ignored: Vec<PathBuf> = take_reads();
+    assert!(
+        !requeue_leftovers_for_a_command(&git_context(), common.as_path()),
+        "the folder an old proof names is still that leftover"
+    );
+    assert_eq!(
+        read_proofs(common.as_path()).len(),
+        1,
+        "the old proof is kept"
+    );
 }
 
 /// What:
