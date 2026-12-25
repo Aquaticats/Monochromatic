@@ -78,9 +78,6 @@ With a writer:
 - `fix/monorepo-task-core-exec-every-download-tries-again-after-a-lost-connection`:
   eight programs start `curl` once;
   three seconds without `ziglang.org` turned a commit of `main` red on 2026-12-25.
-- `ci/push-checks-the-eight-cargo-shadow-tests-that-need-the-io-controller-run`:
-  GitHub's runner gives its user no `io` controller,
-  so eight tests of `cargo-shadow/cli` run nowhere in CI.
 
 A crate release publishes the commit it names,
 whatever `main` does meanwhile,

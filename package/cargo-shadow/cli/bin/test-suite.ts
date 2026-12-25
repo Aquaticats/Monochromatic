@@ -79,6 +79,18 @@ const notRunOfFailedTests = (output) => {
   }
   return [...new Set([...output.matchAll(NOT_RUN_EVERYWHERE)].map((found) => found[1]).filter((name) => failed.has(name)))].sort()
 }
+// A push check does not accept a test left out because the host's cgroup subtree does not enable the io controller: the
+// workflow gives the runner's user manager the io controller, and a later run that leaves such a test out must turn the
+// push check red, while the suite's own not-run rule still names it and says why.
+const IO_CONTROLLER_LEFT_OUT = 'does not enable the io controller'
+const reasonOfNotRunTest = ({ output, name }) => {
+  for (const found of output.matchAll(NOT_RUN_EVERYWHERE)) {
+    if (found[1] === name) {
+      return found[2]
+    }
+  }
+  return ''
+}
 // Every ending names itself and the meaning of its status in words, because whoever reads only the status cannot tell a run of every
 // test from a run that left tests out.
 const ending = (status, meaning) => {
@@ -508,6 +520,15 @@ const main = async () => {
     return status
   }
   if (acceptsLeftOut) {
+    const ioControllerLeftOut = notRun.filter((name) => reasonOfNotRunTest({ output: learnedText, name }).includes(IO_CONTROLLER_LEFT_OUT))
+    if (ioControllerLeftOut.length > 0) {
+      console.error(`cargo-shadow tests: the push-check task does not accept a test left out because this host's user manager does not enable the io controller: ${ioControllerLeftOut.join(', ')}`)
+      ending(
+        TESTS_LEFT_OUT_STATUS,
+        'the tests named above were left out because this host\'s user manager does not enable the io controller, so the push-check task ends with the left-out status instead of accepting it',
+      )
+      return TESTS_LEFT_OUT_STATUS
+    }
     ending(
       0,
       'the tests named above were left out, and none of the tests that ran failed; the push-check task accepts the left-out ending and reports status 0',

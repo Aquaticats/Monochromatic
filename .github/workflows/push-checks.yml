@@ -1259,6 +1259,12 @@ jobs:
 # tests re-execute under `unshare --user` and fail loudly if it is refused.
         continue-on-error: true
         run: sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Give the cargo-shadow suite's user manager the io controller
+        if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}
+# Ubuntu's user@.service delegates pids memory cpu and not io, so the inherited-limits control finds no io.weight in its
+# scope. Write a drop-in that delegates the controllers the delegated-control-group tests need and reload before linger
+# starts the user manager. The program says in words where a machine cannot write or reload it.
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager-delegation.ts
       - name: Give the cargo-shadow suite a lingering user manager
         if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}
 # The delegated-control-group tests ask the job's user manager for a scope. GitHub's Ubuntu runner starts the job with no

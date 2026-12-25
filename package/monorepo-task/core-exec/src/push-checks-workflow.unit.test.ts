@@ -1605,6 +1605,9 @@ await describe({
             const namespaceAt = steps.findIndex(function isNamespace(candidate: WorkflowStep,): boolean {
               return candidate.fields.get('name',) === 'Disable AppArmor\'s unprivileged user namespace restriction for the cargo-shadow namespace tests';
             },);
+            const delegationAt = steps.findIndex(function isDelegation(candidate: WorkflowStep,): boolean {
+              return candidate.fields.get('name',) === 'Give the cargo-shadow suite\'s user manager the io controller';
+            },);
             const managerAt = steps.findIndex(function isManager(candidate: WorkflowStep,): boolean {
               return candidate.fields.get('name',) === 'Give the cargo-shadow suite a lingering user manager';
             },);
@@ -1616,11 +1619,13 @@ await describe({
             },);
             expect(toolsAt,).toBeGreaterThanOrEqual(0,);
             expect(namespaceAt,).toBeGreaterThan(toolsAt,);
-            expect(managerAt,).toBeGreaterThan(namespaceAt,);
+            expect(delegationAt,).toBeGreaterThan(namespaceAt,);
+            expect(managerAt,).toBeGreaterThan(delegationAt,);
             expect(managerEnvAt,).toBeGreaterThan(managerAt,);
             expect(suiteAt,).toBeGreaterThan(managerEnvAt,);
             expect((steps[toolsAt]?.lines ?? []).join('\n',),).toContain('apt-get install --yes --no-install-recommends strace sqlite3',);
             expect((steps[namespaceAt]?.lines ?? []).join('\n',),).toContain('sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0',);
+            expect(steps[delegationAt]?.fields.get('run',),).toBe('node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager-delegation.ts',);
             expect(steps[managerAt]?.fields.get('run',),).toBe('sudo loginctl enable-linger "$USER"',);
             expect(steps[managerEnvAt]?.fields.get('run',),).toBe('node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager.ts',);
           },
