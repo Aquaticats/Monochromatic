@@ -219,8 +219,10 @@ await describe({
         /**
          Keys with ages: the newest also old, one old, one young.
          */
-        const keys = ['git-cachyos-v4-1-newest', 'git-cachyos-v4-old', 'git-cachyos-v4-young',];
-        for (const key of keys) {
+        const newestKey = 'git-cachyos-v4-1-newest';
+        const oldKey = 'git-cachyos-v4-old';
+        const youngKey = 'git-cachyos-v4-young';
+        for (const key of [newestKey, oldKey, youngKey,]) {
           // oxlint-disable-next-line no-await-in-loop -- one fixture folder at a time
           await mkdir(join(root, key,),);
         }
@@ -228,17 +230,17 @@ await describe({
          Older time than a day before now.
          */
         const oldSeconds = (Date.now() - COMPILED_PROGRAM_OLDER_KEEP_MS - 60_000) / 1_000;
-        for (const key of [keys[0], keys[1],]) {
+        for (const key of [newestKey, oldKey,]) {
           // oxlint-disable-next-line no-await-in-loop -- one fixture folder at a time
           await utimes(join(root, key,), oldSeconds, oldSeconds,);
         }
         await pruneOlderKeysOf({
           base: 'cachyos-v4',
           name: 'git',
-          newestKey: keys[0] ?? '',
+          newestKey,
           root,
         },);
-        expect((await readdir(root,)).toSorted(),).toEqual([keys[0], keys[2],].toSorted(),);
+        expect((await readdir(root,)).toSorted(),).toEqual([newestKey, youngKey,].toSorted(),);
       },
     },),
   ],

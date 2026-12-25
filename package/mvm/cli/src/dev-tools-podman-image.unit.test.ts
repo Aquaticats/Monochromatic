@@ -793,6 +793,43 @@ await describe({
       },
     },),
     it({
+      name: 'the renewal keeps the image from before when no compiled program can be built',
+      fn: async () => {
+        process.env.MVM_DEV_TOOLS_COMPILED_PROGRAMS_DIR = await mkdtemp(join(home, 'renew-fail-cache-',),);
+        /**
+         Stand-in builder that fails every request.
+         */
+        const failing = join(home, 'renew-failing-builder',);
+        await writeFile(failing, `#!${process.execPath}\nprocess.exit(1);\n`,);
+        await chmod(failing, 0o700,);
+        process.env.MVM_DEV_TOOLS_COMPILED_BUILDER = JSON.stringify([failing,],);
+        /**
+         Old image reference the renewal must keep.
+         */
+        const old = `${PODMAN_DEV_TOOLS_IMAGE_NAME}:older`;
+        await writeFakeState({
+          images: [
+            { Created: 1, RepoTags: [old,], },
+          ],
+        },);
+        let failed = false;
+        try {
+          await updatePodmanDevToolsImage();
+        }
+        catch (error: unknown) {
+          if (!Error.isError(error,))
+            throw error;
+          failed = true;
+        }
+        expect(failed,).toBe(true,);
+        expect((await fakeImages()).map(function tag(row,) {
+          return row.RepoTags[0];
+        },),).toEqual([old,],);
+        process.env.MVM_DEV_TOOLS_COMPILED_PROGRAMS_DIR = join(home, 'compiled-ok',);
+        process.env.MVM_DEV_TOOLS_COMPILED_BUILDER = JSON.stringify([join(home, 'compiled-builder-bin', 'build-program',),],);
+      },
+    },),
+    it({
       name: 'a second bake with the same compiled key asks the builder for nothing',
       fn: async () => {
         process.env.MVM_DEV_TOOLS_COMPILED_PROGRAMS_DIR = join(home, 'once-cache',);
