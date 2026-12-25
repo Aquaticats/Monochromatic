@@ -35,6 +35,7 @@ import {
 import { standInLibraries, } from './stand-in-libraries.ts';
 import {
   type SiteBehaviour,
+  startRedirectingSite,
   startStandInSite,
 } from './stand-in-library-sites.ts';
 
@@ -147,6 +148,10 @@ async function stageFor(build: string,) {
    */
   const second = await startStandInSite({ files: libraries.second, },);
   /**
+   A repository that sends every request on to the site asked second, which stands for Maven Central.
+   */
+  const portal = await startRedirectingSite({ target: second.address, },);
+  /**
    The build that downloads from them.
    */
   const project = join(
@@ -160,6 +165,7 @@ async function stageFor(build: string,) {
   return {
     first,
     second,
+    portal,
     /**
      The line a passing build prints for its dependency.
      */
@@ -226,6 +232,7 @@ async function stageFor(build: string,) {
       await Promise.all([
         first.close(),
         second.close(),
+        portal.close(),
       ],);
       await rm(
         folder,
@@ -418,6 +425,36 @@ function casesOf({
             secondBehaves: 'serves',
           },);
           expect(ended.output,).toContain(stage.resolved,);
+        },
+      },),
+      it({
+        name: 'fails without the script on a plugin repository that leads to a refusing Maven Central',
+        timeout: BUILD_TIMEOUT_MILLISECONDS,
+        fn: async () => {
+          const ended = await stage.build({
+            firstBehaves: 'serves',
+            secondBehaves: 'refuses 429',
+            extra: [
+              '-Dstandin.withoutScript=true',
+              `-Dstandin.portal=${stage.portal
+                .address}`,
+            ],
+          },);
+          expect(ended.passed,).toBe(false,);
+        },
+      },),
+      it({
+        name: 'gets from the copy what a plugin repository led to a refusing Maven Central for',
+        timeout: BUILD_TIMEOUT_MILLISECONDS,
+        fn: async () => {
+          const ended = await stage.build({
+            firstBehaves: 'serves',
+            secondBehaves: 'refuses 429',
+            extra: [`-Dstandin.portal=${stage.portal
+              .address}`,],
+          },);
+          expect(ended.output,).toContain(stage.resolved,);
+          expect(ended.output,).toContain('led to Maven Central',);
         },
       },),
       it({

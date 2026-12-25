@@ -115,6 +115,18 @@ Google's own repository or the Gradle distribution.
 Why Gradle's own setting is not enough:
 [a refused file is not taken from another repository](gradle-does-not-take-a-file-from-another-repository-when-one-refuses-it.md).
 
+### The plugin portal sends Gradle on to Maven Central
+
+A refusal that reads as Maven Central's can come through the plugin portal:
+`plugins.gradle.org` answers a file it does not hold with `303 See Other` to `repo.maven.apache.org`
+(read with `curl --head` on 2026-12-24 for `kotlin-gradle-plugins-bom-2.4.21.pom`).
+The Kotlin linter asks the portal first for its plugins.
+In run 51711878199 on 2026-12-24 its build ended with
+`Could not get resource 'https://plugins.gradle.org/m2/…'` over
+`Could not GET 'https://repo.maven.apache.org/maven2/…'` and status 429,
+while the Android app's builds in the same job switched to Google's copy and passed.
+The switching script takes such a refused file from the two library sites.
+
 ### Rerunning the job
 
 Rerunning the failed jobs of 49976778274 succeeded while retaining the completed desktop jobs.

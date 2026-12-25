@@ -8,6 +8,7 @@ import { once, } from 'node:events';
 import {
   createServer,
   type IncomingMessage,
+  type Server,
   type ServerResponse,
 } from 'node:http';
 
@@ -58,6 +59,11 @@ export type StandInSite = {
  The status of a file that is served.
  */
 const SERVED = 200;
+
+/**
+ The status of an answer that sends the asker to another address.
+ */
+const SEE_OTHER = 303;
 
 /**
  The status a site that refuses for having been asked too much answers.
@@ -186,6 +192,30 @@ function answer({
 }
 
 /**
+ Where a listening server is reached.
+
+ @param server - the server
+
+ @returns its address, ending in a slash
+
+ @throws {@link Error} When it listens on no port
+
+ @example
+ ```ts
+ addressOf(server,); // 'http://127.0.0.1:41234/'
+ ```
+ */
+function addressOf(server: Server,): string {
+  /**
+   Where the server came to listen.
+   */
+  const bound = server.address();
+  if ((!bound) || ((typeof bound) === 'string'))
+    throw new Error(`a stand-in library site listens on no port: ${String(bound,)}`,);
+  return `http://127.0.0.1:${String(bound.port,)}/`;
+}
+
+/**
  Starts a stand-in repository on a free port of this machine's own network.
 
  @param files - content by path, the leading slash included
@@ -250,14 +280,8 @@ export async function startStandInSite({
     server,
     'listening',
   );
-  /**
-   Where the server came to listen.
-   */
-  const bound = server.address();
-  if ((bound === null) || ((typeof bound) === 'string'))
-    throw new Error(`a stand-in library site listens on no port: ${String(bound,)}`,);
   return {
-    address: `http://127.0.0.1:${String(bound.port,)}/`,
+    address: addressOf(server,),
     behave(behaviour: SiteBehaviour,): void {
       state.behaviour = behaviour;
       state.requests = [];
@@ -265,6 +289,63 @@ export async function startStandInSite({
     requests(): readonly string[] {
       return state.requests;
     },
+    async close(): Promise<void> {
+      server.closeAllConnections();
+      server.close();
+      await once(
+        server,
+        'close',
+      );
+    },
+  };
+}
+
+/**
+ Starts a stand-in for a repository that holds nothing itself and sends every request on, as the Gradle plugin portal
+ does with a file Maven Central holds.
+
+ @param target - address of the site every request is sent to, ending in a slash
+
+ @returns the site's address and the way to stop it
+
+ @example
+ ```ts
+ const portal = await startRedirectingSite({ target: site.address, });
+ ```
+ */
+export async function startRedirectingSite({
+  target,
+}: {
+  readonly target: string;
+},): Promise<Pick<StandInSite, 'address' | 'close'>> {
+  /**
+   The listening server.
+   */
+  const server = createServer(function sendOn(
+    request: IncomingMessage,
+    response: ServerResponse,
+  ): void {
+    response.writeHead(
+      SEE_OTHER,
+      {
+        location: new URL(
+          `.${request.url ?? '/'}`,
+          target,
+        ).href,
+      },
+    );
+    response.end();
+  },);
+  server.listen(
+    0,
+    '127.0.0.1',
+  );
+  await once(
+    server,
+    'listening',
+  );
+  return {
+    address: addressOf(server,),
     async close(): Promise<void> {
       server.closeAllConnections();
       server.close();

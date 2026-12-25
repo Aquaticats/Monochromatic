@@ -495,6 +495,59 @@ fun switchLibrarySites() {
         )
     }
 
+    // What:     `String?` is "a text or nothing". `generateSequence` walks the error and its causes; `mapNotNull` keeps the
+    //           messages there are; `substringAfter(quote, "")` and `substringBefore(quote)` cut out what stands between
+    //           the first two single quotes; `firstNotNullOfOrNull` gives the first answer that is not nothing.
+    // Why:      The Gradle plugin portal answers a file it does not hold itself by sending Gradle on to Maven Central.
+    //           When Maven Central then refuses, Gradle's error names the address it was sent to, and only there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function pathBehindRedirect(failure: Error): string | undefined {
+    //   for (let cause = failure; cause; cause = cause.cause) {
+    //     const named = cause.message.split("'")[1] ?? '';
+    //     const base = switchedAddresses.find((start) => named.startsWith(start));
+    //     if (base) return named.slice(base.length);
+    //   }
+    // }
+    // ```
+    fun pathBehindRedirect(failure: Throwable): String? =
+        generateSequence(failure) { it.cause }
+            .mapNotNull { it.message }
+            .map { it.substringAfter("'", "").substringBefore("'") }
+            .firstNotNullOfOrNull { named ->
+                switchedAddresses.firstOrNull { named.startsWith(it) }?.let { named.substring(it.length) }
+            }
+
+    // What:     A download from any other address, passed on to Gradle's own downloader. `?: throw failure` raises the
+    //           first error again when what stands left of it is nothing: here when the error names no address of Maven
+    //           Central.
+    // Why:      A refusal that came from Maven Central behind a redirect is made good by the two library sites, and their
+    //           answer is the answer, "not there" too: raising the refusal again would make Gradle give up the whole
+    //           repository. Any other error of that repository stays as it was.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function fetchFollowingRedirects(connector, method, args, address: string): unknown
+    // ```
+    fun fetchFollowingRedirects(connector: Any, method: Method, arguments: Array<out Any?>, address: String): Any? {
+        // What:     `return try { a } catch (e: Exception) { b }` returns what `a` yields, or what `b` yields when `a`
+        //           threw.
+        // Why:      The ordinary road first; the two sites only when it failed on Maven Central.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { return passOn(connector, method, args); } catch (failure) { ... }
+        // ```
+        return try {
+            passOn(connector, method, arguments)
+        } catch (failure: Exception) {
+            val path = pathBehindRedirect(failure) ?: throw failure
+            log.lifecycle("$lead $address led to Maven Central, which did not serve $path; asking the library sites")
+            fetchFromEitherSite(connector, method, arguments, path)
+        }
+    }
+
     // What:     The stand-in for one downloader. `method.name in setOf(...)` asks whether the set holds the name, and
     //           `isInstance` whether a value is of a type. `firstOrNull()` is the first argument, or `null` without one.
     // Why:      Asking for a file (`withContent`) and asking about one (`getMetaData`) name a download as their first
@@ -507,9 +560,10 @@ fun switchLibrarySites() {
     fun switching(connector: Any): Any = standInFor(connectorFace) { method, arguments ->
         val name = arguments.firstOrNull()
         val asks = method.name in setOf("withContent", "getMetaData") && nameType.isInstance(name)
-        // What:     `if (...) { ... } else { ... }` as the last expression of the braces is what the braces return.
-        //           `?.let` and `?:` as above: the address the download starts with, or `null`.
-        // Why:      Only Maven Central's content has a second site.
+        // What:     `when { condition -> value }` as the last expression of the braces is what the braces return: the
+        //           first branch whose condition holds, like an `if` / `else if` chain. `firstOrNull` as above.
+        // Why:      Maven Central's content has a second site; another address has one when it sends Gradle there; a
+        //           listing or an upload passes through.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -518,10 +572,10 @@ fun switchLibrarySites() {
         // ```
         val address = if (asks) uriOf.invoke(name).toString() else ""
         val base = switchedAddresses.firstOrNull { address.startsWith(it) }
-        if (base == null) {
-            passOn(connector, method, arguments)
-        } else {
-            fetchFromEitherSite(connector, method, arguments, address.substring(base.length))
+        when {
+            !asks -> passOn(connector, method, arguments)
+            base == null -> fetchFollowingRedirects(connector, method, arguments, address)
+            else -> fetchFromEitherSite(connector, method, arguments, address.substring(base.length))
         }
     }
 

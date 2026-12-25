@@ -76,6 +76,18 @@ A Gradle built otherwise makes it print `library sites: switching is off` and le
 The push checks fail on that line,
 so a Gradle update that breaks the switch is seen.
 
+## The plugin portal's redirects
+
+The Gradle plugin portal answers a file it does not hold with `303 See Other` to Maven Central.
+The Kotlin linter asks the portal before Maven Central for its plugins,
+so a refusal by Maven Central came back under the portal's address and ended the build
+(run 51711878199 on 2026-12-24).
+When a repository's download fails and Gradle's error names an address of Maven Central or of its copy,
+the script asks the two library sites for that file.
+Gradle names the address it was sent to for a refused status alone:
+a connection that breaks or stays silent behind a redirect is not recognised,
+and ends the build as before.
+
 ## What it costs
 
 - Nothing refuses:

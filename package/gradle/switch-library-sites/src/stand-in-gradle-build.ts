@@ -53,7 +53,8 @@ export const BUILDS: {
 const SITE_TIMEOUT_MILLISECONDS = 3_000;
 
 /**
- Writes the stand-in build. Every repository it declares is the first site; the script under test brings the second.
+ Writes the stand-in build. Every repository it declares is the first site, and the script under test brings the
+ second; `standin.portal` names a repository asked for plugins before them.
 
  @param folder - folder of the build
 
@@ -90,6 +91,12 @@ export async function writeStandInBuild({
     `pluginManagement {
     if (System.getProperty("standin.withoutScript") == null) apply(from = "${SCRIPT}")
     repositories {
+        System.getProperty("standin.portal")?.let { portal ->
+            maven {
+                url = uri(portal)
+                isAllowInsecureProtocol = true
+            }
+        }
         ${repository}
     }
 }
