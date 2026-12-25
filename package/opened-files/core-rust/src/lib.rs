@@ -31,6 +31,36 @@
 //! The earlier program gives the name up with [`Holder::release_name`],
 //! which a program calls as the first step of quitting.
 
+/// What:
+///     `extern crate self as windows_core;` gives this crate the second crate name
+///     the `#[implement]` macro spells for the COM support types.
+/// Why:
+///     The macro writes absolute `::windows_core::...` paths;
+///     `windows` already reexports that crate as `windows::core`,
+///     so this crate offers the same items at its root under that name without adding a dependency.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Use the COM support library under the name the macro expects.
+/// ```
+#[cfg(target_os = "windows")]
+extern crate self as windows_core;
+/// What:
+///     `pub use windows::core::*;` puts the COM support library's public names at this crate's root
+///     for the alias above.
+/// Why:
+///     The generated COM vtable code names `Interface`,
+///     `IUnknownImpl`,
+///     `imp` and the rest there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Re-export the COM support library's names.
+/// ```
+#[cfg(target_os = "windows")]
+#[doc(hidden)]
+pub use windows::core::*;
+
 /// Imports the owned path type.
 /// What:
 ///     `PathBuf` is an owned file path,

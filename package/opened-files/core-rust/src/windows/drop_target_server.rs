@@ -139,22 +139,17 @@ use windows::Win32::Foundation::{
     LPARAM,
     WPARAM,
 };
-/// Imports the COM class id type and the Win32 boolean.
+/// Imports the Win32 boolean.
 /// What:
-///     `GUID` is the binary form of a COM class identifier;
 ///     `BOOL` is Win32's 32-bit boolean.
 /// Why:
-///     The thread function receives the class id as a value,
-///     and `GetMessageW` returns a `BOOL` the loop checks.
+///     `GetMessageW` returns a `BOOL` the loop checks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Guid = string; type Bool = number;
+/// type Bool = number;
 /// ```
-use windows::core::{
-    BOOL,
-    GUID,
-};
+use windows::core::BOOL;
 
 /// What:
 ///     `DropTargetServer` owns the COM thread that serves the drop target class.
