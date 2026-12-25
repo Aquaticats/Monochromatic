@@ -354,6 +354,36 @@ function toMatrixRows(legs: readonly object[],): readonly MatrixRow[] {
 }
 
 /**
+ Text of the crate registry, whose entries list the archives the publish workflow builds.
+ */
+const REGISTRY_TEXT = await readFile(
+  new URL(
+    '../../../crate-release/cli/releasable-crates.json',
+    import.meta.url,
+  ),
+  'utf8',
+);
+
+/**
+ The registry's entries, as much of each as this check reads.
+ */
+const REGISTRY = JSON.parse(REGISTRY_TEXT,) as Record<string, { readonly githubRelease?: { readonly builds: Record<string, string>; }; }>;
+
+/**
+ Every archive the crate registry lists, as the rows of the publish workflow's build matrix: its runner and target.
+ */
+const PUBLISH_BUILDS: readonly { readonly target: string; readonly runner: string; }[] = Object.values(REGISTRY,)
+  .flatMap(function buildsOf(entry,) {
+    return Object.entries(entry.githubRelease?.builds ?? {},)
+      .map(function rowOf([target, runner,],) {
+        return {
+          target,
+          runner,
+        };
+      },);
+  },);
+
+/**
  The matrix rows the release plan publishes, keyed by the expression a workflow's `fromJSON` names.
 
  Resolving the shared desktop matrix from the platform records means a
@@ -363,6 +393,28 @@ const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<s
   [
     'needs.detect.outputs.desktop_matrix',
     toMatrixRows(desktopHosts(PLATFORMS,),),
+  ],
+  // cargo-publish.yml builds one job per archive the crate registry lists, so its Windows legs are the registry's.
+  [
+    'needs.detect.outputs.build_binaries',
+    toMatrixRows(PUBLISH_BUILDS,),
+  ],
+  // Its publish and release jobs take a matrix too, and every one of them runs on a fixed Linux label.
+  [
+    'needs.detect.outputs.publish_stage_1',
+    [],
+  ],
+  [
+    'needs.detect.outputs.publish_stage_2',
+    [],
+  ],
+  [
+    'needs.detect.outputs.publish_stage_3',
+    [],
+  ],
+  [
+    'needs.detect.outputs.releases',
+    [],
   ],
   [
     'needs.quick.outputs.check-closure-rust-matrix',
@@ -743,9 +795,23 @@ await describe({
             expect(windowsJobs.some(function dynamic(job,) {
               return job.dynamicMatrix;
             },),).toBe(true,);
-            expect(windowsJobs.some(function fixed(job,) {
-              return (job.kind === 'matrix') && (!job.dynamicMatrix);
-            },),).toBe(true,);
+            // No workflow lists a Windows runner in a matrix written out by hand any more, so the reader of one is held
+            // to an invented job.
+            expect(windowsRunKindOf({
+              workflowPath: 'invented.yml',
+              job: {
+                id: 'build',
+                lines: [
+                  '    strategy:',
+                  '      matrix:',
+                  '        include:',
+                  '        - runner: ubuntu-latest',
+                  '        - runner: windows-latest',
+                  // The expression as a workflow spells it, not a template of this file.
+                  '    runs-on: ${'.concat('{ matrix.runner }}',),
+                ],
+              },
+            },),).toBe('matrix',);
           },
         },),
         it({
