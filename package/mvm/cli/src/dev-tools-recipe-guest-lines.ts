@@ -114,39 +114,49 @@ export function manifestLinesOf({
   readonly system?: DevToolsSystem;
 },): readonly string[] {
   /**
-   Manifest value of one component: its recorded value when the recipe gave
-   one, else its release or package list, which an older image names without
-   install-line digest and so installs that component once again.
+   Release of each component, or the package list, by manifest key, in the
+   order the manifest names them.
    */
-  function valueOf({
-    key,
-    release,
-  }: {
-    readonly key: string;
-    readonly release: string;
-  },): string {
-    /**
-     Value the recipe recorded for this component, when it recorded one.
-     */
-    const recorded = componentValues[key];
-    return (recorded === undefined) ? `${key}=${release}` : `${key}=${recorded}`;
-  }
+  const releases: Readonly<Record<string, string>> = {
+    'node': pins.node
+      .release,
+    'pnpm': pins.pnpm
+      .release,
+    'pants': pins.pants
+      .release,
+    'monochromatic-lint': pins.linter
+      .release,
+    'cargo-nextest': pins.nextest
+      .release,
+    'cargo-shadow': pins.cargoShadow
+      .release,
+    'rust': pins.rust
+      .release,
+    'rustup-init': pins.rustupInit
+      .release,
+    'podman': pins.podman
+      .release,
+    'git': pins.git
+      .release,
+    'git-lfs': pins.gitLfs
+      .release,
+    'openssh': pins.openssh
+      .release,
+    'packages': devToolsPackagesOf(system,)
+      .join(' ',),
+  };
   return [
     '{',
     String.raw`  printf '%s\n' 'digest=${DEV_TOOLS_DIGEST_PLACEHOLDER}'`,
-    String.raw`  printf '%s\n' ${quotedWord(valueOf({ key: 'node', release: pins.node.release, },),)}`,
-    String.raw`  printf '%s\n' ${quotedWord(valueOf({ key: 'pnpm', release: pins.pnpm.release, },),)}`,
-    String.raw`  printf '%s\n' ${quotedWord(valueOf({ key: 'pants', release: pins.pants.release, },),)}`,
-    String.raw`  printf '%s\n' ${quotedWord(valueOf({ key: 'monochromatic-lint', release: pins.linter.release, },),)}`,
-    String.raw`  printf '%s\n' ${quotedWord(valueOf({ key: 'cargo-nextest', release: pins.nextest.release, },),)}`,
-    String.raw`  printf '%s\n' ${quotedWord(valueOf({ key: 'cargo-shadow', release: pins.cargoShadow.release, },),)}`,
-    String.raw`  printf '%s\n' ${quotedWord(valueOf({ key: 'rust', release: pins.rust.release, },),)}`,
-    String.raw`  printf '%s\n' ${quotedWord(valueOf({ key: 'rustup-init', release: pins.rustupInit.release, },),)}`,
-    String.raw`  printf '%s\n' ${quotedWord(valueOf({ key: 'podman', release: pins.podman.release, },),)}`,
-    String.raw`  printf '%s\n' ${quotedWord(valueOf({ key: 'git', release: pins.git.release, },),)}`,
-    String.raw`  printf '%s\n' ${quotedWord(valueOf({ key: 'git-lfs', release: pins.gitLfs.release, },),)}`,
-    String.raw`  printf '%s\n' ${quotedWord(valueOf({ key: 'openssh', release: pins.openssh.release, },),)}`,
-    String.raw`  printf '%s\n' ${quotedWord(valueOf({ key: 'packages', release: devToolsPackagesOf(system,).join(' ',), },),)}`,
+    ...Object.entries(releases,)
+      .map(function manifestLineOf([key, release,]: readonly [
+        string,
+        string
+      ],) {
+        // The value the recipe recorded names the release and a digest of the install lines. Without one the release
+        // alone stands here, as in an older image, and the next preparation installs that component once more.
+        return String.raw`  printf '%s\n' ${quotedWord(`${key}=${componentValues[key] ?? release}`,)}`;
+      },),
     `} > ${DEV_TOOLS_MANIFEST_PATH}`,
     `chmod 0644 ${DEV_TOOLS_MANIFEST_PATH}`,
   ];

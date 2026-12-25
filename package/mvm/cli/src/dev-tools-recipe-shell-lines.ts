@@ -143,7 +143,8 @@ export function devToolsRecipeTemplateOf({
     `mkdir --parents ${DEV_TOOLS_ROOT}`,
     ...componentLinesOf({
       body: devToolsPackageInstallLinesOf(system,),
-      entries: { packages: devToolsPackagesOf(system,).join(' ',), },
+      entries: { packages: devToolsPackagesOf(system,)
+        .join(' ',), },
       remove: [],
       values: componentValues,
     },),
@@ -159,7 +160,8 @@ export function devToolsRecipeTemplateOf({
         `tar --extract --gzip --file ${DEV_TOOLS_DOWNLOAD_PATH} --directory ${DEV_TOOLS_NODE_DIR} --strip-components=1`,
         `rm --force ${DEV_TOOLS_DOWNLOAD_PATH}`,
       ],
-      entries: { node: pins.node.release, },
+      entries: { node: pins.node
+        .release, },
       remove: [DEV_TOOLS_NODE_DIR,],
       values: componentValues,
     },),
@@ -174,7 +176,8 @@ export function devToolsRecipeTemplateOf({
         },),
         `chmod 0755 ${DEV_TOOLS_PNPM_DIR}/pnpm`,
       ],
-      entries: { pnpm: pins.pnpm.release, },
+      entries: { pnpm: pins.pnpm
+        .release, },
       remove: [DEV_TOOLS_PNPM_DIR,],
       values: componentValues,
     },),
@@ -184,7 +187,8 @@ export function devToolsRecipeTemplateOf({
         destination: `${DEV_TOOLS_PANTS_DIR}/pants`,
         release: pins.pants,
       },),
-      entries: { pants: pins.pants.release, },
+      entries: { pants: pins.pants
+        .release, },
       remove: [DEV_TOOLS_PANTS_DIR,],
       values: componentValues,
     },),
@@ -199,7 +203,8 @@ export function devToolsRecipeTemplateOf({
         },),
         `chmod 0755 ${DEV_TOOLS_LINTER_DIR}/monochromatic-lint`,
       ],
-      entries: { 'monochromatic-lint': pins.linter.release, },
+      entries: { 'monochromatic-lint': pins.linter
+        .release, },
       remove: [DEV_TOOLS_LINTER_DIR,],
       values: componentValues,
     },),
@@ -214,13 +219,15 @@ export function devToolsRecipeTemplateOf({
         },),
         `chmod 0755 ${DEV_TOOLS_NEXTEST_DIR}/cargo-nextest`,
       ],
-      entries: { 'cargo-nextest': pins.nextest.release, },
+      entries: { 'cargo-nextest': pins.nextest
+        .release, },
       remove: [DEV_TOOLS_NEXTEST_DIR,],
       values: componentValues,
     },),
     ...componentLinesOf({
       body: cargoShadowInstallLinesOf({ release: pins.cargoShadow, }),
-      entries: { 'cargo-shadow': pins.cargoShadow.release, },
+      entries: { 'cargo-shadow': pins.cargoShadow
+        .release, },
       remove: [
         '/opt/mvm-dev-tools/cargo-shadow',
         '/opt/mvm-dev-tools/cargo-shadow-bin',
@@ -238,7 +245,8 @@ export function devToolsRecipeTemplateOf({
         release: pins.podman,
         stripComponents: 0,
       },),
-      entries: { podman: pins.podman.release, },
+      entries: { podman: pins.podman
+        .release, },
       remove: [DEV_TOOLS_PODMAN_DIR,],
       values: componentValues,
     },),
@@ -251,13 +259,15 @@ export function devToolsRecipeTemplateOf({
         },),
         ...systemGitPathLinesOf(system,),
       ],
-      entries: { git: pins.git.release, },
+      entries: { git: pins.git
+        .release, },
       remove: [DEV_TOOLS_GIT_PREFIX,],
       values: componentValues,
     },),
     ...componentLinesOf({
       body: gitLfsLinesOf(pins,),
-      entries: { 'git-lfs': pins.gitLfs.release, },
+      entries: { 'git-lfs': pins.gitLfs
+        .release, },
       remove: [DEV_TOOLS_GIT_LFS_PREFIX,],
       values: componentValues,
     },),
@@ -266,14 +276,23 @@ export function devToolsRecipeTemplateOf({
         ...compiledOpenssh,
         pins,
       },),
-      entries: { openssh: pins.openssh.release, },
+      entries: { openssh: pins.openssh
+        .release, },
       remove: [DEV_TOOLS_OPENSSH_PREFIX,],
       values: componentValues,
     },),
     ...componentLinesOf({
       body: rustLinesOf(pins,),
-      entries: { rust: pins.rust.release, 'rustup-init': pins.rustupInit.release, },
-      remove: [DEV_TOOLS_RUSTUP_HOME, DEV_TOOLS_RUSTUP_CARGO_HOME,],
+      entries: {
+        'rust': pins.rust
+          .release,
+        'rustup-init': pins.rustupInit
+          .release,
+      },
+      remove: [
+        DEV_TOOLS_RUSTUP_HOME,
+        DEV_TOOLS_RUSTUP_CARGO_HOME,
+      ],
       values: componentValues,
     },),
     `mkdir --parents ${DEV_TOOLS_BIN_DIR}`,

@@ -138,8 +138,8 @@ export function componentDigestOf({
     },),)
     .digest('hex',)
     .slice(
-      0,
-      16,
+    0,
+    16,
     );
 }
 

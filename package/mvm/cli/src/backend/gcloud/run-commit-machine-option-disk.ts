@@ -135,7 +135,7 @@ export async function prepareGcloudRunCommitDisk({
       return first;
     return await createCandidateDisk({
       attempt: option.attempt,
-      ...((state.fellBackFromStoredImage === true || storedImage === undefined) ? {} : { image: storedImage, }),
+      ...(((state.fellBackFromStoredImage === true) || (storedImage === undefined)) ? {} : { image: storedImage, }),
       labels: runCommitDiskLabels({
         hostMark: setup.hostMark,
         runName: request.templateName,

@@ -115,7 +115,10 @@ export async function createCandidateDisk({
         args: runCommitDiskCreateArgs({
           attempt,
           diskName: templateDiskName,
-          ...((diskImage === undefined) ? {} : { image: diskImage.name, imageProject: diskImage.project, }),
+          ...((diskImage === undefined) ? {} : {
+            image: diskImage.name,
+            imageProject: diskImage.project,
+          }),
           labels,
           projectArgs: project.projectArgs,
           sizeGb: diskSizeGb,
@@ -138,7 +141,10 @@ export async function createCandidateDisk({
    */
   const answer = await (async function plainFallbackAfterRefusedImage(): Promise<GcloudAnswer> {
     if (first.timedOut || (image === undefined)
-      || (!isStoredImageRefusal({ answer: first, imageName: image.name, })))
+      || (!isStoredImageRefusal({
+        answer: first,
+        imageName: image.name,
+      })))
       return first;
     /**
      Masked reason the stored image was refused.
