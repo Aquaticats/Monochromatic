@@ -349,10 +349,9 @@ SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types slint-viewer --component AppWi
 
 These pictures hold no library and no engine state;
 for real data use the session.
-The music player also has a `screenshot` task,
-but it draws the last component `ui/app.slint` exports,
-a small stepper used by tests,
-so use the `slint-viewer` command.
+The music player's `screenshot` task draws its window too,
+into `package/music-player/desktop-app/target/app.slint.png`,
+480 by 600 unless `SLINT_SCREENSHOT_WIDTH` and `SLINT_SCREENSHOT_HEIGHT` say otherwise.
 
 ---
 

@@ -78,6 +78,23 @@ pants --no-pantsd export-codegen //:slopo.analyze
   What the copied code does is find the real program behind a shadow and stop shadows from starting each other,
   which is not about secrets.
 
+## Findings checked against the source
+
+- `the_object_names_are_moved` in
+  `worktree_clean_a_removals_proof.rs` of `package/git-policy/cli` cannot see a replaced object.
+  It runs only for repositories whose references are in `reftable` storage,
+  and looks for files under `refs/replace/`.
+  In a throwaway `reftable` repository on 2026-12-24,
+  `git replace` made no such folder and no `packed-refs` file.
+  The reviewer of batch 26 found the difference from `objects_are_replaced`,
+  but its example and its remedy both rest on `packed-refs`,
+  so neither fits.
+  Git still compares the index with `HEAD` afterwards,
+  as its own removal does.
+- `waiting_removal_notices` in `worktree_waiting_removal_notices.rs` renames a notice before reading it,
+  and never gives back one it cannot read.
+- A reviewer's statement that one copy is wrong is checked at the source before it goes into an issue.
+
 ## Next steps
 
 1.  Review every cluster and keep one ledger row for each.

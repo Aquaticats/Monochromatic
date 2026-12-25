@@ -81,15 +81,5 @@
     "starts-the-command": {
       "wg-quicker-exempt": "open gap found on 2026-12-24, no branch closes it: no test starts the built program"
     }
-  },
-  "package/windows-firewall/command-app": {
-    "starts-the-command": {
-      "wfwc": "open gap found on 2026-12-24, no branch closes it: no test starts the built program"
-    }
-  },
-  "package/windows-firewall/service-app": {
-    "starts-the-command": {
-      "wfwc-svc": "open gap found on 2026-12-24, no branch closes it: no test starts the built program"
-    }
   }
 }

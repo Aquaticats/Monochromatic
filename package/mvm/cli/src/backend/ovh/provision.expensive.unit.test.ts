@@ -56,6 +56,8 @@ import {
   describe,
   expect,
   it,
+  type NeedProbe,
+  testWithItsNeeds,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -69,8 +71,7 @@ import {
 } from '../../../dist/final/node/index.mjs';
 import {
   OVH_KEYS_ABSENT_VARIABLE,
-  type NeedProbe,
-  testWithItsNeeds,
+  howToGoOnWithoutAnAbsentNeed,
 } from '../fixture.fail-or-skip-a-live-billed-run-whose-need-is-absent.ts';
 
 //region Names
@@ -157,7 +158,7 @@ await describe({
   children: [
     it({
       name: 'provisions, execs, transfers, destroys, and leaves no machine behind',
-      ...testWithItsNeeds({ ...KEYS, fn: async () => {
+      ...testWithItsNeeds({ ...KEYS, howToGoOn: howToGoOnWithoutAnAbsentNeed, fn: async () => {
         const backend = await selectBackend('ovh',);
         const suffix = randomBytes(3,)
           .toString('hex',);
