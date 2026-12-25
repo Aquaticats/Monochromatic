@@ -674,15 +674,11 @@ pub fn assert_time_grows_linearly<Input>(
     shape: &str,
     first_size: usize,
     make_input: impl Fn(usize) -> Input,
-    run: impl FnMut(&mut Input),
+    mut run: impl FnMut(&mut Input),
 ) {
-    assert_time_grows_linearly_with_clock(
-        shape,
-        first_size,
-        make_input,
-        run,
-        thread_processor_time,
-    );
+    assert_over_series(shape, || {
+        return measure_growth(first_size, &make_input, &mut run);
+    });
 }
 
 /// What:
@@ -693,7 +689,7 @@ pub fn assert_time_grows_linearly<Input>(
 ///     This is the private entry point for tests with scripted times:
 ///     no test waits,
 ///     and none depends on how fast the machine is.
-///     The public call reaches it with the real processor clock.
+///     The public call reaches the same series loop with the real processor clock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -706,14 +702,36 @@ pub(crate) fn assert_time_grows_linearly_with_clock<Input>(
     mut run: impl FnMut(&mut Input),
     mut read_clock: impl FnMut() -> Duration,
 ) {
+    assert_over_series(shape, || {
+        return measure_growth_with_clock(first_size, &make_input, &mut run, &mut read_clock);
+    });
+}
+
+/// What:
+///     Runs up to `MOST_SERIES` series by calling `measure_one_series`,
+///     prints each series' report,
+///     and fails when every series is over `HIGHEST_PASSING_GROWTH`.
+///     `impl FnMut() -> Growth` is any function or closure that measures one series.
+/// Why:
+///     Both public forms share this judgment,
+///     so the retry and the failure message cannot drift apart
+///     while only the clock source differs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function assertOverSeries(shape: string, measureOneSeries: () => Growth): void
+/// ```
+fn assert_over_series(
+    shape: &str,
+    mut measure_one_series: impl FnMut() -> Growth,
+) {
     // The reports and ratios of the series that were above the bound, in the order measured.
     let mut over_bound_reports: Vec<String> = Vec::new();
     let mut over_bound_ratios: Vec<f64> = Vec::new();
     // At most `MOST_SERIES` series are measured; a green series returns at once.
     for _series in 0..MOST_SERIES {
         // The measurement of this one series.
-        let growth: Growth =
-            measure_growth_with_clock(first_size, &make_input, &mut run, &mut read_clock);
+        let growth: Growth = measure_one_series();
         // What:     `format!("...")` builds an owned text (`String`) from the template;
         //           `{:.2}` prints a number with two decimals and `{:?}` prints a value in its debug form,
         //           which for a length of time is like `1.234ms`.

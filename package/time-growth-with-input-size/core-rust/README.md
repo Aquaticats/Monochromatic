@@ -47,14 +47,17 @@ and the work to time.
   and the other seven ratios are averaged.
 - The clock is the measuring thread's processor time,
   so waiting for a processor on a busy computer is not counted.
-- The test fails only when every series is above a ratio of eight:
-  one pass lands near four and work for every pair of items near sixteen.
+
+## How the assertion judges
+
+- One pass lands near four and work for every pair of items near sixteen,
+  so a ratio of eight is the bound.
 - A series above the bound is measured again,
   up to two series.
-  One series within the bound ends the test green,
-  so a passing test still takes the time of one series;
-  when every series is above it,
-  the failure prints every series' ratio.
+- One series within the bound ends the test green,
+  so a passing test still takes the time of one series.
+- The test fails only when every series is above the bound,
+  and the failure prints every series' ratio.
 
 ## What it does not do
 
