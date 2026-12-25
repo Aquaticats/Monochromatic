@@ -390,8 +390,6 @@ fn hear_route(
     if !is_output {
         return;
     }
-        return;
-    };
     tracing::debug!(device, ?kind, route, ?plugged, "a sound route");
     let mut watch = watched.lock();
     if kind == ParamType::EnumRoute {
