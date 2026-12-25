@@ -237,7 +237,7 @@ internal fun BoxScope.feedbackOverlayPlacement(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const style = unfolded ? paneStyle(inFoldersPane) : columnStyle(deckHeight);
+    // const style = unfolded ? rightPaneStyle(crease) : columnStyle(deckHeight);
     // ```
     /** Where the container stands and what it keeps free around the messages. */
     val place: Modifier = if (unfolded) {
