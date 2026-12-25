@@ -598,7 +598,7 @@ fn a_rollback_waits_for_the_mount_a_killed_add_asked_for() {
         return fixture.the_try_of(name).contains("state=done");
     });
     let output: Output =
-        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["worktree", "list"]);
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(output.status.success(), "{said}");
     assert!(
@@ -895,7 +895,7 @@ fn the_next_command_clears_a_left_comparison(
         destroy_the_adds_clone(&fixture, name);
     }
     let next: Output = fixture.run_the_next_command_as(&|arm| {
-        return run_naming_every_clone(arm, &["status", "--porcelain"]);
+        return run_naming_every_clone(arm, &["worktree", "list"]);
     });
     let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
     assert!(next.status.success(), "{said}");

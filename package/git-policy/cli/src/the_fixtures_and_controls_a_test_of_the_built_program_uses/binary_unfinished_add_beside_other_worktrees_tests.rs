@@ -3,7 +3,10 @@
 //!  in a repository whose commit service it starts itself:
 //!  a command in the main checkout reads none of the add's folders,
 //!  the service makes one try,
-//!  and no later command makes a second.
+//!  no later command makes a second,
+//!  a `git log` says nothing about it,
+//!  a `git worktree list` says one short line,
+//!  and `doctor` says the reason.
 //! Why:
 //!  Every command of the repository once made the whole try itself.
 //!  The fixture's add needs no pool to refuse:
@@ -41,6 +44,10 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_loc
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     home_folder,
     open_or_create_home,
+};
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::{
+    operand_after_the_end_of_options,
+    operand_under_a_dot_slash,
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::{
@@ -160,20 +167,29 @@ fn wait_until(
     }
 }
 
-/// One forwarded command that reads no file of the working tree,
-/// with the session's runtime directory stated.
+/// The command a person types to read why an add stays.
+const DOCTOR: &str = "git monochromatic-git-policy-cli doctor";
+
+/// Why the fixture's add cannot be finished,
+/// in the words of the try.
+const WHY: &str = "the slot holds the copied Git administration and its trash cannot be read";
+
+/// One command of the wrapper in the main checkout,
+/// with the session's runtime directory stated,
+/// and whether it opened or read a watched folder.
 fn a_command(
     fixture: &Fixture,
     repo: &Path,
     runtime: &Path,
     watch: &OwnedFd,
+    words: &[&str],
 ) -> (Output, bool) {
     // Not through the harness's observation, which lists the fixture's folders itself and would trip the watch.
     let mut command: std::process::Command = wrapped(fixture);
     command
         .current_dir(repo)
         .env("CLI_GIT_TEST_ONLY_SESSION_RUNTIME_DIRECTORY", runtime)
-        .args(["rev-parse", "HEAD"]);
+        .args(words);
     // What this test's own fixture support read while the command was built is not the command's.
     let _drained: bool = something_was_read(watch);
     let output: Output = output_of_within_bound(&mut command, SERVICE_BOUND)
@@ -183,8 +199,11 @@ fn a_command(
 
 /// A command elsewhere reads none of the add's folders,
 /// also the first one;
-/// the service tries once,
-/// and a second and third command make no second try.
+/// the service tries once;
+/// `git log` says nothing about the add;
+/// `git worktree list` names it in one short line once the try has ended;
+/// `doctor` says why;
+/// and no command makes a second try.
 #[test]
 fn a_command_elsewhere_reads_nothing_of_an_unfinished_add_and_no_second_try_is_made() {
     let fixture: Fixture = fixture("unfinished-add-elsewhere");
@@ -230,43 +249,77 @@ fn a_command_elsewhere_reads_nothing_of_an_unfinished_add_and_no_second_try_is_m
         slot.join(".claude"),
         slot.join(".claude").join("cli-git-trash"),
     ]);
+    let log: [&str; 2] = ["log", "--oneline"];
+    let list: [&str; 2] = ["worktree", "list"];
 
-    let (first, read): (Output, bool) = a_command(&fixture, &repo, &runtime, &watch);
+    let (first, read): (Output, bool) = a_command(&fixture, &repo, &runtime, &watch, &log);
     assert_eq!(first.status.code(), Some(0), "{}", stderr_of(&first));
     assert!(
         !read,
         "the first command read a folder of the add: {}",
         stderr_of(&first)
     );
-    assert!(
-        stderr_of(&first).contains("asked the commit service"),
-        "{}",
-        stderr_of(&first)
+    assert_eq!(
+        stderr_of(&first),
+        "",
+        "a git log says nothing about the add"
     );
-    // The service holds its try before it reads anything.
+    // The first command asked the service, which holds its try before it reads anything.
     wait_until("the service's try", &|| return waiting.exists());
-    let (during, read_during): (Output, bool) = a_command(&fixture, &repo, &runtime, &watch);
-    assert!(
-        !stderr_of(&during).contains("`topic`"),
-        "{}",
-        stderr_of(&during)
-    );
-    assert!(!read_during, "a command beside a running try read the add");
+    for words in [&log, &list] {
+        let (during, read_during): (Output, bool) =
+            a_command(&fixture, &repo, &runtime, &watch, words);
+        assert_eq!(stderr_of(&during), "", "{words:?} beside a running try");
+        assert!(!read_during, "a command beside a running try read the add");
+    }
     std::fs::write(release.as_path(), b"").expect("the try is released");
     wait_until("the try's end", &|| {
         return std::fs::read_to_string(record.as_path())
             .is_ok_and(|text| return text.contains("state=stays"));
     });
     let tried: Vec<u8> = std::fs::read(record.as_path()).expect("the record of the try");
-    for _later in 0..2 {
-        let (after, read_after): (Output, bool) = a_command(&fixture, &repo, &runtime, &watch);
-        assert!(
-            stderr_of(&after).contains("worktree remove --force -- "),
-            "one line with the command that settles it: {}",
-            stderr_of(&after)
-        );
-        assert!(!read_after, "a later command read the add");
-    }
+
+    let (logged, read_logging): (Output, bool) = a_command(&fixture, &repo, &runtime, &watch, &log);
+    assert_eq!(
+        stderr_of(&logged),
+        "",
+        "a git log says nothing about the add"
+    );
+    assert!(!read_logging, "a later command read the add");
+
+    let (listed, read_listing): (Output, bool) =
+        a_command(&fixture, &repo, &runtime, &watch, &list);
+    assert!(!read_listing, "a later command read the add");
+    let line: String = stderr_of(&listed);
+    let checkout: PathBuf = std::fs::canonicalize(repo.as_path()).expect("the checkout");
+    let removal: String = format!(
+        "git -C {} worktree remove --force {}",
+        operand_under_a_dot_slash(checkout.as_os_str().as_bytes()),
+        operand_after_the_end_of_options(slot.as_os_str().as_bytes())
+    );
+    let parts: usize = "topic".len() + removal.len() + DOCTOR.len();
+    assert_eq!(line.lines().count(), 1, "{line}");
+    assert!(line.contains("`topic`"), "{line}");
+    assert!(line.contains(removal.as_str()), "{line}");
+    assert!(line.contains(DOCTOR), "{line}");
+    assert!(!line.contains(WHY), "the reason is left to doctor: {line}");
+    assert!(
+        line.len() - parts < parts,
+        "the words around the line's parts are shorter than the parts: {line}"
+    );
+
+    let (doctor, _read_by_doctor): (Output, bool) = a_command(
+        &fixture,
+        &repo,
+        &runtime,
+        &watch,
+        &["monochromatic-git-policy-cli", "doctor"],
+    );
+    assert!(
+        stderr_of(&doctor).contains(WHY),
+        "doctor says why the add stays: {}",
+        stderr_of(&doctor)
+    );
     assert_eq!(
         std::fs::read(record.as_path()).expect("the record of the try"),
         tried,

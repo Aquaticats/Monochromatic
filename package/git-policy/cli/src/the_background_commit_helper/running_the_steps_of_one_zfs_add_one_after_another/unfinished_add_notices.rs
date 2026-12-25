@@ -29,6 +29,7 @@
 /// ```
 use super::unfinished_add_recovery_slots::{
     Meeting,
+    the_slot_stood_in,
 };
 /// Import the question whether a recorded proof got no answer.
 /// What:
@@ -83,19 +84,17 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 /// import { wakeTheService } from './worktree_remove_hand_over_queue_and_wake';
 /// ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::wake_the_service;
-/// Import the names of files of the record folder.
+/// Import which slot a file of the record folder belongs to.
 /// What:
-///  Each is a file name or the end of one.
+///  `slot_of_an_attempt` answers the slot of a record of a try.
 /// Why:
-///  Every name of the folder is made in one place.
+///  The settled adds are found among those records.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { attemptName } from './add_capture_store';
+/// import { slotOfAnAttempt } from './unfinished_add_record_names';
 /// ```
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_record_names::{
-    ATTEMPT_SUFFIX,
-};
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_record_names::slot_of_an_attempt;
 /// Import the record of a try and what goes with it.
 /// What:
 ///  The record,
@@ -196,21 +195,17 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 /// type GitContext = { realGit: string; overlay: [string, string][] };
 /// ```
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-/// Import the two ways a printed command names a path.
+/// Import the command that removes an add which stays.
 /// What:
-///  `operand_under_a_dot_slash` quotes a path so no program reads it as an option,
-///  and `operand_after_the_end_of_options` puts `--` before it.
+///  `the_command_that_removes` writes it from the repository and the slot's path.
 /// Why:
-///  The line prints a command a person pastes.
+///  The short line and `doctor` print the same command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { operandAfterTheEndOfOptions, operandUnderADotSlash } from './quoting';
+/// import { theCommandThatRemoves } from './unfinished_add_doctor_report';
 /// ```
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::{
-    operand_after_the_end_of_options,
-    operand_under_a_dot_slash,
-};
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_doctor_report::the_command_that_removes;
 /// Import owned text of the operating system.
 /// What:
 ///  `OsString` is text as the system holds it.
@@ -241,42 +236,28 @@ use std::path::{
 const UNFINISHED_ADD_REFERENCE: &str = "refs/worktree/cli-git-service/unfinished-add";
 
 /// What:
-///  The one line that names an add the service found it cannot settle,
-///  with the command that settles it.
+///  The short line that names an add the service found it cannot settle:
+///  the slot,
+///  the command that removes it,
+///  and where the reason is.
 /// Why:
-///  A person reads it beside the output of an unrelated command.
+///  A person reads it beside the output of a `git worktree` command.
+///  The reason is long,
+///  and scripts make many calls,
+///  so it is left to `doctor`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theLineOfAnAddThatStays(commonDir, slot, slotPath, reason): string;
+/// function theLineOfAnAddThatStays(commonDir: string, slot: string, slotPath: string): string;
 /// ```
 pub(super) fn the_line_of_an_add_that_stays(
     common_dir: &Path,
     slot: &str,
     slot_path: &Path,
-    reason: &str,
 ) -> String {
-    // What: `.parent().unwrap_or(x)` takes the folder above, or `x` where there is none.
-    // Why:  Git runs the removal from the main checkout, which holds `.git`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const checkout = dirname(commonDir) ?? commonDir;
-    // ```
-    let checkout: &Path = common_dir.parent().unwrap_or(common_dir);
-    // What: `split_whitespace` with `join` turns every run of blanks and newlines into one space.
-    // Why:  The notice is one line.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const flat = reason.split(/\s+/).join(' ');
-    // ```
-    let flat: String = reason.split_whitespace().collect::<Vec<&str>>().join(" ");
-    let from: String = operand_under_a_dot_slash(checkout.as_os_str().as_encoded_bytes());
-    let removed: String =
-        operand_after_the_end_of_options(slot_path.as_os_str().as_encoded_bytes());
+    let command: String = the_command_that_removes(common_dir, slot_path);
     return format!(
-        "monochromatic-git-policy-cli: the unfinished ZFS add at `{slot}` stays and is not tried again until something about it changes; `git -C {from} worktree remove --force {removed}` removes it with whatever was changed in it. Why: {flat}\n"
+        "monochromatic-git-policy-cli: the unfinished ZFS add at `{slot}` stays; `{command}` removes it with whatever was changed in it, and `git monochromatic-git-policy-cli doctor` names the reason\n"
     );
 }
 
@@ -367,6 +348,9 @@ fn ask_the_service(
 ///  one line where the add stays,
 ///  and otherwise asks the service and says so once.
 ///  It reads no file below the slot and takes no claim.
+///  The answer is what a `git worktree` command prints;
+///  the caller drops it for every other command,
+///  which asks the service and says nothing.
 /// Why:
 ///  The command is not about that worktree,
 ///  so the add costs it nothing.
@@ -405,7 +389,6 @@ pub(super) fn what_a_command_elsewhere_says(
                 meeting.common_dir,
                 slot,
                 slot_path.as_path(),
-                attempt.said.as_str(),
             ));
         }
     }
@@ -445,16 +428,23 @@ pub(super) fn what_a_command_elsewhere_says(
 }
 
 /// What:
-///  The lines of the adds the service settled since a command last looked,
+///  The lines of the adds the service settled since a command that hears of adds last looked,
 ///  each said once.
+///  A `git worktree` command hears of every slot,
+///  and any other command only of the slot it stands in or names.
 /// Why:
-///  A person learns that a slot is free or a worktree whole.
+///  A person learns that a slot is free or a worktree whole,
+///  and the commands of other worktrees print nothing about it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function whatTheServiceSettled(commonDir: string): string[];
+/// function whatTheServiceSettled(commonDir: string, aWorktreeCommand: boolean, stoodIn: [string, string][]): string[];
 /// ```
-pub(super) fn what_the_service_settled(common_dir: &Path) -> Vec<String> {
+pub(super) fn what_the_service_settled(
+    common_dir: &Path,
+    a_worktree_command: bool,
+    stood_in: &[(PathBuf, PathBuf)],
+) -> Vec<String> {
     let home: PathBuf = home_folder(common_dir);
     let mut lines: Vec<String> = Vec::new();
     // What: `let .. else` returns at once when there is no listing.
@@ -470,9 +460,19 @@ pub(super) fn what_the_service_settled(common_dir: &Path) -> Vec<String> {
     // `.flatten()` walks the entries that could be read.
     for entry in listing.flatten() {
         let name: OsString = entry.file_name();
-        let Some(slot) = name.to_str().and_then(slot_of_a_try) else {
+        let Some(slot) = name.to_str().and_then(slot_of_an_attempt) else {
             continue;
         };
+        // What: `.is_none()` is true when the command stands in no such slot.
+        // Why:  The record stays for a command that hears of it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!aWorktreeCommand && theSlotStoodIn(stoodIn, commonDir, slot) === undefined) continue;
+        // ```
+        if !a_worktree_command && the_slot_stood_in(stood_in, common_dir, slot).is_none() {
+            continue;
+        }
         let Some(attempt) = read_attempt(home.as_path(), slot, None) else {
             continue;
         };
@@ -485,9 +485,4 @@ pub(super) fn what_the_service_settled(common_dir: &Path) -> Vec<String> {
         }
     }
     return lines;
-}
-
-/// The slot whose record of a try a file name is.
-fn slot_of_a_try(name: &str) -> Option<&str> {
-    return name.strip_suffix(ATTEMPT_SUFFIX);
 }

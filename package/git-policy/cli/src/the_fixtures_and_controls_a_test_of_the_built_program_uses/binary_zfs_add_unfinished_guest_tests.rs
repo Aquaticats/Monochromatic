@@ -86,7 +86,7 @@ fn an_add_cut_off_after_its_clean_step_settles_by_itself() {
             || fixture.the_try_of(name).contains("state=stays");
     });
     let next: Output =
-        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status", "--porcelain"]);
+        fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["worktree", "list"]);
     let said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
     assert!(
         said.contains(&format!("rolled back the unfinished ZFS add at `{name}`")),

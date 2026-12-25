@@ -6575,13 +6575,21 @@ A command that neither stands in the slot nor names it (by `-C`,
 `--git-dir` or `--work-tree`) takes no claim and opens no folder below the slot.
 It reads `<slot>.attempt`,
 and where no try stands it writes `state=asked` there,
-queues one upkeep record of reference `refs/worktree/cli-git-service/unfinished-add` in the common Git directory,
-wakes the commit service and says so once.
+queues one upkeep record of reference `refs/worktree/cli-git-service/unfinished-add` in the common Git directory
+and wakes the commit service.
+Of the commands elsewhere,
+only one whose subcommand is `worktree` prints anything about an add:
+that the service was asked,
+once,
+the line of an add that stays,
+and once the line a finished try left.
+Every other command elsewhere asks the service in the same way and prints nothing;
+a command that stands in the slot or names it prints the finished try's line too.
 The service,
 after its upkeep,
 makes one try for each unfinished add on a thread of its own:
 `state=running` with its process number,
-then `state=done` with the line the next command prints once,
+then `state=done` with the line a command that hears of it prints once,
 or `state=stays` with the reason and a digest of the release,
 the binding,
 the sizes and times of `<slot>.fill-tree`,
@@ -6590,7 +6598,12 @@ the sizes and times of `<slot>.fill-tree`,
 and whether the mount table holds the clone at the slot.
 While the digest holds (and no unanswered proof was answered since),
 no try is made,
-and every command elsewhere prints one line naming `git worktree remove --force` and the reason.
+and a `git worktree` command elsewhere prints one line naming the slot,
+its `git worktree remove --force` command and `git monochromatic-git-policy-cli doctor`,
+never the reason.
+`doctor` prints the reason of every add whose try ended `state=stays` for the binding's own nonce,
+from the record folder alone,
+and the command that removes it.
 The service also tries again when the path `<slot>.kept-tree` names no longer differs.
 A removal that meets the claim of a running try writes `<slot>.give-way`;
 the try asks for that word between two folders of a walk,

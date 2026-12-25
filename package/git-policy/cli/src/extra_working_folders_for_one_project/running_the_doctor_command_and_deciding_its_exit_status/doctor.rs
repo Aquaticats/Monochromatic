@@ -74,6 +74,17 @@ use crate::extra_working_folders_for_one_project::running_the_doctor_command_and
 };
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::destroying_the_origin_snapshot_each_worktree_command_finds::origin_cleanup_look::doctor_origin_report;
+/// Import what `doctor` says about an unfinished ZFS add that stays.
+/// What:
+///  `doctor_unfinished_adds_report` reads the record folder of a repository and answers one line for each such add.
+/// Why:
+///  A command about another worktree names it in one short line and sends a person to `doctor` for the reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { doctorUnfinishedAddsReport } from './unfinished_add_doctor_report';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_doctor_report::doctor_unfinished_adds_report;
 use std::path::{
     Path,
     PathBuf,
@@ -609,11 +620,14 @@ impl DoctorRead {
         // What:     the filesystem section, then the route's section, in the order a person reads them.
         // Why:      The route's checks name the checkout the filesystem section just described, and the route is printed last.
         let section: String = format!(
-            "{}{}{}{}",
+            "{}{}{}{}{}",
             (sections.filesystem)(&viewpoint),
             (sections.worktree_place)(&viewpoint),
             (sections.route)(&viewpoint),
-            doctor_origin_report(location.common_directory.as_path())
+            doctor_origin_report(location.common_directory.as_path()),
+            // An unfinished add the commit service could not settle, with the whole reason: the other commands name it
+            //  in one short line at most.
+            doctor_unfinished_adds_report(location.common_directory.as_path())
         );
         if hooks.is_empty() && findings.hooks.is_empty() && shims.is_empty() {
             // No report names a pathname, so the explanation is text and `Finished::explaining` is the shape it takes.
