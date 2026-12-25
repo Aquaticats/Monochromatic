@@ -347,6 +347,7 @@ impl Worker {
             body: batch.content.body.clone(),
             // `if` is an expression here, as `?:` is in TypeScript.
             urgency: if low { Urgency::Low } else { Urgency::Normal },
+            channel: None,
             sound: if low { Sound::Silent } else { Sound::Allowed },
             lifetime: Lifetime::GoesByItself,
             // `vec![...]` is a list with these items; `.to_string()` makes owned texts.
