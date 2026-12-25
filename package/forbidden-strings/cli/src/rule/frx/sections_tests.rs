@@ -370,3 +370,31 @@ fn a_slashed_line_among_comments_stays_a_one_line_rule() {
         .expect("one rule among comments");
     assert_eq!(rules[0].pattern, "alpha");
 }
+
+/// Repeats in each large fixture of the speed control:
+/// enough that a walk whose time grows with the square of its input would run for many minutes.
+const LARGE_REPEATS: usize = 200_000;
+
+/// Far above one pass over the fixtures in a debug build,
+/// and far below what a quadratic walk over them needs.
+const LARGE_TEXT_BOUND: std::time::Duration = std::time::Duration::from_secs(20);
+
+// Both checks walk their input once:
+// the body of many lines,
+// and the one long pattern with classes and spaced set operators.
+// Parsing alone is timed,
+// nothing is compiled.
+#[test]
+fn a_large_rule_text_is_checked_in_one_pass() {
+    // `.repeat` writes the piece that many times into one owned string
+    let text = format!(
+        "==> qqq-tall <==\n{}==> qqq-wide <==\n/{}(?:a)/\n",
+        "abcdefgh\n".repeat(LARGE_REPEATS),
+        "[ ] | ".repeat(LARGE_REPEATS),
+    );
+    let began = std::time::Instant::now();
+    let rules = parse_sections(&text).expect("large rules parse");
+    let took = began.elapsed();
+    assert_eq!(rules.len(), 2);
+    assert!(took < LARGE_TEXT_BOUND, "parsing took {took:?}");
+}
