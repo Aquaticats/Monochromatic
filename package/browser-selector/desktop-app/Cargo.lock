@@ -600,6 +600,7 @@ dependencies = [
  "browser-selector-shared-by-client-and-server",
  "clap",
  "gio",
+ "libc",
  "monochromatic-hidden-kwin-session-starting-a-program-in-a-test",
  "monochromatic-nested-wayland-session-starting-a-program-in-a-test",
  "monochromatic-starting-and-watching-programs",

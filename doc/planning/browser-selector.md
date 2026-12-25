@@ -198,6 +198,14 @@ All runs used hidden sessions while other work loaded the machine.
   see [the Slint cold start record](../troubleshooting/slint-cold-start-waits-for-system-font-discovery.md).
   With one supplied font a fresh Slint process took 19 to 148 ms (median 48 ms) over 10 launches,
   against 99 to 479 ms (median 236 ms) with the system fonts.
+- Supplying the interface font in the picker was built,
+  measured and taken out again on 2026-12-25.
+  The picker without a server showed its window in 36 ms at the median in place of 83 ms,
+  but the server's first window took 338 ms in place of 307 ms in the one session measured.
+  Why reading fontconfig's settings took so much longer in that session is not known.
+  The first link after a start or after three idle hours stays slow,
+  which the owner accepted for the first one after a boot
+  ("We accept first launch lag on a new boot.").
 - A Slint process that was already running opened windows in a hidden KWin with a cache folder of its own.
   KWin reported 37 of 38 windows shown within 20 ms of the request (median 6.4 ms,
   slowest 27.4 ms).
@@ -254,7 +262,12 @@ All runs used hidden sessions while other work loaded the machine.
   its own pages and the client's file with the libraries it loads,
   so that neither program waits for the disk,
   also after hours without a link.
-  This is not built yet.
+  On 2026-12-25T09:49:17Z the client's file is built:
+  the release client is 920,984 bytes and the server locks its 921,600 bytes in 4,096-byte pages,
+  releasing an old file and taking a new one over when an update replaces it.
+  The loader,
+  the C library and libgcc_s are not locked.
+  The server's own pages are not built yet.
 - **Other systems**:
   Windows and macOS come later and are not built yet.
   What is only for Linux stands behind functions whose names and types do not say Linux:
@@ -276,17 +289,33 @@ All runs used hidden sessions while other work loaded the machine.
   client and server together,
   has not been measured.
 - How long the picker and KWin wait for a processor at the place the real picker runs has not been measured.
-- An idle server does not stay in memory on this machine by itself.
+- An idle server does not stay in memory on this machine by itself,
+  except the client's file its server now locks.
   On 2026-12-25T03:35-05:00,
   170 of the 300 programs of 8 to 120 MB in the owner's session were more than half swapped out,
   an idle tray program by 89%.
   The control groups of the session protect no memory,
   and a program may lock at most 8 MiB.
-  What this costs the first link after a pause has not been measured.
+  Swapped memory stays in compressed memory first here (zram);
+  program files and libraries are dropped and read from the drive again.
+  On a rented machine,
+  a server whose memory had been taken read 14.4 MB back for one window,
+  in 383 page faults at the median,
+  against none with its memory in place;
+  196 faults and 12.7 MB were left when its private memory could not be swapped
+  ([what a waiting server reads back](../../package/browser-selector/desktop-app/doc/what-a-waiting-server-reads-back-after-its-memory-was-taken.md)).
+  The drives of the owner's computer took 0.27 and 0.29 ms for a read on average since its last start,
+  so 196 reads one after another come to about 55 ms.
+  That is an estimate:
+  the window after a pause has not been timed there.
+  A window needs about 9.5 MB of what the server holds,
+  not counting the picture buffer,
+  which is new for each window.
 - A server that takes a link and then hangs leaves the link without a window:
   the client waits for its answer without a limit.
   No run has met this.
-- The installed desktop entry starts the client through `/bin/sh`,
+- The installed desktop entry starts the client directly when the install path needs no quoting.
+  Any other path goes through `/bin/sh`,
   which adds a program start to each link.
 - The waiting probe held 24 MB,
   5.6 MB of it private.

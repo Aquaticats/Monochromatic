@@ -62,6 +62,24 @@ so that a later link does not pay for starting Slint and loading fonts.
 The design and the owner's decisions are under "Startup budget for issue 6449"
 in [the browser selector plan](../../../doc/planning/browser-selector.md).
 
+The server keeps the client's program file in memory while it runs.
+It maps the file beside its own (`monochromatic-browser-selector`),
+read-only and shared,
+and locks the mapping for the server's life.
+The release client is 920,984 bytes,
+and the server logs `picker server: keeping the client file in memory (921600 bytes locked)`:
+921,600 bytes are the file's pages rounded up to 4,096-byte pages.
+That takes less than 1 MiB of the 8 MiB a program may lock,
+leaving the rest for the server's own pages in a later change.
+The loader,
+the C library and libgcc_s are not locked:
+every program on the desktop maps them.
+When an install replaces the client's file,
+the server releases the old mapping and takes the new file over
+without a failed request.
+When the system refuses the lock,
+the server runs as before and writes one line about it in its log.
+
 The socket is an abstract Unix socket named from `XDG_RUNTIME_DIR`,
 so each login has its own server and nothing is left behind when a server dies.
 Both ends refuse a peer of another user.
@@ -131,6 +149,12 @@ pants --no-pantsd export-codegen //package/browser-selector/desktop-app:install
 The install task copies the server program and then the client to `~/.local/bin`,
 each replaced in one step,
 and registers `monochromatic.browser-selector.desktop` under the XDG applications directory.
+An ordinary path needs no quoting or escaping in a desktop entry's `Exec` value,
+so the entry names the client directly (`Exec=<path> %u`) and each link starts the client without a shell.
+A path with a space,
+a percent sign,
+a quote,
+or another character the desktop entry rules give a meaning keeps the shell form.
 A server of the previous build that still runs is replaced by the next link.
 The client accepts one HTTP URL,
 HTTPS URL,
@@ -192,7 +216,8 @@ each behind a module name that names no system:
   opening with a registered application (`registered_applications_through_gio_on_linux.rs`),
   the color scheme (`color_scheme_from_the_desktop_portal_on_linux.rs`;
   following later changes is Slint's own on Linux),
-  and the permission to take the focus (`focus_permission_through_winit_on_linux.rs`).
+  the permission to take the focus (`focus_permission_through_winit_on_linux.rs`),
+  and the client's file kept in memory (`client_file_kept_in_memory_on_linux.rs`).
 
 The message format and the request fields are the same everywhere:
 a request names the desktop session it came from and the permission to take the focus,
