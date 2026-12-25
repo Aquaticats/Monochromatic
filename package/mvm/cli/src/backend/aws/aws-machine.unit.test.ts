@@ -411,6 +411,8 @@ async function signalledCreate({
 
 await describe({
   name: 'mvm --backend aws, a machine',
+  // Each case runs `mvm`, which starts stand-ins of `aws` and `ssh` several at a time, each a process of its own.
+  concurrency: 4,
   children: [
     //region Making
 
