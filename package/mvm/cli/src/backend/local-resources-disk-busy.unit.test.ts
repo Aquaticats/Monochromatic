@@ -108,19 +108,27 @@ function countersOf(shares: Readonly<Record<string, number>>,): readonly string[
     'sdb',
     'sdc',
   ];
+  /**
+   Counter of each disk at the first read.
+   */
+  const atStart = disks.map(function start(disk,): readonly [string, number] {
+    return [
+      disk,
+      0,
+    ];
+  },);
+  /**
+   Counter of each disk at the second read.
+   */
+  const atEnd = disks.map(function end(disk,): readonly [string, number] {
+    return [
+      disk,
+      (shares[disk] ?? 0) * MS_OF_ONE_PERCENT,
+    ];
+  },);
   return [
-    diskstatsText(Object.fromEntries(disks.map(function start(disk,) {
-      return [
-        disk,
-        0,
-      ];
-    },),),),
-    diskstatsText(Object.fromEntries(disks.map(function end(disk,) {
-      return [
-        disk,
-        (shares[disk] ?? 0) * MS_OF_ONE_PERCENT,
-      ];
-    },),),),
+    diskstatsText(Object.fromEntries(atStart,),),
+    diskstatsText(Object.fromEntries(atEnd,),),
   ];
 }
 
@@ -135,7 +143,9 @@ function countersOf(shares: Readonly<Record<string, number>>,): readonly string[
 
  @param worktreeDir - worktree
 
- @param changes - sources that replace the stand-in's
+ @param now - clock that replaces the stand-in's
+
+ @param resolvePath - way of following links that replaces the stand-in's
 
  @returns the readings whose name starts with `disk-busy`, and the whole probe
 
@@ -149,13 +159,15 @@ async function busyOf({
   counters = countersOf({},),
   dataDir = DATA_FOLDER,
   worktreeDir = WORKTREE,
-  changes = {},
+  now,
+  resolvePath,
 }: {
   readonly computer: StandInComputer;
   readonly counters?: readonly string[];
   readonly dataDir?: string;
   readonly worktreeDir?: string;
-  readonly changes?: Partial<LocalResourceSources>;
+  readonly now?: LocalResourceSources['now'];
+  readonly resolvePath?: LocalResourceSources['resolvePath'];
 },) {
   /**
    What the probe answered.
@@ -168,7 +180,8 @@ async function busyOf({
     },),
     dataDir,
     worktreeDir,
-    ...changes,
+    ...((now === undefined) ? {} : { now, }),
+    ...((resolvePath === undefined) ? {} : { resolvePath, }),
   },);
   return {
     busy: probe.readings.filter(function isBusy(reading,) {
@@ -282,7 +295,7 @@ await describe({
               mountLine({ fileSystem: 'zfs', mountPoint: '/', source: 'other/root', },),
               mountLine({ fileSystem: 'zfs', mountPoint: '/home/a', source: 'tank/home', },),
               mountLine({ device: '8:32', fileSystem: 'ext4', mountPoint: '/home/ab', source: '/dev/sdc', },),
-              mountLine({ device: '8:0', fileSystem: 'ext4', mountPoint: '/mnt/a\\040disk', source: '/dev/sda', },),
+              mountLine({ device: '8:0', fileSystem: 'ext4', mountPoint: String.raw`/mnt/a\040disk`, source: '/dev/sda', },),
             ],
           },
           dataDir: '/home/a/x',
@@ -381,12 +394,10 @@ await describe({
          A folder that neither it nor any folder above it resolves.
          */
         const unresolved = await busyOf({
-          changes: {
-            resolvePath: async function refuse(path: string,): Promise<string> {
-              throw new Error(`EACCES ${path}`,);
-            },
-          },
           computer: BOTH,
+          resolvePath: async function refuse(path: string,): Promise<string> {
+            throw new Error(`EACCES ${path}`,);
+          },
         },);
         for (const { busy, } of [
           elsewhere,
@@ -419,10 +430,10 @@ await describe({
       name: 'says unknown when no time passed between the reads',
       fn: async () => {
         const { busy, } = await busyOf({
-          changes: { now: function frozen() {
-            return 0;
-          }, },
           computer: BOTH,
+          now: function frozen() {
+            return 0;
+          },
         },);
         for (const reading of busy)
           expect(reading.status,).toBe('unknown',);

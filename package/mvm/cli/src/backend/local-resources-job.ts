@@ -63,6 +63,9 @@ export function jobPassingTheLine({
   readonly readings: readonly ResourceReading[];
 },): string {
   for (const reading of readings) {
+    /**
+     What the reading says; a reading without a number decides nothing.
+     */
     const {
       processors,
       resource,
@@ -70,13 +73,20 @@ export function jobPassingTheLine({
       total,
       used,
     } = reading;
-    if ((reading.status !== 'measured') || (total === undefined) || (used === undefined))
+    if ((reading.status !== 'measured')
+      || (total === undefined)
+      || (used === undefined))
       continue;
-    if ((resource === 'cpu') && (processors !== undefined)) {
-      // Cross-multiplied, so that a job ending exactly on the line is not moved by rounding.
-      if ((((used * processors) + (ask.processors * total)) * PERCENT) > (LXO_JOB_THRESHOLD_PERCENT * total * processors)) {
-        return `cpu: ${((used / total) * processors).toFixed(PROCESSOR_DECIMALS,)} of ${String(processors,)} processors are in use and this job asks for ${String(ask.processors,)} more, which would pass the ${String(LXO_JOB_THRESHOLD_PERCENT,)}% LXO line for a job, read from ${source}`;
-      }
+    // Cross-multiplied, so that a job ending exactly on the line is not moved by rounding.
+    if ((resource === 'cpu')
+      && (processors !== undefined)
+      && ((((used * processors)
+        + (ask.processors * total))
+        * PERCENT)
+        > (LXO_JOB_THRESHOLD_PERCENT
+          * total
+          * processors))) {
+      return `cpu: ${((used / total) * processors).toFixed(PROCESSOR_DECIMALS,)} of ${String(processors,)} processors are in use and this job asks for ${String(ask.processors,)} more, which would pass the ${String(LXO_JOB_THRESHOLD_PERCENT,)}% LXO line for a job, read from ${source}`;
     }
     if (resource === 'memory') {
       /**

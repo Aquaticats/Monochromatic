@@ -27,17 +27,14 @@ import type {
   RunCommitAttempt,
   RunCommitPort,
 } from '../run-commit/port.ts';
-import {
-  localRefusalReason,
-  validateNameAcrossChain,
-} from './chain.ts';
+import { validateNameAcrossChain, } from './chain.ts';
 import type { VirtualContext, } from './chain-types.ts';
 import {
   localPriceLine,
   offerPriceLine,
 } from './create-offer-lines.ts';
 import { planCloudOffers, } from './create-offers.ts';
-import { jobAsk, } from './job-ask.ts';
+import { admitThisWorkstation, } from './run-commit-local-admission.ts';
 import { attemptWithRoom, } from './run-commit-provider-with-room.ts';
 import { recordedRunCommitPort, } from './run-commit-record.ts';
 import type { VirtualCreateRequest, } from './create-attempt.ts';
@@ -201,70 +198,35 @@ async function buildRunCommitAttempts({
     },);
   }
   /**
-   Why this workstation's load passed it over, or empty text.
+   This workstation's route for this kind of job.
    */
-  const loadReason = { said: '', };
+  const route = (kind === 'container') ? 'podman' : 'libvirt';
   /**
    Whether the local route of this kind can run, and whether it takes the job
    before every other place or only after them.
    */
-  const localAdmitted = await (async function localReady(): Promise<'no' | 'yes' | 'last'> {
-    /**
-     Toolchain answer of this kind's local route.
-     */
-    const toolchain = (kind === 'container')
-      ? await ctx.containerToolchain()
-      : await ctx.toolchain();
-    if (!toolchain.usable) {
-      rl.info(`not trying this workstation for a ${kind} run-commit: ${toolchain.reason}`,);
-      notePassover(`this workstation (${kind === 'container' ? 'podman' : 'libvirt'}): ${toolchain.reason}`,);
-      noteLocalHadNoRoom();
-      return 'no';
-    }
-    /**
-     This machine's readings at the moment of the run.
-     */
-    const probe = await ctx.probeResources();
-    ctx.logReadings(probe,);
-    /**
-     Why the machine is passed over, or empty text.
-     */
-    const reason = localRefusalReason({
-      ask: jobAsk({
-        kind,
-        ...(args.memoryGiB === undefined ? {} : { memoryGiB: args.memoryGiB, }),
-        ...(args.vcpus === undefined ? {} : { vcpus: args.vcpus, }),
-      },),
-      probe,
-    },);
-    if (reason === '')
-      return 'yes';
-    loadReason.said = reason;
-    rl.info(`trying this workstation for a ${kind} run-commit only after every other place: ${reason}`,);
-    return 'last';
-  })();
+  const admission = await admitThisWorkstation({
+    ctx,
+    kind,
+    ...(args.memoryGiB === undefined ? {} : { memoryGiB: args.memoryGiB, }),
+    ...(args.vcpus === undefined ? {} : { vcpus: args.vcpus, }),
+  },);
+  if (admission.order === 'never') {
+    rl.info(`not trying this workstation for a ${kind} run-commit: ${admission.reason}`,);
+    notePassover(`this workstation (${route}): ${admission.reason}`,);
+    noteLocalHadNoRoom();
+  }
+  if (admission.order === 'last')
+    rl.info(`trying this workstation for a ${kind} run-commit only after every other place: ${admission.reason}`,);
   /**
    Adds this workstation's local route of this kind.
    */
   function addLocalAttempt(): void {
     /**
-     Local provider and port of this kind.
-     */
-    const local = (kind === 'container')
-      ? {
-        port: ctx.runCommitPorts
-          .get('podman',),
-        provider: 'podman' as const,
-      }
-      : {
-        port: ctx.runCommitPorts
-          .get('libvirt',),
-        provider: 'libvirt' as const,
-      };
-    /**
      Port of this workstation's local route, when this build has one.
      */
-    const localPort = local.port;
+    const localPort = ctx.runCommitPorts
+      .get(route,);
     addAttempt({
       answerLine: localPriceLine({
         kind,
@@ -276,10 +238,10 @@ async function buildRunCommitAttempts({
         ...(args.vcpus === undefined ? {} : { vcpus: args.vcpus, }),
       },),
       ...(localPort === undefined ? {} : { port: localPort, }),
-      provider: local.provider,
+      provider: route,
     },);
   }
-  if (localAdmitted === 'yes')
+  if (admission.order === 'first')
     addLocalAttempt();
   /**
    The virtual create request cloud offers are priced and ordered from.
@@ -386,12 +348,12 @@ async function buildRunCommitAttempts({
     },);
   }
   // Passed over for its load alone, this workstation still runs the job when no other place takes it.
-  if (localAdmitted === 'last') {
+  if (admission.order === 'last') {
     if (ctx.runCommitPorts
-      .has((kind === 'container') ? 'podman' : 'libvirt',))
+      .has(route,))
       addLocalAttempt();
     else {
-      notePassover(`this workstation (${kind === 'container' ? 'podman' : 'libvirt'}): ${loadReason.said}`,);
+      notePassover(`this workstation (${route}): ${admission.reason}`,);
       noteLocalHadNoRoom();
     }
   }

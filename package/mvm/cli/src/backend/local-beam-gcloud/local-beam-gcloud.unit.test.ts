@@ -1148,34 +1148,36 @@ await describe({
     ...([
       {
         args: { vcpus: LXO_JOB_THRESHOLD_PERCENT, },
+        here: true,
         label: 'processors on the line',
-        provider: 'libvirt',
       },
       {
         args: { vcpus: LXO_JOB_THRESHOLD_PERCENT + 1, },
+        here: false,
         label: 'processors past the line',
-        provider: 'beam',
       },
       {
         args: { memoryGiB: LXO_JOB_THRESHOLD_PERCENT, },
+        here: true,
         label: 'memory on the line',
-        provider: 'libvirt',
       },
       {
         args: { memoryGiB: LXO_JOB_THRESHOLD_PERCENT + 1, },
+        here: false,
         label: 'memory past the line',
-        provider: 'beam',
       },
-    ]).map(function jobCase({ args, label, provider, },): ReturnType<typeof it> {
+    ]).map(function jobCase({ args, here, label, },): ReturnType<typeof it> {
       return it({
-        name: `makes a guest asking for ${label} on ${provider}`,
+        name: `makes a guest asking for ${label} ${here ? 'on this workstation' : 'in a cloud'}`,
         fn: async () => {
           await using world = await buildWorld({ probe: idleProbe(), },);
           /**
            What the create answered.
            */
           const made = await world.backend.create({ ...args, name: 'dev-01', needs: ['own-kernel'], },);
-          expect(made.provider,).toBe(provider,);
+          // Which cloud takes it is the price order's business.
+          expect(made.provider === 'libvirt',).toBe(here,);
+          expect(world.local.calls.create.length,).toBe(here ? 1 : 0,);
         },
       },);
     },),
@@ -1237,23 +1239,21 @@ await describe({
   name: 'sizes under the LXO line for what a job asks',
   concurrency: 1,
   children: [
-    ...([
-      { share: LXO_JOB_THRESHOLD_PERCENT, stays: true, },
-      { share: LXO_JOB_THRESHOLD_PERCENT + 1, stays: false, },
-    ]).map(function sizesCase({ share, stays, },): ReturnType<typeof it> {
-      return it({
-        name: `lists ${stays ? 'this workstation' : 'the cloud offers'} for ${String(share,)}% of its processors`,
-        fn: async () => {
-          await using world = await buildWorld({ probe: idleProbe(), },);
-          /**
-           What the listing answered.
-           */
-          const answer = await world.backend.sizes({ needs: ['own-kernel'], vcpus: share, },);
-          expect(answer.lines.includes('libvirt sizes',),).toBe(stays,);
-        },
-      },);
-    },),
-  ],
+    { share: LXO_JOB_THRESHOLD_PERCENT, stays: true, },
+    { share: LXO_JOB_THRESHOLD_PERCENT + 1, stays: false, },
+  ].map(function sizesCase({ share, stays, },): ReturnType<typeof it> {
+    return it({
+      name: `lists ${stays ? 'this workstation' : 'the cloud offers'} for ${String(share,)}% of its processors`,
+      fn: async () => {
+        await using world = await buildWorld({ probe: idleProbe(), },);
+        /**
+         What the listing answered.
+         */
+        const answer = await world.backend.sizes({ needs: ['own-kernel'], vcpus: share, },);
+        expect(answer.lines.includes('libvirt sizes',),).toBe(stays,);
+      },
+    },);
+  },),
 },);
 
 //endregion The job line and no other place
@@ -1281,7 +1281,8 @@ await describe({
       return it({
         name: `overflows to Google Cloud on a Beam ${testCase.label} refusal and passes zero quota wait to Beam`,
         fn: async () => {
-          await using world = await buildWorld({ probe: thresholdProbe(), },);
+          // A workstation that cannot run the guest is no fallback, so Google Cloud keeps the caller's quota wait.
+          await using world = await buildWorld({ toolchain: unusableToolchain(), },);
           world.beam.scenario.createError = new BeamCreateFailureError({
             kind: testCase.kind,
             message: `Beam refused for ${testCase.label}`,
