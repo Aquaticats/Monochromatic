@@ -94,6 +94,10 @@ so the path is only ever read inside this repository.
 For that reason `src/lib.rs` names nothing with `crate::`,
 declares no module,
 and holds no item that `assert_time_grows_linearly` does not reach.
+The clock-taking seam `assert_time_grows_linearly_with_clock` is marked `pub(crate)`:
+the public call reaches it with no scripted clock,
+and this package's own `tests/scripted_series.rs` reads it as a module of its test crate
+with scripted readings.
 
 ## Measured
 
