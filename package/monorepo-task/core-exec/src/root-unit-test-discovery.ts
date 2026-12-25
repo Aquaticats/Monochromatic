@@ -37,7 +37,6 @@
 /* oxlint-disable stylistic/chain-per-line -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
 /* oxlint-disable stylistic/no-mixed-operators -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
 /* oxlint-disable stylistic/object-property-per-line -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
-/* oxlint-disable typescript/no-unsafe-assignment -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
 /* oxlint-disable typescript/no-unsafe-type-assertion -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
 /* oxlint-disable unicorn/prefer-code-point -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
 
@@ -62,7 +61,7 @@ import {
   sep,
 } from 'node:path';
 
-import { listFilesWithGit, } from '@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts';
+import type { listFilesWithGit as ListFilesWithGit, } from '@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts';
 
 import {
   EXCUSE_LIST,
@@ -76,6 +75,19 @@ import {
   runTestFileUnderLimit,
   TEST_FILE_LIMIT_MILLISECONDS,
 } from './run-one-test-file-under-a-limit.ts';
+
+/**
+ The Git file lister, loaded from where it lies. The push checks' Android job runs this program without installing the
+ workspace's packages, where a package's name resolves to nothing. Its type still comes by name, and a type import is
+ gone before the program runs. A path written into an `import` would make the type check take the file into this
+ project, which it lies outside.
+ */
+const { listFilesWithGit, } = await import(
+  new URL(
+    '../../../test-harness/core/src/list-files-with-git.ts',
+    import.meta.url,
+  ).href
+) as { readonly listFilesWithGit: typeof ListFilesWithGit; };
 
 /**
  File whose presence marks a repository root.
@@ -367,7 +379,11 @@ async function fileWorkerPlan(fileCount: number,): Promise<{
 
  @throws {@link Error} when the variable that replaces it holds no whole number above 0
  */
+<<<<<<< HEAD
 function testFileLimit(): number {
+=======
+function testFileLimit(env: Readonly<Record<string, string | undefined>>,): number {
+>>>>>>> main
   /**
    What the variable holds.
    */
@@ -392,11 +408,14 @@ function testFileLimit(): number {
  */
 async function written(stream: NodeJS.WriteStream,): Promise<void> {
   // A write's callback is the only thing that says so, which this bridges once.
-  await new Promise<void>(function bridge(resolve,) {
-    stream.write('', function leftTheProgram(): void {
-      resolve();
-    },);
+  /**
+   Settles once the queued write has left the program.
+   */
+  const flushed = Promise.withResolvers<void>();
+  stream.write('', function leftTheProgram(): void {
+    flushed.resolve();
   },);
+  await flushed.promise;
 }
 
 /**
@@ -540,9 +559,18 @@ async function runTestFiles({
     },);
     console.log(`unit test files still running: ${names.join(', ',)}`,);
   }, fileLimit / STILL_RUNNING_LINES_PER_LIMIT,);
+<<<<<<< HEAD
   using stillRunning = {
     [Symbol.dispose](): void {
       clearInterval(stillRunningTimer,);
+=======
+  /**
+   What stops naming the files still running when this run ends.
+   */
+  using _stillRunningCleanup = {
+    [Symbol.dispose](): void {
+      clearInterval(stillRunning,);
+>>>>>>> main
     },
   };
   await Promise.all(Array.from({ length: limit, }, worker,),);

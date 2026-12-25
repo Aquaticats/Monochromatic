@@ -139,7 +139,6 @@ import dev.monochromatic.musicplayer.core.mimeTypeFor
 import dev.monochromatic.musicplayer.core.trackActionFailureMessage
 import dev.monochromatic.musicplayer.core.trackLoadFailureMessage
 import dev.monochromatic.musicplayer.core.trackMenuActionsFor
-import dev.monochromatic.musicplayer.core.trashRouteFor
 import dev.monochromatic.musicplayer.core.offeredUndoId
 import dev.monochromatic.musicplayer.core.trashUndoMessage
 import dev.monochromatic.musicplayer.core.RailSection
@@ -745,12 +744,23 @@ fun playerHost(
     val visibleTrackIndices: MutableState<List<Int>> = remember { mutableStateOf(emptyList()) }
     /** Indices of Search result rows laid out on screen, collected from the Search list. */
     var visibleSearchIndices: List<Int> by remember { mutableStateOf(emptyList()) }
+    /** Folder names providers told for a virtual folder's opened songs, or null for every other list. */
+    val virtualFolderNames: Map<String, String>? =
+        controller.visit?.takeIf { visit -> visit.folder == null }?.folderNames
     /** Source of each visible row's supporting line, which reads that row's own measure when the row is drawn. */
-    val rowLines: TrackRowLineSource = remember(SameList(state.pageItems), trackRowsTemplate, controller) {
+    val rowLines: TrackRowLineSource = remember(
+        SameList(state.pageItems),
+        trackRowsTemplate,
+        controller,
+        controller.visit,
+    ) {
         TrackRowLineSource.forPage(
             pageItems = state.pageItems,
             template = trackRowsTemplate,
             measureOf = { index -> controller.uriAt(index)?.let { uri -> controller.uiState.measures[uri] } },
+            folderNameAt = virtualFolderNames?.let { names ->
+                { index: Int -> controller.uriAt(index)?.let { uri -> names[uri] } ?: "" }
+            },
         )
     }
     /** Rail built from the page names, rebuilt only when a page appears, disappears or is renamed. */
@@ -1491,26 +1501,30 @@ fun playerHost(
     fun moveToTrash(target: TrackMenuTarget) {
         /** Name of the track, used in any failure message. */
         val name: String = trackFileNameOf(target.track.displayPath)
-        /** Tree of the held folder grant, or null when no folder is held. */
-        val heldTree: Uri? = controller.visit?.folder?.tree ?: LibraryRoot.heldRoot(context)
-        /** Whether the held grant can still change files. */
-        val writable: Boolean = writableGrantCovers(context = context, treeUri = heldTree)
-        /** Route chosen for this track from its URI and the grant. */
-        val route: TrashRoute = trashRouteFor(
+        /** Whether a virtual folder of opened songs is showing. */
+        val virtual: Boolean = controller.visit?.let { visit -> visit.folder == null } == true
+        /** The one choice of route and tree for this track. */
+        val choice: TrashChoice = trashChoiceFor(
+            context = context,
+            controller = controller,
             trackUri = target.track.uri,
-            treeUri = heldTree?.toString(),
-            writableGrant = writable,
-            visitWithoutFolder = controller.visit?.let { visit -> visit.folder == null } == true,
         )
-        Log.i(LOG_TAG, "player host trash route=${route.name} index=${target.indexInLibrary}")
-        when (route) {
-            TrashRoute.UNAVAILABLE -> showFailure(TrackActionFailure.ROUTE_UNAVAILABLE, name)
+        Log.i(LOG_TAG, "player host trash route=${choice.route.name} index=${target.indexInLibrary}")
+        when (choice.route) {
+            TrashRoute.UNAVAILABLE -> if (virtual) {
+                // The menu hides trash for a lent song, and no message is needed.
+                Log.i(LOG_TAG, "no trash is offered for this opened song")
+            } else {
+                showFailure(TrackActionFailure.ROUTE_UNAVAILABLE, name)
+            }
             TrashRoute.SAF_DELETE_WITH_COPY_BACK -> {
-                if (heldTree == null) {
+                /** Tree that holds the track and takes it back at an Undo. */
+                val tree: Uri? = choice.tree
+                if (tree == null) {
                     showFailure(TrackActionFailure.ROUTE_UNAVAILABLE, name)
                     return
                 }
-                scope.launch { trashWithCopy(target = target, treeUri = heldTree) }
+                scope.launch { trashWithCopy(target = target, treeUri = tree) }
             }
             TrashRoute.MEDIASTORE_TRASH_REQUEST -> trashInMediaStore(target)
         }
@@ -2228,7 +2242,13 @@ fun playerHost(
                             // The menu sits under the row it opened from, and the window origin stands in when no row
                             // has reported its bounds.
                             trackMenuPopup(
-                                actions = trackMenuActionsFor(),
+                                actions = trackMenuActionsFor(
+                                    includeTrash = trashOfferedInVisit(
+                                        context = context,
+                                        controller = controller,
+                                        trackUri = openTarget.track.uri,
+                                    ),
+                                ),
                                 title = trackFileNameOf(openTarget.track.displayPath),
                                 detailsValue = measureDetailsValue(state.measures[openTarget.track.uri]),
                                 anchor = menuAnchor ?: MenuAnchorRect(left = 0, top = 0, right = 0, bottom = 0),

@@ -18,7 +18,6 @@ import {
   STOP_FILE_NAME,
 } from './driver-constants.ts';
 import type {
-  CommandAnswer,
   EndReason,
   RunProgress,
 } from './driver-types.ts';
@@ -34,6 +33,10 @@ import {
   returnToInbox,
 } from './an-inbox-message-pi-did-not-take.ts';
 import { foundPiRefusedTheMoment, } from './a-busy-answer-of-pi.ts';
+import {
+  outcomeTextOf,
+  takenByPi,
+} from './pi-answer-outcome.ts';
 import { preview, } from './previews-of-pi-messages.ts';
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
 import {
@@ -43,6 +46,8 @@ import {
 import type { WatchRequest, } from './watch-request.ts';
 import { whatASettledRunEndsWith, } from './what-a-settled-run-ends-with.ts';
 import { mayEndIdle, } from './when-a-run-may-end.ts';
+import { startLastStretchWatch, } from './last-stretch-of-a-run.ts';
+import { takeTheReportAtTheTurnCap, } from './report-at-the-turn-cap.ts';
 
 /**
  Claims one inbox entry by renaming it, so that a producer publishing a newer message under the same name cannot be deleted or
@@ -171,42 +176,6 @@ async function deliverMessage({
         length: FEED_PREVIEW_CHARACTERS.inboxMessage,
       },),
     },);
-}
-
-/**
- Tells whether Pi took the message.
-
- @param answer - how waiting for Pi's answer ended
-
- @returns whether Pi answered that it took it
- */
-function takenByPi(answer: CommandAnswer,): boolean {
-  if (answer.ending !== 'answered') {
-    return false;
-  }
-  /**
-   Pi's own record, which is what an answered wait carries.
-   */
-  const { record } = answer;
-  return record.success === true;
-}
-
-/**
- What the feed says of a message: Pi's own word for a refusal, or the bound that ended the wait.
-
- @param answer - how waiting for Pi's answer ended
-
- @returns the text, or nothing when nothing failed
- */
-function outcomeTextOf(answer: CommandAnswer,): unknown {
-  if (answer.ending !== 'answered') {
-    return answer.problem;
-  }
-  /**
-   Pi's own record, which is what an answered wait carries.
-   */
-  const { record } = answer;
-  return record.error ?? null;
 }
 
 /**
@@ -350,6 +319,10 @@ export async function watchUntilEnded(watch: WatchRequest,): Promise<EndReason> 
    The work this run left running, once the driver has seen it and is waiting for it to end; nothing until then.
    */
   const waited: WorkWaitedFor = {};
+  /**
+   The last stretch of this run: its steering message and the report reserve that cuts a call still open.
+   */
+  const lastStretch = startLastStretchWatch({ watch, },);
   /* oxlint-disable eslint/no-await-in-loop -- a look at the limits, then one message and Pi's answer before the next look; two
      deliveries at once would reorder the inbox. See doc/lint/sequential-awaits.md. */
   for (;;) {
@@ -366,6 +339,9 @@ export async function watchUntilEnded(watch: WatchRequest,): Promise<EndReason> 
      */
     const { idleCommands } = watch;
     await idleCommands?.look();
+    // The last stretch: the steering message that says how many minutes are left, and the report reserve that cuts a call still
+    // open and asks for the report. A run that is quick, or has no wall clock, has no moment here and notices nothing.
+    await lastStretch.look();
     /**
      Where the run stands against its limits.
      */
@@ -374,6 +350,11 @@ export async function watchUntilEnded(watch: WatchRequest,): Promise<EndReason> 
       wallDeadline: watch.deadline,
     },);
     if (progress !== 'still-running') {
+      if (progress === 'turn-cap') {
+        // The cap reached ends the run after the driver does for the report what the wall clock's reserve does: cut any open
+        // call, ask for the report, and take one answer. The summary then carries the report and still ends `turn-cap`.
+        await takeTheReportAtTheTurnCap({ watch, },);
+      }
       // A run the wall clock ended while it waited for work it left running did not end with nothing to do, and its summary
       // must not read as one that did.
       if ((progress === 'wall-clock') && (waited.work !== undefined)) {

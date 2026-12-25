@@ -12,18 +12,27 @@
  is left running, and the line that says the file's output is still held names that. A runner that is itself killed
  without a chance to answer (`SIGKILL`) leaves the files of other groups running.
 
- Imports only `node:` modules, because the runner starts from its source where nothing is installed.
+ Imports only `node:` modules and sibling files that do, because the runner starts from its source where nothing is
+ installed.
 
  @module
  */
 
 import {
   spawn,
-  spawnSync,
 } from 'node:child_process';
 import { once, } from 'node:events';
 
+<<<<<<< HEAD
 import { wholeLines, } from './run-one-test-file-output-lines.ts';
+=======
+import {
+  endEverythingOf,
+  HAS_GROUPS,
+  signalIfThere,
+} from './end-a-process-and-everything-below-it.ts';
+import { passAStreamOnInWholeLines, } from './pass-a-stream-on-in-whole-lines.ts';
+>>>>>>> main
 
 /**
  How long one test file may run before it is ended.
@@ -53,6 +62,7 @@ const HELD_OUTPUT_MILLISECONDS = 10_000;
 const MILLISECONDS_PER_SECOND = 1_000;
 
 /**
+<<<<<<< HEAD
  Whether processes are grouped here, which Windows does not do.
  */
 const HAS_GROUPS = process.platform !== 'win32';
@@ -208,6 +218,8 @@ function endEverythingOf(pid: number,): void {
 }
 
 /**
+=======
+>>>>>>> main
  Ends a running test file.
 
  @param signal - the signal the runner itself was ended by, which everything the file started is given as a terminal
@@ -366,7 +378,15 @@ export async function runTestFileUnderLimit({
   const { pid, } = child;
   onStart(function end(signal?: NodeJS.Signals,): void {
     if (signal === undefined) {
-      endEverythingOf(pid,);
+      // The runner is leaving: the event gives no time to list processes, so the file's whole group is killed outright.
+      if (HAS_GROUPS) {
+        signalIfThere({
+          target: -pid,
+          signal: 'SIGKILL',
+        },);
+        return;
+      }
+      child.kill('SIGKILL',);
       return;
     }
     // What the file started gets the runner's signal, as it did while it shared the runner's group.
@@ -395,20 +415,23 @@ export async function runTestFileUnderLimit({
   const passed = [
     {
       from: child.stdout,
-      lines: wholeLines(function toOutput(piece: Buffer,): void {
+      lines: passAStreamOnInWholeLines(function toOutput(piece: Buffer,): void {
         process.stdout
           .write(piece,);
       },),
     },
     {
       from: child.stderr,
-      lines: wholeLines(function toError(piece: Buffer,): void {
+      lines: passAStreamOnInWholeLines(function toError(piece: Buffer,): void {
         process.stderr
           .write(piece,);
       },),
     },
   ];
-  for (const { from, lines, } of passed) {
+  for (const {
+    from,
+    lines,
+  } of passed) {
     from.on(
       'data',
       function keepAndPass(piece: Buffer,): void {
@@ -428,7 +451,7 @@ export async function runTestFileUnderLimit({
     function endAtLimit(): void {
       limit.passed = true;
       console.error(`unit test file ${name} ran past its limit of ${String(limitMilliseconds / MILLISECONDS_PER_SECOND,)} s: ending it with everything it started`,);
-      endEverythingOf(pid,);
+      void endEverythingOf(pid,);
     },
     limitMilliseconds,
   );
@@ -440,11 +463,15 @@ export async function runTestFileUnderLimit({
     'exit',
   ) as readonly unknown[];
   clearTimeout(timer,);
-  // What the file left in its group outlives it, and may hold its pipes for as long as it lives.
-  if (HAS_GROUPS && signalIfThere({
+  /**
+   Whether forcing the file's group to end found processes of its own still in it.
+   */
+  const endedLeftovers = HAS_GROUPS && signalIfThere({
     target: -pid,
     signal: 'SIGKILL',
-  },) && (!limit.passed)) {
+  },);
+  // What the file left in its group outlives it, and may hold its pipes for as long as it lives.
+  if (endedLeftovers && (!limit.passed)) {
     console.error(`unit test file ${name} ended with processes of its own still running: ended them`,);
   }
   /**

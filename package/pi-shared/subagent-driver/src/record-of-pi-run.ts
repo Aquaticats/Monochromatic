@@ -31,6 +31,7 @@ import {
 } from './observe-pi-events.ts';
 import type { ObservedPiRun, } from './observed-pi-run.ts';
 import { preview, } from './previews-of-pi-messages.ts';
+import { startLastStretchInARecord, } from './last-stretch-record.ts';
 import {
   modelErrorOf,
   piRetryOf,
@@ -254,6 +255,7 @@ export function startRecordOfPiRun({
      Whether Pi took the run's first prompt, which is where work may begin.
      */
     tookPrompt: boolean;
+
   } = {
     retries: 0,
     retriesSinceAnswer: 0,
@@ -269,6 +271,11 @@ export function startRecordOfPiRun({
    When something was last heard or noted.
    */
   const activity: { at: number } = { at: startedAt };
+
+  /**
+   What the record keeps of the run's last stretch.
+   */
+  const lastStretch = startLastStretchInARecord();
 
   /**
    How long the run has lasted, for the records the summary keeps.
@@ -324,6 +331,7 @@ export function startRecordOfPiRun({
     isRunning: observed.isRunning,
     settledCount: observed.settledCount,
     turnCount: observed.turnCount,
+    turnsWithoutPiRetries: observed.turnsWithoutPiRetries,
     lastAnswerWasEmpty: observed.lastAnswerWasEmpty,
     lastAnswerEndedInACallWrittenAsText: observed.lastAnswerEndedInACallWrittenAsText,
     continuationsAfterACallWrittenAsText: function continuationsAfterACallWrittenAsText(): number {
@@ -333,6 +341,19 @@ export function startRecordOfPiRun({
       state.callContinuations += 1;
     },
     millisecondsSoFar,
+    noteLastStretchBegan: function noteLastStretchBegan(): void {
+      lastStretch.noteLastStretchBegan(millisecondsSoFar(),);
+    },
+    noteTurnStretchBegan: function noteTurnStretchBegan(turnsLeft,): void {
+      lastStretch.noteTurnStretchBegan(
+        millisecondsSoFar(),
+        turnsLeft,
+      );
+    },
+    noteCallsCut: lastStretch.noteCallsCut,
+    noteTurnCapCallsCut: lastStretch.noteTurnCapCallsCut,
+    reportAfterCallCut: lastStretch.reportAfterCallCut,
+    reportAfterTurnCap: lastStretch.reportAfterTurnCap,
     openCalls: observed.openCalls,
     silentMilliseconds: function silentMilliseconds(): number {
       return now() - activity.at;
@@ -342,9 +363,7 @@ export function startRecordOfPiRun({
     countPromptTaken: function countPromptTaken(): void {
       state.tookPrompt = true;
     },
-    promptTaken: function promptTaken(): boolean {
-      return state.tookPrompt;
-    },
+    promptTaken: function promptTaken(): boolean { return state.tookPrompt; },
     feedProblem: feed.problem,
     unrecoveredModelError: observed.unrecoveredModelError,
     retriesTaken: function retriesTaken(): number {
@@ -424,6 +443,7 @@ export function startRecordOfPiRun({
     observe: function observe(observation,): void {
       activity.at = now();
       observed.observe(observation,);
+      lastStretch.observeMessageEnd(observation.event,);
     },
     summarize: function summarize({
       endReason,
@@ -458,6 +478,7 @@ export function startRecordOfPiRun({
           ? {}
           : { endedCommands: state.endedCommands, }),
         ...((endedUnits === undefined) || (endedUnits.length === 0) ? {} : { endedUnits, }),
+        ...lastStretch.summaryFields(),
         ...askToGoOnProblemOf({
           asks: state.asksToGoOn,
           failure: observed.unrecoveredModelError(),

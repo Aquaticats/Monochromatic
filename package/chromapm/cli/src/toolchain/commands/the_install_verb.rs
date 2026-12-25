@@ -26,6 +26,8 @@ use clap::ArgMatches;
 
 /// Imports `is_ci` from `super::super::ci_detect`.
 use super::super::ci_detect::is_ci;
+/// Imports the name of the option that lets a run compile on this computer.
+use super::super::compiling_on_this_computer::THE_OPTION_THAT_ALLOWS_COMPILING;
 /// Imports what this module uses from `super::super::context`.
 use super::super::context::{
     Context,
@@ -92,12 +94,23 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// ```
 pub(super) fn install_verb(
     matches: &ArgMatches,
-    scope: &Scope,
+    scope_of_the_command: &Scope,
     env: &EnvMap,
 ) -> i32 {
     let frozen_flag: bool = matches.get_flag("frozen-lockfile");
     let lockfile_only: bool = matches.get_flag("lockfile-only");
     let offline: bool = matches.get_flag("offline");
+    // What: a copy of the scope (`.clone()`) with the person's answer about compiling set,
+    //  and `&` lending that copy under the old name.
+    // Why: the installers read the answer from the scope, and the caller's scope is only lent to this verb.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scope = { ...scopeOfTheCommand, compileOnThisComputer: matches.getFlag('compile-on-this-computer') };
+    // ```
+    let mut scope_of_this_run: Scope = scope_of_the_command.clone();
+    scope_of_this_run.compile_on_this_computer = matches.get_flag(THE_OPTION_THAT_ALLOWS_COMPILING);
+    let scope: &Scope = &scope_of_this_run;
     // pnpm: frozen when asked, or by default in CI; `--no-frozen-lockfile` turns it off.
     let policy: LockPolicy = if frozen_flag {
         LockPolicy::Frozen(FrozenReason::Flag)

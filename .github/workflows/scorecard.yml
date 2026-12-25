@@ -14,8 +14,8 @@ on:
   schedule:
   - cron: '20 7 * * *'
 
-# Declare default permissions as read only.
-permissions: read-all
+# No job inherits a permission: the one job states its own.
+permissions: {}
 
 jobs:
   analysis:

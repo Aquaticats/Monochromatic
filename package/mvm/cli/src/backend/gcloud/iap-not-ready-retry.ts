@@ -85,6 +85,8 @@ export function isIapNotReadyFailure(said: string,): boolean {
 
  @param forwardStdin - whether the command reads this process's own input
 
+ @param input - text handed to the command's standard input, when any
+
  @param name - VM name without mvm's prefix, for the waiting line
 
  @param signal - abort signal that stops the wait
@@ -106,6 +108,7 @@ export async function runGcloudWaitingForIap({
   deadlineMs,
   formatJson,
   forwardStdin,
+  input,
   name,
   signal,
 }: {
@@ -113,6 +116,7 @@ export async function runGcloudWaitingForIap({
   readonly deadlineMs: number;
   readonly formatJson?: boolean;
   readonly forwardStdin?: boolean;
+  readonly input?: string;
   readonly name: string;
   readonly signal?: AbortSignal;
 },): Promise<GcloudAnswer> {
@@ -142,6 +146,7 @@ export async function runGcloudWaitingForIap({
       deadlineMs,
       ...(formatJson === undefined ? {} : { formatJson, }),
       ...(forwardStdin === undefined ? {} : { forwardStdin, }),
+      ...(input === undefined ? {} : { input, }),
       ...(signal === undefined ? {} : { signal, }),
     },);
     if (answer.timedOut || (answer.status === 0)) {

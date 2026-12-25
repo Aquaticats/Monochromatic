@@ -16,7 +16,7 @@ import type {
   Sandbox,
   SystemdRunCall,
 } from './fixture.cli-harness.ts';
-import { LAST_RESORT_MS, } from './fixture.test-limits.ts';
+import { LAST_RESORT_MS, } from './fixture.test-limits-values.ts';
 
 //region Bounds
 

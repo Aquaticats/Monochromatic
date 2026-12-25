@@ -227,7 +227,7 @@ export async function awsSizes({
     return allowsNothing(read.limits,);
   },)) {
     throw new Error(
-      `nothing may be rented at AWS in ${place}: ${limitsClause(reads,)}${missingClause}`,
+      `nothing may be rented at AWS in ${place}: ${limitsClause(reads,)}${missingClause}; ask Amazon for a larger limit for this account or ask another region with --location`,
     );
   }
   /**
@@ -260,7 +260,7 @@ export async function awsSizes({
       throw new Error(
         `nothing a request may get at AWS in ${place} meets ${asked} on ${architecture}${
           (named === '') ? `; name a type outright with ${overrideOptions}` : ''
-        }${missingClause}`,
+        }${missingClause}; lower the floors or ask another region with --location`,
       );
     }
     /**
@@ -272,7 +272,7 @@ export async function awsSizes({
         (largest === NO_OFFER)
           ? 'no size fits within those limits'
           : `the largest size that fits is ${largest.name} ${largest.market} in ${largest.region} (${String(largest.vcpus,)} vCPUs, ${String(largest.memoryGiB,)} GiB)`
-      }${missingClause}`,
+      }${missingClause}; name a smaller size with --server-type or lower the floors`,
     );
   }
   /**
