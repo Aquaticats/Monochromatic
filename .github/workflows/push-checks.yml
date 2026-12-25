@@ -601,10 +601,12 @@ jobs:
       - name: record lint ci-push-checks-static-changed-v5
         if: ${{ !cancelled() && steps.plan.outputs.check-lint-record == 'on-success' && steps.lint.outcome == 'success' }}
         run: echo The changed static files passed the repository linter at this commit
-      - name: Check that every package has the tests its kind needs
+      - name: Check the tests every package needs, that every test task is run or listed, and that Pants reads every BUILD file
         id: package-test-kinds
         if: ${{ !cancelled() && steps.plan.outputs.check-package-test-kinds-runs == 'true' }}
         continue-on-error: true
+        env:
+          SINCE: ${{ steps.plan.outputs.check-package-test-kinds-since }}
         run: node package/monorepo-task/core-exec/src/package-test-kinds.ts
       - name: record package-test-kinds ci-push-checks-package-test-kinds-v1
         if: ${{ !cancelled() && steps.plan.outputs.check-package-test-kinds-record == 'on-success' && steps.package-test-kinds.outcome == 'success' }}
