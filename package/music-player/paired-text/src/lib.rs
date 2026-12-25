@@ -1,4 +1,5 @@
-//! Fit two names around a separator without assuming that the visible edges coincide with glyph advances.
+//! Fit two names around a separator without assuming that the visible edges coincide with glyph advances,
+//! and break a headline into lines of about equal length.
 //! The host measures and draws the same font.
 //! Positions,
 //! widths and tracking are physical pixels,
@@ -6,12 +7,21 @@
 
 /// Find safe cut positions in both names for wrapping and middle shortening.
 mod breaks;
+/// Break a headline into lines of about equal length.
+mod even_line_break;
 /// Measure shaped lines,
 /// their tracking limits and middle cuts.
 mod fitting;
 /// Place both columns around the slash with equal visible gaps.
 mod layout;
 
+/// Break a headline into lines of about equal length,
+/// or hand it back unchanged,
+/// using the widths the caller measures.
+pub use even_line_break::{
+    LineMeasure,
+    break_evenly_or_leave_unchanged,
+};
 /// Fit a folder name and a title around the slash in the caller's available width.
 pub use layout::layout;
 

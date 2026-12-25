@@ -564,7 +564,7 @@ nothing was posted on a real screen yet.
 
 ## Who else posts notifications here
 
-Neither was moved.
+One program still posts by itself.
 
 - `package/wg/cli-quicker-exempt/src/desktop_notification.rs` runs `busctl` from a worker thread and replaces by id.
   Its root watcher posts as the desktop user by dropping ids through `setpriv`
@@ -573,12 +573,6 @@ Neither was moved.
   so it needs a way to post as another user before it can move.
   It also sets a time in milliseconds (ten minutes),
   which `Lifetime` does not offer.
-- `package/before-enter/cli/src/answering_the_shell_and_the_person/desktop_notification.rs`
-  starts `notify-send` and goes on.
-  It needs `post` alone,
-  but from a process that ends right after,
-  so it must wait for the post (`NotifierThread::shutdown` waits half a second)
-  rather than the three seconds a bus step may take.
 
 ## Releases
 
