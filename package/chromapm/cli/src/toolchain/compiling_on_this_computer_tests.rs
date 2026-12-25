@@ -468,7 +468,9 @@ fn a_leftover_uv_backup_is_put_back_before_the_next_run_reads_the_tool() {
     fs::rename(&real_environment, backup_root.join("environment"))
         .expect("move the old environment aside");
     fs::remove_file(&old_entrypoint).expect("remove the old entrypoint");
-    let report: SyncReport = sync_tools(&rig.context(), None);
+    let tool = rig.tool("pipx:slopo");
+    let observed: Option<String> = super::observe::observe_tool(&rig.context(), &tool)
+        .expect("the observer answers after recovery");
     assert!(real_environment.is_dir(), "the old uv environment is put back");
     assert!(old_program.is_file(), "the old uv program is put back");
     assert!(
@@ -480,13 +482,7 @@ fn a_leftover_uv_backup_is_put_back_before_the_next_run_reads_the_tool() {
     );
     assert!(old_entrypoint.exists(), "the old entrypoint is put back");
     assert!(!backup_root.exists(), "the leftover backup is removed");
-    assert!(
-        report
-            .unchanged
-            .iter()
-            .any(|id| return id == "pipx:slopo"),
-        "the run reads the restored old version: {report:?}"
-    );
+    assert_eq!(observed, Some("1.0.0".to_string()));
 }
 
 #[test]
