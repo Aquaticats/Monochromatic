@@ -4392,6 +4392,11 @@ leaves the machine to whatever the provider does by itself.
    (see [The Beam backend](#the-beam-backend)),
    so an abandoned machine pauses once idle and costs no compute.
    Beam's setting does not delete it.
+- **AWS machines** (`aws`):
+   every `run-commit` create sets the end inside the machine and an Amazon scheduler one-time schedule,
+   24 hours after it starts unless another end is named.
+   A killed `run-commit` machine is also ended by a later `mvm --backend aws` command
+   through the run-owned provider record.
 - **Beam containers** (`beam-container`):
    Beam's `--ttl` is the sandbox's lifetime.
    One made for `run` or `run-commit` lives 4500 seconds,
@@ -4411,29 +4416,61 @@ leaves the machine to whatever the provider does by itself.
 - **libvirt** and **Podman** run on this computer,
    and mvm sets no end on them.
 
-Every provider without an end of its own for a machine
+Every provider whose own end is far off or absent
 (Beam,
 Beam containers,
 Hetzner Cloud,
 OVHcloud,
 libvirt,
 Podman,
-and Google Cloud when its own day has not come)
-is covered by the run-owned provider record:
+AWS,
+and Google Cloud when its own day has not come) is covered by the run-owned provider record:
 a later `mvm` command for that provider has the machine a killed run left ended in the background,
 and the next one says so once.
 A record whose process still runs,
 a process number another program reused,
-a machine a person made with `create` and a machine of another computer are
-never ended.
-The provider listings remain the authority for whether the machine still
-stands.
+a machine a person made with `create` and a machine of another computer are never ended.
+The provider listings remain the authority for whether the machine still stands.
 On Google Cloud,
-a `run-commit` also removes the machine that a killed `run-commit` of the same
-worktree and computer left,
-before it makes its own:
-its lock on the worktree shows that run is gone,
-and the machine carries that run's name and this computer's mark.
+a `run-commit` machine carries `mvm-run-commit=<run name>` and `mvm-run-host=<random mark of the data folder>`.
+A gcloud `list` or `leftovers` command starts a sweep of this data folder's machines
+in the background beside its own work;
+a `run-commit` starts it beside its own setup.
+`create`,
+`exec`,
+`push`,
+`pull` and `shell` start none.
+The sweep looks at most once in ten minutes for this data folder,
+decided by the time of a small stamp file before any worker process starts:
+a machine standing ten more minutes costs a sixth of its hourly price,
+which is cents.
+An atomic claim lets two commands at the same moment start one sweep.
+The sweep looks for machines carrying `mvm=true`,
+this data folder's `mvm-run-host` mark,
+and a non-empty `mvm-run-commit` run name.
+Every machine whose run-name lock no living process on this computer holds is ended,
+and its disk removed,
+whether the worktree is this one or another.
+A lock whose owner lives in another process namespace counts as alive,
+because its process number names another process here or none.
+The sweep never touches the machine of such a lock,
+which its provider ends after one day,
+and after that day the next `run-commit` of the same name takes the lock over.
+A machine of a run whose lock a live process still holds,
+a machine of another computer or data folder,
+and a machine from `create` are never touched.
+The sweep decides by the lock,
+never by age,
+so a slow run,
+a run still setting up,
+and a run waiting for quota are left alone.
+A later `run-commit` of the same worktree still removes its own gone run's machine
+before it makes its own,
+since that run holds the lock itself.
+One line names each ended machine,
+and the next gcloud command prints it on standard error;
+a failed listing changes nothing and leaves one line too,
+never failing the command.
 
 ## Available images
 

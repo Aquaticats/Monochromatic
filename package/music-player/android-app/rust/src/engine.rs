@@ -1211,7 +1211,16 @@ impl Engine {
         // ```
         // Read ahead from here on: a file that is in memory whole is closed.
         let length = file.metadata().ok().map(|found| return found.len());
-        let source = self.read_ahead.play(token, Box::new(file), length);
+        // What:     `self.read_ahead.play_file(token, file, length)` hands the open file to the
+        //           read-ahead list, which keeps its identity beside it.
+        // Why:      A second open of the same file finds these held bytes instead of reading the
+        //           drive again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const source = this.readAhead.playFile(token, file, length);
+        // ```
+        let source = self.read_ahead.play_file(token, file, length);
         self.tx
             .send(Command::Load(Box::new(source), starting_gain))
             .map_err(PlayerError::engine_worker_gone)?;
@@ -1259,7 +1268,38 @@ impl Engine {
         file: std::fs::File,
     ) -> bool {
         let length = file.metadata().ok().map(|found| return found.len());
-        return self.read_ahead.hold_next(token, Box::new(file), length);
+        // What:     `self.read_ahead.hold_next_file(token, file, length)` lists the next held file
+        //           under the open file's identity.
+        // Why:      The estimate of the next track finds its held bytes too.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.readAhead.holdNextFile(token, file, length);
+        // ```
+        return self.read_ahead.hold_next_file(token, file, length);
+    }
+
+    /// [`Engine::load_with_token`] over a drive a test gives,
+    /// with the open file's identity when the test has one.
+    #[cfg(test)]
+    pub(crate) fn load_drive_with_token(
+        &mut self,
+        token: u64,
+        drive: Box<dyn monochromatic_file_read_ahead::Drive>,
+        length: Option<u64>,
+        play: bool,
+        starting_gain: f32,
+        identity: Option<crate::read_ahead_held_file::FileIdentity>,
+    ) -> Result<(), PlayerError> {
+        self.source_path = None;
+        self.play_intent = play;
+        self.control.loads_requested.fetch_add(1, Ordering::Release);
+        self.control.playing.store(play, Ordering::Release);
+        let source = self.read_ahead.play_drive_with_identity(token, drive, length, identity);
+        self.tx
+            .send(Command::Load(Box::new(source), starting_gain))
+            .map_err(PlayerError::engine_worker_gone)?;
+        return Ok(());
     }
 
     /// [`Engine::hold_next_file`] over any drive,

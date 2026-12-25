@@ -90,6 +90,9 @@ pub(crate) struct ReadingTurns {
     pub(crate) heard: Arc<HeardFirst>,
     /// When an unmoved reader stops counting.
     stalled_after: Duration,
+    /// The clock that times each reader's last move,
+    /// the monotone clock in production or one a test moves.
+    now: Arc<dyn Fn() -> Instant + Send + Sync>,
 }
 
 /// One reader's turn;
@@ -104,12 +107,17 @@ pub(crate) struct Turn {
 /// Taking a turn and looking at all of them.
 impl ReadingTurns {
     /// Turns for at most `most` readers at once.
-    pub(crate) fn new(most: usize, heard: Arc<HeardFirst>, stalled_after: Duration) -> ReadingTurns {
+    pub(crate) fn new(
+        most: usize,
+        heard: Arc<HeardFirst>,
+        stalled_after: Duration,
+        now: Arc<dyn Fn() -> Instant + Send + Sync>,
+    ) -> ReadingTurns {
         return ReadingTurns {
             turns: Mutex::new(Turns {
                 readers: Vec::new(),
                 count: ReaderCount::new(most),
-                window_start: Instant::now(),
+                window_start: (now)(),
                 bytes: 0,
                 pieces: 0,
                 raised_before: 0,
@@ -118,6 +126,7 @@ impl ReadingTurns {
             changed: Condvar::new(),
             heard,
             stalled_after,
+            now,
         };
     }
 
@@ -150,7 +159,7 @@ impl ReadingTurns {
 
     /// True when a reader that is not held back has not moved for too long.
     fn is_stalled(&self, reader: &Reader) -> bool {
-        return !reader.held && reader.moved.elapsed() > self.stalled_after;
+        return !reader.held && (self.now)().saturating_duration_since(reader.moved) > self.stalled_after;
     }
 
     /// Waits for a place and takes it.
@@ -183,7 +192,7 @@ impl ReadingTurns {
         turns.readers.push(Reader {
             id,
             sweep,
-            moved: Instant::now(),
+            moved: (self.now)(),
             held: false,
         });
         return Turn {
@@ -194,7 +203,7 @@ impl ReadingTurns {
 
     /// Forgets the running window.
     fn new_window(&self, turns: &mut Turns) {
-        turns.window_start = Instant::now();
+        turns.window_start = (self.now)();
         turns.bytes = 0;
         turns.pieces = 0;
         turns.raised_before = self.heard.times_raised();
@@ -228,7 +237,7 @@ impl Turn {
                 for reader in &mut turns.readers {
                     if reader.id == self.id {
                         reader.held = false;
-                        reader.moved = Instant::now();
+                        reader.moved = (self.turns.now)();
                     }
                 }
                 return;
@@ -260,7 +269,7 @@ impl Turn {
         for reader in &mut turns.readers {
             if reader.id == self.id {
                 reader.held = held;
-                reader.moved = Instant::now();
+                reader.moved = (self.turns.now)();
             }
         }
     }
@@ -272,7 +281,7 @@ impl Turn {
         let mut turns = self.turns.turns.lock().unwrap_or_else(PoisonError::into_inner);
         turns.bytes += bytes as u64;
         turns.pieces += 1;
-        let elapsed: Duration = turns.window_start.elapsed();
+        let elapsed: Duration = (self.turns.now)().saturating_duration_since(turns.window_start);
         let allowed: usize = turns.count.allowed();
         // What:     `u32::try_from` converts the wider `usize` to `u32`, giving the largest on overflow.
         // Why:      The piece counter is a `u32`.
