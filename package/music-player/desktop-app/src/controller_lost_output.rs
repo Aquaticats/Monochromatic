@@ -256,6 +256,10 @@ impl Controller {
         if lost {
             self.lose_sound_output(now);
         }
+        // A paused output stops being called once its last sound has left it.
+        if let Some(output) = self.output.as_ref() {
+            output.rest_when_quiet();
+        }
         if let Some(attempt) = self.keeper.attempt.as_ref() {
             match attempt.try_recv() {
                 Err(mpsc::TryRecvError::Empty) => {}

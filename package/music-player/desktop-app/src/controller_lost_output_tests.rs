@@ -43,6 +43,8 @@ use crate::sound_output::{
 /// and what was heard.
 #[derive(Default)]
 struct Room {
+    /// How often an open stream was asked to rest.
+    asked_to_rest: usize,
     /// Whether there is a device to open.
     device: bool,
     /// The stream that plays now:
@@ -79,6 +81,10 @@ struct Speaker {
 }
 
 impl SoundOutput for Speaker {
+    fn rest_when_quiet(&self) {
+        self.room.lock().expect("the room is not poisoned").asked_to_rest += 1;
+    }
+
     fn flow(&self) -> Flow {
         return self.room.lock().expect("the room is not poisoned").stands.unwrap_or(Flow::Flowing);
     }
@@ -451,6 +457,19 @@ fn an_attempt_that_hangs_holds_nothing() {
     // from the start of the track, not what was left in the ring before it.
     rig.play();
     assert!(rig.hear(HEARD_FIRST) == first, "the output plays the ring of the seek");
+}
+
+#[test]
+fn every_look_lets_the_open_output_rest() {
+    let mut rig = Rig::new("rests", true);
+    let start = Instant::now();
+    rig.start(start);
+    rig.play();
+    rig.controller.handle_command(Command::Pause);
+    let before = rig.room.lock().expect("the room is not poisoned").asked_to_rest;
+    rig.controller.tend_sound_output(start + Duration::from_secs(1));
+    rig.controller.tend_sound_output(start + Duration::from_secs(2));
+    assert_eq!(rig.room.lock().expect("the room is not poisoned").asked_to_rest, before + 2);
 }
 
 #[test]

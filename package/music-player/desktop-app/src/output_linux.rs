@@ -453,6 +453,15 @@ impl Output {
         }
     }
 
+    /// Lets a paused PipeWire stream rest;
+    /// the ALSA device has no such rest here.
+    pub fn rest_when_quiet(&self) {
+        // `if let` runs the line only for the PipeWire variant.
+        if let Output::PipeWire(output) = self {
+            output.rest_when_quiet();
+        }
+    }
+
     /// What:
     ///      `pub fn meter_snapshot(&self) -> MeterSnapshot` forwards the underrun counters read.
     /// Why:

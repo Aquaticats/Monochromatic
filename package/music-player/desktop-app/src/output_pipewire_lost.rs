@@ -33,10 +33,17 @@ const FLOWING: u8 = 1;
 /// The stream stopped with no error.
 const WAITING: u8 = 2;
 
+/// The stream was set inactive by the player while paused;
+/// it stands well.
+const RESTING: u8 = 3;
+
+/// The stream was made active again and has not been seen to play.
+const WAKING: u8 = 4;
+
 /// Read what `note_state` noted.
 pub(super) fn flow_of(flow: &AtomicU8) -> Flow {
     return match flow.load(Ordering::Acquire) {
-        FLOWING => Flow::Flowing,
+        FLOWING | RESTING => Flow::Flowing,
         WAITING => Flow::Waiting,
         _ => Flow::Starting,
     };
@@ -74,7 +81,9 @@ pub(super) fn note_state(
     // by the session manager when there is a sink. Measured with PipeWire and WirePlumber.
     let now_stands = match (old, new) {
         (_, StreamState::Streaming) => Some(FLOWING),
-        (StreamState::Streaming, StreamState::Paused) => Some(WAITING),
+        // A stream the player set inactive pauses too, and that is no missing sink.
+        (StreamState::Streaming, StreamState::Paused)
+            if !matches!(flow.load(Ordering::Acquire), RESTING | WAKING) => Some(WAITING),
         _ => None,
     };
     if let Some(stands) = now_stands {
@@ -105,3 +114,28 @@ pub(super) fn note_state(
 /// // nothing: a value is handed to another worker whole
 /// ```
 unsafe impl Send for Output {}
+
+/// Marks a flowing stream as resting;
+/// answers no for a stream that does not flow.
+/// `compare_exchange` writes the new value only over the expected one,
+/// and `is_ok` says whether it did.
+pub(super) fn begin_rest(flow: &AtomicU8) -> bool {
+    return flow.compare_exchange(FLOWING, RESTING, Ordering::AcqRel, Ordering::Acquire).is_ok();
+}
+
+/// Takes the mark back after the server refused.
+pub(super) fn rest_refused(flow: &AtomicU8) {
+    flow.store(FLOWING, Ordering::Release);
+}
+
+/// Marks a stream as woken.
+pub(super) fn begin_wake(flow: &AtomicU8) {
+    flow.store(WAKING, Ordering::Release);
+}
+
+/// Settles a woken stream that no state change has settled.
+pub(super) fn end_wake(flow: &AtomicU8, plays: bool) {
+    let stands = if plays { FLOWING } else { WAITING };
+    // The `Result` says whether the value was still `WAKING`; either way there is nothing more to do.
+    flow.compare_exchange(WAKING, stands, Ordering::AcqRel, Ordering::Acquire).ok();
+}

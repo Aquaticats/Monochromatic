@@ -513,6 +513,9 @@ struct ProcessData {
     /// draining: { value: boolean };
     /// ```
     draining: Arc<AtomicBool>,
+    /// The callback's count of silent frames,
+    /// which lets a paused stream rest.
+    silence: paused_rest::Silence,
 }
 
 /// What:
@@ -653,6 +656,9 @@ pub struct Output {
     /// draining: { value: boolean };
     /// ```
     draining: Arc<AtomicBool>,
+    /// Whether the present stream rests,
+    /// and what says when it may.
+    rest: paused_rest::Rest,
 }
 
 /// What:
@@ -794,6 +800,7 @@ impl Output {
             worker,
             meter: Arc::new(AudioMeter::new()),
             draining: Arc::new(AtomicBool::new(false)),
+            rest: paused_rest::Rest::default(),
         });
     }
 
@@ -885,6 +892,7 @@ impl Output {
             worker: self.worker.clone(),
             meter: Arc::clone(&self.meter),
             draining: Arc::clone(&self.draining),
+            silence: self.rest.begin(rate),
         };
 
         // What:     `let stream = StreamRc::new(self.core.clone(), "music-player", properties! { ...
@@ -1141,6 +1149,16 @@ impl Output {
         // Atomics.store(playingFlag, 0, on ? 1 : 0);
         // ```
         self.playing.store(on, Ordering::Relaxed);
+        // The flag is raised before the stream wakes, so its first callback already plays.
+        if on {
+            self.wake_stream();
+        }
+    }
+
+    /// Lets a stream that has been paused for a moment rest;
+    /// the engine calls this at every look.
+    pub fn rest_when_quiet(&self) {
+        self.rest_stream_when_quiet();
     }
 
     /// What:
@@ -1426,6 +1444,11 @@ fn process_stream_buffer(
                     // ```
                     let playing = pd.playing.load(Ordering::Relaxed);
 
+                // Enough silence since the pause: wake the engine thread, which sets the stream inactive.
+                if pd.silence.note(playing, fill_frames as u64) {
+                    pd.worker.unpark();
+                }
+
                     // What:     `let got = if playing { pd.consumer.pop_slice(&mut pd.scratch[..want]) } else { 0 };`.
                     //           When playing, pop up to `want` samples from the
                     //           ring buffer (returns how many were available, a
@@ -1634,6 +1657,10 @@ mod lost_reports;
 /// ```
 #[path = "output_pipewire_named.rs"]
 mod named_properties;
+
+/// How a paused stream rests.
+#[path = "output_pipewire_rest.rs"]
+mod paused_rest;
 
 /// Unit tests of the realtime scratch sizing,
 /// in the sidecar file `output_pipewire_tests.rs`.
