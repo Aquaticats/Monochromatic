@@ -17,7 +17,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! if (await setTheCloneAside(steps, record) === 'set-aside') giveTheAddNewNames(steps, record);
-//! askForTheCloneToBeLookedThrough(steps, dataset);
+//! askForTheSetAsideClones(steps, record); // once the worktree stands
 //! ```
 
 /// Import the request to the commit service.
@@ -172,7 +172,8 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 /// Import where the records of a given-up clone are kept.
 /// What:
 ///  `given_up_folder` answers the folder of them all,
-///  and `given_up_key` the name one clone's records take.
+///  `given_up_key` the name one clone's records take,
+///  and `given_up_clones` lists them.
 /// Why:
 ///  The service looks there.
 ///
@@ -181,6 +182,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 /// import { givenUpFolder, givenUpKey } from './given_up_clone_records';
 /// ```
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::{
+    given_up_clones,
     given_up_folder,
     given_up_key,
 };
@@ -236,13 +238,12 @@ const CLONE_NAME_DIGITS: usize = 12;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AsideEnd = { setAside: string } | 'held-by-another-namespace' | 'no-clone-stands';
+/// type AsideEnd = 'set-aside' | 'held-by-another-namespace' | 'no-clone-stands';
 /// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum AsideEnd {
-    /// The clone is unmounted and its records are the service's;
-    /// the text is its dataset name.
-    SetAside(String),
+    /// The clone is unmounted and its records are the service's.
+    SetAside,
     /// Another mount namespace keeps the clone mounted.
     HeldByAnotherNamespace,
     /// No clone of this add stands on the pool.
@@ -308,8 +309,7 @@ pub(super) fn set_the_refused_clone_aside(
         steps.route.slot, record.clone_dataset
     )
     .as_str());
-    // `clone` copies the dataset's name, because the record starts over next.
-    return Ok(AsideEnd::SetAside(record.clone_dataset.clone()));
+    return Ok(AsideEnd::SetAside);
 }
 
 /// What:
@@ -435,20 +435,37 @@ pub(super) fn give_the_add_new_names(
 }
 
 /// What:
-///  Ask the commit service to look through the set-aside clone,
+///  Ask the commit service to look through the clones this add set aside,
+///  if it set any aside,
 ///  and say which way it was asked.
+///  `record.nonce` is the random number of this add,
+///  which every clone it set aside carries in its records.
 /// Why:
-///  The service wakes without the next commit,
-///  and where it cannot be woken the record waits for one.
+///  It is asked once the worktree stands,
+///  so the look does not read the disk beside the add's own next clone,
+///  and the service wakes without the next commit.
+///  An add that stopped before that leaves the clone to the upkeep after the next commit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function askForTheCloneToBeLookedThrough(steps: Steps, dataset: string): void
+/// function askForTheSetAsideClones(steps: Steps, record: BindingRecord): void
 /// ```
-pub(super) fn ask_for_the_clone_to_be_looked_through(
+pub(super) fn ask_for_the_set_aside_clones(
     steps: &Steps<'_>,
-    dataset: &str,
+    record: &BindingRecord,
 ) {
+    // `into_iter` hands the clones over one by one, `filter` keeps those the arrow function passes,
+    // `map` takes each one's dataset name, and `collect` makes an array of them.
+    let datasets: Vec<String> = given_up_clones(steps.route.common_dir.as_path())
+        .into_iter()
+        .filter(|one| return one.record.nonce == record.nonce)
+        .map(|one| return format!("`{}`", one.record.clone_dataset))
+        .collect();
+    if datasets.is_empty() {
+        return;
+    }
+    // `join` puts the separator between the elements.
+    let named: String = datasets.join(" and ");
     match ask_the_commit_service(
         steps.route.common_dir.as_path(),
         GIVEN_UP_CLONE_REFERENCE,
@@ -456,11 +473,11 @@ pub(super) fn ask_for_the_clone_to_be_looked_through(
         steps.context,
     ) {
         Ok(()) => say(format!(
-            "asked the commit service to look through `{dataset}`; this add does not wait for it"
+            "asked the commit service to look through {named}; this add does not wait for it"
         )
         .as_str()),
         Err(reason) => say(format!(
-            "`{dataset}` is looked through after the next commit, because the commit service could not be woken ({reason})"
+            "{named} is looked through after the next commit, because the commit service could not be woken ({reason})"
         )
         .as_str()),
     }

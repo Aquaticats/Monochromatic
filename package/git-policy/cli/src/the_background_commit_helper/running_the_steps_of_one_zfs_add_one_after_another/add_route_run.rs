@@ -72,6 +72,7 @@ use super::add_proof_settle::{
     ResumedSettle,
     resume_a_proof_settle,
 };
+use super::add_proof_set_the_refused_clone_aside::ask_for_the_set_aside_clones;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::TheLiveDevice;
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
 /// Where the landing a run serves writes the step it is inside.
@@ -314,6 +315,7 @@ fn run_the_route(
         ResumedSettle::Nothing => {}
         ResumedSettle::Filled(trash) => resumed_trash = Some(trash),
         ResumedSettle::FellBack(lines) => {
+            ask_for_the_set_aside_clones(&steps, &record);
             return served_lines_after_the_claim(&mut claim, &steps, lines, route.slot.as_str());
         }
     }
@@ -377,6 +379,7 @@ fn run_the_route(
         None => match run_proof_attempts(&steps, &mut record)? {
             AttemptEnd::Filled(trash) => trash,
             AttemptEnd::FellBack(lines) => {
+                ask_for_the_set_aside_clones(&steps, &record);
                 return served_lines_after_the_claim(
                     &mut claim,
                     &steps,
@@ -390,6 +393,8 @@ fn run_the_route(
         begin_step("zfsFinish"),
         finish_the_add(&steps, trash, &mut record),
     )?;
+    // The worktree stands, so the service may look through what this add set aside without reading the disk beside it.
+    ask_for_the_set_aside_clones(&steps, &record);
     // What: authorize only a new, finished add before releasing its claim.
     // Why: a resumed add could have started under rules that never allowed automatic removal.
     //

@@ -97,6 +97,7 @@ export const asRoot = [
   'untouched_clone::a_snapshot_of_the_second_clone_taken_while_it_is_compared_does_not_end_the_add',
   'untouched_clone::a_snapshot_of_the_first_clone_taken_before_the_proof_does_not_end_an_add_that_compares',
   'untouched_clone::a_second_clone_that_will_not_go_is_handed_to_the_service',
+  'untouched_clone::a_clone_the_add_cannot_tell_untouched_at_once_is_set_aside_and_not_read',
   'untouched_clone::a_file_written_into_the_first_clone_keeps_it',
   'untouched_clone::a_file_written_between_the_read_and_the_unmount_keeps_the_first_clone',
   'untouched_clone::a_same_sized_overwrite_in_the_first_clone_keeps_it',

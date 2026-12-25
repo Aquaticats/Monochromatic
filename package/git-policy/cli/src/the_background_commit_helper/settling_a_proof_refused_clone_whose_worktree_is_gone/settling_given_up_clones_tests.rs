@@ -239,9 +239,9 @@ fn a_clone_nobody_wrote_into_and_a_gone_clone_are_removed() {
         proof: Proof::Holds,
         calls: RefCell::new(Vec::new()),
     };
-    let lines: Vec<String> = settle_the_given_up_clones(&gone.common, &empty);
-    assert_eq!(empty.taken(), ["destroy-origin"], "{lines:?}");
-    assert!(!gone.folder.exists(), "{lines:?}");
+    let said: Vec<String> = settle_the_given_up_clones(&gone.common, &empty);
+    assert_eq!(empty.taken(), ["destroy-origin"], "{said:?}");
+    assert!(!gone.folder.exists(), "{said:?}");
 }
 
 /// What:

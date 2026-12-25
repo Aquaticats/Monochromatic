@@ -40,7 +40,6 @@ use super::add_proof_untouched_clone::{
 };
 use super::add_proof_set_the_refused_clone_aside::{
     AsideEnd,
-    ask_for_the_clone_to_be_looked_through,
     set_the_refused_clone_aside,
 };
 use super::add_route_report::end_step_with;
@@ -349,12 +348,12 @@ pub(crate) fn finish_with_gits_own_checkout(
         let made: AsItWasMade = unmount_the_added_clone_if_nobody_wrote_into_it(steps, record)?;
         // `mut` lets the two answers below change.
         let mut held_elsewhere: bool = made == AsItWasMade::HeldByAnotherNamespace;
-        // `None` while the clone is not set aside; its dataset name once it is.
-        let mut set_aside: Option<String> = None;
+        // Whether the clone was set aside.
+        let mut set_aside: bool = false;
         if made == AsItWasMade::ProveIt {
             // `match` takes the three ends apart.
             match set_the_refused_clone_aside(steps, record)? {
-                AsideEnd::SetAside(dataset) => set_aside = Some(dataset),
+                AsideEnd::SetAside => set_aside = true,
                 AsideEnd::HeldByAnotherNamespace => held_elsewhere = true,
                 // Nothing stands to set aside, and the destroy below finds nothing either.
                 AsideEnd::NoCloneStands => {}
@@ -371,20 +370,14 @@ pub(crate) fn finish_with_gits_own_checkout(
             return Ok(FallbackEnd::Filled(trash));
         }
         // What became of the clone decides how the managed lock is released.
-        let fate: TheClonesFate = match set_aside {
-            Some(_) => TheClonesFate::SetAside,
-            None => {
-                destroy_the_added_objects(steps, record)?;
-                TheClonesFate::Destroyed
-            }
+        let fate: TheClonesFate = if set_aside {
+            TheClonesFate::SetAside
+        } else {
+            destroy_the_added_objects(steps, record)?;
+            TheClonesFate::Destroyed
         };
         let lines: Vec<String> = release_and_checkout_with_git(steps, record, fate)?;
         remove_the_adds_records(steps)?;
-        // `if let Some(...)` runs only for a clone that was set aside; the service takes it once no
-        // binding of a slot names it.
-        if let Some(dataset) = set_aside {
-            ask_for_the_clone_to_be_looked_through(steps, dataset.as_str());
-        }
         return Ok(FallbackEnd::FellBack(lines));
     }
     let result: Result<FallbackEnd, StepRefusal> =

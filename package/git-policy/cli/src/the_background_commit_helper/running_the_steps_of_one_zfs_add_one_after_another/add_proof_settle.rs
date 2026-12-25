@@ -39,7 +39,6 @@ use super::add_proof_untouched_clone::{
 };
 use super::add_proof_set_the_refused_clone_aside::{
     AsideEnd,
-    ask_for_the_clone_to_be_looked_through,
     give_the_add_new_names,
     set_the_refused_clone_aside,
 };
@@ -197,12 +196,12 @@ fn run_the_retry_settle(
     let made: AsItWasMade = unmount_the_added_clone_if_nobody_wrote_into_it(steps, record)?;
     // `mut` lets the two answers below change.
     let mut held_elsewhere: bool = made == AsItWasMade::HeldByAnotherNamespace;
-    // `None` while the clone is not set aside; its dataset name once it is.
-    let mut set_aside: Option<String> = None;
+    // Whether the clone was set aside.
+    let mut set_aside: bool = false;
     if made == AsItWasMade::ProveIt {
         // `match` takes the three ends apart.
         match set_the_refused_clone_aside(steps, record)? {
-            AsideEnd::SetAside(dataset) => set_aside = Some(dataset),
+            AsideEnd::SetAside => set_aside = true,
             AsideEnd::HeldByAnotherNamespace => held_elsewhere = true,
             // Nothing stands to set aside, and the destroy below finds nothing either.
             AsideEnd::NoCloneStands => {}
@@ -218,10 +217,8 @@ fn run_the_retry_settle(
         )?;
         return Ok(RetrySettleEnd::Filled(Box::new(trash)));
     }
-    // `if let Some(...)` runs only for a clone that was set aside.
-    if let Some(dataset) = set_aside {
+    if set_aside {
         start_over_beside_the_set_aside_clone(steps, record)?;
-        ask_for_the_clone_to_be_looked_through(steps, dataset.as_str());
         return Ok(RetrySettleEnd::Retry);
     }
     if let (Some(guid), Some(txg)) = (record.clone_guid, record.clone_createtxg) {
