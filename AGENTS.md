@@ -354,8 +354,9 @@ Send heavy commands (builds,
 tests,
 emulators,
 big searches) out by `mvm`:
-one cloud full,
-take the next.
+it runs anything.
+One cloud full:
+next.
 
 RNT:
 Destroy anything rented (machine,

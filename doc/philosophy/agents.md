@@ -411,6 +411,11 @@ moved rules keep their codes there.
    And minutes later:
    "And work should always go on,
    because we have ( soon to be 3 vendors) in mvm."
+   "And mvm's stuff are turing complete."
+   So a thing stays here only for the hardware itself:
+   a graphics card with a screen,
+   a connected device,
+   or a timing that is about this computer.
    One large build on an idle computer passes the first line and would still fill it.
 - `RNT`:
    The Git wrapper's rented gate leaves its machine up after a run,
