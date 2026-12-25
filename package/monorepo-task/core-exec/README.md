@@ -3131,6 +3131,8 @@ and `package/git-policy/cli` its own crate's under `native.test.*`.
   the crates declare only tooling there.
 - A crate whose test target runs a changed package's task first,
   or declares that it reads a changed path outside its folder.
+  The window test of a crate that has one counts too,
+  so a change of `package/nested-wayland-session/cli` selects every such crate.
 - Every crate the record names red.
 - Every crate when `.cargo/` or `pants.toml` changes,
   or when `chromapm.lock.json` moves the compiler,
@@ -3168,6 +3170,36 @@ A filter that matches nothing is red:
 nextest ends with status 4,
 and where a target passes `--no-tests=pass` the summary still says that no test ran.
 
+#### Window tests
+
+A crate whose `BUILD` declares a `test.wayland` target has a window test:
+it starts the built program in the nested Wayland compositor (`package/nested-wayland-session/cli`),
+with no window on anybody's screen,
+and expects the program to open its window.
+A leg tests every crate first and then runs the window test of each of its crates that has one,
+in the same job,
+so that a program built for its tests is not built again on another runner,
+and no crate waits for the compositor's build before its tests start.
+The compositor is built once a leg.
+
+A hosted runner has no graphics card.
+The compositor draws with Mesa's software rasterizer,
+and the job's log says which driver it lists (`--list-gpus`).
+A window test is red,
+never skipped,
+when its session cannot start,
+when it ran no test
+and when the compositor cannot be built.
+A crate with a red window test is red:
+the step names the task,
+carries the crate to the next push,
+and keeps under `target/window-test-evidence` the task's output,
+the program's and the compositor's logs
+and a picture of the window when the compositor still ran to make one.
+Only a red run uploads that folder,
+as an artifact kept seven days,
+as long as the releases keep theirs.
+
 #### What the runner is given
 
 - The toolchain `chromapm.lock.json` records,
@@ -3179,6 +3211,13 @@ and where a target passes `--no-tests=pass` the summary still says that no test 
   as the developers' machine has it.
 - The Ubuntu packages `rust-ubuntu-packages.ts` lists for a crate's compile,
   which the closure rule and Rust lint checks share.
+- For a crate with a window test,
+  the libraries the compositor builds with,
+  Mesa's EGL and OpenGL ES with its software rasterizer,
+  `dbus-daemon` and a font,
+  named for each such crate.
+- A private `XDG_RUNTIME_DIR` for the window tests,
+  where the runner has none.
 - The tasks and the longer time limit `ci-push-checks-rust-job-prerequisites.data.ts` gives a crate,
   which the Rust lint check reads too.
 - What its tests need beyond that,
@@ -3207,6 +3246,19 @@ The longest were `package/terminal/app` at 803 s,
 `ci-push-checks-rust-tests-times.data.ts` holds each crate's time,
 from which `ci-push-checks-rust-tests-shards.ts` sizes and fills the shards.
 A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it did not start as red.
+
+Run 51723767836 of 2026-12-24 tested the six crates that have a window test,
+in two legs,
+all green.
+The compositor's release build took 2 to 3 minutes in each leg,
+and the window tests took 4 to 11 seconds each,
+because the crate's own test had built the program in release.
+`package/browser-selector/desktop-app` is the exception:
+its `test` builds in debug and its `test.wayland` in release,
+so its window test took 292 s,
+almost all of it compiling.
+The job's log named the driver as `llvmpipe (LLVM 22.1.2, 256 bits)`,
+the compositor's software rasterizer.
 
 A run over every crate happens about once a day on a push,
 when the tool lock moves the nightly compiler,

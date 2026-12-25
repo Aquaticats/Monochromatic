@@ -5,7 +5,7 @@
   "type": "module",
   "sideEffects": false,
   "private": false,
-  "version": "0.0.83",
+  "version": "0.0.84",
   "module": "dist/final/node/index.mjs",
   "types": "dist/final/node/index.d.mts",
   "exports": {

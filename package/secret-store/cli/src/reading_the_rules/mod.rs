@@ -12,6 +12,7 @@
 //! - `patterns_for_the_whole_text.rs`
 //! - `rules_as_written.rs`
 //! - `rules_that_were_checked.rs`
+//! - `rules_on_disk.rs`
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -20,6 +21,7 @@
 //! export * from './patterns_for_the_whole_text';
 //! export * from './rules_as_written';
 //! export * from './rules_that_were_checked';
+//! export * from './rules_on_disk';
 //! ```
 
 /// Finds patterns for sites that would also fit a stranger's site.
@@ -35,3 +37,7 @@ pub mod rules_as_written;
 /// The rules after every check,
 /// and the questions the rest of the program asks them.
 pub mod rules_that_were_checked;
+
+/// The rules file,
+/// read again only when it has changed.
+pub mod rules_on_disk;
