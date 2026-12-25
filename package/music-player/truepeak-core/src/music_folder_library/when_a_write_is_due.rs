@@ -44,14 +44,24 @@ const WAIT_PER_UPLOAD_TIME: u64 = 10;
 ///     and the heap dump at 226 MB held some 188,500 of them before the phone's 256 MB limit.
 ///     Measured 2026-12-25:
 ///     Android's JVM heap test holds 378 bytes a waiting level (6,050,128 bytes for 16,000),
-///     so 32,768 levels take about 12.4 MB of the phone's 256 MB heap;
-///     the trial at a million songs died of OutOfMemoryError at 285,561 of 900,000 songs
-///     with some 188,500 waiting levels and one pending write that had not finished.
-///     One write of a million-song file appends only the waiting records and reads the last frame
-///     (see `writing.rs`),
-///     not the whole 271 MB file:
-///     at 271 bytes a record the bound adds about 8.9 MB per append,
-///     one append every 2 to 3 minutes at a phone's 12,000 to 16,000 songs a minute.
+///     so 32,768 levels take about 12.4 MB of the phone's 256 MB heap.
+///     The trial at a million songs crashed at 285,561 of 900,000 songs with its 256 MB heap;
+///     a pending facts note appeared at 18:31 and still stood at the crash at 18:39,
+///     and the heap did not fall after it appeared.
+///     One write of waiting levels onto a million-song in-memory file (`waiting_levels_write_tests`)
+///     asked for 1 opening for reading,
+///     1 for appending,
+///     0 new files,
+///     3 reads of 524,340 bytes (the start and two last frames),
+///     32,768 writes of 4,850,176 bytes for 32,768 levels,
+///     and 1 sync;
+///     16,384 and 131,072 levels wrote 2,425,088 and 19,402,752 bytes,
+///     and the processor time grew 3.95 times for four times the levels
+///     (32,768:
+///     40 to 44 ms;
+///     131,072:
+///     162 to 165 ms).
+///     One append every 2 to 3 minutes at a phone's 12,000 to 16,000 songs a minute.
 ///     A cloud drive at 2 songs a second reaches the time rule first,
 ///     because 32,768 levels take 4.5 hours there while the time wait is shorter.
 ///     After a refused write the count does not ask again sooner:

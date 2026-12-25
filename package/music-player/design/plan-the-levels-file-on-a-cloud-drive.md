@@ -60,11 +60,26 @@ because the wait starts when a write ends.
   JVM histogram),
   so the bound is about 12.4 MB on a phone;
   at 12,000 to 16,000 songs a minute that is one write every 2 to 3 minutes on fast storage.
-  One write at a million songs appends only the waiting records:
-  at 271 bytes a record,
-  32,768 levels add about 8.9 MB,
-  and `writing.rs` reads the last frame and length,
-  not the whole 271 MB file.
+  One write at a million songs appends only the waiting records.
+  Measured 2026-12-25 in the in-memory test folder (`waiting_levels_write_tests`):
+  onto a file of a million songs,
+  16,384,
+  32,768 and 131,072 waiting levels asked for
+  1 opening for reading,
+  1 opening for appending,
+  0 new files,
+  3 reads of 524,340 bytes (the 12-byte start and two tail frames),
+  16,384,
+  32,768 or 131,072 writes of 2,425,088,
+  4,850,176 or 19,402,752 bytes,
+  and 1 sync;
+  those records have 52-byte paths and no content id.
+  The processor time of one write grew 3.95 times for four times the levels
+  (32,768:
+  40 to 44 ms;
+  131,072:
+  162 to 165 ms).
+  The plan's 271 bytes a measured song stays the wait rule's estimate.
   A cloud drive at 2 songs a second reaches the time rule first:
   32,768 levels would take 4.5 hours there,
   while the time wait is shorter.
@@ -74,9 +89,13 @@ because the wait starts when a write ends.
 - On Android,
   a write's answer releases the written levels from
   `MusicFolderKnownLevels.local` and `MusicFolderMeasuring.unwritten` at once;
-  the trial at a million songs lost seven of eight measured levels because its one
-  pending write of some 285,000 levels did not finish before the app ran out of its
-  256 MB heap at 285,561 of 900,000 songs.
+  In the trial at a million songs a pending facts note appeared at 18:31 and still stood
+  when the app crashed at 18:39,
+  eight minutes later,
+  at 285,561 of 900,000 songs with its 256 MB heap;
+  the Java heap did not fall after the note appeared.
+  The log had no line of the write,
+  so what it was doing is not known.
   With the count bound,
   a crash or a kill loses at most 32,768 levels on fast measuring,
   about 12.4 MB on a phone and one append's worth of file bytes.

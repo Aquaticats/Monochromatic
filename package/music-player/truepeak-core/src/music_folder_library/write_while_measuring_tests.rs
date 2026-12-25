@@ -132,7 +132,7 @@ fn a_refused_write_waits_for_its_failure_wait_although_the_count_is_over_the_lim
 
 #[test]
 fn the_library_writes_when_more_levels_wait_than_the_limit_and_waits_long_after_a_refusal() {
-    let cache = InMemoryCache::new();
+    let cache = InMemoryCache::new_without_steps();
     let app = InMemoryApp::new(7);
     let (mut library, passed) = open_with_a_clock(&cache, &app, 1_000);
     measure(&mut library, 0, 0.25);
@@ -152,14 +152,14 @@ fn the_library_writes_when_more_levels_wait_than_the_limit_and_waits_long_after_
         WRITE_AFTER_WAITING_LEVELS + 1,
     );
     // A refused write keeps its five-minute wait although the next batch is over the limit again.
-    for number in 2..=limit + 2 {
-        measure(&mut library, number, 0.25);
+    for number in 0..=limit {
+        measure(&mut library, number + limit + 2, 0.25);
     }
     cache.fail_once(Fault::PendingNoteWrite);
     app.fail_once(Fault::PendingNoteWrite);
     assert!(library.flush_facts_if_due().expect("due from the count").failure.is_some());
     for number in 0..=limit {
-        measure(&mut library, number + limit + 3, 0.25);
+        measure(&mut library, number + 2 * limit + 3, 0.25);
     }
     assert!(
         library.flush_facts_if_due().is_none(),
