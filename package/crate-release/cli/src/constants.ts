@@ -129,9 +129,56 @@ export const releaseWorkflowInputs = {
   to: 'to',
   note: 'note',
   dryRun: 'dry-run',
+  commit: 'commit',
 } as const;
 
 //endregion Release hosts, registry and dispatch
+
+//region Release branches
+
+/**
+ What every branch a release makes starts with. A release puts its version bump on a branch of this namespace that starts
+ at the commit being released, and publishes from that branch; the default branch gets the bump by a merge afterwards.
+ */
+export const releaseBranchNamespace = 'release/';
+
+/**
+ What follows the namespace in the name of a dry run's branch, which nothing ever publishes from for real.
+ */
+export const rehearsalBranchMarker = 'dry-run-';
+
+/**
+ What follows the namespace in the name of the throwaway branch a dry run merges its bump into, in place of the default
+ branch.
+ */
+export const rehearsalTargetMarker = 'dry-run-target-';
+
+/**
+ What the full name of a branch reference starts with, as `GITHUB_REF` writes it.
+ */
+export const branchRefPrefix = 'refs/heads/';
+
+/**
+ Repository-relative path of the file that says which generation of the release steps a commit carries.
+
+ A release runs the publish workflow, its actions and its programs as the released commit holds them, so a commit older
+ than a gate of the release would be published without that gate. The generation is raised when such a gate is added,
+ and a release refuses a commit whose file holds less than the file of the branch the release was dispatched on.
+ */
+export const releaseGenerationFile = 'package/crate-release/cli/release-machinery-generation.json';
+
+/**
+ Status `gh run list` reports for a run that has ended; every other status is a run that may still act.
+ */
+export const runStatusCompleted = 'completed';
+
+/**
+ Runs of one release branch looked at for one that has not ended. A version branch gets one publish run, and one more for
+ each attempt started by hand, so this many covers far more attempts than a version sees.
+ */
+export const unfinishedRunLimit = 20;
+
+//endregion Release branches
 
 //region Origin containment before a dispatch
 
@@ -339,6 +386,17 @@ export const repositoryVariable = 'GITHUB_REPOSITORY';
 export const notFoundAnswer = 'HTTP 404';
 
 /**
+ Words of GitHub's refusal to create a reference that exists, captured in
+ `fixture/gh-answers-about-release-branches.json`.
+ */
+export const refAlreadyExistsAnswer = 'Reference already exists';
+
+/**
+ Words of GitHub's refusal to let a token do what its role does not include.
+ */
+export const refusedByRoleAnswer = 'Resource not accessible by integration';
+
+/**
  Outputs of the detect job that report a crate whose state or release tag could not be computed, and which crates those
  are.
  */
@@ -499,7 +557,7 @@ export const unitNameCharacters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrs
 /**
  Characters of a branch name this package accepts: letters, digits and the separators of a path.
  */
-export const branchNameCharacters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-/';
+export const branchNameCharacters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-/+';
 
 /**
  Characters of a workflow file name.

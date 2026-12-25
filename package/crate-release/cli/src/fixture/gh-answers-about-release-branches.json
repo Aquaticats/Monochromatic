@@ -1,0 +1,65 @@
+{
+  "capturedFrom": "gh 2.108.0 against Aquaticats/Monochromatic on 2026-12-25T03:46Z, on throwaway branches release/dry-run-probe-a, -b and -c, deleted afterwards. Each answer is trimmed to the fields the release programs read. For every answer with a status field, gh exited 1 and wrote the line \"gh: <message> (HTTP <status>)\" to standard error.",
+  "refNotFound": {
+    "message": "Not Found",
+    "documentation_url": "https://docs.github.com/rest/git/refs#get-a-reference",
+    "status": "404"
+  },
+  "refNotFoundErrorText": "gh: Not Found (HTTP 404)",
+  "refAlreadyExists": {
+    "message": "Reference already exists",
+    "documentation_url": "https://docs.github.com/rest/git/refs#create-a-reference",
+    "status": "422"
+  },
+  "refAlreadyExistsErrorText": "gh: Reference already exists (HTTP 422)",
+  "staleHead": {
+    "data": {
+      "createCommitOnBranch": null
+    },
+    "errors": [
+      {
+        "type": "STALE_DATA",
+        "path": [
+          "createCommitOnBranch"
+        ],
+        "locations": [
+          {
+            "line": 1,
+            "column": 48
+          }
+        ],
+        "message": "Expected branch to point to \"9c4ff4cb15cb963b7d52989498d9d8fe2f481348\" but it did not.  Pull and try again."
+      }
+    ]
+  },
+  "mergeCreated": {
+    "sha": "8a7e7b1e8b868c8df1d4960b32f651614d09d16d",
+    "commit": {
+      "verification": {
+        "verified": true,
+        "reason": "valid"
+      }
+    }
+  },
+  "mergeConflict": {
+    "message": "Merge conflict",
+    "documentation_url": "https://docs.github.com/rest/branches/branches#merge-a-branch",
+    "status": "409"
+  },
+  "mergeConflictErrorText": "gh: Merge conflict (HTTP 409)",
+  "mergeNothingToDo": "",
+  "compareAhead": {
+    "files": [
+      "probe-capture.txt"
+    ],
+    "status": "ahead"
+  },
+  "compareBehind": {
+    "files": [],
+    "status": "behind"
+  },
+  "compareDiverged": {
+    "status": "diverged",
+    "files": []
+  }
+}

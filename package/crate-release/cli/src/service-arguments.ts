@@ -10,9 +10,11 @@ import {
 } from './constants.ts';
 import { CrateReleaseError } from './error.ts';
 import {
+  parseBranchName,
   parseCrateName,
   parseManifestPath,
   parseRepository,
+  parseRepositoryPath,
   parseSha,
 } from './validate.ts';
 import { assertReleaseVersion } from './version.ts';
@@ -482,6 +484,45 @@ export function buildManifestContentsArguments({
     option: 'the manifest path',
     value: manifestPath
   });
+  return buildFileContentsArguments({
+    path: manifestPath,
+    sha,
+    ...(repo === undefined ? {} : { repo })
+  });
+}
+
+/**
+ Arguments of `gh api` that read any file of the repository as it was at one commit, answering with the file's text.
+
+ @param path - repository-relative path of the file
+
+ @param sha - commit to read the file at, as a hexadecimal hash
+
+ @param repo - `owner/name`; absent to use the repository of the working directory
+
+ @returns the arguments after `gh`
+
+ @throws CrateReleaseError when the path leaves the repository, the commit is not a hexadecimal hash, or the repository
+ is not of the form `owner/name`
+
+ @example
+ ```ts
+ buildFileContentsArguments({ path: 'package/a/a.json', sha: 'abc1234' });
+ ```
+ */
+export function buildFileContentsArguments({
+  path,
+  sha,
+  repo,
+}: {
+  readonly path: string;
+  readonly sha: string;
+  readonly repo?: string;
+}): readonly string[] {
+  parseRepositoryPath({
+    option: 'the path',
+    value: path
+  });
   return [
     'api',
     `repos/${
@@ -492,7 +533,7 @@ export function buildManifestContentsArguments({
           value: repo
         })
     }/contents/${
-      manifestPath.split('/')
+      path.split('/')
         .map(function encodeSegment(segment) {
           return encodeURIComponent(segment);
         })
@@ -504,5 +545,48 @@ export function buildManifestContentsArguments({
       })
     }`,
     `--header=Accept: ${rawContentsMediaType}`,
+  ];
+}
+
+/**
+ Arguments of `gh run list` for the latest runs of a workflow on one branch, with how each stands.
+
+ @param workflow - workflow file name
+
+ @param branch - branch whose runs are listed
+
+ @param limit - how many recent runs to list
+
+ @param repo - `owner/name`; absent to use the repository of the working directory
+
+ @returns the arguments after `gh`
+
+ @example
+ ```ts
+ buildBranchRunsArguments({ workflow: 'cargo-publish.yml', branch: 'release/a-1.0.0', limit: 20 });
+ ```
+ */
+export function buildBranchRunsArguments({
+  workflow,
+  branch,
+  limit,
+  repo,
+}: {
+  readonly workflow: string;
+  readonly branch: string;
+  readonly limit: number;
+  readonly repo?: string;
+}): readonly string[] {
+  return [
+    'run',
+    'list',
+    `--workflow=${workflow}`,
+    `--branch=${parseBranchName({
+      option: 'the branch',
+      value: branch
+    })}`,
+    `--limit=${String(limit)}`,
+    '--json=databaseId,status',
+    ...repoArguments(repo),
   ];
 }
