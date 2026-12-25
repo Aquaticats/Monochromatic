@@ -304,7 +304,8 @@ Patterns that work cleanly:
 ## Upstream filing decision
 
 Nothing is reported upstream and no draft is kept,
-per this round's instructions.
+per this round's instructions;
+nothing is planned.
 `.out-of-scope/`
 holds no Linux kernel exemption.
 
