@@ -780,7 +780,8 @@ await describe({
           await ensurePodmanDevToolsImage({ root: LOCK_ROOT, },);
         }
         catch (error: unknown) {
-          void error;
+          if (!Error.isError(error,))
+            throw error;
           failed = true;
         }
         expect(failed,).toBe(true,);
