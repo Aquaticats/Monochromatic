@@ -11,6 +11,7 @@
 //! ```
 
 use git_policy_cli_container_tests::container_image_base_image_constants::repository_root;
+use git_policy_cli_container_tests::crates_read_from_the_manifests::wrapper_crates_of;
 use git_policy_cli_container_tests::fuzz_options_snapshot::wrapper_snapshot_entries;
 use git_policy_cli_container_tests::remote_prepare_gate_images_context::copy_source_snapshot_from;
 use git_policy_cli_container_tests::source_snapshot_wrapper::copy_snapshot_entries;
@@ -131,6 +132,11 @@ fn a_new_dev_dependency_of_a_crate_of_the_chain_is_copied() {
 }
 
 #[test]
+fn a_new_build_dependency_of_a_crate_of_the_chain_is_copied() {
+    a_new_dependency_is_copied("build-dependencies");
+}
+
+#[test]
 fn a_new_target_dev_dependency_of_a_crate_of_the_chain_is_copied() {
     a_new_dependency_is_copied("target.'cfg(unix)'.dev-dependencies");
 }
@@ -153,6 +159,33 @@ fn cargo_loads_this_repository_from_the_snapshot_alone() {
         "cargo metadata failed:\n{}",
         String::from_utf8_lossy(&output.stderr)
     );
+    // The gate's next step reads each crate as the root of its own workspace,
+    // where Cargo loads that crate's path dependencies, the ones for tests included.
+    for crate_folder in wrapper_crates_of(&repository_root().join("package")) {
+        let crate_manifest: PathBuf = context
+            .join("package")
+            .join(&crate_folder)
+            .join("Cargo.toml");
+        let described = Command::new(env!("CARGO"))
+            .args([
+                "metadata",
+                "--no-deps",
+                "--offline",
+                "--locked",
+                "--format-version",
+                "1",
+            ])
+            .arg("--manifest-path")
+            .arg(&crate_manifest)
+            .current_dir(&context)
+            .output()
+            .expect("cargo starts");
+        assert!(
+            described.status.success(),
+            "cargo metadata failed for {crate_folder}:\n{}",
+            String::from_utf8_lossy(&described.stderr)
+        );
+    }
 }
 
 /// What:
