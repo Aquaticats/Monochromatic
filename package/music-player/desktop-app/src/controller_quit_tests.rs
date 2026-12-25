@@ -379,10 +379,10 @@ fn a_place_still_on_its_way_to_the_folder_at_a_quit_is_in_the_session() {
     let gate: Arc<Gate> = Arc::default();
     let held_new = Arc::clone(&gate);
     let held_append = Arc::clone(&gate);
-    let wait_for_a_place = |gate: Arc<Gate>| {
+    let wait_for_a_place = |held: Arc<Gate>| {
         return move |path: &Path| {
             if path.to_string_lossy().contains("listening") {
-                gate.wait();
+                held.wait();
             }
             return Ok(());
         };
