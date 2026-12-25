@@ -1,6 +1,7 @@
 /**
  The ordered create attempts of one Google Cloud `run-commit` create: candidate
- disk creation, instance create, next priced option fallback on one family's
+ disk creation and leaving out a zone that has no room for that disk for the
+ rest of the pass, instance create, next priced option fallback on one family's
  regional quota refusal while leaving out that family's other options in that
  region asking at least as many processors for the rest of the pass, quota wait
  when a pass refused at least one option for a quota and repeats every option,
@@ -104,9 +105,19 @@ export async function runGcloudRunCommitAttempts({
      named in the waiting line.
      */
     let nonQuotaOutcomes = 0;
+    /**
+     Zones that had no room for the boot disk in this pass. A zone that keeps
+     this worktree's disk is never asked for one, so it is never here.
+     */
+    const zonesWithoutDiskRoom = new Set<string>();
     for (const option of setup.ordered) {
       if ((state.interrupted !== undefined) || (state.made !== undefined))
         break;
+      if (zonesWithoutDiskRoom.has(option.attempt
+        .zone,)) {
+        nonQuotaOutcomes += 1;
+        continue;
+      }
       if (gcloudFamilyQuotaLeavesOptionOut({
         option,
         refused: pass.familyQuota
@@ -156,6 +167,10 @@ export async function runGcloudRunCommitAttempts({
           option,
         };
         break;
+      }
+      if (answer.noDiskRoom === true) {
+        zonesWithoutDiskRoom.add(option.attempt
+          .zone,);
       }
       /**
        Quota refusal this answer carries, when it was for one family and region.

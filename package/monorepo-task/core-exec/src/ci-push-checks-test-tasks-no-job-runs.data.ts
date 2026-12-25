@@ -27,19 +27,6 @@ import type {
  */
 export const TEST_TASKS_NO_JOB_RUNS: readonly TestTasksNoJobRuns[] = [
   {
-    reason: 'starts its program in a Wayland compositor, which no job starts yet; the window tests of Rust crates are being added to the Rust tests job on the branch feat/monorepo-task-core-exec-push-checks-start-the-window-programs',
-    tasks: [
-      '//package/*/*:test.wayland',
-      // Their own work is the unit tests, which the package tests job runs; they run test.wayland after them.
-      '//package/electron-infra/app-counter:test',
-      '//package/file-manager/variant-electron:test',
-    ],
-  },
-  {
-    reason: 'runs the end-to-end suites in the Playwright container, which no job does: the browser tests job runs browser test files alone, and the npm publish run starts this only for a package with end-to-end files, which none of its choices has',
-    tasks: ['//:test.e2e',],
-  },
-  {
     reason: 'builds or runs a container image of its own, which no job does for it yet',
     tasks: [
       '//package/dependency-catalog/cli-tighten.matrix:test.matrix',
@@ -166,6 +153,9 @@ export const TEST_TASKS_NO_JOB_RUNS: readonly TestTasksNoJobRuns[] = [
       '//package/advisor/pi-plugin:verify.source-lint',
       '//package/cargo-shadow/cli:{test.archive,test.prepare-archive,test.replay}',
       '//package/config/tofu:test',
+      // Each runs its package's test.unit and test.wayland, which the package tests job runs.
+      '//package/electron-infra/app-counter:test',
+      '//package/file-manager/variant-electron:test',
       '//package/intellij-plugin/islands-black:test',
       '//package/monorepo-task/core-exec:test',
       '//package/music-player/android-app:{test.file-details,test.heading}',

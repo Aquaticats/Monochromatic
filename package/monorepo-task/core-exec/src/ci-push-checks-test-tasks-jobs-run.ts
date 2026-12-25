@@ -16,7 +16,10 @@ import {
 } from './ci-push-checks-build-targets.ts';
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import { DRIFT_CHECKS, } from './ci-push-checks-drift-check-logic.ts';
-import { BROWSER_TEST_TASK, } from './ci-push-checks-browser-tests-task.ts';
+import {
+  PLAYWRIGHT_TEST_KINDS,
+  type PlaywrightTestKind,
+} from './ci-push-checks-browser-tests-kinds.ts';
 import {
   leftOutAddressesOf,
   packageTasksOf,
@@ -24,7 +27,10 @@ import {
 import { isPackageFolder, } from './ci-push-checks-per-package-record-state.ts';
 import { OTHER_CHECKS_TASKS, } from './ci-push-checks-plan-package-inputs.ts';
 import { CRATE_TEST_EXEMPTIONS, } from './ci-push-checks-rust-tests-exemptions.data.ts';
-import { crateTestTargetNameOf, } from './ci-push-checks-rust-tests-other-checks.ts';
+import {
+  CRATE_WINDOW_TEST_TARGET_NAME,
+  crateTestTargetNameOf,
+} from './ci-push-checks-rust-tests-other-checks.ts';
 import { testedCratesOf, } from './ci-push-checks-rust-tests-targets.ts';
 import { PACKAGE_TEST_EXEMPTIONS, } from './ci-push-checks-tested-package-exemptions.data.ts';
 import {
@@ -84,8 +90,8 @@ export function addressesNamedIn(text: string,): readonly string[] {
 }
 
 /**
- The tasks the jobs' programs name: the catalogue's, the Android app's host checks, the browser tests task and what the
- drift checks run through Pants. The tasks the package tests job leaves to other jobs' steps are not taken from its list of them: they count only
+ The tasks the jobs' programs name: the catalogue's, the Android app's host checks, the Playwright tasks of the browser
+ tests job and what the drift checks run through Pants. The tasks the package tests job leaves to other jobs' steps are not taken from its list of them: they count only
  while a workflow names them, so a step that drops one turns the check red.
 
  @returns each as a Pants address
@@ -97,7 +103,9 @@ export function addressesNamedIn(text: string,): readonly string[] {
  */
 function addressesNamedByPrograms(): readonly string[] {
   return [
-    BROWSER_TEST_TASK,
+    ...PLAYWRIGHT_TEST_KINDS.map(function taskOfKind(kind: PlaywrightTestKind,): string {
+      return kind.task;
+    },),
     ...ANDROID_APP_TASKS.map(function taskOfHostCheck(hostCheck: { readonly task: string; },): string {
       return hostCheck.task;
     },),
@@ -238,16 +246,26 @@ export function tasksJobsRun({
     exemptions: CRATE_TEST_EXEMPTIONS,
   },);
   /**
-   The test task of each of those crates.
+   The test task of each of those crates, and its window test when it declares one, which the same job runs.
    */
   const crates = [...tested.tested
     .keys(),]
     .flatMap(function taskOfCrate(folder: string,): readonly string[] {
       /**
+       The crate's targets.
+       */
+      const targets = targetsOf(folder,);
+      /**
        The name of the crate's test target.
        */
-      const name = crateTestTargetNameOf({ targets: targetsOf(folder,), },);
-      return name.present ? [`//${folder}:${name.value}`,] : [];
+      const name = crateTestTargetNameOf({ targets, },);
+      if (!name.present) return [];
+      return [
+        name.value,
+        ...(targets.has(CRATE_WINDOW_TEST_TARGET_NAME,) ? [CRATE_WINDOW_TEST_TARGET_NAME,] : []),
+      ].map(function addressOfName(started: string,): string {
+        return `//${folder}:${started}`;
+      },);
     },);
   /**
    The targets reached so far.

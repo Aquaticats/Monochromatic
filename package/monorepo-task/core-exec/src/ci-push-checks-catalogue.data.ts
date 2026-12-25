@@ -51,7 +51,7 @@ const ACTIONS_FOLDER = '.github/actions/';
  A change here reaches every job, which is why the plan names this package a shared input rather than following each
  task's dependency on it.
  */
-const MONOREPO_TASK_FOLDER = 'package/monorepo-task/';
+export const MONOREPO_TASK_FOLDER = 'package/monorepo-task/';
 
 /**
  The repository's root configuration and lock files: what a build, a lint, an install or the toolchain reads before it
@@ -536,7 +536,7 @@ const PACKAGE_TEST_CHECKS: readonly PushCheck[] = [
 //region The browser tests check
 
 /**
- The browser tests of every package that holds some, found from the tracked test files.
+ The browser and end-to-end tests of every package that holds some, found from the tracked test files.
 
  Its packages are selected one by one, so its `reads` names every package folder and the harness server's, and the plan's
  own selection decides the rest; it runs in its own job, because it pulls an image of several gigabytes that no unit test

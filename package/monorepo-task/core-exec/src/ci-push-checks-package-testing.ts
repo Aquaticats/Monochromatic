@@ -20,6 +20,10 @@ export {
   type PackageTestOutcome,
 } from './ci-push-checks-package-tests-run.ts';
 export {
+  WINDOW_BOUNDARY_PASSED_MARK,
+  windowTestRedReasonOf,
+} from './ci-push-checks-package-tests-window.ts';
+export {
   buildLayoutOf,
   type PackageNeeds,
   type PackageNeedsReader,
@@ -100,6 +104,10 @@ export {
   programsStartedBy,
 } from './ci-push-checks-package-tests-job-files.ts';
 export { packageInputsOf, } from './ci-push-checks-plan-package-inputs.ts';
+export {
+  jobFilesOfRange,
+  sharedPatternsWithJobFiles,
+} from './ci-push-checks-job-files-as-shared-inputs.ts';
 export {
   buildDeclarationsOf,
   folderAddressesIn,

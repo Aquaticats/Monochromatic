@@ -24,7 +24,7 @@ import {
   expect,
   it,
   type WorkAllowed,
-} from '@monochromatic-dev/test-harness-core';
+} from '@monochromatic-dev/test-harness-core/ts';
 import { countDiskWork, } from '@monochromatic-dev/test-harness-core/ts/count-disk-work-of-a-run.ts';
 import {
   expectDiskWorkOfRunWithin,

@@ -387,6 +387,10 @@ function blobOf(path: string,): string {
   );
 }
 
+// The plan runs at the checkout's root, and reads a file a clean checkout holds from the disk, by its path from there.
+// A test runs from its package folder, where those paths name nothing and the plan would read no package at all.
+process.chdir(REPOSITORY_ROOT,);
+
 /**
  Every path Git tracks in this checkout.
  */
@@ -1256,6 +1260,10 @@ await describe({
               namedChecks: '',
               manifests: [],
             },);
+            // A plan that read no package would answer every reader with nothing reached.
+            expect(inputs.testablePackages
+              .tested
+              .size,).toBeGreaterThan(0,);
             expect([...inputs.rootImpactReaders
               .keys(),],).toStrictEqual([
                 'package-tests',

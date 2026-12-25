@@ -244,13 +244,15 @@ export async function outcomeOf({
     typeCheckTask,
     typeCheckPrints,
     unitTestTask,
+    windowTestTask,
     testTasks,
   } = await tools.checksOf(folder,);
   // A package with no task is run as if it had tests, which fails, so a red package stays red when its targets go.
   /**
    Whether the package's unit test task runs.
    */
-  const runsTests = (unitTestTask !== '') || ((typeCheckTask === '') && (testTasks.length === 0));
+  const runsTests = (unitTestTask !== '')
+    || ((typeCheckTask === '') && (windowTestTask === '') && (testTasks.length === 0));
   /**
    The builds of the workspace packages this one imports, in order.
    */
@@ -356,6 +358,7 @@ export async function outcomeOf({
     typeCheckTask,
     typeCheckPrints,
     runsTests,
+    windowTestTask,
     testTasks,
     tools,
   },);

@@ -15,6 +15,10 @@ import {
   allClosurePackages,
   selectClosurePackages,
 } from './ci-push-checks-closure-package-selection.ts';
+import {
+  jobFilesOfRange,
+  type JobFilesReader,
+} from './ci-push-checks-job-files-as-shared-inputs.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import {
   NOTHING_FOUND,
@@ -127,6 +131,8 @@ function wholeTreeDecision({
  @param rootImpactFrom - reads what the root `BUILD`'s change reaches from one commit, or nothing to keep that file a
    shared input
 
+ @param jobFilesFrom - reads the files the job runs, or nothing to keep all of the task folder a shared input
+
  @returns the check's decision, with its package list when it runs
 
  @example
@@ -142,6 +148,7 @@ export async function decideClosureRustCheck({
   graph,
   cargoFolders,
   rootImpactFrom,
+  jobFilesFrom,
 }: {
   readonly record: RecordState;
   readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
@@ -150,11 +157,16 @@ export async function decideClosureRustCheck({
   readonly graph: DependencyGraph;
   readonly cargoFolders: ReadonlySet<string>;
   readonly rootImpactFrom?: RootBuildImpactReader;
+  readonly jobFilesFrom?: JobFilesReader;
 },): Promise<ClosureDecision> {
   /**
    The reader as the range helper takes it.
    */
   const reader = rootImpactFrom === undefined ? {} : { impactFrom: rootImpactFrom, };
+  /**
+   The job files' reader as their range helper takes it.
+   */
+  const jobReader = jobFilesFrom === undefined ? {} : { jobFilesFrom, };
   /**
    The record instruction a run that writes records gives a check it starts, or `never` on a run that writes none.
    */
@@ -189,6 +201,10 @@ export async function decideClosureRustCheck({
       ...(await rootBuildOfRange({
         changed: requestChanged,
         ...reader,
+      },)),
+      ...(await jobFilesOfRange({
+        changed: requestChanged,
+        ...jobReader,
       },)),
     },);
     /**
@@ -268,6 +284,10 @@ export async function decideClosureRustCheck({
     ...(await rootBuildOfRange({
       changed,
       ...reader,
+    },)),
+    ...(await jobFilesOfRange({
+      changed,
+      ...jobReader,
     },)),
   },);
   /**

@@ -1,6 +1,6 @@
 /**
- The runs of one package's tasks and their verdicts: its type check, its unit tests and its other test tasks, in that
- order.
+ The runs of one package's tasks and their verdicts: its type check, its unit tests, its window test and its other test
+ tasks, in that order.
 
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's own Node.
 
@@ -15,6 +15,7 @@ import {
   type PackageTestRun,
   type PackageTestRunner,
 } from './ci-push-checks-package-tests-task.ts';
+import { windowTestRedReasonOf, } from './ci-push-checks-package-tests-window.ts';
 
 //region What the tasks are run with
 
@@ -34,6 +35,10 @@ export type RunTools = {
    Runs one package's unit test task.
    */
   readonly runTest: PackageTestRunner;
+  /**
+   Runs one package's window test task.
+   */
+  readonly runWindowTest: (task: string,) => Promise<PackageTestRun>;
   /**
    Runs one of a package's other test, check or verify tasks, with the variables that package's tests are given.
    */
@@ -155,8 +160,8 @@ async function judgedTestTaskOf({
 }
 
 /**
- Runs a package's type check, then its unit tests, then its other test tasks, each whatever the one before answered, so
- one push names everything red.
+ Runs a package's type check, then its unit tests, then its window test, then its other test tasks, each whatever the
+ ones before answered, so one push names everything red.
 
  @param folder - the package
 
@@ -165,6 +170,8 @@ async function judgedTestTaskOf({
  @param typeCheckPrints - whether a passing type check prints a line of the compiler
 
  @param runsTests - whether its unit test task runs
+
+ @param windowTestTask - its window test task, or an empty string
 
  @param testTasks - its other test, check and verify tasks
 
@@ -179,6 +186,7 @@ async function judgedTestTaskOf({
    typeCheckTask: '',
    typeCheckPrints: false,
    runsTests: true,
+   windowTestTask: '',
    testTasks: [],
    tools,
  });
@@ -189,6 +197,7 @@ export async function judgedRunsOf({
   typeCheckTask,
   typeCheckPrints,
   runsTests,
+  windowTestTask,
   testTasks,
   tools,
 }: {
@@ -196,6 +205,7 @@ export async function judgedRunsOf({
   readonly typeCheckTask: string;
   readonly typeCheckPrints: boolean;
   readonly runsTests: boolean;
+  readonly windowTestTask: string;
   readonly testTasks: readonly string[];
   readonly tools: RunTools;
 },): Promise<readonly JudgedRun[]> {
@@ -229,6 +239,17 @@ export async function judgedRunsOf({
       run,
       reason: redReasonOf({ run, },),
       task: packageUnitTestTaskOf({ folder, },),
+    },),);
+  }
+  if (windowTestTask !== '') {
+    /**
+     What the window test left.
+     */
+    const run = await tools.runWindowTest(windowTestTask,);
+    runs.push(judgedRunOf({
+      run,
+      reason: windowTestRedReasonOf({ run, },),
+      task: windowTestTask,
     },),);
   }
   /* oxlint-disable eslint/no-await-in-loop -- the tasks share the checkout's build outputs, so they run one after another. */

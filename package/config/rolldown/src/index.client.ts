@@ -5,6 +5,7 @@ import {
   type RolldownOptions,
 } from 'rolldown';
 
+import { outputRenamedIntoPlace, } from './output-renamed-into-place.ts';
 import { browserslistTargets, } from './browserslist-targets.ts';
 import { bundleImportResolutionPlugin, } from './bundle-import-resolution.ts';
 import { packageExternals, } from './package-externals.ts';
@@ -92,11 +93,31 @@ export function clientConfig(
     readonly external?: readonly RegExp[];
   } = {},
 ): RolldownOptions {
+  /**
+   The client output, written beside its directory and renamed into it, so no file of the last build that this one makes
+   again is ever absent.
+   */
+  const placed = outputRenamedIntoPlace({
+    output: {
+      dir: 'dist/client',
+      format: 'es',
+      entryFileNames: '[name].js',
+      chunkFileNames: '[name]-[hash].js',
+      cleanDir: true,
+      minify: {
+        compress: true,
+        // Mangle breaks func.name and makes output difficult for users to audit.
+        mangle: false,
+        codegen: true,
+      },
+    },
+  },);
   return defineConfig({
     input: [...input,],
     plugins: [
       bundleImportResolutionPlugin(),
       extraPlugins,
+      placed.plugin,
     ],
     experimental: {
       importAttributes: true,
@@ -120,19 +141,7 @@ export function clientConfig(
     },
     external: external === undefined ? clientExternal : [...external,],
     transform: { target: [...target,], },
-    output: {
-      dir: 'dist/client',
-      format: 'es',
-      entryFileNames: '[name].js',
-      chunkFileNames: '[name]-[hash].js',
-      cleanDir: true,
-      minify: {
-        compress: true,
-        // Mangle breaks func.name and makes output difficult for users to audit.
-        mangle: false,
-        codegen: true,
-      },
-    },
+    output: placed.output,
   },);
 }
 

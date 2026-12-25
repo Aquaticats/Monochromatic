@@ -31,6 +31,11 @@ export const PACKAGE_UNIT_TEST_TASK = 'test:unit';
 const UNIT_TEST_TARGET = 'test.unit';
 
 /**
+ The name of the target that runs a package's window test.
+ */
+const WINDOW_TEST_TARGET = 'test.wayland';
+
+/**
  The runnable of a target that runs cargo, which is a Rust test and no TypeScript one.
  */
 const CARGO_RUNNABLE = '//:cargo';
@@ -101,6 +106,10 @@ export type PackageTasks = {
    */
   readonly typeCheckTask: string;
   /**
+   The task reference of its window test, or an empty string.
+   */
+  readonly windowTestTask: string;
+  /**
    The task references of its other test, check and verify tasks, ordered.
    */
   readonly testTasks: readonly string[];
@@ -119,8 +128,8 @@ export type PackageTasks = {
 };
 
 /**
- The tasks of one package that are this check's to run: its TypeScript unit tests, its TypeScript type check, and every
- other test, check and verify task that does no work with Cargo.
+ The tasks of one package that are this check's to run: its TypeScript unit tests, its TypeScript type check, beside
+ TypeScript unit tests its window test, and every other test, check and verify task that does no work with Cargo.
 
  A task is compared by the Pants address it names, so `test:unit` in one spelling and `test.unit` in the other are one
  task, and a package whose other task a check runs keeps the rest here.
@@ -188,6 +197,7 @@ export function packageTasksOf({
     .filter(function isThisJobs(name: string,): boolean {
       return (name !== UNIT_TEST_TARGET)
         && (name !== WHOLE_SUITE_TARGET)
+        && (name !== WINDOW_TEST_TARGET)
         && (!runByCrateSuite.has(name,))
         && (name !== declaredTypeCheck)
         && isPackageJobTaskName(name,)
@@ -197,10 +207,15 @@ export function packageTasksOf({
         },));
     },);
   /**
+   Whether the package's unit tests are TypeScript ones.
+   */
+  const testsTypeScript = (unitTest !== undefined) && (unitTest.runnable !== CARGO_RUNNABLE);
+  /**
    The targets the package declares for this check, before any is left out.
    */
   const declaredNames = [
-    ...((unitTest === undefined) || (unitTest.runnable === CARGO_RUNNABLE) ? [] : [UNIT_TEST_TARGET,]),
+    ...(testsTypeScript ? [UNIT_TEST_TARGET,] : []),
+    ...(testsTypeScript && targets.has(WINDOW_TEST_TARGET,) ? [WINDOW_TEST_TARGET,] : []),
     ...(declaredTypeCheck === '' ? [] : [declaredTypeCheck,]),
     ...declaredTests,
   ];
@@ -227,8 +242,14 @@ export function packageTasksOf({
       folder,
       target: typeCheckName,
     },),
+    windowTestTask: targetNames.includes(WINDOW_TEST_TARGET,)
+      ? taskReferenceOf({
+        folder,
+        target: WINDOW_TEST_TARGET,
+      },)
+      : '',
     testTasks: targetNames.filter(function isAnotherTest(name: string,): boolean {
-      return (name !== UNIT_TEST_TARGET) && (name !== typeCheckName);
+      return (name !== UNIT_TEST_TARGET) && (name !== WINDOW_TEST_TARGET) && (name !== typeCheckName);
     },)
       .map(function referenceOf(target: string,): string {
         return taskReferenceOf({

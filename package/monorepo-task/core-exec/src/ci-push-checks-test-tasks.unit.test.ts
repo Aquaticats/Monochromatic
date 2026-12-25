@@ -403,6 +403,24 @@ run_shell_command(
             expect(tasks.testTasks,).toStrictEqual(['//package/demo/one:test:scripts',],);
           },
         },),
+        it({
+          name: 'leaves a window test to the run of its own that follows the unit tests',
+          fn: async () => {
+            const tasks = packageTasksOf({
+              folder: 'package/demo/one',
+              targets: targetsIn(buildFileOf([
+                { name: 'test.unit', },
+                { name: 'test.wayland', },
+              ],),),
+              leftOutAddresses: new Set(),
+              isListed: function listed(): boolean {
+                return false;
+              },
+            },);
+            expect(tasks.windowTestTask,).toBe('//package/demo/one:test:wayland',);
+            expect(tasks.testTasks,).toStrictEqual([],);
+          },
+        },),
         ...['test.mutation', 'test.e2e', 'fuzz', 'smoke', 'conformance.regenerate',].map(function beyond(name: string,) {
           return it({
             name: `leaves a new ${name} to be listed or given a job`,
@@ -486,15 +504,21 @@ run_shell_command(
           },
         },),
         it({
-          name: 'counts a crate\'s test the Rust tests job runs and the root task the browser tests job runs',
+          name: 'counts a crate\'s test and window test the Rust tests job runs, and both Playwright tasks of the browser tests job',
           fn: async () => {
             expect(await foundIn({
               files: {
-                BUILD: buildFileOf([{ name: 'test.browser', },],),
-                'package/demo/crate/BUILD': buildFileOf([{
-                  name: 'test',
-                  runnable: 'cargo',
-                },],),
+                BUILD: buildFileOf([
+                  { name: 'test.browser', },
+                  { name: 'test.e2e', },
+                ],),
+                'package/demo/crate/BUILD': buildFileOf([
+                  {
+                    name: 'test',
+                    runnable: 'cargo',
+                  },
+                  { name: 'test.wayland', },
+                ],),
                 'package/demo/crate/Cargo.toml': '[package]\n',
               },
             },),).toStrictEqual([],);

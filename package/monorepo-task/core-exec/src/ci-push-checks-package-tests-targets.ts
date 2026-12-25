@@ -2,10 +2,12 @@
  Which packages the package tests check can type check and test, read from their `BUILD` files.
 
  A package is found by its own test, check and verify targets and by the target that runs the TypeScript compiler over
- it, so a package or a task added later is checked without anyone naming it. A target that runs `cargo` is Rust's and
- another check's. A task another check already runs is left to that check, and a task that cannot run on a hosted runner
- is left out only by an entry that says why. What a check of a package reads is what its targets and everything they run
- after declare, and what its `tsconfig.json` names outside the package.
+ it, so a package or a task added later is checked without anyone naming it. A package with TypeScript unit tests that
+ also declares a `test.wayland` target, a window test that starts its own headless compositor, has that run here too: its
+ build output is made here already, and a crate's window test runs in the Rust tests check. A target that runs `cargo` is
+ Rust's and another check's. A task another check already runs is left to that check, and a task that cannot run on a
+ hosted runner is left out only by an entry that says why. What a check of a package reads is what its targets and
+ everything they run after declare, and what its `tsconfig.json` names outside the package.
 
  This module runs inside the push-checks quick job, so it imports `node:` builtins and sibling modules only.
 

@@ -2638,6 +2638,25 @@ and a task an entry of `ci-push-checks-tested-package-exemptions.data.ts` names 
 `src/ci-push-checks-package-tests.unit.test.ts` fails when an entry names a task that no longer exists,
 and when a type check left to a step of the workflow is no longer run by one.
 
+#### Window tests
+
+A package with TypeScript unit tests that also declares a `test.wayland` target has that run after them,
+in the same job,
+where its build output is made already.
+The window test starts the nested compositor itself,
+headless,
+through `package/electron-infra/core`,
+and it counts as passed only when it prints the harness's line that says so
+(`ci-push-checks-package-tests-window.ts`).
+The runner needs of such a package name what the compositor and Electron need,
+and the locked Rust toolchain that builds the compositor
+(`ci-push-checks-tested-package-runner-needs.data.ts`).
+The compositor's build is among what the target runs after,
+so a change to the compositor selects these packages.
+A red run uploads a picture of the screen from each window test that failed,
+as the artifact `window-test-evidence-package-tests-<shard>-of-<shards>`.
+A crate's window test runs in the Rust tests check instead.
+
 #### What a push selects
 
 - The packages whose files changed,
@@ -2841,21 +2860,28 @@ unapproved and non-final,
 written by Claude on 2026-12-24,
 no review by another vendor has read it.
 
-`browser-tests` runs the `*.browser.test.ts` files of every package a push can have changed,
-in Chromium,
-Firefox and WebKit,
+`browser-tests` runs the browser and end-to-end test files of every package a push can have changed,
 in its own job,
 `browser-tests`,
 which needs only `quick`.
 It is a job of its own because it pulls the Playwright image,
 which the unit tests must not wait for.
-No list names the packages:
-a package is one with tracked browser test files.
+A file's name says what it is
+(`src/ci-push-checks-browser-tests-kinds.ts`):
+
+- `*.browser.test.ts` runs by `//:test.browser` (`playwright.browser.config.ts`),
+  in Chromium,
+  Firefox and WebKit;
+- `*.e2e.test.ts` runs by `//:test.e2e` (`playwright.e2e.config.ts`),
+  in Chromium and Firefox.
+
+No list names the packages or the files:
+a package is one with a tracked test file of either name.
 
 #### What a push selects
 
 The selection is the one the package tests check uses,
-over the packages with browser tests:
+over the packages with browser or end-to-end tests:
 
 - A package whose files changed,
   or that depends on a changed package,
@@ -2867,11 +2893,13 @@ over the packages with browser tests:
 - Every package the record names red.
 - Every package when an input all suites share changes:
   what selects every package for the package tests check,
-  the job's programs under `package/monorepo-task/`,
+  the programs the job runs under `package/monorepo-task/`,
+  as "A change under `package/monorepo-task/`" says,
   `playwright.Dockerfile`,
   `playwright.browser.config.ts`,
+  `playwright.e2e.config.ts`,
   `playwright/`,
-  and the two files the root task `//:test.browser` loads to start its container,
+  and the two files the root tasks `//:test.browser` and `//:test.e2e` load to start their container,
   `package/container-limit/core/src/` and `package/test-harness/core-matrix/src/pnpm-store-mount.ts`.
 
 The root `BUILD` is read by its content,
@@ -2894,20 +2922,26 @@ What the harness server gives a suite's pages is read from `playwright/harness-r
 the table of URL prefixes to built folders that `playwright/serve.ts` reads too.
 A suite whose test opens `/` gets the packages `playwright/test-harness.html` imports,
 and a suite whose test names a prefix of the table gets that package.
-Only the browser test files are read for this,
+Only the test files themselves are read for this,
 not the files they import.
+An end-to-end file opens its page from disk,
+so it gets what its own package's build writes
+(`package/dom/core`'s `build` target makes the neutral bundle its page loads).
 
 #### What runs and what passes
 
 One package after another,
-`pants --no-pantsd run //:test.browser -- --reporter=list --retries=0 <files>`,
+and for each kind of file it holds
+`pants --no-pantsd run <task> -- --reporter=list --retries=0 <files>`,
+with that kind's task,
 so a test that fails once is red and no second attempt hides it.
 The job sets `CONTAINER_LIMIT_DISK_WEIGHT=off`,
 because a hosted runner refuses a container with a disk weight.
 
-A package passes when the task ends with status 0,
-every one of its files has a test the reporter listed,
-each of the three browsers has one,
+A package passes when each of its runs passes:
+the task ends with status 0,
+every one of the run's files has a test the reporter listed,
+each browser of that kind has one,
 at least one test passed and none failed.
 The reporter's line shapes are Playwright's own
 (`src/ci-push-checks-browser-tests-report.ts`);
@@ -2923,7 +2957,7 @@ and the job's last step prints the command that runs its files again.
 As the package tests check's:
 `state=0` or `state=<count>:<folder>,...`,
 with `part=<index>/<total>` when the matrix has more than one leg.
-A selected package that holds no browser test file any more is red,
+A selected package that holds no test file of either kind any more is red,
 and stays red until it holds one again or leaves the tree.
 
 #### Naming packages in a manual run
@@ -2952,12 +2986,17 @@ in runs 51713914393 and 51718066724 of 2026-12-25 UTC:
 
 One passing run of each suite does not show that none is flaky.
 
+In run 51729054385 of 2026-12-25 UTC,
+`package/dom/core`'s 48 end-to-end cases and its build took 18 s,
+the slowest case 3.1 s,
+and the job that held only that suite took 2 min 9 s.
+On a developer machine at load average 127,
+each worker's first Chromium context once passed Playwright's default of 30 s,
+so `playwright.e2e.config.ts` allows a case 90 s.
+
 #### What it does not run
 
-`//:test.e2e` is tagged manual and no job runs it.
-Its suites under `package/dom/core` need only that package's `build.js.browser` and open files,
-and passed in the same image on a developer machine on 2026-12-24;
-its other suites sit in `package-paused/`,
+End-to-end suites under `package-paused/`,
 which the Playwright configurations leave out.
 
 ### The Rust lint check
@@ -4671,6 +4710,41 @@ which checks everything.
 The Rust tests and Rust lint checks never took the root `BUILD` as a shared input,
 so a change of a target their crates run selects no crate until the daily run.
 A check added with the root `BUILD` in its shared inputs and no reader keeps selecting everything.
+
+### A change under `package/monorepo-task/`
+
+Status:
+unapproved and non-final,
+written on 2026-12-25,
+no review by another vendor has read it.
+
+`package/monorepo-task/` is a shared input of the plan.
+The closure rule,
+Oxlint package and browser tests checks judge it more closely,
+because most changes there touch a program their jobs never run,
+a release or a publication among them,
+and a check that selects everything holds several runners for an hour:
+
+- A file of the folder that the job runs still selects everything:
+  the programs of its steps and composite actions,
+  those the targets it runs start,
+  the program the link on its search path points to,
+  and everything those import.
+  They are read from the commit under test,
+  only for a range that changed the folder
+  (`src/ci-push-checks-job-files-of-the-other-checks.ts`).
+- Any other file of the folder is judged like a file of any package.
+  What a job imports from outside the folder is judged as before,
+  through the dependency graph.
+- A job that cannot be read keeps the whole folder
+  (`src/ci-push-checks-job-files-as-shared-inputs.ts`).
+
+The package tests check reads its own job the same way,
+as "What a push selects" under "The package tests check" says.
+A wrong answer passes a change to a job without trying the job,
+until the daily run,
+which checks everything.
+`src/ci-push-checks-job-files-as-shared-inputs.unit.test.ts` holds each job's programs to be among its files.
 
 ### What selects a check
 

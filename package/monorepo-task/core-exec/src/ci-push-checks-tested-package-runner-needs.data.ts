@@ -9,7 +9,8 @@
  - `history`: the repository's whole history and a local `main` branch
  - `system-node`: the job's Node linked into `/usr/bin`, for programs started under a `PATH` of the system folders alone
  - `tool:<name>`: a tool `.github/actions/repo-tools-setup` installs
- - `rust:<component>`: the locked Rust toolchain with that component
+ - `rust`: the locked Rust toolchain
+ - `rust:<component>`: that toolchain with the component added
  - `apt:<package>`: an Ubuntu package
  - `task:<address>`: a Pants task run before the package's tests
  - `image:<reference>`: a container image pulled with Podman before the package's tests; a registry's refusal is the
@@ -27,6 +28,27 @@ import type { PackageOwnBuild, } from './ci-push-checks-package-tests-builds.ts'
 import type { PackageRunnerNeed, } from './ci-push-checks-package-tests-runner-needs.ts';
 
 /**
+ What the window test of an Electron package needs: the compositor it starts is built from
+ `package/nested-wayland-session/cli`, which links libwayland, libxkbcommon and libdrm, and runs headless with a private
+ dbus-daemon, Mesa's software EGL and a font; Electron opens its sandbox in a user namespace. The Ubuntu packages are the
+ ones the window tests of the Rust programs install for the same compositor.
+ */
+const ELECTRON_WINDOW_TEST_NEEDS: readonly string[] = [
+  'apt:dbus',
+  'apt:fonts-dejavu-core',
+  'apt:libdrm-dev',
+  'apt:libegl-mesa0',
+  'apt:libegl1',
+  'apt:libgl1-mesa-dri',
+  'apt:libgles2',
+  'apt:libwayland-dev',
+  'apt:libxkbcommon-dev',
+  'rust',
+  'tool:electron',
+  'user-namespaces',
+];
+
+/**
  The packages that need something of the runner.
  */
 export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
@@ -34,6 +56,16 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/config/pnpr',
     needs: ['apt:pandoc',],
     reason: 'its check:docs task renders the README with pandoc',
+  },
+  {
+    folder: 'package/electron-infra/app-counter',
+    needs: ELECTRON_WINDOW_TEST_NEEDS,
+    reason: 'its window test builds the nested compositor and runs the counter app in it',
+  },
+  {
+    folder: 'package/file-manager/variant-electron',
+    needs: ELECTRON_WINDOW_TEST_NEEDS,
+    reason: 'its window test builds the nested compositor and runs the file manager in it',
   },
   {
     folder: 'package/monorepo-task/core-exec',
