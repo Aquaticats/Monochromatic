@@ -104,6 +104,116 @@ which made KDE rebuild its application database again and again
 ([the KService record](kservice-rebuilds-its-database-again-and-again-when-programs-read-different-mimeapps-lists.md));
 their figures (medians of 698 and 177 ms) are withdrawn.
 
+### Measured with the interface font supplied
+
+The present build and the new one,
+started in turn inside a hidden KWin on this desktop on 2026-12-25,
+with the desktop's own fontconfig settings and font cache and 3205 fonts.
+The time runs from starting the program to the first frame with a buffer,
+read from `WAYLAND_DEBUG` output.
+Load average was 54 to 64,
+and the `full avg10` of `/proc/pressure/io` was just under 20 at each session's start.
+
+Picker on its own,
+14 starts of each:
+
+- present:
+  median 83.2 ms,
+  66.1 to 209.7;
+- new:
+  median 36.3 ms,
+  28.0 to 79.9;
+- new as a share of present,
+  per pair:
+  median 44.7 percent,
+  17.2 to 89.1.
+
+Server's first window,
+11 starts of each,
+one session:
+
+- present:
+  median 307.3 ms,
+  224.5 to 562.2;
+- new:
+  median 337.8 ms,
+  185.5 to 860.5;
+- new as a share of present,
+  per pair:
+  median 112.1 percent,
+  56.4 to 167.3.
+
+**The server's first window was not faster in that session.**
+The new server took a median of 258 ms to send its first Wayland message and the present one 30 ms,
+and the present one then waited for its fonts.
+The new program reads fontconfig's configuration on its main thread before it connects,
+and in that session this took about as long as the whole load the present build waits for.
+In the picker's session it took about 21 ms.
+What makes it differ by that much is not established.
+Under `strace` on a rented machine with 2536 fonts (three starts each,
+another machine),
+the new server reported its window at 56 ms in one run where the present one did at 86 ms,
+and neither stalled.
+
+Server's later windows,
+33 of each:
+present median 13.4 ms,
+new median 10.0 ms.
+
+Files opened before the first window,
+by thread:
+
+- Present build on this desktop:
+  main thread 72,
+  Slint's font thread 182 (165 of them fontconfig's configuration and caches),
+  and the main thread waits for that thread.
+- Both builds in the repository's nested compositor on a rented machine,
+  where the programs draw their own title bar and start `dbus-send`,
+  `gsettings` and `fc-match` (153 files between them in each build):
+  present main thread 55 and font thread 75;
+  new main thread 132 (69 of them configuration and caches) and loading thread 81.
+
+So the change opens more files before the first window,
+and the main thread's own path holds about as many as before:
+it saves processor time,
+and on a slow disk it may save nothing.
+
+The first window looks as the present build's:
+screen pictures of the two builds were equal byte for byte,
+light and dark,
+for a Latin link,
+a link in several scripts,
+and browser names in several scripts
+(rented machine,
+nested compositor,
+Ubuntu's fonts,
+not this desktop's).
+
+### What else the first start waits for
+
+From one start of the present picker under `strace` in KWin,
+load average about 160;
+`strace` inflates the parts with many system calls,
+so take the shares as rough.
+Of 2693 ms to the first frame:
+
+- loading the program and its libraries,
+  up to the first D-Bus connection:
+  16 percent;
+- asking the desktop portal for the color scheme:
+  4 percent;
+- setting up the window system:
+  19 percent;
+- waiting for the font thread:
+  16 percent;
+- building the window,
+  with finding the browsers and starting accessibility:
+  32 percent;
+- drawing and handing over the first frame:
+  12 percent.
+
+Only the fonts were changed.
+
 ## Verified workarounds
 
 ### Keep one process running
@@ -180,6 +290,21 @@ struct Shared {
 
 So the picker replaces `collection` and `source_cache` inside Slint's context,
 through `slint::private_unstable_api::ensure_context()`.
+
+What guards it,
+in the package's tests:
+
+- a unit test compares the interface font's face for each weight with the one a load of every system font chooses;
+- a unit test looks up each character of a link in eleven scripts both ways,
+  and names a script no font of the machine has;
+- session tests require that Slint held only the interface font when the first window was made,
+  and that the first window's picture equals a later window's,
+  which has every font.
+
+On a rented machine each of three deliberate breakages failed tests:
+the old order of starting,
+a first window that waits for the fonts,
+and a glyph check that always says yes.
 
 Tradeoffs:
 
@@ -282,3 +407,44 @@ Searches of `slint-ui/slint` issues and pull requests on 2026-12-24 for
 `font loading slow`,
 `fontique startup`,
 `fontconfig startup` and `time to first frame` returned nothing.
+
+### A shared `fontique` collection's clones do not see `load_system_fonts`
+
+Nothing to file.
+The option promises that
+"any changes to the collection will be visible to all clones"
+([`collection/mod.rs:38`](https://github.com/linebender/parley/blob/6e1143dda817360dd3a2a64f9133c6e5dfabd881/fontique/src/collection/mod.rs#L38-L40)),
+and loading the system's fonts is a change the clones do not see,
+as the workaround above shows.
+
+Searched on 2026-12-25 with `gh search issues` and `gh search prs` on `linebender/parley` for
+`load_system_fonts`,
+`load_system_fonts clone`,
+`shared collection system fonts` and `CollectionOptions shared`:
+no report of it.
+[Pull request 1042](https://github.com/linebender/parley/pull/1042),
+"fontique:
+Rework `Collection` sharing",
+was open and removes `CollectionOptions::shared` and `make_shared`;
+its text says changes to a collection no longer propagate to its clones.
+
+1. Upstream's fault:
+   yes,
+   the documented promise does not hold for this method at 6e1143dd.
+2. Upstream can fix it:
+   yes.
+3. Supported use case:
+   yes,
+   both the option and the method are public.
+4. Contribution welcome:
+   not checked,
+   because the fifth constraint fails.
+5. Likely to be fixed:
+   no,
+   the open rework removes the promise instead.
+6. Prototype:
+   not made,
+   for the same reason.
+
+`.out-of-scope/` has no entry for `parley` or `fontique`.
+A comment on the pull request would add nothing to it.
