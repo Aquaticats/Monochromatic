@@ -55,6 +55,15 @@ import android.util.Log
 // ```
 import kotlinx.coroutines.CancellationException
 
+// What:     `FolderWalkResult` is what listing a folder gives: the tracks and whether the listing is whole.
+// Why:      A visited folder that lists only in part must not take songs out of the list.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { FolderWalkResult } from "./core/FolderWalkResult";
+// ```
+import dev.monochromatic.musicplayer.core.FolderWalkResult
+
 // What:     `Dispatchers.IO` names the threads for waiting work.
 // Why:      No provider is asked on the main thread.
 //
@@ -315,7 +324,8 @@ internal suspend fun listingOfOutsideFolder(context: Context, folder: OutsideFol
 }
 
 /**
- * What:     Lists a visited folder. `runCatching { ... }.getOrElse { e -> ... }` is `try`/`catch` written as a value; a cancellation is thrown on.
+ * What:     Lists a visited folder. `runCatching { ... }.getOrElse { e -> ... }` is `try`/`catch` written as a
+ *           value; a cancellation is thrown on.
  * Why:      A provider can refuse or fail; the answer is then an incomplete listing, never a crash.
  *
  * In TS you'd write (pseudocode):
@@ -334,8 +344,10 @@ internal suspend fun walkOfOutsideFolder(context: Context, folder: OutsideFolder
 }
 
 /**
- * What:     Brings the list of a visit up to date with its folder, and says whether a visit is showing. Without a visit it does nothing and answers false. A visit of songs in no one folder stays as it is.
- * Why:      A rescan, and the reload after a trash, would otherwise put the person's own folder in the place of the opened songs.
+ * What:     Brings the list of a visit up to date with its folder, and says whether a visit is showing. Without
+ *           a visit it does nothing and answers false. A visit of songs in no one folder stays as it is.
+ * Why:      A rescan, and the reload after a trash, would otherwise put the person's own folder in the place of
+ *           the opened songs.
  *
  * In TS you'd write (pseudocode):
  * ```ts

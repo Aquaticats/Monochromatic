@@ -161,7 +161,12 @@ enum class TrashRoute {
  * Returns the trash route for one track: the media library routes to Android's request, a picked folder routes to the
  * copy-back only when the held tree covers the track and holds a writable grant, and anything else is unavailable.
  */
-fun trashRouteFor(trackUri: String, treeUri: String?, writableGrant: Boolean, visitWithoutFolder: Boolean = false): TrashRoute {
+fun trashRouteFor(
+    trackUri: String,
+    treeUri: String?,
+    writableGrant: Boolean,
+    visitWithoutFolder: Boolean = false,
+): TrashRoute {
     // Songs from outside that lie in no one given folder have no trash: a lent one could not be brought back
     // (decision D171), and the others get theirs with the virtual folder (step 10 of the plan).
     if (visitWithoutFolder) {

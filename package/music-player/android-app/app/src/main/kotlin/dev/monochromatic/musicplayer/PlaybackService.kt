@@ -2321,7 +2321,8 @@ class PlaybackService : MediaSessionService() {
         if (controller.waitsForAVolume()) return
         // A lost grant or another folder is followed here; it returns at once.
         // What:     During a visit a rescan lists the visited folder, or nothing when the songs have none.
-        // Why:      A rescan of the person's own folder would put its tracks in the place of the opened songs and stop them (seen on the emulator).
+        // Why:      A rescan of the person's own folder would put its tracks in the place of the opened songs
+        //           and stop them (seen on the emulator).
         //
         // In TS you'd write (pseudocode):
         // ```ts
