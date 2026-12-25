@@ -1,0 +1,168 @@
+name: trial-windows-drive-letters
+
+# Branch-only trial: one build shared by a closing job and a letters job on windows-2025.
+# Remove this file and its two scripts in the last commit.
+
+on:
+  push:
+    branches:
+      - test/music-player-desktop-app-windows-ejects-the-drive-while-the-player-runs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    env:
+      TARGET: x86_64-pc-windows-msvc
+      OS: windows
+      ARCH: x64
+      SLINT_ENABLE_EXPERIMENTAL_FEATURES: internal-types
+      CARGO_INCREMENTAL: '0'
+      CARGO_TERM_COLOR: always
+    steps:
+    - name: Let Git write long paths (Windows)
+      shell: pwsh
+      run: git config --global core.longpaths true
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 30
+        persist-credentials: false
+    - name: Set up node and the task CLI
+      uses: ./.github/actions/pants-setup
+      with:
+        install-dependencies: 'false'
+    - name: Restore the build cache
+      id: cache
+      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+          package/music-player/desktop-app/target
+        key: trial-windows-drive-letters-v1-${{ runner.os }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock') }}
+        restore-keys: |
+          trial-windows-drive-letters-v1-${{ runner.os }}-
+    - name: Install the Rust toolchain pinned in chromapm.lock.json
+      shell: pwsh
+      run: |
+        New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\bin-out" | Out-Null
+        "toolchain start $(Get-Date -Format o)" | Out-File "$env:RUNNER_TEMP\trial-build-trace.txt" -Encoding utf8
+        node package/monorepo-task/core-exec/src/music-player-desktop-action.ts install-toolchain
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        "toolchain done $(Get-Date -Format o)" | Out-File "$env:RUNNER_TEMP\trial-build-trace.txt" -Append -Encoding utf8
+    - name: Build the desktop binary with the fix
+      shell: pwsh
+      run: |
+        "build after start $(Get-Date -Format o)" | Out-File "$env:RUNNER_TEMP\trial-build-trace.txt" -Append -Encoding utf8
+        node package/monorepo-task/core-exec/src/music-player-desktop-action.ts build-binary
+        $code = $LASTEXITCODE
+        "build after end code=$code $(Get-Date -Format o)" | Out-File "$env:RUNNER_TEMP\trial-build-trace.txt" -Append -Encoding utf8
+        if ($code -ne 0) { exit $code }
+        Copy-Item package/music-player/desktop-app/target/x86_64-pc-windows-msvc/release/music-player.exe "$env:RUNNER_TEMP\bin-out\music-player-after.exe"
+        Get-FileHash "$env:RUNNER_TEMP\bin-out\music-player-after.exe" | Out-File "$env:RUNNER_TEMP\bin-out\after-hash.txt" -Encoding utf8
+    - name: Build the desktop binary before the fix
+      shell: pwsh
+      run: |
+        "build before start $(Get-Date -Format o)" | Out-File "$env:RUNNER_TEMP\trial-build-trace.txt" -Append -Encoding utf8
+        git checkout f47750d128c^ -- package/drive-unmount-notice/core-rust/src/windows_change.rs package/drive-unmount-notice/core-rust/src/windows.rs
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        node package/monorepo-task/core-exec/src/music-player-desktop-action.ts build-binary
+        $code = $LASTEXITCODE
+        git checkout HEAD -- package/drive-unmount-notice/core-rust/src/windows_change.rs package/drive-unmount-notice/core-rust/src/windows.rs
+        if ($code -ne 0) { exit $code }
+        Copy-Item package/music-player/desktop-app/target/x86_64-pc-windows-msvc/release/music-player.exe "$env:RUNNER_TEMP\bin-out\music-player-before.exe"
+        Get-FileHash "$env:RUNNER_TEMP\bin-out\music-player-before.exe" | Out-File "$env:RUNNER_TEMP\bin-out\before-hash.txt" -Encoding utf8
+        "build before end code=$code $(Get-Date -Format o)" | Out-File "$env:RUNNER_TEMP\trial-build-trace.txt" -Append -Encoding utf8
+    - name: Save the build cache
+      if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+      uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+          package/music-player/desktop-app/target
+        key: trial-windows-drive-letters-v1-${{ runner.os }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock') }}
+    - name: Upload binaries and build trace always
+      if: ${{ always() }}
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: trial-binaries
+        path: |
+          ${{ runner.temp }}/bin-out
+          ${{ runner.temp }}/trial-build-trace.txt
+        retention-days: 7
+        if-no-files-found: warn
+
+  closing:
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+    - name: Let Git write long paths (Windows)
+      shell: pwsh
+      run: git config --global core.longpaths true
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+    - name: Download binaries
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        name: trial-binaries
+        path: ${{ runner.temp }}/binaries
+    - name: Run the closing trial
+      shell: pwsh
+      continue-on-error: true
+      run: |
+        $bin = "$env:RUNNER_TEMP\binaries\bin-out\music-player-after.exe"
+        ./.github/workflows/trial-windows-closing.ps1 -Binary $bin -OutDir "$env:RUNNER_TEMP\closing-out"
+    - name: Upload closing output always
+      if: ${{ always() }}
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: trial-closing-output
+        path: ${{ runner.temp }}/closing-out
+        retention-days: 7
+        if-no-files-found: warn
+
+  letters:
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+    - name: Let Git write long paths (Windows)
+      shell: pwsh
+      run: git config --global core.longpaths true
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+    - name: Download binaries
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        name: trial-binaries
+        path: ${{ runner.temp }}/binaries
+    - name: Run the letters trial
+      shell: pwsh
+      continue-on-error: true
+      run: |
+        $after = "$env:RUNNER_TEMP\binaries\bin-out\music-player-after.exe"
+        $before = "$env:RUNNER_TEMP\binaries\bin-out\music-player-before.exe"
+        ./.github/workflows/trial-windows-letters.ps1 -AfterBinary $after -BeforeBinary $before -OutDir "$env:RUNNER_TEMP\letters-out"
+    - name: Upload letters output always
+      if: ${{ always() }}
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: trial-letters-output
+        path: ${{ runner.temp }}/letters-out
+        retention-days: 7
+        if-no-files-found: warn
