@@ -238,7 +238,7 @@ async function runConnected({
       variable: (tool === 'ssh') ? AWS_SSH_COMMAND_ENV : AWS_SCP_COMMAND_ENV,
     },),
     deadlineMs,
-    environment: { SHELL: '/bin/sh', },
+    env: { SHELL: '/bin/sh', },
     forwardStdin,
     remedy: 'The aws backend needs an OpenSSH client (`ssh` and `scp`) on PATH.',
   },);

@@ -15,6 +15,7 @@ import {
   byHourlyPrice,
   meetsFloors,
 } from '../offer-order.ts';
+import { priceListClause, } from '../price-lists/price-list-clause.ts';
 import {
   localDateString,
   NO_PRICE_RATE,
@@ -35,21 +36,11 @@ import type {
   SizesRequest,
 } from '../types.ts';
 import { AWS_INSTANCE_TYPE_ENV, } from './config.ts';
-import { AwsCallError, } from './failure.ts';
-import {
-  readInstanceTypes,
-  readLimits,
-  readOnDemandPrices,
-  readRegions,
-  readSpotPrices,
-  type AwsLimits,
-} from './reads.ts';
 import {
   largestOffer,
   NO_OFFER,
   offerNames,
   offersWithinLimits,
-  someTypeMeets,
   type AwsOffer,
   type AwsRegionRead,
 } from './sizes-candidates.ts';
@@ -57,198 +48,12 @@ import {
   awsSizesRow,
   limitsClause,
 } from './sizes-lines.ts';
-
-//region Reading
-
-/**
- The regions a listing searches: those the caller named, else every region
- enabled for the account.
-
- @param location - region names separated by commas or spaces, or omitted
-
- @returns the region names
-
- @throws Error when a named region is not enabled for the account
- */
-async function regionsToSearch(location?: string,): Promise<readonly string[]> {
-  /**
-   Regions enabled for the account.
-   */
-  const enabled = await readRegions();
-  /**
-   Words the caller wrote.
-   */
-  const named = (location ?? '').replaceAll(
-    ',',
-    ' ',
-  )
-    .split(' ',)
-    .filter(function notEmpty(word,) {
-      return word !== '';
-    },);
-  if (named.length === 0)
-    return enabled;
-  for (const region of named) {
-    if (!enabled.includes(region,)) {
-      throw new Error(
-        `no AWS region enabled for this account is named "${region}"; the enabled ones are ${enabled.join(', ',)}`,
-      );
-    }
-  }
-  // A region written twice is one region, listed once.
-  return Array.from(new Set(named,),);
-}
-
-/**
- Whether the limits leave the account nothing to rent.
-
- @param spot - vCPUs that may run as spot
-
- @param onDemand - vCPUs that may run on demand
-
- @returns whether both are zero
- */
-function allowsNothing({
-  onDemand,
-  spot,
-}: AwsLimits,): boolean {
-  return (spot <= 0) && (onDemand <= 0);
-}
-
-/**
- Reads one region: its limits first, so that a region where the account may use
- nothing is asked nothing more.
-
- @param now - moment of this listing
-
- @param region - region asked
-
- @returns what the region answered
- */
-async function readRegion({
-  now,
-  region,
-}: {
-  readonly now: Date;
-  readonly region: string;
-},): Promise<AwsRegionRead> {
-  /**
-   What the account may run here.
-   */
-  const limits = await readLimits(region,);
-  if (allowsNothing(limits,)) {
-    return {
-      limits,
-      region,
-      spotPrices: new Map(),
-      types: [],
-    };
-  }
-  /**
-   What the region offers and what it costs.
-   */
-  const [
-    types,
-    spotPrices,
-    onDemandPrices,
-  ] = await Promise.all([
-    readInstanceTypes(region,),
-    (limits.spot > 0)
-      ? readSpotPrices({
-        now,
-        region,
-      },)
-      : new Map<string, never>(),
-    (limits.onDemand > 0)
-      ? readOnDemandPrices({
-        now,
-        region,
-      },)
-      : undefined,
-  ],);
-  return {
-    limits,
-    ...((onDemandPrices === undefined) ? {} : { onDemandPrices, }),
-    region,
-    spotPrices,
-    types,
-  };
-}
-
-/**
- Reads every region at once. A region Amazon refuses is named and left out; a
- sign-in that is missing or ended stops the listing.
-
- @param now - moment of this listing
-
- @param regions - regions asked
-
- @returns what answered, and a line for each region left out
-
- @throws the first refusal when no region answered, and any failure that is not
- one call's
- */
-async function readEveryRegion({
-  now,
-  regions,
-}: {
-  readonly now: Date;
-  readonly regions: readonly string[];
-},): Promise<{
-  readonly reads: readonly AwsRegionRead[];
-  readonly leftOut: readonly string[];
-}> {
-  /**
-   How each region's reading ended.
-   */
-  const settled = await Promise.allSettled(regions.map(function oneRegion(region,) {
-    return readRegion({
-      now,
-      region,
-    },);
-  },),);
-  /**
-   Regions that answered.
-   */
-  const reads: AwsRegionRead[] = [];
-  /**
-   One line for each region Amazon refused.
-   */
-  const leftOut: string[] = [];
-  /**
-   The first refusal, thrown when nothing answered.
-   */
-  const refusals: AwsCallError[] = [];
-  for (const [
-    index,
-    outcome,
-  ] of settled.entries()) {
-    if (outcome.status === 'fulfilled') {
-      reads.push(outcome.value,);
-      continue;
-    }
-    /**
-     Why this region's reading failed.
-     */
-    const reason: unknown = outcome.reason;
-    if (!(reason instanceof AwsCallError))
-      throw reason;
-    refusals.push(reason,);
-    leftOut.push(`left out ${regions[index] ?? 'a region'}: ${reason.message}`,);
-  }
-  /**
-   The first refusal, when there was one.
-   */
-  const [first,] = refusals;
-  if ((reads.length === 0) && (first !== undefined))
-    throw first;
-  return {
-    leftOut,
-    reads,
-  };
-}
-
-//endregion Reading
+import {
+  allowsNothing,
+  readEveryRegion,
+  readRequestableTypes,
+  regionsToSearch,
+} from './sizes-region-reads.ts';
 
 //region Listing
 
@@ -343,15 +148,31 @@ export async function awsSizes({
    */
   const regions = await regionsToSearch(location,);
   /**
-   What the regions answered, and a line for each Amazon refused.
+   Types a request may get, read while the regions are.
    */
-  const {
-    reads,
-    leftOut,
-  } = await readEveryRegion({
+  const requestable = readRequestableTypes({
+    architecture,
+    named,
     now,
-    regions,
   },);
+  /**
+   Those types, what the regions answered, and a line for each Amazon refused.
+   Awaited together, so that a failure to read the types is the one told.
+   */
+  const [
+    types,
+    {
+      reads,
+      leftOut,
+    },
+  ] = await Promise.all([
+    requestable,
+    readEveryRegion({
+      now,
+      regions,
+      requestable,
+    },),
+  ],);
   /**
    Where the answering regions are, as messages name them.
    */
@@ -360,9 +181,29 @@ export async function awsSizes({
   },)
     .join(', ',);
   /**
-   Lines after the rows or the refusal: the regions left out.
+   What this listing could not show: regions Amazon refused, and regions whose
+   on-demand price list, which also says what they offer on demand, was not read.
    */
-  const leftOutClause = leftOut.map(function clause(line,) {
+  const missing = [
+    ...leftOut,
+    ...reads.flatMap(function unlisted({
+      onDemandPrices,
+      region,
+    }: AwsRegionRead,) {
+      return (onDemandPrices?.status === 'unavailable')
+        ? [`on demand in ${region}, only types with a spot price can be listed: ${
+          priceListClause({
+            info: onDemandPrices,
+            provider: 'AWS',
+          },)
+        }`,]
+        : [];
+    },),
+  ];
+  /**
+   The same, after a refusal.
+   */
+  const missingClause = missing.map(function clause(line,) {
     return `; ${line}`;
   },)
     .join('',);
@@ -370,18 +211,14 @@ export async function awsSizes({
     return allowsNothing(read.limits,);
   },)) {
     throw new Error(
-      `nothing may be rented at AWS in ${place}: ${limitsClause(reads,)}${leftOutClause}`,
+      `nothing may be rented at AWS in ${place}: ${limitsClause(reads,)}${missingClause}`,
     );
   }
   /**
    Every offer Amazon's limits allow.
    */
   const allowed: readonly AwsOffer[] = reads.flatMap(function offersOf(read,) {
-    return offersWithinLimits({
-      architecture,
-      named,
-      read,
-    },);
+    return offersWithinLimits(read,);
   },);
   /**
    Those of them that meet the floors.
@@ -397,16 +234,17 @@ export async function awsSizes({
    */
   const asked = (named === '') ? describeFloors(floors,) : `the instance type "${named}"`;
   if (fitting.length === 0) {
-    if (!someTypeMeets({
-      architecture,
-      named,
-      reads,
-      request: floors.request,
+    // Whether some type meets the floors, whatever the limits and the regions.
+    if (!types.some(function meetsAsked(type,) {
+      return meetsFloors({
+        request: floors.request,
+        type,
+      },);
     },)) {
       throw new Error(
         `nothing a request may get at AWS in ${place} meets ${asked} on ${architecture}${
           (named === '') ? `; name a type outright with ${overrideOptions}` : ''
-        }${leftOutClause}`,
+        }${missingClause}`,
       );
     }
     /**
@@ -418,7 +256,7 @@ export async function awsSizes({
         (largest === NO_OFFER)
           ? 'no size fits within those limits'
           : `the largest size that fits is ${largest.name} ${largest.market} in ${largest.region} (${String(largest.vcpus,)} vCPUs, ${String(largest.memoryGiB,)} GiB)`
-      }${leftOutClause}`,
+      }${missingClause}`,
     );
   }
   /**
@@ -465,7 +303,7 @@ export async function awsSizes({
           },),];
       },),
       `${limitsClause(reads,)}; what already runs there is not subtracted`,
-      ...leftOut,
+      ...missing,
     ],
   };
 }

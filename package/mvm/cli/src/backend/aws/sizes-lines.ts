@@ -40,11 +40,9 @@ function priceWords({
   readonly read: AwsRegionRead;
   readonly readDay: string;
 },): string {
-  if (offer.market === 'spot') {
-    return (offer.usdPerHour === undefined)
-      ? `the spot price history read on ${readDay} holds no price for it here`
-      : `${String(offer.usdPerHour,)} USD per hour in zone ${offer.zone ?? 'unnamed'}, from Amazon's spot price history read on ${readDay}, ${PRICE_LEAVES_OUT}`;
-  }
+  // A spot offer exists only where the history named its price and zone.
+  if (offer.market === 'spot')
+    return `${String(offer.usdPerHour,)} USD per hour in zone ${offer.zone ?? 'unnamed'}, from Amazon's spot price history read on ${readDay}, ${PRICE_LEAVES_OUT}`;
   /**
    Where the on-demand prices came from and how old they are.
    */

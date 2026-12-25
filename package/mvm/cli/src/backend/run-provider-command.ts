@@ -97,7 +97,7 @@ function failureAnswer({
 
  @param detached - whether the command stands in a process group of its own
 
- @param environment - variables set on top of this process's own
+ @param env - variables the command gets beside this process's own
 
  @param forwardStdin - whether the command reads this process's standard input
 
@@ -119,7 +119,7 @@ export async function runProviderCommand({
   command,
   deadlineMs,
   detached = false,
-  environment,
+  env,
   forwardStdin = false,
   remedy,
   signal,
@@ -131,7 +131,7 @@ export async function runProviderCommand({
   ];
   readonly deadlineMs?: number;
   readonly detached?: boolean;
-  readonly environment?: Readonly<Record<string, string>>;
+  readonly env?: Readonly<Record<string, string>>;
   readonly forwardStdin?: boolean;
   readonly remedy: string;
   readonly signal?: AbortSignal;
@@ -157,7 +157,7 @@ export async function runProviderCommand({
       {
         stdin: forwardStdin ? 'inherit' : 'ignore',
         detached,
-        ...((environment === undefined) ? {} : { env: environment, }),
+        ...(env === undefined ? {} : { env, }),
         ...(deadlineMs === undefined ? {} : {
           killSignal: 'SIGKILL' as const,
           timeout: deadlineMs,
