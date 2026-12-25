@@ -2036,6 +2036,19 @@ so that load starts at `source=saved-session` without waiting for the cache
 Play after the resume starts it through the same rule as the deck's Play button
 (`resumesLoadedTrack`),
 so the saved second is kept.
+The engine also reports a sought second until its worker takes the seek up:
+`Engine::seek_to` notes the second and a seek count in `Control`,
+`position_sec` returns that second while the count of seeks taken up (`handle_seek`) is behind,
+and only then reads the frames.
+Without that the engine reads `0` between a load being taken and its seek being applied,
+the refresh a finished load causes saves `0` at a newer time,
+and the next launch prefers that over the place in the chosen folder.
+The save keeps the restored second,
+its folder time,
+the track,
+the volume and the playback mode,
+which `RestoredSecondSurvivesRestartTest` and Rust
+`engine_tests::a_sought_second_is_reported_as_soon_as_it_is_asked_and_until_the_worker_applies_it` pin.
 
 That paused load is not enough on its own,
 which the owner's Pixel 6 run of 2026-12-03 showed:
