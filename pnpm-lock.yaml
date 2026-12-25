@@ -1538,6 +1538,9 @@ importers:
       '@monochromatic-dev/caught-value-core':
         specifier: workspace:*
         version: link:../../caught-value/core
+      '@monochromatic-dev/find-many-included-strings-core':
+        specifier: workspace:*
+        version: link:../../find-many-included-strings/core
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
@@ -2780,6 +2783,24 @@ importers:
       rolldown:
         specifier: 'catalog:'
         version: 1.5.1
+
+  package/find-many-included-strings/core:
+    devDependencies:
+      '@monochromatic-dev/config-rolldown':
+        specifier: workspace:*
+        version: link:../../config/rolldown
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/test-harness-core':
+        specifier: workspace:*
+        version: link:../../test-harness/core
+      '@monochromatic-dev/test-harness-core-expect':
+        specifier: workspace:*
+        version: link:../../test-harness/core-expect
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
 
   package/firewall/ivpn-ipv6-rule-repair:
     devDependencies:
@@ -5651,6 +5672,8 @@ importers:
       '@monochromatic-dev/terminal-recording-recorder':
         specifier: workspace:*
         version: link:../../terminal-recording/recorder
+
+  package/secret-store/cli: {}
 
   package/shell-argument/core:
     devDependencies:
