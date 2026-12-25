@@ -12,6 +12,22 @@
 /// import type { FolderRead } from './folder_listing';
 /// ```
 use crate::folder_listing::FolderRead;
+/// Import the count of what is open on the drive,
+/// from this crate's `files_on_the_drive.rs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { OpenOnTheDrive } from './files_on_the_drive.ts';
+/// ```
+use crate::files_on_the_drive::OpenOnTheDrive;
+/// Import the answers a walk can get,
+/// from `folders_read_ahead.rs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Waited } from './folders_read_ahead.ts';
+/// ```
+use super::Waited;
 /// Import the sign that what is heard goes first.
 /// What:
 ///     it is part of this crate or the standard library.
@@ -79,6 +95,16 @@ use std::sync::atomic::AtomicBool;
 /// // Built in: milliseconds.
 /// ```
 use std::time::Duration;
+/// Import the moment on a clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: performance.now().
+/// ```
+use std::time::Instant;
+
+/// How often a walk that waits looks whether its drive stays.
+const LOOK_WHETHER_HELD: Duration = Duration::from_millis(20);
 
 /// Something that can be asked what a folder holds.
 ///
@@ -147,5 +173,45 @@ impl HowFoldersAreAsked {
             drive: Arc::new(TheDrive { known }),
             ..Default::default()
         };
+    }
+}
+
+/// Asking on the walk's own thread.
+impl HowFoldersAreAsked {
+    /// Ask on this thread,
+    /// waiting while the drive of the walk is leaving.
+    /// `Closed` once the walk is over,
+    /// `SongsDue` when the songs the walk holds are due while it waits.
+    ///
+    /// What:
+    ///     `impl Fn() -> bool` is any function that takes nothing and says yes or no.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// async askOnceItMay(folder: string, opened: string, heldDueAt: number | undefined, isOver: () => boolean): Promise<Waited>
+    /// ```
+    pub(super) fn ask_once_it_may(
+        &self,
+        folder: &Path,
+        opened: &Path,
+        held_due_at: Option<Instant>,
+        is_over: impl Fn() -> bool,
+    ) -> Waited {
+        loop {
+            // What: `if let Some(_open)` holds the count until the block ends.
+            if let Some(_open) = OpenOnTheDrive::unless_held_still(opened) {
+                return Waited::Answered(self.drive.ask(folder, opened));
+            }
+            if is_over() {
+                return Waited::Closed;
+            }
+            // What: `if let Some(at) = .. && ..` asks whether there is a time and it has come.
+            if let Some(at) = held_due_at
+                && Instant::now() >= at
+            {
+                return Waited::SongsDue;
+            }
+            std::thread::sleep(LOOK_WHETHER_HELD);
+        }
     }
 }

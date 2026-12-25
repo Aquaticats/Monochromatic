@@ -595,7 +595,7 @@ fn ffmpeg_children(with: &str) -> usize {
 /// where no such track opens.
 #[cfg(target_os = "linux")]
 fn playing_through_ffmpeg(tag: &str) -> Option<(Rig, PathBuf)> {
-    if crate::decode::installed_ffmpeg().is_none() {
+    if crate::decode::he_aac::installed_ffmpeg().is_none() {
         tracing::warn!("no FFmpeg is installed, so there is none to end");
         return None;
     }

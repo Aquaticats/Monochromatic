@@ -382,34 +382,6 @@ impl Shared {
         }
     }
 
-    /// Ask on this thread,
-    /// waiting while the drive of the walk is leaving.
-    /// `Closed` once the walk is over,
-    /// `SongsDue` when the songs the walk holds are due while it waits.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// async askOnceItMay(folder: string, heldDueAt?: number): Promise<Waited>
-    /// ```
-    fn ask_once_it_may(&self, folder: &Path, held_due_at: Option<Instant>) -> Waited {
-        loop {
-            // What: `if let Some(_open)` holds the count until the block ends.
-            if let Some(_open) = OpenOnTheDrive::unless_held_still(&self.opened) {
-                return Waited::Answered(self.how.drive.ask(folder, &self.opened));
-            }
-            if self.is_over(&self.lock()) {
-                return Waited::Closed;
-            }
-            // What: `if let Some(at) = .. && ..` asks whether there is a time and it has come.
-            if let Some(at) = held_due_at
-                && Instant::now() >= at
-            {
-                return Waited::SongsDue;
-            }
-            std::thread::sleep(LOOK_WHETHER_CLOSED);
-        }
-    }
-
     /// Keep one answer,
     /// note its subfolders as waiting and judge the rate.
     fn keep_answer(&self, folder: PathBuf, place: Vec<u32>, read: FolderRead) {
@@ -627,7 +599,7 @@ impl FoldersReadAhead {
                 }
                 Some(Folder::Left) => {
                     drop(questions);
-                    return shared.ask_once_it_may(folder, held_due_at);
+                    return shared.how.ask_once_it_may(folder, &shared.opened, held_due_at, || return shared.is_over(&shared.lock()));
                 }
                 // Not answered yet: put the state back.
                 Some(state) => {
@@ -656,7 +628,7 @@ impl FoldersReadAhead {
             // No thread at all to ask with: the walk asks itself, as before.
             if questions.askers == 0 {
                 drop(questions);
-                return shared.ask_once_it_may(folder, held_due_at);
+                return shared.how.ask_once_it_may(folder, &shared.opened, held_due_at, || return shared.is_over(&shared.lock()));
             }
             shared.work.notify_one();
             // `.0` takes the guard out of what `wait_timeout` answers.

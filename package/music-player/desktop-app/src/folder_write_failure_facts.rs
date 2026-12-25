@@ -44,9 +44,19 @@ use super::FolderWriteFailureFacts;
 use super::WriteFailureErrorKind;
 
 /// What:
-/// `use std::path::Path;
+/// `use std::path::Path;` imports a borrowed read-only path.
+/// Why:
+/// gathering reads the folder path without owning it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // paths are strings in TypeScript
+/// ```
+use std::path::Path;
 /// What:
-/// `OsString` is an owned text as the system writes it, which need not be UTF-8; its sibling `String` must be.
+/// `OsString` is an owned text as the system writes it,
+/// which need not be UTF-8;
+/// its sibling `String` must be.
 /// Why:
 /// mount options are handed over in this form.
 ///
@@ -91,15 +101,7 @@ use monochromatic_mounted_volumes::volume_holding;
 /// import { SystemDetails } from 'mounted-volumes';
 /// ```
 #[cfg(any(target_os = "linux", test))]
-use monochromatic_mounted_volumes::a_mounted_volume::SystemDetails;` imports a borrowed read-only path.
-/// Why:
-/// gathering reads the folder path without owning it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // paths are strings in TypeScript
-/// ```
-use std::path::Path;
+use monochromatic_mounted_volumes::a_mounted_volume::SystemDetails;
 
 /// What:
 /// `use std::os::unix::fs::MetadataExt;` adds the Unix owner id method to `Metadata` on Linux.
@@ -113,18 +115,6 @@ use std::path::Path;
 #[cfg(target_os = "linux")]
 use std::os::unix::fs::MetadataExt;
 
-/// What:
-/// `MountEntry` is one line of `/proc/self/mountinfo` that the decision needs.
-/// Why:
-/// a folder can lie in a nested or stacked mount,
-/// and the deepest matching entry supplies the file system and connection flags.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type MountEntry = { mountPoint: string; fileSystem: string; mountReadOnly?: boolean; superblockReadOnly?: boolean; deviceMajor: number; deviceMinor: number };
-/// ```
-#[derive(Clone, Debug, PartialEq, Eq)]
-// Only Linux has a mount table to read; its tests read a written one on every system.
 /// What:
 /// `MountEntry` holds what the decision needs to know of the mount under a folder.
 /// Why:

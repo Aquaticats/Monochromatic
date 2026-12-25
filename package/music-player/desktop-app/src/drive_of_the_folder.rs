@@ -610,6 +610,13 @@ fn write_record(
 /// ```
 #[cfg(test)]
 pub(crate) fn mounted_at(point: &Path) -> MountedVolume {
+    /// The details a Windows volume has,
+    /// which hold no system numbers.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// import { SystemDetails, WindowsMount, WindowsMountKind } from 'mounted-volumes';
+    /// ```
     use monochromatic_mounted_volumes::a_mounted_volume::{SystemDetails, WindowsMount, WindowsMountKind};
     return MountedVolume {
         mount_point: point.to_path_buf(),
