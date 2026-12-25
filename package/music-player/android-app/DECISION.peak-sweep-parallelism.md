@@ -241,14 +241,17 @@ The project supports about a million songs,
 so the charging job has to carry a real share,
 and with one thread it measured about 14 a minute.
 
-### What the job does now
+### What the jobs do now
 
 - One thread for every core (`availableProcessors`),
   all at the lowest priority,
   while nobody uses the phone,
   with or without music.
 - The same while the player is in front and the only app visible.
-- One thread otherwise.
+- One thread at Android's thermal status `THERMAL_STATUS_MODERATE` or above,
+  and one thread otherwise.
+- The visible service (`PeakSweepService`) asks the same function for its worker count and measures with
+  `max(2, cores / 2)` threads under the same rules.
 - The count is asked again before each song,
   and a thread that sits out asks every two seconds,
   so it changes during a run.
@@ -269,9 +272,15 @@ because the player cannot see what it shows.
 so the job then measures with several.
 The notification shade and a voice assistant's sheet over the player are not told apart either.
 
+The thermal status comes from `PowerManager.getCurrentThermalStatus`,
+which Android 10 and newer answer without a permission;
+Android before 10 reports no thermal status and heat never lowers the count there.
+The status is asked with the other questions (`severalMayMeasure` in `PlayerInFront.kt`),
+so it also changes the count during a run.
+
 ### What is heard goes first
 
-The native library orders the job's reads (`rust/src/measuring_reads_take_turns.rs`):
+The native library orders both jobs' measuring reads (`rust/src/measuring_reads_take_turns.rs`):
 no measuring read starts while the playing song is read,
 and only one measuring read is out at a time.
 A playing song's read therefore waits behind one measuring read at most,
@@ -283,8 +292,19 @@ It does not order the provider's other calls (opening a file,
 asking its size),
 which several threads now make side by side.
 
-The foreground service's reads take no turns,
-as before.
+Both jobs' threads ask for their turns
+(`letMeasuringReadsGiveWay` in `MeasuringSweepThreads.kt`),
+so the visible service's reads wait behind the playing song and one another as the charging job's do.
+
+### The threads' priority
+
+One maker (`measuringSweepDispatcher` in `MeasuringSweepThreads.kt`) makes every measuring thread of either job.
+All of them run at `Process.THREAD_PRIORITY_LOWEST` (nice 19),
+below what draws (the UI thread's `THREAD_PRIORITY_DEFAULT`) and what decodes,
+so the screen and the playing song win the processor when both want it.
+The visible service's threads keep the lowest priority too:
+the person waits for the sweep to end,
+and the lowest priority still runs at full speed when nothing else wants the processor.
 
 ### The service and the job
 
@@ -298,7 +318,8 @@ so the job measures nothing while it stays paused.
 
 ### Storage that is slower with several readers
 
-The foreground service reads with a fixed number of threads and does not deal with this.
+Both jobs read with a fixed number of threads and do not deal with this;
+the measurements below were taken before the visible service took the same turns as the job.
 On imitated storage (eight files of 32 pieces,
 3 ms a piece):
 
@@ -312,8 +333,8 @@ On imitated storage (eight files of 32 pieces,
 
 These are one run of a model,
 not of a card or a cloud provider.
-The job's turns keep one read out at a time,
-but its pieces come from several files,
+The turns keep one read out at a time,
+but the pieces come from several files,
 so on a drive that pays to change files it pays as the four readers do,
 and on a provider that serves side by side it gains nothing.
 Proposed and not built:
@@ -323,12 +344,30 @@ for both the job and the service.
 
 ### Heat and memory
 
-The job does not ask Android's thermal status:
-in the benchmark in this page the rate held flat after its second minute while the processor throttled itself.
+Both jobs ask Android's thermal status and let one thread measure at `THERMAL_STATUS_MODERATE` or above.
+In the benchmark in this page the rate held flat after its second minute while the processor throttled itself,
+so that count is a choice to spare the phone heat,
+not a claim that several threads had stopped helping on their own.
 Each decoder's memory is native,
 outside the Java heap;
 the read-ahead of measured files stays within the share of the memory limit for track levels that it had.
 Several decoders at once on the largest files were not measured.
+
+### The playing song
+
+The visible sweep does not leave the playing song out,
+nor measure it from the bytes in memory as the desktop player does
+(`../desktop-app/src/truepeak.rs` joins the read-ahead's held file by path).
+When the playing song's exact level is not yet cached,
+the sweep opens its own descriptor and reads the whole file again to measure it,
+beside the engine's read-ahead that holds the same file whole in memory (`rust/src/engine.rs`).
+That is the file read twice while it plays.
+Neither change is small on Android:
+leaving the song out needs the service to learn which track plays,
+which no process-wide holder gives it today,
+and would leave that song's exact level unmeasured until it stops;
+measuring from the held bytes needs the engine's held file reachable from the measuring call,
+which today receives only a fresh descriptor.
 
 ### What it brings
 

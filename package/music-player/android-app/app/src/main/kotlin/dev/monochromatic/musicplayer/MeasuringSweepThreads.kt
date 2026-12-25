@@ -1,6 +1,7 @@
-// The threads the charging job measures on: one for every core, all at the lowest priority.
+// The threads both measuring jobs read music on (the charging job and the visible analysis service): one place makes
+// each of them, all at the lowest priority, and each asks that its reads take turns behind the playing song.
 
-// What:     `package` places these beside the run that uses them.
+// What:     `package` places these beside the jobs that use them.
 // Why:      they share the package's internal names.
 //
 // In TS you'd write (pseudocode):
@@ -10,7 +11,8 @@
 package dev.monochromatic.musicplayer
 
 // What:     `Process` is Android's call for a thread's Linux priority.
-// Why:      each thread lowers itself to the lowest, so the playing song and the screen go first on the processor.
+// Why:      each measuring thread lowers itself to the lowest priority, so the playing song and the screen go first on
+//           the processor.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -19,7 +21,7 @@ package dev.monochromatic.musicplayer
 import android.os.Process
 
 // What:     `Executors` makes pools of threads.
-// Why:      the job needs a pool of its own, apart from the foreground service's.
+// Why:      each job needs a pool of its own, made in the one place a measuring thread is made.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -28,7 +30,7 @@ import android.os.Process
 import java.util.concurrent.Executors
 
 // What:     `CoroutineDispatcher` decides which thread a suspended function runs on.
-// Why:      the run is handed one, and tests hand it another.
+// Why:      the jobs are handed one, and tests hand them another.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -48,15 +50,20 @@ import kotlinx.coroutines.asCoroutineDispatcher
 /** Measuring threads of the charging job while several may measure: one for every core. */
 internal val CHARGING_SWEEP_WORKERS: Int = Runtime.getRuntime().availableProcessors()
 
-// What:     `class ChargingSweepThread(...) : Thread` is a kind of thread of its own.
+// What:     `class MeasuringSweepThread(...) : Thread` is a kind of thread of its own.
 // Why:      code deep in a measuring asks whether it runs on one, to read behind the playing song.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// class ChargingSweepThread extends Worker {}
+// class MeasuringSweepThread extends Worker {}
 // ```
-/** A thread of the charging job, which runs `work` at the lowest priority. */
-internal class ChargingSweepThread(private val work: Runnable) : Thread("peak-sweep-charging") {
+/**
+ * A thread of either measuring job, which runs `work` at the lowest priority.
+ *
+ * `THREAD_PRIORITY_LOWEST` (nice 19) is below what draws (the screen's `THREAD_PRIORITY_DEFAULT`) and what decodes,
+ * and it still runs at full speed when no other thread wants the processor.
+ */
+internal class MeasuringSweepThread(private val work: Runnable, name: String) : Thread(name) {
     /** Lowers the thread's priority and does the pool's work. */
     override fun run() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_LOWEST)
@@ -64,19 +71,26 @@ internal class ChargingSweepThread(private val work: Runnable) : Thread("peak-sw
     }
 }
 
+/**
+ * The one place a measuring thread is made: [workers] daemon threads named [name], each a [MeasuringSweepThread].
+ * Both jobs use it, so every thread that measures takes the same turns behind the playing song.
+ */
+internal fun measuringSweepDispatcher(workers: Int, name: String): CoroutineDispatcher =
+    Executors.newFixedThreadPool(workers) { work ->
+        MeasuringSweepThread(work, name).apply { isDaemon = true }
+    }.asCoroutineDispatcher()
+
 /** The charging job's pool, made when first used. */
 internal val chargingSweepDispatcher: CoroutineDispatcher =
-    Executors.newFixedThreadPool(CHARGING_SWEEP_WORKERS) { work ->
-        ChargingSweepThread(work).apply { isDaemon = true }
-    }.asCoroutineDispatcher()
+    measuringSweepDispatcher(CHARGING_SWEEP_WORKERS, "peak-sweep-charging")
 
 /**
  * Called on a measuring thread before the native library reads a music file.
- * On a thread of the charging job it has that thread's reads take turns behind the playing song
+ * On a thread of either measuring job it has that thread's reads take turns behind the playing song
  * (`measuring_reads_take_turns.rs`); every other thread reads as before.
  */
-internal fun letChargingReadsGiveWay() {
-    if (Thread.currentThread() is ChargingSweepThread) {
+internal fun letMeasuringReadsGiveWay() {
+    if (Thread.currentThread() is MeasuringSweepThread) {
         PrivateCacheCalls.giveWayOnThisThread()
     }
 }

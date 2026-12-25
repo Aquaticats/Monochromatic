@@ -6233,3 +6233,7 @@ is found by the run that builds it (**Written by Claude**).
 the owner's words name the measuring,
 not one of its two jobs,
 so the foreground service and the charging job both measure with several threads while D173 allows them and one otherwise.
+**Written by Claude** (2026-12-25T14:00:58-05:00):
+both jobs' threads are made at `THREAD_PRIORITY_LOWEST` and read behind the playing song,
+and both measure with one thread at Android's thermal status `THERMAL_STATUS_MODERATE` or above,
+asked beside the other conditions in `severalMayMeasure`.
