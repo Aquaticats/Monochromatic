@@ -250,6 +250,7 @@ fn try_one(
         pid: std::process::id(),
         seen: String::new(),
         said: String::new(),
+        tries: 0,
     };
     // The record stands before the claim is taken, so a removal that meets the claim can tell it is a try's.
     if let Err(error) = write_attempt(home.as_path(), slot, nonce, &attempt) {

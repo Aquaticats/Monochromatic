@@ -74,6 +74,8 @@
 //!   cancelling and putting back the clone's durable mount request.
 //! - `add_proof_unmount.rs`:
 //!   unmounting the clone an add recorded through the handler and its receipt.
+//! - `add_ask_the_commit_service.rs`:
+//!   one queue record and one wake that ask the commit service to take up what an add leaves for it.
 //! - `add_proof_origin_trash_folder.rs`:
 //!   letting the add's own trash folders pass the fresh-copy comparison when the record names them.
 //! - `add_proof_origin_folder_entries.rs`:
@@ -148,6 +150,8 @@
 //!   the settle marker and the retry's lines.
 //! - `add_proof_who_holds_the_copy.rs`:
 //!   naming the processes that keep an add's copy.
+//! - `add_proof_set_the_refused_clone_aside.rs`:
+//!   setting a refused clone aside for the commit service instead of looking through it while a person waits.
 //! - `add_proof_kept_clone.rs`:
 //!   finishing the worktree from the clone another mount namespace held,
 //!   using Git's own checkout in place.
@@ -354,8 +358,14 @@ pub(crate) mod add_proof_objects;
 /// the settle marker and the retry's lines.
 pub(crate) mod add_proof_retry;
 
+/// Asking the commit service to take up what an add leaves for it.
+mod add_ask_the_commit_service;
+
 /// Naming the processes that keep an add's copy.
 pub(crate) mod add_proof_who_holds_the_copy;
+
+/// Setting a refused clone aside for the commit service.
+mod add_proof_set_the_refused_clone_aside;
 
 /// Finishing the worktree from the clone another mount namespace held.
 pub(crate) mod add_proof_kept_clone;

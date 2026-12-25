@@ -37,6 +37,7 @@ fn a_record_reads_back_for_its_own_add_alone() {
         pid: 7,
         seen: String::from("abc"),
         said: String::from("one line\nand another = with a sign"),
+        tries: 0,
     };
     write_attempt(home.as_path(), "topic", "nonce-a", &written).expect("the record writes");
     assert_eq!(
@@ -52,6 +53,7 @@ fn a_record_reads_back_for_its_own_add_alone() {
         pid: 7,
         seen: String::new(),
         said: String::new(),
+        tries: 0,
     };
     write_attempt(home.as_path(), "topic", "nonce-a", &running).expect("the record writes");
     assert_eq!(read_attempt(home.as_path(), "topic", None), Some(running));

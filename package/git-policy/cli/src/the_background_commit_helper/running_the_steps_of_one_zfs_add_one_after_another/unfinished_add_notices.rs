@@ -31,6 +31,17 @@ use super::unfinished_add_recovery_slots::{
     Meeting,
     the_slot_stood_in,
 };
+/// Import the request to the commit service.
+/// What:
+///  `ask_the_commit_service` writes one queue record and wakes the service.
+/// Why:
+///  The service makes the try.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { askTheCommitService } from './add_ask_the_commit_service';
+/// ```
+use super::add_ask_the_commit_service::ask_the_commit_service;
 /// Import the question whether a recorded proof got no answer.
 /// What:
 ///  `unanswered_proof_shortcut` answers while the root handler has not answered since.
@@ -46,44 +57,6 @@ use super::add_proof_unanswered::{
     receipts_for_this_thread,
     unanswered_proof_shortcut,
 };
-/// Import the queue's writer.
-/// What:
-///  `enqueue` writes one record the commit service reads.
-/// Why:
-///  A record outlives the command and a service that could not be woken.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { enqueue } from './work_item_enqueue';
-/// ```
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::enqueue;
-/// Import the record of the queue and its folder.
-/// What:
-///  `WorkItem` is one record,
-///  and `work_directory` the folder they stand in.
-/// Why:
-///  The try is asked for with a record of the upkeep kind,
-///  which every release of the service knows.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { type WorkItem, workDirectory } from './work_item_record';
-/// ```
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::{
-    WorkItem,
-    work_directory,
-};
-/// Import the wake of the service.
-/// What:
-///  `wake_the_service` starts the service where none runs and tells it to read its queue.
-/// Why:
-///  Without a wake the record waits for the next commit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { wakeTheService } from './worktree_remove_hand_over_queue_and_wake';
-/// ```
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::wake_the_service;
 /// Import which slot a file of the record folder belongs to.
 /// What:
 ///  `slot_of_an_attempt` answers the slot of a record of a try.
@@ -150,40 +123,6 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 /// import { CurrentStepRecord } from './current_step_record';
 /// ```
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
-/// Import the short checksum.
-/// What:
-///  `sha1` answers 20 bytes that differ when the input does.
-/// Why:
-///  A queue record's object field holds 40 digits.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// createHash('sha1').update(text).digest();
-/// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
-/// Import the hexadecimal text of bytes.
-/// What:
-///  Each byte as two digits.
-/// Why:
-///  The checksum is written into a text field.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// bytes.toString('hex');
-/// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
-/// Import the time stamp.
-/// What:
-///  The time as text,
-/// never the same twice.
-/// Why:
-///  Two requests must not share an id.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// new Date().toISOString();
-/// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice;
 /// Import what one Git call is made with.
 /// What:
 ///  `GitContext` names the Git program and the environment laid over its own.
@@ -298,51 +237,6 @@ pub(super) fn still_stays(
 }
 
 /// What:
-///  Write one queue record that asks for a try,
-///  and wake the service that reads it.
-/// Why:
-///  The upkeep step of the service makes the tries,
-///  and a command waits for the service's greeting at most.
-///
-/// # Errors
-/// The record cannot be written,
-/// or no service could be woken.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function askTheService(commonDir, slot, context): Promise<void>;
-/// ```
-fn ask_the_service(
-    common_dir: &Path,
-    slot: &str,
-    context: &GitContext,
-) -> Result<(), String> {
-    let created: String = now_iso_never_the_same_twice();
-    let named: String = format!("{slot}\0{created}");
-    // What: `WorkItem { .. }` builds the record field by field.
-    // Why:  An upkeep record needs no new kind, so a service of another release reads it too.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const item: WorkItem = { kind: 'maintenance', repository, gitDir, ref, oid, parent: '', created, tries: 0 };
-    // ```
-    let item: WorkItem = WorkItem {
-        kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Maintenance,
-        repository: common_dir.parent().unwrap_or(common_dir).to_path_buf(),
-        git_dir: common_dir.to_path_buf(),
-        branch_ref: String::from(UNFINISHED_ADD_REFERENCE),
-        oid: hexadecimal_of_bytes(sha1(named.as_bytes()).as_slice()),
-        parent: String::new(),
-        created,
-        tries: 0,
-        transport: false,
-    };
-    // `?` returns the writer's reason at once.
-    enqueue(work_directory(common_dir).as_path(), &item)?;
-    return wake_the_service(context, common_dir);
-}
-
-/// What:
 ///  What a command that is not about this worktree does with one unfinished add:
 ///  nothing where the service was asked or is trying,
 ///  one line where the add stays,
@@ -397,6 +291,7 @@ pub(super) fn what_a_command_elsewhere_says(
         pid: std::process::id(),
         seen: String::new(),
         said: String::new(),
+        tries: 0,
     };
     // What: `if let Err(e) = ..` runs the block only on a failure.
     // Why:  Without a record the next command would ask again.
@@ -417,7 +312,12 @@ pub(super) fn what_a_command_elsewhere_says(
         common_dir: Some(meeting.common_dir.to_path_buf()),
         step_record: CurrentStepRecord::nothing(),
     };
-    return match ask_the_service(meeting.common_dir, slot, &context) {
+    return match ask_the_commit_service(
+        meeting.common_dir,
+        UNFINISHED_ADD_REFERENCE,
+        slot,
+        &context,
+    ) {
         Ok(()) => Some(format!(
             "monochromatic-git-policy-cli: asked the commit service to settle the unfinished ZFS add at `{slot}`; this command did not wait for it\n"
         )),

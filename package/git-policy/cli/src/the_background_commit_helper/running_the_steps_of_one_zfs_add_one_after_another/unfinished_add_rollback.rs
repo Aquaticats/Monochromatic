@@ -37,6 +37,7 @@ use super::add_proof_untouched_clone::{
     AsItWasMade,
     unmount_a_clone_nobody_wrote_into,
 };
+use super::add_proof_shown_untouched::EveryEntry;
 use super::add_proof_unmount::{
     AddedCloneUnmount,
     unmount_a_recorded_clone,
@@ -167,10 +168,12 @@ pub(super) fn roll_back_the_unfinished_add(
             destination: slot_path.as_path(),
             device: &device,
         };
-        let (made, _lines) = match unmount_a_clone_nobody_wrote_into(place, &record, None) {
-            Ok(made) => made,
-            Err(refusal) => return Err(refusal.message),
-        };
+        // The rollback's tree proof reads every entry anyway when it is needed, so the walk may answer first.
+        let (made, _lines) =
+            match unmount_a_clone_nobody_wrote_into(place, &record, EveryEntry::MayBeRead, None) {
+                Ok(made) => made,
+                Err(refusal) => return Err(refusal.message),
+            };
         match made {
             AsItWasMade::Untouched {
                 ..

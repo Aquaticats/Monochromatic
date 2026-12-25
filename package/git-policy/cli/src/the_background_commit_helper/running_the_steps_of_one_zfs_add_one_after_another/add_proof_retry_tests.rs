@@ -224,7 +224,7 @@ fn each_settle_names_its_work_and_checks_this_account_before_asking_the_handler(
             .find("keep_the_clone_and_finish_the_worktree(")
             .unwrap_or_else(|| panic!("{step} checks the original tree before the held fill"));
         let unmount: usize = inside
-            .find("unmount_the_added_clone(steps, record)")
+            .find("unmount_the_added_clone_if_nobody_wrote_into_it(steps, record)")
             .unwrap_or_else(|| panic!("{step} also handles an unheld clone"));
         assert!(
             scan < digest,

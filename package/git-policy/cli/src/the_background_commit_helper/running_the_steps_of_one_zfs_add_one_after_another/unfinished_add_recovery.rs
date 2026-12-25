@@ -72,6 +72,7 @@ use super::unfinished_add_recovery_slots::{
     the_slot_stood_in,
 };
 use super::unfinished_add_rollback::roll_back_the_unfinished_add;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::set_aside_clone_report::the_lines_of_kept_set_aside_clones;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::remove_capture;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
@@ -311,6 +312,15 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             directory.as_path(),
             a_worktree_command,
             targeted.as_slice(),
+        ));
+        // A set-aside copy the service keeps is named as an add that stays is: to a `git worktree` command, and to a
+        //  command that stands in its slot or names it. `|slot|` begins an arrow function over one slot's name.
+        lines.extend(the_lines_of_kept_set_aside_clones(
+            directory.as_path(),
+            &|slot| {
+                return a_worktree_command
+                    || the_slot_stood_in(targeted.as_slice(), directory.as_path(), slot).is_some();
+            },
         ));
         let routed = [direct_add_destination, direct_removal_destination];
         let meetings = match scan_and_judge_the_folder(

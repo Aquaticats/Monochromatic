@@ -6604,9 +6604,15 @@ and every step reads the state a kill at the step before it leaves:
   and cleans the repository's staging evidence after the attempt.
   On a proof refusal with an attempt left,
   it unmounts the clone through the handler and verifies its receipt and this command's mount view,
-  destroys the clone only after proving its live GUID and creation transaction group match the record
+  and asks only what answers at once whether anybody wrote into the clone:
+  the space written since the origin snapshot and the pool's rewritten objects,
+  never a walk of its entries and never a second clone.
+  A clone those answers do not show untouched is set aside for the commit service
+  (see "A refused clone that is set aside").
+  A clone they show untouched is destroyed
+  only after proving its live GUID and creation transaction group match the record
   and its origin is the recorded snapshot,
-  clears the clone fields in the record and removes the clone inventory,
+  and the settle then clears the clone fields in the record and removes the clone inventory,
   destroys the origin snapshot only after proving its live GUID and creation transaction group match the record,
   resets the binding to `registered` with the origin fields cleared,
   removes the origin inventory,
@@ -6623,6 +6629,7 @@ and every step reads the state a kill at the step before it leaves:
   the add writes the binding at `settling` with reason `proof` and the settle marker with `next=fallback`,
   unmounts the clone through the staged protocol,
   destroys the clone and the origin snapshot by the identities the record names,
+  or sets the clone aside by the same two answers,
   writes the managed lock again when it is gone,
   proves the recorded clone gone,
   releases the managed lock,
@@ -6688,7 +6695,7 @@ and every step reads the state a kill at the step before it leaves:
   after proving the same request and nonce,
   finishes that settle before any step of a new attempt;
   another add's marker is ignored.
-  A later resume digests the mounted clone's tree again:
+  A later resume of an add whose settle marker holds a digest digests the mounted clone's tree again:
   when the digest differs,
   cannot be read,
   or the marker holds none while the clone is mounted,
@@ -7005,6 +7012,9 @@ and the watch holds no event after the unmount.
 A write through a memory mapping made while the walk runs is such an event,
 raised when the mapping is released.
 A mounted clone with a changed entry is left mounted for the proof.
+The retry settle and the fallback of a refused add make neither that walk nor the proof:
+where the written space and the pool's objects do not show the clone untouched,
+they set it aside.
 An unmounted clone whose value differs from the recorded one goes to the proof.
 Before either clone of an add is destroyed,
 it is proven the add's own (the recorded identity where one is recorded,
@@ -7012,8 +7022,8 @@ and the origin snapshot only this add made),
 and its own snapshots,
 a timer's for one,
 are destroyed with it.
-When the comparison found nothing and only the removal of the second clone fails,
-the add finishes the worktree with Git's own checkout,
+When a second clone that a comparison left of the add will not go,
+a refused add finishes the worktree with Git's own checkout,
 and keeps the binding and the second clone's record under `left-over-comparisons/<nonce>`
 for the commit service to remove the clone and the origin snapshot later.
 A removal that stays because the root handler has not answered is not such a failure:
@@ -7240,6 +7250,50 @@ What this release does not yet do:
   13 and 16;
   this release writes the settling phase and the settle marker only for a proof refusal,
   and the next add at the same slot finishes that settle.
+
+#### A refused clone that is set aside
+
+A refused add reads every entry of nothing while a person waits (issue 7310).
+The refused clone is unmounted through the handler and its records are copied to
+`<common>/monochromatic-git-policy-cli/worktree-clones/v1/given-up-clones/given-up-<clone GUID>/`,
+its binding last,
+and the clone's slot property is set to that folder's name,
+so the handler mounts it nowhere as the worktree.
+The account may not rename a dataset,
+and a snapshot with a clone cannot be destroyed,
+so the next attempt takes an origin snapshot of a new name and a clone `<slot>-<12 hexadecimal digits>`,
+as a later add at that slot does while the set-aside clone stands.
+A clone another mount namespace holds is not set aside:
+it stays mounted and finishes the worktree as before.
+Once the worktree stands,
+the add queues one upkeep record of reference `refs/worktree/cli-git-service/given-up-clone`
+and wakes the commit service,
+which does not make the add wait.
+
+The service looks through the set-aside clones after its upkeep,
+under one claim,
+one clone at a time,
+at lowered processor and disk priority.
+It asks what the settle of a clone whose worktree is gone asks:
+a clone that holds only what the add made it with is destroyed with its origin snapshot and records;
+a clone that holds anything else is kept,
+its reason noted in `given-up-<GUID>.attempt` as `state=stays`,
+and not read again while its records stay the same;
+a clone that could not be looked through is looked at again by a later pass,
+at most a few times,
+and then left as it is without another look.
+A kept clone is named in one short line,
+with the command that removes it,
+to a `git worktree` command and to a command that stands in the worktree or names it,
+and to no other command.
+`doctor` prints why each one is kept,
+how to read it,
+and how to remove it,
+lists those still waiting,
+names a set-aside copy that ran out of looks with the reason its last look could not be made,
+and names a folder of the set-aside copies whose binding cannot be read.
+Once a person destroys a kept clone,
+the service's next pass removes its origin snapshot and records.
 
 ### Unmounted, pruned and moved ZFS worktree clones
 

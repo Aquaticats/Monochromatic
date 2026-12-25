@@ -66,6 +66,7 @@ fn doctor_says_the_whole_reason_of_an_add_that_stays() {
         pid: 1,
         seen: String::new(),
         said: reason.clone(),
+        tries: 0,
     };
     write_attempt(home.as_path(), "topic", NONCE, &attempt).expect("the record writes");
     assert_eq!(
