@@ -246,9 +246,9 @@ await describe({
         expect(pulled.exitCode,).toBe(0,);
         expect(
           (await readFile(outPath,)).equals(PAYLOAD.subarray(
-          0,
-          lengthAtTheStart,
-        ),),
+            0,
+            lengthAtTheStart,
+          ),),
         ).toBe(true,);
       },
     },),

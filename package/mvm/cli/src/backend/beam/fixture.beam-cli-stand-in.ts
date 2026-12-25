@@ -531,13 +531,7 @@ async function pieceReadsSoFar({
   ))
     .split('\n',)
     .filter(function asksForThePiece(line,) {
-      if (line === '')
-        return false;
-      /**
-       Arguments of one recorded call.
-       */
-      const { args, } = JSON.parse(line,) as { readonly args: readonly string[]; };
-      return (args.at(-2,) === guestPath) && (args.at(-1,) === blockWord);
+      return line.endsWith(`${JSON.stringify(guestPath,)},${JSON.stringify(blockWord,)}]}`,);
     },)
     .length;
 }
