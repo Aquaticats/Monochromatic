@@ -28,7 +28,7 @@
 //          zfs-add-log-draft-after|zfs-add-teardown|zfs-add-record|zfs-add>
 //          [--name <guest>] [--log-dir <dir>] [--crate <dir>] [--keep-guest]
 //          [--add-tests-build-dir <dir>]
-//          --backend <beam|gcloud|libvirt|local-beam-gcloud|ovh> [--guest-image <name>] [--image <template>]
+//          --backend <beam|gcloud|libvirt|auto|ovh> [--guest-image <name>] [--image <template>]
 //          [--vcpus <count>] [--memory <gib>] [--needs-vm <need>]... [--delete-after <duration>]
 //          [--kernel-release <release>]
 // `--add-tests-build-dir` names the directory `zfs-add-build` writes the wrapper and its `native_binary` test program

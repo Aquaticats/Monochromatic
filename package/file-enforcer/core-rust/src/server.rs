@@ -173,39 +173,64 @@ impl Shared {
 }
 
 /// What:
+///  How often the accept loop asks whether its worktree root is still the directory it serves.
+/// Why:
+///  The accept loop wakes every 20 ms,
+/// and asking on every wake made one idle check stat the root 58 times and its work folder 114 times.
+/// Asking once a second ends the server well within the five seconds the root-removal test waits,
+/// so the root cannot outlive its worktree unnoticed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WORKTREE_CHECK_INTERVAL = 1000;
+/// ```
+const WORKTREE_CHECK_INTERVAL: Duration = Duration::from_secs(1);
+
+/// What:
 ///  Whether the server should stop:
 /// asked to,
 /// idle too long,
 /// or its worktree is gone or replaced.
 /// Why:
-///  A server must not outlive the directory it serves.
+///  A server must not outlive the directory it serves,
+/// but reading the worktree identity on every wake spends disk work while it merely waits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function shouldStop(shared: Shared): boolean
+/// function shouldStop(shared: Shared, worktreeCheckedAt: { value: number }): boolean
 /// ```
-fn should_stop(shared: &Shared) -> bool {
+fn should_stop(
+    shared: &Shared,
+    worktree_checked_at: &mut Instant,
+) -> bool {
     if shared.shutdown.load(Ordering::SeqCst) {
         return true;
     }
+    if shared.connections.load(Ordering::SeqCst) == 0 {
+        let idle_for = match shared.last_activity.lock() {
+            Ok(last) => last.elapsed(),
+            Err(_) => Duration::default(),
+        };
+        if idle_for >= shared.options.idle {
+            return true;
+        }
+    }
+    if worktree_checked_at.elapsed() < WORKTREE_CHECK_INTERVAL {
+        return false;
+    }
+    *worktree_checked_at = Instant::now();
     if worktree_identity(&shared.options.root).ok().as_ref() != Some(&shared.worktree) {
         return true;
     }
-    if shared.connections.load(Ordering::SeqCst) > 0 {
-        return false;
-    }
-    let idle_for = match shared.last_activity.lock() {
-        Ok(last) => last.elapsed(),
-        Err(_) => Duration::default(),
-    };
-    return idle_for >= shared.options.idle;
+    return false;
 }
 
 /// What:
 ///  Bind the socket and serve until `should_stop`;
 /// remove the socket on the way out.
 /// Why:
-///  The accept loop is non-blocking so the idle and worktree checks run every few milliseconds.
+///  The accept loop is non-blocking so the idle check runs every few milliseconds,
+/// and the worktree check runs once per `WORKTREE_CHECK_INTERVAL`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -250,7 +275,15 @@ pub fn serve(
         build: build_identity(),
         watch_cache: Mutex::new(None),
     });
-    while !should_stop(&shared) {
+    // What:     The last time the loop asked for the worktree identity is remembered in a mutable local.
+    // Why:      Startup already asked once, so the first periodic ask waits one interval.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let worktreeCheckedAt = Date.now();
+    // ```
+    let mut worktree_checked_at = Instant::now();
+    while !should_stop(&shared, &mut worktree_checked_at) {
         match listener.accept() {
             Ok((stream, _)) => {
                 let _ = stream.set_nonblocking(false);

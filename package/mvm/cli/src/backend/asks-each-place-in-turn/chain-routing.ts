@@ -82,7 +82,7 @@ export async function routeFollowUp({
     const creatingProvider = creating.provider;
     if (!isProviderName(creatingProvider,))
       throw new Error(
-        `the provider record of ${VM_PREFIX}${name} names ${creatingProvider}, which the local-beam-gcloud provider does not reach; use \`mvm --backend ${creatingProvider}\``,
+        `the provider record of ${VM_PREFIX}${name} names ${creatingProvider}, which the auto provider does not reach; use \`mvm --backend ${creatingProvider}\``,
       );
     if (await ctx.records
       .ownerIsAlive(creating,)) {
@@ -118,7 +118,7 @@ export async function routeFollowUp({
     }
     else {
       throw new Error(
-        `the create of ${VM_PREFIX}${name} on ${providerLabel(creatingProvider,)} was interrupted and left no machine; run \`mvm --backend local-beam-gcloud destroy ${name}\` to remove its stale record, or create it again`,
+        `the create of ${VM_PREFIX}${name} on ${providerLabel(creatingProvider,)} was interrupted and left no machine; run \`mvm --backend auto destroy ${name}\` to remove its stale record, or create it again`,
       );
     }
   }
@@ -136,7 +136,7 @@ export async function routeFollowUp({
     const { provider: recordedProvider, } = state.record;
     if (!isProviderName(recordedProvider,))
       throw new Error(
-        `the provider record of ${VM_PREFIX}${name} names ${recordedProvider}, which the local-beam-gcloud provider does not reach; use \`mvm --backend ${recordedProvider}\``,
+        `the provider record of ${VM_PREFIX}${name} names ${recordedProvider}, which the auto provider does not reach; use \`mvm --backend ${recordedProvider}\``,
       );
     return {
       provider: ctx.providers[recordedProvider],
@@ -182,7 +182,7 @@ export async function routeFollowUp({
       return providerLabel(match.provider,);
     },),),].join(', ',);
     throw new Error(
-      `${VM_PREFIX}${name} is listed on more than one provider (${providers}); run \`mvm --backend local-beam-gcloud destroy ${name}\` to end every one of them`,
+      `${VM_PREFIX}${name} is listed on more than one provider (${providers}); run \`mvm --backend auto destroy ${name}\` to end every one of them`,
     );
   }
   /**

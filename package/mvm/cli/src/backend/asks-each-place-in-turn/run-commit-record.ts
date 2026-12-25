@@ -144,7 +144,7 @@ export function recordedRunCommitPort({
       return await port.listTemplates();
     },
     mayStillStandSentence(name: string,): string {
-      return `mvm: the destroy of ${VM_PREFIX}${name} on the ${providerLabel(provider,)} provider did not confirm it gone, so the machine may still stand and bill; run \`mvm --backend local-beam-gcloud list\` to see every provider, and \`mvm --backend local-beam-gcloud destroy ${name}\` to sweep every provider, or \`mvm --backend ${provider} destroy ${name}\` for that provider alone`;
+      return `mvm: the destroy of ${VM_PREFIX}${name} on the ${providerLabel(provider,)} provider did not confirm it gone, so the machine may still stand and bill; run \`mvm --backend auto list\` to see every provider, and \`mvm --backend auto destroy ${name}\` to sweep every provider, or \`mvm --backend ${provider} destroy ${name}\` for that provider alone`;
     },
     async pullFile(input,): Promise<Buffer> {
       return await placed(async function pullPlaced(): Promise<Buffer> {

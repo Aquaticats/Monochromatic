@@ -484,7 +484,7 @@ export function attemptMayStandSentence({
   readonly name: string;
   readonly provider: ProviderName;
 },): string {
-  return `The record was left in place because ${providerLabel(provider,)} may still hold ${VM_PREFIX}${name}: ${failure}. Run \`mvm --backend local-beam-gcloud destroy ${name}\` to sweep every provider, or \`mvm --backend ${provider} destroy ${name}\` for that provider alone.`;
+  return `The record was left in place because ${providerLabel(provider,)} may still hold ${VM_PREFIX}${name}: ${failure}. Run \`mvm --backend auto destroy ${name}\` to sweep every provider, or \`mvm --backend ${provider} destroy ${name}\` for that provider alone.`;
 }
 
 //endregion Discarding a failed attempt

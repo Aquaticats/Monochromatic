@@ -1488,10 +1488,10 @@
     "outcome": {
       "exit": 1,
       "stdout": "",
-      "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+      "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
       "error": {
         "name": "Error",
-        "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+        "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
       }
     },
     "commands": [],
@@ -1515,10 +1515,10 @@
     "outcome": {
       "exit": 1,
       "stdout": "",
-      "stderr": "Error: unknown backend 'nonsense': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+      "stderr": "Error: unknown backend 'nonsense': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
       "error": {
         "name": "Error",
-        "message": "unknown backend 'nonsense': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+        "message": "unknown backend 'nonsense': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
       }
     },
     "commands": [],
@@ -1536,10 +1536,10 @@
     "outcome": {
       "exit": 1,
       "stdout": "",
-      "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+      "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
       "error": {
         "name": "Error",
-        "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+        "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
       }
     },
     "commands": [],
@@ -1715,10 +1715,10 @@
     "outcome": {
       "exit": 1,
       "stdout": "",
-      "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+      "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
       "error": {
         "name": "Error",
-        "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+        "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
       }
     },
     "commands": [],
@@ -5840,10 +5840,10 @@
     "outcome": {
       "exit": 1,
       "stdout": "",
-      "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n",
+      "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n",
       "error": {
         "name": "Error",
-        "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+        "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those"
       }
     },
     "commands": [],
@@ -5864,7 +5864,7 @@
       "--test-archive",
       "<case>/archive.tar.zst"
     ],
-    "backend": "local-beam-gcloud",
+    "backend": "auto",
     "preFiles": {
       "home/.local/share/mvm/provider-records/virt-one.json": "{\"provider\":\"libvirt\"}\n"
     },
@@ -5913,7 +5913,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "push",
           "virt-one",
           "<case>/logs/zed-test-<temp>/target/debug/deps/native_binary-abc123",
@@ -5924,7 +5924,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "exec",
           "virt-one",
           "--",
@@ -5935,7 +5935,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "push",
           "virt-one",
           "<case>/logs/lost-event-arm.log.step.sh",
@@ -5946,7 +5946,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "push",
           "virt-one",
           "<case>/logs/lost-event-arm.log.launch.sh",
@@ -5957,7 +5957,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "exec",
           "virt-one",
           "--",
@@ -5972,7 +5972,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "exec",
           "virt-one",
           "--",
@@ -5985,7 +5985,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "pull",
           "virt-one",
           "/mnt/shared/lost-event-arm.log",
@@ -6053,7 +6053,7 @@
       "--test-archive",
       "<case>/archive.tar.zst"
     ],
-    "backend": "local-beam-gcloud",
+    "backend": "auto",
     "preFiles": {
       "home/.local/share/mvm/provider-records/virt-two.json": "{\"provider\":\"beam\"}\n"
     },
@@ -6102,7 +6102,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "exec",
           "virt-two",
           "--",
@@ -6124,7 +6124,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "push",
           "virt-two",
           "<case>/logs/zed-test-<temp>/target/debug/deps/native_binary-abc123",
@@ -6135,7 +6135,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "exec",
           "virt-two",
           "--",
@@ -6146,7 +6146,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "push",
           "virt-two",
           "<case>/logs/lost-event-arm.log.step.sh",
@@ -6157,7 +6157,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "push",
           "virt-two",
           "<case>/logs/lost-event-arm.log.launch.sh",
@@ -6168,7 +6168,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "exec",
           "virt-two",
           "--",
@@ -6183,7 +6183,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "exec",
           "virt-two",
           "--",
@@ -6196,7 +6196,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "pull",
           "virt-two",
           "/mnt/shared/lost-event-arm.log",
@@ -6268,7 +6268,7 @@
       "--test-archive",
       "<case>/archive.tar.zst"
     ],
-    "backend": "local-beam-gcloud",
+    "backend": "auto",
     "control_changes": {},
     "outcome": {
       "exit": 0,
@@ -6314,7 +6314,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "exec",
           "virt-three",
           "--",
@@ -6336,7 +6336,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "push",
           "virt-three",
           "<case>/logs/zed-test-<temp>/target/debug/deps/native_binary-abc123",
@@ -6347,7 +6347,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "exec",
           "virt-three",
           "--",
@@ -6358,7 +6358,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "push",
           "virt-three",
           "<case>/logs/lost-event-arm.log.step.sh",
@@ -6369,7 +6369,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "push",
           "virt-three",
           "<case>/logs/lost-event-arm.log.launch.sh",
@@ -6380,7 +6380,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "exec",
           "virt-three",
           "--",
@@ -6395,7 +6395,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "exec",
           "virt-three",
           "--",
@@ -6408,7 +6408,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "pull",
           "virt-three",
           "/mnt/shared/lost-event-arm.log",
@@ -6480,7 +6480,7 @@
       "--test-archive",
       "<case>/archive.tar.zst"
     ],
-    "backend": "local-beam-gcloud",
+    "backend": "auto",
     "env": {
       "MVM_PROVIDER_RECORDS_DIR": "<case>/records"
     },
@@ -6532,7 +6532,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "push",
           "virt-four",
           "<case>/logs/zed-test-<temp>/target/debug/deps/native_binary-abc123",
@@ -6543,7 +6543,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "exec",
           "virt-four",
           "--",
@@ -6554,7 +6554,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "push",
           "virt-four",
           "<case>/logs/lost-event-arm.log.step.sh",
@@ -6565,7 +6565,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "push",
           "virt-four",
           "<case>/logs/lost-event-arm.log.launch.sh",
@@ -6576,7 +6576,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "exec",
           "virt-four",
           "--",
@@ -6591,7 +6591,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "exec",
           "virt-four",
           "--",
@@ -6604,7 +6604,7 @@
         "program": "mvm",
         "arguments": [
           "--backend",
-          "local-beam-gcloud",
+          "auto",
           "pull",
           "virt-four",
           "/mnt/shared/lost-event-arm.log",

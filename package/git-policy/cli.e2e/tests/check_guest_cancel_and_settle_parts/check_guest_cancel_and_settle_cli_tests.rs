@@ -26,7 +26,7 @@ use std::process::Output;
 pub fn missing_backend_message() -> String {
     // Build the shared backend refusal sentence with the five kinds.
     return String::from(
-        "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those",
+        "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those",
     );
 }
 
@@ -168,7 +168,7 @@ fn cli_refuses_missing_and_unknown_backend_and_unknown_step() {
     assert_eq!(unknown_env.status.code(), Some(1));
     assert_eq!(
         String::from_utf8_lossy(unknown_env.stderr.as_slice()),
-        "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those\n"
+        "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those\n"
     );
     assert!(!log_dir.exists());
     // Unknown step is checked after a valid backend and before log-folder creation.

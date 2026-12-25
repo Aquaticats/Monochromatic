@@ -1,6 +1,6 @@
 //! What:
 //!  Tests for the `shell-path` rule kind:
-//!  ordered relative checkout paths,
+//!  ordered relative checkout paths put ahead of the inherited PATH,
 //!  shell quoting for hostile folder names,
 //!  refusal of names PATH cannot carry,
 //!  identical generated files across checkouts,
@@ -11,9 +11,10 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! describe('shell-path', () => { it('appends quoted folders', () => { ... }); });
+//! describe('shell-path', () => { it('prepends quoted folders', () => { ... }); });
 //! ```
 
+use crate::kind_shell_path::AGENT_MARKERS;
 use crate::run::RunMode;
 use crate::test_support::{
     count_code,
@@ -23,6 +24,16 @@ use crate::test_support::{
     write_files,
 };
 use std::fs;
+/// What:
+///     `PermissionsExt` adds `from_mode` to `Permissions` on Unix.
+/// Why:
+///      A fixture stand-in program must carry the executable bit so a real shell runs it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { chmodSync } from 'node:fs';
+/// ```
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Command;
 
@@ -68,6 +79,25 @@ fn write_package(
     write_files(root, &[(&manifest, "{}\n")]);
 }
 
+/// What:
+///     Write one executable stand-in program under `root`.
+/// Why:
+///      A real shell finds it with `command -v` and reports its path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeExecutable(root: string, relative: string): void { writeFileSync(...); chmodSync(..., 0o755); }
+/// ```
+fn write_executable(
+    root: &Path,
+    relative: &str,
+) {
+    write_files(root, &[(relative, "#!/bin/sh\nexit 0\n")]);
+    let permissions = fs::Permissions::from_mode(0o755);
+    fs::set_permissions(root.join(relative), permissions)
+        .expect("the fixture stand-in is executable");
+}
+
 /// The absolute path of a repo-relative path under `root` as text.
 fn absolute(
     root: &Path,
@@ -80,10 +110,18 @@ fn absolute(
         .to_string();
 }
 
+/// Remove every agent marker from a test shell's inherited environment.
+fn unset_agent_markers(command: &mut Command) {
+    for name in AGENT_MARKERS {
+        command.env_remove(name);
+    }
+}
+
 /// Source the generated bash file twice in a clean bash and return PATH.
 fn bash_path(root: &Path) -> String {
     let script = root.join(BASH_OUTPUT);
-    let output = Command::new("bash")
+    let mut command = Command::new("bash");
+    command
         .args([
             "--noprofile",
             "--norc",
@@ -92,9 +130,9 @@ fn bash_path(root: &Path) -> String {
             "bash",
         ])
         .arg(&script)
-        .env("HOME", root)
-        .output()
-        .expect("bash starts");
+        .env("HOME", root);
+    unset_agent_markers(&mut command);
+    let output = command.output().expect("bash starts");
     assert!(
         output.status.success(),
         "bash failed: {}",
@@ -106,7 +144,8 @@ fn bash_path(root: &Path) -> String {
 /// Source the generated fish file twice in a clean fish and return PATH.
 fn fish_path(root: &Path) -> String {
     let script = root.join(FISH_OUTPUT);
-    let output = Command::new("fish")
+    let mut command = Command::new("fish");
+    command
         .args([
             "--no-config",
             "-c",
@@ -116,9 +155,11 @@ fn fish_path(root: &Path) -> String {
         .arg(&script)
         .env("HOME", root)
         .env("XDG_CONFIG_HOME", root.join(".config"))
-        .env("XDG_DATA_HOME", root.join(".local/share"))
-        .output()
-        .expect("fish starts");
+        .env("XDG_DATA_HOME", root.join(".local/share"));
+    unset_agent_markers(&mut command);
+    let output = command.output().unwrap_or_else(|error| {
+        panic!("fish is required by the shell-path tests, but starting fish failed: {error}")
+    });
     assert!(
         output.status.success(),
         "fish failed: {}",
@@ -358,6 +399,212 @@ fn shell_path_writes_usable_files_when_no_directory_exists() {
     assert!(fish_text.contains("status dirname"));
 }
 
+/// The shortest path of one started shell,
+/// with marker optionally set.
+fn started_shell_output(
+    shell: &str,
+    home: &Path,
+    system_path: &str,
+    marker: Option<&str>,
+) -> String {
+    let mut command = Command::new(shell);
+    let query = "command -v cargo; command -v pnpm; command -v rg; command -v only-shadow; printf 'PATH=%s\n' \"$PATH\"";
+    if shell == "bash" {
+        let rcfile = home.join(".bashrc");
+        command.args([
+            "--noprofile",
+            "--rcfile",
+            rcfile.to_str().expect("fixture rcfile is UTF-8"),
+            "-i",
+            "-c",
+            query,
+        ]);
+    } else if shell == "fish" {
+        let config = home.join(".config/fish/config.fish");
+        let fish_query = format!("source \"{}\"; {query}", config.display());
+        command.args(["--no-config", "-i", "--command", &fish_query]);
+    } else {
+        panic!("unsupported test shell {shell}");
+    }
+    command
+        .env("HOME", home)
+        .env("XDG_CONFIG_HOME", home.join(".config"))
+        .env("XDG_DATA_HOME", home.join(".local/share"))
+        .env("PATH", system_path)
+        .env("TERM", "dumb");
+    unset_agent_markers(&mut command);
+    if let Some(name) = marker {
+        command.env(name, "1");
+    }
+    let output = command.output().unwrap_or_else(|error| {
+        panic!("{shell} is required by the shell-path tests, but starting it failed: {error}")
+    });
+    assert!(
+        output.status.success(),
+        "{shell} failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    return String::from_utf8(output.stdout).expect("shell output is UTF-8");
+}
+
+/// What:
+///  An agent's shell in a checkout that holds none of the folders named to stand first.
+/// Why:
+///  An empty entry in PATH names the folder the shell stands in,
+///  so a program lying in a project folder would run instead of the real one.
+///  A fresh checkout has no shadow folders yet,
+///  so this is the first thing an agent meets there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('PATH gets no empty entry when no folder to prepend exists', () => { ... });
+/// ```
+#[test]
+fn shell_path_gives_an_agent_no_empty_entry_when_no_folder_to_prepend_exists() {
+    let dir = scratch_dir();
+    write_package(dir.path(), "package/a/pkg");
+    write_files(
+        dir.path(),
+        &[(
+            DECLARATION,
+            r#"{"pathEntries":[".cache/search-shadow-bin",".cache/cargo-shadow-bin"],"shellPathPrepend":[".cache/search-shadow-bin",".cache/cargo-shadow-bin"],"variables":{}}"#,
+        )],
+    );
+    let (code, events) = run_config(dir.path(), config_text(), RunMode::Write);
+    assert_eq!(code, 0, "{events:?}");
+    let home = dir.path().join("home");
+    let bashrc = format!(". \"{}\"\n", absolute(dir.path(), BASH_OUTPUT));
+    let fish_config = format!("source \"{}\"\n", absolute(dir.path(), FISH_OUTPUT));
+    write_files(
+        dir.path(),
+        &[
+            ("home/.bashrc", &bashrc),
+            ("home/.config/fish/config.fish", &fish_config),
+        ],
+    );
+    for shell in ["bash", "fish"] {
+        for marker in [Some("CLAUDECODE"), None] {
+            let said = started_shell_output(shell, &home, "/usr/bin:/bin", marker);
+            let (_lines, path) = said.rsplit_once("PATH=").expect("PATH line");
+            assert_eq!(path.trim_end(), "/usr/bin:/bin", "{shell} with {marker:?}");
+        }
+    }
+}
+
+#[test]
+fn shell_path_puts_declaration_entries_before_inherited_path_in_a_started_shell() {
+    let dir = scratch_dir();
+    write_executable(dir.path(), "system-bin/cargo");
+    write_executable(dir.path(), "system-bin/pnpm");
+    write_executable(dir.path(), "system-bin/rg");
+    write_executable(dir.path(), ".cache/search-shadow-bin/rg");
+    write_executable(dir.path(), ".cache/pnpm-shadow-bin/pnpm");
+    write_executable(dir.path(), ".cache/cargo-shadow-bin/cargo");
+    write_executable(dir.path(), ".cache/after-bin/rg");
+    write_package(dir.path(), "package/a/pkg");
+    write_files(
+        dir.path(),
+        &[(
+            DECLARATION,
+            r#"{"pathEntries":[".cache/search-shadow-bin",".cache/pnpm-shadow-bin",".cache/cargo-shadow-bin",".cache/after-bin"],"shellPathPrepend":[".cache/search-shadow-bin",".cache/pnpm-shadow-bin",".cache/cargo-shadow-bin"],"variables":{}}"#,
+        )],
+    );
+    let (code, events) = run_config(dir.path(), config_text(), RunMode::Write);
+    assert_eq!(code, 0, "{events:?}");
+    let bash_script = absolute(dir.path(), BASH_OUTPUT);
+    let fish_script = absolute(dir.path(), FISH_OUTPUT);
+    let home = dir.path().join("home");
+    let bash_profile = format!(". \"{}\"\n", home.join(".bashrc").display());
+    let bashrc = format!(". \"{bash_script}\"\n. \"{bash_script}\"\n");
+    let fish_config = format!("source \"{fish_script}\"\nsource \"{fish_script}\"\n");
+    write_files(
+        dir.path(),
+        &[
+            ("home/.bash_profile", &bash_profile),
+            ("home/.bashrc", &bashrc),
+            ("home/.config/fish/config.fish", &fish_config),
+        ],
+    );
+    write_executable(dir.path(), ".cache/search-shadow-bin/only-shadow");
+    let shadow_dirs = [
+        absolute(dir.path(), ".cache/search-shadow-bin"),
+        absolute(dir.path(), ".cache/pnpm-shadow-bin"),
+        absolute(dir.path(), ".cache/cargo-shadow-bin"),
+    ];
+    let system_path = format!("{}:/usr/bin:/bin", absolute(dir.path(), "system-bin"));
+    let system_path_with_shadows = format!("{}:{}", system_path, shadow_dirs.join(":"));
+    let expected = format!(
+        "{}\n{}\n{}\n{}\n",
+        absolute(dir.path(), ".cache/cargo-shadow-bin/cargo"),
+        absolute(dir.path(), ".cache/pnpm-shadow-bin/pnpm"),
+        absolute(dir.path(), ".cache/search-shadow-bin/rg"),
+        absolute(dir.path(), ".cache/search-shadow-bin/only-shadow"),
+    );
+    let expected_system = format!(
+        "{}\n{}\n{}\n{}\n",
+        absolute(dir.path(), "system-bin/cargo"),
+        absolute(dir.path(), "system-bin/pnpm"),
+        absolute(dir.path(), "system-bin/rg"),
+        absolute(dir.path(), ".cache/search-shadow-bin/only-shadow"),
+    );
+    for shell in ["bash", "fish"] {
+        let with_marker = started_shell_output(shell, &home, &system_path, Some("CLAUDECODE"));
+        let (with_lines, with_path) = with_marker.rsplit_once("PATH=").expect("PATH line");
+        assert_eq!(with_lines, expected, "{shell} with marker");
+        let with_entries: Vec<&str> = with_path.trim_end().split(':').collect();
+        assert_eq!(&with_entries[..3], shadow_dirs, "{shell} with marker front");
+        for shadow in &shadow_dirs {
+            assert_eq!(
+                with_entries
+                    .iter()
+                    .filter(|entry| return *entry == shadow)
+                    .count(),
+                1,
+                "{shell} with marker once: {shadow}"
+            );
+        }
+        let without_marker = started_shell_output(shell, &home, &system_path, None);
+        let (without_lines, without_path) = without_marker.rsplit_once("PATH=").expect("PATH line");
+        assert_eq!(without_lines, expected_system, "{shell} without marker");
+        let without_entries: Vec<&str> = without_path.trim_end().split(':').collect();
+        assert_eq!(
+            without_entries[0],
+            absolute(dir.path(), "system-bin"),
+            "{shell} without marker system first"
+        );
+        for shadow in &shadow_dirs {
+            assert_eq!(
+                without_entries
+                    .iter()
+                    .filter(|entry| return *entry == shadow)
+                    .count(),
+                1,
+                "{shell} without marker once: {shadow}"
+            );
+        }
+        let already_at_end =
+            started_shell_output(shell, &home, &system_path_with_shadows, Some("CLAUDECODE"));
+        let (already_lines, already_path) = already_at_end.rsplit_once("PATH=").expect("PATH line");
+        assert_eq!(already_lines, expected, "{shell} already at end");
+        let already_entries: Vec<&str> = already_path.trim_end().split(':').collect();
+        assert_eq!(
+            &already_entries[..3],
+            shadow_dirs,
+            "{shell} already at end front"
+        );
+        for shadow in &shadow_dirs {
+            assert_eq!(
+                already_entries
+                    .iter()
+                    .filter(|entry| return *entry == shadow)
+                    .count(),
+                1,
+                "{shell} already at end once: {shadow}"
+            );
+        }
+    }
+}
+
 #[test]
 fn shell_path_reports_missing_and_malformed_declarations() {
     let dir = scratch_dir();
@@ -386,4 +633,20 @@ fn shell_path_reports_missing_and_malformed_declarations() {
         1,
         "{syntax_events:?}"
     );
+    let bad_prepends = [
+        r#"{"pathEntries":[],"shellPathPrepend":"x","variables":{}}"#,
+        r#"{"pathEntries":[],"shellPathPrepend":[1],"variables":{}}"#,
+        r#"{"pathEntries":[],"shellPathPrepend":["../outside"],"variables":{}}"#,
+        r#"{"pathEntries":[".cache/bin"],"shellPathPrepend":[".cache/other"],"variables":{}}"#,
+    ];
+    for bad_declaration in bad_prepends {
+        write_files(dir.path(), &[(DECLARATION, bad_declaration)]);
+        let (code, events) = run_config(dir.path(), config_text(), RunMode::Write);
+        assert_eq!(code, 1, "{bad_declaration}: {events:?}");
+        assert_eq!(
+            count_code(&events, "declaration-invalid"),
+            1,
+            "{bad_declaration}: {events:?}"
+        );
+    }
 }
