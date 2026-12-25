@@ -111,7 +111,7 @@ async function awsOutputOf({
  */
 type FirstPullWay =
   | { readonly bytes: Buffer }
-  | { readonly why: string };
+    | { readonly why: string };
 
 /**
  Copies the file as root into a folder the login account may read, fetches it

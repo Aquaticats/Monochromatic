@@ -461,7 +461,10 @@ export async function awsRunCommitCase({
     RUN_COMMIT_REPOSITORY_DIR,
     '.git',
   );
-  await rm(guestGitDirectory, { force: true, recursive: true, },);
+  await rm(
+    guestGitDirectory,
+    { force: true, recursive: true, },
+  );
   /**
    Worktree and pushed commit.
    */
@@ -471,17 +474,21 @@ export async function awsRunCommitCase({
     work,
   } = await prepareWorktree(sandbox,);
   /**
-   Folder the guest's checkout phase puts on its PATH before `node_modules`.
+   Folder of the stand-in `git` the guest's checkout phase finds on its PATH.
    */
   const guestGitFolder = join(
     guest.folder,
-    RUN_COMMIT_REPOSITORY_DIR,
-    'node_modules',
-    '.bin',
+    'bin',
   );
-  await mkdir(guestGitFolder, { recursive: true, },);
+  await mkdir(
+    guestGitFolder,
+    { recursive: true, },
+  );
   await writeFile(
-    join(guestGitFolder, 'git',),
+    join(
+      guestGitFolder,
+      'git',
+    ),
     guestGitScript(bare,),
     { mode: 0o755, },
   );

@@ -443,7 +443,9 @@ async function main(): Promise<void> {
     }
     else if (guestFolder !== undefined) {
       await answerStandInGuestCommand({
-        command,
+        // The stand-in guest has no dev-tools folder; its own bin folder
+        // holds the stand-in `git` where the setup phase looks first.
+        command: command.replaceAll('/opt/mvm-dev-tools/bin', join(guestFolder, 'bin',),),
         folder: guestFolder,
       },);
     }
