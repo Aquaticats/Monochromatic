@@ -450,7 +450,8 @@ class FeedbackQueue private constructor(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const offeredUndoId = (messages: FeedbackMessage[]) => messages.find(m => m.kind === "UNDO" && m.actionLabel)?.id ?? null;
+// const offeredUndoId = (messages: FeedbackMessage[]) =>
+//   messages.find(m => m.kind === "UNDO" && m.actionLabel)?.id ?? null;
 // ```
 /** Returns the id of the shown Undo message that has its action, or null when there is none. */
 fun offeredUndoId(messages: List<FeedbackMessage>): String? =
