@@ -26,8 +26,6 @@ import { chooseAttempt, } from './run-commit-choose-attempt.ts';
 import {
   prepareRunCommitPlan,
   setupScriptForPortOf,
-  type RunCommitArguments,
-  type RunCommitAttemptsInput,
 } from './run-commit-plan.ts';
 import { runCommitNoOfferMessage, } from './run-commit-refusal-message.ts';
 import {
@@ -45,8 +43,8 @@ import {
 } from '../run-report/guest-metrics.ts';
 import { reportRunCommit, } from './run-commit-report.ts';
 import type { RunJob, } from '../run-report/job.ts';
-import type { ProviderSize, } from '../run-report/run-size-choice-types.ts';
 import { runCommitJobAndArgs, } from './run-commit-recorded-size.ts';
+import type { WhatARunCommitCallIsGiven, } from './what-a-run-commit-call-is-given.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -85,18 +83,7 @@ export async function runCommitWithPorts({
   recordedSize,
   root = process.cwd(),
   validateName,
-}: {
-  readonly args: RunCommitArguments;
-  readonly attemptsFor: (
-    input: RunCommitAttemptsInput,
-  ) => readonly RunCommitAttempt[] | Promise<readonly RunCommitAttempt[]>;
-  readonly logName?: string;
-  readonly recordedSize?: {
-    readonly providerSizesOf?: () => Promise<readonly ProviderSize[]>;
-  };
-  readonly root?: string;
-  readonly validateName: (name: string,) => void;
-},): Promise<RunCommitOutcome> {
+}: WhatARunCommitCallIsGiven,): Promise<RunCommitOutcome> {
   // The command's own standard output belongs to the command; mvm's progress goes to standard error.
   process.env
     .MONOCHROMATIC_LOG_CONSOLE ??= 'stderr';

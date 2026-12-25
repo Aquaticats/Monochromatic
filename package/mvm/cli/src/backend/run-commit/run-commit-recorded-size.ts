@@ -14,6 +14,15 @@ import type { RunCommitArguments, } from './run-commit-plan.ts';
 //region Choice
 
 /**
+ Said by a provider that rents a virtual machine: a run without a size takes one
+ from the job's records, held to the sizes the provider offers when it can list
+ them.
+ */
+export type RecordedSizeReader = {
+  readonly providerSizesOf?: () => Promise<readonly ProviderSize[]>;
+};
+
+/**
  Names the job of one run-commit call defensively and answers the arguments
  provider attempts read.
 
@@ -51,10 +60,7 @@ export async function runCommitJobAndArgs({
   readonly commit: string;
   readonly cwd: string;
   readonly knownRemoteUrl: string;
-  readonly recordedSize?: {
-    readonly providerSizesOf?:
-      () => Promise<readonly ProviderSize[]>;
-  };
+  readonly recordedSize?: RecordedSizeReader;
   readonly temporaryNames: readonly string[];
   readonly words: readonly string[];
 },): Promise<{
@@ -112,10 +118,7 @@ export async function runCommitArgsWithRecordedSize({
 }: {
   readonly args: RunCommitArguments;
   readonly job?: RunJob;
-  readonly recordedSize?: {
-    readonly providerSizesOf?:
-      () => Promise<readonly ProviderSize[]>;
-  };
+  readonly recordedSize?: RecordedSizeReader;
 },): Promise<RunCommitArguments> {
   if ((recordedSize === undefined)
     || (args.vcpus !== undefined)
