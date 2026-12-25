@@ -322,7 +322,7 @@ struct HashOfValues<'a, V> {
 /// ```ts
 /// // implements HashOfPlace
 /// ```
-impl<V: Copy> HashOfPlace for HashOfValues<'_, V> {
+impl<V> HashOfPlace for HashOfValues<'_, V> {
     /// What:
     ///     `hash_of_place` hashes the folder and name bytes of the slot at `at`.
     /// Why:
