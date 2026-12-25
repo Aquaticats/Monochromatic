@@ -14,7 +14,6 @@
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { VM_PREFIX, } from '../../config.ts';
 import type { CreatedMachine, } from '../types.ts';
 import {
   machineKindForNeeds,
