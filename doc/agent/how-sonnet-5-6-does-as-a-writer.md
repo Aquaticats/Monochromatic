@@ -1749,6 +1749,26 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A part of the queue for other apps, and Next in shuffle, 2026-12-25
+
+- **Asked:**
+  to show other Android apps a part of a very long queue instead of all of it,
+  and then to find out whether Next from outside the app works at the end of a shuffle history.
+- **Time:**
+  about two hours in two parts,
+  ended by itself.
+- **Done:**
+  published a thousand rows for a queue of a million,
+  then proved with a real media controller that Next in shuffle was broken on `main`,
+  and mended it by letting it call the player's own Next.
+- **Report against diff:**
+  held.
+- **Found by the session:**
+  one orphaned comment and the question about shuffle,
+  which the session asked after reading the first part.
+- **Rounds:**
+  two.
+
 ### Less motion on every desktop system, 2026-12-25
 
 - **Asked:**
