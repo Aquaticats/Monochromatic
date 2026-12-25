@@ -4,8 +4,7 @@
 No owner acceptance,
 edit or rejection yet.
 
-This record reads the runs of `.github/workflows/push-checks.yml`
-from 2026-12-11 to 2026-12-25T07:53:00+00:00:
+This record reads the runs of `.github/workflows/push-checks.yml` from 2026-12-11 to 2026-12-25T07:53:00+00:00:
 pushes to `main`,
 manual runs and the scheduled run.
 Every mend it names was on `main` at `b1f4bb7c1a2` (2026-12-25T04:50:25-05:00).
@@ -265,5 +264,4 @@ None seen.
   generated files,
   release pins and the like.
 - The tests of `package/cargo-shadow/cli` that refuse to run where their schedule cannot be built
-  were red on the hosted runner from 2026-12-19 until run 51756781538 passed the suite
-  at `e78a73a11d9` (2026-12-25).
+  were red on the hosted runner from 2026-12-19 until run 51756781538 passed the suite at `e78a73a11d9` (2026-12-25).
