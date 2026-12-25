@@ -81,6 +81,7 @@ function makeFixture(): {
   mkdirSync(join(workspace, 'seed', 'fuzz_target'), { recursive: true });
   mkdirSync(home, { recursive: true });
   mkdirSync(programs, { recursive: true });
+  writeFileSync(join(programs, 'package.json'), '{"type":"commonjs"}\n');
   writeFileSync(join(workspace, 'seed', 'fuzz_target', 'seed-existing'), 'seed-bytes');
   const cargo = join(programs, 'cargo');
   writeFileSync(cargo, fakeCargoSource());
