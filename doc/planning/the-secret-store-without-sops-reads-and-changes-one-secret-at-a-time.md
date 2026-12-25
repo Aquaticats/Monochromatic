@@ -552,9 +552,64 @@ Trying that version has not been answered yet.
 
 The prototype's rules file names each secret,
 the sites it may go to,
+the header it is sent in,
 and other names programs know it by,
 such as `TF_VAR_hcloud_token` for the token `hcloud` calls `HCLOUD_TOKEN`.
-Stand-ins exist only in a shell opened with `secret shell`.
+Stand-ins exist only in a shell opened with `secret shell`,
+and stop counting when that shell ends.
+
+#### What Gemini Neon found
+
+The owner asked on 2026-12-24 for Gemini Neon,
+through the `agy` command,
+to look at the page.
+It read the page,
+its pictures and every recording.
+Its verdict was no:
+it would not replace sops with this as shown.
+Claude repeated its attacks on the prototype the same evening.
+
+Right,
+and changed in the prototype:
+
+- The service replaced the stand-in in every header and in the address.
+  A site that repeats one of them back gave out the real key.
+  Now it replaces only in the header,
+  or the part of the address,
+  that the rules name for that secret.
+- Stand-ins could be guessed,
+  so programs outside the shell could use them.
+  Now each carries the shell it was made for and a proof from the key,
+  and counts only while that shell runs.
+  This does not stop a program of the same person from opening such a shell itself.
+- `sudo secret show` did not ask again after one confirmation.
+  A `sudo` rule for `secret` now makes it ask each time.
+- The page said that app passwords exist only in two recordings,
+  which a third contradicted,
+  and several sentences claimed more than was shown.
+
+Right,
+and still true:
+
+- A thief can do anything the key allows while it runs on the computer,
+  such as deleting a server or adding a key of its own to the account.
+  Only a key with fewer rights limits that.
+- Programs with a built-in list of certificates refuse the service.
+  A small Rust program did,
+  and 7 `Cargo.lock` files in this repository contain such a list (`webpki-roots`).
+- The key has to lie on the computer where the service can read it.
+  Encryption then protects copies and backups,
+  not against the administrator.
+- Nothing has been tried against real sites.
+
+Not so:
+
+- The rules do match the whole name of a site.
+  A look-alike site and a request that only claimed to be for GitHub got the stand-in,
+  also before the changes.
+- Starting when needed is not tied to systemd;
+  it was tried on Alpine and on a Mac.
+- Python's `requests` worked with a setting.
 
 #### AppArmor and SELinux
 
@@ -577,6 +632,8 @@ and a service can ask the kernel for the label of whoever connects.
   Until now `secret` only saw `python` or `node`.
   The script has to be started directly:
   as `python3 script.py` it had no label of its own.
+  Two Node.js scripts were told apart the same way when this was recorded for
+  [the page](the-secret-store-without-sops-recorded-in-use.html#labels).
 - **SELinux keeps the app password for its app.**
   Another program of the same person could not read the password file,
   look at it or move it.

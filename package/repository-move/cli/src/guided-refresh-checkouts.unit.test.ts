@@ -88,6 +88,13 @@ const BARE_BRANCH = 'b';
 const TRACKED_FILE = 'tracked.txt';
 
 /**
+ Modification time the touch gives the tracked file, years before the fixture was made, so it differs from the recorded
+ one in its whole seconds. Git built without `USE_NSEC` compares only those, and a touch with the current time within the
+ second the file was written left the index as it was.
+ */
+const TOUCHED_AT = new Date('2021-03-04T05:06:07.000Z',);
+
+/**
  A link under `node_modules` that points nowhere after a move.
  */
 const DANGLING_LINK = join('node_modules', 'dep',);
@@ -591,10 +598,6 @@ async function touchAndRead(
     readonly indexPath: string;
   },
 ): Promise<string> {
-  /**
-   When this touch happened, in seconds since the epoch.
-   */
-  const now = Date.now() / 1_000;
-  await utimes(join(subject.config.repo, TRACKED_FILE,), now, now,);
+  await utimes(join(subject.config.repo, TRACKED_FILE,), TOUCHED_AT, TOUCHED_AT,);
   return await readFile(indexPath, 'base64',);
 }

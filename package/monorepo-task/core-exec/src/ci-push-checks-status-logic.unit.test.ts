@@ -662,6 +662,7 @@ await describe({
               'oxlint-packages',
               'package-tests',
               'rust-lint',
+              'rust-tests',
               'semantic-bridge-macos',
               'semantic-bridge-windows',
               'windows-firewall-tests',

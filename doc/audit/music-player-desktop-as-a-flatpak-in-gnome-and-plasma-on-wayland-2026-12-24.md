@@ -113,6 +113,18 @@ no native build was run beside the Flatpak to show it.
   The stream carries no application name and no application id.
 - The sound stream stays uncorked while the player is paused,
   so Plasma keeps the speaker mark on its task.
+
+Added 2026-12-24,
+after the trial:
+the stream now carries the player's name,
+id and icon,
+which a test on a private PipeWire shows (the mixer of Plasma was not looked at again).
+The stream still stays uncorked while paused.
+Setting it inactive was built (commit `bb9853afe87`) and taken out again:
+on a null sink of PipeWire 1.6 the first sound after Play came later,
+by the median 47 ms instead of 23 ms after a pause of a second (40 turns each),
+and 46 ms instead of 32 ms after a pause of a minute (5 turns each).
+
 - At 150 % on a 1280x800 screen (853x533 logical) a newly started window is taller than the free area,
   and the panel covers the play button.
 

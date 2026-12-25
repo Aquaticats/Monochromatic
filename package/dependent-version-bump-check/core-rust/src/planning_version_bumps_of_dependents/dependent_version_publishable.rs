@@ -31,6 +31,8 @@ use crate::planning_version_bumps_of_dependents::dependent_version_yaml::{
     YamlNode,
     parse_yaml_document,
 };
+/// A hash-based set of the names already kept.
+use std::collections::HashSet;
 
 /// What:
 /// The key of the OIDC providers in the configuration's top-level mapping.
@@ -109,6 +111,15 @@ pub fn read_publishable_names(config_text: &str) -> Result<Vec<String>, String> 
         return Err(String::from("it has no `auth.oidc` list of providers"));
     };
     let mut names: Vec<String> = Vec::new();
+    // What:     The names already kept, as a set beside the ordered list.
+    // Why:      One package trusted by two workloads is one publishable package, and searching the list
+    //           for each name made the time grow with the square of the number of names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const listed = new Set<string>();
+    // ```
+    let mut listed_already: HashSet<String> = HashSet::new();
     for (provider_index, provider) in providers.iter().enumerate() {
         let workloads: &[YamlNode] = match provider.entry(WORKLOADS) {
             None => continue,
@@ -145,7 +156,7 @@ pub fn read_publishable_names(config_text: &str) -> Result<Vec<String>, String> 
                 if name.is_empty() {
                     return Err(format!("{place} holds an empty package name"));
                 }
-                if !already_listed(&names, name) {
+                if listed_already.insert(String::from(name)) {
                     names.push(String::from(name));
                 }
             }
@@ -155,28 +166,6 @@ pub fn read_publishable_names(config_text: &str) -> Result<Vec<String>, String> 
         return Err(String::from("no `auth.oidc` workload lists a package name"));
     }
     return Ok(names);
-}
-
-/// What:
-/// Whether the names read so far already hold `name`.
-/// Why:
-///  One package trusted by two workloads is one publishable package,
-/// and the plan reads the list as a set.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// names.includes(name);
-/// ```
-fn already_listed(
-    names: &[String],
-    name: &str,
-) -> bool {
-    for found in names {
-        if found == name {
-            return true;
-        }
-    }
-    return false;
 }
 
 /// Publishable-name reading,
