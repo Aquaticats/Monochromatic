@@ -402,10 +402,10 @@ fn a_command_the_add_itself_started_passes() {
         claimed_by(case.repo.as_path(), std::process::id());
         // Git hands its own children the registration as their Git directory, so that spelling passes too.
         let registration: PathBuf = case.repo.join(".git").join("worktrees").join(SLOT);
-        let registration: &str = registration.to_str().expect("UTF-8");
+        let named: &str = registration.to_str().expect("UTF-8");
         for command in [
             &["rev-parse", "--git-dir"][..],
-            &["--git-dir", registration, "rev-parse", "--git-dir"][..],
+            &["--git-dir", named, "rev-parse", "--git-dir"][..],
         ] {
             let ran: Observed = typed(&fixture, case.slot.as_path(), command);
             assert_eq!(
