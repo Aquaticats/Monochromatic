@@ -311,7 +311,7 @@ function literalPrefixOf(pattern: string,): string {
      The pattern character at this position.
      */
     const character = pattern.charAt(at,);
-    if (character === '*' || character === '?') return pattern.slice(0, at,);
+    if ((character === '*') || (character === '?')) return pattern.slice(0, at,);
   }
   return pattern;
 }
@@ -354,14 +354,14 @@ function lowerBoundOf(paths: readonly string[], prefix: string,): number {
 
  @param pattern - the glob
 
- @returns the path, or nothing when the checkout holds no tracked file the glob reads
+ @returns the path alone in a list, or an empty one when the checkout holds no tracked file the glob reads
 
  @example
  ```ts
- firstReadableTrackedMatching('README.md'); // 'README.md'
+ firstReadableTrackedMatching('README.md'); // ['README.md']
  ```
  */
-function firstReadableTrackedMatching(pattern: string,): string | undefined {
+function firstReadableTrackedMatching(pattern: string,): readonly string[] {
   /**
    The text every matching path starts with.
    */
@@ -371,13 +371,13 @@ function firstReadableTrackedMatching(pattern: string,): string | undefined {
      The path at this position.
      */
     const path = READABLE_TRACKED[at] ?? '';
-    if (prefix !== '' && !path.startsWith(prefix,)) break;
+    if ((prefix !== '') && (!path.startsWith(prefix,))) break;
     if (pathMatches({
       path,
       pattern,
-    },)) return path;
+    },)) return [path,];
   }
-  return undefined;
+  return [];
 }
 
 /**
@@ -568,7 +568,7 @@ await describe({
                A tracked file the glob reads. The tools every test is given are declared inputs of every task, and a task
                reads of them only what the job runs, which selects every package by the job's own files.
                */
-              const sample = firstReadableTrackedMatching(glob,);
+              const [sample,] = firstReadableTrackedMatching(glob,);
               if (sample === undefined) continue;
               samples.set(
                 sample,
