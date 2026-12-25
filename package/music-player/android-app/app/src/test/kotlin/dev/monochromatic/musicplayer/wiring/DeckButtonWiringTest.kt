@@ -523,7 +523,7 @@ class DeckButtonWiringTest {
         }
         rule.mainClock.advanceTimeBy(SETTLED_MS)
         rule.mainClock.autoAdvance = false
-        target = 1f
+        rule.runOnUiThread { target = 1f }
         rule.mainClock.advanceTimeBy(SMALL_MS / 2L)
         assertTrue("half way: $reached", reached > 0f && reached < 1f)
         rule.mainClock.advanceTimeBy(SETTLED_MS)
