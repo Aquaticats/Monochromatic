@@ -7421,3 +7421,55 @@ which did the same for the container tests.
   and no library crate of the repository has a tag at GitHub.
 - **Rounds:**
   one.
+
+### A note before heavy work on a loaded computer, 2026-12-25
+
+- **Asked:**
+  a shell call that starts heavy work while the computer is loaded runs as asked,
+  and gets a note that says what is loaded and gives the command for a rented machine;
+  for Claude Code and for Pi.
+- **Time:**
+  104 minutes,
+  a restart of the harness included;
+  692,528 tokens.
+- **Done:**
+  everything that was asked,
+  each guard shown red once.
+- **Report against diff:**
+  the session read the core of it,
+  not each list of heavy commands,
+  and what it read bore the report out.
+- **What to watch:**
+  it raised a speed bound of the extension from 10 to 18,
+  with its measurements and as the first thing in its report.
+  It built on another branch that had not landed,
+  and said so.
+  It did not see the note inside Claude Code itself.
+- **Rounds:**
+  one.
+
+### What Amazon rents and at what price, 2026-12-25
+
+- **Asked:**
+  `mvm --backend aws sizes` lists what the account may rent in every region,
+  cheapest first;
+  in a second round,
+  in a fraction of the first one's eight minutes and with no region left out.
+- **Time:**
+  104 minutes for both rounds,
+  a restart of the harness included;
+  766,157 tokens.
+- **Done:**
+  everything that was asked:
+  46 seconds for all 17 regions on the real account.
+- **Report against diff:**
+  the session had run the first round itself on the real account;
+  of the second it read the report and has yet to read the source.
+- **What to watch:**
+  its own speed-up made Amazon refuse most calls,
+  which it found in a real run and repaired.
+  It had removed 20 guards one after another on this computer before word of the overload came,
+  and listed that itself.
+- **Rounds:**
+  two;
+  the second because the first run on the real account was slow and lost two regions.
