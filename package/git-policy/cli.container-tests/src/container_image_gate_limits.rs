@@ -28,8 +28,22 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
 
 /// CPUs the workstation's gate container may use.
 pub const GATE_CONTAINER_CPUS: u32 = 4;
-/// Memory the gate's image build may use.
-pub const GATE_BUILD_MEMORY: &str = "8g";
+/// What:
+///     `GATE_BUILD_MEMORY` is the memory the gate's image build may use,
+///     fourteen gibibytes.
+/// Why:
+///     The wrapper's own test program is one crate,
+///     and building every target of it took 12.28 GiB at its peak on 2026-12-25
+///     (a rented machine with sixteen processors).
+///     With eight gibibytes the compiler was killed on the same day and the gate had no image to test.
+///     The rented gate machine has thirty-two gibibytes,
+///     so this build and the process-namespace controls beside it both fit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const GATE_BUILD_MEMORY = '14g';
+/// ```
+pub const GATE_BUILD_MEMORY: &str = "14g";
 /// Memory the gate's Clippy container may use.
 pub const GATE_CLIPPY_MEMORY: &str = "8g";
 /// Memory the gate's suite container may use at the measured test-thread count.

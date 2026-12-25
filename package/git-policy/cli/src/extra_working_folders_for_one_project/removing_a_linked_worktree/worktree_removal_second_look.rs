@@ -222,13 +222,20 @@ pub(crate) fn why_the_worktree_stays(
             let Some(slot) = binding.slot_name() else {
                 return Some(String::from("the completed ZFS add names no slot"));
             };
+            use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
             let at = the_slot_at(look.common_dir, &slot, worktree);
-            if at.link.is_some()
-                || !matches!(
-                    at.state,
-                    SlotRouteState::MountedManagedClone { clone_dataset } if clone_dataset == binding.clone_dataset
-                )
-            {
+            let mounted: bool = matches!(
+                at.state,
+                SlotRouteState::MountedManagedClone { clone_dataset } if clone_dataset == binding.clone_dataset
+            );
+            // A binding still settling was never handed to anybody, and its copied .git folder is no pointer:
+            //  the binding's dataset, pool and GUID, its registration and its mount prove the slot. A clone
+            //  handed over in any later phase keeps the pointer check, and so does any other slot whose .git
+            //  is a folder.
+            let settling_with_its_proof: bool = binding.phase == Phase::Settling
+                && binding.clone_guid.is_some()
+                && binding.registration_identity.is_some();
+            if !mounted || (at.link.is_some() && !settling_with_its_proof) {
                 return Some(String::from(
                     "the ZFS clone is not proved mounted with its own registration and pointer",
                 ));
@@ -249,7 +256,13 @@ pub(crate) fn why_the_worktree_stays(
     }
     // A commit only this worktree's own state names dies with it, and an edit a mark hides goes with it unseen: both are
     // Git work no removal destroys, and one question asks about both.
-    if let Some(why) = git_work_it_would_destroy(look.context, look.common_dir, worktree, admin) {
+    if let Some(why) = git_work_it_would_destroy(
+        look.context,
+        look.common_dir,
+        worktree,
+        admin,
+        look.landed_on.is_some(),
+    ) {
         return Some(why);
     }
     // What the readable entries of every process show: a folder, root, program, open file or command line path in it.

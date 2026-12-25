@@ -173,6 +173,26 @@ fn records_of(
 }
 
 /// What:
+///  What a sweep of one group of records did.
+///  `usize` is the unsigned count type of lengths,
+///  not `u32`.
+///  `Vec<String>` is a list of owned texts.
+/// Why:
+///  The sweep of the whole folder counts what went and tells a person which boots stand in the way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Swept = { removed: number; unjudged: string[] };
+/// ```
+pub(crate) struct Swept {
+    /// How many records went.
+    pub(crate) removed: usize,
+    /// The boot of each record kept because no command can judge it,
+    /// one entry per record.
+    pub(crate) unjudged: Vec<String>,
+}
+
+/// What:
 ///  Every record one reading of this repository's record folder listed,
 ///  with the holders it names,
 ///  so one pass judges every lock of a Git directory against one picture of what the
@@ -262,45 +282,6 @@ impl RecordedHolders {
             records,
             ended: EndedBoots::read(common_dir),
         };
-    }
-
-    /// What:
-    ///  The boot of every holder these records name that no command can judge,
-    ///  one entry per record.
-    /// Why:
-    ///  A person can only say that a boot is over when told which boots stand in the way.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// records.unjudgedBoots(); // ['9f…', '9f…']
-    /// ```
-    pub(crate) fn unjudged_boots(&self) -> Vec<String> {
-        // What: `Vec::new()` is an empty list; `mut` lets it grow.
-        // Why:  Collect one boot per record kept for want of a judgement.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const found: string[] = [];
-        // ```
-        let mut found: Vec<String> = Vec::new();
-        for record in &self.records {
-            // What: A loop over the record's holders that `break`s at the first one no command can judge.
-            // Why:  A record counts once, under the first boot that keeps it.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // for (const [pid, identity] of record.holders) if (unjudged) { found.push(boot); break; }
-            // ```
-            for (pid, identity) in &record.holders {
-                if self.ended.state_of(*pid, identity) == HolderState::Unknown
-                    && let Some(boot) = split_identity(identity).boot
-                {
-                    found.push(boot.to_owned());
-                    break;
-                }
-            }
-        }
-        return found;
     }
 
     /// What:
@@ -417,20 +398,141 @@ impl RecordedHolders {
             if explainable {
                 continue;
             }
-            // The file may have been replaced since the reading. Retain any uncertain or changed name.
-            // A process could still replace the same name between this check and unlinkat.
-            let Ok(current) = statat(folder, &record.name, AtFlags::SYMLINK_NOFOLLOW) else {
-                continue;
-            };
-            if current.st_ino == record.inode
-                && FileType::from_raw_mode(current.st_mode) == FileType::RegularFile
-                && remove_entry(folder, &record.name).is_ok()
-            {
+            if removed_if_unchanged(folder, record) {
                 removed += 1;
             }
         }
         return removed;
     }
+
+    /// What:
+    ///  `sweep` for a sweep of the whole folder,
+    ///  which also names the boot of each record no command can judge.
+    ///  `Option<&[i64]>` is the borrowed list of numbers beside locks,
+    ///  or `None` where not every lock could be looked for,
+    ///  which removes nothing.
+    /// Why:
+    ///  A person can only say that a boot is over when told which boots stand in the way,
+    ///  and both answers need the same question about each holder.
+    ///  Asked once,
+    ///  it reads the process table once a holder.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// records.sweepNamingUnjudgedBoots(pidsInUse); // { removed: 3, unjudged: ['9f…'] }
+    /// ```
+    pub(crate) fn sweep_naming_unjudged_boots(
+        &self,
+        pids_in_use: Option<&[i64]>,
+    ) -> Swept {
+        // What: `Vec::new()` is an empty list inside the answer; `mut` lets both fields change.
+        // Why:  The loop counts into it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const swept = { removed: 0, unjudged: [] as string[] };
+        // ```
+        let mut swept: Swept = Swept {
+            removed: 0,
+            unjudged: Vec::new(),
+        };
+        for record in &self.records {
+            // What: `.is_none()` asks whether no list of numbers came.
+            // Why:  Without one, every record stays.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // let kept = pidsInUse === undefined;
+            // ```
+            let mut kept: bool = pids_in_use.is_none();
+            // What: `Option<&str>` is a borrowed text or nothing.
+            // Why:  A record counts once, under the first boot that keeps it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // let boot: string | undefined;
+            // ```
+            let mut boot: Option<&str> = None;
+            for (pid, identity) in &record.holders {
+                let state: HolderState = self.ended.state_of(*pid, identity);
+                // What: `.is_some_and(..)` is true when there is a list and the closure is true of it;
+                //       `|numbers| numbers.contains(pid)` is `numbers => numbers.includes(pid)`.
+                // Why:  A holder not proved gone, or a number beside a lock, keeps the record.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // kept ||= state !== 'gone' || (pidsInUse?.includes(pid) ?? false);
+                // ```
+                if state != HolderState::Gone
+                    || pids_in_use.is_some_and(|numbers| return numbers.contains(pid))
+                {
+                    kept = true;
+                }
+                if state == HolderState::Unknown && boot.is_none() {
+                    boot = split_identity(identity).boot;
+                }
+                // Nothing a further holder says would change either answer.
+                if kept && boot.is_some() {
+                    break;
+                }
+            }
+            // What: `if let Some(..)` runs only when a boot was found; `.to_owned()` copies the borrowed text.
+            // Why:  The answer outlives these records.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (boot !== undefined) swept.unjudged.push(boot);
+            // ```
+            if let Some(found) = boot {
+                swept.unjudged.push(found.to_owned());
+            }
+            // What: `let Some(..) = .. && ..` takes the open folder and then asks the two conditions.
+            // Why:  Only a record nothing keeps goes.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (folder && !kept && removedIfUnchanged(folder, record)) swept.removed += 1;
+            // ```
+            if let Some(folder) = self.folder.as_ref()
+                && !kept
+                && removed_if_unchanged(folder, record)
+            {
+                swept.removed += 1;
+            }
+        }
+        return swept;
+    }
+}
+
+/// What:
+///  Remove the file of `record` from `folder` when it is still the file that was read,
+///  and say whether it went.
+/// Why:
+///  The file may have been replaced since the reading,
+///  and an uncertain or changed name stays.
+///  A process could still replace the same name between this check and the removal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removedIfUnchanged(folder: FileHandle, record: HolderRecord): boolean
+/// ```
+fn removed_if_unchanged(
+    folder: &File,
+    record: &HolderRecord,
+) -> bool {
+    // What: `let Ok(..) else` leaves on a failure; `statat` looks at a name inside the open folder.
+    // Why:  A name that cannot be looked at stays.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let current; try { current = lstatSync(join(folder, record.name)); } catch { return false; }
+    // ```
+    let Ok(current) = statat(folder, &record.name, AtFlags::SYMLINK_NOFOLLOW) else {
+        return false;
+    };
+    return current.st_ino == record.inode
+        && FileType::from_raw_mode(current.st_mode) == FileType::RegularFile
+        && remove_entry(folder, &record.name).is_ok();
 }
 
 /// What:

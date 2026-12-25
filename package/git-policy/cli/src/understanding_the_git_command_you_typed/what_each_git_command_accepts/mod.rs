@@ -24,6 +24,9 @@
 //!   facts about the arguments after `git commit`.
 //! - `command_config_table.rs`:
 //!   the Git 2.56.0 option groups of `git config`.
+//! - `command_fetch.rs`:
+//!   the Git 2.56.1 option tables of `git fetch` and `git pull`,
+//!   and which typed options would cut history.
 //! - `command_discard_written_paths_refusals.rs`:
 //!   the sentences those readings answer with when they have no paths to give.
 //! - `command_discard_written_paths_from_the_top.rs`:
@@ -108,6 +111,10 @@ pub mod command_commit_table;
 
 /// The Git 2.56.0 option table of `git push` and its facts.
 pub mod command_push;
+
+/// The option tables of `git fetch` and `git pull`,
+///  and which typed options would cut history.
+pub mod command_fetch;
 
 /// The Git 2.56.0 option table of `git status`,
 ///  its facts and the advice-key reading.

@@ -59,6 +59,72 @@ fn a_plain_file_is_read_whole_and_a_larger_one_is_refused() {
     remove(parent.as_path());
 }
 
+/// What:
+///  How many bytes of filler a first-line control writes after the line it reads,
+///  so the file is several megabytes.
+/// Why:
+///  The control reads files of this length and of twice it,
+///  and the bytes taken may not grow with the filler.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FILLER_BYTES = 4 * 1024 * 1024;
+/// ```
+const FILLER_BYTES: usize = 4 << 20;
+
+/// What:
+///  The first-line reader keeps only the bytes through the first line break,
+///  and the bytes it takes do not grow with the rest of the file.
+/// Why:
+///  A reflog of several megabytes is read for its oldest line,
+///  so a reader that read whole files would take megabytes for one line.
+#[test]
+fn the_first_line_reader_reads_no_more_as_the_file_grows() {
+    let parent: PathBuf = fixture("plain-file-first-line");
+    let path: PathBuf = parent.join("record");
+    let first_line: &[u8] = b"the first line\n";
+    let mut one: Vec<u8> = first_line.to_vec();
+    one.extend(vec![b'x'; FILLER_BYTES]);
+    let mut two: Vec<u8> = first_line.to_vec();
+    two.extend(vec![b'y'; FILLER_BYTES * 2]);
+    std::fs::write(path.as_path(), one.as_slice()).expect("a file of several megabytes");
+    let _ignored: Vec<PathBuf> = take_reads();
+    let _ignored_bytes: u64 = take_bytes_read();
+    assert_eq!(
+        read_plain_file_first_line(path.as_path(), SMALL_FILE_LIMIT).expect("first line"),
+        first_line
+    );
+    let shorter_read: u64 = take_bytes_read();
+    std::fs::write(path.as_path(), two.as_slice()).expect("a longer file");
+    assert_eq!(
+        read_plain_file_first_line(path.as_path(), SMALL_FILE_LIMIT).expect("first line"),
+        first_line
+    );
+    let longer_read: u64 = take_bytes_read();
+    assert_eq!(
+        longer_read, shorter_read,
+        "the bytes taken do not grow with the rest of the file"
+    );
+    assert!(
+        longer_read < two.len() as u64,
+        "one line of a file of several megabytes takes fewer bytes than the file"
+    );
+    std::fs::write(path.as_path(), vec![b'z'; FILLER_BYTES]).expect("a file with no line break");
+    let whole_limit: u64 = u64::try_from(FILLER_BYTES).expect("the filler length fits");
+    assert_eq!(
+        read_plain_file_first_line(path.as_path(), whole_limit)
+            .expect("a file with no line break is one line")
+            .len(),
+        FILLER_BYTES
+    );
+    let too_small: u64 = u64::try_from(first_line.len()).expect("the first line length fits");
+    let refused: String = read_plain_file_first_line(path.as_path(), too_small)
+        .expect_err("a first line past the limit is refused")
+        .to_string();
+    assert!(refused.contains("larger"), "{refused}");
+    remove(parent.as_path());
+}
+
 /// A caller's own limit bounds the text it reads,
 /// so a file the system's state sizes is refused rather than read whole.
 /// Why:

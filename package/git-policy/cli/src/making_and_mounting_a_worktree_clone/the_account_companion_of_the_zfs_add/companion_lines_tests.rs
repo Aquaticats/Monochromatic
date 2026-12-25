@@ -14,6 +14,7 @@ use super::{
     CompanionVerdict,
     Refusal,
     Skip,
+    the_waiting_line,
 };
 use crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::companion_calls::{
     CompanionCall,
@@ -99,18 +100,10 @@ fn a_failed_arm_refuses_the_managed_attach_and_names_its_call() {
 }
 
 /// What:
-///  A deadline and a child's signal have their own sentences,
+///  A child's signal has its own sentence,
 ///  and a run that wrote no record is the status pipe's own.
 #[test]
-fn the_deadline_the_signal_and_the_missing_record_each_have_a_sentence() {
-    let deadline: String = Refusal::Deadline {
-        deadline: Duration::from_millis(1_500),
-    }
-    .line();
-    assert_eq!(
-        deadline,
-        "managed add refused: the account companion did not answer within its deadline (1500 ms); this slot takes the reflink or ordinary Git route."
-    );
+fn the_signal_and_the_missing_record_each_have_a_sentence() {
     let signalled: String = Refusal::ChildSignaled {
         step_in_flight: CompanionStep::UserNamespace,
         signal: libc::SIGKILL,
@@ -127,6 +120,17 @@ fn the_deadline_the_signal_and_the_missing_record_each_have_a_sentence() {
     assert!(
         missing.contains("walk failed: the status pipe (no status line)"),
         "{missing}"
+    );
+}
+
+/// What:
+///  The line about waiting names what is waited for,
+///  its process and how long.
+#[test]
+fn the_waiting_line_names_the_companion_its_process_and_the_time_waited() {
+    assert_eq!(
+        the_waiting_line(4321, Duration::from_secs(5)),
+        "monochromatic-git-policy-cli: still waiting, 5 s so far, for the account companion (process 4321), the check a ZFS add runs before its first write. That process is alive, so the add goes on as a ZFS clone once it answers. Ending this command ends that process too."
     );
 }
 

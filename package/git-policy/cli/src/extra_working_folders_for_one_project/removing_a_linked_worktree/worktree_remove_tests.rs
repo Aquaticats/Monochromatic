@@ -31,6 +31,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
@@ -90,6 +91,7 @@ fn outcome_plan(
         plan,
         common_dir: common_dir.as_path(),
         last_look: None,
+        remote_fetch_is_no_reason: false,
     });
 }
 
@@ -119,6 +121,56 @@ fn clean_subvolume_worktree(root: &Path) -> (PathBuf, PathBuf) {
     age(canonical.join("tracked.txt").as_path());
     git(canonical.as_path(), &["update-index", "--refresh"]);
     return (repo, canonical);
+}
+
+/// What:
+///  An ordinary typed removal of a clean worktree whose `FETCH_HEAD` has an ext::
+///  line naming a commit on `main` removes it.
+/// Why:
+///  The unknown helper line proves nothing,
+///  so it stays for the object-name question,
+///  and `main` holds the object,
+///  so the removal is not refused.
+#[test]
+fn an_ext_helper_fetch_head_line_whose_object_is_on_main_keeps_no_ordinary_removal() {
+    let root: PathBuf = fixture("ordinary-removal-ext-helper-fetch-head");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    let worktree: PathBuf = root.join("wt");
+    git(
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", "topic", "../wt"],
+    );
+    let main_tip: String = String::from_utf8(git(repo.as_path(), &["rev-parse", "main"]).stdout)
+        .expect("a printed object name")
+        .trim()
+        .to_owned();
+    let admin: PathBuf = repo.join(".git/worktrees/wt");
+    let line: String = format!("{main_tip}\t\tbranch 'main' of ext::sh -c helper\n");
+    std::fs::write(admin.join("FETCH_HEAD").as_path(), line.as_bytes())
+        .expect("the unknown fetched head line");
+    let outcome: RemoveOutcome = outcome_plan(repo.as_path(), &plan_for(worktree.as_path()));
+    assert!(
+        matches!(outcome, RemoveOutcome::LeftToGit),
+        "an ordinary removal hands a plain folder to Git when the unknown line names a commit on main: {outcome:?}"
+    );
+    let said: std::process::Output = git(
+        repo.as_path(),
+        &[
+            "worktree",
+            "remove",
+            worktree.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    assert!(
+        said.status.success(),
+        "Git removes the worktree: {}",
+        String::from_utf8_lossy(said.stderr.as_slice())
+    );
+    assert!(
+        !worktree.exists(),
+        "the ordinary removal removed the worktree"
+    );
+    remove(root.as_path());
 }
 
 /// A clean subvolume worktree is destroyed with its registration where the mount allows it,
@@ -269,6 +321,7 @@ fn btrfs_a_worktree_holding_a_nested_worktree_is_kept_with_it() {
         plan: &plan,
         common_dir: common_dir.as_path(),
         last_look: None,
+        remote_fetch_is_no_reason: false,
     });
     let RemoveOutcome::Refused(report) = outcome else {
         panic!(
@@ -456,6 +509,7 @@ fn btrfs_a_worktree_added_between_the_walk_and_the_destroy_is_left_and_the_rest_
             plan: &plan,
             common_dir: common_dir.as_path(),
             last_look: None,
+            remote_fetch_is_no_reason: false,
         },
     );
     let RemoveOutcome::RemovedAround(left) = outcome else {
@@ -641,6 +695,7 @@ fn btrfs_a_subvolume_of_the_persons_own_in_the_git_directory_refuses_before_the_
         plan: &plan,
         common_dir: common_dir.as_path(),
         last_look: None,
+        remote_fetch_is_no_reason: false,
     });
     if !removal_allowed(root.as_path()) {
         // Nothing here can destroy a subvolume, so the removal is Git's and nothing of the wrapper's runs.
@@ -973,6 +1028,7 @@ fn btrfs_a_volume_gone_when_the_pass_ends_leaves_the_around_routes_own_ending() 
         plan: &plan,
         common_dir: common_dir.as_path(),
         last_look: None,
+        remote_fetch_is_no_reason: false,
     });
     crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::stop_acting();
     let ended: String = format!("{outcome:?}");
@@ -1022,6 +1078,7 @@ fn btrfs_a_volume_gone_when_the_pass_ends_ends_the_same_way_in_a_plain_directory
         plan: &plan,
         common_dir: common_dir.as_path(),
         last_look: None,
+        remote_fetch_is_no_reason: false,
     });
     crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_listing_test_support::stop_acting();
     let ended: String = format!("{outcome:?}");
@@ -1201,6 +1258,7 @@ fn btrfs_a_destroy_here_after_a_refused_hand_over_ends_as_its_own_ending() {
             plan: &plan,
             common_dir: common_dir.as_path(),
             last_look: None,
+            remote_fetch_is_no_reason: false,
         },
     );
     let ended: String = format!("{outcome:?}");
@@ -1278,6 +1336,7 @@ fn btrfs_a_resume_writes_no_warning_that_its_pass_is_not_recorded() {
         plan: &plan,
         common_dir: common_dir.as_path(),
         last_look: None,
+        remote_fetch_is_no_reason: false,
     });
     let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
     assert!(

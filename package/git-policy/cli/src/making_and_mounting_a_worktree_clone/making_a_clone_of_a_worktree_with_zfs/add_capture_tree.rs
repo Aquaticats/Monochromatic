@@ -12,6 +12,9 @@
 //!  "The frozen proof").
 //!  Git's index is sorted by path,
 //!  so the folder changes rarely and one cached descriptor serves every entry in it.
+//!  A folder that is not there is no detour:
+//!  nothing stands at any path below it,
+//!  and each of those paths is absent.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -116,12 +119,25 @@ pub(super) trait PathWalk {
         item: &'a Self::Item,
     ) -> &'a [u8];
     /// What one item found on disk does.
+    /// What:
+    ///     `parent: Option<&std::fs::File>` is the open folder the path stands in,
+    ///     lent for this call,
+    ///     or `None` when that folder is not there.
+    /// Why:
+    ///     A folder that is gone cannot be opened,
+    ///     and every path below it is absent,
+    ///     so there is nothing to read through it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// visit(item, path, found, parent: FolderHandle | undefined, name): void
+    /// ```
     fn visit(
         &mut self,
         item: &Self::Item,
         path: &Path,
         found: &FoundFacts,
-        parent: &std::fs::File,
+        parent: Option<&std::fs::File>,
         name: &OsStr,
     ) -> Result<(), String>;
 }
@@ -155,7 +171,8 @@ where
             ));
         }
     };
-    let mut cached: Option<(PathBuf, std::fs::File)> = None;
+    // The inner `None` is a folder that is not there, held so its other paths are not opened again.
+    let mut cached: Option<(PathBuf, Option<std::fs::File>)> = None;
     for item in items {
         let path: PathBuf = PathBuf::from(OsStr::from_bytes(visitor.path_of(item)));
         let names: Vec<OsString> = plain_names(path.as_path())?;
@@ -177,8 +194,24 @@ where
             return Err(format!("the folder of {} is not open", path.display()));
         };
         // The cached parent stays open through both calls. Each visitor borrows the same directory.
-        let found: FoundFacts = read_facts(parent, name.as_os_str(), path.as_path())?;
-        visitor.visit(item, path.as_path(), &found, parent, name.as_os_str())?;
+        // What: `parent.as_ref()` lends the open folder if there is one, and `match` reads which it is.
+        // Why:  below a folder that is not there nothing can be read, and nothing stands.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const found = parent ? readFacts(parent, name, path) : nothingStands();
+        // ```
+        let found: FoundFacts = match parent.as_ref() {
+            Some(folder) => read_facts(folder, name.as_os_str(), path.as_path())?,
+            None => nothing_stands(),
+        };
+        visitor.visit(
+            item,
+            path.as_path(),
+            &found,
+            parent.as_ref(),
+            name.as_os_str(),
+        )?;
     }
     return Ok(());
 }
@@ -195,7 +228,7 @@ struct ClosureWalk<T, F, V> {
 impl<T, F, V> PathWalk for ClosureWalk<T, F, V>
 where
     F: for<'a> Fn(&'a T) -> &'a [u8],
-    V: FnMut(&T, &Path, &FoundFacts, &std::fs::File, &OsStr) -> Result<(), String>,
+    V: FnMut(&T, &Path, &FoundFacts, Option<&std::fs::File>, &OsStr) -> Result<(), String>,
 {
     type Item = T;
 
@@ -211,7 +244,7 @@ where
         item: &Self::Item,
         path: &Path,
         found: &FoundFacts,
-        parent: &std::fs::File,
+        parent: Option<&std::fs::File>,
         name: &OsStr,
     ) -> Result<(), String> {
         return (self.visit)(item, path, found, parent, name);
@@ -230,7 +263,7 @@ pub(super) fn walk_paths<'a, T: 'a>(
     root_path: &Path,
     items: impl IntoIterator<Item = &'a T>,
     path_of: impl for<'i> Fn(&'i T) -> &'i [u8],
-    visit: impl FnMut(&T, &Path, &FoundFacts, &std::fs::File, &OsStr) -> Result<(), String>,
+    visit: impl FnMut(&T, &Path, &FoundFacts, Option<&std::fs::File>, &OsStr) -> Result<(), String>,
 ) -> Result<(), String> {
     let mut visitor = ClosureWalk {
         item: PhantomData,
@@ -262,11 +295,13 @@ fn plain_names(path: &Path) -> Result<Vec<OsString>, String> {
 
 /// Open every folder of `parents` below `root`,
 /// one plain name at a time.
+/// The answer is `None` when one of them is not there.
+/// A folder that is a link or a file is refused.
 fn open_below(
     root: &std::fs::File,
     parents: &[OsString],
     path: &Path,
-) -> Result<std::fs::File, String> {
+) -> Result<Option<std::fs::File>, String> {
     let mut held: std::fs::File = match root.try_clone() {
         Ok(held) => held,
         Err(error) => return Err(format!("the root cannot be held ({error})")),
@@ -274,6 +309,15 @@ fn open_below(
     for name in parents {
         held = match open_directory_at(&held, name.as_os_str()) {
             Ok(next) => next,
+            // What: `if error.kind() == ...NotFound` takes only the error that says nothing has the name.
+            // Why:  a folder deleted whole leaves its tracked paths absent, which the fill's restore writes again.
+            //       `Ok(None)` answers "no folder" and no error.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (error.code === 'ENOENT') return undefined;
+            // ```
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(error) => {
                 return Err(format!(
                     "the folder of {} cannot be opened without a link ({error}); Ways forward: restore the folder the index records, or check the source out again",
@@ -282,7 +326,21 @@ fn open_below(
             }
         };
     }
-    return Ok(held);
+    // `Some(held)` answers with the folder, which is there.
+    return Ok(Some(held));
+}
+
+/// The facts of a path where nothing stands.
+fn nothing_stands() -> FoundFacts {
+    return FoundFacts {
+        kind: FoundKind::Absent,
+        fields: None,
+        size: 0,
+        mtime: (0, 0),
+        ctime: (0, 0),
+        executable: false,
+        link_target: None,
+    };
 }
 
 /// Read one path's facts below its parent's held handle.
@@ -294,15 +352,7 @@ fn read_facts(
     let metadata: std::fs::Metadata = match entry_metadata_at(parent, name) {
         Ok(found) => found,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            return Ok(FoundFacts {
-                kind: FoundKind::Absent,
-                fields: None,
-                size: 0,
-                mtime: (0, 0),
-                ctime: (0, 0),
-                executable: false,
-                link_target: None,
-            });
+            return Ok(nothing_stands());
         }
         Err(error) => return Err(format!("{} cannot be examined ({error})", path.display())),
     };

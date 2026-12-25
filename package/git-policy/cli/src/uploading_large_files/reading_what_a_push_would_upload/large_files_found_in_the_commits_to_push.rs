@@ -48,13 +48,32 @@ use std::collections::{
     HashMap,
     HashSet,
 };
-use std::time::Duration;
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// The most commits one scan visits before it gives the question to `git-lfs`.
 pub const MAX_COMMITS: usize = 100_000;
 
-/// The longest one scan runs before it gives the question to `git-lfs`.
+/// How long one scan runs before it says how many commits it still looks through;
+/// it goes on to its end rather than falling back to `git-lfs push --all`.
 pub const SCAN_BUDGET: Duration = Duration::from_secs(3);
+
+/// The test-only switch that makes one scan take the given milliseconds.
+#[cfg(test)]
+pub(crate) const LFS_SCAN_MILLISECONDS_SWITCH: &str = "CLI_GIT_TEST_ONLY_LFS_SCAN_MILLISECONDS";
+
+/// Whether the test-only slow window of the scan is open.
+#[cfg(test)]
+pub(crate) static SCAN_IS_SLOW: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// Slow one scan down when a control armed `LFS_SCAN_MILLISECONDS_SWITCH`.
+#[cfg(test)]
+fn slow_down_for_a_control() {
+    return tests::slow_down_for_a_control();
+}
 
 /// How many commits are still popped after only known commits remain queued,
 /// because committer times can run backwards.
@@ -144,8 +163,16 @@ fn new_commits(
         unknown_queued: 0,
         expanded: HashSet::new(),
     };
+    // A confirmed tip whose commit this clone no longer stores is still known to the destination:
+    //  the destination reported that commit, so it holds it and everything behind it.
+    //  Recording it as known without queuing it bounds what its history reaches instead of declining the scan.
     for name in stop {
-        walk.mark(scan, name.as_slice(), true)?;
+        match scan.commit(name.as_slice()) {
+            Some(_) => walk.mark(scan, name.as_slice(), true)?,
+            None => {
+                walk.known.insert(name.clone(), true);
+            }
+        }
     }
     for name in include {
         walk.mark(scan, name.as_slice(), false)?;
@@ -161,9 +188,10 @@ fn new_commits(
             listed.push(name.clone());
         }
         popped += 1;
-        if popped > MAX_COMMITS || scan.past_its_deadline() {
+        if popped > MAX_COMMITS {
             return None;
         }
+        let _over: bool = scan.over_budget(walk.unknown_queued);
         let parents: Vec<Vec<u8>> = scan.commit(name.as_slice())?.parents;
         walk.expanded.insert(name);
         for parent in &parents {
@@ -200,7 +228,8 @@ fn new_commits(
 /// Every blob read is decoded like `git-lfs` decodes it (`lfs_pointer`);
 /// a read that fails,
 /// a malformed tree,
-/// a missing parent (a shallow clone) or a walk past [`MAX_COMMITS`] or [`SCAN_BUDGET`] declines.
+/// a missing parent (a shallow clone) or a walk past [`MAX_COMMITS`] declines.
+/// A walk past [`SCAN_BUDGET`] goes on to its end and says what it still looks through.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -213,8 +242,76 @@ pub fn new_pointer_objects(
     stop: &[Vec<u8>],
     budget: Duration,
 ) -> Option<Vec<String>> {
-    let mut scan: Scan<'_> = Scan::of(database, format, budget);
-    for name in new_commits(&mut scan, include, stop)? {
+    let began: Instant = Instant::now();
+    let mut elapsed = move || {
+        return began.elapsed();
+    };
+    return new_pointer_objects_measured(database, format, include, stop, budget, &mut elapsed).0;
+}
+
+/// What:
+///  The same scan with spent time read through `elapsed`.
+/// Why:
+///   A control crosses the budget without sleeping and proves the scan continues to the same objects.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// newPointerObjectsMeasured(database, format, include, stop, budget, elapsed);
+/// ```
+pub fn new_pointer_objects_measured(
+    database: &ObjectDatabase,
+    format: ObjectFormat,
+    include: &[Vec<u8>],
+    stop: &[Vec<u8>],
+    budget: Duration,
+    elapsed: &mut dyn FnMut() -> Duration,
+) -> (Option<Vec<String>>, bool) {
+    let mut scan: Scan<'_> = Scan::of_measured(database, format, budget, elapsed);
+    let found: Option<Vec<String>> = objects_from_scan(&mut scan, include, stop);
+    return (found, scan.ran_past_budget());
+}
+
+/// Run one scan over the commits `include` reaches and `stop` does not.
+fn objects_from_scan(
+    scan: &mut Scan<'_>,
+    include: &[Vec<u8>],
+    stop: &[Vec<u8>],
+) -> Option<Vec<String>> {
+    let names: Vec<Vec<u8>> = new_commits(scan, include, stop)?;
+    return objects_from_names(scan, names.as_slice());
+}
+
+/// What:
+///  The scan over commit names Git already listed,
+///  such as `rev-list <tips> --not <tracking refs>`.
+/// Why:
+///   Git's commit-graph finds the stops in one pass;
+///  the in-process walk expands every tracking tip newer than an old branch commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// newPointerObjectsOfCommits(database, format, commitNames, budget, elapsed);
+/// ```
+pub(crate) fn new_pointer_objects_of_commits(
+    database: &ObjectDatabase,
+    format: ObjectFormat,
+    commits: &[Vec<u8>],
+    budget: Duration,
+    elapsed: &mut dyn FnMut() -> Duration,
+) -> (Option<Vec<String>>, bool) {
+    let mut scan: Scan<'_> = Scan::of_measured(database, format, budget, elapsed);
+    let found: Option<Vec<String>> = objects_from_names(&mut scan, commits);
+    return (found, scan.ran_past_budget());
+}
+
+/// Compare each commit with its parents and decode the candidate pointers.
+fn objects_from_names(
+    scan: &mut Scan<'_>,
+    commits: &[Vec<u8>],
+) -> Option<Vec<String>> {
+    #[cfg(test)]
+    slow_down_for_a_control();
+    for name in commits {
         let commit: CommitFields = scan.commit(name.as_slice())?;
         let mut parent_trees: Vec<Vec<u8>> = Vec::with_capacity(commit.parents.len());
         for parent in &commit.parents {
@@ -223,12 +320,14 @@ pub fn new_pointer_objects(
         scan.compare(commit.tree.as_slice(), parent_trees.as_slice())?;
     }
     let mut objects: BTreeSet<String> = BTreeSet::new();
+    let candidate_count: usize = scan.candidates().len();
+    let _over: bool = scan.over_budget(candidate_count);
     for candidate in scan.candidates() {
-        if scan.past_its_deadline() {
-            return None;
-        }
         // A blob is read only as far as a pointer can be long; a longer one is no pointer, whatever it holds.
-        let blob = match database.read_no_longer_than(candidate.as_slice(), BLOB_SIZE_CUTOFF - 1)? {
+        let blob = match scan
+            .object_database()
+            .read_no_longer_than(candidate.as_slice(), BLOB_SIZE_CUTOFF - 1)?
+        {
             ShortObject::Whole(read) => read,
             ShortObject::Longer(ObjectKind::Blob) => continue,
             // A file's entry that names a long commit, tree or tag is damage.

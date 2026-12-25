@@ -46,3 +46,6 @@ pub(crate) const WORKTREE_PLACE_ESCAPE_HATCH: &str = "--no-enforce-worktree-plac
 
 /// Wrapper-only flag suppressing the forced-push policy for one `push` invocation.
 pub(crate) const FORCED_PUSH_ESCAPE_HATCH: &str = "--no-enforce-forced-push";
+
+/// Wrapper-only flag suppressing the shallow-fetch policy for one `fetch` or `pull` invocation.
+pub(crate) const SHALLOW_FETCH_ESCAPE_HATCH: &str = "--no-enforce-shallow-fetch";

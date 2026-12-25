@@ -23,11 +23,19 @@
 //! const source = state.intoSource(indexBytes);
 //! ```
 
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::{
     IndexEntry,
     parse_index,
 };
-use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
+// What: A function of the object reader's file that says why a database did not open.
+// Why:  A refusal names the reason that applies, such as a shallow history, instead of a general sentence.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { whyNoObjectDatabase } from './why-the-object-reader-stands-down';
+// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::why_the_object_reader_stands_down::why_no_object_database;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ObjectDatabase;
 use crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::{
     RefValue,
@@ -507,10 +515,10 @@ pub(crate) fn read_state(
     )?;
     let opened: Option<ObjectDatabase> =
         ObjectDatabase::open_of_the_repository_alone(common_dir, None, format);
-    let database: ObjectDatabase = or_unreadable(
-        opened,
-        "the object database has a layout the reader does not know",
-    )?;
+    // `let Some(..) = .. else` takes the database or returns the reason it did not open.
+    let Some(database) = opened else {
+        return Err(CleanRefusal::unreadable(why_no_object_database(common_dir)));
+    };
     let commit_name: Vec<u8> = or_unreadable(
         crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::from_hex(commit.as_bytes(), format),
         "HEAD names no object",

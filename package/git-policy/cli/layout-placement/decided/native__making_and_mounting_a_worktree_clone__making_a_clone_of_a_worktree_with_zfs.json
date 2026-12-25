@@ -1,0 +1,26 @@
+{
+  "native/making_and_mounting_a_worktree_clone/making_a_clone_of_a_worktree_with_zfs/unfinished_add_attempt_record.rs": {
+    "crate": "cli",
+    "folder": "making_a_clone_of_a_worktree_with_zfs",
+    "file": "unfinished_add_attempt_record",
+    "why": "It records who tries to settle an unfinished add and what came of it, beside the other records of a clone add."
+  },
+  "native/making_and_mounting_a_worktree_clone/making_a_clone_of_a_worktree_with_zfs/unfinished_add_record_names.rs": {
+    "crate": "cli",
+    "folder": "making_a_clone_of_a_worktree_with_zfs",
+    "file": "unfinished_add_record_names",
+    "why": "It names the record files the settling of an unfinished add keeps beside the other records of a clone add."
+  },
+  "native/making_and_mounting_a_worktree_clone/making_a_clone_of_a_worktree_with_zfs/unfinished_add_doctor_report.rs": {
+    "crate": "cli",
+    "folder": "making_a_clone_of_a_worktree_with_zfs",
+    "file": "unfinished_add_doctor_report",
+    "why": "It reads the records of a clone add to say in doctor's report which unfinished add stays and why."
+  },
+  "native/making_and_mounting_a_worktree_clone/making_a_clone_of_a_worktree_with_zfs/set_aside_clone_report.rs": {
+    "crate": "cli",
+    "folder": "making_a_clone_of_a_worktree_with_zfs",
+    "file": "set_aside_clone_report",
+    "why": "It words what a person is told about a copy a clone add set aside, from the records of that add."
+  }
+}
