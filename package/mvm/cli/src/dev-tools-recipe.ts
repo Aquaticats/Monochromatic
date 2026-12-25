@@ -12,6 +12,11 @@
 
 import { createHash, } from 'node:crypto';
 
+import {
+  COMPILED_PROGRAM_BUILD_VERSION,
+  type CompiledProgramName,
+  type CompiledProgramRecipeEntry,
+} from './dev-tools-compiled-programs.ts';
 import { DEV_TOOLS_DIGEST_PLACEHOLDER, } from './dev-tools-recipe-paths.ts';
 import {
   devToolsPinsOf,
@@ -54,6 +59,10 @@ export type DevToolsRecipe = {
   when run as root.
    */
   readonly script: string;
+  /**
+   Finished archives the script installs instead of compiling Git and OpenSSH.
+   */
+  readonly compiledPrograms?: Readonly<Partial<Record<CompiledProgramName, CompiledProgramRecipeEntry>>>;
 };
 
 //endregion Shapes
@@ -81,10 +90,12 @@ export type DevToolsRecipe = {
  ```
  */
 export async function devToolsRecipeOf({
+  compiledPrograms,
   root,
   system = 'ubuntu',
   lockText,
 }: {
+  readonly compiledPrograms?: Readonly<Partial<Record<CompiledProgramName, CompiledProgramRecipeEntry>>>;
   readonly root: string;
   readonly system?: DevToolsSystem;
   readonly lockText?: string;
@@ -98,11 +109,23 @@ export async function devToolsRecipeOf({
   },);
   /**
    Script with the digest left as a placeholder so the digest covers every line.
+   The digest uses the source-build form either way, so a cached bake and a
+   cloud source bake of one lock carry the same recipe digest.
    */
-  const template = devToolsRecipeTemplateOf({
+  const digestTemplate = devToolsRecipeTemplateOf({
     pins,
     system,
   },);
+  /**
+   Script the caller receives, installing finished archives when given.
+   */
+  const template = (compiledPrograms === undefined)
+    ? digestTemplate
+    : devToolsRecipeTemplateOf({
+      compiledPrograms,
+      pins,
+      system,
+    },);
   /**
    Package names the script installs on this system.
    */
@@ -122,17 +145,19 @@ export async function devToolsRecipeOf({
         : machineTracesRemovalScript(),
       // What the CachyOS container image adds around the recipe, so a change to it bakes the image anew.
       ...((system === 'cachyos') ? { containerImageSteps: PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } : {}),
+      compiledProgramDeliveryVersion: COMPILED_PROGRAM_BUILD_VERSION,
       packages,
       pins,
     },),)
     .update('\n',)
-    .update(template,)
+    .update(digestTemplate,)
     .digest('hex',)
     .slice(
     0,
     DIGEST_HEX_LENGTH,
     );
   return {
+    ...(compiledPrograms === undefined ? {} : { compiledPrograms, }),
     digest,
     script: template.replaceAll(
       DEV_TOOLS_DIGEST_PLACEHOLDER,

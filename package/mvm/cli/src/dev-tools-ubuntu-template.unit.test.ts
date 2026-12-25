@@ -32,6 +32,7 @@ import {
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
 
 import type { LinuxImageSpec, } from '../dist/final/node/index.mjs';
+import { installCompiledProgramBuilder, } from './fixture.compiled-program-builder.ts';
 import { it, } from './fixture.test-limits.ts';
 
 //region Disposable home and stand-ins
@@ -54,6 +55,7 @@ const WHOLE_TEMPLATE = 'whole template written by the stand-in\n';
 const home = await mkdtemp(join(scratchRoot(), 'mvm-dev-tools-ubuntu-template-',),);
 process.env.HOME = home;
 process.env.XDG_CACHE_HOME = join(home, 'cache',);
+await installCompiledProgramBuilder({ home, },);
 
 const { templateSession, } = await import('./fixture.cli-harness.ts');
 await using _session = await templateSession(home,);

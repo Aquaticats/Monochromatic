@@ -142,6 +142,7 @@ export function templateUserData(
     name,
   }: {
     readonly devTools?: {
+      readonly compiledFiles?: readonly { readonly bytes: Uint8Array; readonly guestName: string; readonly isoName: string }[];
       readonly script: string;
       readonly scriptPath: string
     };
@@ -218,6 +219,7 @@ export async function createSeedIso({
   vmDir,
 }: {
   readonly devTools?: {
+    readonly compiledFiles?: readonly { readonly bytes: Uint8Array; readonly guestName: string; readonly isoName: string }[];
     readonly script: string;
     readonly scriptPath: string
   };
@@ -296,6 +298,12 @@ local-hostname: ${name}
         data: metaData,
         name: 'meta-data',
       },
+      ...(devTools?.compiledFiles ?? []).map(function compiledFile(file,) {
+        return {
+          data: file.bytes,
+          name: file.isoName,
+        };
+      },),
     ],
     volumeId: 'cidata',
   },);

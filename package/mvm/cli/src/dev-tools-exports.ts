@@ -43,6 +43,19 @@ export {
   machineTracesRemovalScript,
   type DevToolsRecipe,
 } from './dev-tools-recipe.ts';
+export {
+  COMPILED_PROGRAM_BUILDER_ENV,
+  compiledProgramFolderOf,
+  compiledProgramKey,
+  compiledProgramRecipeEntriesOf,
+  devToolsCompiledProgramInputsOf,
+  ensureCompiledProgram,
+  ensureDevToolsCompiledPrograms,
+  type CompiledProgramBuilder,
+  type CompiledProgramName,
+  type DevToolsCompiledProgram,
+  type DevToolsCompiledProgramInput,
+} from './dev-tools-compiled-programs.ts';
 export { PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } from './pacman-hooks-in-a-container.ts';
 export {
   privateMaterialFindingsIn,

@@ -26,6 +26,7 @@ import {
   DEV_TOOLS_RUSTUP_HOME,
   DEV_TOOLS_RUSTUP_INIT_PATH,
 } from './dev-tools-recipe-paths.ts';
+import type { CompiledProgramName, CompiledProgramRecipeEntry, } from './dev-tools-compiled-programs.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
 import {
   devToolsPackageCleanLinesOf,
@@ -155,9 +156,11 @@ function binaryInstallLinesOf({
  ```
  */
 export function devToolsRecipeTemplateOf({
+  compiledPrograms,
   pins,
   system = 'ubuntu',
 }: {
+  readonly compiledPrograms?: Readonly<Partial<Record<CompiledProgramName, CompiledProgramRecipeEntry>>>;
   readonly pins: DevToolsRecipePins;
   readonly system?: DevToolsSystem;
 },): string {
@@ -228,9 +231,9 @@ export function devToolsRecipeTemplateOf({
       release: pins.podman,
       stripComponents: 0,
     },),
-    ...gitBuildLinesOf(pins,),
+    ...gitBuildLinesOf(pins, compiledPrograms?.git?.sha256,),
     ...gitLfsLinesOf(pins,),
-    ...opensshBuildLinesOf(pins,),
+    ...opensshBuildLinesOf(pins, compiledPrograms?.openssh?.sha256,),
     ...rustLinesOf(pins,),
     `mkdir --parents ${DEV_TOOLS_BIN_DIR}`,
     `printf '%s\\n' '#!/bin/sh' 'export RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME}' 'exec ${DEV_TOOLS_RUSTUP_CARGO_HOME}/bin/rustup "$@"' > ${DEV_TOOLS_BIN_DIR}/rustup`,

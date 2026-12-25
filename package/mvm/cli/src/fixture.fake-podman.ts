@@ -54,6 +54,14 @@ type FakeState = {
    Machine-traces removal script of each build, in build order.
    */
   builtTraces?: string[];
+  /**
+   Recipe script of each build, in build order.
+   */
+  builtRecipes?: string[];
+  /**
+   Compiler command lines each build's recipe asked for, in build order.
+   */
+  compilerInvocations?: number[];
 };
 
 //endregion Shapes
@@ -357,6 +365,32 @@ async function buildOf({
   state.builtTraces = [
     ...(state.builtTraces ?? []),
     traces,
+  ];
+  /**
+   Recipe script standing in the build folder.
+   */
+  const recipe = await readFile(
+    join(
+      args.at(-1) ?? '',
+      'mvm-dev-tools-recipe.sh',
+    ),
+    'utf8',
+  );
+  state.builtRecipes = [
+    ...(state.builtRecipes ?? []),
+    recipe,
+  ];
+  /**
+   Recipe lines that invoke a compiler or build tool.
+   */
+  const compilerLines = recipe.split('\n',)
+    .filter(function compiles(line,) {
+      return (/(^|[\s(])(make|gcc|cc|clang|rustc|cargo|cmake|ninja)([\s]|$)/u).test(line,)
+        || line.includes('./configure',);
+    },);
+  state.compilerInvocations = [
+    ...(state.compilerInvocations ?? []),
+    compilerLines.length,
   ];
   if ((state.refusedBuildsOf ?? []).some(function refuses(name,) {
     return reference.startsWith(`${name}:`,);

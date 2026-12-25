@@ -7,6 +7,7 @@
  */
 
 import {
+  copyFile,
   mkdir,
   mkdtemp,
   rm,
@@ -24,9 +25,17 @@ import { imageBuildLimitArguments, } from '@monochromatic-dev/container-limit-co
 import { CACHYOS_IMAGE_NAME, } from '../../cachyos-image-name.ts';
 import { CACHE_DIR, } from '../../config.ts';
 import {
+  COMPILED_PROGRAM_DELIVERY_FILES,
+  COMPILED_PROGRAM_GUEST_DIR,
+  compiledProgramRecipeEntriesOf,
+  devToolsCompiledProgramInputsOf,
+  ensureDevToolsCompiledPrograms,
+} from '../../dev-tools-compiled-programs.ts';
+import {
   DEV_TOOLS_GUEST_SCRIPT_PATH,
   DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH,
 } from '../../dev-tools-recipe-paths.ts';
+import { devToolsPinsOf, } from '../../dev-tools-recipe-pins.ts';
 import {
   devToolsRecipeOf,
   machineTracesRemovalScript,
@@ -232,6 +241,17 @@ export function containerfileOf({
     ...(system === 'ubuntu' ? ['ENV DEBIAN_FRONTEND=noninteractive',] : []),
     // Before the recipe, so that no install of the build or of a container has its hooks refused.
     ...(system === 'cachyos' ? [`RUN ${PACMAN_HOOKS_IN_A_CONTAINER_COMMAND}`,] : []),
+    ...(Object.keys(recipe.compiledPrograms ?? {},).length === 0
+      ? []
+      : [
+        `RUN mkdir --parents ${COMPILED_PROGRAM_GUEST_DIR}`,
+        ...COMPILED_PROGRAM_DELIVERY_FILES.flatMap(function copiesOf(file,) {
+          return [
+            `COPY ${file.archiveName} ${COMPILED_PROGRAM_GUEST_DIR}/${file.archiveName}`,
+            `COPY ${file.checksumName} ${COMPILED_PROGRAM_GUEST_DIR}/${file.checksumName}`,
+          ];
+        },),
+      ]),
     `COPY mvm-dev-tools-recipe.sh ${DEV_TOOLS_GUEST_SCRIPT_PATH}`,
     `COPY mvm-machine-traces-removal.sh ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH}`,
     `RUN chmod 0755 ${DEV_TOOLS_GUEST_SCRIPT_PATH} ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && /bin/sh ${DEV_TOOLS_GUEST_SCRIPT_PATH} && /bin/sh ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && rm --force ${DEV_TOOLS_GUEST_SCRIPT_PATH} ${DEV_TOOLS_MACHINE_TRACES_GUEST_SCRIPT_PATH} && ${cleanup}`,
@@ -280,7 +300,8 @@ export async function ensurePodmanDevToolsImage({
   readonly system?: DevToolsSystem;
 } & PodmanCachyosImageOptions,): Promise<PodmanDevToolsImage> {
   /**
-   The recipe the image holds.
+   Recipe whose digest names the image; its script is made with the finished
+   archives below once a build is needed.
    */
   const recipe = await devToolsRecipeOf({
     root,
@@ -311,6 +332,25 @@ export async function ensurePodmanDevToolsImage({
       reference,
     };
   }
+  /**
+   Pins of the recipe.
+   */
+  const pins = await devToolsPinsOf({ root, },);
+  /**
+   Finished archives of the two compiled programs, built on a rented machine
+   only when the cache lacks them.
+   */
+  const compiled = await ensureDevToolsCompiledPrograms({
+    programs: devToolsCompiledProgramInputsOf(pins,),
+  },);
+  /**
+   Recipe the image holds, installing the finished archives.
+   */
+  const builtRecipe = await devToolsRecipeOf({
+    compiledPrograms: compiledProgramRecipeEntriesOf(compiled,),
+    root,
+    system,
+  },);
   /**
    Plain image the Containerfile's first line names.
    */
@@ -353,7 +393,7 @@ export async function ensurePodmanDevToolsImage({
     ),
     containerfileOf({
       baseImage,
-      recipe,
+      recipe: builtRecipe,
       system,
     },),
   );
@@ -362,7 +402,7 @@ export async function ensurePodmanDevToolsImage({
       buildDir,
       'mvm-dev-tools-recipe.sh',
     ),
-    recipe.script,
+    builtRecipe.script,
   );
   await writeFile(
     join(
@@ -371,6 +411,30 @@ export async function ensurePodmanDevToolsImage({
     ),
     machineTracesRemovalScript((system === 'cachyos') ? { pacmanKeyringMadeBy: 'image-build', } : {},),
   );
+  for (const file of COMPILED_PROGRAM_DELIVERY_FILES) {
+    /**
+     One finished program archive copied into the build context.
+     */
+    const program = compiled.get(file.program,);
+    if (program === undefined)
+      continue;
+    // oxlint-disable-next-line no-await-in-loop -- one archive at a time into the build folder
+    await copyFile(
+      program.archivePath,
+      join(
+        buildDir,
+        file.archiveName,
+      ),
+    );
+    // oxlint-disable-next-line no-await-in-loop -- one checksum beside its archive
+    await writeFile(
+      join(
+        buildDir,
+        file.checksumName,
+      ),
+      `${program.sha256}\n`,
+    );
+  }
   /**
    What `podman build` answered.
    */
