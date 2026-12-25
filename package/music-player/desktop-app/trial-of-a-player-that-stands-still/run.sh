@@ -9,7 +9,7 @@ as_root() { if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@"; fi; }
 as_root env DEBIAN_FRONTEND=noninteractive apt-get update -qq
 as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
   build-essential cmake ninja-build clang libclang-dev pkg-config libpipewire-0.3-dev libasound2-dev \
-  libwayland-dev libxkbcommon-dev libfontconfig1-dev libfreetype-dev libegl1-mesa-dev libgl1-mesa-dev podman >/dev/null
+  libwayland-dev libxkbcommon-dev libfontconfig1-dev libfreetype-dev libegl1-mesa-dev libgl1-mesa-dev podman runc >/dev/null
 cd -- "$app" || exit 1
 export SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types
 cargo build --locked 2>&1 | tail -3
@@ -17,18 +17,24 @@ binary="$(cargo build --locked --message-format=json 2>/dev/null | grep '"reason
 echo "BINARY $binary"
 [ -x "$binary" ] || exit 1
 . /etc/os-release
+# Some rented images carry a crun too old for their podman; take the first runtime that starts a container.
+runtime=none
+for candidate in crun /usr/bin/crun runc; do
+  if as_root podman --runtime "$candidate" run --rm "docker.io/library/$ID:$VERSION_ID" true >/dev/null 2>&1; then runtime="$candidate"; break; fi
+done
+echo "RUNTIME $runtime"; as_root podman --runtime "$runtime" --version
+[ "$runtime" != none ] || exit 1
 work="$(mktemp -d)"
 mkdir -p "$work/out"
 cp "$binary" "$work/player"
 cp "$here/trial.py" "$here/server.sh" "$work/"
 # The image is made by running its base and committing it: this machine refuses the overlay that podman build mounts over its context.
-as_root podman rm -f stall-base >/dev/null 2>&1
-as_root podman run --name stall-base -v "$here/null-sink.conf:/null-sink.conf:ro" "docker.io/library/$ID:$VERSION_ID" sh -c \
+as_root podman --runtime "$runtime" rm -f stall-base >/dev/null 2>&1
+as_root podman --runtime "$runtime" run --name stall-base -v "$here/null-sink.conf:/null-sink.conf:ro" "docker.io/library/$ID:$VERSION_ID" sh -c \
   'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends dbus pipewire pipewire-bin wireplumber sway gdb libglib2.0-bin ffmpeg python3 xdg-user-dirs util-linux libpipewire-0.3-0 libfontconfig1 libfreetype6 libwayland-client0 libwayland-egl1 libwayland-cursor0 libxkbcommon0 libegl1 libgl1 libegl-mesa0 libgl1-mesa-dri fonts-dejavu-core && mkdir -p /etc/pipewire/pipewire.conf.d && cp /null-sink.conf /etc/pipewire/pipewire.conf.d/50-null-sink.conf' \
   >"$work/image.log" 2>&1 || { tail -30 "$work/image.log"; exit 1; }
-as_root podman commit -q stall-base stall-trial >/dev/null || exit 1
-as_root podman run --rm stall-trial sh -c 'pipewire --version; wireplumber --version; sway --version' 2>&1 | head -8
-deadline=$((SECONDS + minutes * 60))
+as_root podman --runtime "$runtime" commit -q stall-base stall-trial >/dev/null || exit 1
+as_root podman --runtime "$runtime" run --rm stall-trial sh -c 'pipewire --version; wireplumber --version; sway --version' 2>&1 | head -8
 # One lane per line: processors of the player, processors of the server and bus.
 lane() {
   local lane="$1" player_cpus="$2" server_cpus="$3" round=0
@@ -37,19 +43,19 @@ lane() {
     local run="l$lane-r$round-p$player_cpus-s$server_cpus"
     local out="$work/out/$run"
     mkdir -p "$out" "$work/mp-$run"
-    as_root podman run -d --name "srv-$run" --cpus "$server_cpus" --memory 2g --pids-limit 512 \
+    as_root podman --runtime "$runtime" run -d --name "srv-$run" --cpus "$server_cpus" --memory 2g --pids-limit 512 \
       -v "$work/mp-$run:/run/mp" -v "$out:/out" -v "$work/server.sh:/server.sh:ro" stall-trial bash /server.sh >/dev/null
     for _ in $(seq 200); do [ -S "$work/mp-$run/wayland-1" ] && [ -S "$work/mp-$run/pipewire-0" ] && break; sleep 0.1; done
     sleep 2
     local root=""
     [ "$(id -u)" = 0 ] || root=sudo
-    timeout 400 $root podman run --rm --name "ply-$run" --cpus "$player_cpus" --memory 3g --pids-limit 1024 --cap-add SYS_PTRACE \
+    timeout 400 $root podman --runtime "$runtime" run --rm --name "ply-$run" --cpus "$player_cpus" --memory 3g --pids-limit 1024 --cap-add SYS_PTRACE \
       -v "$work/mp-$run:/run/mp" -v "$work/out:/out" -v "$work/player:/player:ro" -v "$work/trial.py:/trial.py:ro" \
       stall-trial python3 /trial.py "$run" >"$out/trial.log" 2>&1
     local code=$?
-    as_root podman logs "srv-$run" >"$out/server-container.log" 2>&1
-    as_root podman inspect -f 'server still running: {{.State.Running}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' "srv-$run" >>"$out/server-container.log" 2>&1
-    as_root podman rm -f "ply-$run" "srv-$run" >/dev/null 2>&1
+    as_root podman --runtime "$runtime" logs "srv-$run" >"$out/server-container.log" 2>&1
+    as_root podman --runtime "$runtime" inspect -f 'server still running: {{.State.Running}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' "srv-$run" >>"$out/server-container.log" 2>&1
+    as_root podman --runtime "$runtime" rm -f "ply-$run" "srv-$run" >/dev/null 2>&1
     grep -E '^(OK|STALL|DIED)' "$out/trial.log" || { echo "OTHER run=$run exit=$code"; tail -5 "$out/trial.log"; tail -5 "$out/player.log"; tail -5 "$out/sway.log"; }
     if [ "$code" != 0 ]; then
       grep '^step' "$out/trial.log" | tail -4
@@ -64,6 +70,11 @@ lane() {
   done
   echo "LANE $lane ran $round rounds"
 }
+# One run first: a trial that cannot run at all ends here rather than after the whole time.
+deadline=$((SECONDS + 1))
+lane 0 2 2
+grep -qE '^(OK|STALL)' "$work"/out/*/trial.log || { echo "THE FIRST RUN DID NOT WORK"; exit 1; }
+deadline=$((SECONDS + minutes * 60))
 lane 1 0.5 0.5 &
 lane 2 1 1 &
 lane 3 2 1 &
