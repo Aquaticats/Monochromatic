@@ -4,6 +4,8 @@ Status:
 unapproved and non-final.
 A Pi run wrote this page on 2026-12-20T02:30:00-05:00,
 updated 2026-12-22T14:15:04-05:00 for `run-commit`,
+updated 2026-12-25 for the notification posted through
+`@monochromatic-dev/desktop-notification-core`,
 and its report cites no owner acceptance.
 What is done:
 the `local-beam-gcloud` virtual provider tries local libvirt under the `LXO`
@@ -14,8 +16,8 @@ records the provider in `provider-records/<name>.json`,
 routes follow-ups through that record,
 adopts or reconciles crashed creates,
 sweeps all three providers on destroy and cleanup,
-and tells the owner through `notify-send` plus a refusal record line when all
-three refuse for capacity.
+and tells the owner by a desktop notification plus a refusal record line when
+all three refuse for capacity.
 Its `run-commit` applies the same kind filter:
 a container job tries this workstation's Podman under the `LXO` probe,
 then Beam's container sandbox from its default Ubuntu image;
@@ -52,6 +54,7 @@ Google Cloud's error codes on the installed `gcloud` 596.0.1 source,
 and the 60% threshold on `AGENTS.md` rule `LXO`.
 What is open:
 no live create was run through the virtual provider,
-the desktop notification's real delivery rests on the test stand-in and the
-existing settled-notification plugin's measurements,
+the desktop notification was not shown on a real desktop:
+this package's tests read what it posts through a stand-in,
+and delivery rests on the tests and measurements of the notification package,
 and no full live `run-commit` ran through the virtual provider.
