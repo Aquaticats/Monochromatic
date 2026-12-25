@@ -1,0 +1,40 @@
+/**
+ The checks whose record step keeps a state token, the packages that are red, and how each joins its shards' tokens.
+
+ Every reader and writer of that state asks here: the quick job's carry step, which must carry the token with a passed
+ check or the next plan calls the record malformed and runs everything, and the record reader, which joins the parts of a
+ sharded run.
+
+ @module
+ */
+
+import {
+  CLOSURE_RUST_CHECK_ID,
+  mergeClosureRecordStates,
+} from './ci-push-checks-closure-record-state.ts';
+import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
+import { PACKAGE_TESTS_CHECK_ID, } from './ci-push-checks-package-tests-check.ts';
+import { mergePackageRecordStates, } from './ci-push-checks-per-package-record-state.ts';
+
+/**
+ Joins one state token from every shard of a run into the token of the whole run.
+ */
+export type StateMerge = (request: { readonly states: readonly string[]; },) => string;
+
+/**
+ Each check that keeps a state, by its id, with how its shards' tokens join.
+ */
+export const STATE_MERGE_OF_CHECK: ReadonlyMap<string, StateMerge> = new Map<string, StateMerge>([
+  [
+    CLOSURE_RUST_CHECK_ID,
+    mergeClosureRecordStates,
+  ],
+  [
+    OXLINT_PACKAGES_CHECK_ID,
+    mergePackageRecordStates,
+  ],
+  [
+    PACKAGE_TESTS_CHECK_ID,
+    mergePackageRecordStates,
+  ],
+],);
