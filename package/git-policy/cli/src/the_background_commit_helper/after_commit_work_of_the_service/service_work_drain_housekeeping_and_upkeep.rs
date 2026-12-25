@@ -290,14 +290,13 @@ pub(super) fn say_housekeeping_left_for_a_later_round(
     names: &[String],
     left_where: &'static str,
 ) {
-    let line: String = housekeeping_left_line(
-        names,
-        git_dir,
-        slice.spent_ms(),
-        slice.bound().as_millis(),
+    let line: String =
+        housekeeping_left_line(names, git_dir, slice.spent_ms(), slice.bound().as_millis());
+    let _said: bool = say_the_left_line_once(
+        (git_dir, left_where),
+        names.join(" ").as_str(),
+        line.as_str(),
     );
-    let _said: bool =
-        say_the_left_line_once((git_dir, left_where), names.join(" ").as_str(), line.as_str());
 }
 
 /// What:
