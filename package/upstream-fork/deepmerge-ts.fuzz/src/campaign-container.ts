@@ -21,8 +21,8 @@ import {
 } from 'node:path';
 import { parseArgs, } from 'node:util';
 
-import { containerLimitArguments, } from '../../container-limit/core/src/index.ts';
-import { pnpmStoreMountArguments, } from '../../test-harness/core-matrix/src/pnpm-store-mount.ts';
+import { containerLimitArguments, } from '../../../container-limit/core/src/index.ts';
+import { pnpmStoreMountArguments, } from '../../../test-harness/core-matrix/src/pnpm-store-mount.ts';
 
 //region Container bounds
 
@@ -42,7 +42,7 @@ const NODE_CONTAINER_BOUND = {
 /**
  This process's argument vector.
  */
-const argv = process.argv;
+const { argv, } = process;
 
 /**
  Words the task forwarded after its command.
@@ -124,7 +124,7 @@ await mkdir(
 /**
  Node version whose major number tags the container image.
  */
-const nodeVersion = process.versions.node;
+const { node: nodeVersion, } = process.versions;
 
 /**
  Node major version for the container image tag.
