@@ -139,7 +139,8 @@ await describe({
               },
               options: { concurrency: CONCURRENCY, },
             },),
-          size: 10_000,
+          size: 20_000,
+          repeats: 15,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
@@ -177,7 +178,8 @@ await describe({
               },
               options: { concurrency: UNBOUNDED_CONCURRENCY, },
             },),
-          size: 10_000,
+          size: 20_000,
+          repeats: 15,
           maxRatio: MAX_GROWTH_PER_DOUBLING,
         },);
         printMeasurement({
