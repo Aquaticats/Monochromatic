@@ -174,7 +174,10 @@ fn compare_after_all(
             "It is set aside, and the commit service looks through it later"
         }
     };
-    say(format!("the first copy for `{slot}` is not thrown away at once: {reason}. {next}").as_str());
+    say(
+        format!("the first copy for `{slot}` is not thrown away at once: {reason}. {next}")
+            .as_str(),
+    );
     return AsItWasMade::ProveIt;
 }
 
@@ -237,21 +240,30 @@ fn ask_and_unmount(
     if mounted {
         // Pages written through `mmap` move their file's times and take their space only once written out.
         if let Err(reason) = sync_the_folder(place.destination) {
-            return Ok((compare_after_all(place.slot, reason.as_str(), every_entry), lines));
+            return Ok((
+                compare_after_all(place.slot, reason.as_str(), every_entry),
+                lines,
+            ));
         }
         // A read while mounted only spares a touched copy an unmount and a mount. It proves nothing by itself:
         // a writer may stand.
         let counted: u64 = match written_now(place, record) {
             Ok(now) => now,
             Err(reason) => {
-                return Ok((compare_after_all(place.slot, reason.as_str(), every_entry), lines));
+                return Ok((
+                    compare_after_all(place.slot, reason.as_str(), every_entry),
+                    lines,
+                ));
             }
         };
         if counted != made_with {
             match show_the_mounted_copy_untouched(place, record, every_entry) {
                 Ok(found) => shown = Some(found),
                 Err(reason) => {
-                    return Ok((compare_after_all(place.slot, reason.as_str(), every_entry), lines));
+                    return Ok((
+                        compare_after_all(place.slot, reason.as_str(), every_entry),
+                        lines,
+                    ));
                 }
             }
         }
@@ -271,7 +283,10 @@ fn ask_and_unmount(
             let changed: Option<String> =
                 why_it_changed_since_it_was_shown(found, record).map_err(StepRefusal::refused)?;
             if let Some(reason) = changed {
-                return Ok((compare_after_all(place.slot, reason.as_str(), every_entry), lines));
+                return Ok((
+                    compare_after_all(place.slot, reason.as_str(), every_entry),
+                    lines,
+                ));
             }
         }
         None => {
@@ -355,11 +370,8 @@ pub(crate) fn unmount_the_added_clone_if_nobody_wrote_into_it(
         destination: steps.route.destination.as_path(),
         device: steps.device,
     };
-    let (made, lines): (AsItWasMade, Vec<String>) = unmount_a_clone_nobody_wrote_into(
-        place,
-        record,
-        EveryEntry::IsNotReadWhileSomebodyWaits,
-    )?;
+    let (made, lines): (AsItWasMade, Vec<String>) =
+        unmount_a_clone_nobody_wrote_into(place, record, EveryEntry::IsNotReadWhileSomebodyWaits)?;
     for line in lines {
         steps.out.borrow_mut().push(line);
     }
@@ -409,10 +421,7 @@ pub(crate) fn a_gone_clone_needs_no_proof(
     // replaced, and the handler keeps its hands off the copy.
     cancel_a_pending_mount(device, record.clone_dataset.as_str())?;
     return Ok(the_copy_holds_what_it_was_made_with(
-        device,
-        slot,
-        record,
-        made_with,
+        device, slot, record, made_with,
     ));
 }
 

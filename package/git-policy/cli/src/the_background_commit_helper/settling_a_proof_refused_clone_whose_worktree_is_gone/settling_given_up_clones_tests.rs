@@ -182,7 +182,11 @@ fn plant(name: &str) -> Planted {
         // A record at `settling` carries the slot's `.git` pointer, or its reader refuses it.
         Some(b"gitdir: fixture\n".to_vec()),
     );
-    let key: String = given_up_key(record.clone_guid.expect("a settling record names its clone"));
+    let key: String = given_up_key(
+        record
+            .clone_guid
+            .expect("a settling record names its clone"),
+    );
     let folder: PathBuf = given_up_folder(&common).join(&key);
     std::fs::create_dir_all(&folder).expect("the clone's folder");
     let held: std::fs::File = std::fs::File::open(&folder).expect("the folder opens");
@@ -268,7 +272,10 @@ fn a_clone_with_something_else_is_kept_named_once_and_not_read_again() {
     assert!(said.contains("person-note.txt"), "{said}");
     assert!(said.contains(&planted.record.clone_dataset), "{said}");
     assert!(said.contains("mount --types zfs"), "{said}");
-    assert_eq!(settle_the_given_up_clones(&planted.common, &pool), Vec::<String>::new());
+    assert_eq!(
+        settle_the_given_up_clones(&planted.common, &pool),
+        Vec::<String>::new()
+    );
     assert_eq!(pool.taken(), Vec::<String>::new());
     assert_eq!(shown(&planted.common), "", "said once");
 

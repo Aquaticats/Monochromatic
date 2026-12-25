@@ -169,10 +169,11 @@ pub(super) fn roll_back_the_unfinished_add(
             device: &device,
         };
         // The rollback's tree proof reads every entry anyway when it is needed, so the walk may answer first.
-        let (made, _lines) = match unmount_a_clone_nobody_wrote_into(place, &record, EveryEntry::MayBeRead) {
-            Ok(made) => made,
-            Err(refusal) => return Err(refusal.message),
-        };
+        let (made, _lines) =
+            match unmount_a_clone_nobody_wrote_into(place, &record, EveryEntry::MayBeRead) {
+                Ok(made) => made,
+                Err(refusal) => return Err(refusal.message),
+            };
         match made {
             AsItWasMade::Untouched => {
                 tree_proved = true;

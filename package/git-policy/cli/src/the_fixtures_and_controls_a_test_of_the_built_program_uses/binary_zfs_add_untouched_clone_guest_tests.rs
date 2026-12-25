@@ -217,7 +217,10 @@ fn set_aside_clones(fixture: &Fixture) -> Vec<(String, BindingRecord)> {
         let Ok(bytes) = std::fs::read(entry.path().join(format!("{key}.binding"))) else {
             continue;
         };
-        found.push((key, parse_binding(&bytes).expect("the set-aside clone's binding reads")));
+        found.push((
+            key,
+            parse_binding(&bytes).expect("the set-aside clone's binding reads"),
+        ));
     }
     return found;
 }
@@ -565,7 +568,10 @@ fn a_write_into_the_first_clone_keeps_it(
         .file_name()
         .and_then(std::ffi::OsStr::to_str)
         .expect("a file name");
-    assert!(notice.contains(named), "the written path is named: {notice}");
+    assert!(
+        notice.contains(named),
+        "the written path is named: {notice}"
+    );
     assert!(notice.contains(clone.as_str()), "{notice}");
     {
         let read: ReadingAClone = ReadingAClone::of(clone.as_str());
@@ -1862,7 +1868,8 @@ fn add_that_compares(
     std::fs::remove_file(fixture.home().join(format!("{name}.clone-written")))
         .expect("the record of the written space is removed");
     at_proof(fixture, name);
-    let output: Output = release_until_the_add_ends(fixture, child, release.as_path(), at_the_proof);
+    let output: Output =
+        release_until_the_add_ends(fixture, child, release.as_path(), at_the_proof);
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(output.status.success(), "the add ended: {said}");
     assert!(said.contains("made the worktree as a ZFS clone"), "{said}");
@@ -1970,7 +1977,10 @@ fn a_snapshot_of_the_second_clone_taken_while_it_is_compared_does_not_end_the_ad
     let (output, key) = add_that_compares(&fixture, name, nothing, snapshot_the_second_clone);
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(set_aside_clones(&fixture).is_empty(), "{said}");
-    assert!(!fixture.dataset_stands(fixture.clone(name).as_str()), "{said}");
+    assert!(
+        !fixture.dataset_stands(fixture.clone(name).as_str()),
+        "{said}"
+    );
     assert!(
         !fixture.dataset_stands(comparison_clone_of(&fixture, key.as_str()).as_str()),
         "{said}"
@@ -1993,7 +2003,10 @@ fn a_snapshot_of_the_first_clone_taken_before_the_proof_does_not_end_an_add_that
     let (output, _key) = add_that_compares(&fixture, name, snapshot_the_first_clone, nothing);
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(set_aside_clones(&fixture).is_empty(), "{said}");
-    assert!(!fixture.dataset_stands(fixture.clone(name).as_str()), "{said}");
+    assert!(
+        !fixture.dataset_stands(fixture.clone(name).as_str()),
+        "{said}"
+    );
     remove_the_new_worktree(&fixture, name);
     fixture.restore_the_proof_retry_file();
 }
@@ -2084,7 +2097,9 @@ fn a_clone_the_add_cannot_tell_untouched_at_once_is_set_aside_and_not_read() {
     let clone: String = fixture.clone(name);
     let second: BindingRecord = fixture.binding(name).expect("the new worktree's binding");
     assert!(
-        second.clone_dataset.starts_with(format!("{clone}-").as_str()),
+        second
+            .clone_dataset
+            .starts_with(format!("{clone}-").as_str()),
         "the next clone takes a name of its own: {}",
         second.clone_dataset
     );

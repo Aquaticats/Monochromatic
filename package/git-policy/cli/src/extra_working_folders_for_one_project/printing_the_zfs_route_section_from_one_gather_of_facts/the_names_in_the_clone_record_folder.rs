@@ -216,7 +216,9 @@ fn read_name(
     name: &str,
 ) {
     // The two folders the wrapper itself keeps beside its records hold no slot's record.
-    if is_known_staging_name(name) || name == FORCED_ACTS_FOLDER || name == LEFT_OVER_FOLDER
+    if is_known_staging_name(name)
+        || name == FORCED_ACTS_FOLDER
+        || name == LEFT_OVER_FOLDER
         || name == GIVEN_UP_FOLDER
     {
         return;

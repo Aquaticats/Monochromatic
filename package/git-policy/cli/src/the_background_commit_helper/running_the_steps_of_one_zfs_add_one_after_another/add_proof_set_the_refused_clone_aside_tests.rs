@@ -70,9 +70,9 @@ fn an_add_beside_a_set_aside_clone_takes_new_names() {
     );
     assert_ne!(after.origin_snapshot, before.origin_snapshot);
     assert!(
-        after.origin_snapshot.starts_with(&format!(
-            "{CHECKOUT_DATASET}@git-worktree-clone-origin-"
-        )),
+        after
+            .origin_snapshot
+            .starts_with(&format!("{CHECKOUT_DATASET}@git-worktree-clone-origin-")),
         "{}",
         after.origin_snapshot
     );

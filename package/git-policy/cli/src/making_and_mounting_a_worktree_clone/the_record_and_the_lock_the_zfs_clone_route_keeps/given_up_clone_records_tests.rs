@@ -98,7 +98,11 @@ fn only_a_folder_with_its_binding_is_a_given_up_clone() {
         Some(b"gitdir: fixture\n".to_vec()),
     );
     // `expect` unwraps the record's clone number.
-    let key: String = given_up_key(record.clone_guid.expect("a settling record names its clone"));
+    let key: String = given_up_key(
+        record
+            .clone_guid
+            .expect("a settling record names its clone"),
+    );
     keep_under(&common, &key, &record);
     // A folder that holds no binding.
     std::fs::create_dir_all(given_up_folder(&common).join("given-up-1"))

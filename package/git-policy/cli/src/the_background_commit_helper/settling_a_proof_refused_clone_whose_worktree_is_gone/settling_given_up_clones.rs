@@ -346,7 +346,12 @@ fn look_through_one(
     // or a pass that was stopped after destroying it,
     // leaves its snapshot and records.
     let Some(found) = live else {
-        return Some(end_the_given_up_clone(common_dir, clone, pool, "which is gone"));
+        return Some(end_the_given_up_clone(
+            common_dir,
+            clone,
+            pool,
+            "which is gone",
+        ));
     };
     if found.guid != guid {
         return Some(end_the_given_up_clone(
@@ -423,14 +428,11 @@ fn prove_and_end(
     );
     // `ok` turns a refusal into nothing, `flatten` joins the two layers of "nothing", and `and_then` takes the
     // digest out of a marker that holds one.
-    let baseline: Option<String> = read_settle_marker(
-        clone.folder.as_path(),
-        clone.key.as_str(),
-        &record.nonce,
-    )
-    .ok()
-    .flatten()
-    .and_then(|marker| return marker.tree);
+    let baseline: Option<String> =
+        read_settle_marker(clone.folder.as_path(), clone.key.as_str(), &record.nonce)
+            .ok()
+            .flatten()
+            .and_then(|marker| return marker.tree);
     let request: TheSettleProofRequest<'_> = TheSettleProofRequest {
         common_dir,
         home: clone.folder.as_path(),
@@ -444,8 +446,7 @@ fn prove_and_end(
         let kept_path: std::path::PathBuf = clone.folder.join(kept_path_name(clone.key.as_str()));
         if std::fs::symlink_metadata(kept_path).is_ok() {
             attempt.state = AttemptState::Stays;
-            attempt.seen =
-                what_the_records_say(clone.folder.as_path(), clone.key.as_str(), record);
+            attempt.seen = what_the_records_say(clone.folder.as_path(), clone.key.as_str(), record);
             attempt.said = said.clone();
             let _kept: std::io::Result<()> = write_attempt(
                 clone.folder.as_path(),
