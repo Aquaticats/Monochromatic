@@ -393,6 +393,31 @@ const MANUAL_PASSED: readonly string[] = [
 ];
 
 /**
+ The step the push checks' Android job runs when its check ran and did not pass.
+ */
+const ANDROID_FAILED: string = `failed music-player-android-app ${
+  CHECK_CATALOGUE.find(function isAndroid(candidate,) {
+    return candidate.id === 'music-player-android-app';
+  },)
+    ?.marker ?? ''
+}`;
+
+/**
+ The record step of the Rust tests of a push run that found the shared crate red.
+ */
+const SHARED_CRATE_RED: string = recordName({
+  checkId: 'rust-tests',
+  tokens: 'state=1:package/shared/core-rust',
+},);
+
+/**
+ When an older run of a case was made, and when a newer one was: both before the released commit of a case, which is made
+ as the case runs.
+ */
+const OLDER = '2001-01-01T00:00:00Z';
+const NEWER = '2001-01-02T00:00:00Z';
+
+/**
  One run a stand-in lists.
  */
 type StandInRun = {
@@ -417,6 +442,18 @@ type Look = {
    Whether the API refuses to create a branch, as it has at some commits.
    */
   readonly refusesBranch?: boolean;
+  /**
+   Whether the API refuses to cancel a run, as it does one that just ended.
+   */
+  readonly refusesCancel?: boolean;
+  /**
+   Whether the API fails to remove a branch.
+   */
+  readonly failsDelete?: boolean;
+  /**
+   Whether every read of this look fails.
+   */
+  readonly failsReads?: boolean;
 };
 
 /**
@@ -437,6 +474,11 @@ const next = (name) => { const taken = read(name, 0); keep(name, taken + 1); ret
 const answered = (value) => process.stdout.write(JSON.stringify(value));
 const run = (entry, extra) => ({ id: entry.id, head_sha: entry.head ?? extra.head, head_branch: extra.branch, event: extra.event, path: '.github/workflows/push-checks.yml', status: entry.status ?? 'completed', conclusion: entry.conclusion ?? 'success', html_url: 'https://example.invalid/runs/' + entry.id, created_at: entry.created ?? new Date().toISOString() });
 const refs = read('refs.json', {});
+const refused = (message) => { process.stderr.write(message); process.exit(1); };
+if (method === 'GET') appendFileSync(folder + '/reads', path + '\\n');
+if (method === 'DELETE' && looks[0].failsDelete === true) refused('gh: Server Error (HTTP 502)');
+if (method === 'POST' && path.endsWith('/cancel') && looks[0].refusesCancel === true) refused('gh: Cannot cancel a workflow run that is completed. (HTTP 409)');
+if (method === 'GET' && looks[Math.min(read('manual-looks', 0), looks.length - 1)].failsReads === true) { if (path.includes('event=workflow_dispatch')) next('manual-looks'); refused('gh: Server Error (HTTP 502)'); }
 if (method !== 'GET') appendFileSync(folder + '/changes', JSON.stringify({ method, path, fields }) + '\\n');
 if (method === 'POST' && path === 'repos/made-up/repository/git/refs' && looks[0].refusesBranch === true) {
   process.stderr.write('gh: Resource not accessible by integration (HTTP 403)');
@@ -598,6 +640,9 @@ async function prove({
   looks,
   product = 'music-player',
   waitMinutes = '5',
+  pace = {
+    POLL_SECONDS: '1',
+  },
 }: {
   readonly fixture: StepFixture;
   readonly clone: string;
@@ -605,11 +650,16 @@ async function prove({
   readonly looks: readonly Look[];
   readonly product?: string;
   readonly waitMinutes?: string;
+  /**
+   The times a case shortens.
+   */
+  readonly pace?: Readonly<Record<string, string>>;
 },): Promise<{
   readonly status: Awaited<ReturnType<StepFixture['run']>>['status'];
   readonly said: string;
   readonly summary: string;
   readonly changes: string;
+  readonly reads: string;
 }> {
   /**
    Where the stand-in writes down what was changed.
@@ -619,14 +669,16 @@ async function prove({
     `stand-in-${crypto.randomUUID()}`,
   );
   await mkdir(folder,);
-  // Empty, so that a run that changes nothing leaves a file to read.
-  await writeFile(
-    join(
-      folder,
-      'changes',
-    ),
-    '',
-  );
+  // Empty, so that a run that changes nothing, or reads nothing, leaves a file to read.
+  await Promise.all(['changes', 'reads',].map(async function emptied(name: string,): Promise<void> {
+    await writeFile(
+      join(
+        folder,
+        name,
+      ),
+      '',
+    );
+  },),);
   const run = await fixture.run({
     command: [
       process.execPath,
@@ -642,7 +694,7 @@ async function prove({
       RELEASED_PRODUCT: product,
       RELEASE_COMMIT: released,
       WAIT_MINUTES: waitMinutes,
-      POLL_SECONDS: '1',
+      ...pace,
       STAND_IN_LOOKS: JSON.stringify(looks,),
       STAND_IN_FOLDER: folder,
     },
@@ -655,6 +707,13 @@ async function prove({
       join(
         folder,
         'changes',
+      ),
+      'utf8',
+    ),
+    reads: await readFile(
+      join(
+        folder,
+        'reads',
       ),
       'utf8',
     ),
@@ -745,6 +804,97 @@ function provingLine({
 }
 
 //endregion Stand-in answers
+
+//region A branch to clean up
+
+/**
+ What the API is asked to remove.
+ */
+const MADE_BRANCH_PATH = 'repos/made-up/repository/git/refs/heads/release-proof/music-player/9-1';
+
+/**
+ The state an attempt leaves behind: the branch it made with a run on it, and what it wrote down of it.
+
+ @param scene - the disposable runner and its clone
+
+ @param looks - what the API answers
+
+ @param wrote - whether the attempt wrote down a branch
+
+ @returns how to run the cleanup step over it, and what the step changed
+
+ @example
+ ```ts
+ const attempt = await madeBranchOf({ scene, looks: [{}] });
+ await attempt.clean('failure');
+ ```
+ */
+async function madeBranchOf({
+  scene,
+  looks,
+  wrote = true,
+}: {
+  readonly scene: Awaited<ReturnType<typeof sceneOf>>;
+  readonly looks: readonly Look[];
+  readonly wrote?: boolean;
+},) {
+  /**
+   Where the stand-in keeps what it holds.
+   */
+  const folder = join(
+    scene.fixture.runnerTemp,
+    'cleanup',
+  );
+  await mkdir(folder,);
+  await Promise.all([
+    [join(folder, 'refs.json',), JSON.stringify({ 'release-proof/music-player/9-1': scene.origin.released, },),],
+    [join(folder, 'started.json',), JSON.stringify({ branch: 'release-proof/music-player/9-1', head: scene.origin.released, },),],
+    [join(folder, 'changes',), '',],
+    ...(wrote ? [[join(scene.fixture.runnerTemp, 'release-proof-branch',), 'release-proof/music-player/9-1',],] : []),
+  ].map(async function written([path, text,],): Promise<void> {
+    await writeFile(
+      path ?? '',
+      text ?? '',
+    );
+  },),);
+  /**
+   As for the other program: nothing installed.
+   */
+  const nodeOptions = await nodeOptionsThatFindNothingInstalled(folder,);
+  return {
+    async clean(status: string,) {
+      return scene.fixture.run({
+        command: [
+          process.execPath,
+          CLEANUP_PROGRAM ?? '',
+        ],
+        cwd: scene.clone,
+        env: {
+          NODE_OPTIONS: nodeOptions,
+          GITHUB_REPOSITORY: 'made-up/repository',
+          RELEASE_COMMIT: scene.origin.released,
+          JOB_STATUS: status,
+          STAND_IN_LOOKS: JSON.stringify(looks,),
+          STAND_IN_FOLDER: folder,
+        },
+      },);
+    },
+    async made(): Promise<readonly string[]> {
+      return changesOf(await readFile(
+        join(
+          folder,
+          'changes',
+        ),
+        'utf8',
+      ),)
+        .map(function asLine(change,): string {
+          return `${change.method} ${change.path}`;
+        },);
+    },
+  };
+}
+
+//endregion A branch to clean up
 
 //region Reading a release workflow
 
@@ -853,6 +1003,72 @@ await describe({
             expect(proof.said,).toContain(`${PLAYER_CRATES.join(' ',)} music-player-android-app.`,);
             expect(proof.summary,).toContain(provingLine({ id: 1, head: scene.origin.released, },),);
             expect(proof.changes,).toBe('',);
+          },
+        },),
+        it({
+          name: 'from an older pass, past a cancelled run whose Android check was not finished',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const proof = await prove({
+              ...scene.request,
+              looks: [{
+                push: [
+                  {
+                    id: 2,
+                    head: scene.origin.released,
+                    created: NEWER,
+                    conclusion: 'cancelled',
+                    steps: [recordName({ checkId: 'music-player-android-app', tokens: `passed=${scene.origin.unrelated} passedAt=978307200`, },),],
+                  },
+                  { id: 1, head: scene.origin.released, created: OLDER, steps: PUSH_PASSED, },
+                ],
+              },],
+            },);
+            expect(proof.status,).toBe(0,);
+            expect(proof.summary,).toContain('runs/1',);
+          },
+        },),
+        it({
+          name: 'and reads no cancelled run that is older than the pass it takes',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const proof = await prove({
+              ...scene.request,
+              looks: [{
+                push: [
+                  { id: 3, head: scene.origin.released, created: NEWER, steps: PUSH_PASSED, },
+                  { id: 2, head: scene.origin.released, created: OLDER, conclusion: 'cancelled', steps: [], },
+                ],
+              },],
+            },);
+            expect(proof.status,).toBe(0,);
+            expect(proof.reads,).toContain('actions/runs/3/jobs',);
+            expect(proof.reads,).not
+              .toContain('actions/runs/2/jobs',);
+          },
+        },),
+        it({
+          name: 'after a read that failed, at the next look',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const proof = await prove({
+              ...scene.request,
+              looks: [{ failsReads: true, }, { push: [{ id: 1, head: scene.origin.released, steps: PUSH_PASSED, },], },],
+            },);
+            expect(proof.status,).toBe(0,);
+          },
+        },),
+        it({
+          name: 'looking every two minutes unless told otherwise',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const proof = await prove({
+              ...scene.request,
+              waitMinutes: '0',
+              pace: {},
+              looks: [{ push: [{ id: 1, head: scene.origin.released, steps: PUSH_PASSED, },], },],
+            },);
+            expect(proof.said,).toContain('Looking every 120 seconds',);
           },
         },),
         it({
@@ -1018,6 +1234,23 @@ await describe({
           },
         },),
         it({
+          name: 'after writing down the branch it is about to make, which the cleanup step reads',
+          fn: async () => {
+            await using scene = await sceneOf();
+            await prove({
+              ...scene.request,
+              looks: [{ refusesBranch: true, },],
+            },);
+            expect(await readFile(
+              join(
+                scene.fixture.runnerTemp,
+                'release-proof-branch',
+              ),
+              'utf8',
+            ),).toBe('release-proof/music-player/9-1',);
+          },
+        },),
+        it({
           name: 'for the suites no run passed, and no others',
           fn: async () => {
             await using scene = await sceneOf();
@@ -1111,7 +1344,7 @@ await describe({
               ],
             },);
             expect(proof.status,).toBe(1,);
-            expect(proof.said,).toContain(`Not released: red at ${scene.origin.released}: package/shared/core-rust failed in https://example.invalid/runs/7.`,);
+            expect(proof.said,).toContain(`Not released: red: package/shared/core-rust failed at ${scene.origin.released} in https://example.invalid/runs/7.`,);
             expect(proof.said,).toContain('package/shared/core-rust: FAIL [   0.010s] (1/2) stand-in tests::red_one.',);
             expect(proof.said,).not
               .toContain('of_another_crate',);
@@ -1134,7 +1367,7 @@ await describe({
               },],
             },);
             expect(proof.status,).toBe(1,);
-            expect(proof.said,).toContain('package/shared/core-rust failed in https://example.invalid/runs/1',);
+            expect(proof.said,).toContain(`package/shared/core-rust failed at ${scene.origin.released} in https://example.invalid/runs/1`,);
             expect(proof.changes,).toBe('',);
           },
         },),
@@ -1176,7 +1409,7 @@ await describe({
           },
         },),
         it({
-          name: 'nothing while a newer run is under way, although an older one found a failure, and gives up saying so',
+          name: 'nothing while a newer run is under way, lets no older pass stand in for the newer failure, and gives up saying so',
           fn: async () => {
             await using scene = await sceneOf();
             const proof = await prove({
@@ -1184,8 +1417,9 @@ await describe({
               waitMinutes: '0',
               looks: [{
                 push: [
-                  { id: 2, head: scene.origin.unrelated, status: 'in_progress', steps: [], },
-                  { id: 1, head: scene.origin.released, created: '2001-01-01T00:00:00Z', steps: [recordName({ checkId: 'rust-tests', tokens: 'state=1:package/shared/core-rust', },),], },
+                  { id: 3, head: scene.origin.unrelated, status: 'in_progress', steps: [], },
+                  { id: 2, head: scene.origin.released, created: NEWER, steps: [SHARED_CRATE_RED, ...PUSH_PASSED.slice(1,),], },
+                  { id: 1, head: scene.origin.released, created: OLDER, steps: PUSH_PASSED, },
                 ],
               },],
             },);
@@ -1193,6 +1427,175 @@ await describe({
             expect(proof.said,).toContain('Still no proof',);
             expect(proof.said,).not
               .toContain('Not released',);
+            expect(proof.summary,).toBe('',);
+          },
+        },),
+        it({
+          name: 'once the run that was under way ended without passing what an older run found red',
+          fn: async () => {
+            await using scene = await sceneOf();
+            /**
+             The newer failure and the older pass, which both looks list.
+             */
+            const ended: readonly StandInRun[] = [
+              { id: 2, head: scene.origin.released, created: NEWER, steps: [SHARED_CRATE_RED, ...PUSH_PASSED.slice(1,),], },
+              { id: 1, head: scene.origin.released, created: OLDER, steps: PUSH_PASSED, },
+            ];
+            const proof = await prove({
+              ...scene.request,
+              looks: [
+                { push: [{ id: 3, head: scene.origin.unrelated, status: 'in_progress', steps: [], }, ...ended,], },
+                { push: [{ id: 3, head: scene.origin.unrelated, conclusion: 'failure', steps: [], }, ...ended,], },
+              ],
+            },);
+            expect(proof.status,).toBe(1,);
+            expect(proof.said,).toContain(`package/shared/core-rust failed at ${scene.origin.released} in https://example.invalid/runs/2`,);
+          },
+        },),
+        it({
+          name: 'an Android check the released commit failed, although an older run passed it',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const proof = await prove({
+              ...scene.request,
+              looks: [{
+                push: [
+                  {
+                    id: 2,
+                    head: scene.origin.released,
+                    created: NEWER,
+                    conclusion: 'failure',
+                    steps: [
+                      recordName({ checkId: 'rust-tests', tokens: 'state=0', },),
+                      recordName({ checkId: 'music-player-android-app', tokens: `passed=${scene.origin.unrelated} passedAt=978307200`, },),
+                      ANDROID_FAILED,
+                    ],
+                  },
+                  { id: 1, head: scene.origin.released, created: OLDER, steps: PUSH_PASSED, },
+                ],
+              },],
+            },);
+            expect(proof.status,).toBe(1,);
+            expect(proof.said,).toContain(`Not released: red: music-player-android-app failed at ${scene.origin.released} in https://example.invalid/runs/2.`,);
+            expect(proof.changes,).toBe('',);
+          },
+        },),
+        it({
+          name: 'an Android check the released commit failed with no pass anywhere, without running it again',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const proof = await prove({
+              ...scene.request,
+              waitMinutes: '0',
+              looks: [{
+                push: [{
+                  id: 2,
+                  head: scene.origin.released,
+                  conclusion: 'failure',
+                  steps: [recordName({ checkId: 'rust-tests', tokens: 'state=0', },), ANDROID_FAILED,],
+                },],
+              },],
+            },);
+            expect(proof.status,).toBe(1,);
+            expect(proof.said,).toContain('music-player-android-app failed at',);
+            expect(proof.changes,).toBe('',);
+          },
+        },),
+        it({
+          name: 'an Android check a manual run of the commit failed after an older pass',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const proof = await prove({
+              ...scene.request,
+              looks: [{
+                push: [{ id: 1, head: scene.origin.released, created: OLDER, steps: PUSH_PASSED, },],
+                manual: [{ id: 7, head: scene.origin.released, conclusion: 'failure', steps: [ANDROID_FAILED,], },],
+              },],
+            },);
+            expect(proof.status,).toBe(1,);
+            expect(proof.said,).toContain('music-player-android-app failed at',);
+          },
+        },),
+        it({
+          name: 'a crate one leg found red although another leg recorded nothing',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const proof = await prove({
+              ...scene.request,
+              looks: [{
+                push: [
+                  {
+                    id: 2,
+                    head: scene.origin.released,
+                    created: NEWER,
+                    conclusion: 'failure',
+                    steps: [recordName({ checkId: 'rust-tests', tokens: 'state=1:package/shared/core-rust part=1/2', },), ...PUSH_PASSED.slice(1,),],
+                  },
+                  { id: 1, head: scene.origin.released, created: OLDER, steps: PUSH_PASSED, },
+                ],
+              },],
+            },);
+            expect(proof.status,).toBe(1,);
+            expect(proof.said,).toContain('package/shared/core-rust failed at',);
+          },
+        },),
+        it({
+          name: 'a failure a cancelled run recorded after an older pass',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const proof = await prove({
+              ...scene.request,
+              looks: [{
+                push: [
+                  { id: 2, head: scene.origin.released, created: NEWER, conclusion: 'cancelled', steps: [SHARED_CRATE_RED,], },
+                  { id: 1, head: scene.origin.released, created: OLDER, steps: PUSH_PASSED, },
+                ],
+              },],
+            },);
+            expect(proof.status,).toBe(1,);
+            expect(proof.said,).toContain('package/shared/core-rust failed at',);
+          },
+        },),
+        it({
+          name: 'a failure in a run of another commit, naming the commit that run tested',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const proof = await prove({
+              ...scene.request,
+              looks: [{ push: [{ id: 2, head: scene.origin.unrelated, conclusion: 'failure', steps: [SHARED_CRATE_RED, ...PUSH_PASSED.slice(1,),], },], },],
+            },);
+            expect(proof.status,).toBe(1,);
+            expect(proof.said,).toContain(`package/shared/core-rust failed at ${scene.origin.unrelated}`,);
+          },
+        },),
+        it({
+          name: 'and says how to run a red run again, one a release started included',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const proof = await prove({
+              ...scene.request,
+              looks: [{ manual: [{ id: 7, head: scene.origin.released, conclusion: 'failure', steps: [recordName({ checkId: 'rust-tests', tokens: `state=1:package/shared/core-rust ${looked(PLAYER_CRATES,)}`, },),], },], },],
+            },);
+            expect(proof.status,).toBe(1,);
+            expect(proof.said,).toContain('gh run rerun 7 --failed',);
+          },
+        },),
+        it({
+          name: 'when every look has failed for the time it allows, naming the failure',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const proof = await prove({
+              ...scene.request,
+              waitMinutes: '0.2',
+              pace: {
+                POLL_SECONDS: '1',
+                UNREAD_MINUTES: '0.05',
+              },
+              looks: [{ failsReads: true, },],
+            },);
+            expect(proof.status,).toBe(1,);
+            expect(proof.said,).toContain('The runs could not be read for 0.05 minutes, so nothing is released',);
+            expect(proof.said,).toContain('HTTP 502',);
           },
         },),
         it({
@@ -1244,71 +1647,48 @@ await describe({
       name: 'product-release-proof-cleanup.ts',
       children: [
         it({
-          name: 'removes the branch the attempt made, ends its run when the release was cancelled, and takes a branch never made',
+          name: 'removes the branch the attempt made, ends its run when the release was cancelled, and takes a branch already gone',
           fn: async () => {
             await using scene = await sceneOf();
-            const folder = join(
-              scene.fixture.runnerTemp,
-              'cleanup',
-            );
-            await mkdir(folder,);
-            await writeFile(
-              join(
-                folder,
-                'refs.json',
-              ),
-              JSON.stringify({ 'release-proof/music-player/9-1': scene.origin.released, },),
-            );
-            await writeFile(
-              join(
-                folder,
-                'started.json',
-              ),
-              JSON.stringify({ branch: 'release-proof/music-player/9-1', head: scene.origin.released, },),
-            );
-            /**
-             As for the other program: nothing installed.
-             */
-            const nodeOptions = await nodeOptionsThatFindNothingInstalled(folder,);
-            const clean = async (status: string,) => scene.fixture.run({
-              command: [
-                process.execPath,
-                CLEANUP_PROGRAM ?? '',
-              ],
-              cwd: scene.clone,
-              env: {
-                NODE_OPTIONS: nodeOptions,
-                GITHUB_REPOSITORY: 'made-up/repository',
-                GITHUB_RUN_ID: '9',
-                GITHUB_RUN_ATTEMPT: '1',
-                RELEASED_PRODUCT: 'music-player',
-                RELEASE_COMMIT: scene.origin.released,
-                JOB_STATUS: status,
-                STAND_IN_LOOKS: JSON.stringify([{ started: { id: 7, status: 'in_progress', steps: [], }, },],),
-                STAND_IN_FOLDER: folder,
-              },
-            },);
-            const first = await clean('cancelled',);
-            const second = await clean('failure',);
+            const attempt = await madeBranchOf({ scene, looks: [{ started: { id: 7, status: 'in_progress', steps: [], }, },], },);
+            const first = await attempt.clean('cancelled',);
+            const second = await attempt.clean('failure',);
             expect([first.status, second.status,],).toEqual([0, 0,],);
-            /**
-             What the two cleanups changed.
-             */
-            const made = changesOf(await readFile(
-              join(
-                folder,
-                'changes',
-              ),
-              'utf8',
-            ),)
-              .map(function asLine(change,): string {
-                return `${change.method} ${change.path}`;
-              },);
-            expect(made,).toEqual([
+            expect(await attempt.made(),).toEqual([
               'POST repos/made-up/repository/actions/runs/7/cancel',
-              'DELETE repos/made-up/repository/git/refs/heads/release-proof/music-player/9-1',
-              'DELETE repos/made-up/repository/git/refs/heads/release-proof/music-player/9-1',
+              `DELETE ${MADE_BRANCH_PATH}`,
+              `DELETE ${MADE_BRANCH_PATH}`,
             ],);
+          },
+        },),
+        it({
+          name: 'removes the branch although the run refuses to be cancelled',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const attempt = await madeBranchOf({ scene, looks: [{ refusesCancel: true, started: { id: 7, status: 'in_progress', steps: [], }, },], },);
+            const ended = await attempt.clean('cancelled',);
+            expect(ended.status,).toBe(0,);
+            expect(await attempt.made(),).toContain(`DELETE ${MADE_BRANCH_PATH}`,);
+          },
+        },),
+        it({
+          name: 'says that a branch it cannot remove stays, and stops no release',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const attempt = await madeBranchOf({ scene, looks: [{ failsDelete: true, },], },);
+            const ended = await attempt.clean('success',);
+            expect(ended.status,).toBe(0,);
+            expect(`${ended.stdout}${ended.stderr}`,).toContain('::warning::The branch release-proof/music-player/9-1 stays',);
+          },
+        },),
+        it({
+          name: 'asks nothing of the API when the attempt made no branch',
+          fn: async () => {
+            await using scene = await sceneOf();
+            const attempt = await madeBranchOf({ scene, looks: [{},], wrote: false, },);
+            const ended = await attempt.clean('success',);
+            expect(ended.status,).toBe(0,);
+            expect(await attempt.made(),).toEqual([],);
           },
         },),
       ],
@@ -1366,6 +1746,18 @@ await describe({
       name: 'the release workflows',
       children: [
         it({
+          name: 'and the push checks state an Android check that ran and did not pass',
+          fn: async () => {
+            const workflow = await readFile(
+              new URL('../../../../.github/workflows/push-checks.yml', import.meta.url,),
+              'utf8',
+            );
+            expect(workflow,).toContain(`      - name: ${ANDROID_FAILED}
+        if: \${{ !cancelled() && steps.music-player-android-app.outcome == 'failure' }}
+`,);
+          },
+        },),
+        it({
           name: 'make a job wait for the proof exactly when it attests or publishes, and let no build attest',
           fn: async () => {
             for (const file of ['ide-release.yml', 'music-player-release.yml',]) {
@@ -1382,7 +1774,7 @@ await describe({
               },);
               expect(mismatched,).toEqual([],);
               /**
-               The jobs that make something public or immutable.
+               The jobs that attest or release.
                */
               const publishing = jobs
                 .filter(function publishes(job: ReleaseJob,): boolean {

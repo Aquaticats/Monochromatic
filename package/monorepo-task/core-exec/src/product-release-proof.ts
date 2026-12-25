@@ -2,16 +2,17 @@
 
 /**
  The proof job of a release workflow: makes sure the push checks passed the released product's suites at the released
- commit, and says which runs did. Nothing public or immutable is made before this job succeeded: the builds run beside
- it, and the jobs that attest and publish need it.
+ commit, and says which runs did. Nothing is attested, tagged or released before this job succeeded: the builds run
+ beside it, their files are workflow artifacts meanwhile, and the jobs that attest and publish need it.
 
  A suite already passed is not run again. A suite no run passed, and none under way will, is run now: the job starts the
  push checks for it on a branch at the released commit (`product-release-proof-start.ts`) and waits for the result. A red
  suite refuses the release. A dry run does all of this too, so that it shows what a real release would do.
 
  Reads `RELEASED_PRODUCT` (an id of `product-release-proof-products.data.ts`), `RELEASE_COMMIT` (checked out),
- `GITHUB_REPOSITORY`, `GITHUB_RUN_ID`, `GITHUB_RUN_ATTEMPT` and `WAIT_MINUTES`; `POLL_SECONDS` shortens the time
- between two looks. `product-release-proof-cleanup.ts` removes the branch afterwards.
+ `GITHUB_REPOSITORY`, `GITHUB_RUN_ID`, `GITHUB_RUN_ATTEMPT`, `RUNNER_TEMP` and `WAIT_MINUTES`; `POLL_SECONDS` and
+ `UNREAD_MINUTES` shorten the times between two looks and before looks that all fail end the release. The branch a run
+ is started on is written down under `RUNNER_TEMP` first, and `product-release-proof-cleanup.ts` removes it afterwards.
 
  @example
  ```bash
@@ -20,6 +21,7 @@
  ```
  */
 
+import { writeFile, } from 'node:fs/promises';
 import { setTimeout as wait, } from 'node:timers/promises';
 
 import { SelectionError, } from './ci-push-checks-error.ts';
@@ -46,14 +48,22 @@ import {
   type SuiteFailure,
 } from './product-release-proof-search.ts';
 import {
+  madeBranchFileOf,
   proofRefOf,
   startProofRun,
 } from './product-release-proof-start.ts';
 
 /**
- How long a waiting release waits between two looks: the jobs of a run end minutes apart.
+ How long a waiting release waits between two looks. The jobs of a run end minutes apart, and each look spends requests
+ of the thousand an hour the job's token has for the whole repository.
  */
-const POLL_SECONDS = 60;
+const POLL_SECONDS = 120;
+
+/**
+ How many minutes of looks may all fail before the release says why and ends: the API fails now and then, and a failure
+ that lasts this long is not one it waits out, such as a permission the job lacks or an answer this program cannot read.
+ */
+const UNREAD_MINUTES = 15;
 
 /**
  How many milliseconds a second holds.
@@ -110,6 +120,14 @@ function durationOf({
 }
 
 /**
+ A look that could not read the runs, and why.
+ */
+type UnreadRuns = {
+  readonly state: 'unread';
+  readonly message: string;
+};
+
+/**
  Looks once. A read that fails is tried again at the next look, because a release that waits outlives an hour of the API
  failing now and then.
 
@@ -117,7 +135,7 @@ function durationOf({
 
  @param startedRef - the branch this release started a run on, or an empty string
 
- @returns what the look found
+ @returns what the look found, or why it could not look
 
  @example
  ```ts
@@ -130,7 +148,7 @@ async function lookOrWait({
 }: {
   readonly look: (startedRef: string,) => Promise<ProofAnswer>;
   readonly startedRef: string;
-},): Promise<ProofAnswer> {
+},): Promise<ProofAnswer | UnreadRuns> {
   try {
     return await look(startedRef,);
   }
@@ -138,8 +156,8 @@ async function lookOrWait({
     if (!(error instanceof SelectionError))
       throw error;
     return {
-      state: 'waiting',
-      reason: `the runs could not be read: ${error.message}`,
+      state: 'unread',
+      message: error.message,
     };
   }
 }
@@ -281,6 +299,19 @@ async function proveRelease(): Promise<void> {
     otherwise: String(POLL_SECONDS,),
   },) * SECOND_MS;
   /**
+   How long looks that all fail go on.
+   */
+  const unreadMs = durationOf({
+    name: 'UNREAD_MINUTES',
+    otherwise: String(UNREAD_MINUTES,),
+  },)
+    * MINUTE_SECONDS
+    * SECOND_MS;
+  /**
+   Where the branch is written down before it is made.
+   */
+  const madeBranchFile = madeBranchFileOf(requiredEnvironment('RUNNER_TEMP',),);
+  /**
    What must have passed.
    */
   const needs = await productNeedsOf({
@@ -289,6 +320,7 @@ async function proveRelease(): Promise<void> {
     runner: runProgram,
   },);
   say(`To release the ${product.title} at ${commit}, the push checks must have passed: ${namesOf(suitesOf(needs,),)}.`,);
+  say(`Looking every ${String(pause / SECOND_MS,)} seconds until they have.`,);
   /**
    One look at the runs.
    */
@@ -307,6 +339,10 @@ async function proveRelease(): Promise<void> {
    What was last said to be waited for.
    */
   const said = { last: '', };
+  /**
+   When the first of the looks that all failed since the last one that read was made, zero while the last one read.
+   */
+  const unread = { since: 0, };
   /* oxlint-disable eslint/no-await-in-loop -- each look reads what the one before could not yet. */
   for (;;) {
     /**
@@ -316,6 +352,17 @@ async function proveRelease(): Promise<void> {
       look,
       startedRef: started.ref,
     },);
+    if (answer.state === 'unread') {
+      unread.since ||= Date.now();
+      if ((Date.now() - unread.since) >= unreadMs) {
+        failWith({
+          message: `::error::The runs could not be read for ${String(unreadMs / (MINUTE_SECONDS * SECOND_MS),)} minutes, so nothing is released: ${answer.message}`,
+          status: 1,
+        },);
+      }
+    }
+    else
+      unread.since = 0;
     if (answer.state === 'proven') {
       await publishProof({
         runs: answer.runs,
@@ -339,6 +386,11 @@ async function proveRelease(): Promise<void> {
     }
     if (answer.state === 'missing') {
       say(`No run passed, and none under way will: ${namesOf(answer.suites,)}. Starting the push checks for them on ${ref}.`,);
+      // Written before the branch is asked for, so that a step stopped between the two still has it removed.
+      await writeFile(
+        madeBranchFile,
+        ref,
+      );
       await startProofRun({
         runner: runProgram,
         repository,
@@ -349,10 +401,16 @@ async function proveRelease(): Promise<void> {
       },);
       started.ref = ref;
     }
-    else if (answer.reason !== said.last) {
-      // Said once for each thing waited for, not at every look.
-      say(`Waiting: ${answer.reason}`,);
-      said.last = answer.reason;
+    else {
+      /**
+       What is waited for, a look that failed included.
+       */
+      const reason = answer.state === 'unread' ? `the runs could not be read: ${answer.message}` : answer.reason;
+      if (reason !== said.last) {
+        // Said once for each thing waited for, not at every look.
+        say(`Waiting: ${reason}`,);
+        said.last = reason;
+      }
     }
     if (Date.now() >= deadline) {
       failWith({

@@ -1844,6 +1844,12 @@ jobs:
       - name: record music-player-android-app ci-push-checks-music-player-android-app-v1
         if: ${{ !cancelled() && (needs.quick.outputs.check-music-player-android-app-record == 'on-success' || github.event_name == 'workflow_dispatch') && needs.quick.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' }}
         run: echo The Android music player checks passed at this commit
+      # Read by the product releases alone (product-release-proof.ts). The record step of this check is written only when
+      # it passed, which leaves a failed check looking like one that never ran, and a release would take an older pass. The
+      # plan, the night, the registry and the crate release read record steps, which this is not.
+      - name: failed music-player-android-app ci-push-checks-music-player-android-app-v1
+        if: ${{ !cancelled() && steps.music-player-android-app.outcome == 'failure' }}
+        run: echo The Android music player checks ran and did not pass at this commit
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         env:

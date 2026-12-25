@@ -2,18 +2,22 @@
 
 /**
  The last step of a release's proof job, run however the job ended: removes the branch the job made to start the push
- checks on, when it made one, and ends that run first when the release was cancelled.
+ checks on, when it made one, and ends that run first when the release was cancelled. It never stops a release: a branch
+ it cannot remove is said, and holds no later release back, whose branch has another run and attempt in its name.
 
- Reads `RELEASED_PRODUCT`, `RELEASE_COMMIT`, `GITHUB_REPOSITORY`, `GITHUB_RUN_ID`, `GITHUB_RUN_ATTEMPT` and
+ Reads `RUNNER_TEMP`, where the proof step wrote down the branch, `RELEASE_COMMIT`, `GITHUB_REPOSITORY` and
  `JOB_STATUS`.
 
  @example
  ```bash
- RELEASED_PRODUCT=ide RELEASE_COMMIT="$(git rev-parse HEAD)" GITHUB_REPOSITORY=owner/name GITHUB_RUN_ID=1 \
-   GITHUB_RUN_ATTEMPT=1 JOB_STATUS=success node package/monorepo-task/core-exec/src/product-release-proof-cleanup.ts
+ RUNNER_TEMP=/tmp/runner RELEASE_COMMIT="$(git rev-parse HEAD)" GITHUB_REPOSITORY=owner/name JOB_STATUS=success \
+   node package/monorepo-task/core-exec/src/product-release-proof-cleanup.ts
  ```
  */
 
+import { readFile, } from 'node:fs/promises';
+
+import { SelectionError, } from './ci-push-checks-error.ts';
 import { runProgram, } from './ci-push-checks-program-run.ts';
 import { READ_ATTEMPTS, } from './ci-push-checks-records.ts';
 import {
@@ -21,34 +25,63 @@ import {
   runStep,
   say,
 } from './github-actions-step-support.ts';
-import { releasedProductNamed, } from './product-release-proof-products.data.ts';
 import {
-  proofRefOf,
+  madeBranchFileOf,
   removeProofRef,
 } from './product-release-proof-start.ts';
 
+/**
+ The branch the proof step wrote down.
+
+ @param path - the file it writes
+
+ @returns the branch, or an empty string when the step wrote none
+
+ @example
+ ```ts
+ await madeBranchAt('/runner/temp/release-proof-branch');
+ ```
+ */
+async function madeBranchAt(path: string,): Promise<string> {
+  try {
+    return (await readFile(
+      path,
+      'utf8',
+    )).trim();
+  }
+  catch (error) {
+    if (!((Error.isError(error,)) && ('code' in error) && (error.code === 'ENOENT')))
+      throw error;
+    return '';
+  }
+}
+
 await runStep(async function removeBranch(): Promise<void> {
-  /**
-   What is released.
-   */
-  const product = releasedProductNamed(requiredEnvironment('RELEASED_PRODUCT',),);
   /**
    The branch this attempt may have made.
    */
-  const ref = proofRefOf({
-    productId: product.id,
-    runId: requiredEnvironment('GITHUB_RUN_ID',),
-    attempt: requiredEnvironment('GITHUB_RUN_ATTEMPT',),
-  },);
-  await removeProofRef({
-    runner: runProgram,
-    repository: requiredEnvironment('GITHUB_REPOSITORY',),
-    ref,
-    commit: requiredEnvironment('RELEASE_COMMIT',),
-    cancel: process.env
-      .JOB_STATUS
-      === 'cancelled',
-    attempts: READ_ATTEMPTS,
-  },);
+  const ref = await madeBranchAt(madeBranchFileOf(requiredEnvironment('RUNNER_TEMP',),),);
+  if (ref === '') {
+    say('This attempt made no branch.',);
+    return;
+  }
+  try {
+    await removeProofRef({
+      runner: runProgram,
+      repository: requiredEnvironment('GITHUB_REPOSITORY',),
+      ref,
+      commit: requiredEnvironment('RELEASE_COMMIT',),
+      cancel: process.env
+        .JOB_STATUS
+        === 'cancelled',
+      attempts: READ_ATTEMPTS,
+    },);
+  }
+  catch (error) {
+    if (!(error instanceof SelectionError))
+      throw error;
+    say(`::warning::The branch ${ref} stays: ${error.message}. It holds no later release back; remove it with git push origin --delete ${ref}.`,);
+    return;
+  }
   say(`The branch ${ref} is gone.`,);
 },);

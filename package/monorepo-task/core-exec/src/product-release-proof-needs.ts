@@ -36,6 +36,7 @@ import type {
   ProgramRunner,
   PushCheck,
 } from './ci-push-checks-types.ts';
+import type { RunFailures, } from './product-release-proof-failures-in-a-run.ts';
 import type { ReleasedProduct, } from './product-release-proof-products.data.ts';
 
 //region What one release needs
@@ -343,13 +344,16 @@ export function suitesOf(needs: ProductNeeds,): readonly Suite[] {
 /**
  What one run's records say of one suite at the run's commit.
 
- A push run's record of the Rust tests names the red crates, and every other crate passed, at that push or an earlier one
+ A failure the run states counts first, whether or not the run left a complete record of the check. Otherwise a push
+ run's record of the Rust tests names the red crates, and every other crate passed, at that push or an earlier one
  whose pass the push checks carried forward. A manual run carries nothing: it passed the crates its record says it looked
  at and does not name red, and says nothing of any other.
 
  @param suite - the suite
 
  @param records - the run's records, by check id
+
+ @param failures - what the run's steps say went wrong
 
  @param headCommit - the run's commit
 
@@ -359,20 +363,25 @@ export function suitesOf(needs: ProductNeeds,): readonly Suite[] {
 
  @example
  ```ts
- saidOfSuite({ suite, records, headCommit: run.headSha, manual: false });
+ saidOfSuite({ suite, records, failures, headCommit: run.headSha, manual: false });
  ```
  */
 export function saidOfSuite({
   suite,
   records,
+  failures,
   headCommit,
   manual,
 }: {
   readonly suite: Suite;
   readonly records: ReadonlyMap<string, RecordMark>;
+  readonly failures: RunFailures;
   readonly headCommit: string;
   readonly manual: boolean;
 },): PushVerdict {
+  if (failures.get(suite.checkId,)
+    ?.has(suite.folder,) === true)
+    return 'red';
   /**
    What the run recorded of the suite's check.
    */

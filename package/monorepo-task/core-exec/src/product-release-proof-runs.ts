@@ -62,6 +62,11 @@ export type ProofRun = {
    Whether it was started by hand or by a release, and so carries no record of what it did not look at.
    */
   readonly manual: boolean;
+  /**
+   Whether it is a push run that ended as cancelled. Most were replaced while they waited and hold no job; one that had
+   started may hold records, a failure among them.
+   */
+  readonly endedCancelled: boolean;
 };
 
 /**
@@ -210,7 +215,7 @@ async function runsPage({
 
  @param attempts - how many times one read may be tried
 
- @returns the runs, those replaced while they waited left out
+ @returns the runs, the cancelled ones marked
 
  @throws {@link SelectionError} when a read fails or answers something else
 
@@ -255,19 +260,16 @@ export async function pushRunsSince({
   }
   /* oxlint-enable eslint/no-await-in-loop */
   return listed
-    .filter(function wasNotReplaced(run: unknown,): boolean {
-      return answerText({
-        value: run,
-        key: 'conclusion',
-      },)
-        !== 'cancelled';
-    },)
     .map(function runOf(run: unknown,): ProofRun {
       return {
         // Checked to be a push run of the push checks on `main`.
         ...pushRunOfAnswer(run,),
         ...fieldsOfRun(run,),
         manual: false,
+        endedCancelled: answerText({
+          value: run,
+          key: 'conclusion',
+        },) === 'cancelled',
       };
     },);
 }
@@ -333,6 +335,7 @@ export async function manualRunsAt({
         headSha: commit,
         ...fieldsOfRun(run,),
         manual: true,
+        endedCancelled: false,
       };
     },);
 }

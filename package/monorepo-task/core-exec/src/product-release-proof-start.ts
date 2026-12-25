@@ -11,9 +11,11 @@
  @module
  */
 
+import { join, } from 'node:path';
 import { setTimeout as wait, } from 'node:timers/promises';
 
 import { SelectionError, } from './ci-push-checks-error.ts';
+import { say, } from './github-actions-step-support.ts';
 import type {
   ProgramRun,
   ProgramRunner,
@@ -23,6 +25,32 @@ import {
   manualRunsAt,
   PROOF_WORKFLOW,
 } from './product-release-proof-runs.ts';
+
+/**
+ The file in the runner's temporary folder that names the branch an attempt is about to make, written before the branch is
+ asked for, so that the cleanup step asks the API nothing when the attempt made none. A file outlives a step that was
+ cancelled.
+ */
+const MADE_BRANCH_FILE = 'release-proof-branch';
+
+/**
+ Where that file stands.
+
+ @param runnerTemp - the runner's temporary folder
+
+ @returns the file's path
+
+ @example
+ ```ts
+ madeBranchFileOf('/runner/temp'); // '/runner/temp/release-proof-branch'
+ ```
+ */
+export function madeBranchFileOf(runnerTemp: string,): string {
+  return join(
+    runnerTemp,
+    MADE_BRANCH_FILE,
+  );
+}
 
 /**
  What every branch this makes starts with.
@@ -272,6 +300,67 @@ export async function startProofRun({
 }
 
 /**
+ Ends the runs on a branch that are still under way. What cannot be listed or cancelled is said and left: a run that just
+ ended refuses a cancel, and none of this may keep the branch.
+
+ @param runner - the program every call goes through
+
+ @param repository - the repository
+
+ @param ref - the branch
+
+ @param commit - the released commit
+
+ @param attempts - how many times one read may be tried
+
+ @example
+ ```ts
+ await endRunsOn({ runner, repository: 'o/n', ref: 'release-proof/ide/1-1', commit, attempts: 3 });
+ ```
+ */
+async function endRunsOn({
+  runner,
+  repository,
+  ref,
+  commit,
+  attempts,
+}: {
+  readonly runner: ProgramRunner;
+  readonly repository: string;
+  readonly ref: string;
+  readonly commit: string;
+  readonly attempts: number;
+},): Promise<void> {
+  try {
+    /**
+     The runs on the branch that are still under way.
+     */
+    const running = (await manualRunsAt({
+      runner,
+      repository,
+      commit,
+      attempts,
+    },))
+      .filter(function isUnderWay(run,): boolean {
+        return (run.headBranch === ref) && (run.status !== 'completed');
+      },);
+    await Promise.all(running.map(async function end(run,): Promise<void> {
+      await requireApiChange({
+        runner,
+        method: 'POST',
+        path: `repos/${repository}/actions/runs/${String(run.id,)}/cancel`,
+        fields: [],
+      },);
+    },),);
+  }
+  catch (error) {
+    if (!(error instanceof SelectionError))
+      throw error;
+    say(`A run on ${ref} could not be ended and ends by itself: ${error.message}`,);
+  }
+}
+
+/**
  Removes the branch one attempt of a release job made, when it made one, and first ends the run on it when the release
  itself was cancelled.
 
@@ -286,6 +375,8 @@ export async function startProofRun({
  @param cancel - whether to end a run that is still under way
 
  @param attempts - how many times one read may be tried
+
+ A run that cannot be listed or cancelled is said and does not keep the branch: it ends by itself.
 
  @throws {@link SelectionError} when the branch is there and cannot be removed
 
@@ -310,26 +401,13 @@ export async function removeProofRef({
   readonly attempts: number;
 },): Promise<void> {
   if (cancel) {
-    /**
-     The runs on the branch that are still under way.
-     */
-    const running = (await manualRunsAt({
+    await endRunsOn({
       runner,
       repository,
+      ref,
       commit,
       attempts,
-    },))
-      .filter(function isUnderWay(run,): boolean {
-        return (run.headBranch === ref) && (run.status !== 'completed');
-      },);
-    await Promise.all(running.map(async function end(run,): Promise<void> {
-      await requireApiChange({
-        runner,
-        method: 'POST',
-        path: `repos/${repository}/actions/runs/${String(run.id,)}/cancel`,
-        fields: [],
-      },);
-    },),);
+    },);
   }
   /**
    What the removal answered.

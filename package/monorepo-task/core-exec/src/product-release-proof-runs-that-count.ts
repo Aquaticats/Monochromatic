@@ -1,6 +1,6 @@
 /**
- Which runs of the push checks count for a release: the push runs of `main` that tested its suites as the released
- commit holds them, what one run recorded, and whether a run may still record more.
+ Which runs of the push checks count for a release: what one run says, whether it tested the release's suites as the
+ released commit holds them, and whether it may still record more.
 
  Imports only `node:` modules and sibling files that do, because the release job runs it with the runner's own Node.
 
@@ -27,6 +27,10 @@ import {
   movedSuitesOf,
   type ProductNeeds,
 } from './product-release-proof-needs.ts';
+import {
+  failuresInJobsOf,
+  type RunFailures,
+} from './product-release-proof-failures-in-a-run.ts';
 import type { ProofRun, } from './product-release-proof-runs.ts';
 import { proofRefPrefixOf, } from './product-release-proof-start.ts';
 
@@ -87,7 +91,15 @@ async function holdCommit({
 }
 
 /**
- The record steps of one run, by check.
+ What one run's steps say: the records it wrote of whole checks, and what it says went wrong.
+ */
+export type RunSays = {
+  readonly records: ReadonlyMap<string, RecordMark>;
+  readonly failures: RunFailures;
+};
+
+/**
+ What one run's steps say.
 
  @param runner - the program every read goes through
 
@@ -97,14 +109,14 @@ async function holdCommit({
 
  @param attempts - how many times the read may be tried
 
- @returns each recorded check with what its record says
+ @returns its records and failures
 
  @example
  ```ts
- await recordsOfRun({ runner, repository: 'o/n', run, attempts: 3 });
+ await saysOfRun({ runner, repository: 'o/n', run, attempts: 3 });
  ```
  */
-async function recordsOfRun({
+async function saysOfRun({
   runner,
   repository,
   run,
@@ -114,19 +126,29 @@ async function recordsOfRun({
   readonly repository: string;
   readonly run: ProofRun;
   readonly attempts: number;
-},): Promise<ReadonlyMap<string, RecordMark>> {
-  return recordEntriesInJobsOf({
-    jobs: stepsOf(await readApi({
-      runner,
-      path: `repos/${repository}/actions/runs/${String(run.id,)}/jobs${JOB_QUERY}`,
-      attempts,
-    },),),
-    checks: CHECK_CATALOGUE,
-  },);
+},): Promise<RunSays> {
+  /**
+   The steps of the run's jobs.
+   */
+  const jobs = stepsOf(await readApi({
+    runner,
+    path: `repos/${repository}/actions/runs/${String(run.id,)}/jobs${JOB_QUERY}`,
+    attempts,
+  },),);
+  return {
+    records: recordEntriesInJobsOf({
+      jobs,
+      checks: CHECK_CATALOGUE,
+    },),
+    failures: failuresInJobsOf({
+      jobs,
+      checks: CHECK_CATALOGUE,
+    },),
+  };
 }
 
 /**
- Makes the reading of runs' records that reads a run that ended once. A run that is re-run is under way again and is
+ Makes the reading of what runs say that reads a run that ended once. A run that is re-run is under way again and is
  read anew, at each look until it ends.
 
  @param runner - the program every read goes through
@@ -135,15 +157,15 @@ async function recordsOfRun({
 
  @param attempts - how many times one read may be tried
 
- @returns the function that answers one run's records
+ @returns the function that answers what one run says
 
  @example
  ```ts
- const recordsOf = recordsReaderOf({ runner, repository: 'o/n', attempts: 3 });
- await recordsOf(run);
+ const saysOf = saysReaderOf({ runner, repository: 'o/n', attempts: 3 });
+ await saysOf(run);
  ```
  */
-export function recordsReaderOf({
+export function saysReaderOf({
   runner,
   repository,
   attempts,
@@ -151,15 +173,15 @@ export function recordsReaderOf({
   readonly runner: ProgramRunner;
   readonly repository: string;
   readonly attempts: number;
-},): (run: ProofRun,) => Promise<ReadonlyMap<string, RecordMark>> {
+},): (run: ProofRun,) => Promise<RunSays> {
   /**
-   The records of runs that ended, by run.
+   What runs that ended say, by run.
    */
-  const ended = new Map<number, ReadonlyMap<string, RecordMark>>();
-  return async function recordsOf(run: ProofRun,): Promise<ReadonlyMap<string, RecordMark>> {
+  const ended = new Map<number, RunSays>();
+  return async function saysOf(run: ProofRun,): Promise<RunSays> {
     if (run.status !== 'completed') {
       ended.delete(run.id,);
-      return await recordsOfRun({
+      return await saysOfRun({
         runner,
         repository,
         run,
@@ -173,9 +195,9 @@ export function recordsReaderOf({
     if (held !== undefined)
       return held;
     /**
-     What it records.
+     What it says.
      */
-    const records = await recordsOfRun({
+    const says = await saysOfRun({
       runner,
       repository,
       run,
@@ -183,9 +205,9 @@ export function recordsReaderOf({
     },);
     ended.set(
       run.id,
-      records,
+      says,
     );
-    return records;
+    return says;
   };
 }
 
@@ -194,64 +216,57 @@ export function recordsReaderOf({
 //region Which runs count
 
 /**
- Makes the choice of the push runs of `main` that tested the released commit's suites as it holds them, remembering
- what never changes: what differs at each commit compared.
+ Makes the answer to whether a run tested the released commit's suites as it holds them, remembering what never changes:
+ what differs at each commit compared. A run's commit is fetched when this checkout lacks it, so a run is asked about
+ only when what it says matters.
 
  @param runner - the program every read goes through
 
  @param needs - what the release needs
 
- @returns the function that takes the listed runs, newest first, and keeps those
+ @returns the function that answers one run
 
  @example
  ```ts
- const sameAsReleased = sameSuitesFilterOf({ runner, needs });
- await sameAsReleased(runs);
+ const testsTheSame = sameSuitesCheckOf({ runner, needs });
+ await testsTheSame(run);
  ```
  */
-export function sameSuitesFilterOf({
+export function sameSuitesCheckOf({
   runner,
   needs,
 }: {
   readonly runner: ProgramRunner;
   readonly needs: ProductNeeds;
-},): (runs: readonly ProofRun[],) => Promise<readonly ProofRun[]> {
+},): (run: ProofRun,) => Promise<boolean> {
   /**
    What differs at each run's commit already compared, by commit.
    */
   const movedAt = new Map<string, readonly string[]>();
-  return async function sameAsReleased(runs: readonly ProofRun[],): Promise<readonly ProofRun[]> {
+  return async function testsTheSame({ headSha, }: ProofRun,): Promise<boolean> {
     /**
-     The ones kept.
+     What an earlier question found of this commit.
      */
-    const same: ProofRun[] = [];
-    /* oxlint-disable eslint/no-await-in-loop -- one run at a time, so that the stop at an older differing run fetches no older commit. */
-    for (const run of runs) {
-      if (!movedAt.has(run.headSha,)) {
-        await holdCommit({
-          runner,
-          commit: run.headSha,
-        },);
-        movedAt.set(
-          run.headSha,
-          await movedSuitesOf({
-            needs,
-            from: run.headSha,
-            runner,
-          },),
-        );
-      }
-      if ((movedAt.get(run.headSha,) ?? []).length === 0) {
-        same.push(run,);
-        continue;
-      }
-      // A run made before the released commit tested an earlier one; when that already differs, the runs before it
-      // tested commits further back still, so looking at them would fetch a commit each for nothing.
-      if (run.createdAt < needs.committedAt)
-        break;
-    }
-    /* oxlint-enable eslint/no-await-in-loop */
-    return same;
+    const known = movedAt.get(headSha,);
+    if (known !== undefined)
+      return known.length === 0;
+    await holdCommit({
+      runner,
+      commit: headSha,
+    },);
+    /**
+     What the suites read differently there.
+     */
+    const moved = await movedSuitesOf({
+      needs,
+      from: headSha,
+      runner,
+    },);
+    movedAt.set(
+      headSha,
+      moved,
+    );
+    return moved.length === 0;
   };
 }
 
