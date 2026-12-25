@@ -122,15 +122,7 @@ export async function readByRootOverSsh({
   return Buffer.from(
     await outputOf({
       name,
-      words: [
-        'sudo',
-        '--non-interactive',
-        '--',
-        'base64',
-        '--wrap=0',
-        '--',
-        guestPath,
-      ],
+      words: ['false',],
     },),
     'base64',
   );
