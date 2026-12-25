@@ -100,7 +100,8 @@ and guest agent.
   `pull`,
   `list`,
   `destroy`,
-  `leftovers` and `sizes` are built,
+  `leftovers`,
+  `sizes` and `run-commit` are built,
   and it spends real money:
   see [The AWS backend](#the-aws-backend).
 - **beam**:
@@ -300,6 +301,8 @@ Each host that offers containers has its route:
    `beam container list` and `beam container stop`;
    a plain container sandbox and never `use_vm=True`;
    a create that writes no number gets the default floors 4 vCPUs and 8 GiB,
+   a create that names only `--vcpus` gets 2 GiB of memory for each named processor,
+   and `--memory` always wins,
    which at Beam's published rates cost 0.0360 USD per hour on the spot tier a create asks first
    and 0.2800 USD per hour on the performance tier,
    where 1 vCPU and 1 GiB cost 0.0077 USD per hour on spot and 0.0600 USD per hour on performance;
@@ -383,9 +386,9 @@ its `create`,
 `pull`,
 `list`,
 `destroy`,
-`leftovers` and `sizes` work,
-and its `run`,
-`run-commit` and clones are not built.
+`leftovers`,
+`sizes` and `run-commit` work,
+and its `run` and clones are not built.
 
 Prices for container offers come from each host's own list:
 Beam's published CPU pricing tiers,
@@ -673,7 +676,9 @@ an unreadable list leaves a named fallback.
 A machine is made at
 the vCPUs and memory asked for,
 with the floors 4 vCPUs and 8 GiB when neither
-number is written;
+number is written,
+and 2 GiB of memory for each named processor when only `--vcpus` is written,
+while a caller's `--memory` always wins;
 `--server-type` is refused because Beam has no named server
 types,
 `--location` is refused because Beam places machines itself,
@@ -841,14 +846,17 @@ mvm --backend beam run-commit --pull logs/report.txt -- \
 
 The command runs on `beam`,
 `gcloud`,
-`libvirt` and `auto`.
+`libvirt`,
+`aws` and `auto`.
 After a measured run on `run` or `run-commit`,
 `mvm` prints one line on standard error naming the machine kind and size,
 setup and command time,
 cost at the create's hourly price,
 and average and highest processors used of the rented vCPUs,
 with an optional second line suggesting a larger or smaller size and saying one run is no proof.
-Pass `--no-run-report` to leave both lines off and skip the guest measurement and record for a caller that parses standard error or does not want the measuring cost;
+When the kernel ended a process of the command because the machine ran out of memory,
+a line before them says so and names `--memory`.
+Pass `--no-run-report` to leave all of these off and skip the guest measurement and record for a caller that parses standard error or does not want the measuring cost;
 the record shape is in [what a run record holds](doc/what-a-run-record-holds-and-how-a-backend-reads-it.md).
 The Beam backend boots from a saved Beam template;
 Google Cloud attaches the worktree's kept boot disk,
@@ -877,6 +885,22 @@ names it in the answer.
 When no offer can run the job,
 the refusal names every offer tried or passed over and says that
 `--needs-vm` allows a virtual machine when the job needs one.
+On `aws`,
+each run rents a fresh Ubuntu 24.04 machine,
+checks out the pushed commit,
+runs the command line as root,
+streams its output,
+brings back any `--pull` file,
+ends with the command's exit code and destroys the machine.
+It keeps no template,
+image,
+disk,
+schedule or record of the checkout between runs;
+the standing resources described in [What stands in the account](#what-stands-in-the-account) remain.
+`--location` names the regions searched and without it every enabled region is searched.
+A run needs the AWS CLI sign-in and Amazon's Session Manager plugin that `create` needs.
+It spends real money on the rented machine at its spot or on-demand hourly price,
+and the report gives the cost over setup and command time.
 
 Only a pushed commit can be checked out,
 because the machine fetches it anonymously from the public remote the worktree configures;
@@ -1186,9 +1210,9 @@ A machine is made,
 reached,
 given files,
 listed and destroyed,
-and `sizes` prints which machines a request may get and what each costs an hour.
+`sizes` prints which machines a request may get and what each costs an hour,
+and `run-commit` runs one command line on a fresh machine.
 `run`,
-`run-commit`,
 clones,
 a shell and images other than Ubuntu 24.04 are not built,
 and each is refused with a sentence saying so.
@@ -1253,6 +1277,35 @@ the session opens,
 nothing comes through,
 and `ssh` says that the banner exchange timed out.
 `mvm` says so in one line.
+
+### A run-commit job
+
+`mvm --backend aws run-commit` runs one command line on a fresh Ubuntu 24.04
+Amazon machine.
+It checks out the pushed commit of the current worktree,
+installs the dev tools the run needs,
+runs the command line as root,
+streams the command's own output as it arrives,
+brings back any `--pull` file,
+ends with the command's exit code and destroys the machine.
+It keeps no template,
+image,
+disk,
+schedule or checkout between runs:
+every run rents a fresh machine and ends it.
+The standing resources in [What stands in the account](#what-stands-in-the-account)
+remain.
+`--location` names the regions searched,
+separated by commas;
+without it every enabled region is searched.
+The machine is chosen from the offers `sizes` lists,
+cheapest first,
+spot or on demand by price.
+A run needs the AWS CLI sign-in and the Session Manager plugin that `create`
+needs:
+see [Signing in](#signing-in).
+It spends real money at the rented machine's spot or on-demand hourly price,
+and the report gives the cost over setup and command time.
 
 ### When a machine ends by itself
 
@@ -1755,7 +1808,8 @@ each line ends with the command that really removes that kind of thing
 `mvm --backend gcloud remove-image <name>` for a stored image,
 `mvm --backend gcloud remove-network <router name>` for a kept pair).
 `mvm --backend gcloud sizes` reads the real machine types offered in the selected zones,
-filters them to the floors of 4 vCPUs and 8 GiB by default,
+filters them to the floors of 4 vCPUs and 8 GiB when neither number is written,
+or to 2 GiB of memory for each named `--vcpus` when only `--vcpus` is written,
 says when they were read if they came from the kept answer,
 and marks the cheapest fitting type by the spot rate from Google Cloud's price list
 read at the choice;
@@ -2253,16 +2307,34 @@ not a capture of a real create;
 a create is a billed write,
 and this round read and made nothing.
 
-The default fills both numbers only when the caller wrote neither.
-A caller who writes one of the two is left to that number alone:
-`--vcpus 1` asks for one vCPU and sets no memory floor,
-which is how the cheapest machine is asked for.
-On a cloud backend the floor the caller did not write stays unconstrained;
-the libvirt backend defines every domain with both numbers,
-so it fills the one the caller left out from its own default,
-which is the same 4 vCPUs and 8 GiB.
-Both numbers live in one place,
-`src/backend/size-request.ts`,
+A request that names `--vcpus` and no `--memory` gets 2 GiB of memory for each named vCPU on a rented machine:
+Beam,
+beam-container,
+Google Cloud,
+Amazon,
+Hetzner,
+OVHcloud and `auto` all read that ratio from one place,
+`src/backend/memory-for-a-rented-machine.ts`,
+so 8 vCPUs ask for 16 GiB and 16 vCPUs ask for 32 GiB.
+The ratio comes from measured runs:
+the whole suite of the Git wrapper ran well with 16 GiB at 8 processors and 32 GiB at 16,
+and small jobs of mvm's own tests peaked at 1.6 GiB on 4 processors,
+with more records of real runs,
+one for each job,
+kept by mvm's run record store.
+A caller's `--memory` always wins:
+`--vcpus 16 --memory 4` asks for 16 vCPUs and 4 GiB.
+`--memory` alone sets the memory floor and leaves the vCPU floor to the backend,
+as before.
+The default machine,
+with neither number,
+stays 4 vCPUs and 8 GiB on every backend.
+Local places keep their own rules:
+`libvirt` gives a guest the memory its family's default is (8 GiB for Linux and Windows,
+3 GiB for ReactOS) whatever `--vcpus` says,
+and `podman` gives a container the default 8 GiB whatever `--vcpus` says,
+filling the processor default when only `--memory` is written.
+The default numbers and the floors in effect live in `src/backend/size-request.ts`,
 which every backend and every command that makes a machine without numbers reads.
 
 A size named outright with `--server-type` (or `MVM_OVH_FLAVOR`,
@@ -4523,6 +4595,19 @@ the command does not start.
 Git and OpenSSH are built from source in the pinned releases,
 and the full set of Ubuntu packages is installed on Ubuntu,
 or of pacman packages on CachyOS.
+
+The recipe's Git stands at `/usr/local/bin/git` and at `/usr/bin/git`.
+On Ubuntu the recipe diverts `/usr/bin/git` locally with `dpkg-divert` to `/usr/bin/git.distrib`,
+then links `/usr/bin/git` to `/opt/mvm-dev-tools/git/bin/git`.
+The diversion survives an upgrade or reinstall of Ubuntu's `git` package,
+which keeps its own binary at `/usr/bin/git.distrib`,
+and a later run of the recipe with a new digest removes the link and the diversion before it replaces its tools,
+then diverts and links again;
+a run with the digest already written in the marker changes nothing.
+Pacman has no diversion,
+and CachyOS needs none:
+its `git` package is at least as new as the recipe's pinned Git,
+so the recipe leaves `/usr/bin/git` alone there.
 Rust's toolchain is shared in `/opt/mvm-dev-tools/rustup`,
 while each account keeps its own Cargo folder in `$HOME/.cargo`.
 

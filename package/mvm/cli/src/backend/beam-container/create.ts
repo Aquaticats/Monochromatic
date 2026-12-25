@@ -12,7 +12,8 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { PLAIN_CACHYOS_IMAGE_NAME, } from '../../plain-cachyos-image-name.ts';
-import { containerAllocation, } from '../size-request.ts';
+import { memoryGiBForProcessors, } from '../memory-for-a-rented-machine.ts';
+import { DEFAULT_FLOOR_VCPUS, } from '../size-request.ts';
 import type { BeamTier, } from '../beam/config.ts';
 import {
   BeamCreateFailureError,
@@ -218,7 +219,7 @@ function isRoomRefusal(refusal: SandboxRefusal,): boolean {
 
  @example
  ```ts
- beamContainerAllocation({ vcpus: 2 }); // { memoryMiB: 8_192, vcpus: 2 }
+ beamContainerAllocation({ vcpus: 2 }); // { memoryMiB: 4_096, vcpus: 2 }
  ```
  */
 export function beamContainerAllocation({
@@ -232,18 +233,22 @@ export function beamContainerAllocation({
   readonly vcpus: number;
 } {
   /**
-   The numbers this sandbox is made with.
+   Processors this sandbox is made with.
    */
-  const allocation = containerAllocation({
+  const allocatedVcpus = vcpus ?? DEFAULT_FLOOR_VCPUS;
+  /**
+   Memory this sandbox is made with, in gibibytes.
+   */
+  const allocatedMemoryGiB = memoryGiBForProcessors({
     ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
-    ...((vcpus === undefined) ? {} : { vcpus, }),
+    vcpus: allocatedVcpus,
   },);
   return {
     memoryMiB: Math.max(
       MINIMUM_SANDBOX_MEMORY_MIB,
-      Math.round(allocation.memoryGiB * MEBIBYTES_PER_GIBIBYTE),
+      Math.round(allocatedMemoryGiB * MEBIBYTES_PER_GIBIBYTE),
     ),
-    vcpus: allocation.vcpus,
+    vcpus: allocatedVcpus,
   };
 }
 
