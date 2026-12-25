@@ -155,7 +155,7 @@ export function createGcloudRunCommitPort({
               project: state.project,
               rl,
               snapshotName: state.snapshotName,
-              templateDiskName: templateDiskNameOf(state.templateName,),
+              templateDiskName: state.templateDiskName ?? templateDiskNameOf(state.templateName,),
               templateName: state.templateName,
               zone: state.zone,
               zones: state.zones,

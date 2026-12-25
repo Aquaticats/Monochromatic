@@ -353,6 +353,48 @@ await describe({
       },
     },),
     it({
+      name: 'on Google Cloud leaves an existing template disk whole when a later run loses its connection',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const fixture = await gitFixture(sandbox,);
+        const templateName = 'wt-existing';
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            disks: [{
+              labels: { 'mvm-template': templateName, mvm: 'true', },
+              name: `mvm-${templateName}`,
+              zone: 'northamerica-northeast1-a',
+            },],
+            machineTypes: [
+              { guestCpus: 4, memoryMb: 8_192, name: 'n4-highcpu-4', zone: 'northamerica-northeast1-a', },
+            ],
+            sshContainsReplies: [{
+              contains: 'echo lost',
+              exit_code: 255,
+              stderr: 'Connection closed\n',
+              stdout: '',
+            },],
+            zones: [{ name: 'northamerica-northeast1-a', region: 'northamerica-northeast1', status: 'UP', },],
+          },
+        },);
+        const ran = await runCli({
+          args: ['run-commit', '--name', templateName, '--', 'echo', 'lost',],
+          backendWords: ['--backend', 'gcloud',],
+          env: cliEnvironment(gcloudEnv({ state, },),),
+          sandbox: { ...sandbox, },
+          cwd: fixture.work,
+        },);
+        expect(ran.exitCode,).toBe(1,);
+        const world = await readGcloudWorld({ state, },);
+        expect(world.instances ?? [],).toEqual([],);
+        expect(world.snapshots ?? [],).toEqual([],);
+        expect((world.disks ?? []).map(function nameOf(disk,) {
+          return disk.name;
+        },),).toEqual([`mvm-${templateName}`,],);
+      },
+    },),
+    it({
       name: 'on Google Cloud replaces a listed template whose disk is gone in one line and makes a new one',
       fn: async () => {
         await using sandbox = await createSandbox({},);

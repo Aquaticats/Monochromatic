@@ -1,0 +1,185 @@
+/**
+ A working boot disk copied from a kept Google Cloud run-commit template disk,
+ so the template stays untouched while a run's setup and command write, and a
+ failed or connection-lost run never becomes the template.
+
+ @module
+ */
+
+import { randomBytes, } from 'node:crypto';
+
+import { VM_PREFIX, } from '../../config.ts';
+import { GCLOUD_CREATE_TIMEOUT_MS, } from './create-limits.ts';
+import { deleteSnapshotQuietly, snapshotLabels, } from './clone-parts.ts';
+import { maskGcloudText, } from './masking.ts';
+import { runCommitDiskLabels, } from './run-commit-disk-owner.ts';
+import { runGcloud, type GcloudProject, } from './runner.ts';
+import type { GcloudDisk, } from './types.ts';
+
+/**
+ Builds a temporary snapshot name for copying one kept template disk.
+
+ @param templateName - worktree template name
+
+ @returns a valid Compute Engine snapshot name
+
+ @example
+ ```ts
+ workingSnapshotNameOf('wt-0123456789ab');
+ ```
+ */
+export function workingSnapshotNameOf(templateName: string,): string {
+  const suffix = randomBytes(4,)
+    .toString('hex',);
+  return `${VM_PREFIX}wd-${templateName.slice(
+    0,
+    40,
+  )}-${suffix}`;
+}
+
+/**
+ Copies the kept template disk into a working disk the run's machine boots from,
+ leaving the kept disk untouched, and answers the working disk name.
+
+ @param candidate - register this run's created disk so cleanup removes it
+
+ @param hostMark - mark of this data folder
+
+ @param keptDisk - kept template disk to copy
+
+ @param project - project the commands run in
+
+ @param rl - logger
+
+ @param templateName - worktree template name
+
+ @param workingDiskName - name of the working disk to create
+
+
+ @returns the working disk name
+
+ @throws Error when snapshotting, creating the working disk or deleting the snapshot fails
+
+ @example
+ ```ts
+ await copyKeptGcloudDisk({ candidate, hostMark, keptDisk, project, rl, templateName, workingDiskName, zones });
+ ```
+ */
+export async function copyKeptGcloudDisk({
+  candidate,
+  hostMark,
+  keptDisk,
+  project,
+  rl,
+  templateName,
+  workingDiskName,
+}: {
+  readonly candidate: {
+    asked: boolean;
+    created: boolean;
+    zone: string;
+  };
+  readonly hostMark: string;
+  readonly keptDisk: GcloudDisk;
+  readonly project: GcloudProject;
+  readonly rl: {
+    readonly info: (message: string,) => void
+  };
+  readonly templateName: string;
+  readonly workingDiskName: string;
+},): Promise<string> {
+  const snapshotName = workingSnapshotNameOf(templateName,);
+  /**
+   What `gcloud compute snapshots create` answered.
+   */
+  const snapshotAnswer = await runGcloud({
+    args: [
+      'compute',
+      'snapshots',
+      'create',
+      snapshotName,
+      `--source-disk=${keptDisk.name}`,
+      `--source-disk-zone=${keptDisk.zone}`,
+      `--labels=${snapshotLabels()}`,
+      ...project.projectArgs,
+    ],
+    deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
+  },);
+  if (snapshotAnswer.timedOut || ((snapshotAnswer.status !== undefined) && (snapshotAnswer.status !== 0))) {
+    const said = maskGcloudText({
+      project: project.id,
+      text: `${snapshotAnswer.stderr}${snapshotAnswer.stdout}`.trim(),
+    },);
+    throw new Error(
+      `snapshotting the kept template disk ${keptDisk.name} in ${keptDisk.zone} into a working disk failed: ${
+        snapshotAnswer.timedOut ? 'the gcloud command did not finish before its deadline' : `exited ${String(snapshotAnswer.status,)}`
+      }${(said === '') ? '' : `: ${said}`}`,
+    );
+  }
+  try {
+    candidate.asked = true;
+    /**
+     What `gcloud compute disks create` answered.
+     */
+    const diskAnswer = await runGcloud({
+      args: [
+        'compute',
+        'disks',
+        'create',
+        workingDiskName,
+        `--zone=${keptDisk.zone}`,
+        `--source-snapshot=${snapshotName}`,
+        `--type=${keptDisk.type || 'hyperdisk-balanced'}`,
+        `--labels=${runCommitDiskLabels({
+          hostMark,
+          runName: templateName,
+        },)}`,
+        ...project.projectArgs,
+      ],
+      deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
+    },);
+    if (diskAnswer.timedOut || ((diskAnswer.status !== undefined) && (diskAnswer.status !== 0))) {
+      const said = maskGcloudText({
+        project: project.id,
+        text: `${diskAnswer.stderr}${diskAnswer.stdout}`.trim(),
+      },);
+      throw new Error(
+        `creating the working run-commit disk ${workingDiskName} in ${keptDisk.zone} from the kept template failed: ${
+          diskAnswer.timedOut ? 'the gcloud command did not finish before its deadline' : `exited ${String(diskAnswer.status,)}`
+        }${(said === '') ? '' : `: ${said}`}`,
+      );
+    }
+    candidate.created = true;
+    candidate.zone = keptDisk.zone;
+    return workingDiskName;
+  }
+  finally {
+    await deleteSnapshotQuietly({
+      name: snapshotName,
+      project,
+      rl: {
+        debug: function debug() {},
+        info: rl.info,
+      },
+    },);
+  }
+}
+
+/**
+ The working disk name of one Google Cloud run-commit run.
+
+ @param fullName - full machine name
+
+ @returns a valid Compute Engine disk name
+
+ @example
+ ```ts
+ workingDiskNameOf('mvm-wt-e1a2b3c4');
+ ```
+ */
+export function workingDiskNameOf(fullName: string,): string {
+  return `${fullName.slice(
+    0,
+    58,
+  )}-working`;
+}

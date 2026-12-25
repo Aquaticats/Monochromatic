@@ -43,6 +43,10 @@ import {
 import {
   NO_RUN_COMMIT_TEMPLATE_DISK,
 } from './run-commit-templates.ts';
+import {
+  copyKeptGcloudDisk,
+  workingDiskNameOf,
+} from './run-commit-working-disk.ts';
 import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 
 //region Create
@@ -197,9 +201,29 @@ export async function createGcloudRunCommitMachine({
       route: setup.route,
     },);
     /**
-     Kept template disk, or its sentinel when this run has none.
+     Kept template disk, or its sentinel when this run has none; a kept disk is
+     copied first so the kept template stays whole when this run fails.
      */
-    const { keptDisk, } = setup;
+    let { keptDisk, } = setup;
+    if (keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK) {
+      /**
+       Working copy this run's machine boots from.
+       */
+      const working = workingDiskNameOf(setup.fullName,);
+      await copyKeptGcloudDisk({
+        candidate,
+        hostMark: setup.hostMark,
+        keptDisk,
+        project: setup.project,
+        rl,
+        templateName: request.templateName,
+        workingDiskName: working,
+      },);
+      keptDisk = {
+        ...keptDisk,
+        name: working,
+      };
+    }
     /**
      Options whose zone can hold this run's disk, the kept disk's zone among them.
      */
@@ -333,15 +357,18 @@ export async function createGcloudRunCommitMachine({
   machines.set(
     request.name,
     {
-      diskName: ((setup.keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK)
+      diskName: ((keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK)
         && (madeOption.attempt
           .zone
-          === setup.keptDisk
-            .zone)) ? setup.keptDisk
+          === keptDisk
+            .zone)) ? keptDisk
               .name : setup.templateDiskName,
       diskType: madeOption.attempt
         .bootDiskType,
+      templateDiskName: setup.templateDiskName,
       diskWasCreatedThisRun: (setup.keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
+        || (setup.keptDisk.name
+          !== setup.templateDiskName)
         || (madeOption.attempt
           .zone
           !== setup.keptDisk

@@ -36,6 +36,10 @@ export type GcloudRunCommitMachineState = {
   readonly zone: string;
   readonly diskName: string;
   readonly diskType?: string;
+  /**
+   Full name of the worktree template disk this run publishes.
+   */
+  readonly templateDiskName?: string;
   readonly diskWasCreatedThisRun: boolean;
   readonly templateName: string;
   /**

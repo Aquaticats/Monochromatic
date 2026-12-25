@@ -178,16 +178,17 @@ export async function publishGcloudRunCommitTemplate({
   readonly zones: readonly string[];
 },): Promise<void> {
   rl.info(`publishing the run-commit template disk ${templateDiskName} in ${zone} from the snapshot taken before the command`,);
-  if (oldDiskName !== templateDiskName) {
+  for (const name of [oldDiskName, templateDiskName,]) {
     try {
+      // oxlint-disable-next-line no-await-in-loop -- one disk removed before the new template disk is created
       await deleteGcloudRunCommitDisk({
-        diskName: oldDiskName,
+        diskName: name,
         project,
         zone,
       },);
     }
     catch (error: unknown) {
-      rl.info(`the old run-commit disk ${oldDiskName} in ${zone} could not be removed before publishing the template: ${String(error)}`,);
+      rl.info(`the old run-commit disk ${name} in ${zone} could not be removed before publishing the template: ${String(error)}`,);
     }
   }
   /**
