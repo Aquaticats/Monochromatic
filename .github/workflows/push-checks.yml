@@ -1008,8 +1008,6 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
-      - name: Free disk space on the runner
-        run: node package/monorepo-task/core-exec/src/free-runner-disk-space.ts /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - name: Install the pinned Rust toolchain

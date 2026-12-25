@@ -642,7 +642,9 @@ await describe({
         it({
           name: 'selects every task for a shared input, and for a moved row of the tool lock every task runs with',
           fn: async () => {
-            expect(await selectionOf({ paths: ['package/test-harness/core-matrix/src/container.ts',], },),).toBe('every',);
+            expect(await selectionOf({ paths: ['package/test-harness/core-matrix/src/locked-rust-toolchain.ts',], },),)
+              .toBe('every',);
+            expect(await selectionOf({ paths: ['package/test-harness/core-matrix/src/container.ts',], },),).toStrictEqual([],);
             expect(await selectionOf({
               paths: ['chromapm.lock.json',],
               after: toolLock({ ...ROWS, rust: '2', },),

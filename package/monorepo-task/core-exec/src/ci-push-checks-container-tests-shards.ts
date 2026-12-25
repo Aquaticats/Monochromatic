@@ -31,7 +31,7 @@ export const CONTAINER_TESTS_SHARD_TARGET_MILLISECONDS: number = 2_700_000;
 /**
  The time one job spends before its first task starts.
  */
-export const CONTAINER_TESTS_SETUP_MILLISECONDS: number = 200_000;
+export const CONTAINER_TESTS_SETUP_MILLISECONDS: number = 120_000;
 
 //endregion The shard sizing
 

@@ -44,20 +44,30 @@ import {
 //region Constants
 
 /**
- The files whose change selects every container task: the check's own programs and data, the programs the tasks' scripts
- load to build and bound their images, the actions that set the runner up, and the root settings their Cargo runs read.
- The workflow is left out on purpose: it changes many times a day, and a change of how the job runs its tasks bumps the
- check's marker, which selects every task.
+ The files whose change selects every container task: what of the check's own code decides which tasks there are and how
+ one runs, the programs the tasks' scripts load to build and bound their images, and the root settings their Cargo runs
+ read. The harness and limit files are named one by one because their folders change almost daily for reasons no
+ container task loads. The workflow and the setup actions are left out on purpose: they change many times a day, the tools
+ they install are read from the tool lock below, and a change of how the job runs its tasks bumps the check's marker,
+ which selects every task.
  */
 export const CONTAINER_TESTS_SHARED_INPUT_PATTERNS: readonly string[] = [
   '.cargo/',
-  '.github/actions/pants-setup/',
-  '.github/actions/repo-tools-setup/',
-  '.github/actions/rust-toolchain-setup/',
   'clippy.toml',
-  'package/container-limit/core/',
-  'package/monorepo-task/core-exec/src/ci-push-checks-container-tests*',
-  'package/test-harness/core-matrix/src/',
+  'package/cachyos-image/core/src/',
+  'package/container-limit/core/src/disk-weight*',
+  'package/container-limit/core/src/index.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-container-tests-changed.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-container-tests-needs.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-container-tests-run.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-container-tests-targets.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-container-tests.data.ts',
+  'package/test-harness/core-matrix/src/bin/',
+  'package/test-harness/core-matrix/src/cachyos-image-cli.ts',
+  'package/test-harness/core-matrix/src/container-image-rebuild-on-changed-inputs.ts',
+  'package/test-harness/core-matrix/src/locked-*',
+  'package/test-harness/core-matrix/src/pnpm-store-mount.ts',
+  'package/test-harness/core-matrix/src/reading-the-lock-file.ts',
   'pants.toml',
   'rustfmt.toml',
 ];
