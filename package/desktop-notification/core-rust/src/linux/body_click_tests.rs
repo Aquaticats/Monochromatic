@@ -68,6 +68,7 @@ fn notice(buttons: Vec<Button>) -> Notice {
         title: "A title".to_string(),
         body: "A text.".to_string(),
         urgency: Urgency::Normal,
+        channel: None,
         sound: Sound::Allowed,
         lifetime: Lifetime::GoesByItself,
         buttons,

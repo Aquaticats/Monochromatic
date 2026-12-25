@@ -6,8 +6,6 @@
 //! Every call here blocks its thread for a bounded time at most,
 //! so an app calls it from a thread of its own (`notifier_thread.rs`).
 
-/// Imports the map type that carries notification hints.
-use std::collections::HashMap;
 /// Imports the shared pointer through which a listener thread holds the callback and the id.
 use std::sync::Arc;
 /// Imports the number that the app's thread writes and a listener thread reads.
@@ -18,14 +16,15 @@ use std::sync::atomic::{
 /// Imports the handle of a button listener's thread.
 use std::thread::JoinHandle;
 
-/// Imports the connection,
-/// the proxy and the variant types of the D-Bus client.
+/// Imports the connection
+/// and the proxy types of the D-Bus client.
 use zbus::{
     Connection,
     Proxy,
-    Variant,
 };
 
+/// Imports the hints that go with a `Notify` call.
+use crate::linux::hints_of_a_notify_call::hints;
 /// Imports the time-bounded step that stops a bus call from blocking its thread for ever.
 use crate::linux::dbus_step_bound::step;
 /// Imports the service's names,
@@ -53,8 +52,6 @@ use crate::what_every_system_shares::notice::{
     Lifetime,
     Notice,
     Permission,
-    Sound,
-    Urgency,
 };
 /// Imports what hears a click on a notification itself.
 use crate::what_every_system_shares::body_clicks;
@@ -429,32 +426,6 @@ fn subscribe(connection: &Connection) -> Option<(zbus::MessageStream, String)> {
             return None;
         }
     }
-}
-
-/// The hints of one `Notify` call.
-/// `<'a>` says the map borrows from `identity` and lives no longer than it.
-fn hints<'a>(
-    identity: &'a AppIdentity,
-    notice: &Notice,
-    actions: bool,
-) -> HashMap<&'static str, Variant<'a>> {
-    // `match` picks the byte the specification gives each level; `u8` because a wider number is refused.
-    let urgency: u8 = match notice.urgency {
-        Urgency::Low => 0,
-        Urgency::Normal => 1,
-    };
-    let mut made: HashMap<&'static str, Variant<'a>> = HashMap::from([
-        ("urgency", Variant::U8(urgency)),
-        ("desktop-entry", Variant::from(identity.desktop_entry.as_str())),
-    ]);
-    if notice.sound == Sound::Silent {
-        made.insert("suppress-sound", Variant::Bool(true));
-    }
-    if notice.after_press == AfterPress::Stays && actions {
-        // A resident notification stays after its button was pressed.
-        made.insert("resident", Variant::Bool(true));
-    }
-    return made;
 }
 
 /// The `expire_timeout` of a lifetime.

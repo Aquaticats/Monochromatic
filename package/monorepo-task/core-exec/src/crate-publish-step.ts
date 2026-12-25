@@ -3,6 +3,7 @@
 /**
  The step program of `.github/actions/cargo-publish-crate`, one subcommand per step of a crate's publish job:
 
+ - `require-tested`: refuse a crate whose tests did not pass in this run, before anything of it is attested or uploaded.
  - `system-packages`: install what the crate compiles against.
  - `toolchain-cache-id`: name the compiler for the build cache's key.
  - `wait-for-dependencies`: wait until crates.io lists what the crate requires of the crates its entry names.
@@ -49,6 +50,7 @@ import {
   readLeg,
 } from './crate-release-leg.ts';
 import { installSystemPackages, } from './crate-release-system-packages.ts';
+import { requireTestedRecord, } from './crate-tested-record.ts';
 
 /**
  How many of the largest folders below cargo's build folder the size report shows.
@@ -181,6 +183,12 @@ async function reportCache(): Promise<void> {
  The subcommands of this program.
  */
 const STEPS: Readonly<Record<string, () => Promise<void>>> = {
+  'require-tested': async function requireTests() {
+    await requireTestedRecord({
+      leg: readLeg(),
+      deed: 'uploaded',
+    },);
+  },
   'system-packages': async function installForPublish() {
     await installSystemPackages({
       packages: legList({

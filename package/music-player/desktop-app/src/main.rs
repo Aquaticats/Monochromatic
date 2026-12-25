@@ -165,6 +165,12 @@ mod ui_window_focus;
 /// and their buttons answered (D160).
 mod media_controls_feed;
 
+/// Controls that are made once the window has a handle,
+/// as Windows asks;
+/// other systems compile it for its tests only.
+#[cfg(any(windows, test))]
+mod media_controls_start;
+
 /// Platform file actions behind the track menu:
 /// show in the file manager,
 /// copy the file name,
