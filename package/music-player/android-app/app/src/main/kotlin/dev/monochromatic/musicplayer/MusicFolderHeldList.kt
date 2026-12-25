@@ -145,6 +145,15 @@ import java.io.InputStream
 // ```
 import java.io.OutputStream
 
+// What:     `ByteBuffer` writes and reads numbers in an array of bytes one after another, highest byte first.
+// Why:      a piece's header is filled in once its rows are known, and each piece's length stands before it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const view = new DataView(bytes.buffer);
+// ```
+import java.nio.ByteBuffer
+
 // What:     `MessageDigest` computes hashes, here SHA-256.
 // Why:      a folder address holds characters a file name may not.
 //
@@ -453,14 +462,17 @@ internal class MusicFolderHeldListFiles(
             /** Seals [clear] as piece [pieceIndex] and writes its length and bytes to the open stream. */
             fun finishPiece(last: Boolean): Boolean {
                 data.flush()
-                /** The piece's clear bytes, before its header fields are put in. */
+                /** The piece's clear bytes, which begin with room for the header. */
                 val plain: ByteArray = clear.toByteArray()
-                putBigEndianInt(plain, 0, HELD_LIST_MAGIC)
-                putBigEndianLong(plain, 4, writeTag)
-                putBigEndianInt(plain, 12, pieceIndex)
-                putBigEndianInt(plain, 16, tracks.size)
-                putBigEndianInt(plain, 20, pieceRows)
-                plain[24] = if (last) 1 else 0
+                /** Whether no piece follows, as the header says it. */
+                val lastFlag: Byte = if (last) 1 else 0
+                ByteBuffer.wrap(plain)
+                    .putInt(HELD_LIST_MAGIC)
+                    .putLong(writeTag)
+                    .putInt(pieceIndex)
+                    .putInt(tracks.size)
+                    .putInt(pieceRows)
+                    .put(lastFlag)
                 /** The sealed piece, or null when the key store does not answer. */
                 val sealed: ByteArray = seal(plain) ?: return false
                 clear.reset()
@@ -472,10 +484,7 @@ internal class MusicFolderHeldListFiles(
                     output = opened
                     opened
                 }
-                /** Four big-endian length bytes in front of [sealed]. */
-                val prefix = ByteArray(HELD_PIECE_LENGTH_BYTES)
-                putBigEndianInt(prefix, 0, sealed.size)
-                stream.write(prefix)
+                stream.write(ByteBuffer.allocate(HELD_PIECE_LENGTH_BYTES).putInt(sealed.size).array())
                 stream.write(sealed)
                 return true
             }
@@ -544,11 +553,8 @@ internal class MusicFolderHeldListFiles(
 private fun readFramedPiece(input: InputStream, pieceBytes: Int): ByteArray? {
     /** The four length bytes, or null at a clean end. */
     val prefix: ByteArray = readOrEnd(input, HELD_PIECE_LENGTH_BYTES) ?: return null
-    /** Big-endian length of the sealed piece. */
-    var length: Int = 0
-    for (byte in prefix) {
-        length = (length shl 8) or (byte.toInt() and 0xff)
-    }
+    /** Length of the sealed piece. */
+    val length: Int = ByteBuffer.wrap(prefix).getInt()
     /** Most a valid piece can be: its target, one longest row, the header and the seal overhead. */
     val longest: Int = pieceBytes + HELD_MAX_ROW_BYTES + HELD_PIECE_HEADER_BYTES + HELD_SEAL_BYTES
     // A stand-in seal adds no overhead in tests, so the shortest valid piece is only its clear header.
@@ -576,20 +582,6 @@ private fun readOrEnd(input: InputStream, size: Int): ByteArray? {
         read += got
     }
     return buffer
-}
-
-/** Writes one big-endian 32-bit number into [into] at [at]. */
-private fun putBigEndianInt(into: ByteArray, at: Int, value: Int) {
-    into[at] = (value ushr 24).toByte()
-    into[at + 1] = (value ushr 16).toByte()
-    into[at + 2] = (value ushr 8).toByte()
-    into[at + 3] = value.toByte()
-}
-
-/** Writes one big-endian 64-bit number into [into] at [at]. */
-private fun putBigEndianLong(into: ByteArray, at: Int, value: Long) {
-    putBigEndianInt(into, at, (value ushr 32).toInt())
-    putBigEndianInt(into, at + 4, value.toInt())
 }
 
 /**
