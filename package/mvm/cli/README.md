@@ -991,6 +991,13 @@ The guest command's global Git configuration is an empty file under
 `/root/.mvm/gitconfig` of its own run,
 which `git config --global` may write,
 not `/dev/null`.
+What the preparation installs follows from the words of the command:
+the packages it names and the tools it calls.
+A command that names neither gets no pinned tool,
+and the run says so in one line:
+a command hidden in an encoded script is not seen,
+so name a tool it needs in the command line too,
+as in `command -v cargo; …`.
 The preparation installs the locked Pants release whose version,
 URL and SHA-256 digest `chromapm.lock.json` records,
 checks the download against that digest,
