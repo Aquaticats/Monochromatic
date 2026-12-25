@@ -40,6 +40,7 @@ pub const SELF_HINTED: &[(&str, &str)] = &[
     ("worktree-place", "outside-the-place"),
     ("worktree-place", "destination-unreadable"),
     ("forced-push", "forces-main"),
+    ("shallow-fetch", "cuts-shared-history"),
 ];
 
 /// What:

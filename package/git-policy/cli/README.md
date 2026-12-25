@@ -211,6 +211,7 @@ run the real Git unchanged.
   a deletion,
   a tag or a dry run passes.
   The rule does not look at deletions.
+  `shallow-fetch` refuses a `git fetch` or `git pull` that would make a repository with linked worktrees shallow.
 - Closing words in commit and merge messages.
   A commit or merge message in which one of GitHub's closing keywords
   (`close`,
@@ -3861,6 +3862,7 @@ and each kind names what a person ends it with:
   because the force that passes the refusal takes the folder with the registration;
 - the proof cannot be made at all,
   because the index or the object store has a layout the reader does not know,
+  the repository is shallow (the sentence names `.git/shallow` and `git fetch --unshallow`),
   or a replace ref or a graft moves the commit:
   the sentence says the removal could not prove the worktree clean and gives that reason,
   with `git -C <slot> status` as what a person reads next;
@@ -5965,6 +5967,8 @@ A wrapper-only option is removed before Git sees the arguments and applies to th
   `--overwrite-ignore` is the spelling that gets past it.
 - `--no-enforce-worktree-branch` skips `branch-worktree-only`.
 - `--no-enforce-bulk-add` skips `add-explicit`.
+- `--no-enforce-shallow-fetch` skips `shallow-fetch`,
+   written directly after `fetch` or `pull`.
 - `--no-worktree-copy` lets Git make an ordinary directory and skips the copy of ignored files.
   Put it before Git's worktree options,
   as in `git worktree add --no-worktree-copy --detach ../topic HEAD`.
@@ -8843,7 +8847,7 @@ a wrong type or an unknown policy id is a configuration failure that exits `2` b
 ### Policies
 
 The wrapper ships these policies and no others.
-The first five run at their default severity without being listed.
+The first five and `shallow-fetch` run at their default severity without being listed.
 The remaining policies run only where the file lists them.
 Listing one with a severity is the only way to turn it on,
 and a configuration that does not name a policy behaves exactly as it did before the policy shipped.
@@ -9038,6 +9042,34 @@ and a configuration that does not name a policy behaves exactly as it did before
   The policy does not reach `/usr/bin/git` or the commit service's own push;
    it is off unless a repository lists it (issue 7009,
    `doc/decision/the-git-wrapper-refuses-a-forced-push-to-main.md`).
+- `shallow-fetch`:
+   default `error`,
+   no options,
+   and on without being listed.
+  In a repository that is not shallow and has a linked worktree,
+   refuses at `pre-forward` a `git fetch` or `git pull` with `--depth`,
+   `--shallow-since`,
+   `--shallow-exclude`,
+   `--deepen` or `--update-shallow`,
+   attached or separate,
+   shortened as far as Git takes it (`--dep=1`),
+   also through an alias.
+  Such a fetch writes `shallow` into the Git directory all worktrees share,
+   which cuts the history for every one of them.
+  Leave the option out,
+   or fetch in a clone or a scratch repository;
+   `--no-enforce-shallow-fetch` directly after `fetch` or `pull` lets one command through.
+  A repository that is shallow already (a CI runner) passes,
+   as do one without linked worktrees,
+   `--unshallow`,
+   and an option its `--no-` form takes back.
+  Git 2.56.1 has no setting that asks a fetch for a depth.
+  The finding code is `cuts-shared-history`.
+  It does not reach `/usr/bin/git` or `git fetch-pack`.
+  While a repository is shallow the commit service starts no maintenance there,
+   logs that once,
+   and every refusal of the object reader names `.git/shallow` and `git fetch --unshallow`
+   (issue 7298).
 - `markdown/autofix`:
    default `warn`.
   Runs the linked `monochromatic-lint` fix engine in-process on a guarded thread
