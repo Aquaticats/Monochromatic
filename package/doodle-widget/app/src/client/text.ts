@@ -98,8 +98,11 @@ export function finalizeActiveInput(): void {
   if (active.kind === 'idle')
     return;
 
+  // Idle before the input is touched: removing a focused input fires its blur handler, which calls this again.
+  textState.activeInput = { kind: 'idle', };
+
   /**
-   Whether the input has non-empty content worth keeping
+   A note with text is kept as a read-only entry; an empty one is taken off the page.
    */
   const hasContent = active.input
     .value
@@ -111,8 +114,6 @@ export function finalizeActiveInput(): void {
   else
     active.input
       .remove();
-
-  textState.activeInput = { kind: 'idle', };
 
   /**
    Captured so the presence check and dispatch read the same layer reference.
@@ -215,9 +216,10 @@ export function discardActiveInput(): void {
    */
   const active = textState.activeInput;
   if (active.kind === 'editing') {
+    // Idle first, so the blur that removal fires does not set and record the note being discarded.
+    textState.activeInput = { kind: 'idle', };
     active.input
       .remove();
-    textState.activeInput = { kind: 'idle', };
   }
 }
 
