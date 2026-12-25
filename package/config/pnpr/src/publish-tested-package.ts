@@ -119,7 +119,9 @@ export class NotTestedGreenError extends Error {
 /**
  A package's result, when a shard reported it green.
 
- @param result - What its test shard reported, absent when no shard did.
+ @param results - What the test shards reported, by package folder.
+
+ @param folder - The package's folder.
 
  @returns The result.
 
@@ -127,10 +129,22 @@ export class NotTestedGreenError extends Error {
 
  @example
  ```ts
- greenResultOf(results.get('package/a/core'));
+ greenResultOf({ results, folder: 'package/a/core' });
  ```
  */
-export function greenResultOf(result: TestedResult | undefined,): TestedResult {
+export function greenResultOf(
+  {
+    results,
+    folder,
+  }: {
+    readonly results: ReadonlyMap<string, TestedResult>;
+    readonly folder: string;
+  },
+): TestedResult {
+  /**
+   What its shard reported, absent when no shard did.
+   */
+  const result = results.get(folder,);
   if (result === undefined)
     throw new NotTestedGreenError({
       reason: 'no test job reported it, so its shard did not finish',
@@ -324,7 +338,7 @@ const UPLOAD_STEPS: UploadSteps = {
 
  @param item - Planned package version.
 
- @param result - What its test shard reported, absent when no shard did.
+ @param results - What the test shards reported, by package folder.
 
  @param directory - Folder holding the tarballs.
 
@@ -344,13 +358,13 @@ const UPLOAD_STEPS: UploadSteps = {
 
  @example
  ```ts
- await publishTestedPackage({ item, result, directory, target, origin, deadline, dryRun: true });
+ await publishTestedPackage({ item, results, directory, target, origin, deadline, dryRun: true });
  ```
  */
 export async function publishTestedPackage(
   {
     item,
-    result,
+    results,
     directory,
     target,
     origin,
@@ -359,7 +373,7 @@ export async function publishTestedPackage(
     steps = UPLOAD_STEPS,
   }: {
     readonly item: PlannedPublish;
-    readonly result?: TestedResult;
+    readonly results: ReadonlyMap<string, TestedResult>;
     readonly directory: string;
     readonly target: PnprPublishTarget;
     readonly origin: string;
@@ -375,7 +389,11 @@ export async function publishTestedPackage(
   /**
    What the package's shard reported, checked to be green.
    */
-  const tested = greenResultOf(result,);
+  const tested = greenResultOf({
+    results,
+    folder: item.entry
+      .directory,
+  },);
   if (tested.untested !== '')
     moduleLogger.warn(`${name}: untested: ${tested.untested}`,);
   /**

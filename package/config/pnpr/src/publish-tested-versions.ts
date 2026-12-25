@@ -225,18 +225,16 @@ async function publishTestedVersions(): Promise<void> {
     byName,
     preflightRefused,
     checkItself: function checkItself(item,) {
-      greenResultOf(results.get(item.entry
-        .directory,),);
+      greenResultOf({
+        results,
+        folder: item.entry
+          .directory,
+      },);
     },
     publishOne: async function publishOne(item,) {
-      /**
-       What the package's shard reported.
-       */
-      const result = results.get(item.entry
-        .directory,);
       await publishTestedPackage({
         item,
-        ...(result === undefined ? {} : { result, }),
+        results,
         directory,
         target,
         origin,

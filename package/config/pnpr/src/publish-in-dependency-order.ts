@@ -34,7 +34,7 @@ const moduleLogger = tagged({ tag: 'pnpr-publish', },);
 
  @example
  ```ts
- await publishInDependencyOrder({ order, byName, publishOne, preflightRefused: new Map(), recheckRefused: async () => new Map() });
+ await publishInDependencyOrder({ order, byName, publishOne, checkItself, preflightRefused: new Map(), recheckRefused: async () => new Map() });
  ```
  */
 export async function publishInDependencyOrder(
@@ -44,14 +44,14 @@ export async function publishInDependencyOrder(
     publishOne,
     preflightRefused,
     recheckRefused,
-    checkItself = function refusesNothing() {},
+    checkItself,
   }: {
     readonly order: readonly string[];
     readonly byName: ReadonlyMap<string, PlannedPublish>;
     readonly publishOne: (item: PlannedPublish,) => Promise<void>;
     readonly preflightRefused: ReadonlyMap<string, string>;
     readonly recheckRefused: (names: readonly string[],) => Promise<ReadonlyMap<string, string>>;
-    readonly checkItself?: (item: PlannedPublish,) => void;
+    readonly checkItself: (item: PlannedPublish,) => void;
   },
 ): Promise<ReadonlyMap<string, string>> {
   /**

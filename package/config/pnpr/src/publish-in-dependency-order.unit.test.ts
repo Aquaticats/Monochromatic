@@ -198,28 +198,33 @@ async function runPublish(
       .slice(nameOf('',).length,);
   }
   /**
-   What the stand-in shard reported of a package, nothing for one no shard reported.
+   What the stand-in shards reported, by package folder; nothing of a package no shard reported.
    */
-  function resultOf(item: PlannedPublish,): TestedResult | undefined {
-    const id = idOf(item,);
-    const planned = known.get(id,);
-    if (planned?.shard === 'unreported')
-      return undefined;
-    return {
-      folder: item.entry
-        .directory,
-      verdict: planned?.shard === 'red' ? 'red' : 'green',
-      reason: planned?.shard === 'red' ? 'its test task ended with exit status 1' : '',
-      failingLines: planned?.shard === 'red' ? [FAILING_LINE,] : [],
-      tarball: `${id}.tgz`,
-      untested: planned?.untested ?? '',
-    };
-  }
+  const results = new Map<string, TestedResult>(packages.filter(function wasReported(planned,) {
+    return planned.shard !== 'unreported';
+  },)
+    .map(function toResult(planned,) {
+      return [
+        `package/example/${planned.id}`,
+        {
+          folder: `package/example/${planned.id}`,
+          verdict: planned.shard === 'red' ? 'red' : 'green',
+          reason: planned.shard === 'red' ? 'its test task ended with exit status 1' : '',
+          failingLines: planned.shard === 'red' ? [FAILING_LINE,] : [],
+          tarball: `${planned.id}.tgz`,
+          untested: planned.untested ?? '',
+        },
+      ];
+    },),);
   const failures = await publishInDependencyOrder({
     order: [...byName.keys(),],
     byName,
     checkItself: function checkItself(item,) {
-      greenResultOf(resultOf(item,),);
+      greenResultOf({
+        results,
+        folder: item.entry
+          .directory,
+      },);
     },
     preflightRefused: new Map(refused.map(function toRefusal(id,) {
       return [
@@ -239,10 +244,9 @@ async function runPublish(
     publishOne: async function publishOne(item,) {
       const id = idOf(item,);
       const planned = known.get(id,);
-      const result = resultOf(item,);
       await publishTestedPackage({
         item,
-        ...(result === undefined ? {} : { result, }),
+        results,
         directory: '/tested',
         target: TARGET,
         origin: TARGET.origin,
@@ -475,6 +479,7 @@ await describe({
             order: [nameOf('missing',),],
             byName: new Map(),
             preflightRefused: new Map(),
+            checkItself: () => {},
             publishOne: async () => {},
             recheckRefused: async () => new Map(),
           },);
