@@ -482,7 +482,7 @@ impl Shared {
         if undisturbed {
             let waited = questions.answers as f64 / elapsed.as_secs_f64();
             let by_latency = SUM_OUT.load(Ordering::Relaxed) as f64 / (SUM_US.load(Ordering::Relaxed).max(1) as f64 / 1e6);
-            let rate: f64 = if std::env::var("MP_ARM").is_ok_and(|a| a == "latency") { by_latency } else { waited };
+            let rate: f64 = waited;
             eprintln!("TRACE est wall={waited:.1} latency={by_latency:.1}");
             let before: String = questions.count.trace();
             let next: usize = questions.count.next(rate);
@@ -571,7 +571,7 @@ impl FoldersReadAhead {
             folders: HashMap::new(),
             wanted: None,
             in_flight: HashMap::new(),
-            count: ReaderCount::new(MOST_FOLDERS_AT_ONCE),
+            count: if std::env::var("MP_ARM").is_ok_and(|a| a != "mended") { ReaderCount::new(MOST_FOLDERS_AT_ONCE) } else { ReaderCount::for_rates_that_jump(MOST_FOLDERS_AT_ONCE) },
             window_start: Instant::now(),
             answers: 0,
             raised_before: 0,
