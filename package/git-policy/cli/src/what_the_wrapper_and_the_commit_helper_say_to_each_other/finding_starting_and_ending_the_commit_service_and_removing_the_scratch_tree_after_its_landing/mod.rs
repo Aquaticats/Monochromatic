@@ -2,7 +2,8 @@
 //! the socket address it answers on and the claim a replacement takes on that address,
 //! the note that says which process is the service,
 //! the log its output goes to,
-//! the start as a detached process or through the service manager,
+//! what a start of it needs,
+//! which the program library's start of a server is handed,
 //! the end through a handle the kernel ties to that process,
 //! the link a unit starts,
 //! and the stop of an earlier release's socket unit,
@@ -33,17 +34,9 @@
 //!   and an abstract name when it does not.
 //! - `service_server_log_file_of_an_instance.rs`:
 //!   the file a service the wrapper started writes its output to.
-//! - `service_server_start_spawns_a_detached_process.rs`:
-//!   the service's program started as a process of its own,
-//!   in a session of its own and with its output in that file.
 //! - `service_server_start_what_a_start_needs.rs`:
 //!   what starting a worktree's service needs,
 //!   and what one call to the start came to.
-//! - `service_server_start_through_the_manager.rs`:
-//!   the enhancement of the base's start:
-//!   a transient scope of this session's own service manager,
-//!   when that session has one,
-//!   with every way the ask can fail left to the plain start.
 //! - `service_server_earlier_release_units_the_stop.rs`:
 //!   the one stop an earlier release's retirement makes:
 //!   the manager's own client,
@@ -72,19 +65,9 @@ pub mod service_ended_through_a_pinned_handle;
 /// The file a service the wrapper started writes its output to.
 pub mod service_server_log_file_of_an_instance;
 
-/// The service's program started as a process of its own,
-/// in a session of its own and with its output in that file.
-pub mod service_server_start_spawns_a_detached_process;
-
 /// What starting a worktree's service needs,
 /// and what one call to the start came to.
 pub mod service_server_start_what_a_start_needs;
-
-/// The enhancement of the base's start:
-/// a transient scope of this session's own service manager,
-/// when that session has one,
-/// with every way the ask can fail left to the plain start.
-pub mod service_server_start_through_the_manager;
 
 /// The one stop an earlier release's retirement makes:
 /// the manager's own client,

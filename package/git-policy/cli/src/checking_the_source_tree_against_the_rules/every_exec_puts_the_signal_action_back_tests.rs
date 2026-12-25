@@ -1,6 +1,9 @@
 //! What:
 //!  Every release call that replaces this process with another program puts back the action this process had for
-//!  `SIGPIPE` when the replacement fails.
+//!  `SIGPIPE` when the replacement fails,
+//!  in the wrapper and in the program library it starts programs through
+//!  (`package/starting-and-watching-programs/core-rust`),
+//!  which holds the replacements the wrapper asks for.
 //! Why:
 //!  `Command::exec` returns only when nothing was replaced,
 //!  and before it tries it sets `SIGPIPE` to the kernel's default in the process that called it,
@@ -26,11 +29,55 @@ use std::path::{
 };
 
 use super::release_sources_in;
+/// The walk that lists every Rust source below a folder once,
+/// which reads the program library's folder.
+use crate::checking_the_source_tree_against_the_rules::source_scan_tests::walk::discover;
 use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
     code_lines,
     real_roots,
     source_root,
 };
+
+/// What:
+///  The sources of the program library,
+///  from this crate's `src`.
+/// Why:
+///  The wrapper replaces this process through that library,
+///  so a scan of the wrapper's own files alone would read no replacement at all.
+///  A check of the crate reaches a library's file by this relative path,
+///  and the gate's copy of a library holds its `src`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_PROGRAM_LIBRARY_SOURCES = '../../../starting-and-watching-programs/core-rust/src';
+/// ```
+const THE_PROGRAM_LIBRARY_SOURCES: &str = "../../../starting-and-watching-programs/core-rust/src";
+
+/// What:
+///  The release sources of the program library,
+///  each as a path below `root`,
+///  which is this crate's `src`.
+///  A source is a test's when its name ends `_tests.rs` or `test_support.rs`,
+///  which is how the library names them.
+/// Why:
+///  One scan reads the wrapper's files and the library's,
+///  and a finding names the file from the same folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function programLibrarySources(root: string): string[]
+/// ```
+fn program_library_sources(root: &Path) -> Result<Vec<String>, String> {
+    let library: PathBuf = root.join(THE_PROGRAM_LIBRARY_SOURCES);
+    let mut found: Vec<String> = Vec::new();
+    for path in discover(library.as_path())? {
+        if path.ends_with("_tests.rs") || path.ends_with("test_support.rs") {
+            continue;
+        }
+        found.push(format!("{THE_PROGRAM_LIBRARY_SOURCES}/{path}"));
+    }
+    return Ok(found);
+}
 
 /// What:
 ///  The calls that replace this process with another program:
@@ -245,13 +292,16 @@ fn scan(
 fn every_release_replacement_of_the_process_puts_the_signal_action_back() {
     let root: PathBuf = source_root();
     let roots = real_roots();
-    let sources: Vec<String> =
+    let mut sources: Vec<String> =
         release_sources_in(root.as_path(), roots.as_slice()).expect("the crate's release sources");
+    sources.extend(
+        program_library_sources(root.as_path()).expect("the program library's release sources"),
+    );
     let touch: Scan = scan(root.as_path(), sources.as_slice()).expect("the release sources' text");
     assert!(
         !touch.replacing.is_empty(),
-        "no release file of the crate replaces this process any more, so this check guards nothing: the files \
-         read are the {} the module tree reaches",
+        "no release file of the crate or of its program library replaces this process any more, so this check guards \
+         nothing: the files read are {}",
         sources.len()
     );
     assert!(

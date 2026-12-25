@@ -1,12 +1,12 @@
 //! What:
 //!  The enhancement of the base's own start:
 //!  where this session has a service manager of its own,
-//!  the worktree's server is started as a transient scope of that manager,
+//!  the server is started as a transient scope of that manager,
 //!  so it gets a cgroup of its own and is neither killed with,
 //!  nor charged to,
 //!  the command that happened to start it.
 //! Why:
-//!  The base needs no manager at all (`service_server_start_by_the_wrapper.rs`),
+//!  The base needs no manager at all (`server_start_as_a_process_of_its_own.rs`),
 //!  so everything here is added on top of it and never under it:
 //!  a manager that is absent,
 //!  slow,
@@ -40,7 +40,7 @@
 //!  The gate is why a manager of another directory is never asked:
 //!  `systemd-run --user` finds its manager through the session bus,
 //!  so a bus that belongs to another directory is another session's manager,
-//!  and asking it would put this run's service in the account's manager
+//!  and asking it would put this run's server in the account's manager
 //!  (issue 6293:
 //!  a command given a runtime directory of its own must leave nothing in the account's manager).
 //!  A manager that is busy re-reading its units answers late or not at all
@@ -58,8 +58,9 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const manager = managerOfThisSession(host); // undefined: the base starts the server
-//! if (manager && probe(manager)) startThroughTheManager(manager, server) else spawnDetached(server);
+//! const server = { program, arguments, log, manager: managerOfThisSession(named, runtimeDir, busAddress) };
+//! const manager = managerThatAnswers(server);
+//! if (manager) startThroughTheManager(manager, server) else startAsAProcessOfItsOwn(server);
 //! ```
 
 /// What:
@@ -71,7 +72,7 @@
 /// Why:
 ///  The gate compares paths it borrowed and hands back the one it found,
 ///  the two bounds are durations,
-///  the probe and the scope's greeting are ended by instants,
+///  the probe is ended by an instant,
 ///  and the manager's words are the same `OsString` arguments the base's own start uses.
 ///
 /// In TS you'd write (pseudocode):
@@ -99,39 +100,71 @@ use std::time::{
     Instant,
 };
 
+/// Import the retried start of a child.
 /// What:
-///  `ServerToStart` is the whole of what the base's start is handed,
-///  `Detached` is one program started as a process that outlives the command,
-///  `spawn` takes that program's number,
-///  and `argument` and `text_argument` keep a path and a word apart.
+///     `RetryStart` adds `spawn_retrying` to a command:
+///     a start the system refuses for lack of processes is tried again.
+///     It stands in this library's folder of retried starts.
 /// Why:
-///  The scope is the base's own words wrapped in the manager's,
-///  so the words are read from the base and never respelled here,
-///  and the manager's program is detached exactly as the base's server is
-///  (its own session,
-///  no standard input,
-///  its output in the instance's log).
+///     A refused fork is no answer from the manager,
+///     so the probe rides the shortage out.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ServerToStart } from './service_server_start_what_a_start_needs.js';
-/// import { Detached, spawn, argument, textArgument } from './service_server_start_spawns_a_detached_process.js';
+/// import { spawnRetrying } from '../a_start_that_is_tried_again_and_output_that_outlives_the_command/start_retry.js';
 /// ```
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_start_spawns_a_detached_process::{
-    Detached,
+use crate::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart;
+/// Import what a start is handed.
+/// What:
+///     `BackgroundServer` is the program,
+///     its arguments,
+///     its log and the manager's client program a caller may name.
+/// Why:
+///     The scope is the base's own words wrapped in the manager's,
+///     so the words are read from this value and never respelled here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { BackgroundServer } from './server_start_as_a_process_of_its_own.js';
+/// ```
+use crate::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_as_a_process_of_its_own::BackgroundServer;
+/// Import the two ways of making one argument.
+/// What:
+///     `argument` makes a path into an argument,
+///     and `text_argument` a written word.
+/// Why:
+///     The manager's own words come before the server's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { argument, textArgument } from './server_start_as_a_process_of_its_own.js';
+/// ```
+use crate::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_as_a_process_of_its_own::{
     argument,
-    spawn,
     text_argument,
 };
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_start_what_a_start_needs::ServerToStart;
+/// Import the plain start.
+/// What:
+///     `start_as_a_process_of_its_own` starts one program as a process that outlives the command.
+/// Why:
+///     The manager's client is detached exactly as the server itself is
+///     (its own session,
+///     no standard input,
+///     its output in the server's log).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startAsAProcessOfItsOwn } from './server_start_as_a_process_of_its_own.js';
+/// ```
+use crate::starting_a_background_server_apart_from_the_command_that_needs_it::server_start_as_a_process_of_its_own::start_as_a_process_of_its_own;
 
 /// What:
 ///  The manager's own client program,
 ///  as the account's session has it on `PATH`.
 /// Why:
-///  The wrapper asks the manager through the manager's own program,
-///  never through a bus client of its own,
-///  which is Bazel's shape and the one this branch kept
+///  The manager is asked through the manager's own program,
+///  never through a bus client of this library,
+///  which is Bazel's shape and the one the Git wrapper kept
 ///  (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
 ///  `:180` to `:187`).
 ///
@@ -145,15 +178,15 @@ const PROGRAM: &str = "systemd-run";
 ///  The most a probe may take before the manager is treated as not there for this command.
 /// Why:
 ///  It is the number Bazel adopted and the plan records,
-///  and it is the most the enhancement's absence costs a first commit in a worktree:
-///  nothing on any later one,
-///  because a service that answers is never started again.
+///  and it is the most the enhancement's absence costs one start:
+///  a server that already answers is not started again,
+///  so later commands pay nothing.
 ///  A manager re-reading its units answers after the reload,
 ///  which was measured at 139,770 ms on 2026-11-12
 ///  (`doc/planning/cli-git-commit-service-without-a-service-manager.md`,
 ///  on the branch this rebuild is surveyed from),
 ///  and the D-Bus client's own default is 25 s (`BUS_DEFAULT_TIMEOUT` in systemd's source),
-///  so a commit may not pay either,
+///  so a command may not pay either,
 ///  and a probe that outlasts this bound is a manager this command does without.
 ///  Measured on 2026-12-04 in the user manager of this round's rented machine,
 ///  by `keep/manager-arms-in-the-guests-own-user-manager.sh`:
@@ -165,14 +198,15 @@ const PROGRAM: &str = "systemd-run";
 /// ```ts
 /// const PROBE_WAIT = 2_000;
 /// ```
-pub(crate) const PROBE_WAIT: Duration = Duration::from_secs(2);
+pub const PROBE_WAIT: Duration = Duration::from_secs(2);
 
 /// What:
-///  The extra second a scope's own start is given beyond the base's own wait for a greeting.
+///  The extra second a caller gives a start through the manager,
+///  beyond its own wait for the server to answer.
 /// Why:
 ///  The manager's call is between the server's word and the server's bind,
-///  so a scope whose leader was reported is waited for one second longer than the base waits,
-///  and a scope that makes nothing answer costs that one second and never a commit.
+///  so a scope whose leader was reported is waited for one second longer than the plain start is,
+///  and a scope that makes nothing answer costs that one second and never a failed command.
 ///  A scope that reported no leader at all is waited for nothing:
 ///  its server may still come up late,
 ///  and the base's own start binds first,
@@ -183,14 +217,14 @@ pub(crate) const PROBE_WAIT: Duration = Duration::from_secs(2);
 ///  and the direct start beside it 52 to 53 ms,
 ///  so the manager's own cost was 17 ms at the median and 24 ms at its slowest.
 ///  One second is 42 times that slowest cost and 13 times the whole scoped start;
-///  the base's own wait is already 9.6 times the slowest of 52 cold starts
-///  (`waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`).
+///  the Git wrapper's own wait for its server is already 9.6 times the slowest of 52 cold starts
+///  (`package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const SCOPE_START_EXTRA = 1_000;
 /// ```
-pub(crate) const SCOPE_START_EXTRA: Duration = Duration::from_secs(1);
+pub const SCOPE_START_EXTRA: Duration = Duration::from_secs(1);
 
 /// What:
 ///  The manager's program this command may ask,
@@ -198,9 +232,9 @@ pub(crate) const SCOPE_START_EXTRA: Duration = Duration::from_secs(1);
 /// Why:
 ///  `systemd-run --user` finds its manager by the session bus,
 ///  so a bus that belongs to another directory is another session's manager:
-///  asking it would put this run's service in the account's manager and its cgroup,
+///  asking it would put this run's server in the account's manager and its cgroup,
 ///  which is what a private runtime directory must never cause (issue 6293).
-///  A folder this program fell back to (`~/.run`) is no session either:
+///  A folder a caller fell back to (the Git wrapper's `~/.run`) is no session either:
 ///  no manager runs with it,
 ///  and asking would reach whatever bus the account happens to have.
 ///  A manager whose program is not on `PATH` is one this command cannot ask.
@@ -209,7 +243,7 @@ pub(crate) const SCOPE_START_EXTRA: Duration = Duration::from_secs(1);
 /// ```ts
 /// managerOfThisSession(named, runtimeDir, busAddress) // undefined when the bus is not ours or systemd-run is not there
 /// ```
-pub(crate) fn manager_of_this_session(
+pub fn manager_of_this_session(
     named_runtime_dir: Option<&Path>,
     runtime_dir: &Path,
     bus_address: Option<&str>,
@@ -394,6 +428,45 @@ fn find_on_path(name: &str) -> Option<PathBuf> {
 }
 
 /// What:
+///  The manager a start of this server may go through:
+///  the one the caller named in `server.manager`,
+///  when it answers the probe within its bound,
+///  and nothing when the caller named none or the named one does not answer.
+///  `Option<&Path>` is a borrowed path that may be absent,
+///  which TypeScript writes `string | undefined`.
+/// Why:
+///  It is the one question a caller asks before `start_through_the_manager`:
+///  a caller that gets nothing starts the server with `start_as_a_process_of_its_own`,
+///  with no message,
+///  which is the whole of "a manager is asked where there is one".
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const managerThatAnswers = (server) => server.manager !== undefined && probe(server.manager) ? server.manager : undefined;
+/// ```
+pub fn manager_that_answers(server: &BackgroundServer) -> Option<&Path> {
+    // What: `as_deref()` views the owned path that may be absent as a borrowed one, and `?` answers nothing when it is.
+    // Why:  a caller that knows of no manager is answered at once and no program is started to ask.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const manager = server.manager; if (manager === undefined) return undefined;
+    // ```
+    let manager: &Path = server.manager.as_deref()?;
+    if !probe(manager) {
+        return None;
+    }
+    // What: `Some(manager)` is the present answer of an `Option`, and is this function's tail.
+    // Why:  the caller hands this path to `start_through_the_manager`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return manager;
+    // ```
+    return Some(manager);
+}
+
+/// What:
 ///  Whether the manager answers at all within `PROBE_WAIT`.
 /// Why:
 ///  This is Bazel's probe (`systemd-run --user --scope -- /bin/true`):
@@ -511,7 +584,7 @@ fn probe_with(
     // ```ts
     // let child; try { child = spawnRetrying(command); } catch { return false; }
     // ```
-    let Ok(mut child) = monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart::spawn_retrying(&mut command) else {
+    let Ok(mut child) = command.spawn_retrying() else {
         return false;
     };
     // What: `Instant::now() + PROBE_WAIT` is the moment the probe is over.
@@ -560,11 +633,10 @@ fn probe_with(
                 return false;
             }
             // What: `Ok(None)` before the deadline pauses a moment and asks again.
-            // Why:  the event is the child's own exit, which the kernel would name through a pidfd, and this file holds no
-            //       such descriptor: the crate's folder rule refuses this folder's use of the one that opens it, because the
-            //       two sit in a loop the allow list tolerates and a tolerated loop may only lose uses. So the pause stands,
-            //       it covers no work of its own, and the whole wait ends at `PROBE_WAIT` (2 s), which the control
-            //       `a_probe_that_does_not_answer_in_time_is_no_manager` shows.
+            // Why:  the event is the child's own exit. This library's bounded wait for a child (`wait_within`) ends the
+            //       child on the thread that waits, which is what this probe must not do, so the pause stands. It is on the
+            //       caller's own thread, it covers no work of its own, and the whole wait ends at `PROBE_WAIT` (2 s), which
+            //       the control `a_probe_that_does_not_answer_in_time_is_no_manager` shows.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -599,16 +671,28 @@ fn probe_with(
 ///  The number is evidence that a leader was reported and nothing else:
 ///  it is never signalled,
 ///  because a number read now and used seconds later is not proof of what it names by then;
-///  the proof a scope's service is this worktree's is the note the service itself writes
-///  (`service_server_pid_note_of_an_instance.rs`).
+///  the proof of which process a scope's server is belongs to the caller
+///  (the Git wrapper reads a note its server writes,
+///  in `service_server_pid_note_of_an_instance.rs`).
+///  `program` is the manager's client,
+///  as `manager_that_answers` handed it back.
+///
+/// # Errors
+///
+/// What `start_as_a_process_of_its_own` refuses:
+/// the null device or the log cannot be opened,
+/// the log is not a regular file,
+/// a word holds a zero byte,
+/// or the system refuses the pipe,
+/// the fork or the wait for the middle process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// start(program, server) // spawnDetached({ program, arguments: ['--user', '--scope', '--quiet', '--', server.program, ...server.arguments()], log: server.log() })
+/// startThroughTheManager(program, server) // startAsAProcessOfItsOwn({ program, arguments: ['--user', '--scope', '--quiet', '--', server.program, ...server.arguments], log: server.log })
 /// ```
-pub(crate) fn start(
+pub fn start_through_the_manager(
     program: &Path,
-    server: &ServerToStart,
+    server: &BackgroundServer,
 ) -> std::io::Result<Option<i32>> {
     // What: the list begins with the manager's own words and then the server's program.
     // Why: everything after `--` is the manager's command, and its first word is the program.
@@ -624,30 +708,33 @@ pub(crate) fn start(
         text_argument("--"),
         argument(server.program.as_path()),
     ];
-    // What: `extend` adds the base's own words for the service after the program.
-    // Why: the scope's child is exactly the process the base would have started.
+    // What: `extend` adds the server's own arguments after its program, and `.iter().cloned()` hands over a copy of each.
+    // Why: the scope's child is exactly the process the plain start would have started.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // arguments.push(...server.arguments());
+    // words.push(...server.arguments);
     // ```
-    arguments.extend(server.arguments());
-    // What: `Detached` names the program, its words and the log, and `spawn` starts it and takes the reported number, which is the tail.
+    arguments.extend(server.arguments.iter().cloned());
+    // What: a second `BackgroundServer` names the manager's client as the program, with all the words, and the server's
+    //       log. `to_path_buf()` copies the borrowed path into an owned one, and `.clone()` copies the log's path.
+    //       `start_as_a_process_of_its_own` starts it and takes the reported number, which is the tail.
     // Why: the manager's client outlives the command the way the server does, and its output goes where the server's does.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return spawn({ program, arguments, log: server.log() });
+    // return startAsAProcessOfItsOwn({ program, arguments: words, log: server.log });
     // ```
-    let detached: Detached = Detached {
+    let client: BackgroundServer = BackgroundServer {
         program: program.to_path_buf(),
         arguments,
-        log: server.log(),
+        log: server.log.clone(),
+        manager: None,
     };
-    return spawn(&detached);
+    return start_as_a_process_of_its_own(&client);
 }
 
 /// Controls of the enhancement stay out of the release executable.
 #[cfg(test)]
-#[path = "service_server_start_through_the_manager_tests.rs"]
+#[path = "server_start_through_the_service_manager_tests.rs"]
 mod tests;

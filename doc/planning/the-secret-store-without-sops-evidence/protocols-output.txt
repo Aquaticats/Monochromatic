@@ -1,0 +1,63 @@
+--- through the usual way
+# HTTP/1.1
+   api.github.com received: gh-REAL-made-up-5c0e   (HTTP/1.1 from the service)
+   program to service: HTTP/1.1
+# HTTP/2
+   api.github.com received: gh-REAL-made-up-5c0e   (HTTP/2.0 from the service)
+   program to service: HTTP/2
+# HTTP/3 asked for, with fallback
+   api.github.com received: gh-REAL-made-up-5c0e   (HTTP/2.0 from the service)
+   program to service: HTTP/2
+# HTTP/3 only
+   curl: (56) Failure when receiving data from the peer
+   program to service: HTTP/0
+# gRPC, one answer
+   {  "text": "hello, the key was right"}
+# gRPC, several answers
+   {  "text": "one"}{  "text": "two"}{  "text": "three"}
+# gRPC, both talk
+   {  "text": "heard you"}{  "text": "heard you"}
+# gRPC with a wrong key
+   ERROR:  Code: Unauthenticated  Message: wrong key
+# websocket, three messages each way
+   HTTP/1.1 101 Switching Protocols
+   you said one (after 0 s)
+   you said two (after 2 s)
+   you said three (after 3 s)
+# an answer in parts arrives in parts
+   part 1 36.5
+   part 2 36.7
+   part 3 36.9
+   part 4 37.2
+# a slow upload is passed on as it comes
+   received 300000 bytes, spread over time
+--- programs that ignore the service
+# left alone
+   api.github.com received: standin_GH_TOKEN_217_44248142_6d28d813ad22a26a084f   (HTTP/2.0 from the service)
+# run where every connection leads to it: curl, HTTP/2
+   api.github.com received: gh-REAL-made-up-5c0e   (HTTP/2.0 from the service)
+   program to service: HTTP/2
+# the same: curl, HTTP/3 only
+   api.github.com received: gh-REAL-made-up-5c0e   (HTTP/2.0 from the service)
+   program to service: HTTP/3
+# the same: node, told nothing about a proxy
+   api.github.com received: gh-REAL-made-up-5c0e   (HTTP/2.0 from the service)
+# a site that is not in the rules, from there
+   thief.example received: standin_GH_TOKEN_285_44248207_94e0e29114f70a52476c   (HTTP/2.0 from the service)
+--- a program with its own list of certificates, real website
+# with a stand-in
+   fails: io: invalid peer certificate: UnknownIssuer
+# declared: real key, only its site
+   postman-echo.com received: Bearer gh-REAL-made-up-5c0e
+# the same program tries another site
+   secret: blocked, this program may only reach postman-echo[.]com, not example.com
+   fails: io: unexpected end of file
+# it tries an address by number
+   curl: (7) Failed to connect to 1.1.1.1:80 after 0 ms: Could not connect to server
+--- time
+# 20 requests each, middle
+   http1.1 0.048410
+   http2 0.048259
+   http3 0.038042
+--- service said
+postman-echo.com: tls handshake eof
