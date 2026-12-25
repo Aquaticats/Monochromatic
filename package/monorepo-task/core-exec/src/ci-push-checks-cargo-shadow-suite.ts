@@ -56,6 +56,13 @@ const PROBE_COMMAND: readonly string[] = [
 ];
 
 /**
+ What asking the user manager for a transient service answered: it started one, or why it did not.
+ */
+type TransientServiceStart =
+  | { readonly started: true }
+    | { readonly failure: string };
+
+/**
  The suite command the workflow step ran directly before this wrapper.
  */
 const SUITE_COMMAND: readonly string[] = [
@@ -200,14 +207,14 @@ function transientUnitArguments({
 /**
  Asks once whether a transient service of the user manager can be started, by starting a probe service.
 
- @returns why the probe could not be started, or undefined when the manager started it
+ @returns that the manager started the probe service, or why it did not
 
  @example
  ```ts
- const failure = await probeTransientService();
+ const probe = await probeTransientService();
  ```
  */
-async function probeTransientService(): Promise<string | undefined> {
+async function probeTransientService(): Promise<TransientServiceStart> {
   /**
    The probe unit's name, unique to this step.
    */
@@ -229,7 +236,7 @@ async function probeTransientService(): Promise<string | undefined> {
     reportStartFailure: false,
   },);
   if (ran.status === 0)
-    return undefined;
+    return { started: true, };
   /**
    The manager's or wrapper's complaint on standard error after trimming.
    */
@@ -243,7 +250,9 @@ async function probeTransientService(): Promise<string | undefined> {
    The manager's or wrapper's words after trimming.
    */
   const complaint = complaintSource.trim();
-  return `systemd-run exited ${String(ran.status,)}${complaint === '' ? '' : `: ${complaint}`}`;
+  return {
+    failure: `systemd-run exited ${String(ran.status,)}${complaint === '' ? '' : `: ${complaint}`}`,
+  };
 }
 
 /**
@@ -453,11 +462,11 @@ async function runSuite({ unit, }: { readonly unit?: string; },): Promise<number
  */
 async function runCargoShadowSuite(): Promise<number> {
   /**
-   Why the probe transient service could not be started, or undefined when it started.
+   What the probe transient service answered.
    */
-  const serviceStartFailure = await probeTransientService();
-  if (serviceStartFailure !== undefined) {
-    sayOnStandardError(`cargo-shadow suite: a transient user service could not be started (${serviceStartFailure}), so the suite runs directly`,);
+  const probe = await probeTransientService();
+  if ('failure' in probe) {
+    sayOnStandardError(`cargo-shadow suite: a transient user service could not be started (${probe.failure}), so the suite runs directly`,);
     return await runSuite({},);
   }
   say(`cargo-shadow suite: the suite runs as a transient service of the user manager in ${APP_SLICE_NAME}`,);
