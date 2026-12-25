@@ -60,7 +60,7 @@ type ParsedFilter<Value,> =
  Whether a character can appear in a label key gcloud allows.
 
  @param c - candidate character
- *
+
  @returns whether the key may carry it
  */
 function isLabelKeyChar(c: string,): boolean {
@@ -147,7 +147,7 @@ export function parseLabelFilter(filter: string,): ParsedFilter<readonly (readon
  Whether a word can stand as a machine type name in the filter.
 
  @param name - candidate name
- *
+
  @returns whether every character is a lowercase letter, digit or hyphen
  */
 function isTypeName(name: string,): boolean {
