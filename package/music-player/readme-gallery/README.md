@@ -120,10 +120,8 @@ The rules below hold for every image the tasks write.
 - Image metadata stripped,
   and no audio captured.
 - File details shows where a file lies,
-  so its pictures are taken with the library mounted at `/mnt/Music` in a mount of the session's own.
-  The pictures committed on 2026-12-21 were taken that way;
-  a plain `capture:desktop` run shows a folder of this machine there,
-  so leave its `details` images out.
+  so the capture opens the gallery library at `/mnt/Music`;
+  put the generated library there (a bind mount of the scratch library is enough) before capture.
 - The intended rendered state confirmed before each capture:
   a finished input is not a finished frame.
 - A capture of the notification or the lock screen crops to the application-owned media card,
