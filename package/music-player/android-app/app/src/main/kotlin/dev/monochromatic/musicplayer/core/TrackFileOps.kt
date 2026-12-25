@@ -165,13 +165,7 @@ fun trashRouteFor(
     trackUri: String,
     treeUri: String?,
     writableGrant: Boolean,
-    visitWithoutFolder: Boolean = false,
 ): TrashRoute {
-    // Songs from outside that lie in no one given folder have no trash: a lent one could not be brought back
-    // (decision D171), and the others get theirs with the virtual folder (step 10 of the plan).
-    if (visitWithoutFolder) {
-        return TrashRoute.UNAVAILABLE
-    }
     // What:     `val authority: String?` is the provider authority of the track URI.
     // Why:      The authority alone separates the media library from a picked folder and from unknown sources.
     //

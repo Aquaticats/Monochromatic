@@ -147,6 +147,9 @@ import kotlinx.coroutines.Dispatchers
 // ```
 import kotlinx.coroutines.withContext
 
+/** Unit name the private cache uses for tracks that no listing or chosen folder names: a song opened from outside. */
+internal const val PRIVATE_CACHE_UNIT: String = "private-cache"
+
 // What:     `object TrackFingerprint { ... }` declares a SINGLETON named
 //           `TrackFingerprint`. In Kotlin `object` (not `class`) means "exactly
 //           one instance, created lazily on first use, whose members you call
@@ -164,9 +167,6 @@ import kotlinx.coroutines.withContext
 //   // ...members below...
 // };
 // ```
-/** Unit name the private cache uses for tracks that no listing or chosen folder names: a song opened from outside. */
-internal const val PRIVATE_CACHE_UNIT: String = "private-cache"
-
 /**
  * Defines track fingerprint object for this music-player component; the TypeScript-oriented notes above explain
  * its shared role.
