@@ -1298,16 +1298,19 @@ class RustEngine(context: Context) : AudioEngine {
 
         /** Starts from the descriptor an open answered with. */
         class FromDescriptor(val outcome: DescriptorOutcome<ParcelFileDescriptor>) : LoadStart {
+            /** Where these bytes come from, as the log names it. */
             override val from: String = "file"
         }
 
         /** Starts from the whole bytes held ahead under [token]. */
         class FromHeld(val token: Long) : LoadStart {
+            /** Where these bytes come from, as the log names it. */
             override val from: String = "memory, read ahead"
         }
 
         /** Starts again from the bytes held for the playing track. */
         data object Again : LoadStart {
+            /** Where these bytes come from, as the log names it. */
             override val from: String = "memory, played before"
         }
     }
