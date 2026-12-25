@@ -38,8 +38,10 @@ export {
   type CapturedRun,
 } from './ci-push-checks-android-app-file-evidence.ts';
 export {
+  librarySiteNoticesOf,
   REFUSED_DOWNLOAD_RECORD,
   refusedDownloadsOf,
+  switchedOffLineOf,
 } from './ci-push-checks-android-app-refusal.ts';
 export {
   ANDROID_APP_TASKS,

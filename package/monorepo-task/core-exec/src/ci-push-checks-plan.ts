@@ -147,6 +147,10 @@ export type PlanInput = {
    */
   readonly testablePackages?: TestablePackages;
   /**
+   The packages that hold browser tests, with what each loads; nothing when left out.
+   */
+  readonly browserSuites?: TestablePackages;
+  /**
    What the Rust tests check can test, nothing when left out.
    */
   readonly testableCrates?: TestableCrates;
@@ -235,6 +239,10 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       ?.tested
       .keys()
       ?? [],
+    browserFolders: input.browserSuites
+      ?.tested
+      .keys()
+      ?? [],
     cargoFolders: input.cargoFolders,
     lintedFolders: input.lintedFolders ?? new Set<string>(),
     testedCrateFolders: input.testableCrates
@@ -279,6 +287,8 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       graph: input.graph,
       cargoFolders: input.cargoFolders,
       testable: input.testablePackages ?? nothingTestable(),
+      browserSuites: input.browserSuites ?? nothingTestable(),
+      ...(input.lintedFolders === undefined ? {} : { lintedFolders: input.lintedFolders, }),
       crates: input.testableCrates ?? noTestableCrates(),
       headCommit: input.headCommit,
       textAt: input.textAt ?? nothingToRead,

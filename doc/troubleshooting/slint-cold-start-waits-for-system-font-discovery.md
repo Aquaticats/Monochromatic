@@ -6,7 +6,7 @@ A fresh Slint process takes hundreds of milliseconds to its first frame,
 even with a small window and no work of its own.
 There is no error message.
 On a machine where `fc-list` lists 3205 fonts,
-a Slint-only copy of the browser picker needed a median of 698 ms (199 to 1618 ms).
+a Slint-only copy of the browser picker needed a median of 236 ms (99 to 479 ms).
 Opening another window in the same process takes milliseconds.
 
 ## Root cause
@@ -74,6 +74,7 @@ run with `WAYLAND_DEBUG=1` inside a hidden KWin on a private bus:
 ```sh
 # Shape of the command; the session script starts each arm in turn.
 dbus-run-session --config-file=bus.conf -- \
+  env XDG_CONFIG_HOME="$session/settings" XDG_CACHE_HOME="$session/cache" \
   kwin_wayland --virtual --no-lockscreen --no-global-shortcuts --socket probe-0 --exit-with-session=<script>
 ```
 
@@ -81,20 +82,27 @@ dbus-run-session --config-file=bus.conf -- \
 
 - System fonts,
   fresh process:
-  median 698 ms,
-  199 to 1618 ms over 8 launches.
+  median 236 ms,
+  99 to 479 ms over 10 launches.
 
 ### Fast
 
 - One supplied font,
   fresh process,
   alternated with the slow arm:
-  median 177 ms,
-  42 to 410 ms over 8 launches.
+  median 48 ms,
+  19 to 148 ms over 10 launches.
 - System fonts,
   new window in a process that is already running:
-  median 3.5 ms from request to the finished frame,
-  slowest 10.6 ms over 31 windows.
+  median 7.2 ms from request to the finished frame,
+  slowest 37.6 ms over 39 windows,
+  waits for a busy processor included.
+
+The hidden KWin had a cache folder of its own.
+Earlier runs of this page shared the desktop's cache folder,
+which made KDE rebuild its application database again and again
+([the KService record](kservice-rebuilds-its-database-again-and-again-when-programs-read-different-mimeapps-lists.md));
+their figures (medians of 698 and 177 ms) are withdrawn.
 
 ## Verified workarounds
 
@@ -127,13 +135,12 @@ slint::fontique_012::set_shared_collection(collection)?;
 Tradeoffs:
 text outside the supplied fonts has no fallback,
 the feature is marked unstable and tied to one `fontique` version,
-and a fresh process still did not start within 20 ms.
+and one fresh start of ten came within 20 ms.
 
 ## What does not work
 
 - Pointing `FONTCONFIG_FILE` at a file that names one font folder.
-  The font thread still read the system fontconfig files and font folders,
-  and the first frame in KWin came no sooner.
+  The font thread still read the system fontconfig files and font folders.
 - Relying on Slint's background discovery.
   It overlaps other setup work,
   but setup still waits for it to end.

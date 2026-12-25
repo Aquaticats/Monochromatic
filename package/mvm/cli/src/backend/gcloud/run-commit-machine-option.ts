@@ -7,9 +7,9 @@
  */
 
 import { readCreateAnswer, } from './create-answer.ts';
-import { gcloudLabelsOf, } from './create-arguments.ts';
 import { handleGcloudUnknownRefusal, } from './create-attempt-unknown.ts';
 import { GCLOUD_CREATE_TIMEOUT_MS, } from './create-limits.ts';
+import { gcloudOneCommandDeleteAfter, } from './one-command-end.ts';
 import type { GcloudCreateOption, } from './create-size.ts';
 import { describeGcloudCreate, } from './create-size-line.ts';
 import {
@@ -42,7 +42,10 @@ import {
   isBusyTemplateRefusal,
   runCommitInstanceArgs,
 } from './run-commit-machine-args.ts';
-import { runCommitDiskLabels, } from './run-commit-disk-owner.ts';
+import {
+  runCommitDiskLabels,
+  runCommitMachineLabels,
+} from './run-commit-disk-owner.ts';
 import { createCandidateDisk, } from './run-commit-machine-disk.ts';
 import {
   classifyCreateFailure,
@@ -184,8 +187,13 @@ export async function tryGcloudRunCommitOption({
         setup.fullName,
         ...runCommitInstanceArgs({
           attempt: option.attempt,
+          deleteAfter: gcloudOneCommandDeleteAfter(),
           diskName,
-          labels: gcloudLabelsOf(request.name,),
+          labels: runCommitMachineLabels({
+            hostMark: setup.hostMark,
+            name: request.name,
+            runName: request.templateName,
+          },),
           model: option.model,
           projectArgs: setup.project
             .projectArgs,

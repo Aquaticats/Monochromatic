@@ -29,6 +29,8 @@ use crate::identity::{
 };
 /// Imports `RuleRegistry` from `crate::registry`.
 use crate::registry::RuleRegistry;
+/// Imports `handle_connection` from `crate::server_connection`.
+use crate::server_connection::handle_connection;
 /// Imports `WatchCache` from `crate::watch_cache`.
 /// What:
 ///     `WatchCache` holds the file copies,
@@ -41,8 +43,6 @@ use crate::registry::RuleRegistry;
 /// import { WatchCache } from './watchCache';
 /// ```
 use crate::watch_cache::WatchCache;
-/// Imports `handle_connection` from `crate::server_connection`.
-use crate::server_connection::handle_connection;
 /// Imports `Value` from `serde_json`.
 use serde_json::Value;
 /// Imports `fs` from `std`.

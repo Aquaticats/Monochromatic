@@ -208,7 +208,9 @@ fn reports_the_differing_git_field_and_matching_remedy() {
     );
     assert_eq!(
         url,
-        vec!["h: crates pin h to different git sources: they disagree on git URL | use one `git` URL for every crate",]
+        vec![
+            "h: crates pin h to different git sources: they disagree on git URL | use one `git` URL for every crate",
+        ]
     );
     let rename: Vec<String> = problems_and_remedies(
         &["[catalog]"],
@@ -228,7 +230,9 @@ fn reports_the_differing_git_field_and_matching_remedy() {
     );
     assert_eq!(
         rename,
-        vec!["h: crates pin h to different git sources: they disagree on package rename | use one `package` rename for every crate",]
+        vec![
+            "h: crates pin h to different git sources: they disagree on package rename | use one `package` rename for every crate",
+        ]
     );
     let rev: Vec<String> = problems_and_remedies(
         &["[catalog]"],
@@ -245,7 +249,9 @@ fn reports_the_differing_git_field_and_matching_remedy() {
     );
     assert_eq!(
         rev,
-        vec!["h: crates pin h to different git sources: they disagree on rev | pin every crate to one `rev`",]
+        vec![
+            "h: crates pin h to different git sources: they disagree on rev | pin every crate to one `rev`",
+        ]
     );
 }
 
@@ -339,7 +345,11 @@ fn rejects_selected_literals_whose_package_rename_differs() {
             ],
         )],
     );
-    assert!(output.manifests[0].expected.contains("w = { workspace = true }"));
+    assert!(
+        output.manifests[0]
+            .expected
+            .contains("w = { workspace = true }")
+    );
 }
 
 /// A caret literal inside the named range is accepted and rewritten.

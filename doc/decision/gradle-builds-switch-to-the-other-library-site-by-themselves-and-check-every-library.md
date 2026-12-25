@@ -47,7 +47,18 @@ which the daily update is to do by itself.
 ## State
 
 - Switching:
-  in work on `feat/multi-gradle-builds-switch-to-the-other-library-site-by-themselves`.
+  on `main` since 2026-12-24T23:47-05:00,
+  as `package/gradle/switch-library-sites`,
+  used by the Android app and the Kotlin linter.
+  It wraps Gradle's internal downloader,
+  because Gradle's own setting for this covers a library's description and not its files
+  ([what was tried](../troubleshooting/gradle-does-not-take-a-file-from-another-repository-when-one-refuses-it.md)).
+  When a Gradle has moved those internals,
+  the build goes on without the switch,
+  says so,
+  and the push checks fail on that line.
+  Written by Claude;
+  the owner chose that builds switch,
+  not how.
 - Checksums:
-  after that,
-  because which site a file comes from decides one checksum.
+  in work.
