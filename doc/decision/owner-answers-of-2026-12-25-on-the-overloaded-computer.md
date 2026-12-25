@@ -39,6 +39,10 @@ everything else is a reading that they may veto.
   a virtual machine or a `git worktree add`,
   and names the `mvm` command to use instead.
   It refuses nothing.
+- On subagents:
+  "subagents are not to be blocked from starting by the rule,
+  because a competent subagent would know to follow the rule too and send work to the cloud."
+  So the note before heavy work never comes at the start of a subagent or a Pi run.
 
 ## What was found
 

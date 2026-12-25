@@ -2,8 +2,7 @@
 
 Throwaway trials of 2026-12-24,
 kept so the results on
-[the planning page](../the-secret-store-without-sops-reads-and-changes-one-secret-at-a-time.md)
-can be checked.
+[the planning page](../the-secret-store-without-sops-reads-and-changes-one-secret-at-a-time.md) can be checked.
 Every key in them is made up.
 None of this is code to ship.
 
