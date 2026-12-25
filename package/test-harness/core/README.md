@@ -102,8 +102,9 @@ and this published harness cannot depend on the private scratch-parent package.
 `listFilesWithGit` of `@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts`
 (built as `./list-files-with-git`) answers which files a repository holds,
 so that a test does not walk folders to find them:
-a walk below `package/` lists every folder of every installed dependency and build output
-before it can leave any of them out.
+a walk below `package/` lists every source folder there,
+every build output it is not told to leave out,
+and every installed dependency when it is told nothing.
 
 ```ts
 // consumer.unit.test.ts

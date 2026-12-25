@@ -136,7 +136,7 @@ type ProductModule = {
  keep their recorded own copies.
 
  Asked of Git, so a module counts once it is added: a walk below `package/`
- lists every folder of every build output and installed dependency.
+ lists every source folder and every build output there.
 
  @returns Absolute paths of the `.ts` product modules
  */

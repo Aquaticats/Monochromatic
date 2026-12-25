@@ -65,7 +65,7 @@ function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
 async function nonstandardWildcardTargets(): Promise<readonly string[]> {
   /**
    Manifests of the packages, asked of Git: a walk below `package/` lists every
-   folder of every installed dependency. A manifest counts once Git tracks it.
+   source folder and every build output there. A manifest counts once Git tracks it.
    */
   const manifestPaths = await listFilesWithGit({
     repositoryRoot,

@@ -169,7 +169,7 @@ export async function discoverRecordingPackages({
      */
     const found: string[] = [];
     // Two folders below `package/` is where a package stands, so only those are listed: `package/**` would list every
-    // folder of every dependency and build output first. A test holds every tracked scenario to be found here.
+    // source folder and build output first. A test holds every tracked scenario to be found here.
     for await (const file of glob(
       'package/*/*/asset/readme/**/*.scenario.ts',
       {

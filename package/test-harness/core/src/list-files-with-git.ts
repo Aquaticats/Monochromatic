@@ -2,13 +2,14 @@
  The files of a repository as Git lists them, for a test or a tool that would
  otherwise walk folders to find them.
 
- A walk below `package/` lists every folder of every installed dependency and
- build tree there before it can leave any of them out. Git answers from its
- index instead. Asked for tracked files it lists no folder. Asked for new files
- too it lists every folder it does not ignore under the fixed beginning of the
- pathspecs, which below `package/` is thousands of folders: ask for new files
- only where a file must count before it is added. Where every file sought is at
- one depth, a glob of that depth lists fewer folders than that.
+ A walk below `package/` lists every source folder there, every build output it
+ is not told to leave out, and every installed dependency when it is told
+ nothing. Git answers from its index instead. Asked for tracked files it lists
+ no folder. Asked for new files too it lists every folder it does not ignore
+ under the fixed beginning of the pathspecs, which below `package/` is
+ thousands of folders: ask for new files only where a file must count before it
+ is added. Where every file sought is at one depth, a glob of that depth lists
+ fewer folders than that.
 
  Which of the two a caller asks for changes what it sees, so each call says:
 

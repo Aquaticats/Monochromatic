@@ -497,7 +497,7 @@ async function discoverFiles({
   const searchRoot = rootScope ? root : packageRoot;
   /**
    Test files of the scope. At the root Git is asked, since a walk from there
-   lists every folder of every dependency and build output, and it is asked for
+   lists every source folder and every build output, and it is asked for
    new files too, so a test that is written and not yet added still runs.
    */
   const found = rootScope

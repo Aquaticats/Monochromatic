@@ -417,7 +417,7 @@ await describe({
             // The release tasks are the Pants targets that run the dispatch command with `--crate <name>`, as a
             // shell command or as the runnable's argument list; the registry lists exactly the crates they name.
             const repositoryRoot = resolve(import.meta.dirname, '..', '..', '..', '..');
-            // Fixtures hold build files of invented packages. Asked of Git: a walk below package/ lists every dependency.
+            // Fixtures hold build files of invented packages. Asked of Git: a walk below package/ lists every build output.
             const taskFiles = await listFilesWithGit({ repositoryRoot, filesAskedFor: 'tracked', pathspecs: [':(glob)package/**/BUILD', ':(exclude,glob)**/fixtures/**'] });
             const named = (await Promise.all(taskFiles.map(async function releaseTaskCrates(path) {
               const text = await readFile(join(repositoryRoot, path), 'utf8');

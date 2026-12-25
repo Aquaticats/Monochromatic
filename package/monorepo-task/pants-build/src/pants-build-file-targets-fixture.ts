@@ -428,7 +428,7 @@ export async function targetsOfBuildFiles({
 
  The files are those Git tracks, so a new one counts once it is added. Git is
  asked rather than the folders walked: a walk below `package/` lists every
- folder of every build output and installed dependency.
+ source folder and every build output there.
 
  @param root - checkout's folder
 

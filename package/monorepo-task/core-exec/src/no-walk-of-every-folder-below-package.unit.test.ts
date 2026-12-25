@@ -1,8 +1,9 @@
 /**
  No program or test of ours finds files by walking every folder below `package/`.
 
- Such a walk lists every folder of every installed dependency and build tree
- before it can leave any of them out. `listFilesWithGit` of the test harness
+ Such a walk lists every folder there: each source folder, each build output it
+ is not told to leave out, and every installed dependency when it is told
+ nothing. `listFilesWithGit` of the test harness
  asks Git's index instead, and a walk of one level for each part of a path,
  such as the manifests two folders below `package/`, lists only those levels.
 
