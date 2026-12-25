@@ -54,6 +54,13 @@ const ACTIONS_FOLDER = '.github/actions/';
 export const MONOREPO_TASK_FOLDER = 'package/monorepo-task/';
 
 /**
+ The packages `link:` overrides of `pnpm-workspace.yaml` put in place of others, inputs of every sandboxed task.
+
+ No lock file entry changes with their files, so only naming them here starts what loads them.
+ */
+export const PNPM_OVERRIDE_FOLDER = 'package/pnpm-override/';
+
+/**
  The repository's root configuration and lock files: what a build, a lint, an install or the toolchain reads before it
  reads any package.
 
@@ -109,6 +116,7 @@ export const SHARED_INPUT_PATTERNS: readonly string[] = [
   WORKFLOW_FOLDER,
   ACTIONS_FOLDER,
   MONOREPO_TASK_FOLDER,
+  PNPM_OVERRIDE_FOLDER,
   ...ROOT_CONFIGURATION_FILES,
 ];
 
@@ -660,6 +668,31 @@ const RUST_TEST_CHECKS: readonly PushCheck[] = [
 
 //endregion The Rust tests check
 
+//region The container tests check
+
+/**
+ The test tasks that need nothing but Podman, found from the packages' own `BUILD` files and run at night.
+
+ Its tasks are selected one by one (`ci-push-checks-container-tests-check.ts`), so its `reads` names every package folder;
+ it runs in its own job, which the plan splits into shards. No push starts it, so its record is the daily runs'.
+ */
+const CONTAINER_TEST_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'container-tests',
+    title: 'run the container tests that read something changed since their last pass',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'container-tests',
+    marker: `${MARKER_MASTHEAD}-container-tests-v1`,
+    reads: ['package/',],
+    wholeTree: false,
+    alwaysRun: false,
+    nightly: true,
+  },
+];
+
+//endregion The container tests check
+
 //region The heavy checks on Linux
 
 /**
@@ -1112,6 +1145,7 @@ export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...PACKAGE_TEST_CHECKS,
   ...BROWSER_TEST_CHECKS,
   ...RUST_TEST_CHECKS,
+  ...CONTAINER_TEST_CHECKS,
   ...FAST_SUBSET_TASKS.map(checkOfFastSubsetTask,),
   ...HEAVY_LINUX_CHECKS,
   ...HOST_EVIDENCE_CHECKS,

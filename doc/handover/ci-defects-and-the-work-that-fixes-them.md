@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T06:25-05:00.
+as of 2026-12-25T07:02-05:00.
 
 With a writer:
 
@@ -58,12 +58,6 @@ With a writer:
 - `fix/multi-the-last-two-commands-are-started-and-npm-publish-offers-every-public-package`:
   those two entries,
   and the last shell steps over the limit.
-- the fifth bundle,
-  on `feat/monorepo-task-core-exec-the-container-tests-run-every-night`:
-  the container tests of the list of tasks that no workflow runs,
-  every night,
-  and the sandbox setup that reads the checkout's own install and not the whole package store,
-  with the counts of what a start of `launcher` and of `pnpm-shadow` reads.
 - the sixth bundle,
   on `feat/monorepo-task-core-exec-the-nightly-container-tests-count-as-run`:
   the check that every test task is run by a job or listed with a reason,
@@ -80,7 +74,13 @@ With a writer:
 - `test/multi-how-fast-a-window-shows-its-first-picture`.
 - `test/fy-cli-counts-the-disk-work-of-a-call`,
   `test/backup-path-cli-counts-the-disk-work-of-a-backup` and
-  `test/fs-id-cli-counts-the-disk-work-of-a-question`.
+  `test/fs-id-cli-counts-the-disk-work-of-a-question`,
+  then the same for `terminal-exec/cli`,
+  `dependency-catalog/cli-tighten` and `file-enforcer/cli`.
+- `ci/multi-apt-asks-only-ubuntus-own-lists`:
+  `apt-get update` asks other vendors' package lists too,
+  and one of them answered 403 from 2026-12-12 to 2026-12-16.
+- `feat/monorepo-task-core-exec-every-package-has-a-speed-test-or-says-whose-test-covers-it`.
 
 A crate release publishes the commit it names,
 whatever `main` does meanwhile,
@@ -155,6 +155,17 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   19 and 14 minutes on GitHub;
   a replay of an earlier run puts the end at about 35.
   No run of `main` has shown it yet.
+
+- **The Android job fails on `main`**,
+  because a program it starts imports a workspace package and the job installs none.
+  The mend lands as a commit of its own.
+- **The package store of this computer holds 92,402 entries of checkouts that are gone**,
+  of 100,778
+  ([which, and why](../troubleshooting/pnpm-global-virtual-store-keeps-an-entry-for-every-checkout-behind-a-link-override.md)).
+  No build step reads them since 2026-12-25T06:59-05:00.
+  They are not removed yet:
+  each new worktree writes its own again,
+  so the growth ends first.
 
 ## Packages that CI does not test
 
