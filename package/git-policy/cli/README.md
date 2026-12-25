@@ -302,7 +302,8 @@ run the real Git unchanged.
   and it is judged like any other empty `index.lock` without a marker (the removal described under this list's
   entry about locks that cannot be proven stale):
   a commit,
-  a merge or a `git add` that finds no process holding it removes it and goes on,
+  a merge or a `git add` in the computer's first process namespace that finds no process holding it removes it
+  and goes on,
   and one it may not remove is waited for by a commit until the lock ceiling,
    which then says which file it is and the command that removes it (`SPEC.md`,
   "Placement and its refusals").
@@ -345,10 +346,14 @@ run the real Git unchanged.
   Limit:
   a process in another user namespace,
   or one the scan may not read,
-  cannot be seen,
-  and neither can any process outside a PID namespace the looker itself runs in:
-  a command or a service inside a container can remove the empty lock of a Git outside it
-  that wrote no PID file.
+  cannot be seen.
+  A forwarded command removes such a lock only when it runs in the computer's first process namespace,
+  where its scan lists every process this account may read:
+  in a sandbox or a container,
+  and where it cannot read which namespace it runs in,
+  it leaves the lock.
+  The service's removal for a commit does not ask this,
+  so a service inside a container can remove the empty lock of a Git outside it that wrote no PID file.
   A lock with content is left,
   because a native `git commit --all`,
   `--only` or with paths keeps `index.lock` with the index written into it through its editor,

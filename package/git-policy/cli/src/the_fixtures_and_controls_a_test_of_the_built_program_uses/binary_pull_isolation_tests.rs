@@ -25,9 +25,9 @@
 use super::commit::{
     git_text,
     remove_settled,
-    run_commit,
     wrapped_commit,
 };
+use super::dead_index_lock::run_in_the_first_process_namespace;
 use super::held_lock_support::{
     Ended,
     run_acting_on_line,
@@ -683,7 +683,7 @@ fn a_pull_whose_fetch_moved_the_branch_removes_a_dead_index_lock() {
     let repo: PathBuf = behind_with_mirror_refspec(&fixture);
     let lock: PathBuf = repo.join(".git/index.lock");
     std::fs::write(&lock, b"").expect("the lock a killed Git left");
-    let ended = run_commit(
+    let ended = run_in_the_first_process_namespace(
         &fixture,
         repo.as_path(),
         &["pull", "--no-rebase", "--no-edit"],

@@ -1,6 +1,9 @@
 //! What:
-//!  Which user namespace and which process namespace the commit service stands in,
-//!  read from this process's own namespace links in the process table it was given.
+//!  Which user namespace and which process namespace this process stands in,
+//!  read from its own namespace links in the process table it was given.
+//!  The commit service asks before it judges a folder,
+//!  and a forwarded command asks about its process namespace before it removes a dead index lock
+//!  (`removing_a_dead_lock_before_a_command_begins.rs`).
 //! Why:
 //!  A service that stands in another user namespace than the machine's first one
 //!  cannot place the processes outside it in a folder,
@@ -197,5 +200,5 @@ pub(crate) fn process_namespace_standing(proc_root: &Path) -> NamespaceStanding 
 
 /// Controls for the namespace read stay out of the release executable.
 #[cfg(test)]
-#[path = "which_namespaces_the_service_stands_in_tests.rs"]
+#[path = "which_namespaces_this_process_stands_in_tests.rs"]
 mod tests;

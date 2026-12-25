@@ -13,6 +13,13 @@
 //!  where the command begins,
 //!  and never in a wait's loop,
 //!  because it reads every process's open files (issue 6424).
+//!  A command removes only when it stands in the computer's first process namespace,
+//!  where its scan lists every process this account may read.
+//!  In a sandbox or a container it sees only its own processes,
+//!  and an empty `index.lock` is what a live Git holds from its first moment until it writes,
+//!  so there the lock stays
+//!  (the decision of 2026-12-24 on issue 7289).
+//!  The commit service's own removal does not ask this.
 //!  No reclaimer is chosen with the claim chain (`choosing_one_reclaimer_of_a_stale_lock.rs`):
 //!  that chain is named from a service's marker,
 //!  and a lock that carries one is not judged here.
@@ -21,7 +28,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! removeADeadLockInTheWay(index, stderr) // removeIfUnheld, and tell the person when it removed
+//! removeADeadLockInTheWay(index, stderr) // first process namespace? removeIfUnheld, and tell the person when it removed
 //! ```
 
 /// Import the real filesystem steps of the index lock.
@@ -87,6 +94,37 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 /// import { theBoundedHolderScan } from './index_lock_evidence';
 /// ```
 use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan;
+/// Import the reading of where this process's process namespace stands.
+/// What:
+///     `process_namespace_standing` answers `First`,
+///     `Another` or `Unreadable`,
+///     the three values of the type `NamespaceStanding`.
+/// Why:
+///     The commit service already asks this before it removes a folder,
+///     so a command asks the same function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { processNamespaceStanding, type NamespaceStanding } from './which_namespaces_this_process_stands_in';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::which_namespaces_this_process_stands_in::{
+    NamespaceStanding,
+    process_namespace_standing,
+};
+/// Import the one read of a test-only switch.
+/// What:
+///     `test_only_switches` answers an environment variable in a build made for tests,
+///     and nothing in a released build.
+/// Why:
+///     The tests of the built program run inside containers,
+///     which are not the first process namespace,
+///     so they name a process table of their own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as testOnlySwitches from './test_only_switches';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches;
 /// Import the trait that gives a value its writing methods.
 /// What:
 ///     `Write` is what lets `write_all` be called on the output handed in.
@@ -99,6 +137,18 @@ use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a
 /// import type { Writable } from 'node:stream';
 /// ```
 use std::io::Write;
+/// Import the owned form of a file path.
+/// What:
+///     `PathBuf` owns its text,
+///     and `Path` is its borrowed sibling.
+/// Why:
+///     The process table's path comes from a switch or a constant and is kept while it is read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a path is a `string`, so there is nothing to import
+/// ```
+use std::path::PathBuf;
 /// Import the borrowed form of a file path.
 /// What:
 ///     `Path` is a path somebody else owns;
@@ -113,6 +163,21 @@ use std::io::Write;
 use std::path::Path;
 
 /// What:
+///     The name of the switch with which a test names the process table whose `self/ns/pid` link says where a command
+///     stands.
+///     `&str` is a borrowed text,
+///     where `String` would own one.
+/// Why:
+///     A test reaches all three answers with a folder it wrote,
+///     while the scan of open files stays the real one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PROCESS_TABLE_SWITCH = 'CLI_GIT_TEST_ONLY_COMMAND_PROCESS_TABLE';
+/// ```
+const PROCESS_TABLE_SWITCH: &str = "CLI_GIT_TEST_ONLY_COMMAND_PROCESS_TABLE";
+
+/// What:
 ///     Removes the `index.lock` of `real_index` when the commit service's proof says nothing uses it,
 ///     and writes the line that says so to `out`.
 /// Why:
@@ -121,7 +186,8 @@ use std::path::Path;
 ///     goes on instead.
 ///     No lock,
 ///     a lock with content,
-///     a PID file beside it and a lock a process holds open all change nothing.
+///     a PID file beside it,
+///     a lock a process holds open and a command outside the first process namespace all change nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -131,6 +197,28 @@ pub(crate) fn remove_a_dead_lock_in_the_way(
     real_index: &Path,
     out: &mut dyn Write,
 ) {
+    // What:     The process table is the switch's folder in a test build, and `/proc` otherwise.
+    //           `match` on `Some` (a value) or `None` (nothing); `PathBuf::from` makes an owned path.
+    // Why:      Only the question of the namespace is read there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const table = testOnlySwitches.value(PROCESS_TABLE_SWITCH) ?? '/proc';
+    // ```
+    let table: PathBuf = match test_only_switches::value(PROCESS_TABLE_SWITCH) {
+        Some(named) => PathBuf::from(named),
+        None => PathBuf::from("/proc"),
+    };
+    // What:     `table.as_path()` lends the owned path; `!=` compares two values of `NamespaceStanding`.
+    // Why:      Before the scan: another namespace, or an unreadable answer, proves nothing about who holds the lock.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (processNamespaceStanding(table) !== 'first') return;
+    // ```
+    if process_namespace_standing(table.as_path()) != NamespaceStanding::First {
+        return;
+    }
     // What:     `&SYSTEM` and `&the_bounded_holder_scan` lend the real steps and the real scan (`&` borrows).
     //           `if let Unheld::Removed(proof) = ...` runs the block only for that one variant and names its value.
     // Why:      Only a removed lock is worth a line; a kept one is the waiting code's to talk about.

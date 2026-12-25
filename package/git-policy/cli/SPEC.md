@@ -16594,6 +16594,8 @@ on the commit path:
   a `git pull` also asks before the wait that precedes its own `read-tree`),
   tells the person on standard error when it removed the lock,
   and goes on.
+  It removes only from the computer's first process namespace
+  (the bullet on an empty `index.lock` with no service marker says why).
   The wait that follows never asks again,
   because the proof reads every process's open files,
   so a lock that becomes dead during a wait stays until the next command or commit.
@@ -16890,14 +16892,18 @@ now inside these bounds:
   (`removing_a_dead_lock_before_a_command_begins.rs`,
   issue 7289),
   so the merge or the `git add` goes on.
-  The one that looks sees only its own PID namespace and those inside it:
-  a command in a container,
-  like a service there,
-  finds no holder for the empty lock of a Git outside it,
+  A command removes the lock only when it stands in the computer's first process namespace,
+  where its scan lists every process this account may read
+  (`process_namespace_standing`,
+  asked before the scan;
+  the decision of 2026-12-24 on issue 7289).
+  In a sandbox or a container,
+  and where the namespace link cannot be read,
+  the command leaves the lock,
+  because an empty `index.lock` is what a live Git holds from its first moment until it writes.
+  The service's removal for a commit does not ask this:
+  a service inside a container finds no holder for the empty lock of a Git outside it,
   and removes it when that Git wrote no PID file.
-  The reference locks' judge refuses to conclude from such a namespace
-  ("The lock files a killed command left"),
-  and this proof does not.
   That scan reads a descriptor's record only for a descriptor whose link text can be the lock,
   and takes at most four kibibytes of one
   (`doc/troubleshooting/git-policy-cli-descriptor-record-memory.md`,
@@ -24016,7 +24022,8 @@ It is judged like any other empty lock without a marker:
 a Git that is mid-write holds it open and keeps it,
 and one that no process holds,
 with no Git lock PID file beside it,
-is removed by the next landing or by the next forwarded command that writes the index
+is removed by the next landing or by the next forwarded command that writes the index in the computer's first process
+namespace
 (see the bullet on an empty `index.lock` with no service marker).
 While it stays,
 a landing waits for it until `LANDING_LOCK_CEILING` and ends with `index-in-use`,

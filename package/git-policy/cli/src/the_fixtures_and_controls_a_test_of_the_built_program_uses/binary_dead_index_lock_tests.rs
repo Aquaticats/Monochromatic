@@ -7,6 +7,9 @@
 //!  Before issue 7289 only a landing commit asked whether such a lock was dead:
 //!  a merge saved itself behind it,
 //!  and a `git add` ended with Git's "Unable to create".
+//!  A command removes only from the computer's first process namespace,
+//!  and the release gate runs these tests inside containers,
+//!  so a test that is about the lock names a process table of its own through a test-only switch.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -18,6 +21,7 @@ use super::commit::{
     git_text,
     remove_settled,
     run_commit,
+    wrapped_commit,
 };
 /// A repository whose two branches diverged,
 /// with the readers of what a merge leaves.
@@ -31,10 +35,56 @@ use super::merge_isolation::{
 use super::merge_never_fails::hold_the_index_open_until_the_scan_sees_it;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
 use std::path::{
     Path,
     PathBuf,
 };
+use std::process::Command;
+
+/// The kernel's spelling of the computer's first process namespace.
+const THE_FIRST_PROCESS_NAMESPACE: &str = "pid:[4026531836]";
+
+/// What:
+///  Run one wrapped command that is told it stands where `namespace` says:
+///  the link's text,
+///  or nothing for a process table without the link.
+/// Why:
+///  The switch names only the table the namespace is read from;
+///  the scan of open files is the real one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// symlinkSync(namespace, `${table}/self/ns/pid`); return wrapped(args, { env: { CLI_GIT_TEST_ONLY_COMMAND_PROCESS_TABLE: table } });
+/// ```
+fn run_standing_in(
+    fixture: &Fixture,
+    repo: &Path,
+    namespace: Option<&str>,
+    arguments: &[&str],
+) -> Observed {
+    let table: PathBuf = fixture.root.join("process-table-of-the-command");
+    let links: PathBuf = table.join("self").join("ns");
+    std::fs::create_dir_all(&links).expect("the namespace folder of the fixture");
+    if let Some(target) = namespace {
+        std::os::unix::fs::symlink(target, links.join("pid")).expect("the namespace link");
+    }
+    let mut command: Command = wrapped_commit(fixture, repo, arguments);
+    command.env("CLI_GIT_TEST_ONLY_COMMAND_PROCESS_TABLE", table);
+    return observe(&mut command, b"");
+}
+
+/// Run one wrapped command that stands in the computer's first process namespace.
+pub(super) fn run_in_the_first_process_namespace(
+    fixture: &Fixture,
+    repo: &Path,
+    arguments: &[&str],
+) -> Observed {
+    return run_standing_in(fixture, repo, Some(THE_FIRST_PROCESS_NAMESPACE), arguments);
+}
 
 /// The words of the line that says a lock was removed.
 const REMOVED: &str = "removed the empty index lock";
@@ -70,7 +120,11 @@ fn a_merge_removes_a_dead_empty_lock_and_lands() {
         }
         let lock: PathBuf = repo.join(".git/index.lock");
         std::fs::write(&lock, b"").expect("the lock a killed Git left");
-        let merged = run_commit(&fixture, repo.as_path(), &["merge", "--no-edit", "feature"]);
+        let merged = run_in_the_first_process_namespace(
+            &fixture,
+            repo.as_path(),
+            &["merge", "--no-edit", "feature"],
+        );
         let said: String = String::from_utf8_lossy(&merged.stderr).into_owned();
         assert_eq!(merged.code, Some(0), "staged={staged}: {said}");
         assert!(said.contains(REMOVED), "the removal is told: {said}");
@@ -100,7 +154,8 @@ fn an_add_removes_a_dead_empty_lock_and_stages() {
     std::fs::write(repo.join("added.txt"), b"added\n").expect("a file to add");
     let lock: PathBuf = repo.join(".git/index.lock");
     std::fs::write(&lock, b"").expect("the lock a killed Git left");
-    let added = run_commit(&fixture, repo.as_path(), &["add", "--", "added.txt"]);
+    let added =
+        run_in_the_first_process_namespace(&fixture, repo.as_path(), &["add", "--", "added.txt"]);
     let said: String = String::from_utf8_lossy(&added.stderr).into_owned();
     assert_eq!(added.code, Some(0), "{said}");
     assert!(said.contains(REMOVED), "the removal is told: {said}");
@@ -135,7 +190,11 @@ fn an_add_leaves_every_lock_the_proof_does_not_cover() {
         }
         let holder: Option<std::process::Child> = (kind == "held")
             .then(|| return hold_the_index_open_until_the_scan_sees_it(lock.as_path()));
-        let added = run_commit(&fixture, repo.as_path(), &["add", "--", "added.txt"]);
+        let added = run_in_the_first_process_namespace(
+            &fixture,
+            repo.as_path(),
+            &["add", "--", "added.txt"],
+        );
         if let Some(mut running) = holder {
             // The test process's owner reaps it; an unbounded wait here would be one more wait to bound.
             running.kill().expect("the holder ends");
@@ -150,4 +209,59 @@ fn an_add_leaves_every_lock_the_proof_does_not_cover() {
         );
         remove_settled(&fixture);
     }
+}
+
+/// A command in another process namespace,
+/// and one that cannot read which it stands in,
+/// leave an empty lock that nothing holds,
+/// and `git add` ends with Git's refusal.
+/// The third answer,
+/// the first namespace,
+/// is what every test of a removal in this file states.
+#[test]
+fn an_add_outside_the_first_process_namespace_leaves_the_lock() {
+    for (name, namespace) in [("another", Some("pid:[4026532000]")), ("unreadable", None)] {
+        let fixture: Fixture = fixture(format!("kept-lock-namespace-{name}").as_str());
+        let repo: PathBuf = diverged(&fixture, "repo");
+        std::fs::write(repo.join("added.txt"), b"added\n").expect("a file to add");
+        let lock: PathBuf = repo.join(".git/index.lock");
+        std::fs::write(&lock, b"").expect("the lock a live Git outside might hold");
+        let added = run_standing_in(
+            &fixture,
+            repo.as_path(),
+            namespace,
+            &["add", "--", "added.txt"],
+        );
+        let said: String = String::from_utf8_lossy(&added.stderr).into_owned();
+        assert_eq!(added.code, Some(128), "{name}: {said}");
+        assert!(!said.contains(REMOVED), "{name}: {said}");
+        assert!(lock.exists(), "{name}: the lock stays");
+        remove_settled(&fixture);
+    }
+}
+
+/// Without the switch a command reads where it really stands:
+/// inside a container,
+/// as in the release gate,
+/// the lock stays,
+/// and on the computer's first process namespace it is removed.
+#[test]
+fn an_add_without_the_switch_judges_where_it_really_stands() {
+    let fixture: Fixture = fixture("lock-namespace-without-the-switch");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    std::fs::write(repo.join("added.txt"), b"added\n").expect("a file to add");
+    let lock: PathBuf = repo.join(".git/index.lock");
+    std::fs::write(&lock, b"").expect("an empty lock nothing holds");
+    let first: bool = std::fs::read_link("/proc/self/ns/pid")
+        .is_ok_and(|target| return target == Path::new(THE_FIRST_PROCESS_NAMESPACE));
+    let added = run_commit(&fixture, repo.as_path(), &["add", "--", "added.txt"]);
+    let said: String = String::from_utf8_lossy(&added.stderr).into_owned();
+    assert_eq!(
+        added.code,
+        Some(if first { 0 } else { 128 }),
+        "first={first}: {said}"
+    );
+    assert_eq!(said.contains(REMOVED), first, "first={first}: {said}");
+    assert_eq!(lock.exists(), !first, "first={first}: {said}");
+    remove_settled(&fixture);
 }
