@@ -28,6 +28,7 @@ import {
   getStoreValue,
   hasStoreValue,
   withStoreValue,
+  withStoreValues,
   withoutStoreValue,
 } from './store-access.ts';
 import type { StoreFile, } from './store-file.ts';
@@ -238,23 +239,20 @@ export function createCrud<T extends Record<string, unknown>>(context: CrudConte
        */
       const store = context.storeFile
         .readStore();
-      context.assignStore(Object.entries(input.values,)
-        .reduce(
-        function placeEntry(
-          currentStore: Record<string, unknown>,
-          entry: [
-            string,
-            unknown
-          ],
-        ): Record<string, unknown> {
-          return setOne({
-            store: currentStore,
-            key: entry[0],
-            value: entry[1],
-          },);
-        },
+      /**
+       Entries of the multi-item payload, validated before any is placed.
+       */
+      const entries = Object.entries(input.values,);
+      for (const [key, value,] of entries)
+        checkValueType({
+          key,
+          value,
+        },);
+      context.assignStore(withStoreValues({
         store,
-        ),);
+        values: entries,
+        accessPropertiesByDotNotation,
+      },),);
       return;
     }
     /**

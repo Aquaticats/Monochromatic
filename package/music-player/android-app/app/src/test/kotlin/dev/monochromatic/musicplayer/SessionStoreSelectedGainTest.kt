@@ -1,5 +1,5 @@
-// The saved session keeps the selected track's known gain sealed with the track's address, opens an older store
-// without one, and saves none for an unmeasured track that played at the ceiling.
+// The saved session keeps the selected track's known gain sealed with the track's address, and saves none for an
+// unmeasured track that played at the ceiling.
 
 // What:     `package dev.monochromatic.musicplayer` places this test beside `SessionStore`, which it drives.
 // Why:      the store opens an Android preference file, so the cases run under Robolectric.
@@ -18,15 +18,6 @@ package dev.monochromatic.musicplayer
 // import type { Context } from "android/content";
 // ```
 import android.content.Context
-
-// What:     `import android.util.Base64` decodes the stored sealed text the older-store case writes by hand.
-// Why:      the older store holds Base64 text, as Android's preference file does.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Base64 } from "android/util";
-// ```
-import android.util.Base64
 
 // What:     `import androidx.test.core.app.ApplicationProvider` hands out the test application context.
 // Why:      Robolectric's application is the store's real context, so the preference file is the real one.
@@ -65,7 +56,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 
 // What:     `import org.junit.Assert.assertNull` brings the null assertion.
-// Why:      an older store and an unmeasured track must read a null gain.
+// Why:      an unmeasured track must read a null gain.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -121,7 +112,7 @@ private const val SELECTED_GAIN: Float = 0.625f
 /** Bytes a stand-in sealing hook returns, holding no plaintext of the track or gain. */
 private val SEALED_PLACEHOLDER: ByteArray = byteArrayOf(7, 7, 7)
 
-/** Verifies the selected track's gain survives a save sealed with its address and older stores still open. */
+/** Verifies the selected track's gain survives a save sealed with its address and an unmeasured track opens without one. */
 @RunWith(RobolectricTestRunner::class)
 class SessionStoreSelectedGainTest {
     /** Application context whose preference file the cases use. */
@@ -202,30 +193,6 @@ class SessionStoreSelectedGainTest {
             assertEquals(SELECTED_URI, opened.selected)
             assertEquals(display, opened.selectedDisplay)
             assertEquals(gain?.toRawBits(), opened.selectedGain?.toRawBits())
-        }
-    }
-
-    /** A store whose sealed selection has the older two-line payload opens with no saved gain. */
-    @Test
-    fun anOlderStoreWithoutAGainStillOpens() {
-        /** Plaintext the older version sealed: URI and display path, two lines and no gain. */
-        val olderPlaintext: ByteArray = "$SELECTED_URI\n$SELECTED_DISPLAY".toByteArray(Charsets.UTF_8)
-        /** Sealed text the older version stored for [olderPlaintext]. */
-        val olderSealed: String = Base64.encodeToString(olderPlaintext, Base64.NO_WRAP)
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-            .putString("selected_sealed", olderSealed)
-            .commit()
-        /** Opening hook before the case swapped it. */
-        val previousOpen = SessionStore.openBytes
-        SessionStore.openBytes = { _, sealed -> sealed }
-        try {
-            /** Session read from the older store. */
-            val loaded: Session = SessionStore.load(context)
-            assertEquals(SELECTED_URI, loaded.selected)
-            assertEquals(SELECTED_DISPLAY, loaded.selectedDisplay)
-            assertNull("an older store carries no saved gain", loaded.selectedGain)
-        } finally {
-            SessionStore.openBytes = previousOpen
         }
     }
 

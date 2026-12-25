@@ -14,6 +14,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  FETCH_HOSTS_LEFT_IN_THE_TUNNEL,
   NON_FETCH_HOSTS,
   PLAN_UPDATE_HOSTS,
   REDIRECT_UPDATE_HOSTS,
@@ -158,10 +159,12 @@ await describe({
       name: 'covers every host the toolchain plan, lock and resolvers name',
       fn: async () => {
         /**
-         Hosts named by the toolchain but absent from the wg list.
+         Hosts named by the toolchain that no wg list has.
          */
         const missing = (await toolchainHosts()).filter(function isMissing(host,): boolean {
-          return (!NON_FETCH_HOSTS.includes(host,)) && (!UPDATE_HOSTS.includes(host,));
+          return (!NON_FETCH_HOSTS.includes(host,))
+            && (!FETCH_HOSTS_LEFT_IN_THE_TUNNEL.includes(host,))
+            && (!UPDATE_HOSTS.includes(host,));
         },);
         expect(missing,).toEqual([],);
       },
@@ -175,7 +178,14 @@ await describe({
         const named = await toolchainHosts();
         expect(PLAN_UPDATE_HOSTS.filter((host,) => !named.includes(host,)),).toEqual([],);
         expect(NON_FETCH_HOSTS.filter((host,) => !named.includes(host,)),).toEqual([],);
+        expect(FETCH_HOSTS_LEFT_IN_THE_TUNNEL.filter((host,) => !named.includes(host,)),).toEqual([],);
         expect(new Set(UPDATE_HOSTS,).size,).toBe(UPDATE_HOSTS.length,);
+      },
+    },),
+    it({
+      name: 'takes no host out of the tunnel that is listed as left in it',
+      fn: async () => {
+        expect(FETCH_HOSTS_LEFT_IN_THE_TUNNEL.filter((host,) => UPDATE_HOSTS.includes(host,)),).toEqual([],);
       },
     },),
     it({

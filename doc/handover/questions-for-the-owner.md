@@ -58,6 +58,42 @@ marked `Held`.
 The hold ended with the reboot of 2026-12-19T20:51:57-05:00,
 so an entry marked `Held` is open to work.
 
+## Off the priority path: may `s3.amazonaws.com` leave the VPN tunnel (written 2026-12-25T11:22:10-05:00)
+
+`wg-quicker` keeps the hosts our updates come from outside the tunnel,
+for every program,
+browsers included
+(`package/wg/cli-quicker/src/update-hosts.data.ts`).
+Since 2026-12-25 `chromapm` also fetches the AWS session manager plugin,
+from `s3.amazonaws.com`,
+and the test of that list asks for every such host.
+
+That host differs from the others:
+it is Amazon's shared storage,
+where anybody's files can be read under the same name.
+Exempting it means that a web page or program that loads a file from there does so with your own address.
+The tunnel decides by network address,
+so it cannot exempt only the plugin.
+
+- **A:**
+  it stays in the tunnel,
+  as today.
+  The plugin's download goes through the VPN,
+  only at an update.
+  Nothing else changes.
+- **B:**
+  it leaves the tunnel like the other update hosts.
+  The rule has no exception,
+  and everything else under that name leaves the tunnel too.
+
+Ranking:
+A > B,
+because A costs one download through the VPN now and then,
+and B shows your address to whatever loads from there.
+A is built as the state that changes nothing
+(`FETCH_HOSTS_LEFT_IN_THE_TUNNEL` in that file);
+B is one line moved to the other list.
+
 ## Three questions about the music player (written 2026-12-25T11:07:24-05:00)
 
 **Written by Claude**,
@@ -239,8 +275,10 @@ the add reads every entry as before.
 
 ## Waiting off the priority path: what should the unit that mounts the 860 drive show (written 2026-12-25T06:25:47-05:00)
 
-Asked in the session on 2026-12-25,
-where the question closed after two hours without an answer.
+Asked in the session twice on 2026-12-25,
+where the question closed each time after two hours without an answer.
+It is not asked a third time unprompted:
+it waits here.
 It holds nothing up.
 
 `/etc/systemd/system/mount-860.service` is the last thing on this computer that starts `notify-send`,
