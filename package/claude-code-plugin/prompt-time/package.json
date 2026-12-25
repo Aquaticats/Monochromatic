@@ -6,7 +6,7 @@
   "bin": {
     "ccpt": "./bundle/node/index.mjs"
   },
-  "version": "0.0.157",
+  "version": "0.0.159",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
@@ -18,6 +18,7 @@
     "@monochromatic-dev/claude-code-plugin-source": "workspace:*",
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:"
   },
   "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/claude-code-plugin/prompt-time"

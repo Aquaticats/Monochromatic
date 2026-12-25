@@ -145,7 +145,7 @@ which the record counts itself
 
 ### What one force does
 
-One `--force` is the session's pick with the veto open,
+One `--force` is the session's pick (**Written by an agent**) with the veto open,
 and it refuses at a person's lock,
 at a clone it cannot prove,
 at a holder in the caller's own session or among the command's ancestors,

@@ -86,6 +86,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import dev.monochromatic.musicplayer.core.BuiltLibrary
 import dev.monochromatic.musicplayer.core.Page
+// What:     `boundedMeasures` merges new reads into the held measures and lets the oldest go.
+// Why:      The held measures must not grow with the library.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { boundedMeasures } from './core/MeasureBounds';
+// ```
+import dev.monochromatic.musicplayer.core.boundedMeasures
 import dev.monochromatic.musicplayer.core.PageEntries
 import dev.monochromatic.musicplayer.core.PageEntry
 
@@ -1463,6 +1471,41 @@ class PlayerController(private val engine: AudioEngine) {
     fun finishLoad(tracks: List<Track>, session: Session, feedSearch: Boolean = true): FinishLoadResult =
         finishBuilt(buildLibrary(tracks), session, feedSearch)
 
+    // What:     `var lookedAtRow: () -> Int` is a function the screen sets, answering the first track row it shows.
+    // Why:      the controller has no screen, and reads this only when another list takes the shown one's place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // lookedAtRow: () => number = () => -1;
+    // ```
+    /** Library index of the first track row on screen, negative without a screen or a row. */
+    var lookedAtRow: () -> Int = { -1 }
+
+    /**
+     * What:
+     * `fun keepingTheLookedAtRow(install: () -> Unit)` runs [install], which puts another list in place, and then
+     * names the new index of the track that was first on screen.
+     * Why:
+     * the list screen scrolls to it, so the song a person looks at stays where it is.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * keepingTheLookedAtRow(install: () => void): void
+     * ```
+     */
+    fun keepingTheLookedAtRow(install: () -> Unit) {
+        /** The track looked at, while the old list still names it. */
+        val looked: String? = uris.getOrNull(lookedAtRow())
+        install()
+        /** Where the new list holds it. */
+        val row: Int = looked?.let { uri -> uris.indexOf(uri) } ?: -1
+        if (row >= 0) {
+            // A walk's first rows can all lie in one folder, which then is one page that the whole list splits.
+            pageOfLibraryIndex(row)?.let { page -> selectPage(page) }
+            uiState = uiState.copy(keptInView = KeptInView(row = row, turn = (uiState.keptInView?.turn ?: 0) + 1))
+        }
+    }
+
     /**
      * Finishes a load with the library already built off the main thread: it keeps a track the user tapped while the
      * scan ran, and otherwise restores the saved track. See [finishLoad].
@@ -2727,7 +2770,7 @@ class PlayerController(private val engine: AudioEngine) {
         if (updates.isEmpty()) {
             return
         }
-        uiState = uiState.copy(measures = uiState.measures + updates)
+        uiState = uiState.copy(measures = boundedMeasures(uiState.measures, updates, keep = loadedUri))
     }
 
     // What:     `private fun detachedItem(): SnapshotItem?` builds the one timeline row a resumed track gets while

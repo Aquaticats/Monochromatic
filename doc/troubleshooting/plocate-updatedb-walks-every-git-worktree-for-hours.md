@@ -2,7 +2,7 @@
 
 Unapproved and non-final:
 the owner declares completion.
-This run's agent wrote and ran everything below;
+This run's agent wrote and ran everything in this record;
 no person checked it.
 Written 2026-12-24T04:38:53-05:00 from commit `d2d44bab18c764bc4b5deabe8951616e7a237780`.
 The owner chose the four folders on 2026-12-24
@@ -57,7 +57,7 @@ The source read for this page is plocate 1.1.25 from `https://plocate.sesse.net/
 (`sha256sum` `68c1d5fbb11864403ae39c1a5937f13afd80b03e68041368831ef58cb613578e`).
 The installed package is `plocate 1.1.25-1.1` (`pacman -Q plocate`);
 `updatedb --version` prints `updatedb (plocate) 1.1.25`.
-Every source line cited below is linked in
+Every source line this record cites is linked in
 [Debian's 1.1.25-4 source copy](https://sources.debian.org/src/plocate/1.1.25-4/updatedb.cpp/),
 whose `updatedb.cpp`,
 `conf.cpp` and `lib.cpp` compare byte-for-byte equal to the tarball's files.
@@ -118,7 +118,8 @@ The source comment says this can exhaust file descriptors
 the program raises its own `RLIMIT_NOFILE` toward 131072
 ([updatedb.cpp:766](https://sources.debian.org/src/plocate/1.1.25-4/updatedb.cpp/#L766)),
 and the service file also sets `LimitNOFILE=131072` at line 7 of that file.
-The container harness below shows this with `strace`:
+The harness under "Container harness:
+walk and pruning" shows this with `strace`:
 `openat` opens `.cargo`,
 `Monochromatic` and `temp` as descriptors 6,
 7 and 8 together,
@@ -201,7 +202,8 @@ what grows with new files is the number of paths and directory operations.
 The service also runs with `Nice=19` at line 9 and `IOSchedulingClass=idle` at line 8 of that unit file,
 so its hours pass at the lowest I/O priority.
 
-The harness below shows the shortcut and its boundary:
+The harness under "Container harness:
+walk and pruning" shows the shortcut and its boundary:
 a second run over an unchanged tree calls `getdents64` only on the scan root,
 and after one file is added under `tree/b`,
 the next run calls `getdents64` on the root and on `tree/b` only.
@@ -211,14 +213,16 @@ that separate small-tree boundary is in the run report.
 
 ### Removal and the service's own mount namespace
 
-The removal claims below were measured in this round,
+The removal claims in this section were measured in this round,
 one in a container with a tmpfs mount and one in a guest with a file-backed ZFS pool:
 
-- **Seen in the container** (`harness-unmount` below):
+- **Seen in the container** ("Container harness:
+  unmount and mount namespaces"):
   an open directory on a tmpfs mount in the same mount namespace makes `umount` exit 32 with `target is busy`;
   after the holder closes,
   `umount` exits 0.
-- **Seen in the guest** (`zfs-guest-probe` below):
+- **Seen in the guest** ("Guest probe:
+  ZFS unmount"):
   on kernel `7.3.5-1-cachyos` and OpenZFS `2.4.4-1`,
   an open directory on a ZFS dataset in the same mount namespace makes `zfs unmount probe/ds`
   exit 1 with `cannot unmount '/root/ds': pool or dataset is busy`,
@@ -238,7 +242,7 @@ one in a container with a tmpfs mount and one in a guest with a file-backed ZFS 
   it made the parent mount private and saw `umount` exit 0 with an open directory in a child namespace.
   That arm did not model a mount under a shared parent.
   With the parent made shared,
-  the slave-namespace arm above returned `target is busy`.
+  the slave-namespace arm returned `target is busy`.
 
 The service's own mount namespace is set by `PrivateTmp=true` at line 16 of
 `/usr/lib/systemd/system/plocate-updatedb.service`.
@@ -281,7 +285,7 @@ They run with `--cpus=1 --memory=512m --pids-limit=128 --network=none`.
 
 ### Container harness: walk and pruning
 
-Save the block below as a shell script and run it with `bash`.
+Save this section's block as a shell script and run it with `bash`.
 It creates a small tree under `/home/user` inside a throwaway container,
 runs the walk twice with `strace`,
 and tries `PRUNEPATHS`,
@@ -937,7 +941,7 @@ Nothing to file.
 5.  Will upstream fix it:
     nothing to fix for this report's behavior.
 6.  A minimal prototype:
-    the change this machine needs is the `PRUNEPATHS` line above,
+    the change this machine needs is the `PRUNEPATHS` line under "The four-folder change",
     applied on 2026-12-24.
 
 No issue is drafted or recommended.

@@ -1108,6 +1108,10 @@ Never `pnpm exec` or raw tools (`tsc`).
 Add one if none fits;
 tests may use `node`.
 
+RSC:
+A `BUILD` target of kind `run_shell_command` runs with `pants --no-pantsd run <target>`.
+`export-codegen` does nothing with it and still exits 0.
+
 CM5:
 Find tasks in `BUILD` files.
 Run a package task with `pants --no-pantsd export-codegen //package/<path>:<target>` (`a:b` is `a.b`).
@@ -1697,12 +1701,15 @@ name and consumers together.
 ### Who declares completion
 
 SGO:
-Docs and reports name who did and who checked each task,
-its results and steps left.
-For each revision,
+Docs and reports name who decided,
+did and checked a task,
+results and steps left.
+Your decisions:
+**Written by Claude**.
+Per revision,
 quote the owner's acceptance,
-rejection or requested edits,
-or say the report cites none.
+rejection or edits,
+or say none.
 
 UQC:
 Close an issue only after verifying that users got the fix through the normal production channel and used it;

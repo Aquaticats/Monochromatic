@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/jsonc-edit-core-ts",
   "description": "Comment-preserving JSONC read, edit, and write utility. Free-function API over an immutable JsoncEditState; canonical serializer with comments as first-class, queryable data.",
   "type": "module",
-  "version": "0.0.76",
+  "version": "0.0.77",
   "private": true,
   "module": "dist/final/neutral/index.mjs",
   "exports": {

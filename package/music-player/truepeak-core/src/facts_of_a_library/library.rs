@@ -808,10 +808,12 @@ fn entry_of(fact: TrackFact) -> Option<LaunchEntry> {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { path: fact.path, durationSecs: fact.durationSecs, level };
+    // return { path: fact.path, size: fact.size, timeNanos: fact.timeNanos, durationSecs: fact.durationSecs, level };
     // ```
     return Some(LaunchEntry {
         path: fact.path,
+        size: fact.size,
+        time_nanos: fact.time_nanos,
         duration_secs: fact.duration_secs,
         level,
     });

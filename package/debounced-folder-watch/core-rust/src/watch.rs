@@ -21,12 +21,21 @@ use std::path::{
     PathBuf,
 };
 
+/// What a walk tells the watcher,
+/// and what the registration thread keeps of it.
+use crate::as_read::{
+    WatchRequest,
+    Watched,
+};
 /// What:
 /// `use crate::change_set::Change;`.
 /// What a burst of events means for the folder.
 /// Why:
 /// The debounce thread merges the events of a burst into one `Change`.
 use crate::change_set::Change;
+/// The paths of a change,
+/// to name an appeared folder once more.
+use crate::change_set::DirtyPaths;
 
 /// What:
 ///      `use crate::change_set::IgnoredFolders;`.
@@ -91,26 +100,6 @@ const DEBOUNCE_MS: u64 = 500;
 const MAX_DEBOUNCE_MS: u64 = 5_000;
 
 /// What:
-///      `enum WatchRequest { Watch(PathBuf), Stop }`.
-///  The two things the registration thread is asked to do.
-/// Why:
-///       The caller only sends a request,
-/// so it never waits for a registration.
-enum WatchRequest {
-    /// Take the watch away,
-    /// for a drive that is leaving.
-    Unwatch,
-    /// Watch this root recursively,
-    /// after unwatching the previous one.
-    Watch(
-        /// The new folder to watch.
-        PathBuf,
-    ),
-    /// Stop the thread.
-    Stop,
-}
-
-/// What:
 ///      `pub struct FolderWatcher { requests, registered }`.
 ///  A handle to the registration thread,
 /// which owns the raw watcher.
@@ -125,10 +114,13 @@ enum WatchRequest {
 /// ```
 pub struct FolderWatcher {
     /// Requests to the registration thread.
-    requests: mpsc::Sender<WatchRequest>,
+    pub(crate) requests: mpsc::Sender<WatchRequest>,
     /// How many `watch` and `unwatch` requests the thread has handled,
     /// with the condition variable that announces each one.
     registered: Arc<(Mutex<u64>, Condvar)>,
+    /// How many `watch_as_read` requests were made;
+    /// the newest one's number.
+    pub(crate) openings: u64,
 }
 
 /// What:
@@ -186,6 +178,9 @@ impl FolderWatcher {
         // let opened = "";
         // ```
         let mut opened: PathBuf = PathBuf::new();
+        let (requests, inbox) = mpsc::channel::<WatchRequest>();
+        // `.clone()` makes a second sender into the same channel, for the event callback.
+        let follow: mpsc::Sender<WatchRequest> = requests.clone();
         let watcher: RecommendedWatcher = recommended_watcher(
             move |result: notify_debouncer_mini::notify::Result<Event>| {
                 // `try_iter` hands out what the channel holds now, without waiting; the last one is the watched folder.
@@ -197,12 +192,22 @@ impl FolderWatcher {
                 if let Some(change) = Change::of_event(&result)
                     && let Some(told) = crate::change_set::without_ignored(change, &opened, ignored)
                 {
+                    // Folders that come and go are watched and unwatched, where each is watched by itself.
+                    if crate::as_read::ONE_FOLDER_AT_A_TIME
+                        && let Ok(event) = &result
+                        && let Change::Paths(dirty) = &told
+                    {
+                        let mut paths: Vec<PathBuf> = Vec::new();
+                        for (path, _structural) in dirty.sorted() {
+                            paths.push(path);
+                        }
+                        crate::as_read::follow_folders(event, &paths, &follow);
+                    }
                     let _sent = changes.send(told);
                 }
             },
         )
         .ok()?;
-        let (requests, inbox) = mpsc::channel::<WatchRequest>();
         let registered: Arc<(Mutex<u64>, Condvar)> = Arc::new((Mutex::new(0), Condvar::new()));
         let thread_registered: Arc<(Mutex<u64>, Condvar)> = Arc::clone(&registered);
         let _debounce = thread::spawn(move || debounce_loop(quiet_for, on_change));
@@ -212,6 +217,7 @@ impl FolderWatcher {
         return Some(FolderWatcher {
             requests,
             registered,
+            openings: 0,
         });
     }
 
@@ -655,20 +661,85 @@ fn watch_loop(
     opened_sender: mpsc::Sender<PathBuf>,
 ) {
     let mut watched: Option<PathBuf> = None;
+    // The folder watched as its program reads it, when the newest watch is of that kind.
+    let mut as_read: Option<Watched> = None;
     for request in inbox {
         let root: PathBuf = match request {
             WatchRequest::Unwatch => {
                 if let Some(previous) = watched.take() {
                     let _unwatched = watcher.unwatch(&previous);
                 }
+                if let Some(previous) = as_read.take() {
+                    previous.unwatch_all(&mut watcher);
+                }
                 count_handled(&registered);
                 continue;
             }
             WatchRequest::Watch(root) => root,
+            WatchRequest::WatchAsRead {
+                opening,
+                root,
+            } => {
+                if let Some(previous) = watched.take() {
+                    let _unwatched = watcher.unwatch(&previous);
+                }
+                if let Some(previous) = as_read.take() {
+                    previous.unwatch_all(&mut watcher);
+                }
+                let _told = opened_sender.send(root.clone());
+                let mode: RecursiveMode = if crate::as_read::ONE_FOLDER_AT_A_TIME {
+                    RecursiveMode::NonRecursive
+                } else {
+                    RecursiveMode::Recursive
+                };
+                match watcher.watch(&root, mode) {
+                    Ok(()) => {
+                        tracing::info!(root = %root.display(), "watching the folder as it is read")
+                    }
+                    Err(error) => {
+                        tracing::warn!(root = %root.display(), error = %error, "watch failed")
+                    }
+                }
+                as_read = Some(Watched::new(opening, root));
+                count_handled(&registered);
+                continue;
+            }
+            WatchRequest::AboutToList {
+                opening,
+                folder,
+                done,
+            } => {
+                if crate::as_read::ONE_FOLDER_AT_A_TIME
+                    && let Some(current) = as_read.as_mut()
+                    && current.opening == opening
+                {
+                    current.folder_is_read(&mut watcher, folder);
+                }
+                let _told = done.send(());
+                continue;
+            }
+            WatchRequest::Appeared(path) => {
+                // What came into the folder before its watch stood is told by naming it once more.
+                if let Some(current) = as_read.as_mut()
+                    && current.folder_appeared(&mut watcher, path.clone())
+                {
+                    let _sent = catch_up.send(Change::Paths(DirtyPaths::single(path, true)));
+                }
+                continue;
+            }
+            WatchRequest::Left(path) => {
+                if let Some(current) = as_read.as_mut() {
+                    current.folder_left(&mut watcher, &path);
+                }
+                continue;
+            }
             WatchRequest::Stop => return,
         };
         if let Some(previous) = watched.take() {
             let _unwatched = watcher.unwatch(&previous);
+        }
+        if let Some(previous) = as_read.take() {
+            previous.unwatch_all(&mut watcher);
         }
         // Told before the watch is registered, so no event of this folder is read against the previous one.
         // `.clone()` copies the path, because `root` is used again.

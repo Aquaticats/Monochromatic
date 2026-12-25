@@ -835,6 +835,40 @@ it refuses a disk without those labels or a name that is a machine,
 says what it removed,
 and exits nonzero when it removed nothing.
 A `destroy` given a template's name says it is a template and names that command.
+
+A Google Cloud `run-commit` that receives `SIGINT`,
+`SIGTERM` or `SIGHUP`
+removes its machine and the disk it made,
+then ends with a failure;
+a disk already saved as the worktree's template stays.
+A later signal only says that the removal is still going,
+and a gone reader of its output does not stop it.
+A removal that fails is said so,
+with the commands that remove what stands.
+
+A run that is killed outright,
+with `SIGKILL`,
+can leave a disk,
+and a machine.
+The disk carries from its creation the labels `mvm-run-commit=<run name>`
+and `mvm-run-host=<random mark of the data folder>`.
+Every Google Cloud `run-commit` starts by listing the disks of its zones.
+It removes a disk of its own name that no machine uses and that carries its mark,
+because it holds that name's lock.
+It names every other disk labelled `mvm=true` that no machine uses and that is no kept template,
+with the command that removes it,
+and removes none of them.
+It makes no disk in a zone where a disk of its name stays.
+`mvm --backend gcloud remove-template <run name>` removes a disk a run of that name left,
+and refuses while such a run works on this computer.
+
+A service manager's stop signals every process of its unit,
+and kills them when its stop timeout ends.
+A scope that runs `mvm` needs a stop timeout long enough for the removal
+(`--property=TimeoutStopSec=300`).
+When `mvm` removes a machine with a disk the run made,
+it asks Google Cloud to delete both together.
+
 [What a Google Cloud run-commit keeps between runs](doc/what-a-google-cloud-run-commit-keeps-between-runs.md)
 records the template disk,
 lock and disk weight.
@@ -866,6 +900,12 @@ records the template file,
 the hidden backing link and the cleanup.
 
 ## The Google Cloud backend
+
+`exec`,
+`push` and `pull` share one SSH connection to a machine,
+kept open for a short while,
+so only the first of a row of calls asks Google Cloud where the machine stands
+([what a call to a Google Cloud machine travels](doc/what-a-call-to-a-google-cloud-machine-travels.md)).
 
 `mvm --backend gcloud` drives the `gcloud` command,
 never a Compute Engine client library:
@@ -1214,8 +1254,10 @@ A live,
 billed integration test lives at
 `src/backend/gcloud/provision.expensive.unit.test.ts`.
 It is excluded from `test:unit` (the `.expensive.` marker)
-and runs only with `MVM_GCLOUD_LIVE_TEST=1`,
-which the owner has not authorized:
+and makes a machine only with `MVM_GCLOUD_LIVE_TEST=1`,
+which the owner has not authorized.
+Without it the test fails,
+as [every live billed test](#live-billed-tests-without-what-they-need) does:
 
 ```sh
 # package/mvm/cli: run the expensive gcloud test only after authorization
@@ -4381,8 +4423,10 @@ Notes:
 
 A live,
 billed integration test lives at `src/backend/hetzner/provision.expensive.unit.test.ts`.
-It is excluded from `test:unit` (the `.expensive.` marker) and only runs when
-`HCLOUD_TOKEN` is set in the environment or `.env.local.json`:
+It is excluded from `test:unit` (the `.expensive.` marker) and makes a server only when
+`HCLOUD_TOKEN` is set in the environment or `.env.local.json`;
+without it the test fails,
+as [every live billed test](#live-billed-tests-without-what-they-need) does:
 
 ```sh
 pants --no-pantsd export-codegen //package/mvm/cli:test.hetzner
@@ -4951,8 +4995,10 @@ and mvm names none.
 
 A live,
 billed integration test lives at `src/backend/ovh/provision.expensive.unit.test.ts`.
-It is excluded from `test:unit` (the `.expensive.` marker) and only runs when
-all five names are set in the environment or `.env.local.json`.
+It is excluded from `test:unit` (the `.expensive.` marker) and makes an instance only when
+all five names are set in the environment or `.env.local.json`;
+without them it fails,
+as [every live billed test](#live-billed-tests-without-what-they-need) does.
 It creates one instance with at least two vCPUs and 4 GiB of memory,
 runs one command,
 pushes and pulls one file,
@@ -4966,6 +5012,31 @@ pants --no-pantsd export-codegen //package/mvm/cli:test.ovh
 [billing]: https://docs.ovhcloud.com/en/guides/public-cloud/cross-functional/analyze-billing
 [ovh-compute-instances-api]: https://developers.eu.ovhcloud.com/reference/public-cloud/compute/instances/#:~:text=An%20instance%20booted%20from%20a%20volume%20has%20image%20set%20to%20null
 [python-ovh]: https://github.com/ovh/python-ovh
+
+## Live billed tests without what they need
+
+The three tests that make a billed machine are `src/backend/{hetzner,gcloud,ovh}/provision.expensive.unit.test.ts`.
+Without what it needs,
+such a test fails and names what is missing,
+so `test.hetzner`,
+`test.gcloud` and `test.ovh` cannot end with 0 after making no machine.
+Those tasks forward none of the variables of this section.
+A run that reaches the files another way,
+such as running a file with `node` or unit test discovery with `--all` in this package's folder,
+fails too,
+and passes a test over only when it states that it knows of the absence,
+by setting that variable to anything but the empty text.
+The harness then prints a `[SKIP]` line naming the test,
+the reason and the variable,
+and the suite lists the test on a `[SKIP]` line of its own,
+never on its `[PASS]` line.
+
+- `MVM_HCLOUD_TOKEN_ABSENT_ACKNOWLEDGED`:
+  there is no `HCLOUD_TOKEN`.
+- `MVM_GCLOUD_LIVE_PERMISSION_ABSENT_ACKNOWLEDGED`:
+  `MVM_GCLOUD_LIVE_TEST` is not `1`.
+- `MVM_OVH_KEYS_ABSENT_ACKNOWLEDGED`:
+  one of the five OVHcloud names is missing.
 
 ## Custom templates
 

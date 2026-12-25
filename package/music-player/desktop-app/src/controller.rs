@@ -302,6 +302,9 @@ pub(crate) struct Controller {
     /// watcher: FolderWatcher | null;
     /// ```
     pub(crate) watcher: Option<FolderWatcher>,
+    /// What the walks of the open folder tell the watcher;
+    /// none without a watcher or an open folder.
+    pub(crate) known_folders: Option<monochromatic_debounced_folder_watch::KnownFolders>,
     /// What:
     ///      `source: Option<Box<dyn Source>>`.
     ///  The active decoder,
@@ -651,6 +654,7 @@ impl Controller {
             queue: Queue::new(),
             source_root: None,
             watcher: None,
+            known_folders: None,
             source: None,
             producer: None,
             spec: None,

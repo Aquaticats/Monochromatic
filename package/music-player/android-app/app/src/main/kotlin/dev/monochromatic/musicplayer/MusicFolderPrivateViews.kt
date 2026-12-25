@@ -42,7 +42,7 @@ internal object MusicFolderPrivateViews {
         register()
         if (folderOf(context, tracks) != null) {
             // `map` is TS's `Array.map`.
-            MeasureInvalidation.report(tracks.map { track -> track.uri })
+            MeasureInvalidation.report(tracks.namedBy { track -> track.uri })
         }
     }
 

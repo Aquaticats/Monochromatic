@@ -388,7 +388,7 @@ the owner declined an `AGENTS.md` rule.
   the private admin dir stays unregistered,
   so `git worktree list` never shows it.
   The ref is briefly visible to `git for-each-ref` and `git log --all`.
-  The design session chose that ref;
+  The design session (**Written by an agent**) chose that ref;
   the implementation has no `refs/cli-git/` pending ref.
   What protects a prepared commit is the per-worktree scratch ref `refs/worktree/cli-git-service/<sequence>`,
   which the landing batch points at its commit and deletes afterwards

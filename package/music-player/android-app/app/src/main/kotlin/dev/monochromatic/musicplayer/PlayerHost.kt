@@ -91,6 +91,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 
+// What:     `SideEffect` runs a block after each successful drawing.
+// Why:      the controller is told how to ask for the first row on screen.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { useEffect } from "react";
+// ```
+import androidx.compose.runtime.SideEffect
+
 // What:     `import androidx.compose.runtime.saveable.rememberSaveable` keeps state across configuration changes.
 // Why:      The route, the query, and the picker flag survive a rotation.
 //
@@ -719,6 +728,14 @@ fun playerHost(
     val firstVisibleTrack: MutableIntState = remember { mutableIntStateOf(NO_VISIBLE_TRACK) }
     /** Count of track rows on screen, which a page too wide for one read looks up first. */
     val visibleTrackCount: MutableIntState = remember { mutableIntStateOf(0) }
+    // What:     `SideEffect` runs its block after each successful drawing of this function.
+    // Why:      a list that takes the shown one's place asks the screen which row a person looks at.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useEffect(() => { controller.lookedAtRow = () => firstVisibleTrack.value; });
+    // ```
+    SideEffect { controller.lookedAtRow = { firstVisibleTrack.intValue } }
     /** Library indices of the track rows laid out on screen, collected from the track list. */
     val visibleTrackIndices: MutableState<List<Int>> = remember { mutableStateOf(emptyList()) }
     /** Indices of Search result rows laid out on screen, collected from the Search list. */
@@ -849,8 +866,24 @@ fun playerHost(
     // ```
     /** Tracks the analysis measured again, whose shown measures are stale (D113). */
     /** The tracks measured again since their shown measures were read, which keep those until they are read anew. */
+    // What:     `everything` counts the reports that named more songs than the window holds; an effect keyed on it
+    //           then reports the held addresses themselves.
+    // Why:      A report of a whole library would keep an address of each song until that song's row was read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useEffect(() => { if (everything > 0) report(Object.keys(measures)); }, [everything]);
+    // ```
+    val everything: Long = MeasureInvalidation.everything
+    LaunchedEffect(everything) {
+        if (everything > 0L) {
+            MeasureInvalidation.report(controller.uiState.measures.keys.toList())
+        }
+    }
+    /** What is stale now, which the passes read again. */
     val staleMeasures: Map<String, Long> = MeasureInvalidation.pending
     LaunchedEffect(staleMeasures, pageTracks) {
+        MeasureInvalidation.forgetUnheld(controller.uiState.measures.keys)
         pageMeasurePasses(
             steps = snapshotFlow { SweepProgress.snapshot.done },
             tracks = pageTracks,
@@ -1227,7 +1260,8 @@ fun playerHost(
     var menuAnchor: MenuAnchorRect? by remember { mutableStateOf<MenuAnchorRect?>(null) }
 
     // What:     `fun openMenu(index: Int)` binds the menu to the track at a library index.
-    // Why:      The track is read once here, so a later rescan that moves the index cannot redirect the action.
+    // Why:      The track is read once here, and Play and Shuffle find its row again when chosen (`rowNow`), so a later
+    //           list that moves the index cannot redirect the action.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1603,9 +1637,20 @@ fun playerHost(
         /** Name of the bound track, used in any failure message. */
         val name: String = trackFileNameOf(target.track.displayPath)
         when (action) {
-            TrackMenuAction.PLAY -> controller.playIndex(target.indexInLibrary)
-            TrackMenuAction.SHUFFLE_FROM_HERE ->
-                shuffleFromHere(controller = controller, indexInLibrary = target.indexInLibrary)
+            // What:     `?.let { row -> ... }` runs the block only when there is a row, like `if (row !== null)`.
+            // Why:      a song that left the list while its menu was open is not played, and nothing takes its place.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const row = rowNow(controller, target); if (row !== null) controller.playIndex(row);
+            // ```
+            TrackMenuAction.PLAY -> rowNow(controller = controller, target = target)?.let { row ->
+                controller.playIndex(row)
+            }
+            // As for Play; without the song the playback mode stays as it was too.
+            TrackMenuAction.SHUFFLE_FROM_HERE -> rowNow(controller = controller, target = target)?.let { row ->
+                shuffleFromHere(controller = controller, indexInLibrary = row)
+            }
             TrackMenuAction.DETAILS -> detailsTrack = target.track
             TrackMenuAction.SHOW_IN_FILE_MANAGER ->
                 attempt(name) { showInFileManager(context = context, track = target.track) }
@@ -2109,6 +2154,7 @@ fun playerHost(
                             LocalTrackRowMenuOpener provides { index, anchor -> openMenu(index, anchor) },
                             LocalTrackRowLines provides rowLines,
                             LocalPlayingIndex provides state.currentIndex,
+                            LocalKeptInView provides state.keptInView,
                             LocalOpeningIndex provides waitedFor?.takeIf { row -> row == state.openingIndex },
                             LocalFirstVisibleTrack provides firstVisibleTrack,
                             LocalVisibleTrackCount provides visibleTrackCount,

@@ -77,6 +77,9 @@ the install step prints a warning and runs the user's command with `--locked` ad
 So a missing cache entry is not a pass;
 it is a reported operational failure,
 not a silent skip.
+Two commands differ since issue 7213,
+and a later build is stopped instead of run with `--locked` while what they wrote is unchecked:
+the package README's section "Commands that run as typed after a failed step".
 When the release-age check fails and the trust check finds a refusal from cached history,
 the refusal is still reported and still stops the command.
 

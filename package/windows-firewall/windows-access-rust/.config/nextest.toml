@@ -1,0 +1,15 @@
+# cargo-nextest reads this file from the package folder,
+# because the package is its own workspace root.
+
+# nextest starts one process per test,
+# so `SYSTEM_TEST_LOCK` in `src/lib.rs` lets tests take turns only when they run in one process.
+# These tests change the firewall, the audit setting or the Start menu of the Windows they run on,
+# and some of them measure how long Windows needs for that.
+# At the same time they would slow each other down and see each other's changes.
+[test-groups]
+one-change-to-windows-at-a-time = { max-threads = 1 }
+
+[[profile.default.overrides]]
+platform = 'cfg(windows)'
+filter = 'test(/^(firewall_windows|audit_windows|event_log_windows|start_menu_windows)::/)'
+test-group = 'one-change-to-windows-at-a-time'

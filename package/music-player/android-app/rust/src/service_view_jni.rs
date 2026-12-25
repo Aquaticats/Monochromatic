@@ -1,6 +1,10 @@
 //! JNI entries that register an Android view and finish its lookups for lock recovery.
 //!
-//! Kotlin passes one unit's metadata arrays and a descriptor opener object.
+//! Kotlin passes one unit's metadata in runs of files,
+//! gathered here,
+//! and then a descriptor opener object.
+//! A unit can be the whole library,
+//! and one call with an array entry for every file made an object for each on the Java heap.
 //! The service stores the view,
 //! tries its time and Opus locks,
 //! and appends fresh locks after the view's lookups.
@@ -108,10 +112,22 @@ fn read_string_element<'local>(
     return Ok(text);
 }
 
-/// Body that reads the unit metadata arrays and the Kotlin opener object from one JNI call.
-struct ReadViewBody<'a, 'local> {
-    /// Unit identity string passed by Kotlin.
-    unit: &'a JString<'local>,
+/// The files of one unit's view as they have arrived so far.
+/// Kotlin holds it by its address between the calls that add to it and the one that registers or drops it.
+#[derive(Default)]
+struct ViewRows {
+    /// Metadata of each file.
+    listed: Vec<truepeak_core::PrivacyCacheListed>,
+    /// Content URI of each file.
+    uris: Vec<String>,
+    /// Page identity of each file.
+    pages: Vec<String>,
+}
+
+/// Body that reads one run of files into the rows gathered so far.
+struct AddViewRowsBody<'a, 'local> {
+    /// The rows the run is added to.
+    rows: &'a mut ViewRows,
     /// Parent folder name per file.
     folders: &'a JObjectArray<'local, JString<'local>>,
     /// File name per file.
@@ -124,22 +140,17 @@ struct ReadViewBody<'a, 'local> {
     uris: &'a JObjectArray<'local, JString<'local>>,
     /// Page identity per file.
     pages: &'a JObjectArray<'local, JString<'local>>,
-    /// Kotlin descriptor opener object.
-    opener: &'a JObject<'local>,
-    /// Whether an unseen folder walk follows this index registration.
-    walk_follows: bool,
 }
 
-/// Convert the JNI view arguments into one actor payload.
-impl<'local> JniBody<'local, Option<ViewPayload>> for ReadViewBody<'_, 'local> {
-    /// Read every array,
-    /// build metadata entries,
-    /// and wrap the opener in a global reference.
+/// Convert one run of JNI view arguments into rows.
+impl<'local> JniBody<'local, bool> for AddViewRowsBody<'_, 'local> {
+    /// Read every array and append one metadata entry for each file;
+    /// false when the arrays differ in length,
+    /// with nothing appended.
     fn run(
         self,
         env: &mut Env<'local>,
-    ) -> jni::errors::Result<Option<ViewPayload>> {
-        let unit = self.unit.try_to_string(env)?;
+    ) -> jni::errors::Result<bool> {
         let count = self.folders.len(env)?;
         if self.names.len(env)? != count
             || self.uris.len(env)? != count
@@ -147,15 +158,12 @@ impl<'local> JniBody<'local, Option<ViewPayload>> for ReadViewBody<'_, 'local> {
             || self.sizes.len(env)? != count
             || self.mtimes.len(env)? != count
         {
-            return Ok(None);
+            return Ok(false);
         }
         let mut size_values: Vec<i64> = vec![0_i64; count];
         let mut mtime_values: Vec<i64> = vec![0_i64; count];
         self.sizes.get_region(env, 0, &mut size_values)?;
         self.mtimes.get_region(env, 0, &mut mtime_values)?;
-        let mut listed = Vec::with_capacity(count);
-        let mut uris = Vec::with_capacity(count);
-        let mut pages = Vec::with_capacity(count);
         for index in 0..count {
             let folder = read_string_element(env, self.folders, index)?;
             let name = read_string_element(env, self.names, index)?;
@@ -166,16 +174,40 @@ impl<'local> JniBody<'local, Option<ViewPayload>> for ReadViewBody<'_, 'local> {
             } else {
                 vec![folder]
             };
-            listed.push(truepeak_core::PrivacyCacheListed {
+            self.rows.listed.push(truepeak_core::PrivacyCacheListed {
                 folder: folders,
                 name,
                 size: u64::try_from(size_values[index]).unwrap_or(0),
                 mtime_ns: i128::from(mtime_values[index]),
                 btime_ns: None,
             });
-            uris.push(uri);
-            pages.push(page);
+            self.rows.uris.push(uri);
+            self.rows.pages.push(page);
         }
+        return Ok(true);
+    }
+}
+
+/// Body that reads the unit identity and the Kotlin opener object of a registration.
+struct RegisterViewRowsBody<'a, 'local> {
+    /// The rows gathered for the unit.
+    rows: ViewRows,
+    /// Unit identity string passed by Kotlin.
+    unit: &'a JString<'local>,
+    /// Kotlin descriptor opener object.
+    opener: &'a JObject<'local>,
+    /// Whether an unseen folder walk follows this index registration.
+    walk_follows: bool,
+}
+
+/// Convert gathered rows into one actor payload.
+impl<'local> JniBody<'local, Option<ViewPayload>> for RegisterViewRowsBody<'_, 'local> {
+    /// Wrap the opener in a global reference and name the unit.
+    fn run(
+        self,
+        env: &mut Env<'local>,
+    ) -> jni::errors::Result<Option<ViewPayload>> {
+        let unit = self.unit.try_to_string(env)?;
         let opener = if self.opener.is_null() {
             None
         } else {
@@ -188,46 +220,96 @@ impl<'local> JniBody<'local, Option<ViewPayload>> for ReadViewBody<'_, 'local> {
         };
         return Ok(Some(ViewPayload {
             unit,
-            listed,
-            uris,
-            pages,
+            listed: self.rows.listed,
+            uris: self.rows.uris,
+            pages: self.rows.pages,
             opener,
             walk_follows: self.walk_follows,
         }));
     }
 }
 
-/// Register one Android unit view's metadata and attempt unlock through its locks.
+/// Start gathering the files of one view and give Kotlin the address they are gathered at.
+/// Kotlin ends it with exactly one of `nativeRegisterViewRows` and `nativeDropViewRows`.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeRegisterView<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeNewViewRows<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+) -> jlong {
+    return Box::into_raw(Box::new(ViewRows::default())) as jlong;
+}
+
+/// Add one run of files to the rows at `rows`.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeAddViewRows<'local>(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
-    handle: jlong,
-    unit: JString<'local>,
+    rows: jlong,
     folders: JObjectArray<'local, JString<'local>>,
     names: JObjectArray<'local, JString<'local>>,
     sizes: JLongArray<'local>,
     mtimes: JLongArray<'local>,
     uris: JObjectArray<'local, JString<'local>>,
     pages: JObjectArray<'local, JString<'local>>,
-    opener: JObject<'local>,
-    walk_follows: jboolean,
 ) -> jboolean {
-    let Some(service) = service_ref(handle) else {
+    if rows == 0 {
         return false;
-    };
-    let body = ReadViewBody {
-        unit: &unit,
+    }
+    // SAFETY: a nonzero address comes from `nativeNewViewRows`, is not yet registered or dropped,
+    // and only the Kotlin thread that made it uses it.
+    let gathered: &mut ViewRows = unsafe { &mut *(rows as *mut ViewRows) };
+    let body = AddViewRowsBody {
+        rows: gathered,
         folders: &folders,
         names: &names,
         sizes: &sizes,
         mtimes: &mtimes,
         uris: &uris,
         pages: &pages,
+    };
+    return run_with_env(&mut env, "nativeAddViewRows", body).unwrap_or(false);
+}
+
+/// Forget gathered rows that are not registered.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeDropViewRows<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    rows: jlong,
+) {
+    if rows != 0 {
+        // SAFETY: the address comes from `nativeNewViewRows` and Kotlin gives it up with this call.
+        drop(unsafe { Box::from_raw(rows as *mut ViewRows) });
+    }
+}
+
+/// Register one Android unit view from the gathered rows and attempt unlock through its locks.
+/// The rows are consumed whatever the answer.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeRegisterViewRows<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    rows: jlong,
+    unit: JString<'local>,
+    opener: JObject<'local>,
+    walk_follows: jboolean,
+) -> jboolean {
+    if rows == 0 {
+        return false;
+    }
+    // SAFETY: the address comes from `nativeNewViewRows` and Kotlin gives it up with this call.
+    let gathered: Box<ViewRows> = unsafe { Box::from_raw(rows as *mut ViewRows) };
+    let Some(service) = service_ref(handle) else {
+        return false;
+    };
+    let body = RegisterViewRowsBody {
+        rows: *gathered,
+        unit: &unit,
         opener: &opener,
         walk_follows,
     };
-    let Some(Some(payload)) = run_with_env(&mut env, "nativeRegisterView", body) else {
+    let Some(Some(payload)) = run_with_env(&mut env, "nativeRegisterViewRows", body) else {
         return false;
     };
     return service.register_view(payload);
