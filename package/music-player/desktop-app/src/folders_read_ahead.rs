@@ -599,7 +599,7 @@ impl FoldersReadAhead {
                 }
                 Some(Folder::Left) => {
                     drop(questions);
-                    return shared.how.ask_once_it_may(folder, &shared.opened, held_due_at, || return shared.is_over(&shared.lock()));
+                    return how::ask_once_it_may(shared, folder, held_due_at);
                 }
                 // Not answered yet: put the state back.
                 Some(state) => {
@@ -628,7 +628,7 @@ impl FoldersReadAhead {
             // No thread at all to ask with: the walk asks itself, as before.
             if questions.askers == 0 {
                 drop(questions);
-                return shared.how.ask_once_it_may(folder, &shared.opened, held_due_at, || return shared.is_over(&shared.lock()));
+                return how::ask_once_it_may(shared, folder, held_due_at);
             }
             shared.work.notify_one();
             // `.0` takes the guard out of what `wait_timeout` answers.

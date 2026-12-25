@@ -629,6 +629,16 @@ pub(crate) fn mounted_at(point: &Path) -> MountedVolume {
     };
 }
 
+/// The path a volume is mounted at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function mountPointOf(volume: MountedVolume): string
+/// ```
+pub(crate) fn mount_point_of(volume: MountedVolume) -> PathBuf {
+    return volume.mount_point;
+}
+
 /// Where the folder lies below the mount point that holds it.
 ///
 /// In TS you'd write (pseudocode):

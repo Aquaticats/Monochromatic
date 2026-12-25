@@ -147,8 +147,10 @@ impl OpenOnTheDrive {
     /// because a walk would take that for a folder with nothing in it.
     pub(crate) fn unless_held_still(folder: &Path) -> Option<OpenOnTheDrive> {
         let mut open = OPEN.lock().unwrap_or_else(PoisonError::into_inner);
-        // What: `is_some_and` runs the check only when there is a leaving folder.
-        if open.leaving.as_ref().is_some_and(|root| return folder.starts_with(root)) {
+        // What: `if let Some(root) = .. && ..` checks only when there is a leaving folder.
+        if let Some(root) = open.leaving.as_ref()
+            && folder.starts_with(root)
+        {
             return None;
         }
         open.open += 1;

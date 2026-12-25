@@ -28,6 +28,14 @@ use crate::files_on_the_drive::OpenOnTheDrive;
 /// import { Waited } from './folders_read_ahead.ts';
 /// ```
 use super::Waited;
+/// Import what the asking threads share,
+/// from `folders_read_ahead.rs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Shared } from './folders_read_ahead.ts';
+/// ```
+use super::Shared;
 /// Import the sign that what is heard goes first.
 /// What:
 ///     it is part of this crate or the standard library.
@@ -176,42 +184,34 @@ impl HowFoldersAreAsked {
     }
 }
 
-/// Asking on the walk's own thread.
-impl HowFoldersAreAsked {
-    /// Ask on this thread,
-    /// waiting while the drive of the walk is leaving.
-    /// `Closed` once the walk is over,
-    /// `SongsDue` when the songs the walk holds are due while it waits.
-    ///
-    /// What:
-    ///     `impl Fn() -> bool` is any function that takes nothing and says yes or no.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// async askOnceItMay(folder: string, opened: string, heldDueAt: number | undefined, isOver: () => boolean): Promise<Waited>
-    /// ```
-    pub(super) fn ask_once_it_may(
-        &self,
-        folder: &Path,
-        opened: &Path,
-        held_due_at: Option<Instant>,
-        is_over: impl Fn() -> bool,
-    ) -> Waited {
-        loop {
-            // What: `if let Some(_open)` holds the count until the block ends.
-            if let Some(_open) = OpenOnTheDrive::unless_held_still(opened) {
-                return Waited::Answered(self.drive.ask(folder, opened));
-            }
-            if is_over() {
-                return Waited::Closed;
-            }
-            // What: `if let Some(at) = .. && ..` asks whether there is a time and it has come.
-            if let Some(at) = held_due_at
-                && Instant::now() >= at
-            {
-                return Waited::SongsDue;
-            }
-            std::thread::sleep(LOOK_WHETHER_HELD);
+/// Ask on the walk's own thread,
+/// waiting while the drive of the walk is leaving.
+/// `Closed` once the walk is over,
+/// `SongsDue` when the songs the walk holds are due while it waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function askOnceItMay(shared: Shared, folder: string, heldDueAt?: number): Promise<Waited>
+/// ```
+pub(super) fn ask_once_it_may(
+    shared: &Shared,
+    folder: &Path,
+    held_due_at: Option<Instant>,
+) -> Waited {
+    loop {
+        // What: `if let Some(_open)` holds the count until the block ends.
+        if let Some(_open) = OpenOnTheDrive::unless_held_still(&shared.opened) {
+            return Waited::Answered(shared.how.drive.ask(folder, &shared.opened));
         }
+        if shared.is_over(&shared.lock()) {
+            return Waited::Closed;
+        }
+        // What: `if let Some(at) = .. && ..` asks whether there is a time and it has come.
+        if let Some(at) = held_due_at
+            && Instant::now() >= at
+        {
+            return Waited::SongsDue;
+        }
+        std::thread::sleep(LOOK_WHETHER_HELD);
     }
 }
