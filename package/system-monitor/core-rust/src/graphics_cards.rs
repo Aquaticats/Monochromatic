@@ -30,6 +30,13 @@ use crate::a_line::{
 /// import { tellApart } from './equal_names.ts';
 /// ```
 use crate::equal_names::tell_apart;
+/// What adding up memory gives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MEMORY_IN_USE } from './memory.ts';
+/// ```
+use crate::memory::MEMORY_IN_USE;
 /// The sheet the readings go to.
 ///
 /// In TS you'd write (pseudocode):
@@ -67,9 +74,6 @@ use sysinfo::{
 
 /// The largest percentage.
 const WHOLE: f64 = 100.0;
-
-/// What adding up the memory of graphics cards gives.
-const MEMORY_IN_USE: &str = "memory in use on graphics cards";
 
 /// The reader of graphics cards.
 #[derive(Default)]
@@ -200,6 +204,62 @@ impl GraphicsCards {
     }
 }
 
+/// What:
+///     Whether the memory in use is that of the whole card.
+///     AMD's driver writes it into a file,
+///     and Nvidia's own library tells it together with the use of the card.
+///     For every other card `sysinfo` asks Vulkan,
+///     which only knows what the asking program itself has allocated.
+/// Why:
+///     The graph of such a card would stay at zero however full the card is.
+///     With a chip without memory of its own,
+///     a total would also count the computer's memory twice.
+///     The kernel tells the real number of an Intel card only to programs with more rights
+///     (`CAP_PERFMON`,
+///     see `drm_xe_mem_region` in its `xe_drm.h`),
+///     so there is nothing better to show.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const knowsTheWholeCard = ({ vendor, use }: { vendor?: string; use?: number }): boolean => ...;
+/// ```
+fn knows_the_whole_card(
+    vendor: Option<&str>,
+    usage: Option<f32>,
+) -> bool {
+    let Some(name) = vendor else {
+        return false;
+    };
+    return name.contains("AMD") || (name.contains("NVIDIA") && usage.is_some());
+}
+
+/// What:
+///     The line for the memory of a card.
+///     Memory that the firmware sets aside for a chip inside the processor is no part of the kernel's `MemTotal`,
+///     so adding it to the computer's own counts nothing twice.
+fn memory_line(
+    address: &str,
+    name: &str,
+    about: String,
+) -> Line {
+    return Line {
+        key: format!("graphics/{address}/memory"),
+        name: "In use".to_string(),
+        about,
+        unit: Unit::Bytes,
+        adds_up_to: Some(MEMORY_IN_USE),
+        shares_of_the_whole: 1,
+        is_used_space: false,
+        is_headline: false,
+        first_graph: FirstGraph {
+            key: format!("graphics/{address}/memory"),
+            title: format!("{name} memory"),
+            stacked: false,
+            place: place::GRAPHICS_MEMORY,
+        },
+    };
+}
+
 /// The lines of one card.
 fn put(
     card: &Gpu,
@@ -232,28 +292,15 @@ fn put(
             },
         );
     }
-    if let Some(used) = card.used_memory() {
+    if let Some(used) = card.used_memory()
+        && knows_the_whole_card(card.vendor(), card.usage())
+    {
         let mut top: Option<f64> = None;
         if let Some(total) = card.total_memory() {
             top = Some(total as f64);
         }
         sheet.put(
-            Line {
-                key: format!("graphics/{address}/memory"),
-                name: "In use".to_string(),
-                about,
-                unit: Unit::Bytes,
-                adds_up_to: Some(MEMORY_IN_USE),
-                shares_of_the_whole: 1,
-                is_used_space: false,
-                is_headline: false,
-                first_graph: FirstGraph {
-                    key: format!("graphics/{address}/memory"),
-                    title: format!("{name} memory"),
-                    stacked: false,
-                    place: place::GRAPHICS_MEMORY,
-                },
-            },
+            memory_line(&address, &name, about),
             Reading {
                 value: used as f64,
                 top,

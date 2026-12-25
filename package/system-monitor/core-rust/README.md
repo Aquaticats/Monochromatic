@@ -70,6 +70,10 @@ and the graph it starts in.
 - Graphics cards:
   use and memory from `sysinfo`,
   power and clock speed from `/sys/class/hwmon`.
+  The memory of an Intel card,
+  or of an Nvidia card without Nvidia's own driver,
+  is left out:
+  for those `sysinfo` only learns what this program itself has allocated.
 - Temperatures and fans:
   `/sys/class/hwmon`,
   read here and not by `sysinfo`:

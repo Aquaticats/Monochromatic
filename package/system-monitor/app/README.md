@@ -122,7 +122,9 @@ so those follow this program's own rules.
   and switching it off brings them back.
   Totals first and then a merge give one line for each thread;
   a merge first and then a total give one line for all of them.
-  Memory and swap have a total too.
+  Memory,
+  swap and the memory of graphics cards have a total together,
+  for example for a language model that is split between them.
 - Stack:
   in the menu too,
   for the same lines that can have a total.

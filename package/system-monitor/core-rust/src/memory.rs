@@ -76,8 +76,12 @@ use procfs::{
 /// The part of the memory that is not given back when another program asks.
 const PROGRAMS: &str = "Programs";
 
-/// What adding up the parts of the memory gives.
-const MEMORY_IN_USE: &str = "memory in use";
+/// What:
+///     What adding up the parts of the memory gives.
+/// Why:
+///     Swap and the memory of graphics cards add up with it:
+///     a language model can be split between the three.
+pub const MEMORY_IN_USE: &str = "memory in use";
 
 /// What adding up what moves in and out of swap gives.
 const SWAP_TRAFFIC: &str = "swap traffic";
