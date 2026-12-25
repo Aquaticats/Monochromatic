@@ -54,9 +54,6 @@ With a writer:
   and `refactor/file-enforcer-core-rust-the-shell-path-kind-under-the-length-limit`.
 - `fix/test-harness-core-expect-the-growth-check-measures-again-before-it-fails`:
   the TypeScript sibling of the Rust growth check.
-- `test/multi-every-dsh-plugin-loads-within-times-of-an-empty-one`:
-  speed tests for three DSH plugins;
-  their run on GitHub decides.
 - `test/multi-the-time-of-a-lint-rule-grows-with-the-file`:
   growth tests for four lint plugins,
   which found four rules that read the whole file again for every statement.
