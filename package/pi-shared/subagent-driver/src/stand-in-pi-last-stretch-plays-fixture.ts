@@ -10,6 +10,7 @@
 
 import type { PiRecord, } from '../dist/final/node/index.mjs';
 import {
+  scenario,
   seen,
   writeLogLine,
 } from './stand-in-pi-log-fixture.ts';
