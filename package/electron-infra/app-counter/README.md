@@ -37,9 +37,21 @@ which the main-process bundle inlines.
 
 ## Speed
 
-The counter's first window takes the time of the smallest Electron window:
-1.04 times on GitHub's runner on 2026-12-25 (362.6 ms against 349.2 ms).
-`test.wayland` fails when it takes more than 1.35 times.
+The counter's window is ready when it has drawn and answered its first input,
+the counter showing the next number.
+`test.wayland` times its processor time against an empty Electron window in the same compositor,
+in turns,
+through `expectFirstUseWithinTimesOfAnEmptyWindow` of `@monochromatic-dev/electron-infra-core`.
+Processor time is the scheduler count of every live thread of every process in the app's process group,
+so the clock's waiting on a loaded runner does not stretch it.
+Five runs on unchanged code on Google Cloud n4-highcpu-4 (4 vCPUs,
+8 GiB) in asia-south2-a on 2026-12-25
+took 1.14,
+1.12,
+1.10,
+1.10 and 1.13 times the empty window,
+with rounds from 1.03 to 1.19 times and fastest turns from 311.2 to 326.0 ms against 278.8 to 291.3 ms.
+`test.wayland` fails when the app takes more than 1.71 times.
 
 ## Distribution target matrix
 

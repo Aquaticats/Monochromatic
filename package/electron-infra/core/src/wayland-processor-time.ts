@@ -29,12 +29,12 @@ const PROC_FOLDER = '/proc';
 /**
  Absence of a process group in a malformed `/proc/<pid>/stat` line.
  */
-const NOT_A_PROCESS_GROUP: unique symbol = Symbol('process stat has no process group',);
+const NOT_A_PROCESS_GROUP: unique symbol = Symbol('malformed proc stat line lacked its group id',);
 
 /**
  Absence of a process number from the process group asked for.
  */
-const NOT_IN_THE_PROCESS_GROUP: unique symbol = Symbol('process is not in the process group',);
+const NOT_IN_THE_PROCESS_GROUP: unique symbol = Symbol('proc entry belongs to a different group id',);
 
 //endregion Constants
 
