@@ -1074,6 +1074,7 @@ await describe({
               },
               report: browserRunReportOf({ output: '', },),
               files: [CAPTURED_FILE,],
+              projects: BROWSER_TEST_KIND.projects,
             },),).toBe('its browser tests were stopped after running for 2 s',);
           },
         },),
