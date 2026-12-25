@@ -87,8 +87,10 @@ that page does not mention search.
 REST search for issues,
 pull requests and commits refuses the former name instead,
 with HTTP 422:
-`The listed users and repositories cannot be searched either because the resources do not exist or you do not have
-permission to view them.`
+
+```text
+The listed users and repositories cannot be searched either because the resources do not exist or you do not have permission to view them.
+```
 
 ### gh takes the name as given, unless it can prompt
 

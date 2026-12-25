@@ -192,8 +192,9 @@ jobs:
       # A workaround: the file test:caddy-block runs, outside that target's sandbox. The sandbox links the store packages
       # of every workspace package it holds, the task CLI among them, which this job's filtered install leaves out, so the
       # target stopped here on "store folder ... is missing" (run 51698786651). Call the target again once its sandbox
-      # links only what the suite needs.
-      run: pants --no-pantsd run //:node -- package/ssg/aquati.cat/src/build/caddy-block.integration.test.ts
+      # links only what the suite needs. The preload is the one that target starts the file with: it fails a test file
+      # that ends with status 0 without having run a test.
+      run: pants --no-pantsd run //:node -- --import=./package/test-harness/core/src/refuse-a-test-file-that-ran-no-test.ts package/ssg/aquati.cat/src/build/caddy-block.integration.test.ts
 
     - name: Show that the sweep can fail and pass
       # The sweep's own control: it must fail on a page with planted defects and pass a clean one, so a sweep that cannot

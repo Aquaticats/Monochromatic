@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/test-harness-core",
   "description": "Test harness with Jest-style expect over chai, sinon sandbox with dispose, and concurrent describe/it runner.",
   "type": "module",
-  "version": "0.0.80",
+  "version": "0.0.82",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {
@@ -19,6 +19,10 @@
     "./fuzz-run-count": {
       "types": "./dist/final/node/fuzz-run-count.d.mts",
       "default": "./dist/final/node/fuzz-run-count.mjs"
+    },
+    "./time-a-program-run": {
+      "types": "./dist/final/node/time-a-program-run.d.mts",
+      "default": "./dist/final/node/time-a-program-run.mjs"
     },
     "./process-state": {
       "types": "./dist/final/node/process-state.d.mts",
@@ -87,6 +91,10 @@
       "./fuzz-run-count": {
         "types": "./dist/final/node/fuzz-run-count.d.mts",
         "default": "./dist/final/node/fuzz-run-count.mjs"
+      },
+      "./time-a-program-run": {
+        "types": "./dist/final/node/time-a-program-run.d.mts",
+        "default": "./dist/final/node/time-a-program-run.mjs"
       },
       "./process-state": {
         "types": "./dist/final/node/process-state.d.mts",

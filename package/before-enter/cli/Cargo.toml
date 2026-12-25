@@ -68,6 +68,10 @@ unicode-width = { workspace = true }
 # Real bash, zsh and fish sessions through a pseudo-terminal in the hook tests.
 portable-pty = { workspace = true }
 
+# Waits for a timed program without taking its exit status, so its processor time can still be read
+# (tests/how_fast_a_check_is.rs).
+rustix = { workspace = true, features = ["process"] }
+
 # Disposable directories for rule-file fixtures and the reported-mistake state.
 tempfile = { workspace = true }
 
