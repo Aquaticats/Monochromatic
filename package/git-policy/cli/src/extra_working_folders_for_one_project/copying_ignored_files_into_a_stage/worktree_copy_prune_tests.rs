@@ -437,7 +437,8 @@ fn a_file_by_file_copy_leaves_out_cargo_build_folders_and_keeps_other_target_fol
     std::fs::write(root.join("tools/target/keep.txt"), b"keep\n").expect("kept file");
     std::fs::create_dir_all(root.join("linked")).expect("linked dir");
     std::fs::write(root.join("linked/Cargo.toml"), b"[workspace]\n").expect("linked manifest");
-    std::os::unix::fs::symlink(root.join("outside"), root.join("linked/target")).expect("target link");
+    std::os::unix::fs::symlink(root.join("outside"), root.join("linked/target"))
+        .expect("target link");
     let copy_main: Prune = Prune::CopyMainCheckout {
         run_records: false,
     };

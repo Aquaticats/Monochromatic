@@ -2713,7 +2713,9 @@ fn an_add_copies_no_cargo_build_folder_and_keeps_another_target_folder() {
             "{layout}: the add copied the Cargo build folder into the new worktree"
         );
         assert!(
-            !worktree.join("target.monochromatic-prewarm.target").exists(),
+            !worktree
+                .join("target.monochromatic-prewarm.target")
+                .exists(),
             "{layout}: the add copied the Cargo build folder into its staging name"
         );
         assert!(

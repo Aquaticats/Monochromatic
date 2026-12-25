@@ -467,7 +467,7 @@ impl Prune {
         };
         return path
             .parent()
-            .is_some_and(|parent| parent.join("Cargo.toml").is_file());
+            .is_some_and(|parent| return parent.join("Cargo.toml").is_file());
     }
 }
 
