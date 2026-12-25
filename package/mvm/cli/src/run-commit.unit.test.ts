@@ -2809,6 +2809,45 @@ await describe({
           },
         },),
         it({
+          name: 'takes the next zone in run-commit when one has no room for the boot disk, and asks that zone once',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const fullZone = 'us-central1-a';
+            const roomyZone = 'us-central1-b';
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                diskCapacityZones: [fullZone,],
+                machineTypes: [fullZone, roomyZone,].map(function inZone(zone,) {
+                  return { guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone, };
+                },),
+                zones: [fullZone, roomyZone,].map(function named(name,) {
+                  return { name, region: 'us-central1', status: 'UP', };
+                },),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--quota-wait-seconds', '0', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            expect(result.stderr,).toContain(`${fullZone} has no room for the boot disk; trying the next zone`,);
+            const disks = await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },);
+            expect(disks.map(function zoneOf(words,) {
+              return words.find(function isZone(word,) {
+                return word.startsWith('--zone=',);
+              },);
+            },),).toEqual([`--zone=${fullZone}`, `--zone=${roomyZone}`,],);
+            const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
+            expect(creates,).toHaveLength(1,);
+            expect(creates.at(0,)?.join(' ',),).toContain(`--zone=${roomyZone}`,);
+          },
+        },),
+        it({
           name: 'asks run-commit options left out of the previous pass again after the wait',
           fn: async () => {
             await using sandbox = await createSandbox({},);

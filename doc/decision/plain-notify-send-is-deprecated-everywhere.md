@@ -244,10 +244,10 @@ with the pop-up switched off on the owner's machine.
 Claude read the wish as that notification alone:
 one that says the host's memory is short still pops up,
 also when a session is over its limits at the same time.
-It still goes out through `notify-send`,
-now with the channel's hint,
-until step 4 reaches that program.
-`doc/runbook/claude-cpu-cap.md` says how a machine is set up.
+Since 2026-12-25T03:06 the watcher posts it through the notification package
+(`ead93ed01ce`),
+and on the owner's machine the switch stood after the first one.
+`doc/runbook/claude-cpu-cap.md` says what each channel is for.
 
 ## Order of the work
 
@@ -264,3 +264,9 @@ until step 4 reaches that program.
     Tried on a real Plasma 6.8.4 in a container.
 4.  Each program that uses `notify-send`,
     one writer each.
+    Moved and running:
+    `package/claude-cpu-cap/daemon`,
+    `package/garage-file-sync/linux-client`.
+    Moved,
+    and running on this machine only once an alpha of it is out and installed:
+    `package/file-enforcer` (`5c39bdfdeb4`).
