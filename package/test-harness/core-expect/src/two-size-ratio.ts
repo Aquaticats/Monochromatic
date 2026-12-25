@@ -14,53 +14,23 @@ import {
   TwoSizeRatioInputError,
 } from './measurement-clock.ts';
 import {
+  assertGrowthOverSeries,
+} from './linear-growth-bound.ts';
+import {
   largest,
   smallest,
 } from './smallest-and-largest-timing.ts';
+import type {
+  SizeTiming,
+  TwoSizeMeasurement,
+} from './two-size-measurement-types.ts';
 
 //region Measurement
 
-/**
- Timing of one input size,
- best and worst of the measured rounds.
- */
-export type SizeTiming = {
-  /**
-   Input size the generator produced.
-   */
-  readonly size: number;
-  /**
-   Fastest measured round on the measurement's clock,
-   the figure the ratio reads.
-   */
-  readonly bestMs: number;
-  /**
-   Slowest measured round on the measurement's clock,
-   which shows the run-to-run spread the ratio must clear.
-   */
-  readonly worstMs: number;
-};
-
-/**
- Outcome of timing one function at a base size and at its double.
- */
-export type TwoSizeMeasurement = {
-  /**
-   Clock the timings and ratio were taken on.
-   */
-  readonly clock: MeasurementClock;
-  readonly base: SizeTiming;
-  readonly doubled: SizeTiming;
-  /**
-   Trimmed mean of each doubled round over the base round before it.
-   Adjacent pairs share frequency and contention drift,
-   and trimming one fastest and one slowest pair at three or more rounds
-   keeps one outlying pair from deciding the verdict.
-   Linear work lands near 2,
-   quadratic work near 4.
-   */
-  readonly ratio: number;
-};
+export type {
+  SizeTiming,
+  TwoSizeMeasurement,
+} from './two-size-measurement-types.ts';
 
 /**
  Fastest and slowest paired ratios trimmed from the verdict mean.
@@ -117,16 +87,6 @@ export function baseTimingIsReadable({
  so engine warmup costs cannot masquerade as superlinear growth.
  */
 export const WARMUP_ROUNDS = 2;
-
-/**
- Decimal places the printed ratio keeps.
- */
-const RATIO_DECIMALS = 2;
-
-/**
- Decimal places the printed millisecond figures keep.
- */
-const MS_DECIMALS = 3;
 
 /**
  Whether a value behaves like a promise,
@@ -517,129 +477,6 @@ export function measureTwoSizeRatio<Input>({
 //region Assertion
 
 /**
- Thrown when measured growth outruns the allowed doubling ratio.
- */
-export class TwoSizeRatioError extends Error {
-  /**
-   Measurement that failed the bound,
-   kept so a caller can report the numbers themselves.
-   */
-  readonly measurement: TwoSizeMeasurement;
-
-  /**
-   Allowed doubling ratio the measurement exceeded.
-   */
-  readonly maxRatio: number;
-
-  /**
-   Builds the failure message from the measurement it carries.
-
-   @param measurement - Measurement that failed the bound
-
-   @param maxRatio - Allowed doubling ratio the measurement exceeded
-   */
-  constructor({
-    measurement,
-    maxRatio,
-  }: {
-    measurement: TwoSizeMeasurement;
-    maxRatio: number;
-  },) {
-    /**
-     Destructured measurement values,
-     each named once for the message below.
-     */
-    const {
-      clock,
-      base,
-      doubled,
-    } = measurement;
-    /**
-     Clock named for the message.
-     */
-    const clockText = clockDescription(clock,);
-    /**
-     Base input size,
-     named for the message.
-     */
-    const baseSize = base.size;
-    /**
-     Doubled input size,
-     named for the message.
-     */
-    const doubledSize = doubled.size;
-    /**
-     Growth figure the verdict actually compared,
-     named for the printed figure.
-     */
-    const ratioText = measurement.ratio
-      .toFixed(RATIO_DECIMALS,);
-    /**
-     Base best time,
-     named for the printed figure.
-     */
-    const baseBestMs = base.bestMs;
-    /**
-     Base worst time,
-     named for the printed figure.
-     */
-    const baseWorstMs = base.worstMs;
-    /**
-     Doubled best time,
-     named for the printed figure.
-     */
-    const doubledBestMs = doubled.bestMs;
-    /**
-     Doubled worst time,
-     named for the printed figure.
-     */
-    const doubledWorstMs = doubled.worstMs;
-    /**
-     Base best figure in milliseconds.
-     */
-    const baseBestText = baseBestMs.toFixed(MS_DECIMALS,);
-    /**
-     Base worst figure in milliseconds.
-     */
-    const baseWorstText = baseWorstMs.toFixed(MS_DECIMALS,);
-    /**
-     Doubled best figure in milliseconds.
-     */
-    const doubledBestText = doubledBestMs.toFixed(MS_DECIMALS,);
-    /**
-     Doubled worst figure in milliseconds.
-     */
-    const doubledWorstText = doubledWorstMs.toFixed(MS_DECIMALS,);
-    super(`Time growth by ${clockText} from ${baseSize} to ${doubledSize} inputs is ${ratioText}x per doubling on the trimmed paired ratio (each doubled round over the base round before it, fastest and slowest pairs trimmed), above the ${maxRatio}x bound: base best ${baseBestText} ms (worst ${baseWorstText} ms), doubled best ${doubledBestText} ms (worst ${doubledWorstText} ms). Author an input whose shape reaches the suspected path (a positive control), prove the path is exercised, and land the one-pass rewrite this bound demands.`);
-    this.name = 'TwoSizeRatioError';
-    this.measurement = measurement;
-    this.maxRatio = maxRatio;
-  }
-}
-
-/**
- Refuses a bound that would reject everything or pass anything.
- Shared with the assertion on async work.
-
- @param maxRatio - Largest acceptable time ratio per doubling
-
- @throws {@link TwoSizeRatioInputError} when the bound cannot judge a measurement
-
- @example
- ```ts
- assertUsableBound(2.5,);
- ```
- */
-export function assertUsableBound(maxRatio: number,): void {
-  if (maxRatio <= 0) {
-    throw new TwoSizeRatioInputError(`maxRatio must be positive, since a non-positive bound rejects everything; got ${String(maxRatio)}.`,);
-  }
-  if (!Number.isFinite(maxRatio)) {
-    throw new TwoSizeRatioInputError(`maxRatio must be finite, since a NaN comparison is false and would pass anything; got ${String(maxRatio)}.`,);
-  }
-}
-
-/**
  Asserts that doubling the input size stays within `maxRatio` of the base time.
 
  The bound only reads the caller's input,
@@ -650,6 +487,11 @@ export function assertUsableBound(maxRatio: number,): void {
  heading `The ratio gate separates the parsers only on an exposing shape`).
  What passing means is that growth stayed near-linear on that shape;
  it is not a proof of O(n) for unbounded input.
+ A series above the bound is measured again,
+ so a busy computer does not fail a sound test;
+ a series within the bound passes at once,
+ and only every series above the bound fails,
+ naming each series' ratio.
 
  @param grow - Produces the input at a given size, and owns the exposing shape
 
@@ -663,9 +505,9 @@ export function assertUsableBound(maxRatio: number,): void {
 
  @param maxRatio - Largest acceptable time ratio per doubling
 
- @returns The measurement that passed
+ @returns The measurement of the series that passed
 
- @throws {@link TwoSizeRatioError} when growth exceeds `maxRatio`
+ @throws {@link TwoSizeRatioError} when every measured series exceeds `maxRatio`
 
  @example
  ```ts
@@ -690,24 +532,18 @@ export function expectLinearTimeGrowth<Input>({
   maxRatio?: number;
   clock?: MeasurementClock;
 },): TwoSizeMeasurement {
-  assertUsableBound(maxRatio,);
-  /**
-   Measurement of the two sizes under the bound.
-   */
-  const measurement = measureTwoSizeRatio({
-    grow,
-    run,
-    size,
-    repeats,
-    clock,
+  return assertGrowthOverSeries({
+    maxRatio,
+    measureOneSeries: function measureOneSeries(): TwoSizeMeasurement {
+      return measureTwoSizeRatio({
+        grow,
+        run,
+        size,
+        repeats,
+        clock,
+      },);
+    },
   },);
-  if (measurement.ratio > maxRatio) {
-    throw new TwoSizeRatioError({
-      measurement,
-      maxRatio,
-    },);
-  }
-  return measurement;
 }
 
 //endregion Assertion
