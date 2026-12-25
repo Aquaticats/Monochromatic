@@ -525,6 +525,50 @@ Built as (**Written by Claude**):
 - A song the sandbox cannot read is left out and told as unplayable,
   as today.
 
+Tried on 2026-12-25 (UTC) on a rented Ubuntu 24.04 guest
+(Flatpak 1.14.6,
+`xdg-desktop-portal` 1.18.4,
+private `dbus-run-session`,
+Xvfb with `SLINT_BACKEND=software`),
+with the Flatpak built at commit `9e4152410fc`
+(**Written by Claude**,
+unapproved):
+
+- One lent song opened as "Opened songs" with `names=1` and played `outside-one.flac`.
+  Two lent songs of different folders opened as one "Opened songs" list with `names=2`.
+- A folder below `~/Music` beside a lent song opened as "Opened songs" with `names=1`,
+  and only the lent song was in the list.
+- A second start with a lent song handed it to the running player:
+  the first player's log said `the running player took songs from a later start has_activation_token=false files=1`,
+  then `now playing emitted name=outside-three.flac`,
+  and it read and played that lent path.
+- The first player held `dev.monochromatic.musicplayer` on the private session bus
+  (`this start holds the name and serves later opens` from inside the sandbox,
+  and `GetNameOwner` returned a unique name),
+  with no bus permission in the manifest.
+- The document portal ended and came back while a lent song was open,
+  once playing a ten-second lent WAV and once paused:
+  after the portal was killed and the mount remounted,
+  the player wrote no line about the song,
+  and its last `ui_state` stayed at the same row (folder "Opened songs",
+  current index 0).
+- **Show in file manager stays out for a lent song.**
+  Today `src/ui_files.rs:144-148` runs `xdg-open` on the song's parent folder;
+  inside the Flatpak that `xdg-open` called `org.freedesktop.portal.OpenURI.OpenFile`
+  with an fd to the lent folder (seen on the private bus),
+  not `OpenDirectory`.
+  Calling `OpenURI.OpenDirectory` directly from inside the sandbox with an fd to
+  `/run/user/1000/doc/<id>` reached the stand-in `org.freedesktop.FileManager1`
+  with `ShowItems(['file:///run/user/1000/doc/<id>'], '')`,
+  the portal path,
+  not the host folder;
+  that path is gone at logout.
+  The 1.21 source describes the host path returned by `OpenDirectory`
+  (`desktop-portal/open-uri.c:673-675` and `:714-738`,
+  `desktop-portal/xdp-documents.c:476-508`),
+  but 1.18.4 did not return it here;
+  the entry stays out until a portal returns the host folder.
+
 ### macOS
 
 From the documents and the sources:
