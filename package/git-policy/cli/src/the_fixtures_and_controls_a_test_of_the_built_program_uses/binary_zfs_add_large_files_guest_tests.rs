@@ -20,7 +20,24 @@
 //! for (const round of [0, 1, 2]) for (const wrapper of [earlier, underTest]) measureOneAdd(wrapper);
 //! ```
 
-use super::*;
+use crate::zfs_add_guest::{
+    COMMAND_CEILING,
+    Fixture,
+    guest,
+};
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::process::{
+    Command,
+    Output,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE;
 

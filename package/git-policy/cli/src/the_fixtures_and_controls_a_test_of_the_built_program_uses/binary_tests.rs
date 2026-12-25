@@ -1523,6 +1523,12 @@ mod zfs_adoption_guest;
 /// and the pool's full answer at the clone.
 #[path = "binary_zfs_add_guest_tests.rs"]
 mod zfs_add_guest;
+/// What an add writes and reads over a checkout that holds many large files,
+/// measured in the same throwaway guest.
+/// It stands beside the add's arms rather than inside them,
+/// because the guest recipe requires every test of those arms to be named in its own lists.
+#[path = "binary_zfs_add_large_files_guest_tests.rs"]
+mod zfs_add_large_files_guest;
 #[path = "binary_zfs_landed_untouched_ignored_file_guest_tests.rs"]
 mod zfs_landed_untouched_ignored_file_guest;
 #[path = "binary_zfs_sweep_guest_tests.rs"]

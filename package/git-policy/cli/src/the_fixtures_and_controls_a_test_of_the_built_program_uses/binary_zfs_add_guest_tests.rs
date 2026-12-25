@@ -159,7 +159,7 @@ const WAIT: Duration = Duration::from_secs(60);
 /// ```ts
 /// const COMMAND_CEILING = supervisorLimits.SHARED.backstop; // 600_000 ms
 /// ```
-const COMMAND_CEILING: Duration = crate::supervisor_limits::SHARED.backstop;
+pub(super) const COMMAND_CEILING: Duration = crate::supervisor_limits::SHARED.backstop;
 
 /// What:
 ///  `fn the_child_has_ended_without_reaping(child: &Child) -> bool` answers whether the add this arm started has
@@ -474,7 +474,7 @@ pub(super) struct Fixture {
     /// The OpenZFS userspace.
     sbin: String,
     /// Both the Git command and its root handler must use the selected program.
-    wrapper: PathBuf,
+    pub(super) wrapper: PathBuf,
 }
 
 /// Only the freshly allocated device and directory number may change between empty guest pools.
@@ -999,7 +999,7 @@ impl Fixture {
     }
 
     /// The link the arm starts as `git`.
-    fn make_the_wrapper_link(&self) {
+    pub(super) fn make_the_wrapper_link(&self) {
         let bin: PathBuf = self.bin_folder();
         std::fs::create_dir_all(bin.as_path()).expect("the bin folder");
         std::fs::create_dir_all(self.home_folder().as_path()).expect("the home folder");
@@ -1260,7 +1260,7 @@ impl Fixture {
 
     /// Run one add to its end,
     /// mounting the clone when it appears.
-    fn run_add(
+    pub(super) fn run_add(
         &self,
         name: &str,
     ) -> Output {
@@ -5334,10 +5334,6 @@ mod untouched_clone;
 /// A service that died while it proved a gone clone at its private slot.
 #[path = "binary_zfs_add_settle_death_guest_tests.rs"]
 mod settle_death;
-
-/// The measurement of an add over a checkout that holds many large files.
-#[path = "binary_zfs_add_large_files_guest_tests.rs"]
-mod large_files;
 
 //endregion The grant split, as the delegated account
 
