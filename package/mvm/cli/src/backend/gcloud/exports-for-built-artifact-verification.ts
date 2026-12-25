@@ -72,6 +72,28 @@ export {
   type GcloudAnswer,
   type GcloudProject,
 } from './runner.ts';
+export {
+  GCLOUD_TOKEN_MIN_VALID_MS,
+  gcloudConfigurationFolder,
+  readGcloudCachedAccessToken,
+  readGcloudCoreConfiguration,
+} from './gcloud-configuration.ts';
+export {
+  GCLOUD_COMPUTE_API_URL_ENV,
+  TOO_MANY_REQUESTS_STATUS,
+  UNAUTHORIZED_STATUS,
+} from './gcloud-https-requests.ts';
+export { GCLOUD_LOCAL_TEST_TOKEN, } from './gcloud-access-token.ts';
+export {
+  isLocalComputeApiUrl,
+  parseLabelFilter,
+  parseMachineTypeFilter,
+  readArgumentFallback,
+} from './gcloud-https-read-flags.ts';
+export {
+  isGcloudHttpsRead,
+  readGcloudOverHttps,
+} from './gcloud-https-reads.ts';
 /**
  Google Cloud failure words and classifiers, exposed for built-artifact
  verification.
