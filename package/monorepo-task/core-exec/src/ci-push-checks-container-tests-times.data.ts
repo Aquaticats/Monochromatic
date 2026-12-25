@@ -1,8 +1,9 @@
 /**
  How long each container task took on a hosted runner, which sizes the matrix jobs of the container tests check: the
  `container-test-time` lines of manual runs of `.github/workflows/push-checks.yml` on 2026-12-24 and 2026-12-25, each on a
- runner that had built nothing. A time covers the task and what it alone needed first. A task no run has measured counts
- as {@link DEFAULT_CONTAINER_TEST_MILLISECONDS}.
+ runner that had built nothing. A time covers the task and what was needed first that no earlier task of the same job had
+ done, so the first task of a package carries its images, and `test.processors` carries the run of
+ `test.processors.slice`. A task no run has measured counts as {@link DEFAULT_CONTAINER_TEST_MILLISECONDS}.
 
  @module
  */
@@ -17,6 +18,27 @@ export const DEFAULT_CONTAINER_TEST_MILLISECONDS = 600_000;
  */
 export const CONTAINER_TEST_MILLISECONDS: Readonly<Record<string, number>> = {
   '//package/dependency-catalog/cli-tighten.matrix:test.matrix': 44_113,
+  '//package/ide/app:test.annotations': 225_086,
+  '//package/ide/app:test.cli': 792_618,
+  '//package/ide/app:test.find': 18_682,
+  '//package/ide/app:test.fonts': 18_070,
+  '//package/ide/app:test.ignored': 10_113,
+  '//package/ide/app:test.language': 26_407,
+  '//package/ide/app:test.minimap': 5_975,
+  '//package/ide/app:test.open': 7_792,
+  '//package/ide/app:test.reader-lifecycle': 9_514,
+  '//package/ide/app:test.search': 10_513,
+  '//package/ide/app:test.syntax': 7_179,
+  '//package/ide/app:test.tree': 3_960,
+  '//package/ide/app:test.wrap': 21_506,
+  '//package/linter/monochromatic-lint:test.container': 470_055,
+  '//package/linter/monochromatic-lint:test.inferred-constants': 234_541,
+  '//package/linter/monochromatic-lint:test.layout.container': 188_859,
+  '//package/linter/monochromatic-lint:test.markdown': 186_289,
+  '//package/linter/monochromatic-lint:test.processors': 632_473,
+  '//package/linter/monochromatic-lint:test.processors.anchor-control': 3_608,
+  '//package/linter/monochromatic-lint:test.processors.slice': 0,
+  '//package/linter/monochromatic-lint:test.rust-style': 187_054,
   '//package/mutation-test/cli:test.integration': 294_758,
   '//package/nested-wayland-session/cli:test.all': 220_355,
   '//package/nested-wayland-session/cli:test.cli.container': 2_542,
