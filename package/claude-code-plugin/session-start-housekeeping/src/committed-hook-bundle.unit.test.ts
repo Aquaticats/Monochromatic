@@ -13,7 +13,7 @@ import {
   type HookFixture,
   makeHookFixture,
   runAsTheManifestDoes,
-  timeAgainstDoingNothing,
+  expectAnswerWithinTimesOfDoingNothing,
   writeFixtureProgram,
 } from '@monochromatic-dev/claude-code-plugin-source/running-committed-hooks-in-tests';
 import {
@@ -54,11 +54,18 @@ const STAND_IN_NOTICE = 'Stand-in: the daily update is switched off.';
 /**
  Most this hook's fastest answer may take, as a multiple of a Node hook that does nothing, timed in turns with it.
 
- Twice the highest measured ratio, rounded up.
- Measured 2026-12-24 (Linux workstation, Node 26.15.1): 2.46 to 2.98 over seven runs,
- five of this file alone, one with the other plugins' test files running beside it and one through its Pants task.
+ One and a half times the highest measured ratio, rounded up to a half.
+ Measured 2026-12-24 (Linux workstation, Node 26.15.1, load average near 90 on 30 threads): 2.54 to 3.36
+ over fourteen runs of eleven turns each:
+ ten of this file alone, three beside the other seven plugins' files and one through the eight Pants tasks at once.
+ With five turns the same hook read 2.25 to 3.70.
  */
-const MOST_TIMES_DOING_NOTHING = 6;
+const MOST_TIMES_DOING_NOTHING = 5.5;
+
+/**
+ Turns of each side. This hook starts Git and a shell, so its turns vary more than those of a hook that only reads.
+ */
+const TURNS = 11;
 
 /**
  The variables that send the hook's sandbox roots into the fixture.
@@ -374,7 +381,7 @@ await describe({
           fixture,
           source: 'startup',
         },);
-        const time = await timeAgainstDoingNothing({
+        await expectAnswerWithinTimesOfDoingNothing({
           fixture,
           event,
           timeHook: async function timeHook() {
@@ -385,8 +392,9 @@ await describe({
               extraEnvironment: sandboxRedirect(fixture,),
             },);
           },
+          mostTimes: MOST_TIMES_DOING_NOTHING,
+          rounds: TURNS,
         },);
-        expect(time.ratio,).toBeLessThan(MOST_TIMES_DOING_NOTHING,);
       },
     },),
   ],

@@ -14,7 +14,7 @@ import {
   type HookFixture,
   makeHookFixture,
   runHookCommand,
-  timeAgainstDoingNothing,
+  expectAnswerWithinTimesOfDoingNothing,
 } from '@monochromatic-dev/claude-code-plugin-source/running-committed-hooks-in-tests';
 import {
   describe,
@@ -43,11 +43,12 @@ const COMMAND_OF_A_SESSION_THAT_LOADED_IT = '"$CLAUDE_PLUGIN_ROOT"/bundle/node/i
 /**
  Most this bundle's fastest run may take, as a multiple of a Node hook that does nothing, timed in turns with it.
 
- Twice the highest measured ratio, rounded up.
- Measured 2026-12-24 (Linux workstation, Node 26.15.1): 0.85 to 1.13 over seven runs,
- five of this file alone, one with the other plugins' test files running beside it and one through its Pants task.
+ One and a half times the highest measured ratio, rounded up to a half.
+ Measured 2026-12-24 (Linux workstation, Node 26.15.1, load average near 90 on 30 threads): 0.79 to 1.19
+ over twelve runs of five turns each:
+ eight of this file alone, three beside the other seven plugins' files and one through the eight Pants tasks at once.
  */
-const MOST_TIMES_DOING_NOTHING = 3;
+const MOST_TIMES_DOING_NOTHING = 2;
 
 /**
  A stand-in Stop event whose transcript holds a reply that dismisses a cost, which the handler would have recorded.
@@ -117,7 +118,7 @@ await describe({
       fn: async function testHowFast(): Promise<void> {
         await using fixture = await makeHookFixture();
         const event = await stopAfterACostDismissal(fixture,);
-        const time = await timeAgainstDoingNothing({
+        await expectAnswerWithinTimesOfDoingNothing({
           fixture,
           event,
           timeHook: async function timeHook() {
@@ -128,8 +129,8 @@ await describe({
               extraEnvironment: { CLAUDE_PLUGIN_ROOT: PLUGIN_ROOT, },
             },);
           },
+          mostTimes: MOST_TIMES_DOING_NOTHING,
         },);
-        expect(time.ratio,).toBeLessThan(MOST_TIMES_DOING_NOTHING,);
       },
     },),
   ],
