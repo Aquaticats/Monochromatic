@@ -1527,6 +1527,15 @@ empty heap (the test's ceilings are `FolderStartHeapTest`'s provider ceilings,
   no kept list written,
   **0 bytes a song added** during the comparison.
 
+Before this change,
+on the same rented machine with the old code (),
+a probe measured at 1,000,000 songs:
+all opening runs held while the kept list read waited 95 bytes a song;
+the kept list read with the opening runs still held **282 bytes a song** (282 MB,
+over the phone heap);
+the first list shown and settled **212 bytes a song**;
+peak 282.
+
 Not yet measured after this change:
 the running app or a phone;
 the trial script is readied in `keep/` and not run.
