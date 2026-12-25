@@ -333,6 +333,8 @@ pub(crate) fn emit(
         // A position report arrives several times a second, so it is logged at debug level.
         tracing::debug!("ui_state {line}");
     } else {
+        music_player::wine_hang_trace::trace("emit:before-tracing");
         tracing::info!("ui_state {line}");
+        music_player::wine_hang_trace::trace("emit:after-tracing");
     }
 }

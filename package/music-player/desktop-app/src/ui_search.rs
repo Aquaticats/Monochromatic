@@ -138,9 +138,13 @@ pub(crate) fn install(
     app: &AppWindow,
     deliver: impl Fn(SearchAnswer) + Send + 'static,
 ) {
+    music_player::wine_hang_trace::trace("install:before-rows");
     install_rows_model(app);
+    music_player::wine_hang_trace::trace("install:after-rows");
     let started: Arc<SearchService> = Arc::new(SearchService::start(deliver));
+    music_player::wine_hang_trace::trace("install:after-start");
     SERVICE.set(Some(started));
+    music_player::wine_hang_trace::trace("install:done");
 }
 
 /// What:
@@ -282,12 +286,15 @@ fn show_route(window: &AppWindow) {
 /// an empty query needs no index,
 /// so its prompt is shown at once.
 pub(crate) fn project_search(window: &AppWindow) {
+    music_player::wine_hang_trace::trace("project_search:enter");
     let (query, route) = {
         let state = read_screen();
         (state.search_query.clone(), state.route)
     };
     window.set_search_query(query.as_str().into());
+    music_player::wine_hang_trace::trace("project_search:after-query-set");
     window.set_route(route.to_int());
+    music_player::wine_hang_trace::trace("project_search:after-route-set");
     if route != Route::Search {
         return;
     }
@@ -295,7 +302,9 @@ pub(crate) fn project_search(window: &AppWindow) {
         tracing::warn!("the Search service is not running; the query is not sent");
         return;
     };
+    music_player::wine_hang_trace::trace("project_search:before-query");
     let sequence: u64 = running.query(&query);
+    music_player::wine_hang_trace::trace("project_search:after-query");
     {
         let mut state = write_screen();
         state.search_ui.sequence = sequence;

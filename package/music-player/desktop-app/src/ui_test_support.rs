@@ -462,6 +462,7 @@ impl std::io::Write for LogSink {
 /// the window writes its state lines from the thread that handles the input,
 /// so a test that runs the click there reads exactly the lines the end-to-end run would keep.
 pub(crate) fn logged_by(action: impl FnOnce()) -> String {
+    music_player::wine_hang_trace::trace("logged_by:enter");
     let buffer: std::sync::Arc<std::sync::Mutex<Vec<u8>>> =
         std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let writer: std::sync::Arc<std::sync::Mutex<Vec<u8>>> = std::sync::Arc::clone(&buffer);
@@ -470,7 +471,9 @@ pub(crate) fn logged_by(action: impl FnOnce()) -> String {
         .with_ansi(false)
         .with_writer(move || return LogSink(std::sync::Arc::clone(&writer)))
         .finish();
+    music_player::wine_hang_trace::trace("logged_by:before-with-default");
     tracing::subscriber::with_default(subscriber, action);
+    music_player::wine_hang_trace::trace("logged_by:after-with-default");
     return String::from_utf8(
         buffer
             .lock()

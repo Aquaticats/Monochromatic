@@ -40,6 +40,7 @@ use std::time::{
 use search_core::search_index_parts::SearchIndexParts;
 /// Imports the search state that an answer carries.
 use search_core::search_results::SearchState;
+use crate::wine_hang_trace::trace;
 
 /// What:
 ///      `pub const REFRESH_INTERVAL: Duration`.
@@ -188,6 +189,7 @@ pub(crate) fn work(
     requests: Receiver<Request>,
     deliver: Box<dyn Fn(SearchAnswer) + Send>,
 ) {
+    trace("worker:start");
     let mut current: Option<(u64, String)> = None;
     let mut refresh_due: Option<Instant> = None;
     let mut last_answer: Instant = Instant::now();
@@ -197,13 +199,19 @@ pub(crate) fn work(
             None => Duration::from_secs(3600),
         };
         let mut inbox: Vec<Request> = Vec::new();
-        match requests.recv_timeout(wait) {
+        trace("worker:before-recv");
+        let received = requests.recv_timeout(wait);
+        trace("worker:after-recv");
+        match received {
             Ok(first) => {
                 inbox.push(first);
                 inbox.extend(requests.try_iter());
             }
             Err(RecvTimeoutError::Timeout) => {}
-            Err(RecvTimeoutError::Disconnected) => return,
+            Err(RecvTimeoutError::Disconnected) => {
+                trace("worker:disconnected");
+                return;
+            }
         }
         let mut new_query: Option<(u64, String)> = None;
         for request in inbox {
@@ -212,19 +220,25 @@ pub(crate) fn work(
                 Request::Refresh => {
                     refresh_due.get_or_insert(last_answer + REFRESH_INTERVAL);
                 }
-                Request::Stop => return,
+                Request::Stop => {
+                    trace("worker:stop");
+                    return;
+                }
             }
         }
         if let Some((sequence, text)) = new_query {
             tracing::debug!(sequence, query = %text, "search worker answers a new query");
             let computing: Instant = Instant::now();
+            trace("worker:before-answer");
             let answer: SearchAnswer = answer_for(&shared, sequence, &text, false);
+            trace("worker:after-answer");
             tracing::debug!(
                 sequence,
                 compute_ms = computing.elapsed().as_millis(),
                 "search answer computed; delivering it"
             );
             deliver(answer);
+            trace("worker:after-deliver");
             last_answer = Instant::now();
             current = Some((sequence, text));
             refresh_due = None;
@@ -233,13 +247,16 @@ pub(crate) fn work(
             if let Some((sequence, text)) = &current {
                 tracing::debug!(sequence, "search worker refreshes the current query");
                 let computing: Instant = Instant::now();
+                trace("worker:before-refresh-answer");
                 let answer: SearchAnswer = answer_for(&shared, *sequence, text, true);
+                trace("worker:after-refresh-answer");
                 tracing::debug!(
                     sequence,
                     compute_ms = computing.elapsed().as_millis(),
                     "refresh answer computed; delivering it"
                 );
                 deliver(answer);
+                trace("worker:after-refresh-deliver");
                 last_answer = Instant::now();
             }
         }

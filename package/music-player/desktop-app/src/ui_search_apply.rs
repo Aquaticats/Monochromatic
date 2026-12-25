@@ -166,6 +166,7 @@ pub(crate) fn show_view(
     query: &str,
     anchor: bool,
 ) {
+    music_player::wine_hang_trace::trace("show_view:enter");
     let old_rows: Vec<SearchRowView> = read_screen().search_ui.rows.clone();
     let old_keys: Vec<String> = {
         let state = read_screen();
@@ -173,9 +174,13 @@ pub(crate) fn show_view(
     };
     let new_keys: Vec<String> = view.results.iter().map(result_key).collect();
     let offset_px: f32 = -window.get_search_scroll_y();
+    music_player::wine_hang_trace::trace("show_view:before-sync_rows");
     sync_rows(&old_rows, &view.rows);
+    music_player::wine_hang_trace::trace("show_view:after-sync_rows");
     window.set_search_status_title(view.status_title.as_str().into());
+    music_player::wine_hang_trace::trace("show_view:after-status-title");
     window.set_search_status_detail(view.status_detail.as_str().into());
+    music_player::wine_hang_trace::trace("show_view:after-status-detail");
     let target: f32 = if anchor {
         anchored_offset(&old_keys, &new_keys, offset_px, SEARCH_ROW_HEIGHT_PX)
     } else {
@@ -205,7 +210,9 @@ pub(crate) fn show_view(
         None => -1,
     });
     // The state line says that this answer is on screen: the end-to-end run waits for it instead of pausing for a guessed time.
+    music_player::wine_hang_trace::trace("show_view:before-emit");
     crate::ui_state_log::emit(window, "search-answer");
+    music_player::wine_hang_trace::trace("show_view:after-emit");
 }
 
 /// What:
@@ -218,6 +225,7 @@ pub(crate) fn apply_answer(
     window: &AppWindow,
     answer: SearchAnswer,
 ) {
+    music_player::wine_hang_trace::trace("apply_answer:enter");
     let (sequence, current_index, playing) = {
         let state = read_screen();
         (state.search_ui.sequence, state.current_index, state.playing)
@@ -247,6 +255,7 @@ pub(crate) fn apply_answer(
         "applying a search answer"
     );
     show_view(window, view, &answer.query, in_place);
+    music_player::wine_hang_trace::trace("apply_answer:after-show-view");
     tracing::debug!(
         sequence = answer.sequence,
         apply_ms = apply_started.elapsed().as_millis(),

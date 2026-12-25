@@ -48,6 +48,7 @@ use search_core::search_index_batch::{
 };
 /// Imports the service that owns the index and the stream thread.
 use crate::search_service::SearchService;
+use crate::wine_hang_trace::trace;
 
 /// What:
 ///      `const MAX_PREPARERS: usize = 4`.
@@ -238,6 +239,7 @@ pub(crate) fn prepare_in_order(
     batch: usize,
     sink: &mut impl BatchSink,
 ) {
+    trace("prepare:enter");
     let chunks: Vec<&[String]> = names.chunks(batch.max(1)).collect();
     let available: usize = match thread::available_parallelism() {
         Ok(count) => count.get(),
@@ -245,11 +247,16 @@ pub(crate) fn prepare_in_order(
     };
     let workers: usize = available.min(MAX_PREPARERS);
     if workers <= 1 || chunks.len() <= 1 {
+        trace("prepare:sequential");
         for (number, chunk) in chunks.iter().enumerate() {
+            trace("prepare:before-accept");
             if !sink.accept(number, prepare_batch(chunk)) {
+                trace("prepare:accept-stopped");
                 return;
             }
+            trace("prepare:after-accept");
         }
+        trace("prepare:done");
         return;
     }
     let next_chunk: AtomicUsize = AtomicUsize::new(0);
@@ -261,21 +268,25 @@ pub(crate) fn prepare_in_order(
             reason = "std::thread::scope takes only a callable bounded by the scope, and the scoped spawn takes only a callable that borrows the counters and the work list; no named function can carry them and no loop can start the threads"
         )
     )]
+    trace("prepare:scoped");
     thread::scope(|scope| {
         let (outbox, receiver) = mpsc::sync_channel::<(usize, PreparedBatch)>(workers * 2);
         for _ in 0..workers {
             let worker_outbox = outbox.clone();
             let (claim, halt, work_list) = (&next_chunk, &halted, &chunks);
             scope.spawn(move || {
+                trace("prepare:worker-start");
                 loop {
                     let number: usize = claim.fetch_add(1, Ordering::AcqRel);
                     if number >= work_list.len() || halt.load(Ordering::Acquire) {
+                        trace("prepare:worker-done");
                         return;
                     }
                     if worker_outbox
                         .send((number, prepare_batch(work_list[number])))
                         .is_err()
                     {
+                        trace("prepare:worker-send-failed");
                         return;
                     }
                 }
@@ -284,17 +295,25 @@ pub(crate) fn prepare_in_order(
         drop(outbox);
         let mut waiting: BTreeMap<usize, PreparedBatch> = BTreeMap::new();
         let mut expected: usize = 0;
+        trace("prepare:before-recv");
         for (number, prepared) in receiver.iter() {
+            trace("prepare:after-recv");
             waiting.insert(number, prepared);
             while let Some(ready) = waiting.remove(&expected) {
+                trace("prepare:before-accept");
                 if !sink.accept(expected, ready) {
                     halted.store(true, Ordering::Release);
+                    trace("prepare:accept-stopped");
                     return;
                 }
+                trace("prepare:after-accept");
                 expected += 1;
             }
+            trace("prepare:before-recv");
         }
+        trace("prepare:recv-ended");
     });
+    trace("prepare:scope-joined");
 }
 
 /// What:
@@ -330,24 +349,36 @@ pub fn feed_library(
     batch: usize,
     pause: Duration,
 ) {
+    trace("feed:enter");
     let epoch: u64 = service.begin_feed();
     let worker: Arc<SearchService> = Arc::clone(service);
     tracing::info!(tracks = names.len(), epoch, "library feed started");
     let _detached = thread::spawn(move || {
-        if worker.adopt_streamed(&names) {
+        trace("feed:thread-start");
+        trace("feed:before-adopt");
+        let adopted = worker.adopt_streamed(&names);
+        trace("feed:after-adopt");
+        if adopted {
             tracing::info!(
                 tracks = names.len(),
                 epoch,
                 "the streamed index already holds this library"
             );
+            trace("feed:thread-done");
             return;
         }
         if worker.track_count() == 0 {
+            trace("feed:before-in-place");
             feed_in_place(&worker, &names, epoch, batch, pause);
+            trace("feed:after-in-place");
         } else {
+            trace("feed:before-side");
             feed_on_the_side(&worker, &names, epoch, batch, pause);
+            trace("feed:after-side");
         }
+        trace("feed:thread-done");
     });
+    trace("feed:returned");
 }
 
 /// What:
