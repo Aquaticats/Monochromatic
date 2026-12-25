@@ -133,6 +133,20 @@ fn a_chosen_track_is_published_as_the_deck_shows_it() {
 }
 
 #[test]
+fn a_track_of_unknown_length_is_published_without_one() {
+    let (app, _host, told) = fed_window();
+    apply_update(
+        &app,
+        &Update::NowPlaying {
+            index: None,
+            name: TRACK.to_owned(),
+            duration: 0.0,
+        },
+    );
+    assert_eq!(last(&told).duration, None);
+}
+
+#[test]
 fn a_restored_session_is_published_paused_at_its_place() {
     let (app, _host, told) = fed_window();
     choose(&app, &[TRACK], 0);
@@ -279,7 +293,7 @@ fn play_with_nothing_chosen_starts_in_the_shown_page() {
     apply_update(&app, &Update::Queue(names.to_vec().into()));
     host.clear();
     answer(Request::Play);
-    assert_eq!(host.sent_texts(), ["scope 1", "play"]);
+    assert_eq!(host.sent_texts(), ["page folder:Album", "play"]);
 }
 
 #[test]

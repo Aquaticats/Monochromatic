@@ -4,9 +4,10 @@ This page is what to build for D160 in [decisions.md](decisions.md):
 the desktop player answers media keys and the system's media controls on Linux,
 macOS and Windows.
 **Written by Claude.**
-It is unapproved and non-final:
-nothing of it is built,
+It is unapproved and non-final,
 and the owner has said nothing about it.
+Steps 1 to 3 are built and tested on Linux;
+steps 4 to 6 are open.
 
 ## Recommendation
 
@@ -209,8 +210,11 @@ and a paused player sends none.
 ## In the app
 
 A new `src/media_controls_feed.rs`,
-called on the window thread after each controller `Update` is applied
-(where `main.rs` calls `ui_progress::apply_update_with_progress_debounce`).
+called on the window thread at the end of `ui_screen::apply_update`,
+where every engine message leaves the deck as it now shows
+(no press changes the deck's title,
+folder or position by itself),
+and which window tests drive without an engine.
 It reads what the window now shows and publishes it,
 so panel and player never disagree.
 **Written by Claude.**

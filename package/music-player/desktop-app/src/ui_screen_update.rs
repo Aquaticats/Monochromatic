@@ -379,7 +379,7 @@ pub(crate) fn apply_update(
         }
     }
     crate::keystore_notices::refresh(app);
-    // The position and the play state change without a projection, so the media controls are fed here too.
+    // Every engine message ends here with the deck as it now is: the media controls get it (D160).
     crate::media_controls_feed::show(app);
 }
 

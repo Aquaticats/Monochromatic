@@ -1471,6 +1471,50 @@ or with nothing when the bar already shows the right thing.
   including a short restore after launch.
   There is no playback tick to correct a delayed display.
 
+## Media keys and the system's media controls
+
+On Linux the player shows what its deck shows in the system's media controls
+and answers the media keys and buttons as its own buttons do (D160),
+through [`package/media-controls/core-rust`](../../media-controls/core-rust/README.md)
+and `src/media_controls_feed.rs`.
+Windows has none yet (step 5 of
+[the plan](../design/plan-the-media-controls-of-the-desktop.md));
+on macOS the same code runs and nothing of it was tried (step 6).
+
+### A trial never takes the person's media keys
+
+A test or tool that starts the real player gives it a session bus of its own or none,
+or the next press of a media key reaches the trial's player.
+Each starter:
+
+- `desktop-e2e`,
+  `readme-gallery` and the imitated storage bench:
+  the nested compositor gets `--color-scheme`,
+  which starts a private bus and hands the player that one.
+  Without a bus option
+  (`--color-scheme`,
+  `--accent-color`,
+  `--launcher-log`,
+  `--notifications`,
+  `--a11y`)
+  the compositor passes the person's bus on,
+  so a session started by hand names one of them.
+- The `mcp` task:
+  runs the player under `dbus-run-session`.
+- A program or Flatpak started by hand for a trial,
+  from the worktree root:
+
+  ```sh
+  # any shell; the player sees only the bus that dbus-run-session makes
+  dbus-run-session -- flatpak run dev.monochromatic.musicplayer
+  dbus-run-session -- package/music-player/desktop-app/target/release/music-player
+  ```
+
+- The window tests install a list in place of the controls;
+  the Alpine test runs in a container without the host's bus.
+- The `run`,
+  `run-quick` and `run-debug` tasks start the person's own player and use the person's bus.
+
 ## Isolated visual verification
 
 Never change the host desktop environment's global theme to test this app.
