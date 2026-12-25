@@ -14,7 +14,10 @@ import {
   type VirtualMachineNeed,
 } from '../machine-kind.ts';
 import type { BackendKind, } from '../types.ts';
-import { jobOfRun, type RunJob, } from './job.ts';
+import {
+  jobOfRun,
+  type RunJob,
+} from './job.ts';
 import { chooseSizeForJobFromRunRecords, } from './recorded-size-choice.ts';
 import type { ProviderSize, } from './run-size-choice-types.ts';
 

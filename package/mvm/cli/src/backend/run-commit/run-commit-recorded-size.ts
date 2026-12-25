@@ -52,11 +52,15 @@ export async function runCommitJobAndArgs({
   readonly cwd: string;
   readonly knownRemoteUrl: string;
   readonly recordedSize?: {
-    readonly providerSizesOf?: () => Promise<readonly ProviderSize[]>;
+    readonly providerSizesOf?:
+      () => Promise<readonly ProviderSize[]>;
   };
   readonly temporaryNames: readonly string[];
   readonly words: readonly string[];
-},): Promise<{ readonly job?: RunJob; readonly args: RunCommitArguments }> {
+},): Promise<{
+  readonly job?: RunJob;
+  readonly args: RunCommitArguments;
+}> {
   /**
    Job identity the run's record belongs to, absent when it cannot be derived
    without failing the run.
@@ -109,7 +113,8 @@ export async function runCommitArgsWithRecordedSize({
   readonly args: RunCommitArguments;
   readonly job?: RunJob;
   readonly recordedSize?: {
-    readonly providerSizesOf?: () => Promise<readonly ProviderSize[]>;
+    readonly providerSizesOf?:
+      () => Promise<readonly ProviderSize[]>;
   };
 },): Promise<RunCommitArguments> {
   if ((recordedSize === undefined)

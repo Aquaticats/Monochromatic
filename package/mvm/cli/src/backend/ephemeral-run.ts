@@ -33,7 +33,11 @@ import type {
   RunOutcome,
 } from './types.ts';
 import type { VirtualMachineNeed, } from './machine-kind.ts';
-import { cloneKeepingSourceSize, detachSignals, generateEphemeralName, } from './ephemeral-run-parts.ts';
+import {
+  cloneKeepingSourceSize,
+  detachSignals,
+  generateEphemeralName,
+} from './ephemeral-run-parts.ts';
 import {
   describeSizeRequest,
   isEmptySizeRequest,

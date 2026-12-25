@@ -16,8 +16,32 @@ import {
 } from '../run-commit/run-commit-core.ts';
 import { validateAwsName, } from './machine-name.ts';
 import { awsRunCommitAttempt, } from './run-commit-port.ts';
+import type { RunCommitAttempt, } from '../run-commit/port.ts';
+import type { RunCommitAttemptsInput, } from '../run-commit/run-commit-plan.ts';
 
 //region Operations
+
+/**
+ Builds the AWS attempts for one sized run.
+
+ @param input - attempts input carrying the effective arguments
+
+ @returns the single AWS attempt
+ */
+function awsAttempts(input: RunCommitAttemptsInput,): readonly RunCommitAttempt[] {
+  /**
+   Effective arguments for this attempt.
+   */
+  const { args: sizedArgs, } = input;
+  return [
+    awsRunCommitAttempt({
+      ...((sizedArgs.location === undefined) ? {} : { location: sizedArgs.location, }),
+      ...((sizedArgs.memoryGiB === undefined) ? {} : { memoryGiB: sizedArgs.memoryGiB, }),
+      ...((sizedArgs.needs === undefined) ? {} : { needs: sizedArgs.needs, }),
+      ...((sizedArgs.vcpus === undefined) ? {} : { vcpus: sizedArgs.vcpus, }),
+    },),
+  ];
+}
 
 /**
  Runs one command line on an ephemeral AWS machine in a checkout of the caller's
@@ -94,16 +118,7 @@ export async function awsRunCommit({
       ...((vcpus === undefined) ? {} : { vcpus, }),
       words,
     },
-    attemptsFor: function awsAttempts({ args: sizedArgs, }) {
-      return [
-        awsRunCommitAttempt({
-          ...((sizedArgs.location === undefined) ? {} : { location: sizedArgs.location, }),
-          ...((sizedArgs.memoryGiB === undefined) ? {} : { memoryGiB: sizedArgs.memoryGiB, }),
-          ...((sizedArgs.needs === undefined) ? {} : { needs: sizedArgs.needs, }),
-          ...((sizedArgs.vcpus === undefined) ? {} : { vcpus: sizedArgs.vcpus, }),
-        },),
-      ];
-    },
+    attemptsFor: awsAttempts,
     logName: 'awsRunCommit',
     recordedSize: {},
     validateName: validateAwsName,

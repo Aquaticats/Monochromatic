@@ -125,7 +125,10 @@ export async function runCommitWithPorts({
    the recorded choice's numbers when the caller named neither and this provider
    rents a virtual machine, else the caller's own.
    */
-  const { args: effectiveArgs, job, } = await runCommitJobAndArgs({
+  const {
+    args: effectiveArgs,
+    job,
+  } = await runCommitJobAndArgs({
     args,
     commit: plan.source
       .commit,
@@ -212,15 +215,11 @@ export async function runCommitWithPorts({
   } = chosen.attempt;
   if (answerLine !== undefined) rl.info(answerLine,);
   rl.info(`mvm: ran ${fullName} on the ${provider} provider`,);
-  /**
-   Milliseconds the host spent making the machine.
-   */
-  const machineCreateMilliseconds = performance.now() - createStartedAt;
   return await runOnChosenPort({
     chosen,
     ...(job === undefined ? {} : { job, }),
     commandScript: plan.commandScript,
-    machineCreateMilliseconds,
+    machineCreateMilliseconds: performance.now() - createStartedAt,
     machineName: plan.machineName,
     quietReport: args.quietReport === true,
     results: plan.results,

@@ -77,6 +77,10 @@ export type SizeObservation = {
 
 /**
  Tests whether a value is a finite number.
+
+ @param value - value under test
+
+ @returns whether it is a finite number
  */
 function isFiniteNumber(value: unknown,): value is number {
   return ((typeof value) === 'number') && Number.isFinite(value,);
@@ -89,6 +93,11 @@ function isFiniteNumber(value: unknown,): value is number {
  @param values - numbers to take the median of
 
  @returns the median, or zero when the list is empty
+
+ @example
+ ```ts
+ medianOf([1, 2, 3]); // 2
+ ```
  */
 export function medianOf(values: readonly number[],): number {
   if (values.length === 0)
@@ -129,6 +138,11 @@ export function medianOf(values: readonly number[],): number {
  @param record - record under test
 
  @returns whether the record says that its machine had too little memory
+
+ @example
+ ```ts
+ isRunThatRanOutOfMemory({ usage: { memoryKills: 1, peakMemoryBytes: 4 } }); // true
+ ```
  */
 export function isRunThatRanOutOfMemory(record: unknown,): record is RunRecord {
   if (((typeof record) !== 'object') || (record === null))
@@ -163,6 +177,11 @@ export function isRunThatRanOutOfMemory(record: unknown,): record is RunRecord {
  @param record - record under test
 
  @returns whether the record contributes to a size choice
+
+ @example
+ ```ts
+ isUsableRunRecord(record); // true for a successful measured record
+ ```
  */
 export function isUsableRunRecord(record: unknown,): record is RunRecord {
   if (((typeof record) !== 'object') || (record === null))
@@ -235,6 +254,11 @@ export function isUsableRunRecord(record: unknown,): record is RunRecord {
  @param records - records already filtered to usable ones of one currency
 
  @returns one observation per processor count, in ascending processor order
+
+ @example
+ ```ts
+ observationsOf(records); // one observation per processor count
+ ```
  */
 export function observationsOf(records: readonly RunRecord[],): readonly SizeObservation[] {
   /**
@@ -256,7 +280,7 @@ export function observationsOf(records: readonly RunRecord[],): readonly SizeObs
     if (list === undefined)
       grouped.set(
         vcpus,
-        [record,]
+        [record,],
       );
     else
       list.push(record,);
@@ -305,6 +329,11 @@ export function observationsOf(records: readonly RunRecord[],): readonly SizeObs
  @param observations - every observed size
 
  @returns the observation to repeat or move away from
+
+ @example
+ ```ts
+ cheapestObservation(observations);
+ ```
  */
 export function cheapestObservation(observations: readonly SizeObservation[],): SizeObservation {
   /**
@@ -323,21 +352,29 @@ export function cheapestObservation(observations: readonly SizeObservation[],): 
   const near = observations.filter(function nearLowest(item,) {
     return item.medianCost <= nearCost;
   },);
-  return near.toSorted(function fasterFirst(left, right,) {
+  /**
+   Cheapest observation among the near-priced ones, faster first.
+   */
+  const [fastest,] = near.toSorted(function fasterFirst(
+    left,
+    right,
+  ) {
     if (left.medianDurationSeconds !== right.medianDurationSeconds)
       return left.medianDurationSeconds - right.medianDurationSeconds;
     if (left.medianCost !== right.medianCost)
       return left.medianCost - right.medianCost;
     return left.vcpus - right.vcpus;
-  },)[0] ?? observations[0]
+  },);
+  return fastest
+    ?? observations[0]
     ?? {
-    medianAverageProcessors: 0,
-    medianCost: 0,
-    medianDurationSeconds: 0,
-    medianHighestProcessors: 0,
-    records: [],
-    vcpus: DEFAULT_FLOOR_VCPUS,
-  };
+      medianAverageProcessors: 0,
+      medianCost: 0,
+      medianDurationSeconds: 0,
+      medianHighestProcessors: 0,
+      records: [],
+      vcpus: DEFAULT_FLOOR_VCPUS,
+    };
 }
 
 /**
@@ -347,6 +384,11 @@ export function cheapestObservation(observations: readonly SizeObservation[],): 
  @param providerSizes - provider catalogue, empty when the provider has no fixed list
 
  @returns offered processor counts
+
+ @example
+ ```ts
+ offeredVcpusOf([{ vcpus: 2 }, { vcpus: 4 }]); // [2, 4]
+ ```
  */
 export function offeredVcpusOf(providerSizes: readonly ProviderSize[],): readonly number[] {
   /**
@@ -375,6 +417,11 @@ export function offeredVcpusOf(providerSizes: readonly ProviderSize[],): readonl
  @param wanted - processor count the rule asks for
 
  @returns processor count to request
+
+ @example
+ ```ts
+ offeredTarget({ offered: [2, 4, 8], wanted: 3 }); // 2
+ ```
  */
 export function offeredTarget({
   offered,
@@ -405,6 +452,11 @@ export function offeredTarget({
  @param chosen - cheapest observation
 
  @returns whether to stay at the chosen size
+
+ @example
+ ```ts
+ neighbourWasNoBetter({ chosen, neighbour });
+ ```
  */
 export function neighbourWasNoBetter({
   chosen,
@@ -431,6 +483,11 @@ export function neighbourWasNoBetter({
  @param records - usable records the choice rests on, and every run that ran out of memory
 
  @returns memory floor in whole gibibytes
+
+ @example
+ ```ts
+ memoryFloorOf({ chosen, records });
+ ```
  */
 export function memoryFloorOf({
   chosen,
@@ -443,18 +500,27 @@ export function memoryFloorOf({
    Memory the chosen size's machines were made with, median when several differed.
    */
   const recordedMemory = medianOf(chosen.flatMap(function memoryOf(record,) {
-    return (record.size
-      ?.memoryGiB
-      === undefined) ? [] : [record.size
-      .memoryGiB];
+    /**
+     Memory this record states, when any.
+     */
+    const recorded = record.size
+      ?.memoryGiB;
+    return (recorded === undefined) ? [] : [recorded];
   },),);
   /**
    Highest measured memory peak in bytes across the records.
    */
   const peakBytes = records.reduce(
-    function highestPeak(best, record,) {
-    return Math.max(best, record.usage.peakMemoryBytes,);
-  },
+    function highestPeak(
+      best,
+      record,
+    ) {
+      return Math.max(
+        best,
+        record.usage
+          .peakMemoryBytes,
+      );
+    },
     0,
   );
   /**
@@ -467,16 +533,33 @@ export function memoryFloorOf({
    Memory asked for after the largest machine on which a run lost a process to the memory killer.
    */
   const killFloor = records.reduce(
-    function highestKillFloor(best, record,) {
-    if (record.usage.memoryKills < 1)
-      return best;
-    /**
-     Memory that killed run's machine had, or its peak when not recorded.
-     */
-    const had = record.size?.memoryGiB
-      ?? Math.ceil(record.usage.peakMemoryBytes / BYTES_PER_GIBIBYTE);
-    return Math.max(best, had * MEMORY_AFTER_KILL_FACTOR,);
-  },
+    function highestKillFloor(
+      best,
+      record,
+    ) {
+      /**
+       Memory kills this run recorded.
+       */
+      const killCount = record.usage
+        .memoryKills;
+      if (killCount < 1) {
+        return best;
+      }
+      /**
+       Memory that killed run's machine had, or its peak when not recorded.
+       */
+      const had = record.size
+        ?.memoryGiB
+        ?? Math.ceil(
+          record.usage
+            .peakMemoryBytes
+            / BYTES_PER_GIBIBYTE,
+        );
+      return Math.max(
+        best,
+        had * MEMORY_AFTER_KILL_FACTOR,
+      );
+    },
     0,
   );
   return Math.ceil(Math.max(

@@ -78,6 +78,11 @@ export function generateEphemeralName(): string {
  removes is the caller's.
 
  @param listener - handler one run registered for both signals
+
+ @example
+ ```ts
+ detachSignals(listener);
+ ```
  */
 export function detachSignals(listener: (signal: NodeJS.Signals,) => void,): void {
   process.removeListener(

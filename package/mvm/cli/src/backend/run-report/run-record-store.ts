@@ -148,6 +148,24 @@ export function runRecordsDir(): string {
 }
 
 /**
+ Whether a value is a job identity with all three string fields.
+
+ @param value - value under test
+
+ @returns whether it is a job identity
+ */
+function isRunJob(value: unknown,): value is RunJob {
+  return ((typeof value) === 'object')
+    && (value !== null)
+    && ('command' in value)
+    && (('packageFolder' in value))
+    && (('repository' in value))
+    && ((typeof value.command) === 'string')
+    && ((typeof value.packageFolder) === 'string')
+    && ((typeof value.repository) === 'string');
+}
+
+/**
  Whether two job identities name the same repository, package folder and command.
 
  @param left - one job identity, when present
@@ -201,11 +219,14 @@ async function readRunRecords({
     ),);
     if (((typeof parsed) !== 'object') || (parsed === null)
       || (!('records' in parsed))
-      || (!Array.isArray(parsed.records)))
+      || (!(Array.isArray(parsed.records))))
       return [];
     if (('job' in parsed)
-      && (((typeof parsed.job) !== 'object') || (parsed.job === null)
-        || (!sameJob({ left: parsed.job as RunJob, right: job, }))))
+      && ((!isRunJob(parsed.job,))
+        || (!sameJob({
+          left: parsed.job,
+          right: job,
+        },))))
       return [];
     return (parsed.records as readonly RunRecord[])
       .filter(function isThisJob(record,) {
@@ -213,10 +234,14 @@ async function readRunRecords({
           return false;
         if (!('job' in record))
           return true;
+        /**
+         Recorded job identity, when the field is an object.
+         */
+        const left = (('job' in record) && isRunJob(record.job,))
+          ? record.job
+          : undefined;
         return sameJob({
-          left: (typeof record.job === 'object') && (record.job !== null)
-            ? record.job as RunJob
-            : undefined,
+          ...((left === undefined) ? {} : { left, }),
           right: job,
         },);
       },);
@@ -240,6 +265,11 @@ async function readRunRecords({
  @param job - job whose records are wanted
 
  @returns the job's records, newest first, or an empty list
+
+ @example
+ ```ts
+ const records = await readRunRecordsForJob({ job });
+ ```
  */
 export async function readRunRecordsForJob({
   dir = runRecordsDir(),

@@ -199,11 +199,15 @@ export function chooseSizeFromRunRecords({
   /**
    Runs that lost a process to the memory killer, whether they succeeded or not.
    */
-  const outOfMemory = records.filter(isRunThatRanOutOfMemory,);
+  const outOfMemory = records.filter(function ranOutOfMemory(record,) {
+    return isRunThatRanOutOfMemory(record,);
+  },);
   /**
    Records that succeeded, were measured and stated a cost.
    */
-  const usable = records.filter(isUsableRunRecord,);
+  const usable = records.filter(function usableRecord(record,) {
+    return isUsableRunRecord(record,);
+  },);
   /**
    Currency compared in: the caller's, else the newest usable record's.
    */
@@ -276,6 +280,8 @@ export function chooseSizeFromRunRecords({
   const maximumOffered = offered.at(-1,);
   /**
    Reason and processor count the neighbour rule selects.
+
+   @returns the selected reason and processor count
    */
   function selectedSizeOf(): {
     readonly reason: SizeChoiceReason;
@@ -397,18 +403,27 @@ export function chooseSizeFromRunRecords({
    Memory the chosen size's machines were made with, median when several differed.
    */
   const recordedMemory = medianOf(chosenRecords.flatMap(function memoryOf(record,) {
-    return (record.size
-      ?.memoryGiB
-      === undefined) ? [] : [record.size
-      .memoryGiB];
+    /**
+     Memory this record states, when any.
+     */
+    const recorded = record.size
+      ?.memoryGiB;
+    return (recorded === undefined) ? [] : [recorded];
   },),);
   /**
    Highest measured peak in gibibytes, for the line.
    */
   const peakGiB = memoryRecords.reduce(
-    function highestPeak(best, record,) {
-    return Math.max(best, record.usage.peakMemoryBytes,);
-  },
+    function highestPeak(
+      best,
+      record,
+    ) {
+      return Math.max(
+        best,
+        record.usage
+          .peakMemoryBytes,
+      );
+    },
     0,
   ) / BYTES_PER_GIBIBYTE;
   /**

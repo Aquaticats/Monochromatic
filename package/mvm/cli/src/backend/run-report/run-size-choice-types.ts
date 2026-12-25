@@ -31,9 +31,9 @@ export type ProviderSize = {
  */
 export type SizeChoiceReason =
   | 'no-history'
-  | 'cheapest-record'
-  | 'smaller-neighbour'
-  | 'larger-neighbour';
+    | 'cheapest-record'
+    | 'smaller-neighbour'
+    | 'larger-neighbour';
 
 /**
  The size chosen from a job's run records, why, and the plain line a caller

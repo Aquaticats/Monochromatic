@@ -21,6 +21,8 @@ import { gcloudMachineTypes, } from './kept-machine-types.ts';
 import { resolveGcloudProject, } from './runner.ts';
 import { resolveGcloudZones, } from './zones.ts';
 import type { ProviderSize, } from '../run-report/run-size-choice-types.ts';
+import type { RunCommitAttempt, } from '../run-commit/port.ts';
+import type { RunCommitAttemptsInput, } from '../run-commit/run-commit-plan.ts';
 
 /**
  Reads the sizes Google Cloud offers in every zone it lists, for clamping a
@@ -37,13 +39,39 @@ async function gcloudOfferedSizes(): Promise<readonly ProviderSize[]> {
    Zones whose offered machine types are read.
    */
   const zones = await resolveGcloudZones({ project, },);
-  return (await gcloudMachineTypes({ project, wanted: [], zones, },))
+  return (await gcloudMachineTypes({
+    project,
+    wanted: [],
+    zones,
+  },))
     .map(function sizeOf(type,) {
       return {
         memoryGiB: type.memoryGiB,
         vcpus: type.vcpus,
       };
     },);
+}
+
+/**
+ Builds the Google Cloud attempts for one sized run.
+
+ @param input - attempts input carrying the effective arguments
+
+ @returns the single Google Cloud attempt
+ */
+function gcloudAttempts(input: RunCommitAttemptsInput,): readonly RunCommitAttempt[] {
+  /**
+   Effective arguments for this attempt.
+   */
+  const { args: sizedArgs, } = input;
+  return [
+    gcloudRunCommitAttempt({
+      ...(sizedArgs.memoryGiB === undefined ? {} : { memoryGiB: sizedArgs.memoryGiB, }),
+      ...(sizedArgs.needs === undefined ? {} : { needs: sizedArgs.needs, }),
+      ...(sizedArgs.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: sizedArgs.quotaWaitSeconds, }),
+      ...(sizedArgs.vcpus === undefined ? {} : { vcpus: sizedArgs.vcpus, }),
+    },),
+  ];
 }
 
 //region Operations
@@ -116,16 +144,7 @@ export async function gcloudRunCommit({
       ...(vcpus === undefined ? {} : { vcpus, }),
       words,
     },
-    attemptsFor: function gcloudAttempts({ args: sizedArgs, }) {
-      return [
-        gcloudRunCommitAttempt({
-          ...(sizedArgs.memoryGiB === undefined ? {} : { memoryGiB: sizedArgs.memoryGiB, }),
-          ...(sizedArgs.needs === undefined ? {} : { needs: sizedArgs.needs, }),
-          ...(sizedArgs.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: sizedArgs.quotaWaitSeconds, }),
-          ...(sizedArgs.vcpus === undefined ? {} : { vcpus: sizedArgs.vcpus, }),
-        },),
-      ];
-    },
+    attemptsFor: gcloudAttempts,
     logName: 'gcloudRunCommit',
     recordedSize: { providerSizesOf: gcloudOfferedSizes, },
     validateName: validateGcloudName,

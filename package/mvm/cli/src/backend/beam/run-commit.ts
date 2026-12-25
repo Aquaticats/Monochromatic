@@ -15,8 +15,29 @@ import { runCommitWithPorts, } from '../run-commit/run-commit-core.ts';
 import { validateBeamName, } from './config.ts';
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
 import { refuseANeedTheProviderLacks, } from '../which-providers-meet-a-need.ts';
+import type { RunCommitAttempt, } from '../run-commit/port.ts';
+import type { RunCommitAttemptsInput, } from '../run-commit/run-commit-plan.ts';
 
 //region Operations
+
+/**
+ Builds the Beam attempts for one sized run.
+
+ @param input - attempts input carrying the effective arguments
+
+ @returns the single Beam attempt
+ */
+function beamAttempts(input: RunCommitAttemptsInput,): readonly RunCommitAttempt[] {
+  /**
+   Effective arguments for this attempt.
+   */
+  const { args: sizedArgs, } = input;
+  return [beamRunCommitAttempt({
+    ...(sizedArgs.memoryGiB === undefined ? {} : { memoryGiB: sizedArgs.memoryGiB, }),
+    ...(sizedArgs.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: sizedArgs.quotaWaitSeconds, }),
+    ...(sizedArgs.vcpus === undefined ? {} : { vcpus: sizedArgs.vcpus, }),
+  },),];
+}
 
 /**
  Runs one command line on an ephemeral Beam machine in a checkout of the
@@ -95,13 +116,7 @@ export async function beamRunCommit({
       ...(vcpus === undefined ? {} : { vcpus, }),
       words,
     },
-    attemptsFor: function beamAttempts({ args: sizedArgs, }) {
-      return [beamRunCommitAttempt({
-        ...(sizedArgs.memoryGiB === undefined ? {} : { memoryGiB: sizedArgs.memoryGiB, }),
-        ...(sizedArgs.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: sizedArgs.quotaWaitSeconds, }),
-        ...(sizedArgs.vcpus === undefined ? {} : { vcpus: sizedArgs.vcpus, }),
-      },),];
-    },
+    attemptsFor: beamAttempts,
     logName: beamRunCommit.name,
     recordedSize: {},
     validateName: validateBeamName,
