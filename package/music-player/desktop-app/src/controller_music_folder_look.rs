@@ -209,7 +209,7 @@ impl Controller {
             self.music_folder_start.look_retry = Some((root, self.music_folder_start.rescan_generation));
             crate::prepared_track_list::free_elsewhere((tracks, listed, list, observed));
             return;
-        } else if !self.music_folder_start.look_planned_off_thread && false {
+        } else if !self.music_folder_start.look_planned_off_thread {
             // The list kept changing under the look: the last result is planned against the list
             // as it stands on a thread of its own, so no turn of the controller walks the library.
             // What the look thread made for the older list, and the older list itself, are freed elsewhere too.
