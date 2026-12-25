@@ -230,9 +230,7 @@ fn a_call_that_never_ended_is_refused_and_names_the_listing() {
     );
     let failure: RemoteMachineFailure = refused.expect_err("no answer is a refusal");
     assert!(
-        failure
-            .message()
-            .contains("mvm --backend auto list"),
+        failure.message().contains("mvm --backend auto list"),
         "{}",
         failure.message()
     );

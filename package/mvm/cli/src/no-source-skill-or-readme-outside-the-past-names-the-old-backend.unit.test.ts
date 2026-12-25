@@ -54,46 +54,41 @@ const PAST_RECORD_PAGES: ReadonlySet<string> = new Set([
 const REFUSAL_PLACE = 'package/mvm/cli/src/backend/registry.ts';
 
 await describe({
-  name: '',
+  name: 'the old name of the combined provider',
   children: [
     it({
       name: 'only the refusal and the records of the past keep the old word',
       fn: async () => {
-        try {
-          /**
-           The Git answer listing every tracked file that holds the old word.
-           */
-          const { stdout, } = await runGit(
-            'git',
-            ['grep', '--files-with-matches', '--fixed-strings', RETIRED_LOCAL_BEAM_GCLOUD_BACKEND_KIND,],
-            { cwd: REPO_ROOT, },
-          );
-          /**
-           Paths the search found, relative to the repository root.
-           */
-          const paths = stdout
-            .split('\n',)
-            .filter(function notEmpty(line,) {
-              return line !== '';
-            },)
-            .toSorted();
-          expect(paths,).toContain(REFUSAL_PLACE,);
-          /**
-           Places outside the refusal and the past records.
-           */
-          const unexpected = paths.filter(function notAllowed(path,) {
-            if (path === REFUSAL_PLACE || PAST_RECORD_PAGES.has(path,))
-              return false;
-            return !PAST_RECORD_PREFIXES.some(function hasPrefix(prefix,) {
-              return path.startsWith(prefix,);
-            },);
+        // git grep ends with 1 when no file matches, which throws here: the refusal itself always names the old word.
+        /**
+         The Git answer listing every tracked file that holds the old word.
+         */
+        const { stdout, } = await runGit(
+          'git',
+          ['grep', '--files-with-matches', '--fixed-strings', RETIRED_LOCAL_BEAM_GCLOUD_BACKEND_KIND,],
+          { cwd: REPO_ROOT, },
+        );
+        /**
+         Paths the search found, relative to the repository root.
+         */
+        const paths = stdout
+          .split('\n',)
+          .filter(function notEmpty(line,) {
+            return line !== '';
+          },)
+          .toSorted();
+        expect(paths,).toContain(REFUSAL_PLACE,);
+        /**
+         Places outside the refusal and the past records.
+         */
+        const unexpected = paths.filter(function notAllowed(path,) {
+          if ((path === REFUSAL_PLACE) || PAST_RECORD_PAGES.has(path,))
+            return false;
+          return !PAST_RECORD_PREFIXES.some(function hasPrefix(prefix,) {
+            return path.startsWith(prefix,);
           },);
-          expect(unexpected,).toEqual([],);
-        }
-        catch (error: unknown) {
-          // Exit 1 from git grep means no file matched, which cannot be green here because the refusal names it.
-          throw error;
-        }
+        },);
+        expect(unexpected,).toEqual([],);
       },
     },),
   ],

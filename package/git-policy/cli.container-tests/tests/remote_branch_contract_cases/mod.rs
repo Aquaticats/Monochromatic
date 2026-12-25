@@ -86,13 +86,7 @@ fn task_words_follow_the_rented_machine_script_line() {
     );
     assert_eq!(
         program_words.to_vec(),
-        [
-            "test-binary",
-            "--backend",
-            "auto",
-            "qa-r1",
-            "a_filter"
-        ]
+        ["test-binary", "--backend", "auto", "qa-r1", "a_filter"]
     );
     assert_eq!(
         step_log_name_of("ovh", "qa", "r2", "test", &[String::new()]),
@@ -223,18 +217,9 @@ fn rented_task_runs_the_branch_worktree_script_with_the_backend_word_and_variabl
     let program_words: &[String] = &recorded_args[separator + 1..];
     assert_eq!(
         program_words,
-        [
-            "check",
-            "--backend",
-            "auto",
-            "qa-r1",
-            "a_filter"
-        ]
+        ["check", "--backend", "auto", "qa-r1", "a_filter"]
     );
-    assert_eq!(
-        recorded["MVM_BACKEND"],
-        Value::String(String::from("auto"))
-    );
+    assert_eq!(recorded["MVM_BACKEND"], Value::String(String::from("auto")));
     assert_eq!(
         recorded["cwd"],
         Value::String(worktree.to_string_lossy().into_owned())

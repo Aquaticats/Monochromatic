@@ -197,7 +197,9 @@ pub const RENTED_GATE_GCLOUD_MEMORY_GIB: u32 = 32;
 pub fn gate_machine_vcpus_of(backend: GuestBackendKind) -> u32 {
     return match backend {
         GuestBackendKind::Beam => RENTED_GATE_BEAM_VCPUS,
-        GuestBackendKind::Gcloud | GuestBackendKind::AsksEachPlaceInTurn => RENTED_GATE_GCLOUD_VCPUS,
+        GuestBackendKind::Gcloud | GuestBackendKind::AsksEachPlaceInTurn => {
+            RENTED_GATE_GCLOUD_VCPUS
+        }
         GuestBackendKind::Libvirt | GuestBackendKind::Ovh => RENTED_GATE_VCPUS,
     };
 }

@@ -402,7 +402,10 @@ function makeThePushedFolder({
    The command that makes the folder, or nothing on a backend that mounts it at create time.
    */
   const command = backend.makesThePushedFolder;
-  if ((command === undefined) || mountsTheHostsFolder({ backend, name, },))
+  if ((command === undefined) || mountsTheHostsFolder({
+    backend,
+    name,
+  },))
     return;
   host({
     options: { logDir, },
