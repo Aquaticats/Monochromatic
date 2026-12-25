@@ -1917,7 +1917,8 @@ no reviewer from another vendor has read it.
   conditional age,
   sops and podman setup,
   and one step and one record step per check.
-  The other jobs are the macOS and Windows jobs of the two host-evidence checks.
+  The other jobs are the macOS and Windows jobs of the two host-evidence checks,
+  the Android app check's job and the Windows firewall tests job.
 - `pkg-config`,
   the Rust toolchain with `rust-src` and `clippy`
   (the linter's semantic rule reads the standard library source,
@@ -2050,7 +2051,8 @@ and no further:
 
 - the record store reads the run list first,
   as the record contract says,
-  and hands the moment of the oldest run it may read to `deepenHistoryTo`;
+  and hands the moment of the oldest run its jobs reads can reach to `deepenHistoryTo`,
+  and the moment of the oldest run listed only when the reading goes further back;
 - that function runs one
   `git fetch --no-tags --prune --shallow-since=<the oldest run less a day> origin +refs/heads/main:refs/remotes/origin/main`,
   and only when `git rev-parse --is-shallow-repository` says the checkout holds less than the whole history.
@@ -2227,9 +2229,9 @@ Every check's successful record step either passed at that run's head
 or a token naming that head) or carries the last pass observed before it:
 `passed=<commit>` and `passedAt=<run epoch>` in the step name.
 The Oxlint check's state token rides along the carry step unchanged.
-The reader reads one run-list page of a hundred runs in one request,
-skips newer runs whose head this head does not descend from without reading their jobs,
-reads jobs for at most nineteen ancestor runs (twenty requests at most including the run list),
+The reader lists the finished runs (see "Which runs the store reads"),
+skips a run whose head this head does not descend from without reading its jobs,
+reads jobs for at most nineteen runs that can hold a record,
 and takes an actual pass at a run's head over any carried pass.
 After the run window it falls back to the carried passes,
 deepens the checkout to the oldest carried `passedAt` it needs,
@@ -2243,10 +2245,10 @@ What a broken run does to the chain:
 - A cancelled job writes no pass;
   its run's quick carry keeps the older pass.
   A waiting run a newer push replaced never starts,
-  so it writes neither a plan nor a carry;
-  the next plan finds the older run's carries in the same page.
+  so it writes neither a plan nor a carry,
+  and no list the store asks for holds it.
   If a quick job is cut off before writing carries,
-  the next plan finds the older run's carries in the same page,
+  the next plan finds the carries of an older run,
   and a token that cannot be read or names a non-ancestor commit is ignored,
   so the check reads its whole tree instead.
 - A commit this head does not descend from,
@@ -2260,8 +2262,11 @@ What a broken run does to the chain:
   and only a successful record step at a run's head is an actual pass.
   A check whose record could not be read writes no record at all.
 
+Before 2026-12-24 the reader listed every push run,
+replaced ones too,
+in one page of a hundred.
 Replayed with the job steps and timestamps GitHub kept for the 325 push runs on `main` on 2026-12-16,
-one plan asks at most 20 requests in both plans
+one plan of that design asked at most 20 requests in both plans
 (run list plus jobs reads:
 today maximum 20,
 carried plan maximum 20;
@@ -2271,6 +2276,67 @@ carried 20.00 including the run list).
 The older plan read 16 to 19 runs on the busy hours;
 the carried plan reads no more than 19 jobs,
 and finds an ancestor run behind newer non-ancestor pushes in the same page.
+
+### Which runs the store reads
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-24,
+no review by another vendor has read it.
+
+The workflow takes one run at a time,
+and a newer push replaces the waiting one before it starts,
+so most push runs on `main` conclude `cancelled` with no job.
+The store asks for the push runs of `main` that ended in `success` and,
+apart,
+for those that ended in `failure`,
+since the API's `status` parameter takes one value a request.
+It merges the two,
+newest first,
+and looks through at most a hundred.
+A replaced run is in neither list,
+so however many lie between two finished runs,
+none is read or counted against a limit.
+
+- A run counts against the limit of nineteen jobs reads only when it can hold a record:
+  it lists a record step,
+  or its jobs could not be read.
+- A plan asks for two lists,
+  the jobs of at most nineteen runs that hold records,
+  and one count of the runs left out.
+- The line the run's log carries says how many push runs since the oldest run reached were left out,
+  and how many listed runs it read or skipped without a record,
+  each with why.
+  GitHub was seen to stop counting a filtered list at 2,500 on 2026-12-24,
+  so a window of several days can be counted short.
+
+What the lists leave out:
+
+- A run cancelled as a whole after some of its jobs had passed,
+  by a person or by GitHub.
+  Its passes are not read,
+  so those checks start from an older pass and read more,
+  never less.
+  A job GitHub cancels by itself does not cancel its run:
+  run 51683396797 of `cargo-publish.yml` concluded `failure` with one job cancelled and none failed,
+  and the last job here fails for a cancelled job as well.
+- A run not yet finished.
+  Under the workflow's concurrency that is the run planning and the one waiting behind it.
+  A rerun of an older run is missing while it runs.
+- A rerun is listed under the conclusion of its latest attempt,
+  so an earlier attempt's passes are not read when the latest one was cancelled.
+
+On 2026-12-24 the newest 100 push runs of `main` held one finished run,
+and a plan of the older design found no record for any check (run 51690219096).
+Replayed at 2026-12-24T21:12:00-05:00 in a depth-one clone of `main`,
+with finished runs up to 51699631507,
+this store found a record for 36 of 43 checks with 22 requests.
+The seven without one were the four macOS and Windows checks,
+which no push records,
+the package tests and Rust lint checks,
+which no finished run had held yet,
+and the Oxlint check,
+whose marker changed after the newest finished run.
 
 ### How the lint step reaches the linter
 
@@ -3002,6 +3068,97 @@ The narrowing is the decision of the round that wrote it,
 not the owner's.
 `src/ci-push-checks-android-app-selection.unit.test.ts` holds these.
 
+### The Windows firewall tests check
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-24,
+no review by another vendor has read it.
+
+`windows-firewall-tests` is one check in a job of its own,
+on `windows-latest`,
+which needs only `quick`.
+It runs `cargo nextest run` in each crate of `package/windows-firewall` the plan selected,
+one crate after another,
+because tests of two crates change the same audit setting of Windows.
+The Windows code of these crates compiles and runs in no other job.
+
+#### What a push selects
+
+- A crate whose own files changed.
+  Documents,
+  pictures,
+  videos,
+  licence texts,
+  `BUILD`,
+  `package.json` and `tsconfig.json` are no inputs of a test.
+- Every crate that depends on a changed one through the `path` entries of the `Cargo.toml` files.
+  A dependency's `tests/`,
+  `benches/`,
+  `examples/` and `.config/` select only itself,
+  and `package.json` dependencies select nothing,
+  because they name what the README videos are recorded with.
+- Every crate when the job itself changed:
+  Cargo's configuration,
+  a composite action the job uses,
+  a program one of its steps runs or a module that program imports
+  (the last step of the job,
+  which only reports what the test step ended as,
+  is left out),
+  the job's own lines of `push-checks.yml` (comments aside),
+  or the Rust toolchain or cargo-nextest version of `chromapm.lock.json`.
+  A change to the rest of the workflow or of the lock selects nothing.
+  `src/ci-push-checks-windows-firewall-job-inputs.ts` holds the list.
+- Every crate the record names red.
+
+The job runs on Windows and still starts on a push,
+unlike the macOS and Windows host-evidence jobs,
+because these crates are built for Windows and a change to them is what makes Windows relevant.
+The daily run does not start it:
+every change that reaches a crate started it on its own push.
+The push start,
+the daily run leaving it out and the narrowed job inputs are decisions of the round that wrote it,
+not the owner's;
+the owner's "Include other OSes only where relevant."
+was confirmed as a daily-run rule for the other jobs.
+A manual dispatch tests every crate,
+and `checks: windows-firewall-tests` starts it alone.
+
+The record step's name carries `state=0` or `state=<count>:<folder>,...`,
+as the package tests check's does.
+
+#### What the job needs
+
+The crates share one build folder under the runner's temporary folder and are built without incremental caches and
+debugging data.
+Nothing is cached between runs.
+The repository's tool setup publishes programs for Linux alone,
+so `src/windows-nextest-setup.ts` installs cargo-nextest at the version `chromapm.lock.json` records
+and checks the archive against the SHA-256 its release publishes,
+which the lock does not record.
+`src/windows-nextest-install.ts` holds the download,
+which the player's Windows tests action shares.
+
+#### What it runs and reads
+
+Some tests add,
+change and remove rules of the runner's firewall,
+switch its audit setting and write to its registry.
+A hosted runner is thrown away after the job,
+so none is left out,
+and the tests marked `ignore`,
+which are helper processes and long measurements,
+are not run.
+Before the tests the step switches the runner's firewall on with `Set-NetFirewallProfile -All -Enabled True`
+and prints its state before and after,
+because Windows with the firewall off refuses nothing and two tests expect a refused connection.
+The step also removes `PSModulePath` from the environment it hands on,
+so that the Windows PowerShell a test starts can load its modules
+(`doc/troubleshooting/windows-powershell-started-through-another-program-from-pwsh-cannot-load-its-modules.md`).
+The tests of `firewall_windows::fast_removal_tests` print how long Windows needed also when they pass.
+A crate is green only when nextest ended with status 0 and its summary line says that tests ran.
+A red crate is named in an error annotation with the tests that did not pass.
+
 ### The Kotlin linter's tests
 
 Status:
@@ -3489,7 +3646,7 @@ and the wiring round must keep all six:
    never the step that runs the check.
    The program reads a run's jobs and steps and takes,
    for each check,
-   the newest run of this workflow on `main` whose head is an ancestor of this head and whose job holds a step of that exact name with conclusion `success`.
+   the newest finished run of this workflow on `main` whose head is an ancestor of this head and whose job holds a step of that exact name with conclusion `success`.
    A skipped twin of the same name never counts.
 1. Only a push to `main` writes a record.
    Pull requests and merge groups never establish one,
@@ -3919,6 +4076,10 @@ and the id in the step's name is what tells their records apart:
   `music-player-android-app`.
 - `ci-push-checks-linter-kotlin-v1`:
   `linter-kotlin`.
+- `ci-push-checks-windows-firewall-tests-v1`:
+  `windows-firewall-tests`,
+  the crates the plan selected,
+  and the state token the record step carries.
 
 ### What selects a check
 
@@ -3949,9 +4110,11 @@ What it reads is the union of three things:
   The list is `ROOT_CONFIGURATION_FILES` in `src/ci-push-checks-catalogue.data.ts`.
   A check whose job costs too much to start on every one of those names its own patterns in their place
   (`sharedInputs`),
-  which the two checks of the job `music-player-android-app` and `rust-lint` do
+  which the two checks of the job `music-player-android-app`,
+  `rust-lint` and `windows-firewall-tests` do
   (see "The Android app check",
-  "The Kotlin linter's tests" and "The Rust lint check").
+  "The Kotlin linter's tests",
+  "The Rust lint check" and "The Windows firewall tests check").
   The checks that look at packages one by one apply them in their own selection,
   because they never read `reads`:
   `oxlint-packages` and `closure-rust` look at every package on such a change,
@@ -3987,6 +4150,9 @@ because the ledger it tests reads every tracked file.
 - The daily schedule starts the whole Linux profile over the whole tree and the full `catalog-specifiers` check,
   and starts a macOS or Windows job only when something it reads changed since the daily run before it
   (see "The daily run's comparison").
+  The Windows firewall tests job is the exception:
+  pushes start it and the daily run does not
+  (see "The Windows firewall tests check").
 - A manual dispatch starts every check over the whole tree,
   which is what makes it the qualification run the plan's step zero asks for.
   Its `checks` input may name the ids of the checks to start,
@@ -4009,12 +4175,13 @@ because the ledger it tests reads every tracked file.
 
 ### Limits
 
-- The store lists one page of a hundred runs of this workflow on `main`
-  and reads jobs for at most nineteen ancestor runs,
-  twenty requests including the run list,
+- The store lists one page of a hundred finished runs for each conclusion
+  and reads jobs for at most nineteen runs that can hold a record,
   which `CI_PUSH_CHECKS_RUNS` lowers for a test.
+  A check whose last pass is older than those nineteen and that no newer run carries is read as never passed.
   Each jobs read lists one page of a hundred jobs.
-- The checkout is deepened to the oldest run the page holds
+- The checkout is deepened to the oldest run the jobs reads reach when each listed run counts,
+  further only to the oldest run listed when the reading goes past it,
   and again to the oldest carried pass it falls back to,
   which a shallow checkout does not hold;
   the plan's own step still fetches `main` once.

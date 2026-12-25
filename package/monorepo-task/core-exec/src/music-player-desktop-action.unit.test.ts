@@ -300,7 +300,8 @@ await describe({
             expect(run.stdout,).toContain('gcc first');
             expect(run.stdout,).toContain('ld first');
             expect(run.stdout,).toContain('x86_64-w64-mingw32');
-            await writeFile(join(binDir, 'gcc',), '#!/usr/bin/env node\nconsole.log("i686-pc-windows-gnu");\n', { mode: 0o755, },);
+            // `writeScript` names the Node that runs this test: the step's `PATH` need not hold a `node`.
+            await writeScript({ path: join(binDir, 'gcc',), source: 'console.log("i686-pc-windows-gnu");', },);
             const wrong = await runDesktop({ fixture, step: 'mingw-path', },);
             expect(wrong.status,).toBe(1,);
             expect(wrong.stdout,).toContain("gcc targets 'i686-pc-windows-gnu', expected x86_64-w64-mingw32.");

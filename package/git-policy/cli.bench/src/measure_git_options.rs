@@ -186,7 +186,10 @@ impl ProgramOptions {
     /// ```ts
     /// return only === undefined || only.has(name);
     /// ```
-    pub fn wanted(&self, name: &str) -> bool {
+    pub fn wanted(
+        &self,
+        name: &str,
+    ) -> bool {
         // What: Match the optional selected-name set.
         // Why:
         //  only a present filter restricts the scenario.
@@ -255,10 +258,7 @@ pub fn validate_command(command: MeasureGitCommand) -> Result<ProgramOptions, Me
     // const samples = Number(values.samples);
     // ```
     let samples_number: f64 = parse_js_number(command.samples.as_str());
-    if !samples_number.is_finite()
-        || samples_number.fract() != 0.0
-        || samples_number < 5.0
-    {
+    if !samples_number.is_finite() || samples_number.fract() != 0.0 || samples_number < 5.0 {
         // What: Reject a sample count below the minimum or not an integer.
         // Why:  the reference throws the captured sample validation sentence.
         //
@@ -358,10 +358,7 @@ pub fn validate_command(command: MeasureGitCommand) -> Result<ProgramOptions, Me
     // ```ts
     // pauseMilliseconds: values.pause === undefined ? undefined : Number(values.pause)
     // ```
-    let pause_milliseconds: Option<f64> = command
-        .pause
-        .as_deref()
-        .map(parse_js_number);
+    let pause_milliseconds: Option<f64> = command.pause.as_deref().map(parse_js_number);
     // What: Return the validated options record.
     // Why:  the program runs from this one checked configuration.
     //

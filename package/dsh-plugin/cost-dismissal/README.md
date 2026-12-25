@@ -7,6 +7,11 @@ and `agent/turn-stopping`.
 The Claude Code twin is the `cccd` hook of `package/claude-code-plugin/cost-dismissal`;
 both write one shared log.
 
+The plugin is in no DSH profile,
+and it stays out until the owner says otherwise,
+as do the hook and the Pi extension
+([the owner's answers](../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md)).
+
 ## Pi dependency trust
 
 PJL:

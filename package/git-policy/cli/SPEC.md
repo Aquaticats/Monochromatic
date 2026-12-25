@@ -2220,6 +2220,27 @@ Single copies and foreground deletion keep the sequential sweep.
 The timing record reports the copy count as `notes.copiedWorktrees` and the maximum group size as `notes.copyScanWorkers`.
 Both values are zero when the snapshot has no eligible copies.
 
+The leave-out of a snapshot finds what to set aside before it moves any of it.
+It lists the snapshot's folders one depth after another,
+up to eight at once within the host's CPU and memory budget,
+and each folder once.
+It does not list the snapshot's own Git directory,
+the trash parent,
+a folder it sets aside by name,
+or anything below another checkout.
+A folder that cannot be listed,
+or a reader that panics,
+fails the add before anything this walk found is moved.
+The moves then run one at a time in the order of the paths.
+What is set aside before the walk,
+an earlier add's trash and the copies of registered worktrees,
+has already moved by then.
+The timing record holds `notes.leaveOutFoldersListed`,
+`notes.leaveOutEntriesListed`,
+`notes.leaveOutEntryLookups` and `notes.leaveOutWalkMs` for the walk,
+and `notes.leaveOutMoveMs` for the moves of what it found.
+`notes.leaveOutMoves` counts every directory the whole leave-out set aside.
+
 Everything else the leave-out sets aside,
 the caches,
 the other checkouts and the run records,
@@ -4413,6 +4434,46 @@ and where they cannot be listed it stays with that reason.
 The reason of a file that differs or is missing names the folder that was compared,
 and where that is not the checkout of the branch the work landed on,
 why that folder was taken.
+
+One kind of difference keeps nothing:
+a file of a ZFS clone that stands as the add put it there
+(`src/extra_working_folders_for_one_project/reading_the_ignored_files_and_stage_containers_standing_in_the_tree/an_ignored_file_unchanged_since_a_second.rs`).
+The usual way to such a difference is a change of the compared checkout's own file after the add copied it.
+A file or link that differs is left out of the files that keep the worktree only when every one of these holds,
+and keeps it as before when any one is not proved.
+
+- The compared checkout has a file at the same path where the worktree has a file,
+  or a link where it has a link.
+  Without one the worktree's copy can be the last.
+- The worktree is a clone a ZFS add made.
+  A worktree of the ordinary route has no such proof.
+- The pool answers for the clone under the recorded GUID,
+  the clone names the add's snapshot as its origin,
+  and that snapshot answers under its recorded GUID with a creation time.
+- The creation time is neither later than now nor later than the moment the add wrote its record beside the
+  registration.
+- The change time (`ctime`) of the file,
+  and of every folder between the worktree and the file,
+  is before the second of that creation time.
+  ZFS says the creation time in whole seconds,
+  so a change within that second counts.
+  A write,
+  also through `mmap`,
+  a rename,
+  a change of mode,
+  a new hard link and a change of the modification time each move a file's change time,
+  and no program can set it back.
+  Renaming a folder moves the folder's change time and no change time below it,
+  which is why the folders are asked.
+  A folder also gets a new change time when a name in it is added or removed,
+  so an untouched file in such a folder keeps the worktree;
+  the worktree's own top folder is not asked.
+
+One limit stays:
+a computer clock that was set back after the add and set right again before the landing is not noticed,
+and a change made while it was back can carry a time older than the snapshot.
+`git worktree remove` without `--force` compares no ignored file with another checkout,
+so this changes nothing there.
 
 The ordinary add writes `monochromatic-git-policy-cli-worktree-added` in the registration directory.
 An ordinary marker contains the worktree's absolute path and a line feed.

@@ -259,6 +259,9 @@ pub struct ShortcutRequest {
     pub picker_overlay: bool,
     /// True while an input method is composing text.
     pub composing: bool,
+    /// True while a message with `Undo` is on the screen,
+    ///  which is the only time the Undo chord is bound (D163).
+    pub undo_offered: bool,
 }
 
 /// What:
@@ -488,6 +491,14 @@ pub(crate) fn scope_allows(
         Scope::FolderList => on_player && request.zone == FocusZone::FolderList,
         Scope::TrackList => on_player && request.zone == FocusZone::TrackList,
         Scope::Popup => on_player && request.in_popup,
+        // What:     The row applies only while the message is there and no text field holds the keyboard.
+        // Why:      D163: without the message the chord is nobody's, and a field keeps its own Undo of typing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Scope.UndoOffered => request.undoOffered && request.zone !== "text-field";
+        // ```
+        Scope::UndoOffered => request.undo_offered && request.zone != FocusZone::TextField,
         Scope::PickerOverlay => on_player && request.picker_overlay,
         Scope::SearchPage => request.route == KeyRoute::Search,
         Scope::SearchField => {
