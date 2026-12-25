@@ -2,9 +2,10 @@
 
 Hands the files named by a second start of a desktop program to the program that already runs,
 over the session bus on Linux,
+through a per-person named pipe on Windows,
 and carries later opens into the running program.
 On macOS it adds the delegate method that receives Finder's open URLs in the running program.
-On a system without that bus or AppKit the crate compiles and answers that there is no bus.
+On a system without those the crate compiles and answers that there is no bus.
 
 ## Use
 
@@ -172,9 +173,40 @@ and the system's privacy question for a song in Downloads,
 Desktop or Documents;
 the steps are in the plan's list under "macOS".
 
+## On Windows
+
+A start serves one local named pipe named for the application,
+the Windows session number and the current user's SID,
+with an SDDL permission list that allows only that person.
+The first start creates the one pipe instance and becomes the holder (D171).
+A later start connects to it within the crate's bound,
+gives the running player the right to come forward (`AllowSetForegroundWindow`),
+sends its paths as exact UTF-16 code units or sends none,
+reads the one-byte answer within the same bound and ends with `Started::HandedOver`.
+A later start without songs is handed over too and delivers an empty open,
+which the running player uses to bring its window forward (D175).
+A start whose owner hangs,
+refuses or disappears before answering returns `Started::Alone`
+and goes on as its own program.
+Paths keep their exact UTF-16 code units,
+so long paths and lone surrogates arrive unchanged.
+
+The owner gathers the paths that arrive in one burst:
+the first start's own paths and the later starts' requests wait for a quiet time of 100 ms after the last
+new request,
+capped at 2 s from the first (Written by Claude).
+The gathered paths then go to the program as one `Opened`,
+sorted by case-folded UTF-16 path order.
+Explorer starting one process for each selected song therefore yields one list,
+not one visit after another,
+up to twenty songs.
+`Holder::release_name` signals the pipe thread's stop event and joins it,
+so the pipe name is gone as the first step of quitting.
+
 ## Other systems
 
-On Windows and every other system without Linux's bus or macOS's AppKit
+On every other system without Linux's bus,
+macOS's AppKit or Windows's named pipe
 the crate has no bus and no dependencies beyond `tracing`.
 `hand_over_or_serve` returns `Started::Alone` without looking at its arguments,
 `install_macos_open_handler` does nothing,

@@ -16,38 +16,28 @@
 /// import { sortPaths } from './wire';
 /// ```
 use std::path::PathBuf;
-/// Imports the shared owner and the lock guard of the thread handle.
+/// Imports the shared owner of the delivery state.
 /// What:
-///     `Arc` counts owners of one value across threads;
-///     `Mutex` and `MutexGuard` give one owner a turn;
-///     `JoinHandle` names the server thread.
+///     `Arc` counts owners of one value across threads.
 /// Why:
-///     The server thread is created at start and joined when the player quits.
+///     The pipe thread and the holder both own the delivery state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: every object is shared by reference.
 /// ```
-use std::sync::{
-    Arc,
-    Mutex,
-    MutexGuard,
-};
-/// Imports the thread spawner.
+use std::sync::Arc;
+/// Imports the thread sleep call used after a failed connect start.
 /// What:
-///     `JoinHandle` is the thread's handle after spawning;
-///     `thread::Builder` creates a named thread and reports spawn failure.
+///     `thread::sleep` pauses the pipe thread briefly.
 /// Why:
-///     The pipe is served on a thread of its own while the engine runs.
+///     A broken connect start must not spin the server loop.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { spawn } from 'node:worker_threads';
 /// ```
-use std::thread::{
-    self,
-    JoinHandle,
-};
+use std::thread;
 /// Imports the time types and deadline helpers.
 /// What:
 ///     `Duration` is a length of time;

@@ -83,9 +83,8 @@ use super::wire::{
     ACCEPTED_BYTE,
     write_request,
 };
-/// Imports the Win32 handle and generic read/write rights.
+/// Imports the generic read and write rights.
 /// What:
-///     `HANDLE` is a Win32 kernel handle;
 ///     `GENERIC_READ` and `GENERIC_WRITE` request read and write access.
 /// Why:
 ///     `CreateFileW` opens the pipe for a request and its answer.
@@ -97,7 +96,6 @@ use super::wire::{
 use windows::Win32::Foundation::{
     GENERIC_READ,
     GENERIC_WRITE,
-    HANDLE,
 };
 /// Imports the file-open call and its pipe flags.
 /// What:

@@ -3203,15 +3203,6 @@ name = "monochromatic-common-folder"
 version = "0.1.0"
 
 [[package]]
-name = "monochromatic-disk-stored-names"
-version = "0.1.0"
-dependencies = [
- "libc",
- "unicode-normalization",
- "windows-sys 0.101.0",
-]
-
-[[package]]
 name = "monochromatic-debounced-folder-watch"
 version = "0.1.0"
 dependencies = [
@@ -3232,6 +3223,15 @@ dependencies = [
  "windows 0.101.0",
  "zbus 6.8.0",
  "zruntime",
+]
+
+[[package]]
+name = "monochromatic-disk-stored-names"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "unicode-normalization",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -3298,6 +3298,7 @@ dependencies = [
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
  "tracing",
+ "windows 0.101.0",
  "zbus 6.8.0",
  "zruntime",
 ]
@@ -3383,8 +3384,8 @@ dependencies = [
  "libc",
  "monochromatic-common-folder",
  "monochromatic-debounced-folder-watch",
- "monochromatic-disk-stored-names",
  "monochromatic-desktop-notification",
+ "monochromatic-disk-stored-names",
  "monochromatic-drive-answer",
  "monochromatic-drive-unmount-notice",
  "monochromatic-file-read-ahead",

@@ -134,8 +134,8 @@ pub(crate) fn win32_code(error: &windows::core::Error) -> u32 {
 /// class OwnedHandle { constructor(private handle: number) {} close() { closeHandle(this.handle); } }
 /// ```
 pub(crate) struct OwnedHandle {
-    /// The raw Win32 handle this owner closes once.
-    raw: HANDLE,
+    /// The handle value as an integer so this owner may cross threads like the closures that own it.
+    raw: usize,
 }
 
 /// Methods of `OwnedHandle`.
@@ -158,7 +158,7 @@ impl OwnedHandle {
         // return new OwnedHandle(raw);
         // ```
         return OwnedHandle {
-            raw,
+            raw: raw.0 as usize,
         };
     }
 
@@ -179,7 +179,7 @@ impl OwnedHandle {
         // ```ts
         // return this.raw;
         // ```
-        return self.raw;
+        return HANDLE(self.raw as _);
     }
 }
 
@@ -211,7 +211,7 @@ impl Drop for OwnedHandle {
         // closeHandle(this.raw);
         // ```
         // SAFETY: this wrapper owns the handle and closes it once.
-        let _ = unsafe { CloseHandle(self.raw) };
+        let _ = unsafe { CloseHandle(HANDLE(self.raw as _)) };
     }
 }
 
@@ -225,8 +225,8 @@ impl Drop for OwnedHandle {
 /// class OwnedEvent { constructor(private handle: number) {} }
 /// ```
 pub(crate) struct OwnedEvent {
-    /// The raw event handle this owner closes once.
-    raw: HANDLE,
+    /// The event handle value as an integer so the holder and server thread may cross threads.
+    raw: usize,
 }
 
 /// Methods of `OwnedEvent`.
@@ -248,7 +248,7 @@ impl OwnedEvent {
         // ```ts
         // return this.raw;
         // ```
-        return self.raw;
+        return HANDLE(self.raw as _);
     }
 }
 
@@ -280,7 +280,7 @@ impl Drop for OwnedEvent {
         // closeHandle(this.raw);
         // ```
         // SAFETY: this wrapper owns the event and closes it once.
-        let _ = unsafe { CloseHandle(self.raw) };
+        let _ = unsafe { CloseHandle(HANDLE(self.raw as _)) };
     }
 }
 
@@ -313,7 +313,7 @@ pub(crate) fn create_event() -> Result<OwnedEvent, String> {
     // ```
     return match created {
         Ok(raw) => Ok(OwnedEvent {
-            raw,
+            raw: raw.0 as usize,
         }),
         Err(error) => Err(format!("cannot create the pipe wait event: {error}")),
     };
@@ -349,7 +349,7 @@ pub(crate) fn create_stop_event() -> Result<OwnedEvent, String> {
     // ```
     return match created {
         Ok(raw) => Ok(OwnedEvent {
-            raw,
+            raw: raw.0 as usize,
         }),
         Err(error) => Err(format!("cannot create the pipe stop event: {error}")),
     };
