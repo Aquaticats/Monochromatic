@@ -143,7 +143,7 @@ await describe({
       name: 'resolveBackendKind throws on an unknown backend',
       fn: async () => {
         using _env = withEnv('MVM_BACKEND', undefined,);
-        expect(() => resolveBackendKind('aws',),).toThrow('unknown backend',);
+        expect(() => resolveBackendKind('no-such-backend',),).toThrow('unknown backend',);
       },
     },),
     it({

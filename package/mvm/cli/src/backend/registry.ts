@@ -178,7 +178,7 @@ const BACKEND_KIND_LIST: string = Object.keys(BACKENDS,)
  @example
  ```ts
  isKnownBackendKind('hetzner'); // true
- isKnownBackendKind('aws');     // false
+ isKnownBackendKind('no-such-backend'); // false
  ```
  */
 export function isKnownBackendKind(value: string,): value is BackendKind {

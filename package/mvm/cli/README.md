@@ -1080,9 +1080,10 @@ plus one for each quota whose default has to be asked.
 No more run at once than the computer has processors.
 
 Measured against Amazon on 2026-12-25,
-from one computer with a load average between 83 and 95:
-41 s and 47 s for a first listing of a day,
-57 s for a later one.
+one run each,
+from one computer with a load average between 65 and 95:
+41 s for a first listing of a day
+and 57 s for a later one.
 The time there is mostly `aws` starting,
 three starts one after another,
 so it follows how busy the computer is;

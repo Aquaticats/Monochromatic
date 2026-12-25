@@ -49,13 +49,29 @@ import {
   limitsClause,
 } from './sizes-lines.ts';
 import {
-  allowsNothing,
   readEveryRegion,
   readRequestableTypes,
   regionsToSearch,
 } from './sizes-region-reads.ts';
+import type { AwsLimits, } from './reads.ts';
 
 //region Listing
+
+/**
+ Whether the limits leave the account nothing to rent.
+
+ @param spot - vCPUs that may run as spot
+
+ @param onDemand - vCPUs that may run on demand
+
+ @returns whether both are zero
+ */
+function allowsNothing({
+  onDemand,
+  spot,
+}: AwsLimits,): boolean {
+  return (spot <= 0) && (onDemand <= 0);
+}
 
 /**
  An offer's hourly price.

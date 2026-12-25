@@ -14,7 +14,6 @@ import {
   readOnDemandPrices,
   readRegions,
   readSpotPrices,
-  type AwsLimits,
 } from './reads.ts';
 import {
   requestableTypes,
@@ -68,30 +67,9 @@ export async function regionsToSearch(location?: string,): Promise<readonly stri
 }
 
 /**
- Whether the limits leave the account nothing to rent.
-
- @param spot - vCPUs that may run as spot
-
- @param onDemand - vCPUs that may run on demand
-
- @returns whether both are zero
-
- @example
- ```ts
- allowsNothing({ onDemand: 0, spot: 0 }); // true
- ```
- */
-export function allowsNothing({
-  onDemand,
-  spot,
-}: AwsLimits,): boolean {
-  return (spot <= 0) && (onDemand <= 0);
-}
-
-/**
- Reads one region: its limits first, so that a region where the account may use
- nothing is asked nothing more, and so that spot prices are asked only for the
- types the spot limit allows.
+ Reads one region: its limits first, so that spot prices are asked only for the
+ types the spot limit allows. Where both limits are zero, no spot type is within
+ them and no price list is asked for, so nothing more is asked there.
 
  @param now - moment of this listing
 
@@ -114,14 +92,6 @@ async function readRegion({
    What the account may run here.
    */
   const limits = await readLimits(region,);
-  if (allowsNothing(limits,)) {
-    return {
-      limits,
-      region,
-      spotPrices: new Map(),
-      types: [],
-    };
-  }
   /**
    Types a request may get.
    */
