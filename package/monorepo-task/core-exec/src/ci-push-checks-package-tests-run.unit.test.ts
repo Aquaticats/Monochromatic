@@ -30,6 +30,7 @@ import {
   packageTestsOutputLinesOf,
   redReasonOf,
   runStreamed,
+  shardCountOfWork,
   summaryLinesOf,
   testPackages,
   typeCheckRedReasonOf,
@@ -212,6 +213,22 @@ await describe({
       ],
     },),
     describe({
+      name: shardCountOfWork.name,
+      children: [
+        it({
+          name: 'starts no more shards than there are packages, so no leg is left without one for its step to refuse',
+          fn: async () => {
+            expect(shardCountOfWork({
+              estimatedMilliseconds: 5_000_000,
+              targetMilliseconds: 600_000,
+              setupMilliseconds: 100_000,
+              packageCount: 1,
+            },),).toBe(1,);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: buildLayoutOf.name,
       children: [
         it({
@@ -238,6 +255,53 @@ await describe({
     describe({
       name: testPackages.name,
       children: [
+        it({
+          name: 'gives a package\'s stated variables to its own tests and to no other package\'s',
+          fn: async () => {
+            /**
+             What each package's tests were given.
+             */
+            const given: string[] = [];
+            await testPackages({
+              folders: [
+                'package/states/core',
+                'package/plain/core',
+              ],
+              cwd: '/nowhere',
+              needsOf: needsFrom({},),
+              needs: [
+                {
+                  folder: 'package/states/core',
+                  needs: ['env:STATED_ABSENCE=1',],
+                  reason: 'its runner lacks something its tests may be told about',
+                },
+              ],
+              targetsOf: async function noTargets() {
+                return targetsIn('',);
+              },
+              runTest: async function test({
+                folder,
+                environment,
+              },) {
+                given.push(`${folder} ${JSON.stringify(environment,)}`,);
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              print: function quiet() {
+                // The lines go to the step's log in the job.
+              },
+              printError: function quiet() {
+                // The lines go to the step's log in the job.
+              },
+            },);
+            expect(given,).toStrictEqual([
+              'package/states/core {"STATED_ABSENCE":"1"}',
+              'package/plain/core {}',
+            ],);
+          },
+        },),
         it({
           name: 'builds a shared dependency once, keeps a package whose build failed out of its tests, and runs the tests of the others',
           fn: async () => {
@@ -622,6 +686,37 @@ await describe({
             print('ghijkl',);
             print('mnop\nnext\n',);
             expect(printed.join('',),).toBe('short\nabcdefgh [the rest of this line is not printed]\nnext\n',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the environment of a task',
+      children: [
+        it({
+          name: 'holds the variables given beside this process\'s own, and adds none when none is given',
+          fn: async () => {
+            /**
+             Prints the variable and whether the process kept its search path.
+             */
+            const script = 'process.stdout.write((process.env.STATED_ABSENCE || "unset") + " " + (process.env.PATH ? "path" : "no path"))';
+            expect((await runStreamed({
+              file: process.execPath,
+              args: [
+                '--eval',
+                script,
+              ],
+              cwd: process.cwd(),
+              environment: { STATED_ABSENCE: '1', },
+            },)).output,).toBe('1 path',);
+            expect((await runStreamed({
+              file: process.execPath,
+              args: [
+                '--eval',
+                script,
+              ],
+              cwd: process.cwd(),
+            },)).output,).toBe('unset path',);
           },
         },),
       ],

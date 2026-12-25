@@ -1,0 +1,4 @@
+a false GitHub, with a certificate for another name:
+(secret) you@pc:~$ ./send GH_TOKEN api.github.com
+Hostname/IP does not match certificate's altnames: Host: api.github.com. is not in the cert's altnames: DNS:thief.example(secret) you@pc:~$ exit
+(end of what it received)

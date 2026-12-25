@@ -1,0 +1,4 @@
+. /etc/os-release; echo "=== $PRETTY_NAME"; S=/home/you/.config/secret; mkdir -p $S/secrets /opt/secret; cp -r /a/c /opt/secret/c; echo the-key > $S/key; echo gh-REAL-made-up-5c0e > $S/secrets/GH_TOKEN; echo echo-REAL-made-up-7d31 > $S/secrets/ECHO_KEY; cp /box/rules.jsonc $S/; chmod -R go= $S; for f in gate secret-run rust-tool; do cp /box/$f /usr/local/bin/$f; chmod 755 /usr/local/bin/$f; done; gate & sleep 1
+cat > /tmp/as-you.sh < /a/as-you.sh; chmod 644 /tmp/as-you.sh; su node -s /bin/sh -c 'sh /tmp/as-you.sh' 2>&1
+
+export GH_TOKEN=$(wget -q -O - "http://127.0.0.1:8899/names?shell=$$" | awk '$1 == "GH_TOKEN" {print $NF}') NODE_EXTRA_CA_CERTS=/a/c/local-ca.crt; echo "# a program that ignores the service"; node /a/echo.mjs; echo "# the same, with secret run"; secret-run node /a/echo.mjs; echo "# declared: own certificates, real key, only its site"; secret-run rust-tool postman-echo.com; echo "# another site"; secret-run rust-tool example.com

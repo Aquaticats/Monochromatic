@@ -538,8 +538,10 @@ fn a_program_path_with_an_equals_sign_is_refused_as_a_service_and_starts_beside_
         "{events:?}"
     );
     assert!(
-        events.iter().any(|event| return event
-            .starts_with("detached /srv/user/a=b/wg-quicker-exempt __sentinel")),
+        events
+            .iter()
+            .any(|event| return event
+                .starts_with("detached /srv/user/a=b/wg-quicker-exempt __sentinel")),
         "{events:?}"
     );
 }

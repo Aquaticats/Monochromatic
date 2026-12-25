@@ -136,9 +136,7 @@ fn drain_pipes_within(
             }
             match pipes[index].stream.read(&mut buffer) {
                 Ok(0) => finished.push(index),
-                Ok(count) => pipes[index]
-                    .bytes
-                    .extend_from_slice(&buffer[..count]),
+                Ok(count) => pipes[index].bytes.extend_from_slice(&buffer[..count]),
                 Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
                 Err(_) => finished.push(index),
             }

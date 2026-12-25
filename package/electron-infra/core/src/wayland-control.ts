@@ -10,7 +10,10 @@
 import { once, } from 'node:events';
 import { constants, } from 'node:fs';
 import { access, } from 'node:fs/promises';
-import { createConnection, } from 'node:net';
+import {
+  createConnection,
+  type Socket,
+} from 'node:net';
 import { setTimeout as wait, } from 'node:timers/promises';
 
 import { isMissingPathError, } from './stage.js';
@@ -133,7 +136,59 @@ function parseSocketResponse({ value, }: { readonly value: unknown; },): string 
 }
 
 /**
+ Makes a failed write leave a control socket open to be read, and keeps why writes failed.
+
+ Node destroys a socket at its first failed write and drops what the kernel still holds unread, so a response the server
+ had already sent is lost with it. With this, reading the response decides what came of the command. Only single-chunk
+ writes are taken over, which is what one command written to a connected socket is.
+
+ @param client - socket whose writes are taken over
+
+ @returns failures of its writes, filled as they come, in their order
+
+ @mutates client - replaces its `_write`, the step a stream writes one chunk with
+
+ @example
+ ```ts
+ const writeFailures = keepReadingAfterAFailedWrite({ client: createConnection(socketPath), });
+ ```
+ */
+function keepReadingAfterAFailedWrite({ client, }: { readonly client: Socket; },): readonly Error[] {
+  /**
+   Failures of writes on the socket, in the order they came.
+   */
+  const writeFailures: Error[] = [];
+  /**
+   The socket's own way of writing one chunk.
+   */
+  const writeAsASocketDoes = client
+    ._write
+    .bind(client,);
+  client._write = function writeWithoutEndingTheSocket(
+    chunk: unknown,
+    encoding: BufferEncoding,
+    // oxlint-disable-next-line promise/prefer-await-to-callbacks -- Node's stream contract: `_write` reports by calling this; see doc/lint/prefer-await-to-callbacks-stream-write.md
+    callback: (failure?: Error) => void,
+  ): void {
+    writeAsASocketDoes(
+      chunk,
+      encoding,
+      function keepWriteFailure(failure?: unknown,): void {
+        if (Error.isError(failure,))
+          writeFailures.push(failure,);
+        // The stream is told the chunk was written: a failure given to it would destroy the socket.
+        // oxlint-disable-next-line promise/prefer-await-to-callbacks -- Node's stream contract: `_write` reports by calling this; see doc/lint/prefer-await-to-callbacks-stream-write.md
+        callback();
+      },
+    );
+  };
+  return writeFailures;
+}
+
+/**
  Sends one command to the nested compositor control socket.
+
+ A response line the server sent counts even when writing the command then fails.
  
  @param command - Newline-free control protocol command.
  
@@ -160,6 +215,10 @@ export async function sendControlCommand(
    */
   const client = createConnection(socketPath,);
   client.setEncoding('utf8',);
+  /**
+   Why writes of the command failed, none while they succeed.
+   */
+  const writeFailures = keepReadingAfterAFailedWrite({ client, },);
   client.on(
     'error',
     function handleLateSocketError(): void {
@@ -215,7 +274,14 @@ export async function sendControlCommand(
         return parseSocketResponse({ value: response.text, },);
       }
     }
-    throw new Error('Control socket closed before sending a response line.',);
+    /**
+     The first failed write, which says why no response could come when there was one.
+     */
+    const [writeFailure,] = writeFailures;
+    throw new Error(
+      'Control socket closed before sending a response line.',
+      { cause: writeFailure, },
+    );
   }
   catch (error: unknown) {
     client.destroy();

@@ -18,7 +18,6 @@ import { join, } from 'node:path';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -27,6 +26,7 @@ import {
   installFakeFlatpak,
   runCli,
 } from './fixture.cli-harness.ts';
+import { it, } from './fixture.test-limits.ts';
 
 /**
  Domains the fake virsh lists: one managed by mvm and one that is not.

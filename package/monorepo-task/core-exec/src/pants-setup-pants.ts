@@ -30,6 +30,7 @@ import {
   runnerPlatform,
   withPathFirst,
 } from './pants-setup-values.ts';
+import { GUARD_FOLDER_NAME, } from './pants-program-on-search-path.ts';
 
 /**
  Permission bits of the installed binary: the owner reads, writes and runs it, everyone else reads and runs it.
@@ -41,7 +42,7 @@ const EXECUTABLE_MODE = 0o755;
  */
 const GUARD_FOLDER = join(
   import.meta.dirname,
-  'on-search-path-before-the-locked-pants',
+  GUARD_FOLDER_NAME,
 );
 
 /**
