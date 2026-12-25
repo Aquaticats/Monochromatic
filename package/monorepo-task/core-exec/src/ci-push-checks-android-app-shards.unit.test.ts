@@ -1,0 +1,288 @@
+/**
+ The Android app's check division: every task on exactly one measured matrix leg, the unmeasured default, the tools each
+ leg needs, the Kotlin linter on the detekt leg, and one record only when both record parts succeeded.
+
+ @module
+ */
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  ANDROID_APP_LINTER_KOTLIN_MILLISECONDS,
+  ANDROID_APP_LINTER_KOTLIN_SHARD_TASK,
+  ANDROID_APP_MILLISECONDS,
+  ANDROID_APP_TASK_DEPENDENCIES,
+  ANDROID_APP_TASKS,
+  ANDROID_APP_TOOLS,
+  ANDROID_APP_TOOLS_OF_TASK,
+  DEFAULT_ANDROID_APP_MILLISECONDS,
+  androidAppMillisecondsOf,
+  androidAppShardCountOf,
+  androidAppShardMatrixOf,
+  androidAppShardTasksOf,
+  androidAppToolsOfTasks,
+  type AndroidAppTask,
+} from '../dist/final/node/ci-push-checks-android-app-testing.mjs';
+import {
+  CHECK_CATALOGUE,
+  recordEntriesInJobsOf,
+  recordStepNameOf,
+  type PushCheck,
+} from '../dist/final/node/ci-push-checks-testing.mjs';
+
+/**
+ The task address of the app's unit test task.
+ */
+const UNIT_APP_TASK = '//package/music-player/android-app:test.unit.app';
+
+/**
+ A matrix leg as the workflow reads it.
+ */
+type MatrixLeg = {
+  readonly shard: number;
+  readonly shards: number;
+  readonly linter: boolean;
+  readonly tools: string;
+};
+
+/**
+ The matrix legs of one plan call, parsed as the workflow's `fromJSON` does.
+
+ @param runs - whether the app check runs
+
+ @param linterKotlinRuns - whether the Kotlin linter check runs
+
+ @returns the parsed legs
+
+ @example
+ ```ts
+ matrixLegsOf({ runs: true, linterKotlinRuns: false });
+ ```
+ */
+function matrixLegsOf({
+  runs,
+  linterKotlinRuns,
+}: {
+  readonly runs: boolean;
+  readonly linterKotlinRuns: boolean;
+},): readonly MatrixLeg[] {
+  return JSON.parse(androidAppShardMatrixOf({
+    runs,
+    linterKotlinRuns,
+  },),) as readonly MatrixLeg[];
+}
+
+/**
+ The task addresses of some tasks.
+
+ @param tasks - the tasks
+
+ @returns each task address
+
+ @example
+ ```ts
+ addressesOf(ANDROID_APP_TASKS);
+ ```
+ */
+function addressesOf(tasks: readonly AndroidAppTask[],): readonly string[] {
+  return tasks.map(function addressOf(task: AndroidAppTask,): string {
+    return task.task;
+  },);
+}
+
+/**
+ The tools a matrix leg names, split into its words.
+
+ @param tools - the matrix leg's tools text
+
+ @returns each tool id
+
+ @example
+ ```ts
+ toolWordsOf('java android-sdk');
+ ```
+ */
+function toolWordsOf(tools: string,): readonly string[] {
+  return tools === '' ? [] : tools.split(' ',);
+}
+
+/**
+ The Android app check in the catalogue.
+
+ @returns the catalogue's entry for `music-player-android-app`
+
+ @throws {@link Error} When the catalogue holds none
+
+ @example
+ ```ts
+ androidAppCheck().id;
+ ```
+ */
+function androidAppCheck(): PushCheck {
+  const check = CHECK_CATALOGUE.find(function isAndroidApp(candidate: PushCheck,): boolean {
+    return candidate.id === 'music-player-android-app';
+  },);
+  if (check === undefined) throw new Error('the catalogue holds no music-player-android-app check',);
+  return check;
+}
+
+await describe({
+  name: '',
+  children: [
+    describe({
+      name: 'the measured task times',
+      children: [
+        it({
+          name: 'names every check task and the native build dependency, and falls back to the default for an unmeasured task',
+          fn: async () => {
+            for (const task of ANDROID_APP_TASKS) {
+              expect(ANDROID_APP_MILLISECONDS[task.task],).toBeDefined();
+            }
+            for (const dependency of Object.values(ANDROID_APP_TASK_DEPENDENCIES,).flat()) {
+              expect(ANDROID_APP_MILLISECONDS[dependency],).toBeDefined();
+            }
+            expect(androidAppMillisecondsOf({ task: '//package/a:unmeasured', },),).toBe(DEFAULT_ANDROID_APP_MILLISECONDS,);
+          },
+        },),
+        it({
+          name: 'counts the Pants build.native dependency in the instrumented APK task time',
+          fn: async () => {
+            const instrumented = '//package/music-player/android-app:test.instrumented.build';
+            const dependency = '//package/music-player/android-app:build.native';
+            expect(ANDROID_APP_TASK_DEPENDENCIES[instrumented],).toContain(dependency,);
+            expect(androidAppMillisecondsOf({ task: instrumented, },),).toBe(
+              (ANDROID_APP_MILLISECONDS[instrumented] ?? 0)
+              + (ANDROID_APP_MILLISECONDS[dependency] ?? 0),
+            );
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the task division',
+      children: [
+        it({
+          name: 'puts test.unit.app alone on one leg and every other task on the other, longest first',
+          fn: async () => {
+            const first = addressesOf(androidAppShardTasksOf({ shard: { index: 1, total: 2, }, },),);
+            const second = addressesOf(androidAppShardTasksOf({ shard: { index: 2, total: 2, }, },),);
+            expect(first,).toStrictEqual([UNIT_APP_TASK,],);
+            expect(second,).toStrictEqual(addressesOf(ANDROID_APP_TASKS,)
+              .filter(function isOther(task: string,): boolean {
+                return task !== UNIT_APP_TASK;
+              },),);
+            expect(androidAppShardCountOf({ runs: true, linterKotlinRuns: false, },),).toBe(2,);
+            expect(androidAppShardCountOf({ runs: true, linterKotlinRuns: true, },),).toBe(2,);
+            expect(ANDROID_APP_LINTER_KOTLIN_MILLISECONDS,).toBeGreaterThan(0,);
+          },
+        },),
+        it({
+          name: 'leaves no task out and runs no task twice across both legs, or over the one leg',
+          fn: async () => {
+            const all = addressesOf(ANDROID_APP_TASKS,);
+            const first = addressesOf(androidAppShardTasksOf({ shard: { index: 1, total: 2, }, },),);
+            const second = addressesOf(androidAppShardTasksOf({ shard: { index: 2, total: 2, }, },),);
+            const together = [...first, ...second,];
+            expect(together.toSorted(),).toStrictEqual(all.toSorted(),);
+            expect(new Set(together,).size,).toBe(all.length,);
+            expect(addressesOf(androidAppShardTasksOf({ shard: { index: 1, total: 1, }, },),).toSorted(),).toStrictEqual(all.toSorted(),);
+          },
+        },),
+        it({
+          name: 'gives every task tools only for what it needs, and a new task the whole set',
+          fn: async () => {
+            expect(androidAppToolsOfTasks({ tasks: [], linterKotlin: false, },),).toStrictEqual([],);
+            expect(ANDROID_APP_TOOLS_OF_TASK[UNIT_APP_TASK],).not.toContain('cargo:cargo-ndk',);
+            expect(ANDROID_APP_TOOLS_OF_TASK[UNIT_APP_TASK],).not.toContain('cargo:cargo-nextest',);
+            expect(androidAppToolsOfTasks({ tasks: ['//package/a:new',], linterKotlin: false, },),).toStrictEqual(ANDROID_APP_TOOLS,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: androidAppShardMatrixOf.name,
+      children: [
+        it({
+          name: 'gives the detekt leg the Kotlin linter and each leg only its tasks\' tools',
+          fn: async () => {
+            const legs = matrixLegsOf({ runs: true, linterKotlinRuns: true, },);
+            expect(legs,).toHaveLength(2,);
+            expect(legs.map(function shardOf(leg: MatrixLeg,): number {
+              return leg.shard;
+            },),).toStrictEqual([1, 2,],);
+            const linterLegs = legs.filter(function runsLinter(leg: MatrixLeg,): boolean {
+              return leg.linter;
+            },);
+            expect(linterLegs,).toHaveLength(1,);
+            const linterLeg = linterLegs[0];
+            if (linterLeg === undefined) throw new Error('no matrix leg runs the Kotlin linter',);
+            const detektLeg = legs.find(function hasDetekt(leg: MatrixLeg,): boolean {
+              return addressesOf(androidAppShardTasksOf({ shard: { index: leg.shard, total: leg.shards, }, },),)
+                .includes(ANDROID_APP_LINTER_KOTLIN_SHARD_TASK,);
+            },);
+            expect(linterLeg.shard,).toBe(detektLeg?.shard,);
+            for (const leg of legs) {
+              const tasks = addressesOf(androidAppShardTasksOf({ shard: { index: leg.shard, total: leg.shards, }, },),);
+              expect(toolWordsOf(leg.tools,),).toStrictEqual(androidAppToolsOfTasks({
+                tasks,
+                linterKotlin: leg.linter,
+              },),);
+            }
+            expect(toolWordsOf(legs[0]?.tools ?? '',),).not.toContain('cargo:cargo-ndk',);
+            expect(toolWordsOf(legs[0]?.tools ?? '',),).not.toContain('cargo:cargo-nextest',);
+            expect(toolWordsOf(legs[1]?.tools ?? '',),).toStrictEqual(ANDROID_APP_TOOLS,);
+          },
+        },),
+        it({
+          name: 'runs the Kotlin linter on no leg when its check is not selected, and alone on one leg with only the JDK when only its check is selected',
+          fn: async () => {
+            const appOnly = matrixLegsOf({ runs: true, linterKotlinRuns: false, },);
+            expect(appOnly.some(function runsLinter(leg: MatrixLeg,): boolean {
+              return leg.linter;
+            },),).toBe(false,);
+            const linterOnly = matrixLegsOf({ runs: false, linterKotlinRuns: true, },);
+            expect(linterOnly,).toHaveLength(1,);
+            expect(linterOnly[0]?.linter,).toBe(true,);
+            expect(toolWordsOf(linterOnly[0]?.tools ?? '',),).toStrictEqual(['java',],);
+            const neither = matrixLegsOf({ runs: false, linterKotlinRuns: false, },);
+            expect(neither,).toHaveLength(1,);
+            expect(neither[0]?.linter,).toBe(false,);
+            expect(toolWordsOf(neither[0]?.tools ?? '',),).toStrictEqual([],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the Android record parts',
+      children: [
+        it({
+          name: 'holds one record only when both matrix legs wrote their part, so one red leg leaves it unrecorded',
+          fn: async () => {
+            const check = androidAppCheck();
+            const base = recordStepNameOf({ check, },);
+            const part = function partOf(index: number, total: number,) {
+              return {
+                name: `${base} part=${String(index,)}/${String(total,)} state=0`,
+                succeeded: true,
+              };
+            };
+            const one = recordEntriesInJobsOf({
+              jobs: [[part(1, 2,),],],
+              checks: CHECK_CATALOGUE,
+            },);
+            expect(one.has(check.id,),).toBe(false,);
+            const both = recordEntriesInJobsOf({
+              jobs: [[part(1, 2,),], [part(2, 2,),],],
+              checks: CHECK_CATALOGUE,
+            },);
+            expect(both.get(check.id,)?.state,).toBe('state=0',);
+          },
+        },),
+      ],
+    },),
+  ],
+},);

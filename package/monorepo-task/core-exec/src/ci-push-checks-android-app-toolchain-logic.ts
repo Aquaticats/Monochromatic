@@ -20,36 +20,19 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { ANDROID_APP_TOOLS, } from './ci-push-checks-android-app-tools.ts';
 import { stripJsonComments, } from './rust-closure-preparation-repository.ts';
 
 //region What the checks need
 
 /**
- The tools of `chromapm.plan.jsonc` the Android app's host checks use.
-
- `rust` carries the Android targets and Clippy, `java` and `android-sdk` run Gradle, `cargo:cargo-ndk` cross-compiles the
- native library, `cargo:cargo-nextest` runs its host tests, `cmake` builds libopus, `cargo-binstall` is what installs
- the two cargo tools, and `bin` is what installs `cargo-binstall` (run 51680329093 failed without it).
+ The environment name each locked tool's later steps need, by the tool that declares it.
  */
-export const ANDROID_APP_TOOLS: readonly string[] = [
-  'bin',
-  'rust',
-  'cargo-binstall',
-  'cargo:cargo-ndk',
-  'cargo:cargo-nextest',
-  'cmake',
-  'java',
-  'android-sdk',
-];
-
-/**
- The names the later steps cannot run without, among those chromapm declares.
- */
-const REQUIRED_NAMES: readonly string[] = [
-  'ANDROID_HOME',
-  'JAVA_HOME',
-  'RUSTUP_TOOLCHAIN',
-];
+const REQUIRED_NAMES_OF_TOOL: Readonly<Record<string, string>> = {
+  'android-sdk': 'ANDROID_HOME',
+  java: 'JAVA_HOME',
+  rust: 'RUSTUP_TOOLCHAIN',
+};
 
 /**
  The file name of the plan.
@@ -166,6 +149,8 @@ export type AndroidAppToolchain = {
 
  @param work - an empty folder outside it for the narrowed plan
 
+ @param tools - the tools this job's tasks need; the whole app tool set when omitted
+
  @param chromapm - runs `chromapm` with these words in a folder and answers its standard output
 
  @returns the declared environment and the program folder
@@ -174,16 +159,18 @@ export type AndroidAppToolchain = {
 
  @example
  ```ts
- await installAndroidAppToolchain({ checkout, work, chromapm });
+ await installAndroidAppToolchain({ checkout, work, tools: ['java'], chromapm });
  ```
  */
 export async function installAndroidAppToolchain({
   checkout,
   work,
+  tools = ANDROID_APP_TOOLS,
   chromapm,
 }: {
   readonly checkout: string;
   readonly work: string;
+  readonly tools?: readonly string[];
   readonly chromapm: (request: {
     readonly args: readonly string[];
     readonly cwd: string;
@@ -207,7 +194,7 @@ export async function installAndroidAppToolchain({
         ),
         'utf8',
       ),
-      tools: ANDROID_APP_TOOLS,
+      tools,
     },),
   );
   await copyFile(
@@ -271,11 +258,12 @@ export async function installAndroidAppToolchain({
   /**
    The names the later steps need and the install did not declare.
    */
-  const absent = REQUIRED_NAMES.filter(function isAbsent(name: string,): boolean {
-    return !Object.hasOwn(
-      environment,
-      name,
-    );
+  const absent = tools.flatMap(function requiredOf(tool: string,): readonly string[] {
+    /**
+     The environment variable this tool must declare, when it has one.
+     */
+    const name = REQUIRED_NAMES_OF_TOOL[tool];
+    return ((name === undefined) || Object.hasOwn(environment, name,)) ? [] : [name,];
   },);
   if (absent.length > 0) {
     throw new Error(`chromapm install declared no ${absent.join(', ',)} in ${ENVIRONMENT_FILE}, so Gradle and cargo-ndk would use the runner image's own tools instead of the locked ones`,);

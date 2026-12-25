@@ -9,6 +9,11 @@
  @module
  */
 
+import {
+  existsSync,
+  readFileSync,
+} from 'node:fs';
+
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import {
   NOTHING_FOUND,
@@ -31,6 +36,17 @@ const JOB_RESULT_SUFFIX = '_RESULT';
  The end of the variable a job's outputs reach this program in.
  */
 const JOB_OUTPUTS_SUFFIX = '_OUTPUTS';
+
+/**
+ The job whose matrix legs publish the Kotlin linter's outcome through an artifact, because matrix job outputs keep
+ only the last leg's value.
+ */
+const ANDROID_APP_JOB = 'music-player-android-app';
+
+/**
+ The variable naming the downloaded artifact file that holds the Kotlin linter's outcome.
+ */
+const LINTER_KOTLIN_OUTCOME_FILE_VARIABLE = 'LINTER_KOTLIN_OUTCOME_FILE';
 
 //endregion The words these reads are written in
 
@@ -133,6 +149,36 @@ const PUBLISH_START_JOBS: readonly string[] = [
 ];
 
 /**
+ The Kotlin linter outcome the job's one linter leg wrote into the artifact the status job downloaded, or nothing when
+ no artifact file was handed over.
+
+ @returns the step outcome as text, or an empty string
+
+ @example
+ ```ts
+ linterKotlinOutcomeOf(); // 'success'
+ ```
+ */
+function linterKotlinOutcomeOf(): string {
+  /**
+   The downloaded artifact file's path, when the workflow handed one over.
+   */
+  const path = process.env[LINTER_KOTLIN_OUTCOME_FILE_VARIABLE] ?? '';
+  if ((path === '') || (!existsSync(path,))) return '';
+  try {
+    return readFileSync(
+      path,
+      'utf8',
+    ).trim();
+  }
+  catch (error) {
+    // A file that cannot be read tells the comparison nothing, which reports the check as unreported instead.
+    void String(error,);
+    return '';
+  }
+}
+
+/**
  Reads the plan and the jobs from the variables the workflow gives this step.
 
  @returns the plan's answers and every job's own answer
@@ -160,18 +206,31 @@ export function inputOf(): StatusInput {
       },
       ...allJobs()
         .map(function read(job: string,): JobAnswer {
+          /**
+           The outputs the job's matrix leg published.
+           */
+          const outputs: Record<string, string> = {
+            ...recordOf({
+              text: process.env[jobVariableOf({
+                job,
+                suffix: JOB_OUTPUTS_SUFFIX,
+              },)] ?? '',
+            },),
+          };
+          if (job === ANDROID_APP_JOB) {
+            /**
+             The Kotlin linter outcome the linter leg's artifact holds.
+             */
+            const linterKotlinOutcome = linterKotlinOutcomeOf();
+            if (linterKotlinOutcome !== '') outputs['linter-kotlin-outcome'] = linterKotlinOutcome;
+          }
           return {
             job,
             result: process.env[jobVariableOf({
               job,
               suffix: JOB_RESULT_SUFFIX,
             },)] ?? '',
-            outputs: recordOf({
-              text: process.env[jobVariableOf({
-                job,
-                suffix: JOB_OUTPUTS_SUFFIX,
-              },)] ?? '',
-            },),
+            outputs,
           };
         },),
       // A run whose workflow hands over no result of such a job holds none to start the publish with.

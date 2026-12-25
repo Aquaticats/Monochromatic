@@ -368,6 +368,7 @@ jobs:
       check-plugin-bundles-fail: ${{ steps.plan.outputs.check-plugin-bundles-fail }}
       check-plugin-bundles-reason: ${{ steps.plan.outputs.check-plugin-bundles-reason }}
       check-music-player-android-app-runs: ${{ steps.plan.outputs.check-music-player-android-app-runs }}
+      check-music-player-android-app-matrix: ${{ steps.plan.outputs.check-music-player-android-app-matrix }}
       check-music-player-android-app-since: ${{ steps.plan.outputs.check-music-player-android-app-since }}
       check-music-player-android-app-record: ${{ steps.plan.outputs.check-music-player-android-app-record }}
       check-music-player-android-app-carry: ${{ steps.plan.outputs.check-music-player-android-app-carry }}
@@ -1868,19 +1869,25 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   music-player-android-app:
-    name: Android music player and Kotlin linter checks
+    name: Android music player and Kotlin linter checks (${{ matrix.shard }}/${{ matrix.shards }})
     needs: quick
 # Every host check of the Android app, in a job of its own, because no other job has an Android SDK, a JDK and a cross
-# compiler. The Kotlin linter's own tests run here too: the JDK and the Gradle cache are here, and the app's detekt check
-# builds the linter anyway. The job starts for what the plan selected of either check, and each check's step runs only
-# when the plan selected that check: the app, a crate its native library is built from, the linter and what its tests
-# read, their toolchain, the job's own programs, and the daily run. Nothing here runs a test on a device; the
-# instrumented APKs are built alone.
+# compiler. The plan divides the app's tasks over two matrix legs of about equal time (ci-push-checks-android-app-shards.ts):
+# `test.unit.app` takes one leg alone, and the other runs the rest, with `test.instrumented.build` carrying its
+# `build.native` dependency and the Kotlin linter's test sharing the detekt leg's linter Gradle build. Each leg restores
+# Gradle and installs only the tools the plan gives its tasks. The job starts for what the plan selected of either
+# check, and each check's step runs only when the plan selected that check: the app, a crate its native library is
+# built from, the linter and what its tests read, their toolchain, the job's own programs, and the daily run. Nothing here
+# runs a test on a device; the instrumented APKs are built alone.
     if: ${{ !cancelled() && (needs.quick.outputs.check-linter-kotlin-runs == 'true' || needs.quick.outputs.check-music-player-android-app-runs == 'true') }}
     runs-on: ubuntu-latest
-# The job took 21 minutes 24 seconds, 19 of them in the checks, in run 51681402680 on 2026-12-24, with the crates built
-# cold and the Gradle downloads restored from the release's entry.
+# The single job took 21 minutes 24 seconds in run 51681402680 on 2026-12-24; its two legs take about 16 minutes each,
+# with one setup of their own. This leaves room for one task to hang to its own step limit.
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.quick.outputs.check-music-player-android-app-matrix) }}
     outputs:
       linter-kotlin-outcome: ${{ steps.linter-kotlin.outcome }}
       music-player-android-app-outcome: ${{ steps.music-player-android-app.outcome }}
@@ -1913,29 +1920,49 @@ jobs:
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: chromapm
-      - name: Install the locked JDK, Android SDK, Rust toolchain and cargo tools
+      - name: Install the locked tools this leg's tasks need
+        if: ${{ matrix.tools != '' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          TOOLS: ${{ matrix.tools }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-toolchain.ts
-# Before the app's checks, which take most of the job's time, so that the linter's verdict is in the log early and a job
-# that reaches its time limit has given it.
+# Before the app's checks on the leg that holds the linter, so that the linter's verdict is in the log early and a job
+# that reaches its time limit has given it. The linter runs on the detekt leg so both share the linter Gradle build.
       - name: Test the Kotlin linter
         id: linter-kotlin
-        if: ${{ needs.quick.outputs.check-linter-kotlin-runs == 'true' }}
+        if: ${{ needs.quick.outputs.check-linter-kotlin-runs == 'true' && matrix.linter == true }}
         continue-on-error: true
         run: node package/monorepo-task/core-exec/src/ci-push-checks-linter-kotlin.ts
       - name: record linter-kotlin ci-push-checks-linter-kotlin-v1
-        if: ${{ !cancelled() && needs.quick.outputs.check-linter-kotlin-record == 'on-success' && needs.quick.outputs.check-linter-kotlin-runs == 'true' && steps.linter-kotlin.outcome == 'success' }}
+        if: ${{ !cancelled() && needs.quick.outputs.check-linter-kotlin-record == 'on-success' && needs.quick.outputs.check-linter-kotlin-runs == 'true' && matrix.linter == true && steps.linter-kotlin.outcome == 'success' }}
         run: echo The Kotlin linter tests passed at this commit
+# A matrix job's outputs keep only the last leg's value, so the linter's outcome reaches the status job as a tiny
+# artifact from the one leg that ran it.
+      - name: Write the Kotlin linter outcome for the status job
+        if: ${{ !cancelled() && needs.quick.outputs.check-linter-kotlin-runs == 'true' && matrix.linter == true }}
+        env:
+          OUTCOME: ${{ steps.linter-kotlin.outcome }}
+        run: printf '%s\n' "$OUTCOME" > linter-kotlin-outcome.txt
+      - name: Keep the Kotlin linter outcome for the status job
+        if: ${{ !cancelled() && needs.quick.outputs.check-linter-kotlin-runs == 'true' && matrix.linter == true }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: linter-kotlin-outcome
+          path: linter-kotlin-outcome.txt
+          if-no-files-found: error
+          retention-days: 1
       - name: Check the Android music player
         id: music-player-android-app
         if: ${{ needs.quick.outputs.check-music-player-android-app-runs == 'true' }}
         continue-on-error: true
-        # It took 21 minutes on 2026-12-25 (run 51766965007). Under the job's own limit, so that a check that hangs ends as a
-        # failed one: a job that is cut off runs no further step, and the step that states the failure would be missing.
+        env:
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+        # One leg took 21 minutes on 2026-12-25 (run 51766965007) before the split; each takes about 16 after it. Under
+        # the job's own limit, so that a check that hangs ends as a failed one: a job that is cut off runs no further
+        # step, and the step that states the failure would be missing.
         timeout-minutes: 35
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-checks.ts
-      - name: record music-player-android-app ci-push-checks-music-player-android-app-v1
+      - name: record music-player-android-app ci-push-checks-music-player-android-app-v1 part=${{ matrix.shard }}/${{ matrix.shards }} state=0
         if: ${{ !cancelled() && (needs.quick.outputs.check-music-player-android-app-record == 'on-success' || github.event_name == 'workflow_dispatch') && needs.quick.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' }}
         run: echo The Android music player checks passed at this commit
       # Read by the product releases alone (product-release-proof.ts). The record step of this check is written only when
@@ -2096,6 +2123,12 @@ jobs:
             package/monorepo-task/core-exec/src/
           sparse-checkout-cone-mode: false
           persist-credentials: false
+      - name: Download the Kotlin linter outcome the Android job published
+        if: ${{ needs.quick.outputs.check-linter-kotlin-runs == 'true' }}
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: linter-kotlin-outcome
+          path: linter-kotlin-outcome
       - name: Compare what was planned with what concluded
         env:
 # One value per job, each exactly as the workflow above names it: the plan's own answers from the quick job, that job's
@@ -2132,6 +2165,7 @@ jobs:
           HOST_EVIDENCE_LINUX_OUTPUTS: ${{ toJSON(needs.host-evidence-linux.outputs) }}
           MUSIC_PLAYER_ANDROID_APP_RESULT: ${{ needs.music-player-android-app.result }}
           MUSIC_PLAYER_ANDROID_APP_OUTPUTS: ${{ toJSON(needs.music-player-android-app.outputs) }}
+          LINTER_KOTLIN_OUTCOME_FILE: linter-kotlin-outcome/outcome
           SEMANTIC_BRIDGE_MACOS_RESULT: ${{ needs.semantic-bridge-macos.result }}
           SEMANTIC_BRIDGE_MACOS_OUTPUTS: ${{ toJSON(needs.semantic-bridge-macos.outputs) }}
           SEMANTIC_BRIDGE_WINDOWS_RESULT: ${{ needs.semantic-bridge-windows.result }}

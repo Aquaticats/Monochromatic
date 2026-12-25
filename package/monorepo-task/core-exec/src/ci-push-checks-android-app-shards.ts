@@ -1,0 +1,255 @@
+/**
+ How the Android music player's host checks split over the matrix legs of their job: how many legs the measured task
+ times need, which tasks each leg runs, and which tools and checks that leg carries.
+
+ `test.instrumented.build` stays with its Pants dependency `build.native`: its measured time includes that dependency and
+ Pants starts the dependency in the same leg. The Kotlin linter's test stays with `lint.detekt`, because both build
+ `package/linter/kotlin` and the detekt check then reuses the linter build output the tests left. The remaining tasks
+ are assigned longest first, each to the leg with the least work so far, as the other sharded checks fill theirs.
+
+ Imports only `node:` modules and sibling files that do, because the plan runs in the quick job with the runner's own
+ Node.
+
+ @module
+ */
+
+import {
+  ANDROID_APP_TASKS,
+  type AndroidAppTask,
+} from './ci-push-checks-android-app-tasks.ts';
+import {
+  ANDROID_APP_LINTER_KOTLIN_MILLISECONDS,
+  ANDROID_APP_MILLISECONDS,
+  ANDROID_APP_TASK_DEPENDENCIES,
+  DEFAULT_ANDROID_APP_MILLISECONDS,
+} from './ci-push-checks-android-app-times.data.ts';
+import { androidAppToolsOfTasks, } from './ci-push-checks-android-app-tools.ts';
+import {
+  longestFirstShardFoldersOf,
+  shardCountOfWork,
+  type PackageShard,
+} from './ci-push-checks-per-package-shards.ts';
+
+//region The measured shard sizing
+
+/**
+ The wall time one leg aims for: 20 minutes. The longest task, `test.unit.app`, takes 13 m 12 s and each leg spends about
+ 2 m 20 s before its first task, so two legs cover the check; a third would bill its setup and still wait behind that task.
+ */
+export const ANDROID_APP_SHARD_TARGET_MILLISECONDS: number = 1_200_000;
+
+/**
+ The time one leg spends before its first task starts: checkout, the Gradle restore, Pants setup, chromapm and the locked
+ toolchain took about 138 s in run 51766965007 on 2026-12-25.
+ */
+export const ANDROID_APP_SETUP_MILLISECONDS: number = 140_000;
+
+/**
+ The task whose Gradle build output the Kotlin linter's test shares, so the linter runs on the leg that runs this task.
+ */
+export const ANDROID_APP_LINTER_KOTLIN_SHARD_TASK: string = '//package/music-player/android-app:lint.detekt';
+
+//endregion The measured shard sizing
+
+//region The measured task time
+
+/**
+ The measured time of one task and every Pants dependency it starts, or the default for a task no run has measured.
+
+ @param task - the Pants task address
+
+ @returns the time in milliseconds
+
+ @example
+ ```ts
+ androidAppMillisecondsOf({ task: '//package/music-player/android-app:test.native' }); // 106000
+ ```
+ */
+export function androidAppMillisecondsOf({
+  task,
+}: {
+  readonly task: string;
+},): number {
+  /**
+   The task's own measured time, or the default.
+   */
+  const own = ANDROID_APP_MILLISECONDS[task] ?? DEFAULT_ANDROID_APP_MILLISECONDS;
+  /**
+   The tasks Pants starts as this task's dependencies.
+   */
+  const dependencies = ANDROID_APP_TASK_DEPENDENCIES[task] ?? [];
+  return dependencies.reduce(
+    function addDependency(
+      total: number,
+      dependency: string,
+    ): number {
+      return total + (ANDROID_APP_MILLISECONDS[dependency] ?? DEFAULT_ANDROID_APP_MILLISECONDS);
+    },
+    own,
+  );
+}
+
+//endregion The measured task time
+
+//region Sizing and filling the legs
+
+/**
+ How many matrix legs one run needs: two when the app check runs, one when only the linter check or neither runs.
+
+ @param runs - whether the plan selected the app check
+
+ @param linterKotlinRuns - whether the plan selected the Kotlin linter's check
+
+ @returns at least one leg, and never more legs than the app's tasks
+
+ @example
+ ```ts
+ androidAppShardCountOf({ runs: true, linterKotlinRuns: true }); // 2
+ ```
+ */
+export function androidAppShardCountOf({
+  runs,
+  linterKotlinRuns,
+}: {
+  readonly runs: boolean;
+  readonly linterKotlinRuns: boolean;
+},): number {
+  /**
+   The time every app task takes, plus each task's Pants dependencies.
+   */
+  const taskMilliseconds = runs
+    ? ANDROID_APP_TASKS.reduce(
+      function addTask(
+        total: number,
+        task: AndroidAppTask,
+      ): number {
+        return total + androidAppMillisecondsOf({ task: task.task, },);
+      },
+      0,
+    )
+    : 0;
+  /**
+   The Kotlin linter's test time, when that check runs.
+   */
+  const linterMilliseconds = linterKotlinRuns ? ANDROID_APP_LINTER_KOTLIN_MILLISECONDS : 0;
+  return shardCountOfWork({
+    estimatedMilliseconds: taskMilliseconds + linterMilliseconds,
+    targetMilliseconds: ANDROID_APP_SHARD_TARGET_MILLISECONDS,
+    setupMilliseconds: ANDROID_APP_SETUP_MILLISECONDS,
+    packageCount: ANDROID_APP_TASKS.length,
+  },);
+}
+
+/**
+ The tasks one matrix leg runs: the measured assignment, longest first, in the app's own order.
+
+ @param shard - the matrix leg
+
+ @returns the leg's tasks
+
+ @example
+ ```ts
+ androidAppShardTasksOf({ shard: { index: 1, total: 2 } });
+ ```
+ */
+export function androidAppShardTasksOf({
+  shard,
+}: {
+  readonly shard: PackageShard;
+},): readonly AndroidAppTask[] {
+  /**
+   The task addresses assigned to this leg.
+   */
+  const addresses = longestFirstShardFoldersOf({
+    folders: ANDROID_APP_TASKS.map(function addressOf(task: AndroidAppTask,): string {
+      return task.task;
+    },),
+    shard,
+    millisecondsOf: function millisecondsOf(task: string,): number {
+      return androidAppMillisecondsOf({ task, },);
+    },
+  },);
+  /**
+   The assigned addresses, which keeps the app's original task order below.
+   */
+  const assigned = new Set(addresses,);
+  return ANDROID_APP_TASKS.filter(function isAssigned(task: AndroidAppTask,): boolean {
+    return assigned.has(task.task,);
+  },);
+}
+
+/**
+ The matrix a workflow's `fromJSON` reads for the Android app's legs: each leg names its shard, whether the Kotlin
+ linter's test runs there, and the tools its tasks need.
+
+ @param runs - whether the plan selected the app check
+
+ @param linterKotlinRuns - whether the plan selected the Kotlin linter's check
+
+ @returns one JSON line holding the matrix's legs as an array
+
+ @example
+ ```ts
+ androidAppShardMatrixOf({ runs: false, linterKotlinRuns: false });
+ ```
+ */
+export function androidAppShardMatrixOf({
+  runs,
+  linterKotlinRuns,
+}: {
+  readonly runs: boolean;
+  readonly linterKotlinRuns: boolean;
+},): string {
+  /**
+   How many legs the run's measured work needs.
+   */
+  const shards = androidAppShardCountOf({
+    runs,
+    linterKotlinRuns,
+  },);
+  return JSON.stringify(Array.from(
+    { length: shards, },
+    function legAt(
+      _value: unknown,
+      index: number,
+    ) {
+      /**
+       The leg's one-based index and total.
+       */
+      const shard: PackageShard = {
+        index: index + 1,
+        total: shards,
+      };
+      /**
+       The app tasks assigned to this leg.
+       */
+      const tasks = androidAppShardTasksOf({ shard, },);
+      /**
+       Whether the Kotlin linter's test runs on this leg, beside the detekt task whose Gradle output it shares.
+       */
+      const linterKotlin = linterKotlinRuns
+        && tasks.some(function isDetekt(task: AndroidAppTask,): boolean {
+          return task.task === ANDROID_APP_LINTER_KOTLIN_SHARD_TASK;
+        },);
+      /**
+       The tools this leg installs for its app tasks and the linter.
+       */
+      const tools = androidAppToolsOfTasks({
+        tasks: runs
+          ? tasks.map(function addressOf(task: AndroidAppTask,): string {
+            return task.task;
+          },)
+          : [],
+        linterKotlin,
+      },);
+      return {
+        shard: shard.index,
+        shards: shard.total,
+        linter: linterKotlin,
+        tools: tools.join(' ',),
+      };
+    },
+  ),);
+}
+
+//endregion Sizing and filling the legs
