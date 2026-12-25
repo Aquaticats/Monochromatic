@@ -195,20 +195,19 @@ impl ScreenState {
         return shared;
     }
 
-    /// Record whether the source is an opened-songs list and keep its repeated-name folders ready.
+    /// Record whether the source is an opened-songs list.
     /// Why:
-    /// the flag arrives before or after the names,
-    /// and only there are folder names counted once.
+    /// the flag arrives before the list's names,
+    /// which `set_names` counts once;
+    /// leaving the list clears its folder answers.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// setOpenedSongs(opened: boolean): void { this.openedSongs = opened; /* count folders once or clear */ }
+    /// setOpenedSongs(opened: boolean): void { this.openedSongs = opened; if (!opened) { this.openedSongFolders = []; this.openedFolderWritable.clear(); } }
     /// ```
     pub fn set_opened_songs(&mut self, opened: bool) {
         self.opened_songs = opened;
-        if opened {
-            self.opened_song_folders = duplicate_song_folders(self.names.as_slice(), self.paths.as_slice());
-        } else {
+        if !opened {
             self.opened_song_folders.clear();
             self.opened_folder_writable.clear();
         }

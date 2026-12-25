@@ -132,6 +132,7 @@ pub fn shortcut_action_of(action: TrackMenuAction) -> Option<ShortcutAction> {
 /// ```ts
 /// const menuItems = (size: string | null, platform: KeyboardPlatform): MenuItemView[] => { ... };
 /// ```
+#[cfg(test)]
 pub fn menu_items(
     size_text: Option<&str>,
     platform: KeyboardPlatform,

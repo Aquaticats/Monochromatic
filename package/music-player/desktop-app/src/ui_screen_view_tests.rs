@@ -306,8 +306,8 @@ fn one_page_state(names: &[&str], paths: &[&str]) -> ScreenState {
         ..ScreenState::default()
     };
     let shown: Vec<String> = names.iter().map(|name| return (*name).to_string()).collect();
-    state.set_names(shown);
     state.set_opened_songs(true);
+    state.set_names(shown);
     state.page_index = std::sync::Arc::new(music_player::page_index::PageIndex::one_page(
         "Opened songs",
         names.len(),
