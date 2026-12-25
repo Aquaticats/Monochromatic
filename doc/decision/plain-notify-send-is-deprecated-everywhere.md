@@ -274,13 +274,11 @@ and on the owner's machine the switch stood after the first one.
     `package/pi-plugin/agent-settled-notification` (a Pi that runs keeps its old code until it is started again),
     `package/mvm/cli` (an `mvm` MCP server that runs keeps its old code too),
     `package/file-enforcer`,
-    since its alpha 0.1.4-alpha.12 was installed here on 2026-12-25 at 04:53.
-    Moved,
-    and running on this machine only once an alpha of it is out and installed:
-    `package/before-enter/cli` (`3de1f8f7e48`).
-    Its 0.1.0-alpha.12 was never published,
-    because another merge touched the package between the version commit and the publish run;
-    0.1.0-alpha.13 follows.
+    since its alpha 0.1.4-alpha.12 was installed here on 2026-12-25 at 04:53,
+    `package/before-enter/cli`,
+    since its alpha 0.1.0-alpha.13 was installed here on 2026-12-25 at 06:49
+    (0.1.0-alpha.12 was never published,
+    because another merge touched the package between the version commit and the publish run).
 
 Outside the repository,
 `/etc/systemd/system/mount-860.service` on the owner's computer still starts `notify-send`,
