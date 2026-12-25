@@ -102,12 +102,14 @@ Plasma reads it as the name of a `<channel>.notifyrc` file.
 This package writes no such file,
 so System Settings has nothing to switch until something installs one.
 
-The body is sent as it is given,
-as `notify-send` and the crate send it.
-A server that reads markup,
-as the [notification specification](https://specifications.freedesktop.org/notification-spec/latest/markup.html)
-allows,
-reads `<` and `&` in it as markup.
+`title` and `body` are plain text.
+The crate encodes the body for a server that reads markup,
+so `<`,
+`>` and `&` show as written,
+and a server that reads none gets the body as it is
+([how](../core-rust/README.md#title-and-body)).
+`notify-send` sends a body unchanged,
+so a program that escapes its text for `notify-send` stops doing that when it moves here.
 
 No desktop entry is named:
 the `desktop-entry` hint is sent empty.
