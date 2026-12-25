@@ -8,7 +8,11 @@ use std::time::{
 
 use super::*;
 use crate::linux::dbus_step_bound::METHOD_TIMEOUT;
-use crate::what_every_system_shares::notice::Button;
+use crate::what_every_system_shares::notice::{
+    Button,
+    Sound,
+    Urgency,
+};
 use crate::linux::recording_server::{
     Behavior,
     Call,
@@ -50,6 +54,7 @@ fn plain() -> Notice {
         title: "A title".to_string(),
         body: "A text.".to_string(),
         urgency: Urgency::Normal,
+        channel: None,
         sound: Sound::Allowed,
         lifetime: Lifetime::GoesByItself,
         buttons: Vec::new(),
