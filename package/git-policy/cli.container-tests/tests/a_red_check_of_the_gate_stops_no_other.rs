@@ -203,3 +203,66 @@ fn a_check_that_fails_early_leaves_a_slower_check_to_end_and_be_named() {
     assert!(!answered.every_check_passed);
     assert_eq!(status.code(), Some(1));
 }
+
+/// What:
+///  `test.unit` sums up its checks and not the type check:
+///  a part with no mark leaves it unanswered,
+///  and a red part outweighs a missing one.
+/// Why:
+///  a `check test.unit: exit 0` must mean every one of its checks ran and passed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test.each(cases)('test.unit sums up its checks', ({ marks, line }) => { ... });
+/// ```
+#[test]
+fn the_test_unit_line_sums_up_every_check_but_the_type_check() {
+    // What:     `[(A, &str); 3]` is a fixed list of three tuples: the status of the two marks that vary
+    //           (`Option<&str>`: `Some` status or `None` for no mark) and the line expected.
+    // Why:      the other marks are green in every case.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cases: [e2e: string | undefined, mutation: string, lintTypes: string, line: string][] = [...];
+    // ```
+    let cases: [(Option<&str>, &str, &str, &str); 3] = [
+        (
+            None,
+            "0",
+            "0",
+            "check test.unit: left no answer in the checks' log, so this gate is not green",
+        ),
+        (
+            None,
+            "7",
+            "0",
+            "check test.unit: exit 7, so this gate is not green",
+        ),
+        (Some("0"), "0", "1", "check test.unit: exit 0"),
+    ];
+    // What:     `for (a, b, c, d) in …` takes each tuple apart, as `for (const [a, b, c, d] of …)`.
+    // Why:      one log per case.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const [e2e, mutation, lintTypes, line] of cases) {
+    // ```
+    for (e2e, mutation, lint_types, line) in cases {
+        let mut marks = format!(
+            "1 CHECKS-END: format.rust.check 0\n1 CHECKS-END: cli.container-tests.test 0\n\
+             1 CHECKS-END: cli.mutation.test {mutation}\n1 CHECKS-END: lint.types {lint_types}\n"
+        );
+        // What:     `if let Some(status) = e2e` runs only when there is a status; `push_str` appends.
+        // Why:      a missing mark is the fault two cases name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (e2e !== undefined) marks += `1 CHECKS-END: cli.e2e.test ${e2e}\n`;
+        // ```
+        if let Some(status) = e2e {
+            marks.push_str(&format!("1 CHECKS-END: cli.e2e.test {status}\n"));
+        }
+        let answered = checks_answer_lines_of(&marks, 900.0);
+        assert_eq!(answered.lines[0], line);
+    }
+}
