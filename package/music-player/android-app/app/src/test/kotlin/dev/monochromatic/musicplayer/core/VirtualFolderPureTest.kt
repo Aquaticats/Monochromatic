@@ -37,6 +37,11 @@ class VirtualFolderPureTest {
     }
 
     @Test
+    fun theDeckNamesOpenedSongsAsTheFolderOfThePlayingSong() {
+        assertEquals("Opened songs", deckFolderLabelFor("Opened songs/one.flac", "Opened songs"))
+    }
+
+    @Test
     fun aTemplateThatShowsTheFolderItselfIsNotGivenASecondFolder() {
         val page: List<PageEntry> = listOf(PageEntry(index = 0, name = "Opened songs/same.flac"))
         val source: TrackRowLineSource = TrackRowLineSource.forPage(

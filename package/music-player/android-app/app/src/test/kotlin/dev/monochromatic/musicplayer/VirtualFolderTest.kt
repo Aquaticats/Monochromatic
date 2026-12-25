@@ -189,6 +189,48 @@ class VirtualFolderTest {
     }
 
     @Test(timeout = 20_000L)
+    fun openedSongsOfDifferentLettersMakeOnePage() {
+        provider.files["primary:Download/Apple.flac"] = "audio/flac"
+        provider.files["primary:Download/Zebra.flac"] = "audio/flac"
+        provider.files["primary:Download/1.flac"] = "audio/flac"
+        assertTrue(open("primary:Download/Apple.flac", "primary:Download/Zebra.flac", "primary:Download/1.flac"))
+        assertEquals(listOf(OPENED_SONGS_NAME), controller.uiState.pageLabels)
+    }
+
+    @Test(timeout = 20_000L)
+    fun aSongThatComesBackComesBackThroughRefreshBecauseTheOpenedListStays() {
+        provider.files["primary:Download/one.flac"] = "audio/flac"
+        provider.files["primary:Download/two.flac"] = "audio/flac"
+        assertTrue(open("primary:Download/one.flac", "primary:Download/two.flac"))
+        provider.files.remove("primary:Download/two.flac")
+        assertTrue(runBlocking { relistVisit(app, controller) {} })
+        assertEquals(listOf("$OPENED_SONGS_NAME/one.flac"), shownPaths())
+        provider.files["primary:Download/two.flac"] = "audio/flac"
+        assertTrue(runBlocking { relistVisit(app, controller) {} })
+        assertEquals(listOf("$OPENED_SONGS_NAME/one.flac", "$OPENED_SONGS_NAME/two.flac"), shownPaths())
+    }
+
+    @Test(timeout = 20_000L)
+    fun twoWritableGivenFoldersEachOfferTrashForItsOwnSong() {
+        provider.files["primary:Music/A/one.flac"] = "audio/flac"
+        provider.files["primary:Books/B/two.flac"] = "audio/flac"
+        grant("primary:Music", write = true)
+        grant("primary:Books", write = true)
+        assertTrue(open("primary:Music/A/one.flac", "primary:Books/B/two.flac"))
+        assertEquals(listOf("Opened songs"), controller.uiState.pageLabels)
+        assertTrue(trashOfferedInVisit(app, controller, controller.uriAt(0)!!))
+        assertTrue(trashOfferedInVisit(app, controller, controller.uriAt(1)!!))
+        assertEquals(
+            dev.monochromatic.musicplayer.core.TrashRoute.SAF_DELETE_WITH_COPY_BACK,
+            trashRouteForVisit(app, controller.uriAt(0)!!),
+        )
+        assertEquals(
+            dev.monochromatic.musicplayer.core.TrashRoute.SAF_DELETE_WITH_COPY_BACK,
+            trashRouteForVisit(app, controller.uriAt(1)!!),
+        )
+    }
+
+    @Test(timeout = 20_000L)
     fun aLentSongAndAGivenSongTogetherKeepTheirOwnTrashOffer() {
         provider.files["primary:Music/A/given.flac"] = "audio/flac"
         provider.files["primary:Lent/lent.flac"] = "audio/flac"
@@ -280,6 +322,8 @@ class VirtualFolderTest {
             "the given folder rule does not apply during a visit",
             MusicFolderMeasuring.folderOf(app, controller.uriAt(0)!!),
         )
+        assertTrue("a virtual folder's levels register privately", MusicFolderMeasuring.levelsGoToPrivateCacheOnly)
+        assertFalse(MusicFolderPrivateViews.holdBack(app, controller.libraryTracks()))
         assertEquals(tree("primary:Music"), LibraryRoot.rememberedRoot(app))
     }
 }
