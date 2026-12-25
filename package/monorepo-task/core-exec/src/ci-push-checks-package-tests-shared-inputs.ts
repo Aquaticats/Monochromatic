@@ -7,6 +7,11 @@
 import { SHARED_INPUT_PATTERNS, } from './ci-push-checks-catalogue.ts';
 
 /**
+ The package of the compiler options every package's `tsconfig.json` extends.
+ */
+const SHARED_COMPILER_OPTIONS_FOLDER = 'package/config/typescript/';
+
+/**
  The lock of the workspace's dependencies, whose change reaches the packages whose resolved dependencies changed.
  */
 export const PNPM_LOCK_PATH = 'pnpm-lock.yaml';
@@ -45,16 +50,18 @@ const READ_BY_THEIR_DECLARERS: ReadonlySet<string> = new Set([
 ],);
 
 /**
- The plan's shared inputs that select every package's tests: all of them but the lock files, which are read by content, and
- the workflows and actions, which select the packages that declare them.
+ The plan's shared inputs that select every package's type check and tests: all of them but the lock files, which are read
+ by content, and the workflows and actions, which select the packages that declare them; and the folder of the compiler
+ options every package's type check reads, which some packages take without declaring the dependency.
 
  The files the root `BUILD` declares as inputs of every test join these when a plan is made.
  */
-export const PACKAGE_TESTS_SHARED_INPUT_PATTERNS: readonly string[] = SHARED_INPUT_PATTERNS.filter(
-  function selectsEveryTest(pattern: string,): boolean {
+export const PACKAGE_TESTS_SHARED_INPUT_PATTERNS: readonly string[] = [
+  ...SHARED_INPUT_PATTERNS.filter(function selectsEveryTest(pattern: string,): boolean {
     return !(INPUTS_READ_BY_CONTENT.has(pattern,) || READ_BY_THEIR_DECLARERS.has(pattern,));
-  },
-);
+  },),
+  SHARED_COMPILER_OPTIONS_FOLDER,
+];
 
 /**
  The entries of the tool lock that run a test, as one text, or nothing when the lock cannot be read.
@@ -69,6 +76,34 @@ export const PACKAGE_TESTS_SHARED_INPUT_PATTERNS: readonly string[] = SHARED_INP
  ```
  */
 export function testToolsOf(text: string,): string {
+  return toolRowsOf({
+    text,
+    names: TOOLS_THAT_RUN_TESTS,
+  },);
+}
+
+/**
+ Some rows of the tool lock, as one text, or nothing when the lock cannot be read. A tool the lock names with its source,
+ as `cargo:zig`, is read by either spelling.
+
+ @param text - the tool lock's text
+
+ @param names - the rows' names
+
+ @returns the rows as JSON text, or an empty string for a text that is no tool lock
+
+ @example
+ ```ts
+ toolRowsOf({ text: '{"tools":{"rust":{"version":"nightly-2026-12-24"}}}', names: ['rust'] });
+ ```
+ */
+export function toolRowsOf({
+  text,
+  names,
+}: {
+  readonly text: string;
+  readonly names: readonly string[];
+},): string {
   try {
     /**
      The lock as a value.
@@ -81,12 +116,28 @@ export function testToolsOf(text: string,): string {
      */
     const { tools, } = lock;
     if (((typeof tools) !== 'object') || (tools === null)) return '';
-    return JSON.stringify(TOOLS_THAT_RUN_TESTS.map(function rowOf(name: string,): unknown {
-      return Reflect.get(
+    /**
+     Each named row under either spelling.
+     */
+    const rows = names.map(function rowOf(name: string,): unknown {
+      /**
+       The row under the tool's own name.
+       */
+      const own: unknown = Reflect.get(
         tools,
         name,
-      ) ?? null;
-    },),);
+      );
+      if (own !== undefined) return own;
+      /**
+       The row under the name with its source.
+       */
+      const sourced: unknown = Reflect.get(
+        tools,
+        `cargo:${name}`,
+      );
+      return sourced ?? null;
+    },);
+    return JSON.stringify(rows,);
   }
   catch (error) {
     // A lock that is not JSON reads as no tool lock, which the caller answers by testing every package.

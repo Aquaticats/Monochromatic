@@ -11,15 +11,15 @@
 //! // Scan each byte once and retain content and newline endpoints.
 //! ```
 
+/// Count the scans a test build makes,
+/// so a cost control reads work instead of seconds.
+#[cfg(test)]
+use crate::counted_work;
 /// Import immutable mapped-line and snapshot records.
 use crate::processors_model::{
     MappedLine,
     Mapping,
 };
-/// Count the scans a test build makes,
-/// so a cost control reads work instead of seconds.
-#[cfg(test)]
-use crate::counted_work;
 
 /// What:
 ///  Byte indexes use usize rather than u32/u64/i32/i64.
@@ -128,7 +128,11 @@ pub(crate) fn newline(
     let bytes: &[u8] = suffix.as_bytes();
     for (index, byte) in bytes.iter().enumerate() {
         if *byte == b'\r' {
-            let length: usize = if bytes.get(index + 1) == Some(&b'\n') { 2 } else { 1 };
+            let length: usize = if bytes.get(index + 1) == Some(&b'\n') {
+                2
+            } else {
+                1
+            };
             #[cfg(test)]
             counted_work::note_newline_scan_bytes(index + length);
             return &suffix[index..index + length];

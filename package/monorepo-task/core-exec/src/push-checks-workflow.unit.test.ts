@@ -97,6 +97,7 @@ const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'oxlint-packages',
   'closure-rust',
   'package-tests',
+  'rust-lint',
 ]);
 /**
  The quick job's step that fetches the history the plan measures its ranges against, which is the ref the plan's own
@@ -996,8 +997,8 @@ await describe({
              */
             const startLimit = Number(limitLine.slice(limitLine.indexOf("'",) + 1, limitLine.lastIndexOf("'",),),);
             expect(startLimit,).toBeGreaterThan(0,);
-            // A package's build and its tests are two Pants processes with a time limit of fifteen minutes each.
-            expect(jobLimit - startLimit,).toBeGreaterThanOrEqual(2 * 15,);
+            // A package's build, type check and tests are three Pants processes with a time limit of fifteen minutes each.
+            expect(jobLimit - startLimit,).toBeGreaterThanOrEqual(3 * 15,);
           },
         },),
         it({
@@ -1063,13 +1064,13 @@ await describe({
              */
             const install = steps.find(function isInstall(step: WorkflowStep,): boolean {
               return step.lines.some(function namesInstall(line: string,): boolean {
-                return line.includes('ci-push-checks-closure-install.ts',);
+                return line.includes('ci-push-checks-system-libraries-install.ts',);
               },);
             },);
             expect(install,).toBeDefined();
             const installText = (install?.lines ?? []).join('\n',);
             expect(installText,).toContain(`LIBRARIES: \${{ steps.closure-libraries.outputs.libraries }}`,);
-            expect(installText,).toContain('run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-install.ts',);
+            expect(installText,).toContain('run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts',);
             // The command holds no expression; the value reaches the step only through the environment.
             expect(install?.fields.get('run',) ?? '',).not.toContain('${{');
             /**
@@ -1165,7 +1166,8 @@ await describe({
                  */
                 const guard = record.step.fields.get('if',) ?? '';
                 expect(guard,).toContain(`check-${check.id}-runs == 'true'`,);
-                if ((check.id === 'oxlint-packages') || (check.id === 'closure-rust') || (check.id === 'package-tests')) {
+                if ((check.id === 'oxlint-packages') || (check.id === 'closure-rust') || (check.id === 'package-tests')
+                  || (check.id === 'rust-lint')) {
                   // The record steps of the per-package checks record the packages that passed even when another
                   // package is red, so they run whenever the check's step wrote its state rather than only on a green
                   // outcome.
