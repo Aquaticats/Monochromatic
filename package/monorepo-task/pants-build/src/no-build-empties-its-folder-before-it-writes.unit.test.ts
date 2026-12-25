@@ -220,6 +220,44 @@ await describe({
           },
         },),
         it({
+          name: 'reads every folder a configuration names, one for each output directory',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(join(scratchRoot(), 'writes-every-folder-',),);
+            /**
+             The package's folder.
+             */
+            const folder = join(directory.path, 'package', 'a', 'b',);
+            await mkdir(folder, { recursive: true, },);
+            await Promise.all([
+              writeFile(
+                join(folder, 'BUILD',),
+                step({ name: 'build.js.node', runnable: '//:rolldown', args: ['--config', 'rolldown.node.config.ts',], },),
+              ),
+              writeFile(
+                join(folder, 'rolldown.node.config.ts',),
+                'export default [\n  nodeConfig({ outputDir: \'dist/final/node\', },),\n  nodeConfig({ outputDir: \'bundle/node\', },),\n];\n',
+              ),
+            ],);
+            /**
+             What the guards read in it.
+             */
+            const targets = await targetsOfCheckout(directory.path,);
+            /**
+             The build step of the fixture.
+             */
+            const target = targets.get('package/a/b:build.js.node',);
+            if (target === undefined) throw new Error('the fixture holds no build.js.node',);
+            expect(await writtenBy({
+              target,
+              targets,
+              root: directory.path,
+            },),).toStrictEqual([
+              'package/a/b/dist/final/node/**',
+              'package/a/b/bundle/node/**',
+            ],);
+          },
+        },),
+        it({
           name: 'leaves alone a task a person runs to clean, and a shared configuration that renames into place',
           fn: async () => {
             expect(await findingsIn({

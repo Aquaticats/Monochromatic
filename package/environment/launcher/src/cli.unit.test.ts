@@ -1,5 +1,5 @@
 /**
- Exercises the built launcher CLI in disposable checkouts without Mise.
+ Exercises the committed launcher bundle and its TypeScript source in disposable checkouts without Mise.
 
  @module
  */
@@ -31,10 +31,17 @@ import {
 //region Constants
 
 /**
- Built launcher CLI under test.
+ Committed launcher bundle under test.
  */
 const CLI = fileURLToPath(
-  new URL('../dist/final/node/bin.mjs', import.meta.url,),
+  new URL('../bundle/node/bin.mjs', import.meta.url,),
+);
+
+/**
+ TypeScript source the committed launcher bundle is built from.
+ */
+const SOURCE_CLI = fileURLToPath(
+  new URL('./bin/launcher.ts', import.meta.url,),
 );
 
 /**
@@ -54,27 +61,28 @@ const INHERITED_PATH_ENTRIES: readonly string[] = Array.from(
 //region Helpers
 
 /**
- Runs the built CLI in a fixture checkout.
+ Runs a launcher CLI in a fixture checkout.
 
- @param options - fixture root, environment and arguments
+ @param options - fixture root, environment, arguments and CLI file
 
  @returns spawnSync result
 
  @example
  ```ts
- const result = runCli({ root, env: { HOME: root, PATH: NODE_DIRECTORY }, argv: ['--help'] });
+ const result = runCli({ root, env: { HOME: root, PATH: NODE_DIRECTORY }, argv: ['--help'], cli: CLI });
  ```
  */
 function runCli(
-  { root, env, argv, }: {
+  { root, env, argv, cli = CLI, }: {
     readonly root: string;
     readonly env: NodeJS.ProcessEnv;
     readonly argv: readonly string[];
+    readonly cli?: string;
   },
 ) {
   return spawnSync(
     process.execPath,
-    [CLI, ...argv,],
+    [cli, ...argv,],
     {
       cwd: root,
       encoding: 'utf8',
@@ -294,6 +302,88 @@ await describe({
             },);
             expect(result.status,).toBe(127,);
             expect(result.stderr,).toContain('launcher: cannot start',);
+          },
+        },),
+        it({
+          name: 'runs the TypeScript source and the committed bundle with the same output, errors and status',
+          fn: async () => {
+            await using dir = await createFixture({
+              prefix: 'launcher-cli-both-',
+              variables: { SLINT_EMIT_DEBUG_INFO: '1', },
+            },);
+            /**
+             Command lines whose output, errors and status the source and the bundle must share.
+             */
+            const commandLines: readonly (readonly string[])[] = [
+              ['exec', '--', 'node', '--version',],
+              ['exec', '--', 'node', '--eval', 'process.exit(7)',],
+              ['exec', '--', 'node', '--eval', 'console.error("child error"); process.exit(3)',],
+              ['shell', '--shell', 'bash',],
+              ['shell', '--shell=fish',],
+              ['--help',],
+              ['exec', 'node',],
+              ['exec', '--', 'program-that-does-not-exist-xyz',],
+            ];
+            for (const argv of commandLines) {
+              /**
+               What starting the TypeScript source gave.
+               */
+              const fromSource = runCli({
+                root: dir.path,
+                env: {},
+                argv,
+                cli: SOURCE_CLI,
+              },);
+              /**
+               What starting the committed bundle gave.
+               */
+              const fromBundle = runCli({
+                root: dir.path,
+                env: {},
+                argv,
+              },);
+              expect(
+                {
+                  status: fromBundle.status,
+                  stdout: fromBundle.stdout,
+                  stderr: fromBundle.stderr,
+                },
+                `argv ${JSON.stringify(argv,)}`,
+              ).toEqual({
+                status: fromSource.status,
+                stdout: fromSource.stdout,
+                stderr: fromSource.stderr,
+              },);
+            }
+            await using missing = await mkdtempDisposable(join(scratchRoot(), 'launcher-cli-both-missing-',),);
+            await writeGitMarker({ dir: missing.path, },);
+            /**
+             What each CLI gave for a checkout with no declaration.
+             */
+            const missingArgv = ['exec', '--', 'node', '--version',];
+            const sourceMissing = runCli({
+              root: missing.path,
+              env: {},
+              argv: missingArgv,
+              cli: SOURCE_CLI,
+            },);
+            const bundleMissing = runCli({
+              root: missing.path,
+              env: {},
+              argv: missingArgv,
+            },);
+            expect(bundleMissing.status,).toBe(1,);
+            expect(
+              {
+                status: bundleMissing.status,
+                stdout: bundleMissing.stdout,
+                stderr: bundleMissing.stderr,
+              },
+            ).toEqual({
+              status: sourceMissing.status,
+              stdout: sourceMissing.stdout,
+              stderr: sourceMissing.stderr,
+            },);
           },
         },),
       ],

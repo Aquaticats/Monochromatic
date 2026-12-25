@@ -490,15 +490,16 @@ const QUICK_CHECKS: readonly PushCheck[] = [
   },
   {
     id: 'plugin-bundles',
-    title: 'build every committed plugin bundle and compare it with its commit',
+    title: 'build every committed bundle and compare it with its commit',
     tier: 'quick',
     platform: 'linux',
     job: 'quick',
-    marker: `${MARKER_MASTHEAD}-plugin-bundles-v1`,
+    marker: `${MARKER_MASTHEAD}-plugin-bundles-v2`,
     reads: [
       'package/claude-code-plugin/',
       'package/claude-code-plugin/source/',
       'package/config/rolldown/',
+      'package/environment/launcher/',
       '.browserslistrc',
       '**/bundle/node/**',
       '**/dist/**',

@@ -86,38 +86,55 @@ const UNLISTABLE_WRITERS = new Set([
 ],);
 
 /**
- First quoted value after one of some openings.
+ Every value one configuration names after an opening, once each and in the order it names them.
 
  @param text - source text
 
  @param openings - what may stand before the opening quote
 
- @returns value, or an empty string
+ @returns each value, or none
  */
-function quotedAfter({
+function quotedAllAfter({
   text,
   openings,
 }: {
   readonly text: string;
   readonly openings: readonly string[];
-},): string {
+},): readonly string[] {
+  /**
+   Values found so far, once each, in source order.
+   */
+  const values: string[] = [];
   for (const opening of openings) {
     /**
-     Position of this opening.
+     Where the next opening is looked for.
      */
-    const openedAt = text.indexOf(opening,);
-    if (openedAt !== (-1)) {
+    let from = 0;
+    while (from < text.length) {
+      /**
+       Position of the next opening.
+       */
+      const openedAt = text.indexOf(
+        opening,
+        from,
+      );
+      if (openedAt === (-1)) break;
       /**
        Text from the value's first character on.
        */
       const rest = text.slice(openedAt + opening.length,);
-      return rest.slice(
+      /**
+       Value up to the closing quote.
+       */
+      const value = rest.slice(
         0,
         rest.indexOf('\'',),
       );
+      if (!values.includes(value,)) values.push(value,);
+      from = openedAt + opening.length;
     }
   }
-  return '';
+  return values;
 }
 
 /**
@@ -147,40 +164,40 @@ function folderInTheCollectedOne(config: string,): string {
 }
 
 /**
- Folder a Rolldown configuration writes, from its own `outputDir` or `dir`, else from the shared configuration it
- re-exports.
+ Folders a Rolldown configuration writes, from its own `outputDir` or `dir` values, else from the shared
+ configuration it re-exports.
 
  @param config - configuration's text
 
  @param path - configuration's repository-relative path, for the message
 
- @returns folder relative to the package
+ @returns folders relative to the package, with none repeated
 
  @throws Error when neither says where the build writes
  */
-function rolldownFolderOf({
+function rolldownFoldersOf({
   config,
   path,
 }: {
   readonly config: string;
   readonly path: string;
-},): string {
+},): readonly string[] {
   /**
-   Folder the configuration names itself.
+   Folders the configuration names itself.
    */
-  const named = quotedAfter({
+  const named = quotedAllAfter({
     text: config,
     openings: [
       'outputDir: \'',
       'dir: \'',
     ],
   },);
-  if (named !== '') return named;
+  if (named.length > 0) return named;
   /**
    Folder it names inside the folder a whole build collects in, which is `dist/` for a step run by itself.
    */
   const collected = folderInTheCollectedOne(config,);
-  if (collected !== '') return `dist/${collected}`;
+  if (collected !== '') return [`dist/${collected}`,];
   /**
    The shared configuration it re-exports.
    */
@@ -188,7 +205,7 @@ function rolldownFolderOf({
     return config.includes(specifier,);
   },);
   if (shared === undefined) throw new Error(`${path} does not say which folder its build writes`,);
-  return shared[1];
+  return [shared[1],];
 }
 
 /**
@@ -313,10 +330,13 @@ export async function writtenBy({
     const config = target.args[target.args
       .indexOf('--config',)
       + 1] ?? '';
-    return [`${inPackage(rolldownFolderOf({
+    return rolldownFoldersOf({
       config: await textOf(config,),
       path: inPackage(config,),
-    },),)}/**`,];
+    },)
+      .map(function folderGlob(folder,) {
+        return `${inPackage(folder,)}/**`;
+      },);
   }
   if (target.runnable === '//:rm') {
     return target.args

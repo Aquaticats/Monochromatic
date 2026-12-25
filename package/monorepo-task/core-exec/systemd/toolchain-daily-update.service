@@ -13,7 +13,7 @@ WorkingDirectory=@REPOSITORY@
 # The desktop notification of a failed step needs the session bus; the journal gets the same text.
 Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=%t/bus
 Environment=PATH=@HOME@/.local/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=@NODE@ @REPOSITORY@/package/environment/launcher/src/bin/launcher.ts exec -- node @REPOSITORY@/package/monorepo-task/core-exec/src/daily-update.ts
+ExecStart=@NODE@ @REPOSITORY@/package/environment/launcher/bundle/node/bin.mjs exec -- node @REPOSITORY@/package/monorepo-task/core-exec/src/daily-update.ts
 # Nothing here may wait forever: each command in the run has its own bound and this bounds the whole run.
 TimeoutStartSec=@TIMEOUT_START@
 # Memory, task and timeout caps come from the measured runs in doc/planning/toolchain-always-latest.md.

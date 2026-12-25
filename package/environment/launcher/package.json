@@ -7,11 +7,11 @@
   "version": "0.0.35",
   "module": "dist/final/node/index.mjs",
   "bin": {
-    "launcher": "src/bin/launcher.ts"
+    "launcher": "./bundle/node/bin.mjs"
   },
   "publishConfig": {
     "bin": {
-      "launcher": "dist/final/node/bin.published.mjs"
+      "launcher": "./bundle/node/bin.mjs"
     }
   },
   "exports": {
@@ -34,6 +34,7 @@
     "@types/node": "catalog:"
   },
   "files": [
+    "bundle/node",
     "dist/final",
     "src",
     "LICENSES",

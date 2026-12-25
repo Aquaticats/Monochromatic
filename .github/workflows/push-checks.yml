@@ -467,7 +467,7 @@ jobs:
       - name: record package-test-kinds ci-push-checks-package-test-kinds-v1 ${{ steps.plan.outputs.check-package-test-kinds-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-package-test-kinds-carry != '' }}
         run: echo package-test-kinds carried forward its last pass at this commit
-      - name: record plugin-bundles ci-push-checks-plugin-bundles-v1 ${{ steps.plan.outputs.check-plugin-bundles-carry }}
+      - name: record plugin-bundles ci-push-checks-plugin-bundles-v2 ${{ steps.plan.outputs.check-plugin-bundles-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-plugin-bundles-carry != '' }}
         run: echo plugin-bundles carried forward its last pass at this commit
       - name: record pnpr-config-drift ci-push-checks-pnpr-config-v1 ${{ steps.plan.outputs.check-pnpr-config-drift-carry }}
@@ -625,7 +625,7 @@ jobs:
         env:
           SINCE: ${{ steps.plan.outputs.check-plugin-bundles-since }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-plugin-bundles-changed.ts
-      - name: record plugin-bundles ci-push-checks-plugin-bundles-v1
+      - name: record plugin-bundles ci-push-checks-plugin-bundles-v2
         if: ${{ !cancelled() && steps.plan.outputs.check-plugin-bundles-record == 'on-success' && steps.plugin-bundles.outcome == 'success' }}
         run: echo Every committed plugin bundle matches its source at this commit
       - name: Run the container-limit ledger test, which reads every tracked file
