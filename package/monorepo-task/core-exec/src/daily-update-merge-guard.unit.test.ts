@@ -445,21 +445,14 @@ await describe({
              The rendered issue.
              */
             const issue = renderIssue({
-              check: {
-                package: 'package/a/b',
-                kind: 'typescript',
-                task: 'lint:types',
-                timeoutMs: 1,
-              },
-              firstError: {
-                code: 'TS2307',
-                message: 'cannot find module',
-                excerpt: 'error TS2307: cannot find module',
-              },
+              check: 'package-tests',
+              package: 'package/a/b',
+              passedCommit: 'base0001',
+              resultCommit: 'result0001',
+              logLines: ['##[error]package/a/b is red: its test task ended with exit status 1',],
               updateCommits: ['update0001',],
-              baselineCommit: 'base0001',
               moves: [],
-              landedCommits: [{
+              otherCommits: [{
                 commit: 'merge0001',
                 subject: 'a merge that landed during the run',
               },],

@@ -86,6 +86,13 @@ mod interrupt_from_volume_service_jni;
 /// so its file can be closed.
 #[cfg(any(target_os = "android", test))]
 mod read_ahead;
+/// The charging job's measuring reads go behind what is heard,
+/// one at a time.
+#[cfg(any(target_os = "android", test))]
+mod measuring_reads_take_turns;
+/// The entry Kotlin calls for that.
+#[cfg(target_os = "android")]
+mod measuring_reads_take_turns_jni;
 /// The entry Kotlin calls for that.
 #[cfg(target_os = "android")]
 mod files_on_a_leaving_volume_jni;

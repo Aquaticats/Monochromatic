@@ -7,7 +7,6 @@
  @module
  */
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
@@ -92,6 +91,7 @@ export function recordedRunCommitPort({
   }
   return {
     ...port,
+    recordsOwnMachine: true,
     async createMachine(request,): Promise<CreatedMachine> {
       /**
        Creating record written before the provider is asked.
@@ -99,43 +99,34 @@ export function recordedRunCommitPort({
       const creating = await newRecord({
         ctx,
         name: machineName,
+        owner: 'run',
         provider,
         state: 'creating',
       },);
       await ctx.records
-        .writeCreating(creating,);
-      try {
-        /**
-         What the provider create answered.
-         */
-        const created = await placed(async function createPlaced(): Promise<CreatedMachine> {
-          return await port.createMachine(request,);
-        },);
-        /**
-         The record marked ready with what the provider reported.
-         */
-        const ready = await markReady({
-          ctx,
-          creating,
-          ...(created.project === undefined ? {} : { project: created.project, }),
-          ...(created.providerName === undefined
-            ? { providerName: `${VM_PREFIX}${machineName}`, }
-            : { providerName: created.providerName, }),
-          ...(created.zone === undefined ? {} : { zone: created.zone, }),
-        },);
-        state.record = ready;
-        return created;
-      }
-      catch (error: unknown) {
-        try {
-          await ctx.records
-            .remove(machineName,);
-        }
-        catch (removeError: unknown) {
-          rl.info(`could not remove the provider record of ${machineName}: ${caughtValueText(removeError,)}`,);
-        }
-        throw error;
-      }
+        .writeReplacing(creating,);
+      // A failed create may have left a machine behind, so the record stays for
+      // the sweep of a later command of this provider.
+      /**
+       What the provider create answered.
+       */
+      const created = await placed(async function createPlaced(): Promise<CreatedMachine> {
+        return await port.createMachine(request,);
+      },);
+      /**
+       The record marked ready with what the provider reported.
+       */
+      const ready = await markReady({
+        ctx,
+        creating,
+        ...(created.project === undefined ? {} : { project: created.project, }),
+        ...(created.providerName === undefined
+          ? { providerName: `${VM_PREFIX}${machineName}`, }
+          : { providerName: created.providerName, }),
+        ...(created.zone === undefined ? {} : { zone: created.zone, }),
+      },);
+      state.record = ready;
+      return created;
     },
     async createTemplate(input,): Promise<void> {
       await placed(async function createTemplatePlaced(): Promise<void> {

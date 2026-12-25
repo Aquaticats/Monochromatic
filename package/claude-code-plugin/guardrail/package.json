@@ -1,12 +1,12 @@
 {
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/claude-code-plugin-guardrail",
-  "description": "Claude Code PreToolUse hook that blocks Agent resume calls (preventing polling loops), bun test invocations (which misreport under the module-test harness), process-name wait loops, and mutating Git commands that spell the real Git binary by path (which skip the repository Git wrapper and its policies).",
+  "description": "Claude Code PreToolUse hook that blocks Agent resume calls (preventing polling loops), bun test invocations (which misreport under the module-test harness), process-name wait loops, and mutating Git commands that spell the real Git binary by path (which skip the repository Git wrapper and its policies). Adds a note to a shell call that starts heavy work on a loaded computer.",
   "type": "module",
   "bin": {
     "ccgr": "./bundle/node/index.mjs"
   },
-  "version": "0.0.170",
+  "version": "0.0.174",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
@@ -18,6 +18,7 @@
     "@monochromatic-dev/claude-code-plugin-source": "workspace:*",
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/pi-plugin-guardrail": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:"
   },

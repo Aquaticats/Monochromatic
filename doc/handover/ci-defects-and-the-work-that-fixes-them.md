@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T04:36-05:00.
+as of 2026-12-25T07:36-05:00.
 
 With a writer:
 
@@ -52,49 +52,45 @@ With a writer:
   When no run on `main` proves the commit,
   the release starts the push checks for it itself,
   because of 120 player commits a run on `main` would have proven 13.
-- `perf/monorepo-task-core-exec-the-heavy-linux-job-ends-with-the-others`:
-  that job took 61 minutes in run 51739747663,
-  42 of them one step,
-  while every other job was done after 30.
 - `perf/monorepo-task-core-exec-the-closure-check-compiles-each-dependency-once`:
   101 and 111 job minutes in the last two finished runs on `main`,
   a quarter of each.
-- `fix/multi-the-last-two-commands-are-started-and-npm-publish-offers-every-public-package`:
-  those two entries,
-  and the last shell steps over the limit.
-- the fourth bundle,
-  on `fix/ci-every-workflow-follows-the-repository-rules`:
-  Clippy over code that only Windows or macOS compiles,
-  the whole tree linted by a push that changes a lint rule,
-  and changes of the check catalogue read by their content.
-- `fix/multi-tests-that-fail-now-and-then-on-github`:
-  every test that was red and green at the same content in the last 14 days.
-- `perf/multi-programs-ask-git-for-the-files-of-the-repository`:
-  programs that walk every folder to find our files.
-- `fix/multi-no-build-empties-its-folder-before-it-writes`:
-  the last three builds that do,
-  and a chunk that gets one of two names from the same sources.
+- the seventh bundle,
+  on `fix/multi-the-last-two-commands-are-started-and-npm-publish-offers-every-public-package`:
+  the last two commands no test started,
+  every public package in the list of `npm-publish.yml`,
+  the last shell steps over the limit,
+  and the disk counts of `backup-path/cli` and `fy/cli`.
+- `fix/forbidden-strings-cli-its-container-tests-start-on-any-machine`:
+  four container tests of the scanner build on an image that only one computer has.
+- `perf/environment-launcher-starts-from-one-bundled-file`:
+  a start of `launcher` opens 74 source files of ours,
+  and took 126 to 138 ms where its bundle took 46 and an empty Node 25
+  (measured in turns on 2026-12-25).
 - `test/multi-how-fast-a-window-shows-its-first-picture`.
-- `refactor/async-prompt-cli-comparing-two-programs-in-turns-is-a-crate-of-its-own`,
-  if a second user of it exists.
-- `perf/monorepo-task-pants-build-a-build-step-finds-its-packages-without-reading-the-whole-store`:
-  each step that uses `sandbox_setup` reads every entry a package has in pnpm's store,
-  6,039 for one package,
-  because entries of removed working folders stay.
-- `feat/crate-release-cli-a-release-publishes-the-commit-that-was-tested`:
-  a crate release takes the tested commit and not whatever `main` holds,
-  so nothing on `main` waits for a release and no release is refused because `main` moved
-  ([why](../decision/no-commit-hold-between-a-release-dispatch-and-its-publication.md)).
-  A review found that an alpha of a library would never have reached `main`;
-  the writer mends that and four smaller things.
-  It lands only while no release is running,
-  because one on its way would be stranded.
-- `feat/monorepo-task-core-exec-every-test-task-is-run-or-says-why-not`:
-  the check for test tasks that no workflow runs,
-  and the first group of them.
-- `feat/monorepo-task-core-exec-the-container-tests-run-every-night`:
-  the container tests of the list of tasks that no workflow runs.
+- `test/fs-id-cli-counts-the-disk-work-of-a-question`,
+  then the same for `terminal-exec/cli`,
+  `dependency-catalog/cli-tighten` and `file-enforcer/cli`.
+- `ci/multi-apt-asks-only-ubuntus-own-lists`:
+  `apt-get update` asks other vendors' package lists too,
+  and one of them answered 403 from 2026-12-12 to 2026-12-16.
+- `feat/monorepo-task-core-exec-every-package-has-a-speed-test-or-says-whose-test-covers-it`.
+- `fix/monorepo-task-core-exec-every-download-tries-again-after-a-lost-connection`:
+  eight programs start `curl` once;
+  three seconds without `ziglang.org` turned a commit of `main` red on 2026-12-25.
+- `ci/push-checks-the-eight-cargo-shadow-tests-that-need-the-io-controller-run`:
+  GitHub's runner gives its user no `io` controller,
+  so eight tests of `cargo-shadow/cli` run nowhere in CI.
 
+A crate release publishes the commit it names,
+whatever `main` does meanwhile,
+since 2026-12-25T06:21-05:00
+([how, and the rescue](../decision/releases-run-in-ci.md)).
+The first real one,
+an alpha of `before-enter`,
+went through whole.
+An alpha goes to GitHub alone,
+so an upload to crates.io from a release branch has not been seen yet.
 
 Both this computer and GitHub are full
 (load 96 on 30 threads and all 20 machines running with 12 jobs waiting,
@@ -120,17 +116,55 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   Run 51706823465 is the first with this evening's new checks,
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
-- **Two of tonight's landings turned `main` red** (run 51706823465):
-  the container ledger did not list the package tests' image pull
-  and formatting put two Rust files over their line limit.
-  All three are mended;
-  no finished run has shown it yet.
-  Since then every landing runs the repository lint over its files,
-  the container ledger,
-  and every test that reaches a changed file.
+- **Run 51758577743** (commit `692736063dc`,
+  2026-12-25T03:53-05:00) passed 37 of 41 checks,
+  the Git wrapper's own suite among them.
+  Red there:
+  the lock check,
+  for four crates of the secret store whose publisher or repository changed
+  (reviewed;
+  the exceptions wait for the owner)
+  and five versions that were hours old when they were locked and are old enough since the afternoon of that day;
+  the formatting of `music-player/paired-text`,
+  mended;
+  and the tests or the lint of `mvm/cli`,
+  `core-exec` and `music-player/design`,
+  each with a mend on `main` or on a branch.
+- **A lock file can be written without anyone asking for the age or the publisher of a crate**,
+  on this computer:
+  an agent's shell finds `/usr/bin/cargo` before our shadow of it,
+  and `cargo metadata --offline` writes a missing or stale lock file
+  with the newest version the local index holds:
+  so three lock files took crates that were hours old on 2026-12-25.
+  The lock check on GitHub finds them,
+  but only after the push.
+  With the session of the Git wrapper:
+  the shadow comes first,
+  and judges every command that changes a lock file.
+- **The account's hourly limit of GitHub calls was used up from about 04:40 to 04:49** on 2026-12-25,
+  mostly by one script that read 3,300 logs.
+  One program asks for all sessions since.
 - **Four of 38 finished push runs passed** in that window (360 more were replaced while waiting,
   which is intended:
   [push runs on main finish](../planning/push-runs-on-main-finish.md)).
+
+- **A push run took 65 minutes because of one job of 61.**
+  On `main` since 2026-12-25T05:55-05:00 that job is three.
+  The first run of `main` with it (51775608627) had its work done after 46 minutes,
+  up to 23 of them waiting for machines other runs held;
+  the seven runs before it took 48 to 80.
+  Its longest job is now Clippy with 30 minutes.
+
+- **The Android job fails on `main`**,
+  because a program it starts imports a workspace package and the job installs none.
+  The mend lands as a commit of its own.
+- **The package store of this computer holds 92,402 entries of checkouts that are gone**,
+  of 100,778
+  ([which, and why](../troubleshooting/pnpm-global-virtual-store-keeps-an-entry-for-every-checkout-behind-a-link-override.md)).
+  No build step reads them since 2026-12-25T06:59-05:00.
+  They are not removed yet:
+  each new worktree writes its own again,
+  so the growth ends first.
 
 ## Packages that CI does not test
 
@@ -171,14 +205,16 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   151 MB of it a second Gradle distribution for the Kotlin linter's build.
   Without that,
   an entry of its own is 576 MB and fits the rule.
-  To build,
-  after the Kotlin linter's push checks have landed.
+  Not built:
+  it would save about 27 seconds of a run of about 20 minutes,
+  by the audit's estimate.
   Issue 1024.
 - **Code that only macOS or Windows compiles is not linted in every crate.**
   The three firewall programs have a Clippy target for Windows and always had;
   every other crate had none,
   and macOS code was never read.
-  The fourth bundle reads it for each crate whose dependencies allow it from Linux.
+  On `main` since 2026-12-25T05:08-05:00 the Rust lint reads it for each crate whose dependencies allow it from Linux;
+  no run there has shown it yet.
   The rest are named with their reason in `unit_test_exempt_packages.json`
   (`rust-windows-clippy`,
   `rust-macos-clippy`);
@@ -218,7 +254,8 @@ so each gap is confirmed before a test is written.
   hooks and programs that run at every prompt,
   key or agent call;
   a count of files opened and programs started for the wrappers in front of every command;
-  a Rust crate that holds the way `async-prompt` compares two programs in turns;
+  the window tests' move onto `package/speed-comparison-in-turns/core-rust`,
+  once `test/multi-how-fast-a-window-shows-its-first-picture` has landed with its own `comparing_first_windows.rs`;
   functions over large input,
   with `expectLinearTimeGrowth`,
   which nothing uses yet;
@@ -251,8 +288,9 @@ so each gap is confirmed before a test is written.
   [the investigation](../audit/codeql-loses-its-machine-on-the-rust-crates-2026-12-24.md)).
   All other Rust is read every night in two parts since 2026-12-24T22:06-05:00
   (until then none was).
-  In that trial 5,873 files were read without an error and 15 with one.
-  The nightly run has not shown it yet.
+  The first night (run 51772185611,
+  2026-12-25T05:41-05:00) read 6,065 files without an error and 15 with one;
+  the longer part took 58.5 of its 90 minutes.
 
 ## Workflows that break the repository's own rules
 
@@ -285,12 +323,13 @@ Found by a review on 2026-12-24 and confirmed at the source.
   `git-policy-cli` 0.6.1-alpha.143,
   published from its own release branch).
   No crate has gone to crates.io from such a branch yet.
-- **The music player cannot be released today**:
-  one test of the app fails on macOS
-  (run 51723983874,
-  `folders_read_ahead_tests.rs`),
-  and every other platform passed in that dry run.
-  With the session that owns the app.
+- **No single dry run of the music player has passed on every platform at one commit.**
+  The test that failed on macOS is mended:
+  a dry run of macOS alone passed all 2,374 tests on 2026-12-25 (run 51770634398);
+  the other platforms passed the day before,
+  at an earlier commit (run 51723983874).
+  A release proves it,
+  and the owner wants no rehearsal of everything as a routine.
 - **The private registry takes a package once the push checks passed its tests**,
   on `main` since 2026-12-25T01:28-05:00.
   The first one (run 51748270337) sent out 105 versions
@@ -343,19 +382,19 @@ and names each one it left out.
 ## Tools that say yes without looking
 
 - **The push lint reads only changed files**,
-  so a rule that starts to apply to an unchanged file shows up in the daily run alone.
-  In work.
+  so a rule that starts to apply to an unchanged file showed up in the daily run alone.
+  On `main` since 2026-12-25T05:08-05:00 a push that changes a rule lints the whole tree;
+  no run there has shown it yet.
 
 ## Left over
 
-- **The root's own aggregate tasks can still read a folder while it is built**
+- **The root's own aggregate tasks can read a file that a build beside them removes**
   (`//:test.unit`,
-  `//:lint` and their steps).
-  The other 838 such tasks are mended on `main` since 2026-12-25T00:50-05:00,
-  and a test in `package/monorepo-task/pants-build` keeps new ones out.
-  In work,
-  at its cause:
-  the browser builds empty their folder before they write it.
+  `//:lint` and their steps),
+  when an older build is still there and the name of a chunk changed.
+  No build empties its folder any more since 2026-12-25T05:18-05:00,
+  and a fresh checkout as in CI does not meet this.
+  Open.
 
 - **Many tests and checks run in no workflow**
   ([the list of 2026-12-24](../audit/test-tasks-that-no-workflow-runs-2026-12-24.md)).

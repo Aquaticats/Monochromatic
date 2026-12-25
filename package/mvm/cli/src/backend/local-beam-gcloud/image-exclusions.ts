@@ -7,6 +7,9 @@
  @module
  */
 
+import { CACHYOS_IMAGE_NAME, } from '../../cachyos-image-name.ts';
+import { PLAIN_UBUNTU_IMAGE_NAME, } from '../../dev-tools-image.ts';
+import { PLAIN_CACHYOS_IMAGE_NAME, } from '../../plain-cachyos-image-name.ts';
 import type { MachineKind, } from '../machine-kind.ts';
 import {
   isProviderName,
@@ -40,6 +43,20 @@ const PLACES: readonly ProviderName[] = Object.keys(KIND_OF_PLACE,)
   },);
 
 /**
+ Image names that mean the same system in a container and on a virtual machine.
+ Every other name a container job gives is a container image, which no machine
+ boots.
+ */
+const IMAGES_OF_BOTH_KINDS: ReadonlySet<string> = new Set([
+  '',
+  'default',
+  'ubuntu',
+  CACHYOS_IMAGE_NAME,
+  PLAIN_CACHYOS_IMAGE_NAME,
+  PLAIN_UBUNTU_IMAGE_NAME,
+],);
+
+/**
  The sentence for each place that cannot make the request's image, by place.
  */
 export type ImageExclusions = ReadonlyMap<ProviderName, string>;
@@ -48,6 +65,9 @@ export type ImageExclusions = ReadonlyMap<ProviderName, string>;
  Asks every place whether it can make the image.
 
  @param image - image the caller named, or empty text for none
+
+ @param kind - kind of machine the job asks for; for a container's job the
+ machines are left out when its image is a container image
 
  @param providers - the chain's backends
 
@@ -61,22 +81,30 @@ export type ImageExclusions = ReadonlyMap<ProviderName, string>;
  */
 export function imageExclusions({
   image,
+  kind = 'virtual-machine',
   providers,
 }: {
   readonly image: string;
+  readonly kind?: MachineKind;
   readonly providers: ChainProviders;
 },): ImageExclusions {
   /**
    Sentences collected by place.
    */
   const exclusions = new Map<ProviderName, string>();
+  /**
+   Whether a container's job names an image no virtual machine boots.
+   */
+  const onlyContainersBootIt = (kind === 'container') && (!IMAGES_OF_BOTH_KINDS.has(image,));
   for (const place of PLACES) {
     /**
      Why this place cannot make the image, or empty text.
      */
-    const reason = providers[place]
-      .imageRefusal?.({ image, },)
-      ?? '';
+    const reason = (onlyContainersBootIt && (KIND_OF_PLACE[place] === 'virtual-machine'))
+      ? 'it is a container image, which a virtual machine cannot boot'
+      : providers[place]
+        .imageRefusal?.({ image, },)
+        ?? '';
     if (reason !== '') {
       exclusions.set(
         place,
@@ -88,7 +116,9 @@ export function imageExclusions({
 }
 
 /**
- Refuses a request whose image no place of its kind can make.
+ Refuses a request whose image no place that may run it can make. A virtual
+ machine runs a container's job too, so a container request is refused only when
+ no place of either kind can.
 
  @param exclusions - places that cannot make the image
 
@@ -117,17 +147,17 @@ export function refuseImageNoPlaceMakes({
   readonly name: string;
 },): void {
   /**
-   Places that make this kind of machine.
+   Places that may run the request.
    */
-  const places = PLACES.filter(function ofKind(place,) {
-    return KIND_OF_PLACE[place] === kind;
+  const places = PLACES.filter(function mayRun(place,) {
+    return (kind === 'container') || (KIND_OF_PLACE[place] === kind);
   },);
   if (!places.every(function isLeftOut(place,) {
     return exclusions.has(place,);
   },))
     return;
   throw new Error(
-    `creating ${name} failed: no place can make the image ${image} on a ${kind}, so nothing was asked for: ${
+    `creating ${name} failed: no place can make the image ${image}${(kind === 'container') ? '' : ' on a virtual machine'}, so nothing was asked for: ${
       places
         .map(function sentenceOf(place,) {
           return exclusions.get(place,);

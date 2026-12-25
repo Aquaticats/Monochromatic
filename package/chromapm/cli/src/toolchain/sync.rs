@@ -18,6 +18,7 @@
 //! the frozen policy and its refusal (`the_frozen_policy`),
 //! the lock preparation (`preparing_the_lock`),
 //! the bins the exposure folder links nowhere (`the_bins_that_did_not_resolve`),
+//! the tools that stay behind because they would have to be compiled (`what_stays_when_a_tool_is_not_built`),
 //! and the entry points a caller runs (`the_install_entry_points`).
 //! A caller imports from this file and never from a part.
 //!
@@ -61,6 +62,8 @@ mod the_parts_step;
 /// The install of every selected tool,
 /// and the steps that follow it.
 mod the_sync_itself;
+/// What stays installed and what is said for a tool whose install would compile.
+mod what_stays_when_a_tool_is_not_built;
 /// What one sync did,
 /// the warning for a replaced version,
 /// and the sentence for a version a killed install left unfinished,

@@ -1,0 +1,70 @@
+/**
+ AWS backend: a machine is made, reached, given files, listed and destroyed
+ through the `aws` command, with SSH inside a Session Manager connection, and
+ `sizes` asks which machines a request may get. `run`, `run-commit`, clones and
+ images are not built, and each is refused naming itself.
+
+ @module
+ */
+
+import type { Backend, } from '../types.ts';
+import { awsCreate, } from './create.ts';
+import {
+  awsDestroy,
+  awsDestroyAll,
+} from './destroy.ts';
+import { awsLeftovers, } from './leftovers.ts';
+import { awsList, } from './list.ts';
+import { awsSizes, } from './sizes.ts';
+import {
+  awsExec,
+  awsPull,
+  awsPush,
+} from './ssh-through-session.ts';
+
+/**
+ An operation of this backend that is not built.
+
+ @param command - the command as a person types it
+
+ @returns a function that refuses it
+ */
+function notBuilt(command: string,): () => Promise<never> {
+  return function refuse(): Promise<never> {
+    return Promise.reject(new Error(
+      `mvm ${command} is not built yet for the aws backend: create, exec, push, pull, list, destroy, leftovers and sizes work there`,
+    ),);
+  };
+}
+
+/**
+ AWS backend.
+
+ @example
+ ```ts
+ await awsBackend.create({ location: 'us-east-1', name: 'dev-01', vcpus: 4 });
+ ```
+ */
+export const awsBackend: Backend = {
+  bakeDevToolsImage: notBuilt('update',),
+  bakeDevToolsTemplate: notBuilt('update',),
+  bakeStoredImage: notBuilt('update',),
+  clone: notBuilt('create --from',),
+  create: awsCreate,
+  destroy: awsDestroy,
+  destroyAll: awsDestroyAll,
+  exec: awsExec,
+  leftovers: awsLeftovers,
+  list: awsList,
+  pullFile: awsPull,
+  pushFile: awsPush,
+  removeImage: notBuilt('remove-image',),
+  removeNetwork: notBuilt('remove-network',),
+  removeTemplate: notBuilt('remove-template',),
+  run: notBuilt('run',),
+  runCommit: notBuilt('run-commit',),
+  screenshot: notBuilt('screenshot',),
+  shell: notBuilt('shell',),
+  sizes: awsSizes,
+  update: notBuilt('update',),
+};

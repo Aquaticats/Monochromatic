@@ -256,7 +256,8 @@ function readVariable({
  @throws When a variable is set to something malformed; the message names the variable and the
  accepted form.
  
- @param options - `environment` holds the caller's variables, `host` the machine the default is computed from.
+ @param options - `environment` holds the caller's variables, `host` the machine the default is computed from,
+ `controlGroupRoot` where the disk weight is looked for.
  
  @internal
  */
@@ -265,6 +266,7 @@ export function containerBounds(
     // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors NodeJS.ProcessEnv, whose index values are string | undefined.
     readonly environment?: Readonly<Record<string, string | undefined>>;
     readonly host?: Host
+    readonly controlGroupRoot?: string
   } = {},
 ): ContainerBounds {
   /**
@@ -272,7 +274,8 @@ export function containerBounds(
    */
   const {
     environment = process.env,
-    host = currentHost()
+    host = currentHost(),
+    controlGroupRoot
   } = options;
   /**
    The share value.
@@ -378,7 +381,10 @@ export function containerBounds(
       `--pids-limit=${pids}`,
       '--ulimit',
       `nofile=${openFiles}:${openFiles}`,
-      ...diskWeightArguments()
+      ...diskWeightArguments({
+        environment,
+        ...((controlGroupRoot === undefined) ? {} : { controlGroupRoot })
+      })
     ],
     environmentArguments: [
       '--env',

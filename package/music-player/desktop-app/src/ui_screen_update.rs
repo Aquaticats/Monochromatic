@@ -155,16 +155,22 @@ pub(crate) fn apply_update(
                 rows = names.len(),
                 "the library list was reconciled in the window"
             );
-            let library = {
+            let (library, had_a_row) = {
                 let mut state = write_screen();
+                // Whether a row was marked before: a visit's song loaded early had none until now.
+                let had_a_row: bool = state.current_index.is_some();
                 let library = state.set_names_keeping_place(names.clone());
                 state.walked = false;
                 state.loaded = true;
                 state.reading = false;
-                library
+                (library, had_a_row)
             };
             crate::ui_search::feed_library_names(library);
             set_now_playing(app, *index, name, *duration);
+            // A song that first gets its row now brings its page to the front, as after a walk.
+            if !had_a_row && index.is_some() {
+                follow_playing(*index);
+            }
             if index.is_none() {
                 reset_position(app);
             }
@@ -187,7 +193,6 @@ pub(crate) fn apply_update(
             app.set_playing(*on);
             crate::ui_state_log::emit(app, "playing");
         }
-        Update::Volume(volume) => app.set_volume(*volume),
         Update::Measures(measures) | Update::CachedMeasures(measures) => {
             let shown_changed = {
                 let mut state = write_screen();
@@ -212,8 +217,9 @@ pub(crate) fn apply_update(
         }
         // The window draws no analysis indicator (D107); the system indicator takes this update in main.rs.
         Update::Analysis {
-            ..
-        } => {}
+            done,
+            total,
+        } => crate::ui_notification_reason::measuring(app, *done, *total),
         Update::SourceRoot(name) => {
             {
                 let mut state = write_screen();
@@ -306,10 +312,7 @@ pub(crate) fn apply_update(
         Update::AudioOutputBack => crate::ui_system_notices::sound_output_back(app),
         // What the person just did is answered here (D148).
         Update::PlayUnheard => {
-            crate::ui_overlays::show_notice(
-                app,
-                crate::ui_notices::audio_unavailable_message(),
-            );
+            crate::ui_overlays::show_notice(app, crate::ui_notices::audio_unavailable_message());
         }
         // A chosen file that cannot be opened: the row is marked and the window says so (D148).
         Update::TapUnplayable(path) => {

@@ -1,8 +1,8 @@
 /**
  Checks the root Playwright configs' shared active-package discovery policy.
 
- The test imports the real root configs, checks their selectors against files on
- disk, and verifies that every configured selector matches at least one active
+ The test imports the real root configs, checks their selectors against the files
+ Git tracks, and verifies that every configured selector matches at least one active
  suite while paused and deprecated trees stay outside default discovery.
  @module
  */
@@ -12,7 +12,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { glob, } from 'node:fs/promises';
+import { listFilesWithGit, } from '@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts';
 import { join, } from 'node:path';
 import { fileURLToPath, pathToFileURL, } from 'node:url';
 
@@ -68,7 +68,8 @@ function comparePaths(left: string, right: string,): number {
 }
 
 /**
- Collects repository-relative files matching one glob under the repository root.
+ Collects the tracked files of the repository that match one glob, asked of Git:
+ a walk below `package/` lists every folder of every build output.
 
  @param pattern - glob relative to the repository root
 
@@ -80,10 +81,11 @@ function comparePaths(left: string, right: string,): number {
  ```
  */
 async function collectGlob(pattern: string,): Promise<readonly string[]> {
-  const files = await Array.fromAsync(glob(pattern, {
-    cwd: repositoryRoot,
-    exclude: (name: string,) => name.includes('node_modules',),
-  },),);
+  const files = await listFilesWithGit({
+    repositoryRoot,
+    filesAskedFor: 'tracked',
+    pathspecs: [`:(glob)${pattern}`,],
+  },);
   return files.toSorted(comparePaths,);
 }
 

@@ -7,6 +7,5 @@
  */
 
 export * from './local-resources-types.ts';
-export * from './local-resources-readings.ts';
 export * from './local-resources-gpu.ts';
 export * from './local-toolchain.ts';

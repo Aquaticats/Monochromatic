@@ -13,6 +13,7 @@ import {
   ExecutableNotFoundError,
   isMissingExecutable,
 } from '../../spawn-errors.ts';
+import { excerptOfCommandOutput, } from '../command-output-excerpt.ts';
 import {
   PODMAN_REMEDY,
   podmanCommand,
@@ -37,12 +38,37 @@ export type PodmanAnswer = {
    */
   readonly stderr: string;
   /**
+   Signal that ended the command, absent when it ended by itself.
+   */
+  readonly signalName?: string;
+  /**
    Whether this call's deadline or abort signal ended the command.
    */
   readonly timedOut: boolean;
 };
 
 //endregion Types
+
+//region Output
+
+/**
+ The words of a Podman answer as an error quotes them: its beginning and its end
+ when long, so no message quotes a whole output.
+
+ @param answer - what one run of the command answered
+
+ @returns the quoted output
+
+ @example
+ ```ts
+ const said = podmanOutputExcerpt({ stderr: 'Error: no such container', stdout: '' });
+ ```
+ */
+export function podmanOutputExcerpt(answer: Pick<PodmanAnswer, 'stderr' | 'stdout'>,): string {
+  return excerptOfCommandOutput(`${answer.stderr}${answer.stdout}`.trim(),);
+}
+
+//endregion Output
 
 //region Running
 
@@ -82,6 +108,7 @@ function failureAnswer({
       stderr: error.stderr,
       stdout: error.stdout,
       ...(error.exitCode === undefined ? {} : { status: error.exitCode, }),
+      ...(error.signalName === undefined ? {} : { signalName: error.signalName, }),
       timedOut: error.isCanceled,
     };
   }
@@ -124,6 +151,15 @@ export async function runPodman({
    Command mvm runs for Podman, read at call time.
    */
   const [executable, ...leading] = podmanCommand();
+  // The deadline is an abort signal of this call's own, not nano-spawn's `timeout`: nano-spawn's `isCanceled` tells of
+  // an abort signal alone, so a command that `timeout` ended read as one nothing had stopped.
+  /**
+   What may end the command before it ends by itself: the caller's signal and the deadline.
+   */
+  const ends = [
+    ...((signal === undefined) ? [] : [signal,]),
+    ...((deadlineMs === undefined) ? [] : [AbortSignal.timeout(deadlineMs,),]),
+  ];
   try {
     /**
      What the successful command printed.
@@ -136,11 +172,8 @@ export async function runPodman({
       ],
       {
         stdin: forwardStdin ? 'inherit' : 'ignore',
-        ...(deadlineMs === undefined ? {} : {
-          killSignal: 'SIGKILL' as const,
-          timeout: deadlineMs,
-        }),
-        ...(signal === undefined ? {} : { signal, }),
+        ...(deadlineMs === undefined ? {} : { killSignal: 'SIGKILL' as const, }),
+        ...((ends.length === 0) ? {} : { signal: AbortSignal.any(ends,), }),
       },
     );
     return {

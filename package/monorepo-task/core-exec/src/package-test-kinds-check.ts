@@ -1,6 +1,7 @@
 /**
  The package test kinds check: every package has the tests its kind needs, or an entry that says why; no entry outlives
- its gap; some task runs every test file; and every Rust crate has a format check, or an entry that says why.
+ its gap; some task runs every test file; and every Rust crate has a format check, or an entry that says why. An entry
+ that leaves a crate's code for another system unlinted must still leave some.
 
  @module
  */
@@ -31,6 +32,7 @@ import {
   RUST_FORMAT_EXCUSE_KIND,
   rustFormatChecksOf,
 } from './package-test-kinds-rust-format.ts';
+import { unlintedOtherSystemsOf, } from './package-test-kinds-rust-other-systems.ts';
 import {
   suppliedTo,
   type Supplied,
@@ -60,7 +62,8 @@ export type CheckResult = {
 //region The check
 
 /**
- What an entry that leaves a crate without a format check covers: the crate, which is all it can name.
+ What an entry that leaves a crate without a format check, or without another system's Clippy, covers: the crate, which
+ is all it can name.
 
  @returns true
 
@@ -291,6 +294,18 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
       example: format.example,
     },);
   }
+  // These only keep an entry from reading as stale: the Rust lint job is what refuses a crate that fails for a system.
+  for (const {
+    folder,
+    kind,
+  } of await unlintedOtherSystemsOf({
+    tree,
+    excuses: list.excuses,
+  },)) excusing({
+    folder,
+    kind,
+    covers: coversTheCrate,
+  },);
   return {
     packages: judged.length,
     findings: [

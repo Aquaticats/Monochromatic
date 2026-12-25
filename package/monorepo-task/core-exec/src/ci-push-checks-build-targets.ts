@@ -17,6 +17,10 @@ import { posix, } from 'node:path';
  */
 export type BuildTarget = {
   /**
+   The word the target's declaration starts with, as `adhoc_tool` or `files`.
+   */
+  readonly kind: string;
+  /**
    The addresses the target runs after.
    */
   readonly dependencies: readonly string[];
@@ -28,6 +32,10 @@ export type BuildTarget = {
    What runs the target, or an empty string.
    */
   readonly runnable: string;
+  /**
+   The addresses of the programs the target declares it needs on the PATH, as `//:podman`.
+   */
+  readonly programs: readonly string[];
   /**
    The words the runnable is given.
    */
@@ -232,6 +240,11 @@ export function targetsIn(text: string,): ReadonlyMap<string, BuildTarget> {
     targets.set(
       name,
       {
+        // The block starts where `TARGET_START` matched, so its first bracket ends the declaration's own word.
+        kind: block.slice(
+          0,
+          block.indexOf('(',),
+        ),
         dependencies: listOf({
           block,
           argument: 'execution_dependencies',
@@ -249,6 +262,10 @@ export function targetsIn(text: string,): ReadonlyMap<string, BuildTarget> {
           return !glob.startsWith('!',);
         },),
         runnable,
+        programs: listOf({
+          block,
+          argument: 'runnable_dependencies',
+        },),
         runsCompilerWrapper: block.includes(COMPILER_WRAPPER_WORD,),
         invokes: invokedBy({
           block,

@@ -58,6 +58,7 @@ export {
   runBeam,
   type BeamAnswer,
 } from './runner.ts';
+export { execResultOf, } from './beam-exec-answer.ts';
 /**
  Beam lifecycle, exec, destroy and presence reads, exposed for built-artifact
  verification.

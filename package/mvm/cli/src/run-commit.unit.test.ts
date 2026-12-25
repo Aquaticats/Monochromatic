@@ -50,6 +50,7 @@ import {
   runCommitPreparationScriptOf,
   runCommitScriptOf,
   worktreeMachineNameOf,
+  LXO_THRESHOLD_PERCENT,
   createLocalBeamGcloudBackend,
   createProviderRecordStore,
   type RunCommitCreateRequest,
@@ -82,11 +83,13 @@ import {
   fixtureBeamPriceListRead,
   fixtureCloudRunPriceListRead,
 } from './backend/price-lists/fixture.price-lists.ts';
+import { probeWithOnlyTheDiskBusy, } from './backend/fixture.probe-with-only-the-disk-busy.ts';
 import {
   it,
   UNDECIDING_QUOTA_WAIT_SECONDS,
 } from './fixture.test-limits.ts';
 import { releaseStandIns, } from './fixture.stand-in-hold.ts';
+import { endAtTheLastResort, } from './fixture.wait-with-an-end.ts';
 
 //region Helpers
 
@@ -400,6 +403,15 @@ function toolchainLockTextOf(): string {
       'cargo:cargo-nextest': {
         version: '9.9.9',
       },
+      'cargo:monochromatic-cargo-shadow': {
+        artifacts: {
+          'linux-x64': {
+            sha256: '9'.repeat(64,),
+            url: 'https://example.invalid/cargo-shadow.tar.gz',
+          },
+        },
+        version: '0.1.5-alpha.66',
+      },
       'cargo:monochromatic-lint': {
         artifacts: {
           'linux-x64': {
@@ -531,6 +543,10 @@ async function startRunCommitChild({
       ],
     },
   );
+  /**
+   Ends the child should it never close.
+   */
+  const bound = endAtTheLastResort({ child, },);
   const stdout: Buffer[] = [];
   const stderr: Buffer[] = [];
   child.stdout?.on('data', (chunk: Buffer,) => {
@@ -542,6 +558,7 @@ async function startRunCommitChild({
   const closed = once(child, 'close',);
   const ended = (async function waitForClose() {
     const result: readonly unknown[] = await closed;
+    bound.throwIfEnded();
     return {
       code: ((typeof result[0]) === 'number') ? result[0] : 1,
       stderr: Buffer.concat(stderr,).toString('utf8',),
@@ -831,6 +848,10 @@ async function startGcloudRunCommitChild({
       stdio: ['ignore', 'pipe', 'pipe',],
     },
   );
+  /**
+   Ends the child should it never close.
+   */
+  const bound = endAtTheLastResort({ child, },);
   const stdout: Buffer[] = [];
   const stderr: Buffer[] = [];
   child.stdout?.on('data', (chunk: Buffer,) => {
@@ -842,6 +863,7 @@ async function startGcloudRunCommitChild({
   const closed = once(child, 'close',);
   const ended = (async function waitForClose() {
     const result: readonly unknown[] = await closed;
+    bound.throwIfEnded();
     return {
       code: ((typeof result[0]) === 'number') ? result[0] : 1,
       stderr: Buffer.concat(stderr,).toString('utf8',),
@@ -1117,7 +1139,7 @@ await describe({
                 commit: fixture.commit,
                 remoteUrl: fixture.bare,
               },
-              words: [`false; echo "went on with ${ '$' }{a_name_nobody_set}"; exit ${String(lastStatus,)}`,],
+              words: [`false; echo "went on with $a_name_nobody_set"; exit ${String(lastStatus,)}`,],
             },);
             const ran = spawnSync(
               'sh',
@@ -1947,9 +1969,10 @@ await describe({
             },);
             await waitForAnExecCall({ child: first.child, state, },);
             first.child.kill('SIGKILL',);
-            await first.ended;
-            // The killed caller's stand-in outlives it and would hold on.
+            // The killed caller's stand-in outlives it and holds the caller's output open, so it is let go before the
+            // caller's end is waited for: that end comes only once the output closes.
             await releaseStandIns(state,);
+            await first.ended;
             /**
              Next caller clears the dead owner's lock and runs.
              */
@@ -3491,7 +3514,7 @@ await describe({
               },
             };
             process.chdir(fixture.work,);
-            const outcome = await backend.runCommit?.({ needs: ['kvm',], prefix: 'qt', words: ['true',], },);
+            const outcome = await backend.runCommit?.({ needs: ['own-kernel',], prefix: 'qt', words: ['true',], },);
             expect(outcome?.exitCode,).toBe(0,);
             expect(outcome?.machineGone,).toBe(true,);
             expect(recordedProviders,).toEqual(['beam',],);
@@ -3533,7 +3556,7 @@ await describe({
               },
             };
             process.chdir(fixture.work,);
-            const outcome = await backend.runCommit?.({ name: 'qt-local', needs: ['kvm',], words: ['true',], },);
+            const outcome = await backend.runCommit?.({ name: 'qt-local', needs: ['own-kernel',], words: ['true',], },);
             expect(outcome?.exitCode,).toBe(0,);
             expect(outcome?.machineGone,).toBe(true,);
             expect(recordedProviders,).toEqual(['libvirt',],);
@@ -3563,7 +3586,7 @@ await describe({
               probeResources: () => Promise.resolve({
                 atOrAboveThreshold: true,
                 readings: [],
-                thresholdResource: { atOrAboveThreshold: true, fraction: 0.61, resource: 'memory', source: '/proc/meminfo', status: 'measured', total: 100, used: 61, },
+                thresholdResource: { atOrAboveThreshold: true, fraction: (LXO_THRESHOLD_PERCENT + 1) / 100, resource: 'memory', source: '/proc/meminfo', status: 'measured', total: 100, used: LXO_THRESHOLD_PERCENT + 1, },
               },),
               readBeamPriceList: () => Promise.resolve(fixtureBeamPriceListRead(),),
               readCloudRunPriceList: () => Promise.resolve(fixtureCloudRunPriceListRead(),),
@@ -3584,7 +3607,7 @@ await describe({
               },
             };
             process.chdir(fixture.work,);
-            const outcome = await backend.runCommit?.({ needs: ['kvm',], prefix: 'qt', words: ['true',], },);
+            const outcome = await backend.runCommit?.({ needs: ['own-kernel',], prefix: 'qt', words: ['true',], },);
             expect(outcome?.exitCode,).toBe(0,);
             expect(recordedProviders,).toEqual(['beam',],);
             expect(calls.some(function isLibvirt(call,) {
@@ -3592,6 +3615,58 @@ await describe({
             },),).toBe(false,);
             expect(await records.list(),).toEqual([],);
           },
+        },),
+        ...([
+          {
+            share: LXO_THRESHOLD_PERCENT - 1,
+            takenBy: 'libvirt',
+          },
+          {
+            share: LXO_THRESHOLD_PERCENT,
+            takenBy: 'beam',
+          },
+        ]).map(function busyDiskCase({ share, takenBy, },): ReturnType<typeof it> {
+          return it({
+            name: `gives a virtual-machine job to ${takenBy} when processor and memory are idle and the disk is busy ${String(share,)}% of the time`,
+            fn: async () => {
+              await using sandbox = await createSandbox({},);
+              const fixture = await gitFixture({ sandbox, },);
+              const records = createProviderRecordStore({ dir: join(sandbox.home, 'provider-records',), },);
+              const calls: string[] = [];
+              const recordedProviders: string[] = [];
+              const backend = createLocalBeamGcloudBackend({
+                containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
+                listGcloudOffers: () => Promise.resolve([],),
+                logReadings: () => {},
+                probeResources: () => probeWithOnlyTheDiskBusy(share,),
+                readBeamPriceList: () => Promise.resolve(fixtureBeamPriceListRead(),),
+                readCloudRunPriceList: () => Promise.resolve(fixtureCloudRunPriceListRead(),),
+                readGcloudPriceList: () => Promise.resolve({ readOn: '2026-12-19', status: 'current', }),
+                records,
+                runCommitPorts: new Map([
+                  ['beam', fakeVirtualRunCommitPort({ calls, kind: 'beam', recordedProviders, records, }),],
+                  ['gcloud', fakeVirtualRunCommitPort({ calls, kind: 'gcloud', recordedProviders, records, }),],
+                  ['libvirt', fakeVirtualRunCommitPort({ calls, kind: 'libvirt', recordedProviders, records, }),],
+                  ['podman', fakeVirtualRunCommitPort({ calls, kind: 'podman', recordedProviders, records, }),],
+                ],),
+                toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
+              },);
+              const previous = process.cwd();
+              using _cwd = {
+                [Symbol.dispose](): void {
+                  process.chdir(previous,);
+                },
+              };
+              process.chdir(fixture.work,);
+              const outcome = await backend.runCommit?.({ needs: ['own-kernel',], prefix: 'qt', words: ['true',], },);
+              expect(outcome?.exitCode,).toBe(0,);
+              expect(recordedProviders,).toEqual([takenBy,],);
+              expect(calls.some(function isLibvirt(call,) {
+                return call.startsWith('libvirt:',);
+              },),).toBe(takenBy === 'libvirt',);
+              expect(await records.list(),).toEqual([],);
+            },
+          },);
         },),
         it({
           name: 'moves a virtual-machine job to the next priced offer when this workstation libvirt refuses for capacity',
@@ -3631,7 +3706,7 @@ await describe({
               },
             };
             process.chdir(fixture.work,);
-            const outcome = await backend.runCommit?.({ needs: ['kvm',], prefix: 'qt', words: ['true',], },);
+            const outcome = await backend.runCommit?.({ needs: ['own-kernel',], prefix: 'qt', words: ['true',], },);
             expect(outcome?.exitCode,).toBe(0,);
             expect(recordedProviders,).toEqual(['libvirt', 'beam',],);
             expect(calls,).toContain('libvirt:createMachine',);
