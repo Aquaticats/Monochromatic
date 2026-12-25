@@ -90,10 +90,9 @@ and Amazon's offers go through it like the others.
   from its stored image of the day,
   and Amazon 378 and 410,
   where every run installs all tools.
-  What a Beam container takes is not recorded:
-  it keeps nothing between runs either,
-  and Beam started none that evening.
-  If it takes 4 minutes or more,
+  A Beam container took 278 for a command that needs the build tools,
+  and 40 for one that needs none.
+  With the tools,
   Amazon at 0.0434 USD an hour costs less than the container at 0.072 USD for a command of any length,
   so the order by the price of an hour stays.
 - When Google Cloud is nearly full,
