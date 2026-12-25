@@ -243,11 +243,18 @@ and about two thirds of a second lie between its announcement and that.
   A card is matched under `/storage` and under `/mnt`,
   since Android lists a file of the app under either.
 - **Less is open in the first place:**
-  the playing track is read ahead into memory and closed once it is there whole,
+  the playing track and,
+  once it is whole,
+  the track that follows are read ahead into memory and
+  each is closed once it is there whole,
   through [`package/file-read-ahead`](../../file-read-ahead/core-rust/README.md),
   and so is a track of a chosen folder being measured,
   where the memory limit for track levels leaves room
   ([`read_ahead.rs`](rust/src/read_ahead.rs)).
+  The playing track has the room first,
+  the next track takes what it leaves and is let go first when memory is short,
+  and a track being measured shares what remains;
+  a track of a cloud app's folder is thereby downloaded one song early.
 - **What is heard:**
   a track that is whole in memory goes on to its end.
   Any other pauses at the last sound heard and keeps its place,

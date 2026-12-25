@@ -821,6 +821,39 @@ class Queue private constructor(private val rng: Random) {
     // }
     // ```
     /**
+     * Load-order index that [advance] with `natural = true` returns next, without moving the cursor.
+     * In the shuffle modes, when the history has no forward entry, the random pick is appended to the
+     * history now (the cursor stays), so the later natural advance steps onto exactly this pick.
+     */
+    fun peekNextNatural(): Int? {
+        val position: Int? = pos
+        if (position == null) {
+            return null
+        }
+        if (mode == PlaybackMode.REPEAT) {
+            return order[position]
+        }
+        if (mode == PlaybackMode.SHUFFLE_PAGE || mode == PlaybackMode.SHUFFLE_ALL) {
+            if (position + 1 >= order.size) {
+                val current: Int = order[position]
+                val pick: Int = pickNextShuffle(current)
+                order = LoadOrderIndices(order.numbers + pick)
+            }
+            return order[position + 1]
+        }
+        if (sequentialStart > 0 && position < sequentialStart) {
+            return order[sequentialStart]
+        }
+        if (position + 1 < order.size) {
+            return order[position + 1]
+        }
+        if (mode == PlaybackMode.IN_ORDER) {
+            return null
+        }
+        return order[sequentialStart]
+    }
+
+    /**
      * Defines advance behavior for this music-player component; the TypeScript-oriented notes above explain its
      * call shape and effects.
      */

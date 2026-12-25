@@ -90,6 +90,15 @@ interface AudioEngine {
      */
     fun load(uri: String, play: Boolean, savedSessionGain: Float? = null)
 
+    /**
+     * Tells the engine which track follows the playing one, so its file is read into memory once the
+     * playing file is whole; null when nothing follows. The default ignores it.
+     *
+     * @param uri address of the track that can come next, or null when none does
+     */
+    fun prepareNext(uri: String?) {
+    }
+
     // What:     `fun knownGain(uri: String): Float? = null` declares a read-only method returning the gain the engine
     //           knows for [uri], or null when it knows none.
     // Why:      The saved session stores the selected track's known gain; an engine that knows none (the default, and
@@ -510,4 +519,6 @@ internal class PendingLoad(
     val tableGain: Float? = null,
     /** Gain resolved while the file opened, or null while no answer has arrived. */
     var gainWhileOpening: Float? = null,
+    /** Token the load's track is known by, so bytes held ahead for it become the playing ones. */
+    val token: Long = 0L,
 )

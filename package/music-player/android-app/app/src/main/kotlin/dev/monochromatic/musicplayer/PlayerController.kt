@@ -3638,6 +3638,13 @@ class PlayerController(private val engine: AudioEngine) {
     // ```ts
     // private refresh(followCurrent: boolean = false): void { ... }
     // ```
+    /** Tells the engine which track follows the playing one, or that none does. */
+    private fun prepareNextAhead() {
+        val nextIndex: Int? = queue.peekNextNatural()
+        val nextUri: String? = nextIndex?.let { index -> uris.getOrNull(index) }
+        engine.prepareNext(if (loadedUri == null) null else nextUri)
+    }
+
     /**
      * Defines refresh behavior for this music-player component; the TypeScript-oriented notes above explain its
      * call shape and effects.
@@ -3832,6 +3839,7 @@ class PlayerController(private val engine: AudioEngine) {
             loading = isLoading,
             libraryUnavailable = libraryUnavailable,
         )
+        prepareNextAhead()
         // What:     `onStateChanged?.invoke()` SAFE-CALLs `.invoke()` on the nullable
         //           function field `onStateChanged`: if a callback is attached, call it (a
         //           function value is invoked with `.invoke()` or `()`); if null, do nothing.
