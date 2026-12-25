@@ -1,9 +1,10 @@
 name: publish one crate
 description: >
-  The crates.io side of one crate of `cargo-publish.yml`: compile the packaged `.crate`, attest it, upload it through
-  trusted publishing, and record that the job passed. The workflow's three publish jobs run it, so a crate of any stage
-  goes through the same steps. A version that does not go to crates.io (alpha or beta) runs only the steps no
-  crates.io condition gates. The step programs run on the runner's own Node and need the checkout the calling job made.
+  The crates.io side of one crate of `cargo-publish.yml`: refuse a crate whose tests did not pass in the run, compile
+  the packaged `.crate`, attest it, upload it through trusted publishing, and record that the job passed. The workflow's
+  three publish jobs run it, so a crate of any stage goes through the same steps. A version that does not go to crates.io
+  (alpha or beta) runs only the steps no crates.io condition gates. The step programs run on the runner's own Node and
+  need the checkout the calling job made.
 
 inputs:
   leg:
@@ -16,6 +17,22 @@ inputs:
 runs:
   using: composite
   steps:
+    # The run's test job uploads this record when the crate's tests passed on this commit. Nothing of the crate is
+    # attested or uploaded without it, whatever its version's label and in a rehearsal too, so neither step is gated.
+    - name: Download the record of this crate's tests
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        pattern: tested.${{ fromJSON(inputs.leg).crate }}
+        path: ${{ runner.temp }}/tested-record
+        merge-multiple: true
+
+    - name: Refuse a crate whose tests did not pass
+      shell: bash
+      env:
+        LEG: ${{ inputs.leg }}
+        TESTED: ${{ runner.temp }}/tested-record
+      run: node package/monorepo-task/core-exec/src/crate-publish-step.ts require-tested
+
     - name: Install the system packages the crate compiles against
       if: ${{ fromJSON(inputs.leg).toCratesIo && fromJSON(inputs.leg).systemPackages[0] }}
       shell: bash
@@ -86,12 +103,6 @@ runs:
           ${{ fromJSON(inputs.leg).directory }}/target
           !${{ fromJSON(inputs.leg).directory }}/target/package
         key: cargo-v2-publish-${{ fromJSON(inputs.leg).publishCache }}-${{ runner.os }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles(format('{0}/Cargo.lock', fromJSON(inputs.leg).directory)) }}
-
-    # THE CRATE'S TESTS GO HERE, before anything is attested or uploaded (a task of its own, not done yet). A step here
-    # runs for every crate this workflow uploads or releases, a version that goes only to GitHub releases included (the
-    # steps around it are gated on toCratesIo, this one must not be), and a failing step stops the upload. The crate's
-    # release job refuses without this job's record only where the crate's entry has "waitsForPublish" (the default);
-    # forbidden-strings and monochromatic-lint set it to false, so their releases would not wait for these tests yet.
 
     - name: Attest .crate provenance
       if: ${{ inputs.dry-run != 'true' && fromJSON(inputs.leg).toCratesIo }}

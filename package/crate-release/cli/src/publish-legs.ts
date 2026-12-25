@@ -1,5 +1,6 @@
 /**
- The matrix entries of one crate: its publish job, the build of each of its archives, and its GitHub release.
+ The matrix entries of one crate: its test job, its publish job, the build of each of its archives, and its GitHub
+ release.
 
  @module
  */
@@ -17,6 +18,19 @@ import type {
 import type { RegistryEntry, } from './crate-registry.ts';
 import type { CratePublishState, } from './detect-publish-state.ts';
 import { CrateReleaseError, } from './error.ts';
+
+/**
+ One crate's test job, which its publish job and its release job require to have passed.
+ */
+export type TestLeg = {
+  readonly crate: string;
+  readonly version: string;
+  readonly directory: string;
+  /**
+   The Ubuntu packages the crate's publish compile needs, which its tests are compiled with too.
+   */
+  readonly systemPackages: readonly string[];
+};
 
 /**
  One crate's publish job: what it uploads to crates.io and whether the crate's release waits for it.
@@ -37,6 +51,10 @@ export type PublishLeg = {
    Whether the job records that it passed, which the crate's release job then requires.
    */
   readonly recordsPass: boolean;
+  /**
+   Why the run has no test job for the crate, empty when it has one and this job requires its record.
+   */
+  readonly notTestedBecause: string;
 };
 
 /**
@@ -93,6 +111,10 @@ export type ReleaseLeg = {
    Speed check job that has to have passed; empty for none.
    */
   readonly speedCheck: string;
+  /**
+   Why the run has no test job for the crate, empty when it has one and this job requires its record.
+   */
+  readonly notTestedBecause: string;
 };
 
 /**
@@ -126,6 +148,41 @@ export function releaseTag({
   readonly version: string;
 }): string {
   return `${crate}${releaseTagSeparator}${version}`;
+}
+
+/**
+ The test job of one crate, none for a crate the registry says the workflow does not test.
+
+ @param crate - crate name
+
+ @param entry - the crate's registry entry
+
+ @param state - what the detection decided for it
+
+ @returns the job's facts, alone in a list, or no job
+
+ @example
+ ```ts
+ testLegsOf({ crate, entry, state });
+ ```
+ */
+export function testLegsOf({
+  crate,
+  entry,
+  state,
+}: PublishingCrate): readonly TestLeg[] {
+  /**
+   What the entry says of publishing.
+   */
+  const settings = entry.publishSettings;
+  if (settings.notTestedBecause !== '')
+    return [];
+  return [{
+    crate,
+    version: state.version,
+    directory: entry.crateDirectory,
+    systemPackages: settings.systemPackages,
+  }];
 }
 
 /**
@@ -165,6 +222,7 @@ export function publishLegOf({
     recordsPass: settings.githubRelease
       ?.waitsForPublish
       === true,
+    notTestedBecause: settings.notTestedBecause,
   };
 }
 
@@ -396,5 +454,8 @@ export function releaseLegOf({
     checksumsFile: `${crate}-${version}-sha256sums.txt`,
     requiresPublishPass: release.waitsForPublish,
     speedCheck: release.speedCheck,
+    notTestedBecause: publishing.entry
+      .publishSettings
+      .notTestedBecause,
   };
 }

@@ -206,6 +206,7 @@ await describe({
             })).toEqual([
               'detect',
               'detection-result',
+              'test-crate',
               'publish-crate',
               'publish-crate-stage-2',
               'publish-crate-stage-3',

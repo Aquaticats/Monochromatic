@@ -1079,9 +1079,11 @@ await describe({
 //region The executable the detect job runs
 
 /**
- The output names the program declares: one per publish stage, then the builds, releases, speed checks and failures.
+ The output names the program declares: the test jobs, one per publish stage, then the builds, releases, speed checks
+ and failures.
  */
 const outputNames: readonly string[] = [
+  planOutputFields.tests,
   ...Array.from(
     { length: publishStageCount },
     function stageName(_unused, index) {
