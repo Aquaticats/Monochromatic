@@ -30,10 +30,11 @@ Each sidecar keeps a small `src/coverage-report.ts` naming its subject package,
 its target exclusions,
 and its summary title.
 
-## Owner decision
+## The choice for issue 613
 
-The choice recorded for issue 613 in `doc/handover/questions-for-the-owner-sorted-2026-12-15/lines-5577-to-8296.md`
-is kept:
+A session took this choice itself and offered the owner a veto;
+no veto is recorded
+(`doc/handover/questions-for-the-owner-sorted-2026-12-15/entries-moved-out-classed-internal.md`):
 one shared package that keeps both coverage generations,
 so no sidecar's baseline changes meaning.
 The issue's 2026-10-08 maintainer comment also stands:

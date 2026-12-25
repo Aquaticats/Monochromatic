@@ -508,7 +508,7 @@ const QUICK_CHECKS: readonly PushCheck[] = [
 //region The package tests check
 
 /**
- The unit tests of every TypeScript package, found from the packages' own `BUILD` files.
+ The type check and the unit tests of every TypeScript package, found from the packages' own `BUILD` files.
 
  Its packages are selected one by one, so its `reads` names every package folder and the plan's own selection decides the
  rest; it runs in its own job, which the plan splits into shards.
@@ -516,11 +516,11 @@ const QUICK_CHECKS: readonly PushCheck[] = [
 const PACKAGE_TEST_CHECKS: readonly PushCheck[] = [
   {
     id: 'package-tests',
-    title: 'run the unit tests of the changed TypeScript packages',
+    title: 'type check and test the changed TypeScript packages',
     tier: 'heavy',
     platform: 'linux',
     job: 'package-tests',
-    marker: `${MARKER_MASTHEAD}-package-tests-v1`,
+    marker: `${MARKER_MASTHEAD}-package-tests-v2`,
     reads: [
       'package/',
     ],
@@ -826,6 +826,7 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   'package/monorepo-task/core-exec/src/github-actions-step-support*',
   'package/monorepo-task/core-exec/src/repo-tools-setup*',
   'package/monorepo-task/core-exec/src/pants-task-invocation.ts',
+  'package/monorepo-task/core-exec/src/pants-target-kind-of-build.ts',
   // The unit test runner reads the list of excused packages through this.
   'package/monorepo-task/core-exec/src/package-test-kinds-excuses.ts',
   'package/monorepo-task/core-exec/src/processor-allowance.ts',
