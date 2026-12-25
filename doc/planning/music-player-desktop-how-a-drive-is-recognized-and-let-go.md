@@ -1254,13 +1254,10 @@ including `a_drive_under_another_path_while_the_old_one_is_gone_is_found_there`;
 Clippy passed for both packages;
 the new drive-unmount-notice guard was shown failing when its volume branch was removed,
 then passed once restored.
-- The runner trial of the four cases (back under another letter while running and closed,
-letter changed while running,
-  and another disk with the same folder names at the old letter)
-was started on commits `4999c331d0a` and `aacd6a64c60`,
-but its trial step had not finished when this run's wall clock ended.
-No result of those cases was read.
-  They remain to be shown.
+- The first runs of the trial (commits `4999c331d0a` and `aacd6a64c60`) showed nothing about letters:
+  no virtual disk had been made,
+  and every case ran on the runner's own second disk.
+  The section on closing and drive letters has the runs that count.
 
 ## Closing and drive letters on a Windows runner, 2026-12-25
 
