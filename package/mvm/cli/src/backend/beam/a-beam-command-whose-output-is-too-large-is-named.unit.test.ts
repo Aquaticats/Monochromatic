@@ -159,7 +159,7 @@ await describe({
             /**
              Message of the error thrown.
              */
-            const message = (caught as Error).message;
+            const {message} = (caught as Error);
             expect(message,).toContain('START',);
             expect(message,).toContain('FINISH',);
             expect(message,).toContain('left out',);

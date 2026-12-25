@@ -71,6 +71,7 @@ and `needs` on a create request declare a need only a virtual machine meets:
 With none declared the job runs in a container.
 A local-only request
 (ReactOS,
+a Windows image,
 `--screen on`,
 `--network none`,
 a local custom template)
@@ -90,11 +91,17 @@ A container job's offers are:
   at zero USD per hour,
   and last when only its load passed it over;
 - Beam's container sandbox at the floors' vCPUs and memory,
+  the default floors 4 vCPUs and 8 GiB when the caller writes no number,
   priced by Beam's published CPU tier rates
   (`https://www.beam.cloud/pricing.md`,
   read 2026-12-20:
   sandboxes use the same tier rates as VMs),
   asked for on the spot tier first,
+  so its cost line uses the 0.0063 USD per vCPU-hour and 0.00135 USD per GiB-hour of spot,
+  0.0360 USD per hour at the default floors,
+  and 0.05 USD per vCPU-hour and 0.01 USD per GiB-hour of performance,
+  0.2800 USD per hour at those floors,
+  where 1 vCPU and 1 GiB cost 0.0077 USD per hour on spot and 0.0600 USD per hour on performance),
   in region `global`;
 - Google Cloud Run jobs at the smallest allowed Cloud Run size meeting the
   floors (at least 1 vCPU and 512 MiB;

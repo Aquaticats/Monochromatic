@@ -11170,10 +11170,13 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
 - `native.release` starts a wrapper release and `native.release.wait` follows it
   (`package/crate-release/cli/README.md`).
   A wrapper release runs two workflows:
-  `crate-release.yml` bumps the version,
-  checks the crate (an alpha is released without that check) and pushes the bump to `main`,
-  and the `cargo-publish.yml` run that its `publish` job dispatches publishes the crate and builds the tarballs of the
-  GitHub release.
+  `crate-release.yml` bumps the version on a release branch that starts at the released commit
+  (`--commit <sha>`,
+  or the head of `main` at the dispatch),
+  checks the crate (an alpha is released without that check),
+  and the `cargo-publish.yml` run that its `publish` job dispatches on that branch publishes the crate,
+  builds the tarballs of the GitHub release
+  and merges the bump into `main`.
   Both are followed to their own end,
   reading what each run says about itself with `gh run view --json=createdAt,status,conclusion,jobs`:
   a release run that passed is reported as passed,

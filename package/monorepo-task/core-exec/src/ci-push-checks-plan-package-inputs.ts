@@ -13,6 +13,11 @@ import {
   HARNESS_ROUTES_PATH,
 } from './ci-push-checks-browser-tests-suite-needs.ts';
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
+import { CONTAINER_TEST_EXEMPTIONS, } from './ci-push-checks-container-tests.data.ts';
+import {
+  testableContainerTasksOf,
+  type TestableContainerTasks,
+} from './ci-push-checks-container-tests-targets.ts';
 import {
   fileTextOf,
   fileTextsOf,
@@ -191,6 +196,7 @@ export async function packageInputsOf({
   readonly testablePackages: TestablePackages;
   readonly browserSuites: TestablePackages;
   readonly testableCrates: TestableCrates;
+  readonly testableContainerTasks: TestableContainerTasks;
   readonly textAt: CommitTextReader;
   readonly namedChecks: readonly string[];
   readonly namedPackages: readonly string[];
@@ -364,6 +370,12 @@ export async function packageInputsOf({
     },),
   };
   return {
+    testableContainerTasks: testableContainerTasksOf({
+      buildFiles,
+      rootBuildText,
+      otherChecksTasks: OTHER_CHECKS_TASKS,
+      exemptions: CONTAINER_TEST_EXEMPTIONS,
+    },),
     testableCrates: testedCratesOf({
       buildFiles,
       rootBuildText,

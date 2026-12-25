@@ -17,7 +17,6 @@ import type {
   SizesAnswer,
   SizesRequest,
 } from '../types.ts';
-import { floorsInEffect, } from '../size-request.ts';
 import { refusingClone, } from '../container-routes/unsupported-clone.ts';
 import { waitUntilGone, } from '../container-routes/wait-until-gone.ts';
 import {
@@ -26,10 +25,14 @@ import {
 } from './config.ts';
 import {
   listedContainerNames,
+  podmanAllocation,
   podmanCreate,
 } from './create.ts';
 import { podmanExec, } from './exec.ts';
-import { podmanOutputExcerpt, runPodman, } from './runner.ts';
+import {
+  podmanOutputExcerpt,
+  runPodman,
+} from './runner.ts';
 
 //region Constants
 
@@ -55,14 +58,6 @@ const SETTLED_GONE_READS: number = 2;
 
 /**
  Threshold below which a container's memory is reported in a refusal.
- */
-const MINIMUM_CONTAINER_MEMORY_MIB: number = 128;
-
-/**
- Mebibytes in one gibibyte, the factor between a floor's GiB and a container limit's MiB.
- */
-const MEBIBYTES_PER_GIBIBYTE: number = 1_024;
-
 /**
  Sentinel returned when a Podman row is not an mvm-managed container.
  */
@@ -308,27 +303,18 @@ export async function podmanDestroyAll(): Promise<void> {
  */
 export function podmanSizes(args: SizesRequest,): SizesAnswer {
   /**
-   Floors in effect for this request.
+   The numbers a create with this request gives its container.
    */
-  const floors = floorsInEffect({
-    named: ((args.vcpus === undefined) && (args.memoryGiB === undefined)),
-    request: {
-      ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
-      ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
-    },
+  const {
+    memoryMiB,
+    processors,
+  } = podmanAllocation({
+    ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
+    ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
   },);
   return {
     lines: [
-      `this workstation runs a Podman container with ${String(floors.request
-        .vcpus
-        ?? 1,)} vCPUs and ${
-        String(Math.max(
-          MINIMUM_CONTAINER_MEMORY_MIB,
-          (floors.request
-            .memoryGiB
-            ?? 1) * MEBIBYTES_PER_GIBIBYTE,
-        ),)
-      } MiB of memory at 0.0000 USD per hour, in region this-workstation, with no provider price list (priced at the choice)`,
+      `this workstation runs a Podman container with ${String(processors,)} vCPUs and ${String(memoryMiB,)} MiB of memory at 0.0000 USD per hour, in region this-workstation, with no provider price list (priced at the choice)`,
     ],
   };
 }

@@ -120,6 +120,7 @@ import {
   it,
   HANG_LIMIT_MS,
 } from '../../fixture.test-limits.ts';
+import { finishedInTime, } from '../../fixture.wait-with-an-end.ts';
 
 //region Helpers
 
@@ -2624,22 +2625,24 @@ await describe({
          The direct call, in a child whose cache folder is the sandbox's: a call
          in this process would keep the stand-in's types in the account's own.
          */
-        const { stdout, } = await spawn(
-          process.execPath,
-          [join(import.meta.dirname, 'fixture.gcloud-direct-sizes.ts',),],
-          {
-            env: {
-              ...checkedSandboxEnvironment({
-                env: {
-                  ...gcloudEnv({ state, }),
-                  [GCLOUD_PROJECT_ENV]: STAND_IN_PROJECT,
-                },
-                home: sandbox.home,
-              },),
-              PATH: sandbox.bin,
+        const { stdout, } = await finishedInTime({
+          running: spawn(
+            process.execPath,
+            [join(import.meta.dirname, 'fixture.gcloud-direct-sizes.ts',),],
+            {
+              env: {
+                ...checkedSandboxEnvironment({
+                  env: {
+                    ...gcloudEnv({ state, }),
+                    [GCLOUD_PROJECT_ENV]: STAND_IN_PROJECT,
+                  },
+                  home: sandbox.home,
+                },),
+                PATH: sandbox.bin,
+              },
             },
-          },
-        );
+          ),
+        },);
         /**
          Listing answer from the direct call.
          */

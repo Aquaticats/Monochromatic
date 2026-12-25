@@ -36,7 +36,10 @@ import {
   LIST_TIMEOUT_MS,
   listPodmanDevToolsImages,
 } from './dev-tools-image-listing.ts';
-import { podmanOutputExcerpt, runPodman, } from './runner.ts';
+import {
+  podmanOutputExcerpt,
+  runPodman,
+} from './runner.ts';
 
 //region Constants
 

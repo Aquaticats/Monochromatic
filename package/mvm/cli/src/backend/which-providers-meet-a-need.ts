@@ -10,7 +10,7 @@
  */
 
 import type { VirtualMachineNeed, } from './machine-kind.ts';
-import type { ProviderName, } from './provider-record-types.ts';
+import type { BackendKind, } from './types.ts';
 
 //region What providers lack
 
@@ -21,38 +21,69 @@ import type { ProviderName, } from './provider-record-types.ts';
  Beam and `kvm`: measured on 2026-12-25 on a machine with and one without a
  graphics card, section "A machine with a graphics card has no KVM" of
  `package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md`.
+
+ Hetzner and `kvm`: measured the same day on one server of each line it sells,
+ section "The other backends" of
+ `package/mvm/cli/doc/which-google-machines-can-run-virtual-machines-inside.md`.
  */
-const WHY_A_PROVIDER_LACKS_A_NEED: ReadonlyMap<VirtualMachineNeed, ReadonlyMap<ProviderName, string>> = new Map([
+const WHY_A_PROVIDER_LACKS_A_NEED: ReadonlyMap<VirtualMachineNeed, ReadonlyMap<BackendKind, string>> = new Map([
   [
     'kvm',
-    new Map([
+    new Map<BackendKind, string>([
       [
         'beam',
         'Beam was left out because the job needs KVM, and Beam\'s machines have no /dev/kvm',
+      ],
+      [
+        'hetzner',
+        'Hetzner was left out because the job needs KVM, and Hetzner\'s cloud servers have no /dev/kvm',
       ],
     ],),
   ],
 ],);
 
 /**
- The providers whose machines cannot meet every need of a job, each with a
- sentence saying why.
+ Those of some providers whose machines cannot meet every need of a job, each with
+ a sentence saying why.
 
  @param needs - needs the job declared, empty when none
+
+ @param providers - providers the job may go to
 
  @returns a sentence for each provider to leave out
 
  @example
  ```ts
- providersWithoutTheNeed(['kvm']).has('beam'); // true
+ providersWithoutTheNeed({ needs: ['kvm'], providers: ['beam', 'gcloud'] }).has('beam'); // true
  ```
  */
-export function providersWithoutTheNeed(
-  needs: readonly VirtualMachineNeed[],
-): ReadonlyMap<ProviderName, string> {
-  return new Map(needs.flatMap(function rowsOf(need,) {
-    return [...WHY_A_PROVIDER_LACKS_A_NEED.get(need,) ?? [],];
-  },),);
+export function providersWithoutTheNeed<const TProvider extends BackendKind,>({
+  needs,
+  providers,
+}: {
+  readonly needs: readonly VirtualMachineNeed[];
+  readonly providers: readonly TProvider[];
+},): ReadonlyMap<TProvider, string> {
+  /**
+   Sentences collected by provider.
+   */
+  const lacking = new Map<TProvider, string>();
+  for (const provider of providers) {
+    for (const need of needs) {
+      /**
+       Why this provider cannot meet this need, or undefined.
+       */
+      const reason = WHY_A_PROVIDER_LACKS_A_NEED.get(need,)
+        ?.get(provider,);
+      if (reason !== undefined) {
+        lacking.set(
+          provider,
+          reason,
+        );
+      }
+    }
+  }
+  return lacking;
 }
 
 /**
@@ -75,16 +106,19 @@ export function refuseANeedTheProviderLacks({
   provider,
 }: {
   readonly needs?: readonly VirtualMachineNeed[];
-  readonly provider: ProviderName;
+  readonly provider: BackendKind;
 },): void {
   /**
    Why this provider cannot run the job, or undefined.
    */
-  const reason = providersWithoutTheNeed(needs,)
+  const reason = providersWithoutTheNeed({
+    needs,
+    providers: [provider,],
+  },)
     .get(provider,);
   if (reason !== undefined) {
     throw new Error(
-      `nothing was rented: ${reason}; --backend gcloud, --backend libvirt and --backend auto have machines that meet it`,
+      `nothing was rented: ${reason}; --backend gcloud, --backend libvirt, --backend ovh and --backend auto have machines that meet it`,
     );
   }
 }

@@ -93,9 +93,9 @@ await describe({
             }
             expect(idsByJob.flat()
               .toSorted(),).toStrictEqual(TASKS.map(function idOf(task: SubsetTask,): string {
-              return task.id;
-            },)
-              .toSorted(),);
+                return task.id;
+              },)
+                .toSorted(),);
           },
         },),
         it({
