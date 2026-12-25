@@ -474,33 +474,46 @@ and `music-player` takes any number of songs and folders there.
   stays in the list at its named place,
   and the first song that answered is selected and sounds meanwhile.
   A path that is not a song is passed over.
-- On Linux a start with songs hands them to a player already running on the session bus
-  through `org.freedesktop.Application.Open`
+- On Linux every start goes to the player already running on the session bus
   ([`opened-files`](../../opened-files/core-rust/README.md),
-  Written by Claude),
-  and ends successfully before it opens a window,
+  Written by Claude;
+  D175):
+  with songs or a folder it sends them through `org.freedesktop.Application.Open`,
+  and without songs it sends `Activate`,
+  then ends successfully before it opens a window,
   a cache or a sound output.
-  The running player takes them as a visit with its own Auto-play on select setting
-  and playback mode,
+  A folder named on the command line is handed over like a song and opens as that folder,
+  as a first start does.
+  The running player takes the files as a visit with its own Auto-play on select setting and playback mode,
+  also when the later start passed `--start-playing`,
   and gives the bus name up as the first step of its quit.
-  A start without songs is still a player of its own.
-  When songs arrive from a later start,
-  the running player brings its window to the front on Wayland with the caller's activation token through `xdg_activation_v1.activate` (`src/wayland_activation.rs`,
+  `--licenses` prints the notices and exits before asking the session bus.
+  A holder that refuses the call or does not answer within the bound leaves the later start its own program,
+  so a hung player locks nobody out.
+  For songs the running player brings its window to the front on Wayland with the caller's activation token through `xdg_activation_v1.activate` (`src/wayland_activation.rs`,
   on a second `wayland-client` connection over winit's display),
-  and on X11 with winit's `focus_window` after unminimizing.
+  and on X11 with winit's `focus_window` after unminimizing;
+  for `Activate` it does the same with the token the call carried.
   A token that is absent,
   empty or only whitespace is not sent;
   after one second without a focus event the window calls `request_user_attention` so a person sees something happen,
-  and a focus event cancels that wait (Written by Claude,
-  2026-12-25,
-  not approved;
-  tried with the real player on GNOME 46 under Ubuntu 24.04 on a rented machine:
+  and a focus event cancels that wait.
+  Both desktop entries set `DBusActivatable=true` and ship a D-Bus service file:
+  the native entry `monochromatic.music-player.desktop` with `share/dbus-1/services/monochromatic.music-player.service`,
+  and the Flatpak entry `dev.monochromatic.musicplayer.desktop` with its service file installed at `/app/share/dbus-1/services/`.
+  A file manager activating the entry therefore sends `Open` or `Activate` directly,
+  with no command-line length limit.
+  The native archive's service file carries `/usr/bin/music-player` as its full path;
+  `INSTALL.txt` writes the user's `~/.local/bin/music-player` path in its place.
+  The player was tried on GNOME 46 under Ubuntu 24.04 on a rented machine:
   opening a song in Files brought the player forward and played it,
   also from minimized and with several songs;
   a later start from a terminal without a token showed the "one" is ready notice,
   and the shell's own activate of that notice brought the player forward;
-  with the player already in front no notice appeared.
-  X11 was not shown (no window manager activation in the plain Xvfb attempt)).
+  with the player already in front no notice appeared (Written by Claude,
+  2026-12-25,
+  not approved);
+  X11 was not shown (no window manager activation in the plain Xvfb attempt).
   `src/wayland_activation.rs` stays in this crate beside `src/ui_window_focus.rs`:
   it wraps winit's window and one standing-window request,
   and no other package consumes it.

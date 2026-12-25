@@ -10,6 +10,7 @@ fn a_received_open_becomes_an_open_named_visit_with_the_running_players_settings
     let opened = Opened {
         paths: paths.clone(),
         activation_token: Some("token".to_string()),
+        start_playing: true,
     };
     let session = Session {
         auto_play_on_select: false,
@@ -26,8 +27,8 @@ fn a_received_open_becomes_an_open_named_visit_with_the_running_players_settings
         } => {
             assert_eq!(got_paths, paths);
             assert!(
-                !start_playing,
-                "a later start cannot pass --start-playing over the bus"
+                start_playing,
+                "the later start's --start-playing reaches the visit"
             );
             assert!(!auto_play, "the running player's Auto-play setting is kept");
             assert_eq!(
@@ -68,8 +69,10 @@ mod private_bus_to_a_running_player {
     const LATER_START: &str = "later-start";
     /// The variable that names the child's profile folder.
     const PROFILE: &str = "SONGS_HANDOVER_TEST_PROFILE";
-    /// The variable that names the song of the later start.
+    /// The variable that names the song or folder of the later start.
     const SONG: &str = "SONGS_HANDOVER_TEST_SONG";
+    /// The variable that says the later start passed `--start-playing`.
+    const START_PLAYING: &str = "SONGS_HANDOVER_TEST_START_PLAYING";
     /// What starts every answer line of a child.
     const ANSWER: &str = "ANSWER ";
 
@@ -209,16 +212,16 @@ mod private_bus_to_a_running_player {
         }
         let profile = PathBuf::from(std::env::var_os(PROFILE).expect("the profile variable"));
         music_player::identity::keep_records_in(profile);
-        let holder = match hand_over_at_start(&[]) {
+        let holder = match hand_over_at_start(&[], false) {
             AtStart::Holding(holder) => holder,
             _ => {
                 println!("{ANSWER}not-holding");
                 return;
             }
         };
-        let (sender, received) = mpsc::channel::<Vec<PathBuf>>();
+        let (sender, received) = mpsc::channel::<Opened>();
         holder.deliver_to(move |opened| {
-            sender.send(opened.paths).expect("the holder's main loop reads");
+            sender.send(opened).expect("the holder's main loop reads");
         });
         println!("{ANSWER}holding");
         let mut stdin = std::io::stdin().lock();
@@ -230,11 +233,16 @@ mod private_bus_to_a_running_player {
             if line.trim() == "end" {
                 return;
             }
-            let paths = received.recv_timeout(PATIENCE).expect("an open arrives");
-            println!("{ANSWER}open {}", paths.len());
-            for path in paths {
+            let opened = received.recv_timeout(PATIENCE).expect("an open arrives");
+            println!("{ANSWER}open {}", opened.paths.len());
+            for path in opened.paths {
                 println!("{ANSWER}path {}", path.display());
             }
+            match opened.activation_token {
+                Some(token) => println!("{ANSWER}token {token}"),
+                None => println!("{ANSWER}token none"),
+            }
+            println!("{ANSWER}play {}", opened.start_playing);
         }
     }
 
@@ -247,12 +255,64 @@ mod private_bus_to_a_running_player {
             return;
         }
         let profile = PathBuf::from(std::env::var_os(PROFILE).expect("the profile variable"));
-        let song = PathBuf::from(std::env::var_os(SONG).expect("the song variable"));
         music_player::identity::keep_records_in(profile);
-        match hand_over_at_start(std::slice::from_ref(&song)) {
+        let paths: Vec<PathBuf> = match std::env::var_os(SONG) {
+            Some(song) => vec![PathBuf::from(song)],
+            None => Vec::new(),
+        };
+        let start_playing: bool = std::env::var_os(START_PLAYING).is_some();
+        match hand_over_at_start(&paths, start_playing) {
             AtStart::HandedOver => println!("{ANSWER}handed-over"),
-            _ => panic!("the later start did not hand its song over"),
+            _ => panic!("the later start did not hand its open over"),
         }
+    }
+
+    /// Runs one later start as a child and requires that it handed over.
+    fn later_start_child(
+        address: &str,
+        profile: &PathBuf,
+        song: Option<&PathBuf>,
+        start_playing: bool,
+        activation_token: Option<&str>,
+    ) {
+        let mut command = ProcessCommand::new(
+            std::env::current_exe().expect("the test binary has a path"),
+        );
+        command.args([
+            "--exact",
+            "songs_from_a_later_start::tests::private_bus_to_a_running_player::later_start_in_a_child_process",
+            "--ignored",
+            "--nocapture",
+            "--test-threads=1",
+        ]);
+        command
+            .env(ROLE, LATER_START)
+            .env(PROFILE, profile)
+            .env("DBUS_SESSION_BUS_ADDRESS", address)
+            .env_remove("XDG_RUNTIME_DIR")
+            .env_remove(SONG)
+            .env_remove(START_PLAYING)
+            .env_remove("XDG_ACTIVATION_TOKEN");
+        if let Some(path) = song {
+            command.env(SONG, path);
+        }
+        if start_playing {
+            command.env(START_PLAYING, "yes");
+        }
+        if let Some(token) = activation_token {
+            command.env("XDG_ACTIVATION_TOKEN", token);
+        }
+        let output = command.output().expect("the later start runs");
+        assert!(
+            output.status.success(),
+            "the later start failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(
+            String::from_utf8_lossy(&output.stdout).contains("ANSWER handed-over"),
+            "the later start did not answer: {}",
+            String::from_utf8_lossy(&output.stdout)
+        );
     }
 
     #[test]
@@ -267,38 +327,81 @@ mod private_bus_to_a_running_player {
         let mut holder = HolderChild::start(&bus.address, &profile);
         assert_eq!(holder.answer(), "holding");
         let song = PathBuf::from("/music/handed over ü.flac");
-        let output = ProcessCommand::new(
-            std::env::current_exe().expect("the test binary has a path"),
-        )
-        .args([
-            "--exact",
-            "songs_from_a_later_start::tests::private_bus_to_a_running_player::later_start_in_a_child_process",
-            "--ignored",
-            "--nocapture",
-            "--test-threads=1",
-        ])
-        .env(ROLE, LATER_START)
-        .env(PROFILE, &profile)
-        .env(SONG, &song)
-        .env("DBUS_SESSION_BUS_ADDRESS", &bus.address)
-        .env_remove("XDG_RUNTIME_DIR")
-        .output()
-        .expect("the later start runs");
-        assert!(
-            output.status.success(),
-            "the later start failed: {}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        assert!(
-            String::from_utf8_lossy(&output.stdout).contains("ANSWER handed-over"),
-            "the later start did not answer: {}",
-            String::from_utf8_lossy(&output.stdout)
-        );
+        later_start_child(&bus.address, &profile, Some(&song), false, None);
         let after = std::fs::read(&session_file).expect("the session file is still there");
         assert_eq!(after, before, "the later start changed the session file");
         holder.command("go");
         assert_eq!(holder.answer(), "open 1");
         assert_eq!(holder.answer(), format!("path {}", song.display()));
+        assert_eq!(holder.answer(), "token none");
+        assert_eq!(holder.answer(), "play false");
+        holder.command("end");
+        let status = holder.child.wait().expect("the holder ends");
+        assert!(status.success(), "the holder ended with {status}");
+    }
+
+    #[test]
+    fn a_later_start_without_songs_asks_the_running_player_to_come_forward_with_its_token() {
+        let bus = start_bus();
+        let root = scratch("activate");
+        let profile = root.join("profile");
+        std::fs::create_dir_all(&profile).expect("the profile folder is made");
+        let mut holder = HolderChild::start(&bus.address, &profile);
+        assert_eq!(holder.answer(), "holding");
+        later_start_child(
+            &bus.address,
+            &profile,
+            None,
+            false,
+            Some("activation-token-for-the-running-player"),
+        );
+        holder.command("go");
+        assert_eq!(holder.answer(), "open 0");
+        assert_eq!(
+            holder.answer(),
+            "token activation-token-for-the-running-player"
+        );
+        assert_eq!(holder.answer(), "play false");
+        holder.command("end");
+        let status = holder.child.wait().expect("the holder ends");
+        assert!(status.success(), "the holder ended with {status}");
+    }
+
+    #[test]
+    fn a_later_start_with_a_folder_hands_the_folder_to_the_running_player() {
+        let bus = start_bus();
+        let root = scratch("folder");
+        let profile = root.join("profile");
+        std::fs::create_dir_all(&profile).expect("the profile folder is made");
+        let mut holder = HolderChild::start(&bus.address, &profile);
+        assert_eq!(holder.answer(), "holding");
+        let folder = PathBuf::from("/music/a folder");
+        later_start_child(&bus.address, &profile, Some(&folder), false, None);
+        holder.command("go");
+        assert_eq!(holder.answer(), "open 1");
+        assert_eq!(holder.answer(), format!("path {}", folder.display()));
+        assert_eq!(holder.answer(), "token none");
+        assert_eq!(holder.answer(), "play false");
+        holder.command("end");
+        let status = holder.child.wait().expect("the holder ends");
+        assert!(status.success(), "the holder ended with {status}");
+    }
+
+    #[test]
+    fn a_later_start_with_start_playing_hands_the_flag_to_the_running_player() {
+        let bus = start_bus();
+        let root = scratch("play");
+        let profile = root.join("profile");
+        std::fs::create_dir_all(&profile).expect("the profile folder is made");
+        let mut holder = HolderChild::start(&bus.address, &profile);
+        assert_eq!(holder.answer(), "holding");
+        let folder = PathBuf::from("/music/now");
+        later_start_child(&bus.address, &profile, Some(&folder), true, None);
+        holder.command("go");
+        assert_eq!(holder.answer(), "open 1");
+        assert_eq!(holder.answer(), format!("path {}", folder.display()));
+        assert_eq!(holder.answer(), "token none");
+        assert_eq!(holder.answer(), "play true");
         holder.command("end");
         let status = holder.child.wait().expect("the holder ends");
         assert!(status.success(), "the holder ended with {status}");

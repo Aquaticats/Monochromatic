@@ -1,11 +1,14 @@
-//! Songs a later start of the player hands to the player that already runs (D171).
+//! Every later start of the player goes to the player that already runs (D171,
+//! D175).
 //!
 //! The first start that finds the application's bus name free takes it and serves later starts.
-//! A later start with songs sends them to that holder and ends before it opens a window,
-//! a cache or a sound output.
-//! The running player receives them as `Command::OpenNamed`,
+//! A later start with songs or a folder sends them to that holder and ends before it opens a window,
+//! a cache or a sound output;
+//! a later start without songs asks that holder to come forward and ends.
+//! The running player receives the files as `Command::OpenNamed`,
 //! with its own saved auto-play setting and playback mode,
-//! and gives the bus name up as the first step of its quit.
+//! and brings its window forward or asks for attention.
+//! It gives the bus name up as the first step of its quit.
 
 /// Import the owned path type of a start's named songs.
 /// What:
@@ -139,7 +142,7 @@ use music_player::identity;
 ///   | { kind: 'alone' };
 /// ```
 pub(crate) enum AtStart {
-    /// Another start holds the name and took the named songs;
+    /// Another start holds the name and took the files or the request to come forward;
     /// this start ends with success before building anything.
     HandedOver,
     /// This start took the name and serves later starts;
@@ -151,7 +154,6 @@ pub(crate) enum AtStart {
         Arc<Holder>,
     ),
     /// There is no bus,
-    /// or the name was taken and this start had no songs to hand over,
     /// or the holder refused or did not answer;
     /// this start goes on as its own player and serves nobody.
     Alone,
@@ -159,30 +161,35 @@ pub(crate) enum AtStart {
 
 /// What:
 ///     `hand_over_at_start` asks the session bus for the application's name,
-///     hands `paths` to a running holder,
+///     hands `paths` and `start_playing` to a running holder,
+///     asks it to come forward when `paths` is empty,
 ///     or takes the name itself.
-///     `&[PathBuf]` is a borrowed list of paths.
+///     `&[PathBuf]` is a borrowed list of paths;
+///     `bool` is whether `--start-playing` was given.
 /// Why:
 ///     It is called once in `main` before any window,
 ///     cache or sound output exists;
-///     `HandedOver` then ends the second start at once.
+///     `HandedOver` then ends the later start at once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const handOverAtStart = (paths: string[]): AtStart => {
-///   const started = handOverOrServe(appId(), paths, STEP_BOUND);
+/// const handOverAtStart = (paths: string[], startPlaying: boolean): AtStart => {
+///   const started = handOverOrServe(appId(), paths, startPlaying, STEP_BOUND);
 ///   switch (started.kind) { ... }
 /// };
 /// ```
-pub(crate) fn hand_over_at_start(paths: &[PathBuf]) -> AtStart {
+pub(crate) fn hand_over_at_start(
+    paths: &[PathBuf],
+    start_playing: bool,
+) -> AtStart {
     // What:     `match` maps the crate's three outcomes to this module's three outcomes.
     // Why:      The main function names only this module's vocabulary.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const started = handOverOrServe(appId(), paths, STEP_BOUND);
+    // const started = handOverOrServe(appId(), paths, startPlaying, STEP_BOUND);
     // ```
-    return match hand_over_or_serve(identity::app_id(), paths, STEP_BOUND) {
+    return match hand_over_or_serve(identity::app_id(), paths, start_playing, STEP_BOUND) {
         Started::HandedOver => AtStart::HandedOver,
         Started::Holding(holder) => AtStart::Holding(Arc::new(holder)),
         Started::Alone => AtStart::Alone,
@@ -190,21 +197,23 @@ pub(crate) fn hand_over_at_start(paths: &[PathBuf]) -> AtStart {
 }
 
 /// What:
-///     `deliver_opens_to` registers `sender` with `holder` for every open a later start sends,
+///     `deliver_opens_to` registers `sender` with `holder` for every open or activation a later start sends,
 ///     including those that arrived before the engine existed.
 /// Why:
-///     The running player takes the songs as a visit,
-///     with its own saved Auto-play on select setting and playback mode.
+///     The running player takes the files as a visit,
+///     with its own saved Auto-play on select setting and playback mode,
+///     and brings its window forward for files and for an activation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const deliverOpensTo = (holder: Holder, sender: CommandSender): void => {
 ///   holder.deliverTo((opened) => {
+///     if (opened.paths.length === 0) return;
 ///     const session = Session.load();
 ///     sender.send({
 ///       kind: 'openNamed',
 ///       paths: opened.paths,
-///       startPlaying: false,
+///       startPlaying: opened.startPlaying,
 ///       autoPlay: session.autoPlayOnSelect,
 ///       playbackMode: session.playbackMode,
 ///     });
@@ -252,6 +261,28 @@ pub(crate) fn deliver_opens_to(
         let _ = window.upgrade_in_event_loop(move |app| {
             crate::ui_window_focus::front_for_a_later_start(app, token_for_window);
         });
+        // What:     `if opened.paths.is_empty()` handles an `Activate` call from a start without files.
+        // Why:      The window was already queued to come forward or ask for attention;
+        //           there is no visit to send when no file was named.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (opened.paths.length === 0) return;
+        // ```
+        if opened.paths.is_empty() {
+            // What:     `tracing::debug!` records the activation and whether it carried a token.
+            // Why:      The trial and a bug report can see which path brought the window forward.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // log.debug('the running player was asked to come forward', hasToken);
+            // ```
+            tracing::debug!(
+                has_activation_token = opened.activation_token.is_some(),
+                "the running player was asked to come forward"
+            );
+            return;
+        }
         // What:     `opened.activation_token` is the caller's token, logged for diagnosis.
         // Why:      The log records whether a token reached the running player.
         //
@@ -322,7 +353,7 @@ pub(crate) fn listen_for_files_opened_in_finder() {
 /// const visitCommand = (opened: Opened, session: Session): Command => ({
 ///   kind: 'openNamed',
 ///   paths: opened.paths,
-///   startPlaying: false,
+///   startPlaying: opened.startPlaying,
 ///   autoPlay: session.autoPlayOnSelect,
 ///   playbackMode: session.playbackMode,
 /// });
@@ -331,16 +362,17 @@ pub(crate) fn visit_command(
     opened: Opened,
     session: &Session,
 ) -> Command {
-    // What:     `Command::OpenNamed { .. }` carries the paths, no `--start-playing`, and the saved settings.
-    // Why:      The visit plays only as the running player's Auto-play on select setting says.
+    // What:     `Command::OpenNamed { .. }` carries the paths, the later start's `--start-playing`
+    //           flag, and the running player's saved settings.
+    // Why:      The visit plays when the later start asked for it or when Auto-play on select says so.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { kind: 'openNamed', paths: opened.paths, startPlaying: false, autoPlay: session.autoPlayOnSelect, playbackMode: session.playbackMode };
+    // return { kind: 'openNamed', paths: opened.paths, startPlaying: opened.startPlaying, autoPlay: session.autoPlayOnSelect, playbackMode: session.playbackMode };
     // ```
     return Command::OpenNamed {
         paths: opened.paths,
-        start_playing: false,
+        start_playing: opened.start_playing,
         auto_play: session.auto_play_on_select,
         playback_mode: session.playback_mode,
     };
