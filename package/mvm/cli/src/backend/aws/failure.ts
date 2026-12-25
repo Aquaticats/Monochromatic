@@ -1,0 +1,174 @@
+/**
+ Saying why a call of the `aws` command failed: a sign-in that is missing or has
+ ended becomes one line saying what to type, and every other failure names the
+ call, Amazon's code and Amazon's words with identifiers masked.
+
+ The command's words matched here are those AWS CLI 2.37.9 printed on
+ 2026-12-25 against a server on the same computer, except where a line says it
+ was read from the CLI's own source.
+
+ @module
+ */
+
+import { AWS_PROFILE_ENV, } from './config.ts';
+import {
+  maskAwsText,
+  withoutAccountNumbers,
+} from './masking.ts';
+
+//region Errors
+
+/**
+ Nobody is signed in to AWS, or the sign-in has ended. The message is one line
+ saying what to type.
+
+ @example
+ ```ts
+ if (error instanceof AwsSignInError) throw error;
+ ```
+ */
+export class AwsSignInError extends Error {
+  /**
+   @param message - the one line a person reads
+   */
+  constructor(message: string,) {
+    super(message,);
+    this.name = 'AwsSignInError';
+  }
+}
+
+/**
+ One call of the `aws` command failed for a reason other than the sign-in.
+
+ @example
+ ```ts
+ if (error instanceof AwsCallError) notes.push(error.message);
+ ```
+ */
+export class AwsCallError extends Error {
+  /**
+   @param message - the call and why it failed, identifiers masked
+   */
+  constructor(message: string,) {
+    super(message,);
+    this.name = 'AwsCallError';
+  }
+}
+
+//endregion Errors
+
+//region Recognizing
+
+/**
+ What the command prints when it finds no sign-in at all. The `login` words are
+ from `botocore/exceptions.py`, class `LoginTokenLoadError`, read from the
+ installed CLI and not printed by a run.
+ */
+const NOBODY_SIGNED_IN: readonly string[] = [
+  'Unable to locate credentials',
+  'Error loading SSO Token',
+  'Error loading login session token',
+];
+
+/**
+ What the command prints when a sign-in has ended or Amazon no longer takes it.
+ `UnauthorizedSSOTokenError` and `LoginRefreshTokenExpired` are from
+ `botocore/exceptions.py`, read from the installed CLI and not printed by a run.
+ `ExpiredToken`, `InvalidClientTokenId` and `UnrecognizedClientException` are
+ Amazon's codes, and no run here printed them.
+ */
+const SIGN_IN_ENDED: readonly string[] = [
+  'Token has expired and refresh failed',
+  'The SSO session associated with this profile has expired',
+  'Your session has expired',
+  '(RequestExpired)',
+  '(ExpiredToken)',
+  '(ExpiredTokenException)',
+  '(AuthFailure)',
+  '(InvalidClientTokenId)',
+  '(UnrecognizedClientException)',
+];
+
+/**
+ How a profile's name is written into a command a person types. A name holding an
+ account number, as the names `aws configure sso` suggests do, is written as the
+ variable that holds it.
+
+ @param profile - profile every call names, or empty text
+
+ @returns the `--profile` words with their leading space, or empty text
+ */
+function profileWords(profile: string,): string {
+  if (profile === '')
+    return '';
+  if (withoutAccountNumbers(profile,) !== profile)
+    return ` --profile "$${AWS_PROFILE_ENV}"`;
+  return ` --profile ${profile}`;
+}
+
+/**
+ The error one failed call of the `aws` command becomes.
+
+ @param profile - profile the call named, or empty text
+
+ @param said - what the command wrote on standard error
+
+ @param status - its exit status, absent when a signal ended it
+
+ @param what - the call, such as `ec2 describe-regions in us-east-1`
+
+ @returns a sign-in error saying what to type, or a call error
+
+ @example
+ ```ts
+ throw awsFailureOf({ profile: '', said: answer.stderr, what: 'ec2 describe-regions' });
+ ```
+ */
+export function awsFailureOf({
+  profile,
+  said,
+  status,
+  what,
+}: {
+  readonly profile: string;
+  readonly said: string;
+  readonly status?: number;
+  readonly what: string;
+},): AwsSignInError | AwsCallError {
+  /**
+   Whether the command printed any of these words.
+   */
+  const saidAnyOf = function saidAny(words: readonly string[],): boolean {
+    return words.some(function isSaid(word,) {
+      return said.includes(word,);
+    },);
+  };
+  /**
+   The `--profile` words of the lines below.
+   */
+  const named = profileWords(profile,);
+  if (saidAnyOf(NOBODY_SIGNED_IN,)) {
+    return new AwsSignInError(
+      `nobody is signed in to AWS: type \`aws sso login${named}\`, or first \`aws configure sso${named}\` if this computer was never set up for it`,
+    );
+  }
+  if (said.includes('config profile',) && said.includes('could not be found',)) {
+    return new AwsSignInError(
+      `no AWS profile of the asked name is set up: type \`aws configure sso${named}\` (mvm reads the name from ${AWS_PROFILE_ENV})`,
+    );
+  }
+  if (saidAnyOf(SIGN_IN_ENDED,))
+    return new AwsSignInError(`the AWS sign-in has ended: type \`aws sso login${named}\``,);
+  /**
+   Amazon's words, masked.
+   */
+  const masked = maskAwsText(said.replaceAll(
+    'aws: [ERROR]: ',
+    '',
+  ),);
+  return new AwsCallError(
+    `aws ${what} ${(status === undefined) ? 'was ended by a signal' : `exited ${String(status,)}`}${(masked === '') ? '' : `: ${masked}`}`,
+  );
+}
+
+//endregion Recognizing

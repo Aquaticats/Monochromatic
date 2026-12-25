@@ -32,6 +32,7 @@ import type {
  ```
  */
 export type BackendKind =
+  | 'aws'
   | 'beam'
     | 'beam-container'
     | 'gcloud'
