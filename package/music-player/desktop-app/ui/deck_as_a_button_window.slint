@@ -1,0 +1,52 @@
+// The deck as a round button filling a window, so the motion tests can build it alone and read where the circle and the
+// card are at any moment (`src/ui_deck_as_a_button_tests.rs`). The app never instantiates it.
+import { Theme } from "theme.slint";
+import { TransportDeck } from "deck.slint";
+import { DeckAsAButton } from "deck_as_a_button.slint";
+
+export component DeckAsAButtonWindow inherits Window {
+    preferred-width: 370px;
+    preferred-height: 427px;
+    background: Theme.canvas;
+
+    in property <bool> open;
+    in property <bool> reduced-motion;
+    in property <length> button-size: 80px;
+
+    out property <length> circle-x: stage.circle-x;
+    out property <length> circle-y: stage.circle-y;
+    out property <length> circle-radius: stage.circle-radius;
+    out property <length> card-x: stage.card-x;
+    out property <length> card-y: stage.card-y;
+    out property <length> card-width: stage.card-width;
+    out property <length> card-height: stage.card-height;
+    out property <float> face-opacity: stage.face-opacity;
+    out property <float> scrim-opacity: stage.scrim-opacity;
+
+    // The presses the two requests stand for, counted.
+    out property <int> open-requests;
+    out property <int> close-requests;
+
+    stage := DeckAsAButton {
+        open: root.open;
+        reduced-motion: root.reduced-motion;
+        button-size: root.button-size;
+        album: "Perpetual Snow";
+        track: "Another Xronixle";
+        open-requested => {
+            root.open-requests += 1;
+        }
+        close-requested => {
+            root.close-requests += 1;
+        }
+
+        deck := TransportDeck {
+            folder: "Perpetual Snow";
+            title: "Another Xronixle";
+            subtitle: "1 of 16";
+            position-seconds: 4;
+            duration-seconds: 227;
+            font-family: "Inter Variable";
+        }
+    }
+}

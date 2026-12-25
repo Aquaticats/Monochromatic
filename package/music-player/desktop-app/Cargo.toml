@@ -76,6 +76,8 @@ i-slint-backend-winit = { workspace = true }
 # version must stay compatible with the transitive pin so cargo unifies, not
 # duplicates. See doc/troubleshooting/slint-parley-icu-cjk-segmentation.md.
 icu_provider = { workspace = true, features = ["logging"] }
+# Where one character a reader sees ends and the next begins, for the round button that stands for the deck (D162).
+icu_segmenter = { workspace = true }
 # The crates.io 0.4.0 release (2026-08-23) is the opus-rs backend that replaced
 # audiopus_sys. The former 0.3.1 release depended on audiopus_sys 0.2.2, whose BUNDLED
 # libopus (commit 7b05f44) declares cmake_minimum_required(VERSION 3.1); CMake 4.x removed
@@ -311,6 +313,7 @@ i-slint-backend-testing = "=1.19.1"
 i-slint-backend-winit = ">=1.19.1"
 i-slint-core = "=1.19.1"
 icu_provider = ">=2.4.0"
+icu_segmenter = ">=2.4.0"
 libc = ">=0.2.192"
 opus = ">=0.4"
 pipewire = ">=0.10.1"

@@ -1,0 +1,147 @@
+// What the round button shows while the deck is closed (D162): the first character of the album and of the track above,
+// whether it plays and the mode below. The whole disc is one target, so nothing here takes input.
+import { Theme } from "theme.slint";
+import { DeckLabels } from "deck_labels.slint";
+import { QuarterMark } from "quarter_marks.slint";
+
+// What the lower left quarter reports. It is a status, never what a press would do.
+export enum DeckStatus {
+    playing,
+    paused,
+    nothing-chosen,
+    no-tracks,
+    no-sound-output,
+    cannot-play,
+}
+
+// One letter in its quarter. Sizes come from the catalog alone (D161): a character wider than its box at the button's
+// size takes the smallest catalog size, and one still wider is cut at the box.
+component QuarterLetter inherits Rectangle {
+    in property <string> letter;
+    in property <length> size;
+    in property <color> ink;
+    clip: true;
+
+    // Unseen, only to measure the letter at the button's size.
+    probe := Text {
+        visible: false;
+        text: root.letter;
+        font-family: "Inter Variable";
+        font-size: root.size;
+        font-weight: 600;
+    }
+    Text {
+        // An empty quarter shows a dash, so it reads as "none" and not as a gap.
+        text: root.letter == "" ? "–" : root.letter;
+        font-family: "Inter Variable";
+        font-size: probe.preferred-width > root.width ? Theme.body-small : root.size;
+        font-weight: 600;
+        color: root.ink;
+        opacity: root.letter == "" ? 0.6 : 1;
+        width: 100%;
+        height: 100%;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+export component RoundButtonFace inherits Rectangle {
+    // The album and the track as the deck names them; the quarters show the first character of each.
+    in property <string> album;
+    in property <string> track;
+    in property <DeckStatus> status;
+    // 0 repeat this track, 1 in order, 2 shuffle this folder, 3 shuffle all, as the deck numbers them.
+    in property <int> mode;
+    // How the quarters are told apart: 0 thin lines, 1 two tones, 2 nothing.
+    in property <int> separation: 0;
+    // Which set of mode marks: 0 transport marks alone, 1 marks of what gets played.
+    in property <int> mode-marks: 1;
+    // What "playing" looks like: 0 level bars, 1 the play triangle.
+    in property <int> playing-mark: 0;
+
+    // A quarter's content sits this far from the centre in both directions, inside the disc's curve.
+    private property <length> reach: self.width * 0.2;
+    private property <length> box: self.width * 0.34;
+    private property <length> letter-size: self.width >= 96px ? Theme.title-large : self.width >= 80px ? Theme.title-medium : Theme.body-medium;
+    private property <length> mark-size: self.width >= 96px ? 28px : self.width >= 80px ? 24px : 18px;
+    private property <color> ink: Theme.on-secondary-container;
+    private property <string> status-mark: root.status == DeckStatus.playing ? (root.playing-mark == 0 ? "graphic_eq" : "play_arrow")
+        : root.status == DeckStatus.paused ? "pause"
+        : root.status == DeckStatus.nothing-chosen ? "music_note"
+        : root.status == DeckStatus.no-tracks ? "music_off"
+        : root.status == DeckStatus.no-sound-output ? "volume_off"
+        : "error";
+    private property <string> mode-mark: root.mode == 0 ? "repeat_one"
+        : root.mode == 1 ? (root.mode-marks == 0 ? "arrow_right_alt" : "format_list_numbered")
+        : root.mode == 2 ? (root.mode-marks == 0 ? "shuffle" : "folder_shuffle")
+        : (root.mode-marks == 0 ? "shuffle_on" : "shuffle");
+
+    border-radius: self.width / 2;
+    clip: true;
+    background: Theme.secondary-container;
+
+    // Two tones: the upper right and lower left quarters are a step darker.
+    if root.separation == 1 : Rectangle {
+        x: parent.width / 2;
+        y: 0px;
+        width: parent.width / 2;
+        height: parent.height / 2;
+        background: Theme.secondary-container-pressed;
+    }
+    if root.separation == 1 : Rectangle {
+        x: 0px;
+        y: parent.height / 2;
+        width: parent.width / 2;
+        height: parent.height / 2;
+        background: Theme.secondary-container-pressed;
+    }
+    if root.separation == 0 : Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: parent.height * 0.12;
+        width: 1px;
+        height: parent.height * 0.76;
+        background: root.ink.with-alpha(0.35);
+    }
+    if root.separation == 0 : Rectangle {
+        x: parent.width * 0.12;
+        y: (parent.height - self.height) / 2;
+        width: parent.width * 0.76;
+        height: 1px;
+        background: root.ink.with-alpha(0.35);
+    }
+
+    QuarterLetter {
+        x: root.width / 2 - root.reach - self.width / 2;
+        y: root.height / 2 - root.reach - self.height / 2;
+        width: root.box;
+        height: root.box;
+        letter: DeckLabels.first-character(root.album);
+        size: root.letter-size;
+        ink: root.ink;
+    }
+    QuarterLetter {
+        x: root.width / 2 + root.reach - self.width / 2;
+        y: root.height / 2 - root.reach - self.height / 2;
+        width: root.box;
+        height: root.box;
+        letter: DeckLabels.first-character(root.track);
+        size: root.letter-size;
+        ink: root.ink;
+    }
+    QuarterMark {
+        x: root.width / 2 - root.reach - self.width / 2;
+        y: root.height / 2 + root.reach - self.height / 2;
+        width: root.mark-size;
+        height: root.mark-size;
+        name: root.status-mark;
+        ink: root.status == DeckStatus.cannot-play ? Theme.error : root.ink;
+    }
+    QuarterMark {
+        x: root.width / 2 + root.reach - self.width / 2;
+        y: root.height / 2 + root.reach - self.height / 2;
+        width: root.mark-size;
+        height: root.mark-size;
+        name: root.mode-mark;
+        ink: root.ink;
+    }
+}

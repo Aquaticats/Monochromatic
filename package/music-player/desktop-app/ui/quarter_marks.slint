@@ -1,0 +1,80 @@
+// The marks in the four quarters of the round button that stands for the deck (D162). Each is a Material Symbols Outlined
+// outline (weight 400, grade 0, 24 px, unfilled) from google/material-design-icons, commit
+// 49d4db35df873165d6bd6ba09b063c7dafbac2f4,
+// `symbols/web/<name>/materialsymbolsoutlined/<name>_24px.svg`, under the Apache License 2.0
+// (`LICENSES/Apache-2.0.txt`). The path data is the file's own, drawn in its `0 -960 960 960` view box.
+// The mark for "shuffle this folder" is this player's own composite: `folder` with `shuffle` at half size inside.
+export global QuarterMarks {
+    public pure function commands(name: string) -> string {
+        if name == "repeat_one" {
+            return "M460-360v-180h-60v-60h120v240h-60ZM280-80 120-240l160-160 56 58-62 62h406v-160h80v240H274l62 62-56 58Zm-80-440v-240h486l-62-62 56-58 160 160-160 160-56-58 62-62H280v160h-80Z";
+        }
+        if name == "arrow_right_alt" {
+            return "m560-240-56-58 142-142H160v-80h486L504-662l56-58 240 240-240 240Z";
+        }
+        if name == "shuffle" {
+            return "M560-160v-80h104L537-367l57-57 126 126v-102h80v240H560Zm-344 0-56-56 504-504H560v-80h240v240h-80v-104L216-160Zm151-377L160-744l56-56 207 207-56 56Z";
+        }
+        if name == "shuffle_on" {
+            return "M120-40q-33 0-56.5-23.5T40-120v-720q0-33 23.5-56.5T120-920h720q33 0 56.5 23.5T920-840v720q0 33-23.5 56.5T840-40H120Zm440-120h240v-240h-80v102L594-424l-57 57 127 127H560v80Zm-344 0 504-504v104h80v-240H560v80h104L160-216l56 56Zm151-377 56-56-207-207-56 56 207 207Z";
+        }
+        if name == "format_list_numbered" {
+            return "M120-80v-60h100v-30h-60v-60h60v-30H120v-60h120q17 0 28.5 11.5T280-280v40q0 17-11.5 28.5T240-200q17 0 28.5 11.5T280-160v40q0 17-11.5 28.5T240-80H120Zm0-280v-110q0-17 11.5-28.5T160-510h60v-30H120v-60h120q17 0 28.5 11.5T280-560v70q0 17-11.5 28.5T240-450h-60v30h100v60H120Zm60-280v-180h-60v-60h120v240h-60Zm180 440v-80h480v80H360Zm0-240v-80h480v80H360Zm0-240v-80h480v80H360Z";
+        }
+        if name == "folder" {
+            return "M160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h240l80 80h320q33 0 56.5 23.5T880-640v400q0 33-23.5 56.5T800-160H160Zm0-80h640v-400H447l-80-80H160v480Zm0 0v-480 480Z";
+        }
+        if name == "graphic_eq" {
+            return "M280-240v-480h80v480h-80ZM440-80v-800h80v800h-80ZM120-400v-160h80v160h-80Zm480 160v-480h80v480h-80Zm160-160v-160h80v160h-80Z";
+        }
+        if name == "pause" {
+            return "M520-200v-560h240v560H520Zm-320 0v-560h240v560H200Zm400-80h80v-400h-80v400Zm-320 0h80v-400h-80v400Zm0-400v400-400Zm320 0v400-400Z";
+        }
+        if name == "play_arrow" {
+            return "M320-200v-560l440 280-440 280Zm80-280Zm0 134 210-134-210-134v268Z";
+        }
+        if name == "music_note" {
+            return "M400-120q-66 0-113-47t-47-113q0-66 47-113t113-47q23 0 42.5 5.5T480-418v-422h240v160H560v400q0 66-47 113t-113 47Z";
+        }
+        if name == "music_off" {
+            return "M792-56 56-792l56-56 736 736-56 56ZM560-514l-80-80v-246h240v160H560v166ZM400-120q-66 0-113-47t-47-113q0-66 47-113t113-47q23 0 42.5 5.5T480-418v-62l80 80v120q0 66-47 113t-113 47Z";
+        }
+        if name == "volume_off" {
+            return "M792-56 671-177q-25 16-53 27.5T560-131v-82q14-5 27.5-10t25.5-12L480-368v208L280-360H120v-240h128L56-792l56-56 736 736-56 56Zm-8-232-58-58q17-31 25.5-65t8.5-70q0-94-55-168T560-749v-82q124 28 202 125.5T840-481q0 53-14.5 102T784-288ZM650-422l-90-90v-130q47 22 73.5 66t26.5 96q0 15-2.5 29.5T650-422ZM480-592 376-696l104-104v208Zm-80 238v-94l-72-72H200v80h114l86 86Zm-36-130Z";
+        }
+        if name == "error" {
+            return "M480-280q17 0 28.5-11.5T520-320q0-17-11.5-28.5T480-360q-17 0-28.5 11.5T440-320q0 17 11.5 28.5T480-280Zm-40-160h80v-240h-80v240Zm40 360q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z";
+        }
+        return "";
+    }
+}
+
+// One mark, `name` as in the Material Symbols repository, or `folder_shuffle` for the composite.
+export component QuarterMark inherits Rectangle {
+    in property <string> name;
+    in property <brush> ink;
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: -960;
+        viewbox-width: 960;
+        viewbox-height: 960;
+        fill: root.ink;
+        commands: QuarterMarks.commands(root.name == "folder_shuffle" ? "folder" : root.name);
+    }
+
+    if root.name == "folder_shuffle" : Path {
+        x: parent.width * 0.25;
+        y: parent.height * 0.29;
+        width: parent.width * 0.5;
+        height: parent.height * 0.5;
+        viewbox-x: 0;
+        viewbox-y: -960;
+        viewbox-width: 960;
+        viewbox-height: 960;
+        fill: root.ink;
+        commands: QuarterMarks.commands("shuffle");
+    }
+}

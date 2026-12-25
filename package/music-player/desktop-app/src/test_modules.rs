@@ -234,6 +234,19 @@ mod ui_overlay_colours_tests;
 #[path = "ui_deck_mode_tests.rs"]
 mod ui_deck_mode_tests;
 
+/// Tests of the deck as a round button and its motion (D162):
+/// geometry,
+/// presses,
+/// and no layout while it travels.
+#[cfg(test)]
+#[path = "ui_deck_as_a_button_tests.rs"]
+mod ui_deck_as_a_button_tests;
+
+/// The round button as the software renderer draws it.
+#[cfg(test)]
+#[path = "ui_deck_as_a_button_render_tests.rs"]
+mod ui_deck_as_a_button_render_tests;
+
 /// Window test of the template editor's wording for a field with no value (D137).
 #[cfg(test)]
 #[path = "ui_settings_empty_field_tests.rs"]

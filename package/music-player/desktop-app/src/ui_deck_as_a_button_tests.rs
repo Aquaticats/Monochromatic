@@ -1,0 +1,359 @@
+//! The deck as a round button and the motion between the two (D162):
+//! where the circle and the card are at every moment,
+//! what each press asks for,
+//! and that the deck is not laid out anew while it travels.
+
+/// What:
+///     `use std::cell::Cell` imports a box whose value can change while it is shared,
+///     and `use std::rc::Rc` a value with
+///     several owners on one thread.
+/// Why:
+///     A callback counts its calls in one and the test reads the count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const counter = { value: 0 };
+/// ```
+use std::cell::Cell;
+/// What:
+///     `Rc` is the shared owner;
+///     its sibling `Arc` is for several threads.
+/// Why:
+///     The callback and the test both hold the counter,
+///     on one thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: every object is shared.
+/// ```
+use std::rc::Rc;
+/// What:
+///     `Duration` is a span of time.
+/// Why:
+///     The mock clock moves by one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Duration = number; // milliseconds
+/// ```
+use std::time::Duration;
+
+/// What:
+///     `ComponentHandle` is the trait that gives a window its `window`,
+///     `show` and `global` methods.
+/// Why:
+///     The tests size and show the window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: methods of the window object.
+/// ```
+use slint::ComponentHandle;
+/// What:
+///     `LogicalPosition` and `LogicalSize` are a point and a size in the window's own units.
+/// Why:
+///     Presses and window sizes are given in them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Point = { x: number; y: number };
+/// ```
+use slint::{LogicalPosition, LogicalSize};
+/// What:
+///     `WindowEvent` is what a window system tells a window,
+///     and `PointerEventButton` names a mouse button.
+/// Why:
+///     The tests press and scroll as a pointer does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WindowEvent = PointerEvent | WheelEvent;
+/// ```
+use slint::platform::{PointerEventButton, WindowEvent};
+
+/// What:
+///     `use crate::DeckAsAButtonWindow` imports the harness window Slint generated.
+/// Why:
+///     It holds the component under test alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DeckAsAButtonWindow } from './ui';
+/// ```
+use crate::DeckAsAButtonWindow;
+
+/// The window sizes the button has to work in:
+/// the smallest,
+/// the one of the owner's report,
+/// and two more.
+const SIZES: [(f32, f32); 4] = [(360.0, 360.0), (370.0, 427.0), (480.0, 400.0), (900.0, 360.0)];
+/// The button's diameter in these tests,
+/// the harness window's own default.
+const BUTTON: f32 = 80.0;
+/// How far the component floats the button from the edges,
+/// its own default.
+const EDGE: f32 = 16.0;
+/// Longer than the longest of the four motions with its delay.
+const SETTLED_MS: u64 = 600;
+
+/// What:
+///     `struct Shape` is what can be read of the motion at one moment.
+/// Why:
+///     The tests compare moments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Shape = { x: number; y: number; r: number; cardX: number; cardY: number; cardW: number; cardH: number; face: number; scrim: number };
+/// ```
+#[derive(Clone, Copy, Debug)]
+struct Shape {
+    x: f32,
+    y: f32,
+    r: f32,
+    card_x: f32,
+    card_y: f32,
+    card_w: f32,
+    card_h: f32,
+    face: f32,
+    scrim: f32,
+}
+
+/// Reads the shape the window shows now.
+fn shape(window: &DeckAsAButtonWindow) -> Shape {
+    // What:     `Shape { ... }` builds the record; the tail expression is returned.
+    // Why:      One read of every value at one moment.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { x: window.circleX, y: window.circleY };
+    // ```
+    Shape {
+        x: window.get_circle_x(),
+        y: window.get_circle_y(),
+        r: window.get_circle_radius(),
+        card_x: window.get_card_x(),
+        card_y: window.get_card_y(),
+        card_w: window.get_card_width(),
+        card_h: window.get_card_height(),
+        face: window.get_face_opacity(),
+        scrim: window.get_scrim_opacity(),
+    }
+}
+
+/// Builds the harness window at one size on the testing backend.
+fn window_at(width: f32, height: f32) -> DeckAsAButtonWindow {
+    crate::ui_test_support::keep_records_in_scratch();
+    // What:     `thread_local!` declares a value each thread has its own of; `Cell<bool>` changes while shared.
+    // Why:      The testing backend installs once per thread.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let installed = false;
+    // ```
+    thread_local! {
+        static INSTALLED: Cell<bool> = const { Cell::new(false) };
+    }
+    if !INSTALLED.get() {
+        i_slint_backend_testing::init_no_event_loop();
+        INSTALLED.set(true);
+    }
+    // What:     `.expect("...")` takes the window out of the `Result` or ends the test with that message.
+    // Why:      A window that cannot be built fails every test.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const window = new DeckAsAButtonWindow();
+    // ```
+    let window: DeckAsAButtonWindow =
+        DeckAsAButtonWindow::new().expect("the window builds on the testing backend");
+    // `&` is not needed: the window hands its own handle to the wiring.
+    crate::ui_deck_labels::wire_deck_labels(window.global::<crate::DeckLabels>());
+    window.window().set_size(LogicalSize::new(width, height));
+    window.show().expect("the window shows on the testing backend");
+    slint::platform::update_timers_and_animations();
+    window
+}
+
+/// Moves the mock clock on by `milliseconds`,
+/// one step,
+/// and runs what became due.
+fn pass(milliseconds: u64) {
+    i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(milliseconds));
+    slint::platform::update_timers_and_animations();
+}
+
+/// What:
+///     `fn sample` sets `open` and reads the shape every millisecond until the motion is over,
+///     the first read before
+///     any time has passed.
+///     `Vec<Shape>` is a growable list (an array `[Shape; N]` would need the count in advance).
+/// Why:
+///     A jump or a frame outside the window shows only between the ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sample(window: DeckAsAButtonWindow, open: boolean, milliseconds: number): Shape[]
+/// ```
+fn sample(window: &DeckAsAButtonWindow, open: bool, milliseconds: u64) -> Vec<Shape> {
+    window.set_open(open);
+    let mut shapes: Vec<Shape> = vec![shape(window)];
+    for _ in 0..milliseconds {
+        pass(1);
+        shapes.push(shape(window));
+    }
+    shapes
+}
+
+/// Whether two lengths agree to a hundredth of a pixel.
+fn near(one: f32, other: f32) -> bool {
+    (one - other).abs() < 0.01
+}
+
+/// Closed,
+/// the circle is the button,
+/// `EDGE` from the right and bottom edges;
+/// open,
+/// the card stands in the middle and
+/// the circle covers all of it;
+/// closing ends where it began.
+#[test]
+fn starts_at_the_button_ends_at_the_card_and_comes_back() {
+    for (width, height) in SIZES {
+        let window = window_at(width, height);
+        let closed = shape(&window);
+        assert!(near(closed.x, width - EDGE - BUTTON / 2.0) && near(closed.y, height - EDGE - BUTTON / 2.0), "{closed:?}");
+        assert!(near(closed.r, BUTTON / 2.0) && closed.face == 1.0 && closed.scrim == 0.0, "{closed:?}");
+        let open = *sample(&window, true, SETTLED_MS).last().expect("a last shape");
+        assert!(near(open.x, width / 2.0) && near(open.y, height / 2.0), "{width}x{height} {open:?}");
+        assert!(near(open.card_x, (width - open.card_w) / 2.0) && near(open.card_y, (height - open.card_h) / 2.0), "{open:?}");
+        assert!(near(open.r, (open.card_w / 2.0).hypot(open.card_h / 2.0)), "{open:?}");
+        assert!(open.face == 0.0 && open.scrim > 0.0 && open.card_h > 0.0, "{open:?}");
+        let again = *sample(&window, false, SETTLED_MS).last().expect("a last shape");
+        assert!(near(again.x, closed.x) && near(again.y, closed.y) && near(again.r, closed.r), "{again:?}");
+        assert!(again.face == 1.0 && again.scrim == 0.0, "{again:?}");
+    }
+}
+
+/// At no moment of either way does the card leave the window,
+/// and the centre stays on the quarter ellipse between the
+/// button's place and the card's.
+#[test]
+fn keeps_the_card_in_the_window_and_the_centre_on_the_arc() {
+    for (width, height) in SIZES {
+        let window = window_at(width, height);
+        let closed = shape(&window);
+        let opening = sample(&window, true, SETTLED_MS);
+        let closing = sample(&window, false, SETTLED_MS);
+        for now in opening.iter().chain(closing.iter()) {
+            assert!(now.card_x >= -0.01 && now.card_y >= -0.01, "{width}x{height} {now:?}");
+            assert!(now.card_x + now.card_w <= width + 0.01 && now.card_y + now.card_h <= height + 0.01, "{width}x{height} {now:?}");
+            // The ellipse's centre is straight above or below the start and level with the end.
+            let across = (now.x - closed.x) / (width / 2.0 - closed.x);
+            let down = (now.y - closed.y) / (height / 2.0 - closed.y);
+            assert!(((across - 1.0).powi(2) + (down).powi(2) - 1.0).abs() < 0.001 || ((across).powi(2) + (down - 1.0).powi(2) - 1.0).abs() < 0.001, "{width}x{height} across {across} down {down}");
+        }
+    }
+}
+
+/// No step of one millisecond moves anything by more than a fiftieth of its whole way,
+/// also when the motion is turned
+/// back half-way.
+#[test]
+fn never_jumps() {
+    for (width, height) in SIZES {
+        let window = window_at(width, height);
+        let closed = shape(&window);
+        let mut shapes = sample(&window, true, 150);
+        let half_way = *shapes.last().expect("a last shape");
+        assert!(half_way.x < closed.x - 1.0 && half_way.x > width / 2.0 + 1.0, "the turn is taken half-way: {half_way:?}");
+        shapes.extend(sample(&window, false, 100));
+        shapes.extend(sample(&window, true, SETTLED_MS));
+        shapes.extend(sample(&window, false, SETTLED_MS));
+        let open_radius = shapes.iter().map(|now| now.r).fold(0.0, f32::max);
+        for pair in shapes.windows(2) {
+            let (before, after) = (pair[0], pair[1]);
+            assert!((after.x - before.x).abs() <= (closed.x - width / 2.0).abs() / 50.0, "{before:?} {after:?}");
+            assert!((after.y - before.y).abs() <= (closed.y - height / 2.0).abs() / 50.0, "{before:?} {after:?}");
+            assert!((after.r - before.r).abs() <= (open_radius - closed.r) / 50.0, "{before:?} {after:?}");
+            assert!((after.face - before.face).abs() <= 1.0 / 50.0, "{before:?} {after:?}");
+        }
+    }
+}
+
+/// With reduced motion the deck is there at once and gone at once:
+/// nothing is ever between the two ends.
+#[test]
+fn does_not_travel_with_reduced_motion() {
+    let (width, height) = SIZES[1];
+    let window = window_at(width, height);
+    window.set_reduced_motion(true);
+    let closed = shape(&window);
+    let opened = sample(&window, true, SETTLED_MS);
+    let open = *opened.last().expect("a last shape");
+    let back = sample(&window, false, SETTLED_MS);
+    for now in opened.iter().chain(back.iter()) {
+        let at_an_end = (near(now.x, open.x) && near(now.r, open.r) && now.face == 0.0)
+            || (near(now.x, closed.x) && near(now.r, closed.r) && now.face == 1.0);
+        assert!(at_an_end, "{now:?}");
+    }
+}
+
+/// The card keeps one size through the whole motion and the deck's heading is planned no more while it travels,
+/// so
+/// nothing in the deck is laid out anew from frame to frame.
+#[test]
+fn does_not_lay_the_deck_out_anew_while_it_travels() {
+    let (width, height) = SIZES[1];
+    let window = window_at(width, height);
+    // Count the deck's heading plans, which measure its texts.
+    let plans: Rc<Cell<u32>> = Rc::new(Cell::new(0));
+    let counted = Rc::clone(&plans);
+    window.global::<crate::DeckLabels>().on_heading(move |folder, title, _, _, _, _| {
+        counted.set(counted.get() + 1);
+        let _ = (folder, title);
+        crate::HeadingPlan::default()
+    });
+    let first = sample(&window, true, SETTLED_MS);
+    let after_first = plans.get();
+    let again = [sample(&window, false, SETTLED_MS), sample(&window, true, SETTLED_MS)].concat();
+    assert_eq!(plans.get(), after_first, "the heading was planned again while the card travelled");
+    for now in first.iter().chain(again.iter()) {
+        assert!(near(now.card_w, first[0].card_w) && near(now.card_h, first[0].card_h), "{now:?}");
+    }
+}
+
+/// One press and release of the left button at a point.
+fn press(window: &DeckAsAButtonWindow, x: f32, y: f32) {
+    let position = LogicalPosition::new(x, y);
+    window.window().dispatch_event(WindowEvent::PointerMoved { position });
+    window.window().dispatch_event(WindowEvent::PointerPressed { position, button: PointerEventButton::Left });
+    window.window().dispatch_event(WindowEvent::PointerReleased { position, button: PointerEventButton::Left });
+    pass(1);
+}
+
+/// The button asks to open;
+/// open,
+/// a press or a scroll beside the card asks to close and a press on the card asks for
+/// nothing.
+#[test]
+fn asks_to_open_and_to_close() {
+    let (width, height) = SIZES[2];
+    let window = window_at(width, height);
+    press(&window, width - EDGE - BUTTON / 2.0, height - EDGE - BUTTON / 2.0);
+    assert_eq!((window.get_open_requests(), window.get_close_requests()), (1, 0));
+    // Beside the button, the closed component takes nothing.
+    press(&window, 4.0, 4.0);
+    assert_eq!((window.get_open_requests(), window.get_close_requests()), (1, 0));
+    let open = *sample(&window, true, SETTLED_MS).last().expect("a last shape");
+    press(&window, open.card_x + 2.0 * EDGE, open.card_y + EDGE / 2.0);
+    assert_eq!(window.get_close_requests(), 0, "a press on the card is the card's");
+    press(&window, 4.0, 4.0);
+    assert_eq!(window.get_close_requests(), 1);
+    window.window().dispatch_event(WindowEvent::PointerScrolled {
+        position: LogicalPosition::new(4.0, 4.0),
+        delta_x: 0.0,
+        delta_y: -40.0,
+    });
+    pass(1);
+    assert_eq!(window.get_close_requests(), 2);
+}
