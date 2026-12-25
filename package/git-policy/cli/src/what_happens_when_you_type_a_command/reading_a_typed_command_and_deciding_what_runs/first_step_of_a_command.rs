@@ -21,10 +21,9 @@
 //! ```
 
 /// Making a saved merge again on a target that moved.
-use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merges_made_again_on_a_moved_target::{
-    WhereTheSavedMergesAre,
-    make_saved_merges_again,
-};
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merges_made_again_on_a_moved_target::make_saved_merges_again;
+/// Where the saved merges of this worktree are.
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::WhereTheSavedMergesAre;
 /// The notices of saved merges that were not made again.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::notices_of_saved_merges_not_made_again::tell_the_notices;
 /// The sweep of the worktrees whose branches a merge landed.

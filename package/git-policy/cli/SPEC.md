@@ -16704,8 +16704,7 @@ on the commit path:
   uncommitted changes to a file it writes,
   captured edits in the save,
   a signed or unreadable saved commit,
-  or a refusing tree check)
-  the command says which merge did not land and why,
+  or a refusing tree check) the command says which merge did not land and why,
   and leaves the same words for the next command of the worktree that has the typed branch checked out,
   said once and only while the branch has not reached its target.
   A target that already holds the typed ref gets no second merge and no notice.
