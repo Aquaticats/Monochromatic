@@ -391,6 +391,7 @@ fn a_refresh_sweep_reads_the_listings_off_the_controllers_thread() {
 #[test]
 fn a_sweeps_failed_files_are_reported_without_asking_the_drive() {
     let mut rig = Rig::new("failed-versions");
+    rig.finish_opening_measurements();
     let generation = rig.controller.analysis_generation;
     crate::peakcache::reset_fingerprint_calls();
     // TEMPORARY control: let the held opening sweep reach its fingerprint after the reset.
