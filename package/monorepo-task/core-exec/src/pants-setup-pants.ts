@@ -1,5 +1,6 @@
 /**
- The step of `.github/actions/pants-setup` that installs the Pants binary `chromapm.lock.json` records, for Linux and macOS.
+ The step of `.github/actions/pants-setup` that installs the Pants binary `chromapm.lock.json` records, for Linux and macOS,
+ and puts the `pants` command guard in front of it.
 
  @module
  */
@@ -36,7 +37,16 @@ import {
 const EXECUTABLE_MODE = 0o755;
 
 /**
- Downloads the locked Pants binary, checks it, and puts it and the workspace's `node_modules/.bin` on `PATH`.
+ The folder holding only the `pants` command guard, beside this program, so a checkout that has one has the other.
+ */
+const GUARD_FOLDER = join(
+  import.meta.dirname,
+  'on-search-path-before-the-locked-pants',
+);
+
+/**
+ Downloads the locked Pants binary, checks it, and puts it, the workspace's `node_modules/.bin` and the command guard
+ on `PATH`. The guard is searched first and starts this binary for every command it does not refuse.
 
  Reads `RUNNER_PLATFORM`, `RUNNER_TEMP`, `GITHUB_WORKSPACE` and `GITHUB_PATH`.
 
@@ -134,7 +144,7 @@ export async function installPants(): Promise<void> {
     cwd: process.cwd(),
     env: withPathFirst(installed,),
   },);
-  // The workspace's own programs are searched before Pants' folder, which is searched before what was there.
+  // The last is searched first: the guard, then the workspace's own programs, then Pants' folder, then what was there.
   await addToPath([
     installed,
     join(
@@ -142,5 +152,6 @@ export async function installPants(): Promise<void> {
       'node_modules',
       '.bin',
     ),
+    GUARD_FOLDER,
   ],);
 }
