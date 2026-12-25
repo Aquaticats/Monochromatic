@@ -34,7 +34,7 @@ on:
       packages:
         description: >-
           Package folders, separated by spaces, that the checks named in "checks" look at instead of every package. Those
-          checks must be package-tests, oxlint-packages or closure-rust.
+          checks must be package-tests, oxlint-packages, closure-rust or rust-tests.
         required: false
         type: string
         default: ''
