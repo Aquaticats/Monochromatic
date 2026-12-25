@@ -17,7 +17,10 @@
  ```
  */
 
-import { summaryLinesOf, } from './ci-push-checks-package-tests-run.ts';
+import {
+  summaryLinesOf,
+  type PackageTestOutcome,
+} from './ci-push-checks-package-tests-run.ts';
 import {
   runStreamed,
   type PackageTestRun,
@@ -137,7 +140,7 @@ async function test(): Promise<void> {
   /**
    What became of the crate.
    */
-  const outcomes = await testCrates({
+  const tried = await testCrates({
     folders: [folder,],
     cwd,
     runTest: async function runPublishTest(request,): Promise<PackageTestRun> {
@@ -147,6 +150,15 @@ async function test(): Promise<void> {
         cwd: request.cwd,
       },);
     },
+  },);
+  /**
+   The same, with the task that runs a red crate's tests again, which the summary's lines read.
+   */
+  const outcomes: readonly PackageTestOutcome[] = tried.map(function withTask(outcome,) {
+    return {
+      ...outcome,
+      redTasks: outcome.verdict === 'passed' ? [] : [planned.task,],
+    };
   },);
   for (const line of summaryLinesOf({ outcomes, },)) say(line,);
   if (outcomes.some(function isRed(outcome,) {

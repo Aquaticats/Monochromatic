@@ -23,6 +23,8 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { CRATE_TEST_EXEMPTIONS, } from '../dist/final/node/ci-push-checks-rust-tests-testing.mjs';
+
 import { FAKE_RECORD_DIRECTORY_VARIABLE, } from './github-actions-step-fixture-fake-tools.ts';
 import {
   createStepFixture,
@@ -701,11 +703,23 @@ await describe({
           fn: async () => {
             await using fixture = await createStepFixture();
             /**
-             A crate the Rust tests check leaves out because it runs on Windows.
+             The first crate the Rust tests check leaves out because no hosted runner can test it, read from its table, so
+             this test follows the table when a crate leaves it.
              */
+            const exemption = CRATE_TEST_EXEMPTIONS.find(function hasNoCover(entry,) {
+              return entry.coveredBy === undefined;
+            },);
+            /**
+             That crate's folder: its test task without the address's slashes and the target's name.
+             */
+            const directory = (exemption?.task ?? '').slice(
+              '//'.length,
+              -':test'.length,
+            );
+            expect(directory,).not.toBe('',);
             const leg = legOf({
-              crate: 'pop-up-app',
-              changes: { directory: 'package/windows-firewall/pop-up-app', },
+              crate: 'left-out',
+              changes: { directory, },
             },);
             const run = await runStepOf({
               fixture,
@@ -715,10 +729,10 @@ await describe({
             },);
             expect(run.status,).toBe(0,);
             expect(run.githubOutput,).toBe('runs=false\n',);
-            expect(run.stdout,).toContain('::warning::pop-up-app is published NOT TESTED by this run',);
+            expect(run.stdout,).toContain('::warning::left-out is published NOT TESTED by this run',);
             await carryRecord({
               fixture,
-              crate: 'pop-up-app',
+              crate: 'left-out',
             },);
             const upload = await runStepOf({
               fixture,
@@ -727,7 +741,7 @@ await describe({
               leg,
             },);
             expect(upload.status,).toBe(0,);
-            expect(upload.stdout,).toContain('::warning::pop-up-app 1.0.0 is uploaded NOT TESTED by this run',);
+            expect(upload.stdout,).toContain('::warning::left-out 1.0.0 is uploaded NOT TESTED by this run',);
           },
         },),
       ],
