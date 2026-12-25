@@ -30,7 +30,8 @@ fn one_walk() {
     let song = std::env::var("MP_SONG").ok().map(|path| {
         let over = over.clone();
         return std::thread::spawn(move || {
-            let mut file = std::fs::File::open(path).expect("song");
+            // A song file is opened counted, as the player's reading ahead opens it.
+            let mut file = crate::files_on_the_drive::Counted::<std::fs::File>::open(Path::new(&path)).expect("song");
             let mut chunk = vec![0u8; 32 * 1024];
             // A new place each walk, so nothing is left over.
             file.seek(std::io::SeekFrom::Start(0)).expect("seek");
