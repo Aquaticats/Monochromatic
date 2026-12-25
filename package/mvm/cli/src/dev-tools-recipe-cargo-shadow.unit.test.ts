@@ -158,7 +158,7 @@ function runLines({
     },
   );
   return {
-    status: (typeof answer.status === 'number') ? answer.status : -1,
+    status: ((typeof answer.status) === 'number') ? answer.status : -1,
     stderr: answer.stderr,
   };
 }
