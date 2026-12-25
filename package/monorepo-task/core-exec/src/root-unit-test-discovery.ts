@@ -393,6 +393,9 @@ function testFileLimit(env: Readonly<Record<string, string | undefined>>,): numb
  */
 async function written(stream: NodeJS.WriteStream,): Promise<void> {
   // A write's callback is the only thing that says so, which this bridges once.
+  /**
+   Settles once the queued write has left the program.
+   */
   const flushed = Promise.withResolvers<void>();
   stream.write('', function leftTheProgram(): void {
     flushed.resolve();
