@@ -136,13 +136,15 @@ pub(crate) fn registered_worktrees(common_dir: &Path) -> Result<Vec<RegisteredWo
 ///  so these are the worktrees whose Git work it takes.
 ///  The sweep's own list keeps only registrations that name a branch,
 ///  because only those can land,
-///  and it passes over a record it cannot read:
+///  because only those can land:
 ///  a reading that answered with that list missed a nested worktree on a detached `HEAD`,
 ///  whose tracked edit and whose own record then went with the outer worktree (issue 6428,
-///  reproduced),
-///  and one whose record is not text at all.
-///  So this reading refuses rather than passing an entry over,
-///  and it keeps the branch where the record names one.
+///  reproduced).
+///  So this reading keeps a registration whatever its `HEAD` says.
+///  A registration whose folder cannot be told is not in the answer:
+///  it would keep every worktree of the repository for one leftover (issue 7294),
+///  so `registrations_whose_worktree_cannot_be_told` names those,
+///  and the worktree that is to go is asked about them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -151,7 +153,7 @@ pub(crate) fn registered_worktrees(common_dir: &Path) -> Result<Vec<RegisteredWo
 ///
 /// # Errors
 ///
-/// The words for a `worktrees` folder or a `gitdir` record this cannot read,
+/// The words for a `worktrees` folder this cannot list,
 /// which keeps the outer worktree rather than reading as "nothing inside".
 pub(crate) fn registrations_a_removal_takes(
     common_dir: &Path,
@@ -182,7 +184,19 @@ pub(crate) fn registrations_a_removal_takes(
             }
         };
         let admin: PathBuf = entry.path();
-        let worktree: PathBuf = recorded_worktree(admin.as_path())?;
+        // What:     `let Ok(worktree) = .. else { continue; }` takes the path out of a success and goes to the next
+        //           entry on a failure.
+        // Why:      a registration whose folder cannot be told keeps no worktree here. Whether its folder lies below
+        //           `target` is asked of `target` itself, by the `.git` files the removal's own walk meets
+        //           (`worktree_removal_an_untold_registration_a_pointer_below_names.rs`).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const worktree = recordedWorktreeOrUndefined(admin); if (worktree === undefined) continue;
+        // ```
+        let Ok(worktree) = recorded_worktree(admin.as_path()) else {
+            continue;
+        };
         if worktree == target || !worktree.starts_with(target) {
             continue;
         }
@@ -194,6 +208,68 @@ pub(crate) fn registrations_a_removal_takes(
         });
     }
     return Ok(inside);
+}
+
+/// One registration whose worktree cannot be told,
+/// and what stops the telling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type UntoldRegistration = { admin: string; cause: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct UntoldRegistration {
+    /// The administrative directory.
+    pub(crate) admin: PathBuf,
+    /// The words for why its record names no folder.
+    pub(crate) cause: String,
+}
+
+/// What:
+///  The registrations whose `gitdir` record names no folder:
+///  absent,
+///  unreadable,
+///  or naming no directory of its own.
+/// Why:
+///   These are what Git's `should_prune_worktree` (`worktree.c`,
+///  Git `v2.56.1`) calls prunable unless they are locked,
+///  and nothing but a `.git` file in the folder itself can still say where such a worktree is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// registrationsWhoseWorktreeCannotBeTold(commonDir) // UntoldRegistration[], or throws
+/// ```
+///
+/// # Errors
+///
+/// The words for a `worktrees` folder that cannot be listed.
+pub(crate) fn registrations_whose_worktree_cannot_be_told(
+    common_dir: &Path
+) -> Result<Vec<UntoldRegistration>, String> {
+    let mut untold: Vec<UntoldRegistration> = Vec::new();
+    // What:     `registered_before` lists the registrations' directories; `?` returns its error to our caller.
+    // Why:      one listing of the folder, with one sentence for a folder that cannot be listed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const { admins } = registeredBefore(commonDir);
+    // ```
+    for admin in registered_before(common_dir)?.admins() {
+        // What:     `if let Err(cause) = ..` runs the block only for a record that names no folder.
+        // Why:      a readable record is the ordinary registration, which the other reading answers for.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { recordedWorktree(admin); } catch (cause) { untold.push({ admin, cause }); }
+        // ```
+        if let Err(cause) = recorded_worktree(admin.as_path()) {
+            untold.push(UntoldRegistration {
+                admin,
+                cause,
+            });
+        }
+    }
+    return Ok(untold);
 }
 
 /// What:
@@ -222,8 +298,7 @@ fn recorded_worktree(admin: &Path) -> Result<PathBuf, String> {
         Ok(bytes) => bytes,
         Err(refusal) => {
             return Err(format!(
-                "the record that names the worktree of the registration {} cannot be read ({}), so nothing proves no other worktree lies inside this one",
-                admin.display(),
+                "cannot be read ({})",
                 refusal.into_words()
             ));
         }
@@ -246,19 +321,13 @@ fn recorded_worktree(admin: &Path) -> Result<PathBuf, String> {
         admin.join(recorded)
     };
     let Some(parent) = pointer.parent() else {
-        return Err(format!(
-            "the record that names the worktree of the registration {} names no directory, so nothing proves no other worktree lies inside this one",
-            admin.display()
-        ));
+        return Err(String::from("names no directory"));
     };
     // A word that names no folder of its own is a record nothing can place: its own bytes are kept, so a path
     // that is not text resolves like any other, and one that resolves to the registration's own folder names no
-    // worktree at all. Reading it as "nothing inside" would answer for a tree that holds a worktree.
+    // worktree at all. Its folder is then told by nothing here.
     if parent == admin {
-        return Err(format!(
-            "the record that names the worktree of the registration {} names no folder of its own, so nothing proves no other worktree lies inside this one",
-            admin.display()
-        ));
+        return Err(String::from("names no folder of its own"));
     }
     return Ok(match std::fs::canonicalize(parent) {
         Ok(resolved) => resolved,
