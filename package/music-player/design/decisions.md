@@ -6205,3 +6205,27 @@ How each system says it (**Written by Claude** from the sources linked):
   [settings portal](https://raw.githubusercontent.com/flatpak/xdg-desktop-portal/main/data/org.freedesktop.portal.Settings.xml).
 - On Windows Slint 1.19 drops every animation by itself when the system's animations are off.
   The player has to keep the small ones there.
+
+### D173. Measuring uses several cores also while music plays (2026-12-25T03:10:00-05:00)
+
+Android measures with one thread while the phone charges.
+Claude proposed several threads there while no music plays.
+The owner:
+"even when music is playing."
+And on Claude's condition that nobody is using the phone (2026-12-25T03:12:00-05:00):
+"exempt when our app is in the foreground"
+"...and is the only app visible."
+
+It goes with the owner's words of 2026-12-23 on measuring everything in the background:
+"'on a phone it also slows down what you want to hear' - not necessarily true if we are smart."
+
+So several threads measure while nobody uses the phone,
+and while the player itself is in front and the only app visible.
+While another app is visible,
+also beside the player in split screen,
+one thread measures.
+Music never lowers the number:
+what keeps it whole is that what is heard is read and decoded first.
+How many threads,
+and by what Android tells that the phone is in use,
+is found by the run that builds it (**Written by Claude**).

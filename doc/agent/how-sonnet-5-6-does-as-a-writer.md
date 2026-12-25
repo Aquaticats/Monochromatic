@@ -1749,6 +1749,124 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### The Flatpak with media keys and drives in real desktops, 2026-12-25
+
+- **Asked:**
+  to try the player's Flatpak in GNOME and Plasma with the system's media keys and panels,
+  and to let it hear that the drive of the opened folder is being ejected.
+- **Time:**
+  six hours and five minutes in two parts,
+  much of it waiting for a guest and for rented machines,
+  ended by itself.
+- **Done:**
+  found in the guest that the permission alone did nothing,
+  because a folder from the file dialog lies below the document portal,
+  asked the portal for the real path,
+  showed the eject with and without the mend and the permission,
+  and wrote down what each desktop does.
+- **Report against diff:**
+  held.
+  It named that the last build seen in the guest is older than the last change of the code.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A message that came late and a sentence nobody understood, 2026-12-25
+
+- **Asked:**
+  to mend an Android test that had failed once on GitHub,
+  and to say in plain words why a folder cannot be shown.
+- **Time:**
+  25 minutes,
+  ended by itself.
+- **Done:**
+  made the message come early and late on purpose,
+  so the one failure of GitHub came back with the same numbers,
+  and saw behind it a fault of the app:
+  an old error could appear over a new attempt.
+- **Report against diff:**
+  held.
+- **Found by the session:**
+  one sentence,
+  reworded by the session.
+- **Rounds:**
+  one.
+
+### The desktop pauses when headphones are pulled out, 2026-12-25
+
+- **Asked:**
+  to pause the desktop player when the output that plays is pulled out,
+  as the owner decided,
+  on every system,
+  without a sound from the speakers.
+- **Time:**
+  five hours and 25 minutes in two parts,
+  ended by itself.
+- **Done:**
+  found what tells a pulled plug from a changed output in PipeWire's own reports,
+  put the decision into the shared package where it needs no sound card to be tested,
+  counted the samples that reached the second output before and after,
+  and removed each rule to see its test fail.
+- **Report against diff:**
+  held.
+  It named what was never tried:
+  real headphones,
+  and Windows and macOS beyond compiling.
+- **Found by the session:**
+  two slips in the text,
+  the Mac not compiled,
+  and the whole suite not run after the last rewrites.
+- **Rounds:**
+  two.
+
+### The even headline break moved into the shared text package, 2026-12-25
+
+- **Asked:**
+  to move the rule that breaks a headline into even lines out of the desktop app into `paired-text`,
+  with nothing a person sees changed.
+- **Time:**
+  one hour and 14 minutes,
+  most of it waiting for rented machines,
+  ended by itself.
+- **Done:**
+  looked for other code that does the same before moving it,
+  gave the public names their edges,
+  moved with history,
+  measured what the unused code costs Android's build in alternating pairs,
+  and advised against a feature for it.
+- **Report against diff:**
+  held.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The folder pane composes only the names near the screen, 2026-12-25
+
+- **Asked:**
+  to make the folder pane of the Android app hold only the names near the screen,
+  which the plan said it did not.
+- **Time:**
+  two hours and 25 minutes,
+  two hours of it beside other runs,
+  ended by itself.
+- **Done:**
+  found that main had the mend for a day already and that the plan was out of date,
+  changed no code of the app,
+  measured old and new against each other with heap,
+  time and 300 pictures,
+  and left a test that fails on the old pane.
+- **Report against diff:**
+  held.
+- **Found by the session:**
+  nothing to send back.
+  The brief was wrong:
+  it took the plan for the code,
+  and the first look at the code was left to the run.
+- **Rounds:**
+  one.
+
 ### The desktop player's media controls looked at in a Windows guest, 2026-12-25
 
 - **Asked:**
@@ -6934,5 +7052,236 @@ which did the same for the container tests.
   it worked on `main`,
   so the first commit stood there with a Clippy error until its run had ended.
   The brief had allowed that and asked for the commit message to say so.
+- **Rounds:**
+  one.
+
+### The CPU watcher off `notify-send`, 2026-12-25
+
+- **Asked:**
+  `package/claude-cpu-cap/daemon` posts through the notification package on two channels,
+  and its installer brings the library along.
+- **Time:**
+  38 minutes of work,
+  with a stop of two minutes at a usage limit,
+  after which it went on from its transcript.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+  It ran the installed copy on a private bus with the owner's old channel file in place,
+  and took three guards away to see their tests fail.
+- **Report against diff:**
+  the diff bore it out,
+  and the watcher installed and alerted on the owner's machine as the report said.
+- **What to watch:**
+  the notification package has no call that only opens the library,
+  so the watcher sends it a request it cannot read.
+  If another program needs the same,
+  the package should offer that call.
+- **Rounds:**
+  one.
+
+### The file sync off `notify-send`, 2026-12-25
+
+- **Asked:**
+  `package/garage-file-sync/linux-client` posts its failure and its recovery through the notification package,
+  each on a channel of its own.
+- **Time:**
+  59 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+  It saw that the units run from the main checkout,
+  so that a library built before the change would refuse every notice,
+  and said so at the top of its report.
+- **Report against diff:**
+  the diff bore it out.
+- **What the session did after it:**
+  `main` had got a new layout of the `BUILD` files meanwhile,
+  so the session merged `main` and put the seven list edits into the new layout with a script
+  that compares every target.
+- **Rounds:**
+  one.
+
+### `file-enforcer` off `notify-send`, 2026-12-25
+
+- **Asked:**
+  the notice that a hand edit was put back goes through the notification crate,
+  in the engine and in its command.
+- **Time:**
+  57 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+  A notification that was not shown is now a warning with the file and the reason.
+- **Report against diff:**
+  the diff bore it out.
+- **Found by the writer:**
+  the brief said that the program logs a failed `notify-send`,
+  and it had logged nothing.
+- **Rounds:**
+  one.
+
+### `before-enter` off `notify-send`, 2026-12-25
+
+- **Asked:**
+  a rule's warning goes through the notification crate,
+  and the shell does not wait for the desktop.
+- **Time:**
+  62 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+  It timed the shell's wait on the old and the new program in turns,
+  with a desktop that answers,
+  one that is silent and none.
+- **Report against diff:**
+  the diff bore it out.
+- **Found by the writer:**
+  a check now takes about 0.08 ms more processor time,
+  and the speed test's bound was passed in some readings.
+  It said so and left the bound alone.
+- **What the session did after it:**
+  the bound had been measured on the workstation only,
+  and the old program stood just under it on the rented machine,
+  so the session set it again by the test's own rule.
+  It also named `dbus` among what CI installs for these tests.
+- **Rounds:**
+  one.
+
+### A small client that hands each link to the picker server, 2026-12-25
+
+- **Asked:**
+  turn the program the desktop starts into a client of the picker server,
+  with tests that run both programs.
+- **Time:**
+  142 minutes,
+  ended by itself.
+- **Done:**
+  the client,
+  a crate for what both programs share,
+  window tests that pass on a rented machine,
+  and the install task.
+- **Report against diff:**
+  the client's program files bore it out;
+  the session did not read the window tests.
+- **What to watch:**
+  it read 686,000 tokens and ran far past an hour.
+  Two of its commits do not compile,
+  which it said itself.
+  It made a folder in the main checkout by mistake,
+  because the output filter had written the home folder as `~`,
+  and removed it.
+  The brief had left out that the client's file must stay in memory.
+- **Rounds:**
+  one.
+
+### The subagent driver off `notify-send`, 2026-12-25
+
+- **Asked:**
+  the notice of a Pi agent that holds one tool call too long goes through the notification package.
+- **Time:**
+  83 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+- **Report against diff:**
+  the diff bore it out.
+- **What the session changed after it:**
+  the writer had made the library's Rust build a step of the driver's own build,
+  and a start of a batch stops when a step fails or takes over two minutes.
+  It named that itself as something to know.
+  The session took the step out of the build and the start,
+  because a notification is no reason to stop a batch.
+- **Rounds:**
+  one.
+
+### The stop hook off `notify-send`, 2026-12-25
+
+- **Asked:**
+  the notice of a missing key goes through the notification package,
+  in the committed bundle too.
+- **Time:**
+  83 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+  It looked up in the documentation of Claude Code and the source of Codex
+  that a warning on standard error does not count as a failure of the hook.
+- **Report against diff:**
+  the diff bore it out.
+- **Rounds:**
+  one.
+
+### The daily update off `notify-send`, 2026-12-25
+
+- **Asked:**
+  the notice of the daily update goes through the notification package.
+- **Time:**
+  87 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+  It left the library's build out of the update's own steps against its brief,
+  because a broken Rust build would stop the update,
+  and the session agrees.
+- **Report against diff:**
+  the diff bore it out.
+  One sentence was out of date by the time it was read:
+  the library in the main checkout had been built again at 03:17 and takes a channel.
+- **Rounds:**
+  one.
+
+### A cut-off worktree add costs other commands nothing, 2026-12-25
+
+- **Asked:**
+  only the commit service tries to settle an unfinished ZFS add,
+  once,
+  and a typed removal wins;
+  then,
+  in a second round,
+  a short notice for `git worktree` commands alone and the reason in `doctor`.
+- **Time:**
+  80 minutes for the second round,
+  a restart of the harness included;
+  322,854 tokens.
+- **Done:**
+  everything that was asked,
+  with every guard shown red once on a rented machine.
+- **Report against diff:**
+  the session read the second round's source and it bore the report out.
+- **What to watch:**
+  the tests that need a ZFS guest were changed and not run,
+  which it said itself.
+  A wider run had failures it did not explain,
+  and it named them instead of leaving them out.
+- **Rounds:**
+  two;
+  the second because the first one's notice was long and stood beside every command.
+
+### The hardware watcher's findings on the desktop, 2026-12-25
+
+- **Asked:**
+  what the watcher finds reaches the desktop,
+  hard evidence and symptoms each on a channel of its own.
+- **Time:**
+  89 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+- **Report against diff:**
+  the diff bore it out.
+  On the owner's machine the watcher restarted at 03:55 with 5,787 findings in its log,
+  sent none of them again and reported no failed notice.
+- **Found by the writer:**
+  a start remembered only the last 1000 lines of the log,
+  so with notices switched on it would have shown old findings again.
+  It fixed that too.
 - **Rounds:**
   one.

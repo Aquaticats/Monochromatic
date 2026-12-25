@@ -1,0 +1,4 @@
+# Run as root on a clean machine before the trials. The person is the user with the number 1000.
+getent passwd 1000 > /dev/null || useradd --create-home --uid 1000 --shell /bin/bash trial; P=$(getent passwd 1000 | cut -d: -f6); mkdir -p "$P/.config"; chown 1000:1000 "$P" "$P/.config"; loginctl enable-linger "$(getent passwd 1000 | cut -d: -f1)"
+if command -v apt-get > /dev/null; then export DEBIAN_FRONTEND=noninteractive; apt-get update -qq > /dev/null 2>&1; apt-get install -y -qq wget curl git age gh fish nodejs openssl openssh-server python3 > /tmp/packages.txt 2>&1; else dnf install -y -q wget curl git age gh fish nodejs openssl openssh-server python3 > /tmp/packages.txt 2>&1; fi
+echo "packages $?"; head -n 2 /etc/os-release; ldd --version | head -n 1; node --version; curl --version | grep -o HTTP3; cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2> /dev/null; getenforce 2> /dev/null; ls -d /run/user/1000

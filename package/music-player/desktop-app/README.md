@@ -1483,6 +1483,9 @@ On Linux and Windows the player shows what its deck shows in the system's media 
 and answers the media keys and buttons as its own buttons do (D160),
 through [`package/media-controls/core-rust`](../../media-controls/core-rust/README.md)
 and `src/media_controls_feed.rs`.
+The folder line of the controls is the folder around the song;
+for a song directly in the opened folder it is the opened folder's name,
+where the deck shows the letter of the page.
 On Windows the controls start at the first publication that finds the window's handle
 (`src/media_controls_start.rs`),
 and Windows calls the player "Unknown app":
@@ -2591,7 +2594,7 @@ There is at most one button,
 and none while a folder is being read or waited for.
 A headline that needs more than one line is broken so that its lines are about equally long,
 with no line ending in a word of one or two letters;
-the player measures it with the font it draws (`src/even_line_break.rs`,
+the player measures it with the font it draws (`../paired-text/src/even_line_break.rs`,
 `src/ui_first_run_headline.rs`).
 In a window narrower than 600 px that leaves less than the message's height between the header and the controls,
 the headline and the sentence stand in the controls' empty title lines instead,
@@ -2606,9 +2609,83 @@ the line under the track title ends with a struck-out loudspeaker and "No sound 
 and the Previous,
 Play and Next buttons carry the same words as their description.
 Nothing moves.
+
+### A pulled-out output
+
+When the output that was playing is pulled out,
+the player pauses,
+the window and the system's media panel show it as paused,
+and nothing is said.
+Play goes on at the same place on the output that is there then.
+A paused player stays paused.
+[D164](../design/decisions.md) holds the owner's choice.
+
+- Linux with PipeWire:
+  the player listens to sinks,
+  links,
+  routes and the session manager on its own connection,
+  and is silent from the moment the sink that played goes or its route empties.
+  Half a second later `OutputWatch` of `package/music-player/sound-output-recovery` says what it was.
+  Pulled out is a sink that went with its sound card or headset (or never had one),
+  and a route that lists nothing plugged in (a jack,
+  an HDMI screen).
+  Not pulled out,
+  so the music goes on:
+  another output chosen,
+  a new device plugged in,
+  the session manager or the whole sound server restarted,
+  and a changed card profile.
+  A changed card profile is silent for that half second.
+- Linux through ALSA (no PipeWire to talk to):
+  the device reporting that it is not available pauses.
+  A PulseAudio server behind ALSA moves the sound itself and tells ALSA nothing,
+  so there the music goes on.
+- Windows and macOS:
+  after a stream ends or is moved,
+  the device it was opened on is looked for;
+  when the system no longer lists it,
+  the player pauses.
+  Not yet tried on either system ("To try on Windows and macOS").
+
+A program that plays into a filter of its own,
+such as EasyEffects,
+stays linked to the filter when headphones behind it are pulled out,
+so the player is not told.
+
+#### To try on Windows and macOS
+
+On each,
+with a track playing and again while paused:
+
+- Pull wired headphones from the jack.
+  It pauses,
+  the media panel shows it paused,
+  and Play goes on over the speakers at the same place.
+  Listen for sound from the speakers before the pause:
+  on macOS the system moves the stream before it tells the player.
+- Switch off Bluetooth headphones,
+  and unplug a USB headset.
+- Disconnect an HDMI screen that plays.
+- Plug headphones in,
+  and choose another output in the system's settings while the old one stays:
+  the music goes on.
+- Restart the sound system
+  (Windows:
+  the "Windows Audio" service;
+  macOS:
+  `sudo killall coreaudiod`):
+  it goes on or recovers as before,
+  and does not count as pulled out.
+- macOS with wired headphones:
+  whether they show as a device of their own,
+  as the player assumes.
+
 ### A lost output
 
 The player notices an output that goes away while it runs and opens one again by itself.
+
+A pulled-out output pauses first ("A pulled-out output");
+opening again works as here.
 
 - Linux with PipeWire:
   the server stopping or restarting ends the connection,
@@ -2630,6 +2707,7 @@ The player notices an output that goes away while it runs and opens one again by
 - macOS:
   the stream follows the default device by itself,
   and ends when no device is left.
+  It is silent for a moment while the player looks whether the old device is still there.
 - ALSA:
   the stream ends when the device is disconnected.
 

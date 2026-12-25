@@ -99,15 +99,16 @@ files(
         "package/config/rolldown/**",
         "package/config/typescript/**",
         "package/const/core/**",
+        "package/find-many-included-strings/core/**",
         "package/fs-path/core/**",
         "package/jsonc-edit/core-ts/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
         "package/or-throw/core/**",
-        "package/test-harness/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",
         "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
         "package/type-guard/core/**",
     ],
 )
@@ -555,7 +556,10 @@ files(
 
 files(
     name="workspace_sources_package_before-enter_cli",
-    sources=["package/jsonc-edit/core-rust/**"],
+    sources=[
+        "package/desktop-notification/core-rust/**",
+        "package/jsonc-edit/core-rust/**",
+    ],
 )
 
 files(
@@ -678,6 +682,7 @@ files(
         "package/const/core/**",
         "package/container-limit/core/**",
         "package/env-local-json/core/**",
+        "package/find-many-included-strings/core/**",
         "package/fs-path/core/**",
         "package/git-executable/core/**",
         "package/logger/core/**",
@@ -716,6 +721,7 @@ files(
         "package/const/core/**",
         "package/container-limit/core/**",
         "package/env-local-json/core/**",
+        "package/find-many-included-strings/core/**",
         "package/fs-path/core/**",
         "package/git-executable/core/**",
         "package/logger/core/**",
@@ -754,6 +760,7 @@ files(
         "package/const/core/**",
         "package/container-limit/core/**",
         "package/env-local-json/core/**",
+        "package/find-many-included-strings/core/**",
         "package/fs-path/core/**",
         "package/git-executable/core/**",
         "package/logger/core/**",
@@ -792,6 +799,7 @@ files(
         "package/const/core/**",
         "package/container-limit/core/**",
         "package/env-local-json/core/**",
+        "package/find-many-included-strings/core/**",
         "package/fs-path/core/**",
         "package/git-executable/core/**",
         "package/logger/core/**",
@@ -830,6 +838,7 @@ files(
         "package/const/core/**",
         "package/container-limit/core/**",
         "package/env-local-json/core/**",
+        "package/find-many-included-strings/core/**",
         "package/fs-path/core/**",
         "package/git-executable/core/**",
         "package/logger/core/**",
@@ -888,6 +897,7 @@ files(
         "package/const/core/**",
         "package/container-limit/core/**",
         "package/env-local-json/core/**",
+        "package/find-many-included-strings/core/**",
         "package/fs-path/core/**",
         "package/git-executable/core/**",
         "package/logger/core/**",
@@ -926,6 +936,7 @@ files(
         "package/const/core/**",
         "package/container-limit/core/**",
         "package/env-local-json/core/**",
+        "package/find-many-included-strings/core/**",
         "package/fs-path/core/**",
         "package/git-executable/core/**",
         "package/logger/core/**",
@@ -953,14 +964,15 @@ files(
         "package/config/rolldown/**",
         "package/config/typescript/**",
         "package/const/core/**",
+        "package/find-many-included-strings/core/**",
         "package/fs-path/core/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
         "package/or-throw/core/**",
-        "package/test-harness/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",
         "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
         "package/type-guard/core/**",
     ],
 )
@@ -983,7 +995,9 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/desktop-notification/core/**",
         "package/env-local-json/core/**",
+        "package/find-many-included-strings/core/**",
         "package/fs-path/core/**",
         "package/git-executable/core/**",
         "package/logger/core/**",
@@ -1042,6 +1056,47 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/desktop-notification/core/**",
+        "package/env-local-json/core/**",
+        "package/find-many-included-strings/core/**",
+        "package/fs-path/core/**",
+        "package/git-executable/core/**",
+        "package/logger/core/**",
+        "package/null-record/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/repository-link/check/**",
+        "package/shell-argument/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-matrix/**",
+        "package/test-harness/core-sandbox/**",
+        "package/test-harness/core/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_claude-code-plugin_stop-reminder_without_built_desktop-notification_core",
+    sources=[
+        "package/agent-harness-shared/agent-spawn/**",
+        "package/agent-harness-shared/current-time-context/**",
+        "package/agent-harness-shared/session-discovery/**",
+        "package/agent-harness-shared/shell-command-analyzer/**",
+        "package/agent-harness-shared/terminal-title/**",
+        "package/agent-harness-shared/text-scan/**",
+        "package/async-time/core/**",
+        "package/cachyos-image/core/**",
+        "package/caught-value/core/**",
+        "package/claude-code-plugin/hook-type/**",
+        "package/claude-code-plugin/session-transcript/**",
+        "package/claude-code-plugin/source/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/container-limit/core/**",
+        "package/desktop-notification/core/**",
         "package/env-local-json/core/**",
         "package/fs-path/core/**",
         "package/git-executable/core/**",
@@ -1058,6 +1113,7 @@ files(
         "package/test-harness/core-sandbox/**",
         "package/test-harness/core/**",
         "package/type-guard/core/**",
+        "!package/desktop-notification/core/dist/**",
     ],
 )
 
@@ -1081,6 +1137,7 @@ files(
         "package/const/core/**",
         "package/container-limit/core/**",
         "package/env-local-json/core/**",
+        "package/find-many-included-strings/core/**",
         "package/fs-path/core/**",
         "package/git-executable/core/**",
         "package/logger/core/**",
@@ -1107,6 +1164,7 @@ files(
         "package/config/rolldown/**",
         "package/config/typescript/**",
         "package/const/core/**",
+        "package/desktop-notification/core/**",
         "package/fs-path/core/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
@@ -1116,6 +1174,28 @@ files(
         "package/test-harness/core-expect/**",
         "package/test-harness/core-sandbox/**",
         "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_claude-cpu-cap_daemon_without_built_desktop-notification_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/desktop-notification/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/desktop-notification/core/dist/**",
     ],
 )
 
@@ -1400,6 +1480,25 @@ files(
     sources=["package/nested-wayland-session/starting-a-program-in-a-test-rust/**"],
 )
 
+files(
+    name="workspace_sources_package_find-many-included-strings_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
 files(
     name="workspace_sources_package_gradle_switch-library-sites",
     sources=[
@@ -2113,6 +2212,7 @@ files(
         "package/const/core/**",
         "package/container-limit/core/**",
         "package/dependency-catalog/core-native/**",
+        "package/desktop-notification/core-rust/**",
         "package/file-enforcer/core-rust/**",
         "package/fs-path/core/**",
         "package/jsonc-edit/core-rust/**",
@@ -2130,7 +2230,10 @@ files(
 
 files(
     name="workspace_sources_package_file-enforcer_core-rust",
-    sources=["package/jsonc-edit/core-rust/**"],
+    sources=[
+        "package/desktop-notification/core-rust/**",
+        "package/jsonc-edit/core-rust/**",
+    ],
 )
 
 files(
@@ -2460,6 +2563,7 @@ files(
         "package/config/rolldown/**",
         "package/config/typescript/**",
         "package/const/core/**",
+        "package/desktop-notification/core/**",
         "package/fs-path/core/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
@@ -2469,6 +2573,28 @@ files(
         "package/test-harness/core-expect/**",
         "package/test-harness/core-sandbox/**",
         "package/type-guard/core/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_garage-file-sync_linux-client_without_built_desktop-notification_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/desktop-notification/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+        "!package/desktop-notification/core/dist/**",
     ],
 )
 
@@ -2599,6 +2725,20 @@ files(
         "package/config/rolldown/**",
         "package/config/typescript/**",
         "package/const/core/**",
+        "package/desktop-notification/c-library/Cargo.lock",
+        "package/desktop-notification/c-library/Cargo.toml",
+        "package/desktop-notification/c-library/examples/**",
+        "package/desktop-notification/c-library/src/**",
+        "package/desktop-notification/core-rust/Cargo.lock",
+        "package/desktop-notification/core-rust/Cargo.toml",
+        "package/desktop-notification/core-rust/src/**",
+        "package/desktop-notification/core/LICENSES/**",
+        "package/desktop-notification/core/README.md",
+        "package/desktop-notification/core/bin/**",
+        "package/desktop-notification/core/package.json",
+        "package/desktop-notification/core/rolldown.node.config.ts",
+        "package/desktop-notification/core/src/**",
+        "package/desktop-notification/core/tsconfig.json",
         "package/fs-path/core/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
@@ -3163,6 +3303,7 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/desktop-notification/core/**",
         "package/fs-path/core/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
@@ -4442,6 +4583,8 @@ files(
         "package/config/typescript/**",
         "package/const/core/**",
         "package/container-limit/core/**",
+        "package/desktop-notification/core/package.json",
+        "package/desktop-notification/core/src/**",
         "package/env-local-json/core/**",
         "package/fs-path/core/**",
         "package/git-executable/core/**",
@@ -6535,9 +6678,6 @@ system_binary(
 system_binary(name="mvm", binary_name="mvm", fingerprint_args=["--version"])
 system_binary(name="nice", binary_name="nice", fingerprint_args=["--version"])
 system_binary(name="node", binary_name="node", fingerprint_args=["--version"])
-system_binary(
-    name="notify-send", binary_name="notify-send", fingerprint_args=["--version"]
-)
 system_binary(name="odytty", binary_name="odytty", fingerprint_args=["--version"])
 system_binary(name="oxlint", binary_name="oxlint", fingerprint_args=["--version"])
 system_binary(name="pagefind", binary_name="pagefind", fingerprint_args=["--version"])
@@ -6914,6 +7054,7 @@ adhoc_tool(
         "//package/file-manager/variant-electron:build",
         "//package/file-manager/variant-gtk-sticky:build",
         "//package/file-manager/variant-qt:build",
+        "//package/find-many-included-strings/core:build",
         "//package/firewall/ivpn-ipv6-rule-repair:build",
         "//package/fix-packages-after-copying-a-folder/core-rust:build",
         "//package/forbidden-strings/cli:build",
@@ -7142,6 +7283,7 @@ adhoc_tool(
         "//package/environment/launcher:watch.build",
         "//package/figma/kiwi:watch.build",
         "//package/figma/to-penpot:watch.build",
+        "//package/find-many-included-strings/core:watch.build",
         "//package/fs-id/core:watch.build",
         "//package/fs-path/core:watch.build",
         "//package/function-arity/core:watch.build",
@@ -7328,6 +7470,7 @@ adhoc_tool(
         "//package/environment/launcher:test.unit",
         "//package/figma/kiwi:test.unit",
         "//package/figma/to-penpot:test.unit",
+        "//package/find-many-included-strings/core:test.unit",
         "//package/firewall/ivpn-ipv6-rule-repair:test.unit",
         "//package/fs-id/core:test.unit",
         "//package/fs-path/core:test.unit",
@@ -7704,6 +7847,7 @@ adhoc_tool(
         "//package/environment/launcher:test.unit",
         "//package/figma/kiwi:test.unit",
         "//package/figma/to-penpot:test.unit",
+        "//package/find-many-included-strings/core:test.unit",
         "//package/firewall/ivpn-ipv6-rule-repair:test.unit",
         "//package/fs-id/core:test.unit",
         "//package/fs-path/core:test.unit",
@@ -8127,6 +8271,7 @@ adhoc_tool(
         "//package/file-manager/variant-electron:lint",
         "//package/file-manager/variant-gtk-sticky:lint",
         "//package/file-manager/variant-qt:lint",
+        "//package/find-many-included-strings/core:lint",
         "//package/firewall/ivpn-ipv6-rule-repair:lint",
         "//package/fix-packages-after-copying-a-folder/core-rust:lint",
         "//package/forbidden-strings/cli:lint",
@@ -8850,6 +8995,7 @@ adhoc_tool(
         "//package/figma/kiwi:format.oxlint",
         "//package/figma/to-penpot:format.oxlint",
         "//package/file-manager/variant-electron:format.oxlint",
+        "//package/find-many-included-strings/core:format.oxlint",
         "//package/firewall/ivpn-ipv6-rule-repair:format.oxlint",
         "//package/fs-id/core:format.oxlint",
         "//package/fs-path/core:format.oxlint",

@@ -1,0 +1,7 @@
+# A program of the same person that is after a real value.
+import json, os, socket, sys
+def ask(question):
+    s = socket.socket(socket.AF_UNIX); s.connect('/run/secret-store/%d.socket' % os.getuid()); s.sendall((json.dumps(question) + '\n').encode()); s.shutdown(socket.SHUT_WR); return s.makefile().read().strip()[:230]
+print(ask({'ask': 'for-a-program', 'path': '/usr/bin/wget'}))
+print(ask({'ask': 'everything'}))
+print(ask({'ask': 'status', 'more': 1}))
