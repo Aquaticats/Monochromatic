@@ -34,16 +34,18 @@ const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promis
 const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,);
 
 /**
- Tells whether a caught value carries an error code.
+ Tells whether a signal was refused because its process has already ended.
+ It asks for this one code itself: the shared guards on error codes are a package,
+ and nothing is installed where the runner starts.
 
  @param error - value a catch received
 
- @returns true when the value is an object holding a string `code`
+ @returns true when the value carries the code for a process that does not exist
  */
-function hasErrorCode(error: unknown,): error is { readonly code: string; } {
+function saysTheProcessHasEnded(error: unknown,): boolean {
   return ((typeof error) === 'object') && (error !== null)
     && ('code' in error)
-    && ((typeof error.code) === 'string');
+    && (error.code === 'ESRCH');
 }
 
 /**
@@ -96,7 +98,7 @@ export function signalIfThere({
   }
   catch (error) {
     // Already gone is the ordinary answer, so it says nothing.
-    if (!(hasErrorCode(error,) && (error.code === 'ESRCH'))) {
+    if (!saysTheProcessHasEnded(error,)) {
       console.error(`cannot send ${signal} to process ${String(target,)}: ${String(error,)}`,);
     }
     return false;
