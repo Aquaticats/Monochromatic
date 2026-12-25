@@ -404,6 +404,12 @@ fn one_replaced_file_in_a_million_tracks_costs_milliseconds_not_a_walk() {
 
 #[test]
 fn one_added_and_one_deleted_file_in_a_million_tracks_edit_the_list_in_place() {
+    // Wine can keep a just-deleted file's name visible while a handle to it closes,
+    // so the next change still sees the added track.
+    if crate::wine_for_tests::runs_under_wine() {
+        eprintln!("skipped: under Wine a deleted open file's name can stay visible until its handle closes");
+        return;
+    }
     let mut scale = Scale::new("add-delete");
     // The thread that asks the drive is not waited for on the engine's thread.
     scale.controller.folder_questions.answers_are_polled_in_a_test = true;
