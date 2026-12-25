@@ -459,30 +459,17 @@ internal object OutsideSongs {
      */
     fun stillThere(context: Context, address: Uri): Boolean = try {
         LimitedProviderCalls.call(address.toString()) {
-            try {
-                /** The provider's answer, or null when the provider died or refused without a row. */
-                val answer: android.database.Cursor? = context.contentResolver
-                    .query(address, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-                if (answer == null) {
-                    true
-                } else {
-                    answer.use { row -> row.moveToFirst() }
-                }
-            } catch (missing: FileNotFoundException) {
-                Log.i(TAG, "an opened song is gone: $address")
-                false
-            } catch (refused: RuntimeException) {
-                if (refused.cause is FileNotFoundException) {
-                    Log.i(TAG, "an opened song is gone: $address")
-                    false
-                } else {
-                    throw refused
-                }
-            }
+            // No cursor at all means the provider died or refused, which is no answer about the song.
+            context.contentResolver.query(address, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { row -> row.moveToFirst() }
+                ?: true
         }
     } catch (unreached: FileNotReached) {
-        Log.w(TAG, "an opened song was not asked whether it is there: ${unreached.message}")
-        true
+        /** Whether the provider said that there is no such document; any other failure is no answer. */
+        val gone: Boolean = generateSequence(unreached.cause) { failure -> failure.cause }
+            .any { failure -> failure is FileNotFoundException }
+        Log.w(TAG, if (gone) "an opened song is gone" else "an opened song was not asked whether it is there", unreached)
+        !gone
     }
 
     /**

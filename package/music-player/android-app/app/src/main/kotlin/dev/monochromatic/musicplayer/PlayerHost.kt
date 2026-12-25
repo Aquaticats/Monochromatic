@@ -1518,11 +1518,12 @@ fun playerHost(
                 showFailure(TrackActionFailure.ROUTE_UNAVAILABLE, name)
             }
             TrashRoute.SAF_DELETE_WITH_COPY_BACK -> {
-                if (choice.tree == null) {
+                /** Tree that holds the track and takes it back at an Undo. */
+                val tree: Uri? = choice.tree
+                if (tree == null) {
                     showFailure(TrackActionFailure.ROUTE_UNAVAILABLE, name)
                     return
                 }
-                val tree: Uri = choice.tree
                 scope.launch { trashWithCopy(target = target, treeUri = tree) }
             }
             TrashRoute.MEDIASTORE_TRASH_REQUEST -> trashInMediaStore(target)
