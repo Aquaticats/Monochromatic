@@ -1,6 +1,6 @@
 /**
  The package test kinds check: every package has the tests its kind needs, or an entry that says why; no entry outlives
- its gap; and some task runs every test file.
+ its gap; some task runs every test file; and every Rust crate has a format check, or an entry that says why.
 
  @module
  */
@@ -27,6 +27,10 @@ import {
   repositoryOf,
   type PackageFolder,
 } from './package-test-kinds-repository.ts';
+import {
+  RUST_FORMAT_EXCUSE_KIND,
+  rustFormatChecksOf,
+} from './package-test-kinds-rust-format.ts';
 import {
   suppliedTo,
   type Supplied,
@@ -255,6 +259,24 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
       files: unrun.map(function insidePackage(path,): string {
         return path.slice(folder.length + 1,);
       },),
+    },);
+  }
+  /**
+   The crates no task checks the format of.
+   */
+  const format = rustFormatChecksOf({ repository, },);
+  for (const folder of format.unchecked) {
+    if (excusing({
+      folder,
+      kind: RUST_FORMAT_EXCUSE_KIND,
+      covers: function isTheCrate(): boolean {
+        return true;
+      },
+    },)) continue;
+    findings.push({
+      problem: 'no-format-check',
+      folder,
+      example: format.example,
     },);
   }
   return {
