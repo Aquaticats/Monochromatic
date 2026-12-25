@@ -297,7 +297,7 @@ pub fn correction_debts_of_json(text: &str) -> Vec<CorrectionDebt> {
 
 /// Writes the corrections a request carries into its scratch directory.
 pub fn write_correction_debts(
-    scratch: &Path,
+    scratch: &std::path::Path,
     records: &[AddedPath],
 ) -> std::io::Result<()> {
     let mut debts: Vec<CorrectionDebt> = Vec::new();
