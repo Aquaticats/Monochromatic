@@ -104,6 +104,8 @@ impl Controller {
                 // A chosen folder is saved at once (controller_chosen_folder.rs).
                 // The old folder gets its place before the session names the new one.
                 self.leave_the_folder();
+                // A folder chosen in the window ends a visit: it is the chosen one from here on.
+                self.music_folder_start.away_from_the_chosen_folder = false;
                 self.keep_a_chosen_folder(&root);
                 if !self.start_open_root_with_cache(&root, select.clone(), play) {
                     self.open_root_plain(root, select, play);
@@ -353,14 +355,15 @@ impl Controller {
                 self.restore_default_folder(find);
             }
             // The command line's path is told apart on the looking thread.
-            Command::OpenPath {
-                path,
-                play,
+            Command::OpenNamed {
+                paths,
+                start_playing,
+                auto_play,
                 volume,
                 playback_mode,
             } => {
                 self.take_saved_settings(volume, playback_mode);
-                self.open_path(path, play);
+                self.open_named(paths, start_playing, auto_play);
             }
             Command::RetryKeystoreUnlock => self.peaks.retry_unlock(),
             Command::Quit => {}

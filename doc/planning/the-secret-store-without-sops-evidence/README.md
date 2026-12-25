@@ -39,8 +39,17 @@ None of this is code to ship.
 - The files that begin with `macos-service-` and `windows-` are the service started when needed,
   tried on a real Mac and a real Windows computer on 2026-12-24.
   `macos-and-windows-go-between.mjs.txt` is the go-between both used.
-- The files that begin with `recordings-` made the recordings on
-  [the page that shows the prototype in use](../the-secret-store-without-sops-recorded-in-use.html).
+- The files that begin with `recordings-`,
+  `situations-` and `protocols-` made the recordings of the prototype on 2026-12-24.
+  [The page](../the-secret-store-without-sops-recorded-in-use.html) showed them until 2026-12-25.
+- The files that begin with `crates-that-moved-` compare four crates with the Git of their projects,
+  because the check of the lockfile refused them.
+- The files that begin with `real-program-recorded-` made the recordings that the page shows now,
+  with the finished program on rented machines with Fedora 45 and Ubuntu 24.04.
+  `checks` are the trials that the page mentions without a recording.
+  `labels-output` has the thief who takes a label of AppArmor:
+  it gets the key with one setting of Linux at 0,
+  and not with the setting at 1 or with SELinux.
 - The files that begin with `labels-` try AppArmor on Ubuntu 24.04 and SELinux on Fedora 43,
   in virtual machines.
   `that-only-names` gives an app a label,

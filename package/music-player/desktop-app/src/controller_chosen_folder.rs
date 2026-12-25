@@ -76,6 +76,7 @@ fn session_naming_the_folder(stored: Session, root: &Path) -> Option<Session> {
     next.position_written_at_nanos = None;
     // The place kept by hash is one of the earlier folder too, and would be taken for one of this folder.
     next.last_place = None;
+    next.visited_since_the_place = false;
     return Some(next);
 }
 

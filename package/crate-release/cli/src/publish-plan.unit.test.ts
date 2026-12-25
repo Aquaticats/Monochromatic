@@ -645,6 +645,7 @@ await describe({
             expect([...crateDependencies(registry).get('monochromatic-file-enforcer-cli') ?? []].toSorted()).toEqual([
               'monochromatic-browserslist',
               'monochromatic-dependency-catalog',
+              'monochromatic-desktop-notification',
               'monochromatic-file-enforcer',
               'monochromatic-jsonc-edit',
               'monochromatic-xml-edit',

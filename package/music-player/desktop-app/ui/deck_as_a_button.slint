@@ -24,8 +24,8 @@
 // Both renderers draw the rounded clips: femtovg through a layer, the software renderer by its own rounded clips
 // (i-slint-renderer-software 1.19.1, `visit_clip`).
 //
-// With `reduced-motion` nothing travels and nothing fades: the deck appears and goes. Slint 1.19 itself drops every
-// animation when the system asks for that, but only its Windows backend hears it.
+// With `reduced-motion` nothing travels and nothing fades: the deck appears and goes (D172). The player sets it from
+// the system's setting and keeps Slint from dropping the other animations (src/system_motion.rs).
 import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusRing, KeyBadge, Keys, PlayerStop } from "focus.slint";

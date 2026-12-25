@@ -8,9 +8,9 @@
 
 import { VM_PREFIX, } from '../../config.ts';
 import { isRecord, } from './record-fields.ts';
+import { parseGcloudJson, } from './gcloud-answer-json.ts';
 import {
   machineOfRecord,
-  parseGcloudJson,
 } from './records.ts';
 import type { GcloudAnswer, } from './runner.ts';
 import type { GcloudMachine, } from './types.ts';

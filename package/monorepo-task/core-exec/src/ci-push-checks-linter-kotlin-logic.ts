@@ -13,6 +13,7 @@ import {
   REFUSED_DOWNLOAD_RECORD,
   refusedDownloadsOf,
   switchedOffLineOf,
+  unverifiedLineOf,
 } from './ci-push-checks-android-app-refusal.ts';
 import {
   failingLinesOf,
@@ -233,14 +234,17 @@ function reasonWithoutFailedTest({
   ran,
   silent,
   switchedOff,
+  unverified,
 }: {
   readonly status: number;
   readonly refused: readonly string[];
   readonly ran: number;
   readonly silent: readonly string[];
   readonly switchedOff: string;
+  readonly unverified: string;
 },): string {
   if (switchedOff !== '') return switchedOff;
+  if (unverified !== '') return unverified;
   if (refused.length > 0) {
     return `${LINTER_KOTLIN_TASK} did not run: a repository did not serve a download Gradle needs, ${
       refused.join(', ',)
@@ -375,6 +379,7 @@ export function linterKotlinReportOf({
     ran: ran.length,
     silent,
     switchedOff,
+    unverified: unverifiedLineOf(lines,),
   },);
   return {
     passed,
