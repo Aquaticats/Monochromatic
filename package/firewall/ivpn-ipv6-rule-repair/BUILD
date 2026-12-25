@@ -1631,7 +1631,7 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
+        ":build",
         "//:workspace_sources_package_firewall_ivpn-ipv6-rule-repair",
     ],
     workdir=".",

@@ -65,7 +65,7 @@ The cargo tasks of this package run it first (a no-op when current) and pass `GH
 `GHOSTTY_ZIG_SYSTEM_DIR` to cargo.
 `monochromatic-lint.prerequisites.jsonc` names the same inputs for the closure check,
 which skips this package with the task's name when they are missing.
-`pants --no-pantsd export-codegen //package/terminal/app:test.bin` checks the manifest rules.
+`pants --no-pantsd export-codegen //package/terminal/app:test.bin` checks the manifest rules and that an archive download retries a lost connection.
 
 ## Testing the built program
 
