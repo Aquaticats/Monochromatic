@@ -7263,3 +7263,25 @@ which did the same for the container tests.
 - **Rounds:**
   two;
   the second because the first one's notice was long and stood beside every command.
+
+### The hardware watcher's findings on the desktop, 2026-12-25
+
+- **Asked:**
+  what the watcher finds reaches the desktop,
+  hard evidence and symptoms each on a channel of its own.
+- **Time:**
+  89 minutes,
+  ended by itself.
+- **Done:**
+  everything that was asked,
+  on rented machines only.
+- **Report against diff:**
+  the diff bore it out.
+  On the owner's machine the watcher restarted at 03:55 with 5,787 findings in its log,
+  sent none of them again and reported no failed notice.
+- **Found by the writer:**
+  a start remembered only the last 1000 lines of the log,
+  so with notices switched on it would have shown old findings again.
+  It fixed that too.
+- **Rounds:**
+  one.

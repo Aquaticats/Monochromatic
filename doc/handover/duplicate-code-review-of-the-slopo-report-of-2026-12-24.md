@@ -186,38 +186,35 @@ pants --no-pantsd export-codegen //:slopo.analyze
     and one alone takes under a minute.
     Worktrees are therefore made one after the other,
     and builds and tests run on rented machines with `mvm run-commit`.
-    State at 2026-12-25T03:42.
+    State at 2026-12-25T03:57.
     On `main` and running here:
-    `claude-cpu-cap/daemon` and `garage-file-sync/linux-client`.
+    `claude-cpu-cap/daemon`,
+    `garage-file-sync/linux-client`,
+    `hardware-error/watch`,
+    `claude-code-plugin/stop-reminder`,
+    `monorepo-task/core-exec` (the daily update,
+    whose timer starts it next at 00:37 on 2026-12-26)
+    and `pi-shared/subagent-driver` (from the next start of a batch).
     On `main` and waiting for an alpha:
     `file-enforcer` and `before-enter/cli`.
     With a Sonnet writer,
-    each in a worktree and on a branch of its own:
-    `feat/hardware-error-watch-posts-its-findings`,
-    and `feat/<package>-moves-off-notify-send` for
-    `pi-plugin-agent-settled-notification`,
-    `pi-shared-subagent-driver`,
-    `claude-code-plugin-source`,
-    `mvm-cli`,
-    `monorepo-task-core-exec`.
+    each in a worktree and on a branch of its own,
+    `feat/<package>-moves-off-notify-send`:
+    `pi-plugin-agent-settled-notification` and `mvm-cli`.
     These end on the model they started with.
-    The six that are not on `main` declare the package already,
+    Both declare the package on `main` already,
     which keeps a test of `core-exec` red:
     the declaration of each that has not landed by 06:00 is taken out,
     as was promised to the session that asked.
     The library that programs of the checkout load is built by
     `pants --no-pantsd export-codegen //package/desktop-notification/core:build`,
-    last on 2026-12-25 at 03:06.
+    last on 2026-12-25 at 03:17.
     The real-shell and notification tests of `before-enter` passed on its merge,
     52 of 52,
     on a rented machine with fish 4.9.3 at 2026-12-25T03:45.
     With fish 3.7.0,
     which does not know a key by its name,
     36 of them fail on the old program and the new one alike.
-    The run borrowed the worktree `hardware-error-watch-gives-notify-send-a-limit`,
-    which goes,
-    with its branch and its Beam template `wt-b705f36187a9`,
-    once the hardware watcher is on `main`.
     `feat/the-notification-crate-joins-the-release-pipeline-for-alphas` sets up the alphas on GitHub.
     The texts of Plasma's job view are encoded too since `4b5a6a85fb7`.
     Left over:
