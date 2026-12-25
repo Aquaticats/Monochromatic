@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/fs-id-core",
   "description": "Names the filesystem or volume that holds a path, through the Rust library in package/fs-id/c-library.",
   "type": "module",
-  "version": "0.0.105",
+  "version": "0.0.106",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "exports": {
@@ -29,6 +29,7 @@
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@monochromatic-dev/test-harness-core-expect": "workspace:*",
     "@types/node": "catalog:"
   },
   "files": [

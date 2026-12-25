@@ -170,9 +170,6 @@
       "reason": "its cost is the caller's: the speed test of package/cargo-shadow/cli runs through it."
     }
   },
-  "package/dependency-catalog/core-rust": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
   "package/desktop-notification/c-library": {
     "covered-by": {
       "package": "package/desktop-notification/core",
@@ -221,14 +218,8 @@
   "package/electron-infra/app-counter": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
   },
-  "package/electron-infra/core": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
   "package/file-manager/variant-electron": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
-  "package/fs-id/core": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
   "package/fs-id/core-rust": {
     "covered-by": {
@@ -447,16 +438,10 @@
     "nothing-takes-time": "it is a workspace stub for a package no runtime calls, so nothing in it takes time."
   },
   "package/pnpm-override/shim-node-domexception": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
-  "package/pnpm-override/shim-proper-lockfile": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
-  },
-  "package/pnpm-override/shim-readable-stream": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
+    "nothing-takes-time": "its index.cjs is one assignment of the runtime's own DOMException to module.exports and runs nothing else, so it has no work of its own to time."
   },
   "package/pnpm-override/shim-ungap-structured-clone": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
+    "nothing-takes-time": "its index.cjs is one assignment of the runtime's own structuredClone to module.exports and runs nothing else, so it has no work of its own to time."
   },
   "package/pnpm-override/stub-silent": {
     "nothing-takes-time": "it is a workspace stub that exports nothing and does nothing, so nothing in it takes time."
@@ -505,9 +490,6 @@
   },
   "package/terminal-recording/player-page": {
     "test-still-to-be-written": "a window's or page's first picture; its speed test is still to be written."
-  },
-  "package/test-container/core": {
-    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test yet: a caller's speed test is still to be written."
   },
   "package/test-harness/core-diagnostic": {
     "covered-by": {
