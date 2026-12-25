@@ -120,20 +120,10 @@ impl CacheHandle {
         events: crate::peakcache_events::KeystoreNoticeSink,
         release: std::sync::mpsc::Receiver<()>,
     ) -> CacheHandle {
-<<<<<<< HEAD
-        // A `Mutex` makes the receiver shareable (`Sync`), which the scripted source's closure needs.
-        let shared_release = std::sync::Mutex::new(release);
-        let source = super::super::service::keystore_retry::KeystoreSource::scripted(move || {
-            let Ok(receiver) = shared_release.lock() else {
-                return answer;
-            };
-            let _ = receiver.recv();
-=======
         let release = std::sync::Mutex::new(release);
         let source = super::super::service::keystore_retry::KeystoreSource::scripted(move || {
             let guard = release.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             let _ = guard.recv();
->>>>>>> origin/feat/music-player-desktop-app-songs-of-several-drives-are-a-virtual-folder
             asks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             return answer;
         });
