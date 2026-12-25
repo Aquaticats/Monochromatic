@@ -11,9 +11,11 @@
 
 import { runCommitScriptOf, } from './commit-checkout.ts';
 import {
+  RUN_COMMIT_FRESH_TEMPORARY_FOLDER,
   runCommitCommandScriptOf,
   runCommitSetupScriptOf,
 } from './run-commit-phase-scripts.ts';
+import type { RunCommitPort, } from './port.ts';
 import {
   commitSourceOf,
   type CommitSource,
@@ -210,6 +212,37 @@ export async function prepareRunCommitPlan({
     source,
     templateName,
   };
+}
+
+/**
+ The setup script one provider attempt runs: the plan's own script, or one
+ giving the command a fresh temporary folder when that provider's template is a
+ snapshot of a running machine.
+
+ @param plan - local preflight of this run
+
+ @param port - chosen provider port
+
+ @returns the setup phase script
+
+ @example
+ ```ts
+ const setup = setupScriptForPortOf(plan, beamRunCommitPort);
+ ```
+ */
+export function setupScriptForPortOf(plan: RunCommitPlan, port: RunCommitPort,): string {
+  /**
+   Whether this provider's template restores a running machine rather than
+   booting afresh.
+   */
+  const snapshotTemplate = port.templateIsSnapshotOfRunningMachine === true;
+  if (!snapshotTemplate)
+    return plan.setupScript;
+  return runCommitSetupScriptOf({
+    freshTemporary: RUN_COMMIT_FRESH_TEMPORARY_FOLDER,
+    preparation: plan.preparation,
+    source: plan.source,
+  },);
 }
 
 //endregion Plan

@@ -22,13 +22,10 @@ import {
   saveRunCommitTemplateAfterCommand,
 } from './run-commit-guest-phases.ts';
 import { acquireRunCommitLock, } from './run-commit-lock.ts';
-import {
-  RUN_COMMIT_FRESH_TEMPORARY_FOLDER,
-  runCommitSetupScriptOf,
-} from './run-commit-phase-scripts.ts';
 import { chooseAttempt, } from './run-commit-choose-attempt.ts';
 import {
   prepareRunCommitPlan,
+  setupScriptForPortOf,
   type RunCommitArguments,
   type RunCommitAttemptsInput,
 } from './run-commit-plan.ts';
@@ -214,19 +211,6 @@ export async function runCommitWithPorts({
     temporaryNames: [plan.machineName,],
     words: args.words,
   },);
-  /**
-   Setup script for this attempt, giving the command a fresh temporary folder
-   only when the template is a snapshot of a running machine.
-   */
-  const setupScript = (chosen.attempt
-    .port
-    .templateIsSnapshotOfRunningMachine === true)
-    ? runCommitSetupScriptOf({
-      freshTemporary: RUN_COMMIT_FRESH_TEMPORARY_FOLDER,
-      preparation: plan.preparation,
-      source: plan.source,
-    },)
-    : plan.setupScript;
   return await runOnChosenPort({
     chosen,
     ...(job === undefined ? {} : { job, }),
@@ -239,7 +223,7 @@ export async function runCommitWithPorts({
     script: (args.quietReport === true)
       ? plan.script
       : runCommitGuestScript({ script: plan.script, },),
-    setupScript,
+    setupScript: setupScriptForPortOf(plan, chosen.attempt.port,),
     templateName: plan.templateName,
   },);
 }
