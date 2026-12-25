@@ -265,7 +265,7 @@ export async function verify({
       record,
       bodies: standInsFor({
         status,
-        base,
+        ...(base === undefined ? {} : { base, }),
       },),
     },),
   ],);
