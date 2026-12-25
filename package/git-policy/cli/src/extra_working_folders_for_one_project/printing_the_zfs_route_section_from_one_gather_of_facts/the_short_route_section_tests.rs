@@ -47,6 +47,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::Reading;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::PropertyValue;
 use crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_managed_worktrees_read::NeedingNobody;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::IntentFacts;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -301,4 +302,22 @@ fn every_line_names_each_answer_of_the_same_facts() {
         "git monochromatic-git-policy-cli doctor: zfs route: clone records: unknown: unrecognized entry \"d\"",
     ];
     assert_eq!(named, expected, "{said}");
+}
+
+/// An unknown holders answer is counted only where it is the one every unasked clone gives.
+#[test]
+fn a_holder_scan_that_was_asked_for_or_failed_twice_is_printed() {
+    let mut facts: MachineRouteFacts = made_up_facts();
+    let mut asked: CloneFacts = an_unscanned_clone();
+    asked.state.readings.intent = IntentFacts::Unmounting {
+        nonce: String::from("9f2c41d7b0a34e6c8f5d1a2b3c4d5e6f"),
+    };
+    let mut twice: CloneFacts = an_unscanned_clone();
+    twice.holders.incomplete.push(String::from("another read"));
+    for clone in [asked, twice] {
+        facts.route.clones = vec![clone];
+        let mut counted: Vec<String> = Vec::new();
+        let said: String = the_short_route_section(&facts, &mut counted);
+        assert!(said.contains("zfs: holders: unknown:"), "{said}");
+    }
 }
