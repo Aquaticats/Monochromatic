@@ -24,7 +24,7 @@ use super::*;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_worktree_upkeep::delete_subvolume_of;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::{
     enqueue,
-    enqueue_worktree_removal_after_a_refusal,
+    enqueue_worktree_removal_again,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
@@ -32,6 +32,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     CLAIMED,
     DONE,
+    FAILED,
     PENDING,
     RECOVERING,
     state_directory,
@@ -40,7 +41,31 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::settle;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::hand_over_created_worktree;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::{
+    existing_removal_of_this_worktree,
+    hand_over_created_worktree,
+    take_removal_record_reads,
+};
+#[cfg(target_os = "linux")]
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
+#[cfg(target_os = "linux")]
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
+    binding_encoding::FolderIdentity,
+    binding_record::BindingRecord,
+    binding_words::Phase,
+    clone_creation_proof::clone_digest,
+    fixture_zfs_binding_record::{
+        RegisteredSlot,
+        a_registered_slot,
+        record_naming,
+    },
+    lock_words::lock_file_bytes,
+};
+#[cfg(target_os = "linux")]
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::{
+    Creation,
+    record_clone,
+};
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a Git that never answers fails this control instead of holding the run.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
@@ -51,6 +76,7 @@ use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_fold
     subvolume_id,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git as fixture_git;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::an_empty_process_table;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
@@ -1271,13 +1297,13 @@ fn removal_names_in(
 }
 
 /// What:
-///  A removal waiting,
-///  being done or done is not recorded again.
+///  A removal waiting or being done is not recorded again,
+///  and a done record counts only once its worktree is gone.
 /// Why:
 ///  The hand-over asks for one removal of one worktree however often a sweep is tried again,
-///  and only a worktree made later at the same path is another removal.
+///  and a worktree still standing must not be swallowed by a finished record.
 #[test]
-fn a_removal_waiting_claimed_or_done_is_not_recorded_again() {
+fn a_removal_waiting_or_claimed_is_one_record_and_done_counts_only_when_gone() {
     let linked: Linked = a_repository_with_a_linked_worktree("one-removal-record-lifecycle");
     let common: PathBuf = linked.common.clone();
     let work: PathBuf = work_of(common.as_path());
@@ -1307,24 +1333,228 @@ fn a_removal_waiting_claimed_or_done_is_not_recorded_again() {
         "the one claimed record stands"
     );
     settle(work.as_path(), &claimed, DONE).expect("the removal settles done");
-    let after_done: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
-    assert_eq!(
-        after_done.id(),
-        first.id(),
-        "a removal already done keeps its one record"
-    );
-    assert!(
-        removal_names_in(common.as_path(), PENDING).is_empty(),
-        "no second record waits after the removal is done"
-    );
     assert_eq!(
         removal_names_in(common.as_path(), DONE).len(),
         1,
         "the one done record stands"
     );
     assert!(
+        existing_removal_of_this_worktree(work.as_path(), &first).is_none(),
+        "a done record does not count while its worktree still stands"
+    );
+    std::fs::remove_dir_all(linked.worktree.as_path()).expect("the worktree is gone");
+    assert!(
+        existing_removal_of_this_worktree(work.as_path(), &first).is_some(),
+        "a done record counts once its worktree is gone"
+    );
+    assert!(
         removal_names_in(common.as_path(), RECOVERING).is_empty(),
         "nothing is left being recovered"
+    );
+    remove(linked.root.as_path());
+}
+
+/// What:
+///  A done record of a removal whose folder still stands does not hide the next removal.
+/// Why:
+///  A removal can finish as done while its worktree stands,
+///  and a later landing must still remove it.
+#[test]
+fn a_finished_record_does_not_hide_a_worktree_that_still_stands() {
+    let linked: Linked = a_repository_with_a_linked_worktree("done-record-worktree-stands");
+    let common: PathBuf = linked.common.clone();
+    let work: PathBuf = work_of(common.as_path());
+    let first: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    let claimed: Claimed = claim_next(work.as_path(), &ClaimTime::read())
+        .expect("a claim is taken")
+        .expect("the removal is claimed");
+    settle(work.as_path(), &claimed, DONE).expect("the removal settles done");
+    assert!(linked.worktree.is_dir(), "the worktree still stands");
+    let again: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    assert_eq!(again.id(), first.id());
+    assert_eq!(
+        removal_names_in(common.as_path(), PENDING).len(),
+        1,
+        "the later landing queues the removal again"
+    );
+    let table: PathBuf = an_empty_process_table(linked.root.as_path());
+    let claimed_again: Claimed = claim_next(work.as_path(), &ClaimTime::read())
+        .expect("a claim is taken")
+        .expect("the queued removal is claimed");
+    assert_eq!(
+        delete_subvolume_of_with(Some(&git_context()), &claimed_again.item, table.as_path()),
+        Verdict::Done,
+        "the worktree goes"
+    );
+    assert!(!linked.worktree.exists(), "the worktree is gone");
+    remove(linked.root.as_path());
+}
+
+/// What:
+///  A worktree kept because of an edit is removed when the edit is committed and the branch lands again.
+/// Why:
+///  The kept removal record must not swallow the later hand-over of the same worktree.
+#[test]
+fn a_worktree_kept_for_an_edit_goes_when_the_branch_lands_again_after_the_edit_commit() {
+    let linked: Linked = a_repository_with_a_linked_worktree("kept-edit-then-committed");
+    std::fs::write(linked.worktree.join("notes.txt"), b"my edit\n")
+        .expect("an untracked edit Git keeps");
+    let common: PathBuf = linked.common.clone();
+    let work: PathBuf = work_of(common.as_path());
+    let first: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    let table: PathBuf = an_empty_process_table(linked.root.as_path());
+    let claimed: Claimed = claim_next(work.as_path(), &ClaimTime::read())
+        .expect("a claim is taken")
+        .expect("the removal is claimed");
+    let kept: Verdict =
+        delete_subvolume_of_with(Some(&git_context()), &claimed.item, table.as_path());
+    assert!(
+        matches!(kept, Verdict::Failed(_)),
+        "Git keeps the edited worktree: {kept:?}"
+    );
+    assert!(linked.worktree.is_dir());
+    settle(work.as_path(), &claimed, FAILED).expect("the kept removal settles failed");
+    fixture_git(linked.worktree.as_path(), &["add", "--", "notes.txt"]);
+    fixture_git(
+        linked.worktree.as_path(),
+        &["commit", "--quiet", "--message=commit the edit"],
+    );
+    let second: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    assert_eq!(
+        second.id(),
+        first.id(),
+        "the same worktree keeps its identity"
+    );
+    assert_eq!(
+        removal_names_in(common.as_path(), PENDING).len(),
+        1,
+        "the later landing queues the removal again"
+    );
+    let claimed_again: Claimed = claim_next(work.as_path(), &ClaimTime::read())
+        .expect("a claim is taken")
+        .expect("the queued removal is claimed");
+    assert_eq!(
+        delete_subvolume_of_with(Some(&git_context()), &claimed_again.item, table.as_path()),
+        Verdict::Done,
+        "the worktree goes"
+    );
+    assert!(!linked.worktree.exists(), "the worktree is gone");
+    remove(linked.root.as_path());
+}
+
+/// What:
+///  Many hand-overs of one worktree while its removal waits leave one record.
+/// Why:
+///  A retried sweep examines the same worktree over and over and must not queue it again.
+#[test]
+fn many_hand_overs_while_a_removal_waits_leave_one_record() {
+    let linked: Linked = a_repository_with_a_linked_worktree("many-hand-overs-one-record");
+    let common: PathBuf = linked.common.clone();
+    let first: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    for _attempt in 0..5 {
+        let again: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+        assert_eq!(again.id(), first.id());
+    }
+    assert_eq!(
+        removal_names_in(common.as_path(), PENDING).len(),
+        1,
+        "one waiting removal is one record"
+    );
+    remove(linked.root.as_path());
+}
+
+/// What:
+///  A hand-over reads only removal records whose file name carries the worktree's object name.
+/// Why:
+///  A queue with a few hundred waiting records must not open every one of them for each hand-over.
+#[test]
+fn a_hand_over_reads_only_records_whose_name_matches_its_worktree_identity() {
+    let linked: Linked = a_repository_with_a_linked_worktree("hand-over-reads-matching-names");
+    let common: PathBuf = linked.common.clone();
+    let work: PathBuf = work_of(common.as_path());
+    for index in 0..300 {
+        let item = WorkItem {
+            kind: WorkKind::SubvolumeDelete,
+            repository: common.clone(),
+            git_dir: common.clone(),
+            branch_ref: String::from(WORKTREE_REMOVAL_REFERENCE),
+            oid: format!("{index:040x}"),
+            parent: linked
+                .root
+                .join(format!("other-{index}"))
+                .display()
+                .to_string(),
+            created: String::from("2026-12-25T08:00:00.000Z"),
+            tries: 0,
+            transport: false,
+        };
+        put_a_record(common.as_path(), PENDING, &item);
+    }
+    let _ = take_removal_record_reads();
+    let first: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    assert_eq!(
+        take_removal_record_reads(),
+        0,
+        "no other waiting record is opened"
+    );
+    let _ = take_removal_record_reads();
+    let again: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    assert_eq!(again.id(), first.id());
+    assert_eq!(
+        take_removal_record_reads(),
+        1,
+        "the one record whose name matches is read"
+    );
+    remove(linked.root.as_path());
+}
+
+/// What:
+///  A new worktree at the same path after a finished removal gets its own removal record.
+/// Why:
+///  This is what the older key protected by including the status-change time:
+///  a finished record of the earlier worktree must not swallow the new one.
+#[test]
+fn a_new_worktree_at_the_same_path_gets_its_own_removal_after_the_first_is_done() {
+    let linked: Linked = a_repository_with_a_linked_worktree("new-worktree-same-path-own-record");
+    let common: PathBuf = linked.common.clone();
+    let work: PathBuf = work_of(common.as_path());
+    let first: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    let table: PathBuf = an_empty_process_table(linked.root.as_path());
+    assert_eq!(
+        delete_subvolume_of_with(Some(&git_context()), &first, table.as_path()),
+        Verdict::Done,
+        "the first worktree is removed"
+    );
+    let claimed: Claimed = claim_next(work.as_path(), &ClaimTime::read())
+        .expect("a claim is taken")
+        .expect("the first removal is claimed");
+    settle(work.as_path(), &claimed, DONE).expect("the first removal settles done");
+    assert!(!linked.worktree.exists(), "the first worktree is gone");
+    fixture_git(
+        linked.repo_root().as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "second",
+            linked.worktree.to_str().expect("a fixture path"),
+        ],
+    );
+    let second: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    assert_ne!(
+        second.oid, first.oid,
+        "the new worktree has its own identity"
+    );
+    assert_ne!(
+        second.id(),
+        first.id(),
+        "the new worktree gets its own record"
+    );
+    assert_eq!(
+        removal_names_in(common.as_path(), PENDING).len(),
+        1,
+        "the new worktree's removal waits"
     );
     remove(linked.root.as_path());
 }
@@ -1336,28 +1566,18 @@ fn a_removal_waiting_claimed_or_done_is_not_recorded_again() {
 ///  so its records and its clone digest must come from a real registration,
 ///  lock and binding.
 #[cfg(target_os = "linux")]
-fn a_clone_ready_for_removal(
-    name: &str,
-) -> (
-    crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::RegisteredSlot,
-    crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord,
-    crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::Creation,
-) {
-    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
-        binding_encoding::FolderIdentity,
-        binding_words::Phase,
-        fixture_zfs_binding_record::{a_registered_slot, record_naming},
-        lock_words::lock_file_bytes,
-    };
-    use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::{
-        Creation,
-        record_clone,
-    };
+fn a_clone_ready_for_removal(name: &str) -> (RegisteredSlot, BindingRecord, Creation) {
     let one = a_registered_slot(name);
-    let mut binding = record_naming(Phase::Filled, &one.slot, &one.registration, Some(one.pointer.clone()));
+    let mut binding = record_naming(
+        Phase::Filled,
+        &one.slot,
+        &one.registration,
+        Some(one.pointer.clone()),
+    );
     binding.repository = one.common.as_os_str().as_encoded_bytes().to_vec();
     binding.repository_identity = FolderIdentity::of_folder(&one.common).expect("common folder");
-    binding.registration_identity = Some(FolderIdentity::of_folder(&one.registration).expect("registration"));
+    binding.registration_identity =
+        Some(FolderIdentity::of_folder(&one.registration).expect("registration"));
     std::fs::write(
         one.registration.join("locked"),
         lock_file_bytes(&binding.nonce),
@@ -1369,8 +1589,7 @@ fn a_clone_ready_for_removal(
 }
 
 /// What:
-///  A managed clone's removal waiting,
-///  being done or done is not recorded again,
+///  A managed clone's removal waiting or being done is one record,
 ///  and a later clone at the same path is another removal with its own record.
 /// Why:
 ///  The clone binding digest holds the clone dataset's identifier and the transaction it was made in,
@@ -1378,12 +1597,6 @@ fn a_clone_ready_for_removal(
 #[cfg(target_os = "linux")]
 #[test]
 fn a_clone_removal_is_recorded_once_and_a_later_clone_gets_its_own_record() {
-    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
-        binding_encoding::FolderIdentity,
-        clone_creation_proof::clone_digest,
-        fixture_zfs_binding_record::record_naming,
-        binding_words::Phase,
-    };
     let (one, binding, creation) = a_clone_ready_for_removal("clone-removal-one-record");
     let common: PathBuf = one.common.clone();
     let work: PathBuf = work_of(common.as_path());
@@ -1406,7 +1619,11 @@ fn a_clone_removal_is_recorded_once_and_a_later_clone_gets_its_own_record() {
         created: String::from("2026-12-25T07:20:18.729Z"),
         ..first.clone()
     };
-    assert_eq!(at_another_moment.id(), first.id(), "the hand-over moment is no part of the record's name");
+    assert_eq!(
+        at_another_moment.id(),
+        first.id(),
+        "the hand-over moment is no part of the record's name"
+    );
     std::thread::sleep(std::time::Duration::from_millis(5));
     let again: WorkItem = hand_over_created_worktree(
         &git_context(),
@@ -1434,36 +1651,54 @@ fn a_clone_removal_is_recorded_once_and_a_later_clone_gets_its_own_record() {
     )
     .expect("handed over while claimed");
     assert_eq!(while_claimed.id(), first.id());
-    assert!(removal_names_in(common.as_path(), PENDING).is_empty(), "no second record waits while the clone removal is claimed");
+    assert!(
+        removal_names_in(common.as_path(), PENDING).is_empty(),
+        "no second record waits while the clone removal is claimed"
+    );
     settle(work.as_path(), &claimed, DONE).expect("settled done");
-    let after_done: WorkItem = hand_over_created_worktree(
-        &git_context(),
+    assert_eq!(removal_names_in(common.as_path(), DONE).len(), 1);
+    assert!(
+        existing_removal_of_this_worktree(work.as_path(), &first).is_none(),
+        "a done clone record does not count while its folder still stands"
+    );
+    // A later clone at the same path has another binding and so another removal record.
+    let mut later_binding = record_naming(
+        Phase::Filled,
+        &one.slot,
+        &one.registration,
+        Some(one.pointer.clone()),
+    );
+    later_binding.repository = common.as_os_str().as_encoded_bytes().to_vec();
+    later_binding.repository_identity = FolderIdentity::of_folder(&common).expect("common folder");
+    later_binding.registration_identity =
+        Some(FolderIdentity::of_folder(&one.registration).expect("registration"));
+    later_binding.clone_guid =
+        DatasetGuid::parse("4821193048571903103").expect("another clone guid");
+    let later_item = worktree_removal_item(
         common.as_path(),
         one.slot.as_path(),
         one.registration.as_path(),
-        None,
-        &told,
-        &creation,
-    )
-    .expect("handed over after done");
-    assert_eq!(after_done.id(), first.id());
-    assert!(removal_names_in(common.as_path(), PENDING).is_empty(), "no second record waits after the clone removal is done");
-    assert_eq!(removal_names_in(common.as_path(), DONE).len(), 1);
-    // A later clone at the same path has another binding and so another removal record.
-    let mut later_binding = record_naming(Phase::Filled, &one.slot, &one.registration, Some(one.pointer.clone()));
-    later_binding.repository = common.as_os_str().as_encoded_bytes().to_vec();
-    later_binding.repository_identity = FolderIdentity::of_folder(&common).expect("common folder");
-    later_binding.registration_identity = Some(FolderIdentity::of_folder(&one.registration).expect("registration"));
-    later_binding.clone_guid = crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid::parse("4821193048571903103").expect("another clone guid");
-    let later_item = worktree_removal_item(common.as_path(), one.slot.as_path(), one.registration.as_path());
+    );
     let later_oid = clone_digest(&later_binding);
-    assert_ne!(later_oid, first.oid, "another clone dataset is another identity");
+    assert_ne!(
+        later_oid, first.oid,
+        "another clone dataset is another identity"
+    );
     assert_ne!(later_oid, clone_digest(&binding));
     let later = WorkItem {
         oid: later_oid,
         ..later_item
     };
-    assert_ne!(later.id(), first.id(), "a new clone at the same path gets its own record");
+    assert_ne!(
+        later.id(),
+        first.id(),
+        "a new clone at the same path gets its own record"
+    );
+    std::fs::remove_dir_all(one.slot.as_path()).expect("the clone folder is gone");
+    assert!(
+        existing_removal_of_this_worktree(work.as_path(), &first).is_some(),
+        "a done clone record counts once its folder is gone"
+    );
     remove(one.root.as_path());
 }
 
@@ -1522,14 +1757,15 @@ fn two_hand_overs_of_one_clone_started_together_leave_one_record() {
 }
 
 /// What:
-///  Old duplicate finished clone records still decode and stop a new record for the same clone.
+///  Old duplicate finished clone records still decode,
+///  do not hide a clone whose folder still stands,
+///  and count once its folder is gone.
 /// Why:
 ///  A release before the identity-based name wrote one record per hand-over under names with the hand-over time;
 ///  those records already in `done` must do no harm and stand as other finished records do.
 #[cfg(target_os = "linux")]
 #[test]
-fn old_duplicate_finished_clone_records_do_no_harm_and_stop_a_new_record() {
-    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::clone_creation_proof::clone_digest;
+fn old_duplicate_finished_clone_records_do_no_harm_and_count_only_when_the_folder_is_gone() {
     let (one, binding, creation) = a_clone_ready_for_removal("clone-old-duplicates");
     let common: PathBuf = one.common.clone();
     let work: PathBuf = work_of(common.as_path());
@@ -1549,13 +1785,18 @@ fn old_duplicate_finished_clone_records_do_no_harm_and_stop_a_new_record() {
             tries: 0,
             transport: false,
         };
-        let legacy_id: String = item.id_before_the_worktree_identity().expect("an old clone record name");
+        let legacy_id: String = item
+            .id_before_the_worktree_identity()
+            .expect("an old clone record name");
         assert_ne!(legacy_id, item.id());
         let line: String = item.encode().replace(
             format!("\"id\":\"{}\"", item.id()).as_str(),
             format!("\"id\":\"{legacy_id}\"").as_str(),
         );
-        assert!(WorkItem::decode(line.as_str()).is_ok(), "an old record still decodes");
+        assert!(
+            WorkItem::decode(line.as_str()).is_ok(),
+            "an old record still decodes"
+        );
         std::fs::write(done.join(legacy_id.as_str()), line).expect("old done record");
         legacy_ids.push(legacy_id);
     }
@@ -1574,15 +1815,31 @@ fn old_duplicate_finished_clone_records_do_no_harm_and_stop_a_new_record() {
     .expect("handed over");
     assert_eq!(handed.oid, oid, "the old finished record names this clone");
     assert_eq!(handed.parent, one.slot.display().to_string());
-    assert!(removal_names_in(common.as_path(), PENDING).is_empty(), "no new record is written for a removal already done");
-    assert_eq!(removal_names_in(common.as_path(), DONE).len(), 2, "both old finished records stay as other finished records do");
+    assert_eq!(
+        removal_names_in(common.as_path(), PENDING).len(),
+        1,
+        "a finished record whose folder still stands does not hide the new removal"
+    );
+    assert_eq!(
+        removal_names_in(common.as_path(), DONE).len(),
+        2,
+        "both old finished records stay as other finished records do"
+    );
     // The old duplicate records also decode as records of one worktree, not as malformed work.
     for legacy in &legacy_ids {
-        let text = std::fs::read_to_string(done.join(legacy.as_str())).expect("old done record reads");
+        let text =
+            std::fs::read_to_string(done.join(legacy.as_str())).expect("old done record reads");
         let read = WorkItem::decode(text.as_str()).expect("old done record decodes");
         assert_eq!(read.oid, oid);
         assert_eq!(read.parent, one.slot.display().to_string());
     }
+    std::fs::remove_file(pending_record_path(common.as_path(), &handed).as_path())
+        .expect("the new waiting record is gone for this check");
+    std::fs::remove_dir_all(one.slot.as_path()).expect("the clone folder is gone");
+    assert!(
+        existing_removal_of_this_worktree(work.as_path(), &handed).is_some(),
+        "an old finished record counts once its folder is gone"
+    );
     remove(one.root.as_path());
 }
 
@@ -1602,13 +1859,15 @@ fn an_old_clone_removal_record_is_claimed_and_settled() {
         repository: common.clone(),
         git_dir: common.clone(),
         branch_ref: String::from(WORKTREE_REMOVAL_REFERENCE),
-        oid: crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::clone_creation_proof::clone_digest(&binding),
+        oid: clone_digest(&binding),
         parent: one.slot.display().to_string(),
         created: String::from("2026-12-25T08:53:30.000Z"),
         tries: 0,
         transport: false,
     };
-    let legacy_id: String = item.id_before_the_worktree_identity().expect("an old clone record name");
+    let legacy_id: String = item
+        .id_before_the_worktree_identity()
+        .expect("an old clone record name");
     let line: String = item.encode().replace(
         format!("\"id\":\"{}\"", item.id()).as_str(),
         format!("\"id\":\"{legacy_id}\"").as_str(),
@@ -1619,10 +1878,17 @@ fn an_old_clone_removal_record_is_claimed_and_settled() {
     let claimed: Claimed = claim_next(work.as_path(), &ClaimTime::read())
         .expect("a claim is taken")
         .expect("the old record is claimed");
-    assert_eq!(claimed.id, legacy_id, "the claim keeps the old record's name");
+    assert_eq!(
+        claimed.id, legacy_id,
+        "the claim keeps the old record's name"
+    );
     assert_eq!(claimed.item.oid, item.oid);
     settle(work.as_path(), &claimed, DONE).expect("the old record settles done");
-    assert!(state_directory(work.as_path(), DONE).join(legacy_id.as_str()).is_file());
+    assert!(
+        state_directory(work.as_path(), DONE)
+            .join(legacy_id.as_str())
+            .is_file()
+    );
     remove(one.root.as_path());
 }
 
@@ -3566,8 +3832,6 @@ fn the_service_never_spends_a_clone_request_on_an_ordinary_replacement() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_later_landing_can_queue_the_same_clone_after_a_refusal() {
-    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::FAILED;
-
     let linked = a_repository_with_a_linked_worktree("retry-clone-on-second-landing");
     let admin = linked.common.join("worktrees/topic");
     let work = work_directory(&linked.common);
@@ -3580,8 +3844,7 @@ fn a_later_landing_can_queue_the_same_clone_after_a_refusal() {
         .expect("the service kept it");
     let mut next = first.clone();
     next.created = String::from("2026-12-15T00:00:01.000Z");
-    enqueue_worktree_removal_after_a_refusal(&work, &next)
-        .expect("enqueue another landing");
+    enqueue_worktree_removal_again(&work, &next, true).expect("enqueue another landing");
     assert!(failed.is_file());
     let path = pending_record_path(&linked.common, &next);
     assert!(

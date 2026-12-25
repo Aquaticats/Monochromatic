@@ -35,7 +35,17 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::{
     Enqueued,
     enqueue,
-    enqueue_worktree_removal_after_a_refusal,
+    enqueue_worktree_removal_again,
+};
+/// Import the length at which an object name is a clone binding digest.
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::SHA256_HEX_LENGTH;
+/// Import the clone digest of a managed clone's binding.
+#[cfg(target_os = "linux")]
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::clone_creation_proof::clone_digest;
+/// Import the recorded deletion fingerprint writers and forgetter.
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions_for_service_work::{
+    forget_recorded_deletions_for_work_item,
+    remember_recorded_deletions_for_a_new_work_item,
 };
 /// Import the search for a claim and the work item its queue stands in.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::find_claim;
@@ -201,8 +211,30 @@ pub(crate) fn a_record_is_queued(
 /// ```ts
 /// function removalRecordAt(path) { try { return WorkItem.decode(readPlainText(path)); } catch { return undefined; } }
 /// ```
+#[cfg(test)]
+thread_local! {
+    /// How many removal records this thread read in the hand-over's lookup.
+    static REMOVAL_RECORDS_READ: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// What:
+///  The count of removal records this thread has read since the last reading.
+/// Why:
+///  A control proves that a lookup compares the names in the queue before reading any record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// takeRemovalRecordReads() // clears and returns the counter
+/// ```
+#[cfg(test)]
+pub(crate) fn take_removal_record_reads() -> usize {
+    return REMOVAL_RECORDS_READ.with(std::cell::Cell::take);
+}
+
 fn removal_record_at(path: &Path) -> Option<WorkItem> {
     let text: String = read_plain_text(path).ok()?;
+    #[cfg(test)]
+    REMOVAL_RECORDS_READ.with(|reads| return reads.set(reads.get() + 1));
     return WorkItem::decode(text.as_str()).ok();
 }
 
@@ -243,13 +275,21 @@ fn same_worktree_removal(
 /// ```ts
 /// function existingRemovalOf(workDir, item) { /* pending, done, claim, then older names by identity */ }
 /// ```
-fn existing_removal_of_this_worktree(
+pub(crate) fn existing_removal_of_this_worktree(
     work_dir: &Path,
     item: &WorkItem,
 ) -> Option<WorkItem> {
-    for state in [PENDING, DONE] {
+    let folder_stands: bool = Path::new(item.parent.as_str()).exists();
+    // A finished record counts only when the folder it names is gone; waiting and claimed ones always count.
+    let mut states_to_check: Vec<&str> = vec![PENDING];
+    if !folder_stands {
+        states_to_check.push(DONE);
+    }
+    for state in states_to_check {
         let path: PathBuf = state_directory(work_dir, state).join(item.id());
-        if let Some(found) = removal_record_at(path.as_path()) {
+        if path.is_file()
+            && let Some(found) = removal_record_at(path.as_path())
+        {
             return Some(found);
         }
     }
@@ -258,9 +298,11 @@ fn existing_removal_of_this_worktree(
     {
         return Some(found);
     }
+    // The object name stands in every record's file name, so only matching names are opened.
+    let prefix: String = format!("{}-{}-", WorkKind::SubvolumeDelete.name(), item.oid);
     for state in [PENDING, CLAIMED, RECOVERING] {
         for (name, _written) in entries_oldest_first(work_dir, state) {
-            if !names_a_subvolume_delete(name.as_str()) {
+            if !names_a_subvolume_delete(name.as_str()) || !name.starts_with(prefix.as_str()) {
                 continue;
             }
             let path: PathBuf = state_directory(work_dir, state).join(name.as_str());
@@ -273,15 +315,10 @@ fn existing_removal_of_this_worktree(
         }
     }
     // Older clone records put the hand-over time in their suffix, so only their object name finds them.
-    if item.branch_ref == WORKTREE_REMOVAL_REFERENCE
-        && item.oid.len()
-            == crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::SHA256_HEX_LENGTH
+    if !folder_stands
+        && item.branch_ref == WORKTREE_REMOVAL_REFERENCE
+        && item.oid.len() == SHA256_HEX_LENGTH
     {
-        let prefix: String = format!(
-            "{}-{}-",
-            WorkKind::SubvolumeDelete.name(),
-            item.oid
-        );
         if let Ok(listing) = std::fs::read_dir(state_directory(work_dir, DONE)) {
             for entry in listing.flatten() {
                 let name = entry.file_name();
@@ -457,7 +494,7 @@ fn hand_over_created_worktree_recording(
         Creation::Ordinary => {}
         #[cfg(target_os = "linux")]
         Creation::Clone(binding) => {
-            item.oid = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::clone_creation_proof::clone_digest(binding);
+            item.oid = clone_digest(binding);
         }
     }
     let work: PathBuf = work_directory(git_dir);
@@ -476,15 +513,19 @@ fn hand_over_created_worktree_recording(
         }
         return Ok(existing);
     }
+    let folder_exists: bool = target.exists();
     let published: bool = match recorded_deletions {
-        Some(fingerprint) => crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions_for_service_work::remember_recorded_deletions_for_a_new_work_item(git_dir, &item, fingerprint),
+        Some(fingerprint) => {
+            remember_recorded_deletions_for_a_new_work_item(git_dir, &item, fingerprint)
+        }
         None => false,
     };
-    let added: Enqueued = match enqueue_worktree_removal_after_a_refusal(work.as_path(), &item) {
+    let added: Enqueued = match enqueue_worktree_removal_again(work.as_path(), &item, folder_exists)
+    {
         Ok(answer) => answer,
         Err(reason) => {
             if published {
-                crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions_for_service_work::forget_recorded_deletions_for_work_item(git_dir, item.id().as_str());
+                forget_recorded_deletions_for_work_item(git_dir, item.id().as_str());
             }
             return Err(reason);
         }

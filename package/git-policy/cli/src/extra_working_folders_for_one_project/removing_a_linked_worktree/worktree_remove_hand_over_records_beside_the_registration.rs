@@ -24,6 +24,8 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
+use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
 use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_registration_record::read_record_here;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt as _;
@@ -135,9 +137,8 @@ pub fn removal_named_by(
     target: &Path,
     registration: &Path,
 ) -> String {
-    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(
-        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(removal_identity_key(target, registration).as_slice())
-            .as_slice(),
+    return hexadecimal_of_bytes(
+        sha1(removal_identity_key(target, registration).as_slice()).as_slice(),
     );
 }
 
@@ -156,10 +157,7 @@ fn earlier_removal_named_by(
     target: &Path,
     registration: &Path,
 ) -> String {
-    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(
-        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(removal_key(target, registration).as_slice())
-            .as_slice(),
-    );
+    return hexadecimal_of_bytes(sha1(removal_key(target, registration).as_slice()).as_slice());
 }
 
 /// What:

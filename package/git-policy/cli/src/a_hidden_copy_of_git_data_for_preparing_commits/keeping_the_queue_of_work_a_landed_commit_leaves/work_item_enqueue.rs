@@ -126,33 +126,38 @@ pub fn enqueue_all(
     work_dir: &Path,
     items: &[WorkItem],
 ) -> Result<Vec<Enqueued>, String> {
-    return write_the_round(work_dir, items, None, false);
+    return write_the_round(work_dir, items, None, None);
 }
 
 /// What:
-///  Write one worktree removal record even when an earlier attempt of the same removal lies in `failed`.
+///  Write one worktree removal record again when its worktree still stands,
+///  whatever finished or failed record the queue already holds.
 /// Why:
-///  A refusal can pass:
-///  a person cleans what Git kept and the next sweep must ask for the removal again.
-///  The same record in `pending`,
-///  `claimed`,
-///  `recovering` or `done` still answers `Known`,
-///  so one removal waiting,
-///  being done or done is never queued twice.
+///  A removal kept for files Git refuses,
+///  a holder inside it or a finished record that named a folder still standing
+///  must not swallow the later landing that asks again.
+///  A worktree whose folder is gone keeps its finished record,
+///  and a waiting or claimed record always answers `Known`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await enqueueAfterRefusal(workDir, item); // ignores failed/<id>, keeps every other state as known
+/// await enqueueWorktreeRemovalAgain(workDir, item, folderExists);
 /// ```
 ///
 /// # Errors
 ///
 /// As `enqueue_all`.
-pub(crate) fn enqueue_worktree_removal_after_a_refusal(
+pub(crate) fn enqueue_worktree_removal_again(
     work_dir: &Path,
     item: &WorkItem,
+    folder_exists: bool,
 ) -> Result<Enqueued, String> {
-    let answers: Vec<Enqueued> = write_the_round(work_dir, std::slice::from_ref(item), None, true)?;
+    let answers: Vec<Enqueued> = write_the_round(
+        work_dir,
+        std::slice::from_ref(item),
+        None,
+        Some(folder_exists),
+    )?;
     let Some(answer) = answers.first() else {
         return Err(format!(
             "the round of the one item {} answered nothing",
@@ -186,7 +191,7 @@ pub(crate) fn enqueue_waiting_for_its_programs(
     command: &str,
 ) -> Result<Enqueued, String> {
     let answers: Vec<Enqueued> =
-        write_the_round(work_dir, std::slice::from_ref(item), Some(command), false)?;
+        write_the_round(work_dir, std::slice::from_ref(item), Some(command), None)?;
     let Some(answer) = answers.first() else {
         return Err(format!(
             "the round of the one item {} answered nothing",
@@ -214,7 +219,7 @@ fn write_the_round(
     work_dir: &Path,
     items: &[WorkItem],
     programs_from: Option<&str>,
-    after_refusal: bool,
+    worktree_removal_of_a_folder: Option<bool>,
 ) -> Result<Vec<Enqueued>, String> {
     for state in [PENDING, CLAIMED, DONE, FAILED] {
         if let Err(error) = create_private_directory_all(state_directory(work_dir, state).as_path())
@@ -229,9 +234,16 @@ fn write_the_round(
     for item in items {
         let id: String = item.id();
         // A round holds every id once: a second item of one id finds the first one's record where the round put it.
+        // A finished removal blocks only while its worktree is gone.
+        let done_blocks: bool = match worktree_removal_of_a_folder {
+            Some(folder_exists) => !folder_exists,
+            None => true,
+        };
+        // A failed removal never absorbs the next landing its worktree still has.
+        let failed_blocks: bool = worktree_removal_of_a_folder.is_none();
         if held.contains(id.as_str())
-            || state_directory(work_dir, DONE).join(id.as_str()).exists()
-            || (!after_refusal && state_directory(work_dir, FAILED).join(id.as_str()).exists())
+            || (done_blocks && state_directory(work_dir, DONE).join(id.as_str()).exists())
+            || (failed_blocks && state_directory(work_dir, FAILED).join(id.as_str()).exists())
         {
             answers.push(Enqueued::Known);
             continue;

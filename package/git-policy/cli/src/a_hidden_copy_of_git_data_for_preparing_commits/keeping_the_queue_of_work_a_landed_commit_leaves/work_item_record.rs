@@ -19,6 +19,12 @@
 
 use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::path_for_reading;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::SHA256_HEX_LENGTH;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::{
+    WORKTREE_REMOVAL_REFERENCE,
+    branch_digest,
+    parent_digest,
+};
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::WORK_DIRECTORY;
 use serde_json::{
@@ -124,7 +130,7 @@ impl WorkItem {
                 "{}-{}-{}",
                 self.kind.name(),
                 self.oid,
-                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::branch_digest(self.branch_ref.as_str())
+                branch_digest(self.branch_ref.as_str())
             );
         }
         if self.kind == WorkKind::SubvolumeDelete {
@@ -132,7 +138,7 @@ impl WorkItem {
                 "{}-{}-{}",
                 self.kind.name(),
                 self.oid,
-                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::parent_digest(self.parent.as_str())
+                parent_digest(self.parent.as_str())
             );
         }
         return format!("{}-{}", self.kind.name(), self.oid);
@@ -169,14 +175,7 @@ impl WorkItem {
     ///   ? `${item.kind.name()}-${item.oid}-${parentDigest(`${item.parent}\0${item.created}`)}`
     ///   : undefined;
     /// ```
-    pub(crate) fn id_before_the_worktree_identity(
-        &self,
-    ) -> Option<String> {
-        use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::SHA256_HEX_LENGTH;
-        use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::{
-            WORKTREE_REMOVAL_REFERENCE,
-            parent_digest,
-        };
+    pub(crate) fn id_before_the_worktree_identity(&self) -> Option<String> {
         // What: the hand-over time was appended only to clone removals, which carry a SHA-256 binding digest.
         // Why:  ordinary removals keep their older parent-digest-only name and need no second spelling.
         //
