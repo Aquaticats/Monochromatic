@@ -510,6 +510,8 @@ export function typeCheckRedReasonOf({
 
  @param output - everything the run printed
 
+ @param tiers - the words that mark such a line, the surest first
+
  @returns at most {@link FAILING_LINE_LIMIT} lines, each cut to {@link FAILING_LINE_LENGTH} characters
 
  @example
@@ -517,7 +519,13 @@ export function typeCheckRedReasonOf({
  failingLinesOf({ output: 'ok\n AssertionError: expected 1\n' }); // [' AssertionError: expected 1']
  ```
  */
-export function failingLinesOf({ output, }: { readonly output: string; },): readonly string[] {
+export function failingLinesOf({
+  output,
+  tiers = FAILING_LINE_MARK_TIERS,
+}: {
+  readonly output: string;
+  readonly tiers?: readonly (readonly string[])[];
+},): readonly string[] {
   /**
    The output's lines.
    */
@@ -526,7 +534,7 @@ export function failingLinesOf({ output, }: { readonly output: string; },): read
    The lines found so far, each once.
    */
   const found = new Set<string>();
-  for (const marks of FAILING_LINE_MARK_TIERS) {
+  for (const marks of tiers) {
     for (const line of lines) {
       if (found.size >= FAILING_LINE_LIMIT) return [...found,];
       if (marks.some(function isMarked(mark: string,): boolean {

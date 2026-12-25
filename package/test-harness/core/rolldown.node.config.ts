@@ -8,13 +8,15 @@ import {
  `scratch-root` subpath that gives tests disposable fixture directories, the
  `process-state` subpath that restores process-global state for a scope,
  the `fuzz-run-count` subpath that reads one fuzz run budget from the
- environment, and the `node-v8-coverage-child-environment` subpath that hands a
+ environment, the `time-a-program-run` subpath that times one run of a program for a speed test,
+ and the `node-v8-coverage-child-environment` subpath that hands a
  coverage child the inspector grant its session's permission flag withholds.
  */
 const config: NodeFlavorConfig = nodeConfig({
   input: {
     index: './src/index.ts',
     'scratch-root': './src/scratch-root.ts',
+    'time-a-program-run': './src/time-a-program-run.ts',
     'process-state': './src/process-state.ts',
     'fuzz-run-count': './src/fuzz-run-count.ts',
     'node-v8-coverage-child-environment': './src/node-v8-coverage-child-environment.ts',

@@ -322,7 +322,7 @@ adhoc_tool(
 adhoc_tool(
     name="test.hetzner",
     runnable="//:node",
-    args=["src/backend/hetzner/provision.expensive.unit.test.ts"],
+    args=["--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/backend/hetzner/provision.expensive.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -340,7 +340,7 @@ adhoc_tool(
 adhoc_tool(
     name="test.ovh",
     runnable="//:node",
-    args=["src/backend/ovh/provision.expensive.unit.test.ts"],
+    args=["--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/backend/ovh/provision.expensive.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -358,7 +358,7 @@ adhoc_tool(
 adhoc_tool(
     name="test.gcloud",
     runnable="//:node",
-    args=["src/backend/gcloud/provision.expensive.unit.test.ts"],
+    args=["--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/backend/gcloud/provision.expensive.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",

@@ -52,8 +52,6 @@ With a writer:
   a manual run that names packages among them:
   Node where `subagent-driver` looks for it,
   and fewer pushes that test everything.
-- `feat/monorepo-task-core-exec-push-checks-test-every-changed-rust-crate`:
-  finished and landing.
 - `fix/multi-crates-whose-tests-lack-something-pass-on-a-github-machine` and
   `fix/multi-four-crates-pass-their-tests-on-a-github-machine`:
   the crates that are red there.
@@ -67,11 +65,9 @@ With a writer:
 - `fix/multi-a-fresh-cost-log-lock-is-never-taken-for-the-old-one`:
   a fault those tests found,
   in two sister plugins.
-- `feat/test-harness-core-every-passing-file-names-its-test-count`,
-  finished and landing after the Rust tests:
-  the owner's answer of 2026-12-24,
-  "Line,
-  and the runner checks it (Recommended)".
+- `fix/multi-no-task-lists-a-folder-while-it-is-built`:
+  five tasks list a package's built files while a step of theirs rebuilds them.
+  That turned `logger-fuzz` red in run 51706823465 on `main` before any of its tests ran.
 - `feat/multi-gradle-builds-switch-to-the-other-library-site-by-themselves`:
   [the owner's answer](../decision/gradle-builds-switch-to-the-other-library-site-by-themselves-and-check-every-library.md),
   and a Gradle cache entry of its own for the Android checks.
@@ -80,10 +76,9 @@ With a writer:
   alphas stay out of it by the owner's rule of 2026-11-11.
 - `feat/monorepo-task-core-exec-push-checks-run-the-browser-tests`:
   no workflow ran `//:test.browser` until 2026-12-24.
-- `test/multi-hooks-and-programs-at-every-prompt-have-speed-tests` and
-  `test/multi-typescript-functions-over-large-input-have-growth-tests`:
-  pieces of the speed tests.
-  The Rust piece is on `main`.
+- `test/multi-typescript-functions-over-large-input-have-growth-tests`:
+  a piece of the speed tests.
+  The Rust piece and the one for hooks and key presses are done.
 - `feat/music-player-release-holds-the-flatpak`
   ([what its entry needs](../audit/music-player-desktop-as-a-flatpak-in-gnome-and-plasma-on-wayland-2026-12-24.md),
   section "What a release entry for this Flatpak needs").
@@ -153,8 +148,11 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
 ([the counts](../audit/ci-package-and-job-counts-of-2026-12-24.md)).
 
 - **9 TypeScript packages are red on GitHub**,
-  where the push checks test all 211 since 2026-12-24
-  (run 51698837273;
+  where the push checks test every one since 2026-12-24
+  (run 51706823465 on `main` names these nine,
+  six that are mended since,
+  and `monorepo-task/core-exec`,
+  whose four causes are mended since;
   until then at most 20 packages had any test in CI).
   Under `package/`:
   `doodle-widget/app`,
@@ -172,10 +170,24 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   an hour of machine time;
   18% of the merges of the last two weeks touched it.
   In work.
-- **65 of 71 Rust crates are never tested in CI**,
-  and no check runs `lint.clippy` (62 crates declare it) or `format.rust.check` (27).
-  In work;
-  issue 1023.
+- **Ten Rust crates are red on GitHub**,
+  where the push checks test every changed crate since 2026-12-24T21:46-05:00
+  (until then 65 of 71 were never tested in CI).
+  In their last run:
+  `async-prompt/cli`,
+  `codex-plugin/bash-limit`,
+  `git-policy/cli.bench`,
+  `ide/app`,
+  `music-player/desktop-app`,
+  `nested-wayland-session/cli`,
+  `search-shadow/cli`,
+  `trash-and-put-back/core-rust`,
+  `wg/cli-quicker-exempt`
+  and `zfs/request-to-openzfs-kernel-device`.
+  `cli.bench` is with the wrapper's session,
+  `desktop-app` with the music player's,
+  the others in work.
+  The first full run on `main` has not finished.
 - **Two crates are unformatted and show red**:
   `async-prompt/cli` (92 files) and `git-policy/cli.bench`,
   found by the Rust lint job that is on `main` since 2026-12-24.

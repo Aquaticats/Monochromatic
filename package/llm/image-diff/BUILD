@@ -267,7 +267,7 @@ adhoc_tool(
 adhoc_tool(
     name="test.live",
     runnable="//:node",
-    args=["src/client.expensive.unit.test.ts"],
+    args=["--import=@monochromatic-dev/test-harness-core/ts/refuse-a-test-file-that-ran-no-test.ts", "src/client.expensive.unit.test.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
