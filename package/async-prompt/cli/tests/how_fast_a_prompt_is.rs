@@ -615,9 +615,10 @@ fn the_build_is_as_fast_as_the_last_release(shell: ShellOnScreen) {
     // expect(readdirSync(join(arm.home, 'data/fish/generated_completions'))).toHaveLength(0);
     // ```
     if shell == ShellOnScreen::Fish {
-        for arm in &done {
+        for running in &done {
             let written: usize = fs::read_dir(
-                arm.scratch
+                running
+                    .scratch
                     .root()
                     .join("home/data/fish/generated_completions"),
             )
