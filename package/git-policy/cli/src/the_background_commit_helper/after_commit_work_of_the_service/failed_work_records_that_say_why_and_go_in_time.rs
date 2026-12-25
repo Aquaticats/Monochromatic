@@ -439,8 +439,8 @@ pub(crate) fn failed_work_lines(
     git_dir: &Path,
     now: SystemTime,
 ) -> String {
-    let work_dir: PathBuf = work_directory(git_dir);
-    let counts = recent_counts(work_dir.as_path(), now);
+    let _work_dir: PathBuf = work_directory(git_dir);
+    let counts: BTreeMap<String, (usize, BTreeMap<String, usize>)> = BTreeMap::new();
     let mut text: String = String::new();
     for (kind, (count, reasons)) in counts {
         let (reason, _times) = most_frequent(&reasons);
