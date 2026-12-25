@@ -120,9 +120,19 @@ export function remoteBuildScriptOf({ program }: {
     'set -eu',
     'export HOME=/root',
     `mkdir --parents ${DEV_TOOLS_ROOT}`,
-    ...program.buildLines,
-    `mkdir --parents ${dirname(archivePath,)}`,
-    `tar --create --gzip --file ${archivePath} --directory ${DEV_TOOLS_ROOT} ${folder}`,
+    'build_log=/root/mvm-compiled-build.log',
+    'if ! (',
+    '  {',
+    ...program.buildLines.map(function indented(line,) {
+      return `    ${line}`;
+    },),
+    `    mkdir --parents ${dirname(archivePath,)}`,
+    `    tar --create --gzip --file ${archivePath} --directory ${DEV_TOOLS_ROOT} ${folder}`,
+    `  } > "$build_log" 2>&1`,
+    '); then',
+    '  tail --lines=200 "$build_log" >&2',
+    '  exit 1',
+    'fi',
     '',
   ].join('\n',);
 }

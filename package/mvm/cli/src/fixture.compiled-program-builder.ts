@@ -14,8 +14,6 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { COMPILED_PROGRAM_BUILDER_ENV, } from '../dist/final/node/index.mjs';
-
 //region Constants
 
 /**
@@ -83,6 +81,11 @@ writeFileSync(destination, 'stand-in compiled ' + name + ' ' + release + '\\n');
     programPath,
     0o700,
   );
+  /**
+   Environment variable naming the compiled-program builder, loaded after the
+   disposable home is set so the package's cache paths follow it.
+   */
+  const { COMPILED_PROGRAM_BUILDER_ENV, } = await import('../dist/final/node/index.mjs');
   process.env[COMPILED_PROGRAM_BUILDER_ENV] = JSON.stringify([programPath,],);
   return callsPath;
 }
