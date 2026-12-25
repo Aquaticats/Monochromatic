@@ -228,7 +228,7 @@ impl Controller {
             let _ = thread::spawn(move || {
                 let again = plan_of_a_look(current.as_slice(), tracks.as_slice(), &unanswered);
                 let rebuilt = crate::prepared_track_list::PreparedList::edited_unnamed(current.as_slice(), &planned_root, &again);
-                let event = LookEvent::Done {
+                let planned = LookEvent::Done {
                     id: plan_id,
                     root: planned_root,
                     tracks,
@@ -239,7 +239,7 @@ impl Controller {
                     unanswered,
                     gaps,
                 };
-                if tx.send(event).is_ok() {
+                if tx.send(planned).is_ok() {
                     wake.unpark();
                 }
             });
