@@ -64,6 +64,8 @@ export function sshEnvironment(): NodeJS.ProcessEnv {
 
  @param forwardStdin - whether it reads this process's own standard input
 
+ @param input - text handed to its standard input, when any
+
  @param outOfSignalReach - whether it runs in a session of its own, where the
  interrupt a terminal sends to every process of this group does not end it
 
@@ -81,12 +83,14 @@ export async function runClient({
   args,
   deadlineMs,
   forwardStdin,
+  input,
   outOfSignalReach = false,
 }: {
   readonly program: 'scp' | 'ssh';
   readonly args: readonly string[];
   readonly deadlineMs: number;
   readonly forwardStdin: boolean;
+  readonly input?: string;
   readonly outOfSignalReach?: boolean;
 },): Promise<GcloudAnswer> {
   /**
@@ -114,7 +118,9 @@ export async function runClient({
         detached: outOfSignalReach,
         env: sshEnvironment(),
         killSignal: 'SIGKILL',
-        stdin: forwardStdin ? 'inherit' : 'ignore',
+        ...((input === undefined)
+          ? { stdin: forwardStdin ? 'inherit' : 'ignore', }
+          : { input, }),
         timeout: deadlineMs,
       },
     );
@@ -202,6 +208,8 @@ export function withoutDebugLines(messages: string,): string {
 
  @param forwardStdin - whether it reads this process's own standard input
 
+ @param input - text handed to its standard input, when any
+
  @returns the answer, the client's messages appended to standard error, and the
  messages alone
 
@@ -215,11 +223,13 @@ export async function runSshKeepingItsMessagesApart({
   args,
   deadlineMs,
   forwardStdin,
+  input,
 }: {
   readonly folder: string;
   readonly args: readonly string[];
   readonly deadlineMs: number;
   readonly forwardStdin: boolean;
+  readonly input?: string;
 },): Promise<{
   readonly answer: GcloudAnswer;
   readonly messages: string;
@@ -302,6 +312,7 @@ export async function runSshKeepingItsMessagesApart({
     ],
     deadlineMs,
     forwardStdin,
+    ...(input === undefined ? {} : { input, }),
     program: 'ssh',
   },);
   /**

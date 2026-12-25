@@ -384,11 +384,9 @@ fn a_new_request_is_added_to_the_plan_and_installed() {
         "{synced:?}"
     );
     assert!(
-        fixture
-            .runner
-            .lines()
-            .iter()
-            .any(|line| return line.contains("--version 0.4.4 fastmod")),
+        fixture.runner.lines().iter().any(
+            |line| return line.contains("--version 0.4.4 --disable-strategies compile fastmod")
+        ),
         "{:?}",
         fixture.runner.lines()
     );

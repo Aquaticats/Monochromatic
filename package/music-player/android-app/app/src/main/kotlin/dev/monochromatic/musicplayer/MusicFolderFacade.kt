@@ -119,6 +119,8 @@ internal sealed interface MusicFolderAnswer {
         /** Paths below the opened folder of the tracks whose facts were touched; one with no level and no length
          * here says that nothing about it counts any longer. */
         val paths: List<String> = emptyList(),
+        /** Whether no more runs of the same answer's rows follow this one. */
+        val last: Boolean = true,
     ) : MusicFolderAnswer
 }
 
