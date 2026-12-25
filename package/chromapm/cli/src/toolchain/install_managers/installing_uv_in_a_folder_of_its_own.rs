@@ -160,7 +160,14 @@ pub(super) fn install_uv_keeping_the_old_tool(
     let mut real_args: Vec<&str> = args.to_vec();
     real_args.push("--no-build");
     let real_outcome: RunOutcome =
-        ctx.run(&RunRequest::new(uv_text, &real_args).with_env(real_env));
+        ctx.run(&RunRequest::new(uv_text, &real_args).with_env(real_env.clone()));
+    let real_outcome: RunOutcome = if !real_outcome.succeeded()
+        && no_build_refused(&real_outcome.stderr)
+    {
+        ctx.run(&RunRequest::new(uv_text, args).with_env(real_env))
+    } else {
+        real_outcome
+    };
     if !real_outcome.succeeded() {
         let failure: ToolchainError = the_uv_failure(tool, &real_outcome, may_compile);
         let restored: Result<(), ToolchainError> = restore_a_uv_backup(
@@ -187,6 +194,25 @@ pub(super) fn install_uv_keeping_the_old_tool(
     remove_quietly(&staging_root);
     remove_quietly(&backup_root);
     return Ok(());
+}
+
+/// What:
+/// Whether uv refused because `--no-build` forbade building a source distribution.
+/// Why:
+/// uv marks a source distribution incompatible during resolution under `--no-build` even when its wheel is cached
+/// (`crates/uv-resolver/src/version_map.rs` `source_dist_compatibility`),
+/// so a staged source build needs one retry
+/// without that option,
+/// still under the compiler fence when this run may not compile.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noBuildRefused(stderr: string): boolean
+/// ```
+fn no_build_refused(stderr: &str) -> bool {
+    return stderr.contains("no usable wheels")
+        || stderr.contains("Building source distributions is disabled")
+        || stderr.contains("building from source is disabled");
 }
 
 /// What:

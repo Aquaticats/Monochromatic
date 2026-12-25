@@ -469,8 +469,11 @@ fn a_leftover_uv_backup_is_put_back_before_the_next_run_reads_the_tool() {
         .expect("move the old environment aside");
     fs::remove_file(&old_entrypoint).expect("remove the old entrypoint");
     let tool = rig.tool("pipx:slopo");
-    let observed: Option<String> = super::observe::observe_tool(&rig.context(), &tool)
+    let observations = super::observe::observe_all(&rig.context(), &[tool])
         .expect("the observer answers after recovery");
+    let observed: Option<String> = observations
+        .first()
+        .and_then(|observation| return observation.observed.clone());
     assert!(real_environment.is_dir(), "the old uv environment is put back");
     assert!(old_program.is_file(), "the old uv program is put back");
     assert!(
