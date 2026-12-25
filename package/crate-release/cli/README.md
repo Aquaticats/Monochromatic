@@ -741,6 +741,9 @@ the libraries `monochromatic-jsonc-edit`,
 `monochromatic-xml-edit`,
 `monochromatic-catalog-specifier`,
 `monochromatic-file-enforcer`,
+`monochromatic-desktop-notification`
+(never on crates.io,
+so alphas only),
 `forbidden-regex` and `monochromatic-zfs-request-to-openzfs-kernel-device`
 (an alpha so far,
 so it reaches no registry),

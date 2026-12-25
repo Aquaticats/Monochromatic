@@ -54,6 +54,7 @@ on:
         - monochromatic-zfs-request-to-openzfs-kernel-device
         - monochromatic-before-enter
         - monochromatic-async-prompt
+        - monochromatic-desktop-notification
       from:
         description: 'Version the crate holds now (the run fails when its Cargo.toml holds another)'
         type: string

@@ -125,6 +125,26 @@ adhoc_tool(
     log_output=True,
 )
 
+# task //package/desktop-notification/core-rust:release
+# Workspace: reads host session variables or host state from the workspace
+run_shell_command(
+    name="release",
+    command="exec node ../../crate-release/cli/bin/dispatch-release.ts --crate monochromatic-desktop-notification \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    tags=["manual"],
+)
+
+# task //package/desktop-notification/core-rust:release:wait
+# Workspace: reads host session variables or host state from the workspace
+run_shell_command(
+    name="release.wait",
+    command="exec node ../../crate-release/cli/bin/await-release.ts --crate monochromatic-desktop-notification \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    tags=["manual"],
+)
+
 # task //package/desktop-notification/core-rust:format
 # Workspace: formats or generates files in the checkout, so it is never cached or replayed
 adhoc_tool(

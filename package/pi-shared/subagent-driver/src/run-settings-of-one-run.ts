@@ -155,14 +155,15 @@ export const RUN_DEFAULTS: RunDefaults = {
    */
   review: {
     /**
-     The provider every review of a change runs on: the router, which asks DeepSeek's members in turn.
+     The provider a review started through this driver runs on: the router, which asks DeepSeek's members in turn.
 
-     The owner, 2026-12-23: "Sonnet -> writer. DeepSeek -> reviewer." (`doc/decision/sonnet-writes-and-deepseek-reviews.md`).
+     Reviews run on Claude Sonnet, outside this driver, since the owner's words of 2026-12-25: "Swap back now"
+     (`doc/decision/deepseek-writes-and-sonnet-reviews.md`).
      */
     provider: VIRTUAL_SELECTION_PROVIDER,
 
     /**
-     The model every review of a change runs on: the router's reviewer, whose members the shared model record names.
+     The model a review started through this driver runs on: the router's reviewer, whose members the shared model record names.
      */
     model: VIRTUAL_REVIEWER_ID,
 

@@ -131,6 +131,8 @@ secret get BACKUP_KEY --with nightly < ~/.config/nightly-backup/app-password
   A program that AppArmor merely watches can do anything,
   so it is treated as one without a label.
   The profile of the app needs the line `/usr/local/bin/secret Ux,`.
+- With SELinux the whole label is compared,
+  such as `unconfined_u:unconfined_r:nightly_backup_t:s0(-s0:c0[.]c1023)?`.
 
 ## When a program does not work
 
