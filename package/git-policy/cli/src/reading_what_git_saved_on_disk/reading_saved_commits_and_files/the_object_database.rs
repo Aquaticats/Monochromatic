@@ -4,6 +4,8 @@
 //! packs and alternates.
 //! Why:
 //!  A lookup that finds the object answers exactly what `git cat-file` would print for it;
+//!  an object found nowhere is looked for a second time after the store was listed again
+//! (`what_is_listed_of_an_object_store.rs`);
 //!  a lookup that does not (missing,
 //! corrupt,
 //! too large,
@@ -35,38 +37,23 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::obje
 };
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::reading_a_pack_file::Pack;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::what_is_listed_of_an_object_store::{
+    Listed,
+    Looked,
+    LookedAgain,
+    is_there,
+    list_now,
+};
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::{
     refs_or_objects_are_elsewhere,
     the_repository_moved_its_refs_or_objects,
 };
+use std::cell::RefCell;
 use std::path::{
     Path,
     PathBuf,
 };
-
-/// How many alternate object directories deep the reader follows `info/alternates`.
-///  Exempt from a citation under `LQM` (class:
-/// reader fallback):
-/// a file,
-/// chain or count past this bound makes the reader decline and real Git answer,
-/// so a Git start is added and no result changes.
-/// Classed once in `doc/planning/cli-git-shipped-limits-audit.md`,
-/// "Exempt limits";
-/// the coordinator's pick under the owner's delegation,
-///  open to the owner's veto.
-const ALTERNATE_DEPTH_LIMIT: usize = 5;
-
-/// The largest `info/alternates` file the reader looks at.
-///  Exempt from a citation under `LQM` (class:
-/// reader fallback):
-/// a file,
-/// chain or count past this bound makes the reader decline and real Git answer,
-/// so a Git start is added and no result changes.
-/// Classed once in `doc/planning/cli-git-shipped-limits-audit.md`,
-/// "Exempt limits";
-/// the coordinator's pick under the owner's delegation,
-///  open to the owner's veto.
-const ALTERNATES_LIMIT: u64 = 1 << 20;
+use std::rc::Rc;
 
 /// The largest `packed-refs` file the reader scans for replace refs.
 ///  Exempt from a citation under `LQM` (class:
@@ -110,48 +97,18 @@ pub(crate) fn loose_looks() -> u64 {
 /// The loose directories and packs of a repository and its alternates.
 #[derive(Debug)]
 pub struct ObjectDatabase {
-    /// The object directories,
-    /// the repository's own first.
-    pub(crate) roots: Vec<PathBuf>,
-    /// Every pack of every directory.
-    pub(crate) packs: Vec<Pack>,
+    /// The repository's own object directory,
+    /// which the alternates are read from again.
+    objects: PathBuf,
+    /// The directories and packs as last listed.
+    ///  A `RefCell` because a reader that only lends itself (`&self`) lists again when an object is nowhere.
+    pub(crate) listed: RefCell<Listed>,
+    /// The name the last lookup ended without finding anywhere,
+    /// for the words of a refusal.
+    missing: RefCell<Option<Vec<u8>>>,
     /// The object format,
     /// which fixes the name length.
     pub(crate) format: ObjectFormat,
-}
-
-/// The extra object directories `objects/info/alternates` names;
-/// `None` when the file cannot be read.
-pub fn alternates_of(
-    root: &Path,
-    depth: usize,
-    found: &mut Vec<PathBuf>,
-) -> Option<()> {
-    if depth > ALTERNATE_DEPTH_LIMIT {
-        return None;
-    }
-    let file: PathBuf = root.join("info/alternates");
-    // A bounded read of a regular file: a link, a pipe or a huge file is left to Git.
-    let text: String = match read_regular_file(&file, ALTERNATES_LIMIT) {
-        Ok(bytes) => String::from_utf8(bytes).ok()?,
-        Err(ReadRefusal::Missing) => return Some(()),
-        Err(_) => return None,
-    };
-    for line in text.lines() {
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        if line.starts_with('"') || line.contains('\\') {
-            return None;
-        }
-        let target: PathBuf = std::fs::canonicalize(root.join(line)).ok()?;
-        if found.contains(&target) {
-            continue;
-        }
-        found.push(target.clone());
-        alternates_of(target.as_path(), depth + 1, found)?;
-    }
-    return Some(());
 }
 
 /// Whether the repository changes what an object name means:
@@ -211,25 +168,11 @@ fn open_the_objects(
         None => common_dir.join("objects"),
     };
     let own: PathBuf = std::fs::canonicalize(objects).ok()?;
-    let mut roots: Vec<PathBuf> = vec![own.clone()];
-    alternates_of(own.as_path(), 0, &mut roots)?;
-    let mut packs: Vec<Pack> = Vec::new();
-    for root in &roots {
-        let listing = match std::fs::read_dir(root.join("pack")) {
-            Ok(listing) => listing,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
-            Err(_) => return None,
-        };
-        for entry in listing {
-            let path: PathBuf = entry.ok()?.path();
-            if path.extension() == Some(std::ffi::OsStr::new("idx")) {
-                packs.push(Pack::open(path.as_path(), name_length(format))?);
-            }
-        }
-    }
+    let listed: Listed = list_now(own.as_path(), name_length(format))?;
     return Some(ObjectDatabase {
-        roots,
-        packs,
+        objects: own,
+        listed: RefCell::new(listed),
+        missing: RefCell::new(None),
         format,
     });
 }
@@ -356,13 +299,20 @@ impl ObjectDatabase {
         &self,
         name: &[u8],
     ) -> Option<RawObject> {
+        self.forget_the_missing_name();
         return self.read_at_depth(name, 0);
     }
 
     /// How many pack entries this database has decoded so far,
     /// counting an entry each time its bytes are rebuilt.
     pub fn decoded_entries(&self) -> u64 {
-        return self.packs.iter().map(Pack::decoded_entries).sum();
+        return self
+            .listed
+            .borrow()
+            .packs
+            .iter()
+            .map(|(_, pack)| return pack.decoded_entries())
+            .sum();
     }
 
     /// Whether the object named `name` is stored loose or in a pack,
@@ -374,22 +324,123 @@ impl ObjectDatabase {
         if name.len() != name_length(self.format) {
             return false;
         }
+        self.forget_the_missing_name();
+        return self
+            .looked_for(name, || return self.stored(name))
+            .is_some();
+    }
+
+    /// Whether a listed pack or a loose file holds `name`.
+    fn stored(
+        &self,
+        name: &[u8],
+    ) -> Looked<()> {
         // Git searches the packs first and the loose files after, and so does this, for the same reason a read does:
         //  a loose path that is not there is a system call for every packed object (measured on 2026-11-09:
         //  1433 ref objects, all packed, spent about 4.3 ms of a 13.7 ms answer on these stats and gained nothing).
-        for pack in &self.packs {
-            if pack.find(name).is_some() {
-                return true;
-            }
+        if self.packed(name).is_some() {
+            return Looked::Held(Some(()));
         }
         let hex: String = to_hex(name);
-        for root in &self.roots {
+        for root in &self.listed.borrow().roots {
             note_loose_look();
             if root.join(&hex[..2]).join(&hex[2..]).is_file() {
-                return true;
+                return Looked::Held(Some(()));
             }
         }
-        return false;
+        return Looked::Nowhere;
+    }
+
+    /// The first listed pack that names `name`,
+    ///  with the offset it answers.
+    ///  The pack is handed out as a value of its own (`Rc`,
+    ///  a counted reference),
+    ///  so the list is not held while the entry is
+    ///  rebuilt:
+    ///  a base found by name may list the store again.
+    pub(crate) fn packed(
+        &self,
+        name: &[u8],
+    ) -> Option<(Rc<Pack>, u64)> {
+        for (_, pack) in &self.listed.borrow().packs {
+            if let Some(offset) = pack.find(name) {
+                return Some((Rc::clone(pack), offset));
+            }
+        }
+        return None;
+    }
+
+    /// What:
+    ///  Runs `look`,
+    ///  and runs it once more when it found the object nowhere and the store has changed since it was last
+    ///  listed for a missing object.
+    /// Why:
+    ///  Only after that second look is an object missing:
+    ///  a repack between the listing and the read moves loose objects into a
+    ///  pack this reader has not listed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lookedFor(name, look): T | undefined
+    /// ```
+    pub(crate) fn looked_for<T>(
+        &self,
+        name: &[u8],
+        look: impl Fn() -> Looked<T>,
+    ) -> Option<T> {
+        if let Looked::Held(answer) = look() {
+            return answer;
+        }
+        // The borrow ends with this statement, before the second look borrows the list again.
+        let again: LookedAgain = self
+            .listed
+            .borrow_mut()
+            .look_again(self.objects.as_path(), name_length(self.format));
+        match again {
+            LookedAgain::ListedAnew => {
+                if let Looked::Held(answer) = look() {
+                    return answer;
+                }
+            }
+            LookedAgain::NothingChanged => {}
+            // Whether the object is there is not known, so no refusal calls it missing.
+            LookedAgain::CouldNotList => return None,
+        }
+        *self.missing.borrow_mut() = Some(name.to_vec());
+        return None;
+    }
+
+    /// Forgets the name an earlier lookup did not find,
+    /// as a new question begins.
+    pub(crate) fn forget_the_missing_name(&self) {
+        *self.missing.borrow_mut() = None;
+    }
+
+    /// What:
+    ///  The sentence of a refusal for `what`,
+    ///  which could not be read:
+    ///  it names the object the last lookup found nowhere.
+    /// Why:
+    ///  An object that is still missing after the second look may be damage,
+    ///  and the person needs its name and the command
+    ///  that checks the store.
+    ///  A read that failed for another reason names no object.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// unreadableWords('the tree of HEAD'): string
+    /// ```
+    pub(crate) fn unreadable_words(
+        &self,
+        what: &str,
+    ) -> String {
+        return match self.missing.borrow().as_deref() {
+            Some(name) => format!(
+                "{what} is unreadable: object {} is in no pack and no loose file of the object store, also after a second look; this may be damage, and `git fsck` checks for it",
+                to_hex(name)
+            ),
+            None => format!("{what} is unreadable"),
+        };
     }
 
     /// The same read,
@@ -402,6 +453,15 @@ impl ObjectDatabase {
         if name.len() != name_length(self.format) || depth > 8 {
             return None;
         }
+        return self.looked_for(name, || return self.read_as_listed(name, depth));
+    }
+
+    /// The object as the listed packs and the loose files give it.
+    fn read_as_listed(
+        &self,
+        name: &[u8],
+        depth: usize,
+    ) -> Looked<RawObject> {
         // Git searches the packs first and the loose files after, and so does this: nearly every object a commit reads is packed,
         //  and a look at a loose path that is not there is a system call for each of thousands of objects.
         // The pack follows a delta chain through this value, which carries the database and the depth so far.
@@ -409,30 +469,37 @@ impl ObjectDatabase {
             database: self,
             depth,
         };
-        for pack in &self.packs {
-            if let Some(offset) = pack.find(name) {
-                if let Some(found) = pack.read(offset, &by_name, 0) {
-                    return Some(found);
-                }
-                // A pack entry that cannot be rebuilt leaves the loose copy, if there is one, to answer.
-                break;
-            }
+        let packed: Option<(Rc<Pack>, u64)> = self.packed(name);
+        if let Some((pack, offset)) = &packed
+            && let Some(found) = pack.read(*offset, &by_name, 0)
+        {
+            return Looked::Held(Some(found));
         }
+        // A pack entry that cannot be rebuilt leaves the loose copy, if there is one, to answer.
         let hex: String = to_hex(name);
-        for root in &self.roots {
+        // A base found by name may list the store again, which has ended above: nothing below asks for one.
+        for root in &self.listed.borrow().roots {
             let path: PathBuf = root.join(&hex[..2]).join(&hex[2..]);
             note_loose_look();
             let Ok(metadata) = std::fs::symlink_metadata(&path) else {
                 continue;
             };
             if !metadata.is_file() || metadata.len() > OBJECT_SIZE_LIMIT as u64 {
-                return None;
+                return Looked::Held(None);
             }
-            let bytes: Vec<u8> = std::fs::read(&path).ok()?;
+            let bytes: Vec<u8> = match std::fs::read(&path) {
+                Ok(bytes) => bytes,
+                // Packed and removed between the two calls: the second look finds the pack.
+                Err(_) if !is_there(&path) => continue,
+                Err(_) => return Looked::Held(None),
+            };
             note_bytes_read(bytes.len());
-            return parse_loose(bytes.as_slice());
+            return Looked::Held(parse_loose(bytes.as_slice()));
         }
-        return None;
+        return match packed {
+            Some(_) => Looked::Held(None),
+            None => Looked::Nowhere,
+        };
     }
 }
 

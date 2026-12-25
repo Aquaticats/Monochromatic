@@ -39,6 +39,9 @@
 //! - `the_ref_store_a_setting_moves_to_a_path.rs`:
 //!   the setting that keeps the references at a path of their own,
 //!   and the refusal a command draws there.
+//! - `what_is_listed_of_an_object_store.rs`:
+//!   the object directories and packs of one store as last listed,
+//!   and listing them again for an object found nowhere.
 //! - `the_object_database.rs`:
 //!   in-process repository reads:
 //!   the object database of a repository,
@@ -102,6 +105,11 @@ pub mod the_ref_store_a_setting_moves_to_a_path;
 /// so that the caller asks Git.
 #[cfg(unix)]
 pub mod whether_the_refs_or_objects_are_kept_elsewhere;
+
+/// The object directories and packs of one store as last listed,
+/// and listing them again for an object found nowhere.
+#[cfg(unix)]
+pub mod what_is_listed_of_an_object_store;
 
 /// In-process repository reads:
 /// the object database of a repository,

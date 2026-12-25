@@ -515,18 +515,20 @@ pub(crate) fn read_state(
         crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::from_hex(commit.as_bytes(), format),
         "HEAD names no object",
     )?;
-    let commit_object = or_unreadable(
-        database.read(commit_name.as_slice()),
-        "the commit of HEAD is unreadable",
-    )?;
+    let Some(commit_object) = database.read(commit_name.as_slice()) else {
+        return Err(CleanRefusal::unreadable(
+            database.unreadable_words("the commit of HEAD"),
+        ));
+    };
     let commit_fields = or_unreadable(
         parse_commit(commit_object.bytes.as_slice(), format),
         "the commit of HEAD has a layout the reader does not know",
     )?;
-    let tree: Vec<FlatEntry> = or_unreadable(
-        flatten_tree(&database, commit_fields.tree.as_slice(), format),
-        "the tree of HEAD is unreadable",
-    )?;
+    let Some(tree) = flatten_tree(&database, commit_fields.tree.as_slice(), format) else {
+        return Err(CleanRefusal::unreadable(
+            database.unreadable_words("the tree of HEAD"),
+        ));
+    };
     return Ok(State {
         bytes,
         index_seconds,

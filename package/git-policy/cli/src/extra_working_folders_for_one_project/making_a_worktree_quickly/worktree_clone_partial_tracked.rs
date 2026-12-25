@@ -126,7 +126,7 @@ pub(crate) fn read_tracked(
         ));
     };
     let Some(tree) = flatten_tree(&database, source.clean.head_tree.as_slice(), format) else {
-        return Err(String::from("the tree of HEAD is unreadable"));
+        return Err(database.unreadable_words("the tree of HEAD"));
     };
     return Ok(Tracked {
         entries,

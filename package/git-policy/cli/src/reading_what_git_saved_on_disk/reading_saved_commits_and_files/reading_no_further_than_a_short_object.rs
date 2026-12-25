@@ -25,6 +25,12 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_
 };
 /// The pack and the header of one of its entries.
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::reading_a_pack_file::Pack;
+/// What a look for an object decided,
+/// and whether a file that could not be read is still there.
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::what_is_listed_of_an_object_store::{
+    Looked,
+    is_there,
+};
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_entries_of_one_pack::{
     DELTA_DEPTH_LIMIT,
     EntryForm,
@@ -46,6 +52,7 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::obje
 };
 /// A file is opened and read without waiting for a writer of a named pipe.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::{
+    ReadRefusal,
     open_regular_file,
     read_regular_file,
 };
@@ -55,6 +62,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+use std::rc::Rc;
 
 /// Room for a loose object's header:
 /// the longest kind word,
@@ -132,17 +140,25 @@ impl ObjectDatabase {
         if name.len() != name_length(self.format) {
             return None;
         }
-        for pack in &self.packs {
-            // `if let Some(x) = ...` runs the block only when there is a value, and names it.
-            if let Some(offset) = pack.find(name) {
-                if let Some(found) = self.short_from_pack(pack, offset, most) {
-                    return Some(found);
-                }
-                break;
-            }
+        self.forget_the_missing_name();
+        return self.looked_for(name, || return self.short_as_listed(name, most));
+    }
+
+    /// The bounded read of `name` as the listed packs and the loose files give it.
+    fn short_as_listed(
+        &self,
+        name: &[u8],
+        most: usize,
+    ) -> Looked<ShortObject> {
+        let packed: Option<(Rc<Pack>, u64)> = self.packed(name);
+        // `if let Some(x) = ...` runs the block only when there is a value, and names it.
+        if let Some((pack, offset)) = &packed
+            && let Some(found) = self.short_from_pack(pack, *offset, most)
+        {
+            return Looked::Held(Some(found));
         }
         let hex: String = to_hex(name);
-        for root in &self.roots {
+        for root in &self.listed.borrow().roots {
             // `&hex[..2]` borrows the first two characters, the folder's name.
             let path: PathBuf = root.join(&hex[..2]).join(&hex[2..]);
             // `let ... else` takes the value out, or runs the block that leaves this round of the loop.
@@ -150,19 +166,32 @@ impl ObjectDatabase {
                 continue;
             };
             if !metadata.is_file() {
-                return None;
+                return Looked::Held(None);
             }
-            let (kind, length): (ObjectKind, usize) = stated_by_loose(&path)?;
+            let Some((kind, length)) = stated_by_loose(&path) else {
+                // Packed and removed between the two calls: the second look finds the pack.
+                if is_there(&path) {
+                    return Looked::Held(None);
+                }
+                continue;
+            };
             if length > most {
-                return Some(ShortObject::Longer(kind));
+                return Looked::Held(Some(ShortObject::Longer(kind)));
             }
             // The reader refuses a file above the limit.
-            let bytes: Vec<u8> = read_regular_file(&path, OBJECT_SIZE_LIMIT as u64).ok()?;
+            let bytes: Vec<u8> = match read_regular_file(&path, OBJECT_SIZE_LIMIT as u64) {
+                Ok(bytes) => bytes,
+                Err(ReadRefusal::Missing) => continue,
+                Err(_) => return Looked::Held(None),
+            };
             note_bytes_read(bytes.len());
             // `.map(...)` wraps the object when there is one and keeps `None` as it is.
-            return parse_loose(&bytes).map(ShortObject::Whole);
+            return Looked::Held(parse_loose(&bytes).map(ShortObject::Whole));
         }
-        return None;
+        return match packed {
+            Some(_) => Looked::Held(None),
+            None => Looked::Nowhere,
+        };
     }
 
     /// The bounded read of the entry at `offset` of `pack`:
@@ -208,26 +237,22 @@ impl ObjectDatabase {
         pack: &Pack,
         entry: PackEntry,
     ) -> Option<ObjectKind> {
-        let mut holder: &Pack = pack;
+        // The pack a base was found in by name is held here; `None` while the chain stays in `pack`.
+        let mut other: Option<Rc<Pack>> = None;
         // `mut`: the variable is given the base's entry on every round.
         let mut current: PackEntry = entry;
         // `0..=N` counts from 0 to N, both included.
         for _ in 0..=DELTA_DEPTH_LIMIT {
             match current.form {
                 EntryForm::Whole(kind) => return Some(kind),
-                EntryForm::DeltaOfTheEntryAt(offset) => current = holder.entry(offset)?,
+                EntryForm::DeltaOfTheEntryAt(offset) => {
+                    current = other.as_deref().unwrap_or(pack).entry(offset)?;
+                }
                 EntryForm::DeltaOfTheObject(name) => {
-                    let mut packed: Option<(&Pack, u64)> = None;
-                    for candidate in &self.packs {
-                        if let Some(offset) = candidate.find(&name) {
-                            packed = Some((candidate, offset));
-                            break;
-                        }
-                    }
                     // Git completes every pack it keeps, so a base outside every pack is left to the caller's fallback.
-                    let (found, offset): (&Pack, u64) = packed?;
-                    holder = found;
+                    let (found, offset): (Rc<Pack>, u64) = self.packed(&name)?;
                     current = found.entry(offset)?;
+                    other = Some(found);
                 }
             }
         }
