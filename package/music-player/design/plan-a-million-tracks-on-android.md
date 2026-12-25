@@ -849,7 +849,20 @@ in each run.
   one a batch of 128 songs,
   each keeping its own `PackedRows` with its own copy of the folder numbers:
   350 of 443 MB.
-  Which list holds the batches was not traced.
+  `walkShown` in `FirstListOfFolder.kt` held them.
+  Mended (**Written by Claude**,
+  2026-12-25):
+  the list keeps one view of the rows shown so far,
+  and every view reads one shared folder table up to the count it was made with.
+  `WalkBatchesHeapTest` shows a start,
+  a rescan and one added song holding one list,
+  and fails without the mend.
+  In the running app on an emulator with a limit of 192 MB,
+  a start at a million songs ran out of memory after 84 s before the mend;
+  with it the app lived for the 287 s it was watched,
+  at 163 MB after a collection,
+  with the walk still going on.
+  The rescan and the added song were not reached there.
 - **Search and the folder pane** (at 576 MB):
   an `ArrayList` of a million address strings,
   about 265 MB with their bytes,
