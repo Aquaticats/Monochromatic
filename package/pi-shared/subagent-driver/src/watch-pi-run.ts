@@ -349,6 +349,11 @@ export async function watchUntilEnded(watch: WatchRequest,): Promise<EndReason> 
       wallDeadline: watch.deadline,
     },);
     if (progress !== 'still-running') {
+      if (progress === 'turn-cap') {
+        // The cap reached ends the run after the driver does for the report what the wall clock's reserve does: cut any open
+        // call, ask for the report, and take one answer. The summary then carries the report and still ends `turn-cap`.
+        await lastStretch.reachTurnCap();
+      }
       // A run the wall clock ended while it waited for work it left running did not end with nothing to do, and its summary
       // must not read as one that did.
       if ((progress === 'wall-clock') && (waited.work !== undefined)) {

@@ -36,9 +36,15 @@ import {
   type RunSummary,
 } from '../dist/final/node/index.mjs';
 import {
+  CLOCK_NOTICE_THEN_TURN_SCENARIO,
   CUT_CALL_THEN_REPORTS_SCENARIO,
   CUT_CALL_THEN_SILENT_SCENARIO,
+  HEARS_TURN_STRETCH_SCENARIO,
+  LATE_CALL_AFTER_RESERVE_SCENARIO,
   REPORTS_AFTER_LAST_STRETCH_SCENARIO,
+  REPORTS_AT_TURN_CAP_SCENARIO,
+  SILENT_AT_TURN_CAP_SCENARIO,
+  TURN_NOTICE_THEN_CLOCK_SCENARIO,
 } from './stand-in-pi-last-stretch-plays-fixture.ts';
 
 /**
@@ -123,10 +129,12 @@ async function runDriver({
   scenario,
   wallSeconds,
   extraOptions,
+  turnCap = 8,
 }: {
   readonly scenario: string;
   readonly wallSeconds: number;
   readonly extraOptions: readonly string[];
+  readonly turnCap?: number;
 },): Promise<Finished> {
   await using folder = await makeFolder();
   const runFolder = join(folder.path, 'run',);
@@ -148,7 +156,7 @@ async function runDriver({
     '--model=stand-in-model',
     `--wall-seconds=${String(wallSeconds,)}`,
     '--idle-seconds=0',
-    '--turn-cap=8',
+    `--turn-cap=${String(turnCap,)}`,
     ...extraOptions,
   ], {
     env: {
@@ -290,6 +298,10 @@ await describe({
         expect(quick.summary.endReason,).toBe('idle',);
         expect(quick.summary.lastStretch,).toBeUndefined();
         expect(quick.summary.reportAfterCallCut,).toBeUndefined();
+        expect(quick.summary.turnStretch,).toBeUndefined();
+        expect(quick.summary.turnCapCutCalls,).toBeUndefined();
+        expect(quick.summary.reportAfterTurnCap,).toBeUndefined();
+        expect(quick.sentCommands.some((command,) => messageTextOf(command,).includes('turn cap')),).toBe(false,);
         const wallSeconds = 12;
         const lastStretchSeconds = 5;
         const reportReserveSeconds = 2;
@@ -314,6 +326,138 @@ await describe({
           ((wallSeconds - reportReserveSeconds) * MILLISECONDS_PER_SECOND) - POLL_MILLISECONDS,
         );
         expect(Number(cut?.t),).toBeLessThan(wallSeconds * MILLISECONDS_PER_SECOND,);
+      },
+    },),
+    it({
+      name: 'steers a run when a quarter of its turn cap is left, names the turns left, and it reports in time',
+      fn: async () => {
+        const turnCap = 8;
+        const turnsBeforeTheTurnStretch = 6;
+        const expectedTurnsLeft = turnCap - turnsBeforeTheTurnStretch;
+        const run = await runDriver({
+          scenario: HEARS_TURN_STRETCH_SCENARIO,
+          wallSeconds: 60,
+          extraOptions: [],
+          turnCap,
+        },);
+        expect(run.summary.endReason,).toBe('idle',);
+        expect(run.status,).toBe(OFFERED_STATUS,);
+        expect(run.summary.turnStretch?.turnsLeft,).toBe(expectedTurnsLeft,);
+        expect(typeof run.summary.turnStretch?.beganMilliseconds,).toBe('number',);
+        expect(run.summary.turnCapCutCalls,).toBeUndefined();
+        expect(run.summary.reportAfterTurnCap,).toBeUndefined();
+        const steering = run.sentCommands.find((command,) => {
+          if (command.type !== 'prompt') {
+            return false;
+          }
+          const text = messageTextOf(command,);
+          return text.includes(`${String(expectedTurnsLeft,)} turns are left before this run's turn cap`)
+            && text.includes('Commit')
+            && text.includes('start nothing long')
+            && text.includes('rented machine')
+            && text.includes('report as your last message');
+        },);
+        expect(steering,).toBeDefined();
+        expect(run.feed.some((entry,) => entry.kind === 'turn_stretch',),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'cuts an open call at the turn cap, asks for the report, and ends turn-cap with the report in the summary',
+      fn: async () => {
+        const run = await runDriver({
+          scenario: REPORTS_AT_TURN_CAP_SCENARIO,
+          wallSeconds: 60,
+          extraOptions: [],
+          turnCap: 4,
+        },);
+        expect(run.summary.endReason,).toBe('turn-cap',);
+        expect(run.summary.lastAssistantText,).toBe('the report written at the turn cap',);
+        expect(run.summary.turnCapCutCalls,).toHaveLength(1,);
+        expect(run.summary.turnCapCutCalls?.[0]?.tool,).toBe('bash',);
+        expect(run.summary.turnCapCutCalls?.[0]?.command,).toBe('cargo build --release',);
+        expect(run.summary.reportAfterTurnCap,).toBe(true,);
+        expect(run.sentCommands.some((command,) => command.type === 'abort',),).toBe(true,);
+        const prompts = run.sentCommands.filter((command,) => command.type === 'prompt',);
+        const reportPrompt = messageTextOf(prompts.at(-1) ?? {},);
+        expect(reportPrompt,).toContain('turn cap');
+        expect(reportPrompt,).toContain('bash (cargo build --release)');
+        expect(reportPrompt,).toContain('Write your report');
+        expect(run.feed.some((entry,) => entry.kind === 'report_at_turn_cap',),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'asks for the report at the turn cap and ends turn-cap when the run stays silent',
+      fn: async () => {
+        const run = await runDriver({
+          scenario: SILENT_AT_TURN_CAP_SCENARIO,
+          wallSeconds: 3,
+          extraOptions: [],
+          turnCap: 4,
+        },);
+        expect(run.summary.endReason,).toBe('turn-cap',);
+        expect(run.summary.turnCapCutCalls,).toEqual([],);
+        expect(run.summary.reportAfterTurnCap,).toBe(false,);
+        expect(run.sentCommands.some((command,) => (command.type === 'prompt') && messageTextOf(command,).includes('Write your report'),),).toBe(true,);
+        expect(run.feed.some((entry,) => entry.kind === 'report_at_turn_cap',),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'does not steer a run far below its cap, and each of the clock and cap messages names what ends first',
+      fn: async () => {
+        const downward = await runDriver({
+          scenario: 'normal',
+          wallSeconds: 60,
+          extraOptions: [],
+          turnCap: 8,
+        },);
+        expect(downward.summary.endReason,).toBe('idle',);
+        expect(downward.summary.turnStretch,).toBeUndefined();
+        expect(downward.feed.some((entry,) => entry.kind === 'turn_stretch',),).toBe(false,);
+        const turnFirst = await runDriver({
+          scenario: TURN_NOTICE_THEN_CLOCK_SCENARIO,
+          wallSeconds: 12,
+          extraOptions: ['--last-stretch-seconds=5', '--report-reserve-seconds=2',],
+          turnCap: 8,
+        },);
+        expect(turnFirst.summary.endReason,).toBe('idle',);
+        expect(turnFirst.summary.turnStretch?.turnsLeft,).toBe(2,);
+        expect(typeof turnFirst.summary.lastStretch?.beganMilliseconds,).toBe('number',);
+        const bothNotices = turnFirst.sentCommands.filter((command,) => command.type === 'prompt',)
+          .map(messageTextOf,)
+          .filter((text,) => text.includes('whichever of its wall clock and its turn cap is reached first'),);
+        expect(bothNotices,).toHaveLength(2,);
+        expect(bothNotices.some((text,) => text.includes('turns are left before this run\'s turn cap')),).toBe(true,);
+        expect(bothNotices.some((text,) => text.includes('left of this run\'s wall clock')),).toBe(true,);
+        const clockFirst = await runDriver({
+          scenario: CLOCK_NOTICE_THEN_TURN_SCENARIO,
+          wallSeconds: 12,
+          extraOptions: ['--last-stretch-seconds=5', '--report-reserve-seconds=2',],
+          turnCap: 8,
+        },);
+        expect(clockFirst.summary.endReason,).toBe('idle',);
+        expect(clockFirst.summary.turnStretch?.turnsLeft,).toBe(2,);
+        expect(typeof clockFirst.summary.lastStretch?.beganMilliseconds,).toBe('number',);
+        const bothInOrder = clockFirst.sentCommands.filter((command,) => command.type === 'prompt',)
+          .map(messageTextOf,)
+          .filter((text,) => text.includes('whichever of its wall clock and its turn cap is reached first'),);
+        expect(bothInOrder,).toHaveLength(2,);
+      },
+    },),
+    it({
+      name: 'cuts a call started after the reserve and asks for the report',
+      fn: async () => {
+        const run = await runDriver({
+          scenario: LATE_CALL_AFTER_RESERVE_SCENARIO,
+          wallSeconds: 12,
+          extraOptions: ['--last-stretch-seconds=5', '--report-reserve-seconds=2',],
+          turnCap: 8,
+        },);
+        expect(run.summary.endReason,).toBe('idle',);
+        expect(run.summary.lastAssistantText,).toBe('the report after the late call was cut',);
+        expect(run.summary.lastStretch?.cutCalls,).toHaveLength(1,);
+        expect(run.summary.lastStretch?.cutCalls?.[0]?.command,).toBe('cargo build --release',);
+        expect(run.summary.reportAfterCallCut,).toBe(true,);
+        expect(run.sentCommands.some((command,) => command.type === 'abort',),).toBe(true,);
       },
     },),
   ],

@@ -331,6 +331,7 @@ export function startRecordOfPiRun({
     isRunning: observed.isRunning,
     settledCount: observed.settledCount,
     turnCount: observed.turnCount,
+    turnsWithoutPiRetries: observed.turnsWithoutPiRetries,
     lastAnswerWasEmpty: observed.lastAnswerWasEmpty,
     lastAnswerEndedInACallWrittenAsText: observed.lastAnswerEndedInACallWrittenAsText,
     continuationsAfterACallWrittenAsText: function continuationsAfterACallWrittenAsText(): number {
@@ -343,8 +344,13 @@ export function startRecordOfPiRun({
     noteLastStretchBegan: function noteLastStretchBegan(): void {
       lastStretch.noteLastStretchBegan(millisecondsSoFar(),);
     },
+    noteTurnStretchBegan: function noteTurnStretchBegan(turnsLeft,): void {
+      lastStretch.noteTurnStretchBegan(millisecondsSoFar(), turnsLeft,);
+    },
     noteCallsCut: lastStretch.noteCallsCut,
+    noteTurnCapCallsCut: lastStretch.noteTurnCapCallsCut,
     reportAfterCallCut: lastStretch.reportAfterCallCut,
+    reportAfterTurnCap: lastStretch.reportAfterTurnCap,
     openCalls: observed.openCalls,
     silentMilliseconds: function silentMilliseconds(): number {
       return now() - activity.at;

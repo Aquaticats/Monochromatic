@@ -102,6 +102,16 @@ export function startObservingPiRun({
     turns: number;
 
     /**
+     How many turns Pi started other than its own automatic retry attempts after a rate limit.
+     */
+    turnsWithoutPiRetries: number;
+
+    /**
+     Whether the next turn_start is an attempt Pi's own automatic retry asked for.
+     */
+    piRetryTurnOwed: boolean;
+
+    /**
      What the run's assistant messages have answered so far: the last text, the longest text since the last prompt the driver
      delivered, and how the very last message ended.
      */
@@ -141,6 +151,8 @@ export function startObservingPiRun({
     running: false,
     settled: 0,
     turns: 0,
+    turnsWithoutPiRetries: 0,
+    piRetryTurnOwed: false,
     answers: startAssistantAnswersOfARun(),
     compaction: { compacting: false, },
   };
@@ -251,10 +263,22 @@ export function startObservingPiRun({
         'turn_start',
         function onTurnStart(): void {
           state.turns += 1;
+          if (state.piRetryTurnOwed) {
+            state.piRetryTurnOwed = false;
+          }
+          else {
+            state.turnsWithoutPiRetries += 1;
+          }
           note({
             kind: 'turn_start',
             n: state.turns,
           },);
+        },
+      ],
+      [
+        'auto_retry_start',
+        function onAutoRetryStart(): void {
+          state.piRetryTurnOwed = true;
         },
       ],
       [
@@ -284,6 +308,7 @@ export function startObservingPiRun({
       [
         'auto_retry_end',
         function onAutoRetryEnd({ event, }: EventObservation,): void {
+          state.piRetryTurnOwed = false;
           if (event.success === true) {
             // Pi's retry ended in a reply that worked, and the reply itself is what clears the error it answered.
             return;
@@ -370,6 +395,9 @@ export function startObservingPiRun({
     },
     turnCount: function turnCount(): number {
       return state.turns;
+    },
+    turnsWithoutPiRetries: function turnsWithoutPiRetries(): number {
+      return state.turnsWithoutPiRetries;
     },
     lastAssistantText: answers.lastText,
     longestAssistantText: answers.longestText,

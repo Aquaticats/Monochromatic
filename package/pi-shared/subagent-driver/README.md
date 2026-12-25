@@ -2143,6 +2143,9 @@ It takes these options:
   how long to wait for a new steering message after Pi settles.
   It defaults to `0`,
   with no extra wait when nothing else holds the run.
+- `--last-stretch-seconds` and `--report-reserve-seconds`:
+  the wall-clock last stretch and report reserve the driver is given,
+  whose defaults and shares are in the `drive-pi-subagent` options below.
 - `--session`,
   `--provider`,
   `--model`,
@@ -6431,8 +6434,10 @@ each written as `--name=value`:
   and a run of several hours gets 901 s.
 - `--report-reserve-seconds`:
   seconds before the wall clock ends that the driver keeps for the report.
-  At that moment a tool call still open is aborted over RPC and a prompt asks for the report,
-  saying which call was cut and what it was.
+  From that moment until the report comes or the wall clock ends,
+  a tool call still open is aborted over RPC and a prompt asks for the report,
+  saying which call was cut and what it was,
+  at most `REPORT_RESERVE_CUT_ROUNDS` rounds so a run that starts one call after another is not sent a message for each.
   It is optional and defaults to one fifteenth of the run's wall clock,
   a third of the last stretch's share,
   never more than `REPORT_RESERVE_CEILING_SECONDS` in the same file,
@@ -6451,6 +6456,14 @@ each written as `--name=value`:
   how many model turns the run may start.
   An attempt of Pi's own automatic retry is a turn too,
   so a cap that leaves no room for Pi's retry budget ends a run as `turn-cap`.
+  When a quarter of the cap is left (one quarter derived from measured runs in `TURN_STRETCH_SHARE_DIVISOR`),
+  the run is sent one steering message naming the turns left,
+  counted on turns other than Pi's own automatic retry attempts so retries alone never draw it.
+  When the cap is reached,
+  the driver cuts any call still open,
+  asks for the report,
+  takes one answer bounded by the wall clock or the report reserve ceiling,
+  and ends the run `turn-cap` with the report in its summary.
 - `--session`:
   a session file to resume.
   Resume it under the name and branch of the run it comes from:
@@ -6649,6 +6662,11 @@ before it makes anything
   command or arguments preview and how long it had been open,
   `reportAfterCallCut` is present when a call was cut and is true only if an assistant message that said words came after it,
   so a reader tells a report the run wrote from a rescued one,
+  `turnStretch` is present once the turn-cap steering message went,
+  with `beganMilliseconds` and `turnsLeft`,
+  `turnCapCutCalls` lists the calls cut when the turn cap was reached,
+  and `reportAfterTurnCap` is present when the cap was reached and is true only if an assistant message that said words came after
+  the report was asked for,
   and `endReason` keeps its meaning for a run that reported in time,
   plus `cpuThrottling` with the unit's quota,
   throttled periods of total periods and seconds throttled when the unit was throttled
@@ -7760,6 +7778,9 @@ so Pi's retry budget is spent from `--turn-cap` as well as from the run's wall c
 the feed of a run on 2026-11-11 shows Pi's three retries as turns 34 to 37 of one driver prompt.
 A cap that leaves no room for Pi's retry budget therefore ends a 429 run as `turn-cap`,
 before the error Pi's retry gave up on can settle.
+The turn-cap steering notice counts the turns other than those retry attempts,
+so retries alone never draw it;
+the cap itself still counts every turn Pi starts.
 
 ### A 429, in any form, is left to Pi
 
@@ -8301,20 +8322,46 @@ At `lastStretchSeconds` before the end it sends the run one steering message as 
 saying how many minutes are left and asking it to commit,
 start nothing long,
 end every rented machine it started and write its report as its last message.
+It also names the turns left before the turn cap and says the run ends at whichever of its wall clock and its turn cap is
+reached first.
 The feed notes it as a `last_stretch` line.
 
+When a quarter of the turn cap is left,
+counted on turns other than Pi's own automatic retry attempts so retries alone never draw it,
+one steering message names the turns left and the minutes left,
+with the same actions and the same whichever-is-reached-first sentence,
+and the feed notes it as `turn_stretch`.
+The share is `TURN_STRETCH_SHARE_DIVISOR` in `src/last-stretch-constants.ts`:
+read on 2026-12-25 from the 109 finished runs under
+`~/temp/agent/resume-codex-session-01a295da-2026-12-22/match-old-tests-with-rust-tests-run-folders`,
+of the 46 runs that committed on their own branch and ended with a report,
+the turns from the last commit to the report had a median of 5.5,
+a 95th percentile of 46 and a longest of 62;
+one quarter of the 250-turn cap of the run that ended `turn-cap` on 2026-12-25 is 62.5 turns,
+covering that longest run.
+The clock and turn notices never contradict each other:
+whichever goes first or later names both limits and that the first reached ends the run.
+
 At `reportReserveSeconds` before the end,
+and again from that moment on for a call the run starts after a look,
 when Pi still holds a tool call open,
 the driver sends Pi `abort` over RPC and then a prompt asking for the report,
-which names each cut call and what it ran.
+which names each cut call and what it ran,
+at most `REPORT_RESERVE_CUT_ROUNDS` (two) times and never after an assistant message that said words came after a cut.
 The feed notes `call_cut`,
 `call_cut_abort` and `report_after_cut`.
 A run that says nothing after the cut ends on its wall clock;
 one whose report arrives settles idle.
+
+When the turn cap is reached,
+the driver cuts any call still open,
+asks for the report (`report_at_turn_cap`),
+waits for one answer bounded by the wall clock or `REPORT_RESERVE_CEILING_SECONDS`,
+and ends the run `turn-cap` with that report in `lastAssistantText`.
 A run that was already inside the stretch when watched,
 as a quick run is,
-and a run watched with a wall clock that never ends,
-sends nothing and has neither summary field.
+and a run watched with a wall clock that never ends and far below its cap,
+sends no notice.
 The ceilings of the defaults come from 62 finished runs read on 2026-12-25
 under `~/temp/agent/resume-codex-session-01a295da-2026-12-22/match-old-tests-with-rust-tests-run-folders`:
 54 ended `idle` and 8 ended `wall-clock`,

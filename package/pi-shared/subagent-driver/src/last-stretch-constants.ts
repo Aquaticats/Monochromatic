@@ -74,3 +74,45 @@ export function reportReserveSecondsForWallClock({ wallSeconds, }: { readonly wa
     REPORT_RESERVE_CEILING_SECONDS,
   );
 }
+
+/**
+ The divisor of the turn cap that makes the turn last stretch: one quarter of the cap, so a run is steered while it still has
+ turns enough to commit and write its report.
+
+ Read on 2026-12-25 from the 109 finished runs under
+ `~/temp/agent/resume-codex-session-01a295da-2026-12-22/match-old-tests-with-rust-tests-run-folders`, from their `feed.jsonl`
+ and `summary.json` only: of the 46 runs that made a commit on their own branch and ended with a report, the turns from the
+ last commit to the report were 1 at the shortest, 5.5 at the median, 18 at the 75th percentile, 36 at the 90th, 46 at the
+ 95th and 62 at the longest. The run of 2026-12-25 that ended on its cap of 250 turns had no notice; one quarter of 250 is
+ 62.5 turns, above the longest measured run, so a quarter of the cap leaves the last stretch measured to cover every run.
+ */
+export const TURN_STRETCH_SHARE_DIVISOR: number = 4;
+
+/**
+ How many times the report reserve cuts tools still open and asks for the report.
+
+ Two: the first cuts whatever is open when the reserve is first looked at, and the second cuts a call the run starts after that
+ look, which a single look missed (a run with no call open at the reserve that starts a long call just after it). More rounds
+ would send a message for every call of a run that ignores the report prompt, and the wall clock already bounds that run.
+ */
+export const REPORT_RESERVE_CUT_ROUNDS: number = 2;
+
+/**
+ Turns before the turn cap ends that the turn last-stretch steering message goes when no option names one: one quarter of the turn
+ cap, never fewer than one turn.
+
+ @param turnCap - how many turns the run may start
+
+ @returns the turn last stretch, in turns
+
+ @example
+ ```ts
+ const turns = turnStretchTurnsForCap({ turnCap: 250, });
+ ```
+ */
+export function turnStretchTurnsForCap({ turnCap, }: { readonly turnCap: number },): number {
+  return Math.max(
+    1,
+    Math.ceil(turnCap / TURN_STRETCH_SHARE_DIVISOR),
+  );
+}
