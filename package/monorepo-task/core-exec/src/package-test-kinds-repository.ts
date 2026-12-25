@@ -12,10 +12,8 @@ import {
   packageNamesOf,
   type PackageNames,
 } from './package-test-kinds-imports.ts';
-import {
-  kotlinFactsOf,
-  type KotlinFacts,
-} from './package-test-kinds-kotlin.ts';
+import type { KotlinFacts, } from './package-test-kinds-kotlin.ts';
+import { kotlinFactsFromTree, } from './package-test-kinds-kotlin-facts.ts';
 import {
   cargoManifestOf,
   nodeManifestOf,
@@ -347,44 +345,12 @@ export async function repositoryOf({ tree, }: { readonly tree: CheckoutTree; },)
         : [];
     },),);
   /**
-   The Kotlin test files of the tree.
-   */
-  const kotlinPaths = [...testFiles,]
-    .filter(function isKotlin([, language,]: readonly [
-      string,
-      TestLanguage,
-    ],): boolean {
-      return language === 'kotlin';
-    },)
-    .map(function pathOf([path,]: readonly [
-      string,
-      TestLanguage,
-    ],): string {
-      return path;
-    },);
-  /**
-   Their texts.
-   */
-  const kotlinTexts = await textsOf({
-    tree,
-    paths: kotlinPaths,
-  },);
-  /**
    The facts of every Kotlin test file.
    */
-  const kotlin = new Map<string, KotlinFacts>([...kotlinTexts,]
-    .map(function factsOfKotlin([path, text,]: readonly [
-      string,
-      string,
-    ],): readonly [
-      string,
-      KotlinFacts,
-    ] {
-      return [
-        path,
-        kotlinFactsOf({ sourceText: text, },),
-      ];
-    },),);
+  const kotlin = await kotlinFactsFromTree({
+    tree,
+    testFiles,
+  },);
   /**
    Every target that runs something.
    */

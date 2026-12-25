@@ -181,8 +181,12 @@ export function suppliedTo({
       },);
     },)
       .filter(function usesCostHelper(path,): boolean {
-        return kotlinFactsUseSpeedHelper(repository.kotlin
-          .get(path,),);
+        /**
+         What the test file declares.
+         */
+        const facts = repository.kotlin
+          .get(path,);
+        return (facts !== undefined) && kotlinFactsUseSpeedHelper(facts,);
       },)
       .map(function speedTestOfKotlin(path,): Supplied {
         return {

@@ -9,6 +9,11 @@
 //region Shapes
 
 /**
+ How many quotes open and close a Kotlin raw string.
+ */
+const RAW_STRING_DELIMITER_LENGTH = 3;
+
+/**
  What one Kotlin source holds.
  */
 export type KotlinFacts = {
@@ -150,14 +155,14 @@ export function kotlinFactsOf({ sourceText, }: { readonly sourceText: string; },
       '"""',
       state.at,
     )) {
-      state.at += 3;
+      state.at += RAW_STRING_DELIMITER_LENGTH;
       while ((state.at < sourceText.length) && (!sourceText.startsWith(
         '"""',
         state.at,
       ))) state.at += 1;
       // An unclosed raw string ends at the source's end.
       state.at = Math.min(
-        state.at + 3,
+        state.at + RAW_STRING_DELIMITER_LENGTH,
         sourceText.length,
       );
       continue;
@@ -189,11 +194,21 @@ export function kotlinFactsOf({ sourceText, }: { readonly sourceText: string; },
         ),);
       continue;
     }
-    if ((character === '`') && (state.at + 1 < sourceText.length) && isKotlinIdentifierStart(sourceText.charAt(state.at + 1,),)) {
+    /**
+     Where the next character after this one stands.
+     */
+    const nextAt = state.at + 1;
+    /**
+     Whether the cursor stands at a backtick-quoted identifier.
+     */
+    const atQuotedIdentifier = (character === '`')
+      && (nextAt < sourceText.length)
+      && isKotlinIdentifierStart(sourceText.charAt(nextAt,),);
+    if (atQuotedIdentifier) {
       /**
        Where a backtick-quoted identifier's text begins.
        */
-      const start = state.at + 1;
+      const start = nextAt;
       /**
        Where its closing backtick stands, or the source's end.
        */

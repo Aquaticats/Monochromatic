@@ -117,6 +117,11 @@ export function suppliedByRust({
   const facts = repository.rust
     .get(path,);
   if (facts === undefined) return [];
+  /**
+   Whether the file uses a shared speed-test helper.
+   */
+  const isSpeedTest = repository.testFiles.has(path,)
+    && rustFactsUseSpeedHelper(facts,);
   return [
     ...commands
       .filter(function isStarted(command,): boolean {
@@ -159,8 +164,7 @@ export function suppliedByRust({
         by: path,
       } satisfies Supplied,]
       : []),
-    ...((repository.testFiles
-      .has(path,) && rustFactsUseSpeedHelper(facts,))
+    ...(isSpeedTest
       ? [{
         kind: 'speed-test',
         command: '',

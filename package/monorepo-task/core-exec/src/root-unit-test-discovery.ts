@@ -363,17 +363,15 @@ async function fileWorkerPlan(fileCount: number,): Promise<{
 /**
  Read how long one test file may run.
 
- @param env - environment of this run
-
  @returns limit in milliseconds
 
  @throws {@link Error} when the variable that replaces it holds no whole number above 0
  */
-function testFileLimit(env: NodeJS.ProcessEnv,): number {
+function testFileLimit(): number {
   /**
    What the variable holds.
    */
-  const given = env[LIMIT_VARIABLE];
+  const given = process.env[LIMIT_VARIABLE];
   if (given === undefined) {
     return TEST_FILE_LIMIT_MILLISECONDS;
   }
@@ -437,7 +435,7 @@ async function runTestFiles({
   /**
    How long one file may run.
    */
-  const fileLimit = testFileLimit(env,);
+  const fileLimit = testFileLimit();
   /**
    Value used by this step.
    */
@@ -530,7 +528,7 @@ async function runTestFiles({
   /**
    What names the files still running.
    */
-  const stillRunning = setInterval(function nameRunningFiles(): void {
+  const stillRunningTimer = setInterval(function nameRunningFiles(): void {
     if (running.size === 0) {
       return;
     }
@@ -542,12 +540,12 @@ async function runTestFiles({
     },);
     console.log(`unit test files still running: ${names.join(', ',)}`,);
   }, fileLimit / STILL_RUNNING_LINES_PER_LIMIT,);
-  try {
-    await Promise.all(Array.from({ length: limit, }, worker,),);
-  }
-  finally {
-    clearInterval(stillRunning,);
-  }
+  using stillRunning = {
+    [Symbol.dispose](): void {
+      clearInterval(stillRunningTimer,);
+    },
+  };
+  await Promise.all(Array.from({ length: limit, }, worker,),);
   if (failures.length > 0) {
     // What the files printed went through this program, and an error thrown here ends it without the rest.
     await Promise.all([

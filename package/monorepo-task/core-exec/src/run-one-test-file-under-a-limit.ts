@@ -23,6 +23,8 @@ import {
 } from 'node:child_process';
 import { once, } from 'node:events';
 
+import { wholeLines, } from './run-one-test-file-output-lines.ts';
+
 /**
  How long one test file may run before it is ended.
 
@@ -49,11 +51,6 @@ const HELD_OUTPUT_MILLISECONDS = 10_000;
  How many milliseconds one second holds.
  */
 const MILLISECONDS_PER_SECOND = 1_000;
-
-/**
- The byte that ends a line.
- */
-const LINE_FEED = 10;
 
 /**
  Whether processes are grouped here, which Windows does not do.
@@ -116,6 +113,7 @@ function descendantsOf(root: number,): readonly number[] {
   /**
    Every process and its parent. These two columns print no arguments and no environment.
    */
+  /* oxlint-disable-next-line no-restricted-syntax/no-sync -- Structurally synchronous process-exit cleanup: the group is stopped, listed and killed before the runner's signal handler exits; see package/oxlint-plugin/no-restricted-syntax/doc/lint-suppression-boundaries.md. */
   const listing = spawnSync(
     'ps',
     [
@@ -176,6 +174,7 @@ function descendantsOf(root: number,): readonly number[] {
  */
 function endEverythingOf(pid: number,): void {
   if (!HAS_GROUPS) {
+    /* oxlint-disable-next-line no-restricted-syntax/no-sync -- Structurally synchronous process-exit cleanup: the runner's signal handler ends the file's process before exiting; see package/oxlint-plugin/no-restricted-syntax/doc/lint-suppression-boundaries.md. */
     spawnSync(
       'taskkill',
       [
@@ -206,52 +205,6 @@ function endEverythingOf(pid: number,): void {
       signal: 'SIGKILL',
     },);
   }
-}
-
-/**
- Passes one stream on a whole line at a time.
-
- @param write - where the lines go
-
- @returns `take` for each piece that arrives and `finish` for a last line that has no end
- */
-function wholeLines(write: (piece: Buffer,) => void,): {
-  readonly take: (piece: Buffer,) => void;
-  readonly finish: () => void;
-} {
-  /**
-   Pieces of the line that has not ended yet.
-   */
-  const unended: Buffer[] = [];
-  return {
-    take(piece: Buffer,): void {
-      /**
-       Where the last whole line of this piece ends.
-       */
-      const end = piece.lastIndexOf(LINE_FEED,) + 1;
-      if (end === 0) {
-        unended.push(piece,);
-        return;
-      }
-      write(Buffer.concat([
-        ...unended,
-        piece.subarray(
-          0,
-          end,
-        ),
-      ],),);
-      unended.length = 0;
-      if (end < piece.length) unended.push(piece.subarray(end,),);
-    },
-    finish(): void {
-      if (unended.length === 0) return;
-      write(Buffer.concat([
-        ...unended,
-        Buffer.from([LINE_FEED,],),
-      ],),);
-      unended.length = 0;
-    },
-  };
 }
 
 /**

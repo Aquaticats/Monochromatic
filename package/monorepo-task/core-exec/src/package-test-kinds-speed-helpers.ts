@@ -89,10 +89,13 @@ export function scriptUsesSpeedHelper({
     },)
     || program.testSide
       .some(function usesHelperIdentifier(path,): boolean {
-        return [...(repository.scripts
-          .get(path,)
-          ?.identifiers
-          ?? []),].some(function isHelper(name,): boolean {
+        /**
+         What the helper file imports.
+         */
+        const facts = repository.scripts
+          .get(path,);
+        if (facts === undefined) return false;
+        return [...facts.identifiers,].some(function isHelper(name,): boolean {
           return SCRIPT_SPEED_HELPER_IDENTIFIERS.has(name,);
         },);
       },);
@@ -183,8 +186,7 @@ const KOTLIN_SPEED_HELPER_IDENTIFIERS: ReadonlySet<string> = new Set([
  kotlinFactsUseSpeedHelper(kotlinFactsOf({ sourceText: 'liveHeapBytes()' })); // true
  ```
  */
-export function kotlinFactsUseSpeedHelper(facts: KotlinFacts | undefined,): boolean {
-  if (facts === undefined) return false;
+export function kotlinFactsUseSpeedHelper(facts: KotlinFacts,): boolean {
   return [...facts.identifiers,].some(function isHelper(name,): boolean {
     return KOTLIN_SPEED_HELPER_IDENTIFIERS.has(name,);
   },);
