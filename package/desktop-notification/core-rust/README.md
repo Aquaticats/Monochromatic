@@ -73,6 +73,10 @@ and `icon_file` where a system wants a file.
   which says whether the person asked to pause or resume,
   or dismissed the indicator.
 
+A TypeScript program posts through [`package/desktop-notification/core`](../core/README.md),
+and a program in another language through the shared library [`package/desktop-notification/c-library`](../c-library/README.md).
+Both offer posting alone.
+
 Every failure is a `NotificationError`:
 `NoService`,
 `Refused`,

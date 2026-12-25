@@ -30,6 +30,11 @@ import {
   serveStandInTunnel,
   STAND_IN_INSTANCE_ID,
 } from './fixture.stand-in-guest.ts';
+import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
+import {
+  LAST_RESORT_MS,
+} from '../../fixture.test-limits.ts';
+import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
 
 //region State
 
@@ -177,8 +182,7 @@ type StandInWorld = {
   readonly haltSshExitCode?: number;
   readonly deleteFailsTimes?: number;
   readonly sshCommandFails?: string;
-  readonly sshCommandDelayContains?: string;
-  readonly sshCommandDelayMs?: number;
+  readonly sshCommandHeldContains?: string;
   readonly machineTypes?: readonly StandInMachineType[];
   readonly zones?: readonly StandInZone[];
   readonly routers?: readonly StandInRouter[];
@@ -225,7 +229,6 @@ type StandInWorld = {
    As `holdAfter`, before the command does anything.
    */
   readonly holdBefore?: string;
-  readonly holdAfterMs?: number;
   /**
    Text of a command line whose next invocation a signal ends before it does
    anything, as a signal sent while the command starts would.
@@ -251,7 +254,7 @@ type StandInWorld = {
   readonly sshStderr?: string;
   readonly sshExitCode?: number;
   readonly sshFails?: string;
-  readonly sshDelayMs?: number;
+  readonly sshHeld?: boolean;
   readonly sshTransientFailures?: number;
   readonly scpFails?: string;
   readonly pullContents?: string;
@@ -414,11 +417,6 @@ function requestedZones(argv: readonly string[],): readonly string[] {
 }
 
 /**
- Longest the stand-in waits for another command it was told to wait for.
- */
-const AWAITED_COMMAND_DEADLINE_MS = 10_000;
-
-/**
  Holds this answer until another command has been asked, so a case can show two
  questions stand open at once: a caller that asks them one after another meets
  the deadline and reads a failure.
@@ -431,7 +429,7 @@ async function seesCommand(words: string,): Promise<boolean> {
   /**
    When the wait gives up.
    */
-  const deadline = Date.now() + AWAITED_COMMAND_DEADLINE_MS;
+  const deadline = Date.now() + LAST_RESORT_MS;
   while (Date.now() < deadline) {
     /**
      Commands recorded so far.
@@ -2359,10 +2357,9 @@ async function computeSsh({
    Guest command line, empty when the call carries none.
    */
   const command = (commandWord === undefined) ? '' : commandWord.slice('--command='.length,);
-  if (((world.sshCommandDelayMs ?? 0) > 0)
-    && command.includes(world.sshCommandDelayContains ?? '',)) {
-    await delay(world.sshCommandDelayMs ?? 0,);
-  }
+  if ((world.sshCommandHeldContains !== undefined)
+    && command.includes(world.sshCommandHeldContains,))
+    await heldUntilReleased(stateDirectory,);
   if ((world.sshCommandFails !== undefined)
     && command.includes(world.sshCommandFails,)) {
     process.stderr
@@ -2370,8 +2367,8 @@ async function computeSsh({
     process.exitCode = 1;
     return;
   }
-  if ((world.sshDelayMs ?? 0) > 0)
-    await delay(world.sshDelayMs,);
+  if (world.sshHeld === true)
+    await heldUntilReleased(stateDirectory,);
   if ((world.sshTransientFailures ?? 0) > 0) {
     await writeWorld({
       ...world,
@@ -2468,6 +2465,7 @@ async function computeScp({
  */
 const argv = process.argv
   .slice(2,);
+await pauseStandIn();
 await record(argv,);
 /**
  The world the case wrote.
@@ -2488,7 +2486,7 @@ if (((world.signalledOnce ?? '') !== '') && commandLine.includes(world.signalled
   );
 }
 if ((world.holdBefore !== undefined) && commandLine.includes(world.holdBefore,))
-  await delay(world.holdAfterMs ?? 0,);
+  await heldUntilReleased(stateDirectory,);
 /**
  Project this invocation runs in.
  */
@@ -2669,6 +2667,6 @@ else {
   fail(`the stand-in does not answer: ${argv.join(' ',)}`,);
 }
 if ((world.holdAfter !== undefined) && commandLine.includes(world.holdAfter,))
-  await delay(world.holdAfterMs ?? 0,);
+  await heldUntilReleased(stateDirectory,);
 
 //endregion Main

@@ -14,10 +14,10 @@ import { execFileSync, } from 'node:child_process';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { shellLineFromWords, } from '../dist/final/node/index.mjs';
+import { it, } from './fixture.test-limits.ts';
 
 /**
  Runs one composed line through a POSIX shell and answers what it printed.
