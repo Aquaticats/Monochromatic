@@ -53,6 +53,10 @@ pub enum ErrorKind {
     /// An install,
     /// a download or a lookup failed (exit code 1).
     Failure,
+    /// The tool could only be installed by building it on this computer,
+    /// which this run was not asked to do.
+    /// The sync leaves the installed version where it is and goes on.
+    WouldCompile,
 }
 
 /// One failure with its kind and the parts of the sentence that names the affected input and what to do next.

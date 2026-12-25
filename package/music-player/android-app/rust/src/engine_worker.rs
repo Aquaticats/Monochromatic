@@ -844,7 +844,11 @@ pub(crate) fn worker_run<O: AudioOutput>(
                 // ```ts
                 // if (cmd.kind === "seek") handleSeek(state, control, cmd.positionSec);
                 // ```
-                Ok(Command::Seek(position_sec)) => handle_seek(&mut state, &control, position_sec),
+                Ok(Command::Seek(position_sec)) => {
+                    // Apply the seek, then note it taken up so a reader stops reporting the asked second only now.
+                    handle_seek(&mut state, &control, position_sec);
+                    control.seeks_handled.fetch_add(1, Ordering::AcqRel);
+                }
                 // What:     `Ok(Command::Quit) => return`. Match the `Quit` variant (no
                 //           payload) inside `Ok`. The arm is the bare keyword `return`,
                 //           which exits `worker_run` entirely (and thus ends the thread).

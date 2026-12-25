@@ -676,8 +676,21 @@ impl Engine {
     /// ```ts
     /// static spawn(onUpdate: (u: Update) => void): Engine { ... }
     /// ```
+    /// What:
+    ///     `name_holder` holds the program's name on the session bus,
+    ///     which the first step of every quit of this engine gives up,
+    ///     or is `None` when the program holds no name to give up.
+    /// Why:
+    ///     A start that finds the name gone becomes the new player;
+    ///     a start before that would hand its songs to this quitting one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static spawn(folderWriteNotifier: FolderWriteNotifier, nameHolder: Holder | null, onUpdate: (u: Update) => void): Engine
+    /// ```
     pub fn spawn<F>(
         folder_write_notifier: crate::folder_write_notification::FolderWriteNotifier,
+        name_holder: Option<Arc<monochromatic_opened_files::Holder>>,
         on_update: F,
     ) -> Engine
     where
@@ -706,7 +719,13 @@ impl Engine {
         // Why:      The cache actor must exist before the worker reads it, and it reports notice facts through `events`.
         let cache: CacheHandle = CacheHandle::open_with_events(events);
         let setup_audio: AudioSetup = sound_output_setup::real();
-        return Engine::spawn_with_relay(cache, setup_audio, updates, Some(folder_write_notifier));
+        return Engine::spawn_with_relay(
+            cache,
+            setup_audio,
+            updates,
+            Some(folder_write_notifier),
+            name_holder,
+        );
     }
 
     /// What:
@@ -736,7 +755,7 @@ impl Engine {
     {
         let setup_audio: AudioSetup = sound_output_setup::answering_once(audio_setup);
         let updates: Arc<UpdateRelay> = Arc::new(UpdateRelay::new(Box::new(on_update)));
-        return Engine::spawn_with_relay(cache, setup_audio, updates, None);
+        return Engine::spawn_with_relay(cache, setup_audio, updates, None, None);
     }
 
     /// Start the worker around an already built cache,
@@ -754,6 +773,7 @@ impl Engine {
         setup_audio: AudioSetup,
         updates: Arc<UpdateRelay>,
         folder_write_notifier: Option<crate::folder_write_notification::FolderWriteNotifier>,
+        name_holder: Option<Arc<monochromatic_opened_files::Holder>>,
     ) -> Engine {
         // What:     `let (tx, rx) = mpsc::channel::<Command>();`. Create the channel;
         //           destructure into sender `tx` and receiver `rx`. `::<Command>` is the
@@ -849,7 +869,14 @@ impl Engine {
             // ```ts
             // quit: new EngineQuit(tx, worker, cache, stages, knownPlace),
             // ```
-            quit: EngineQuit::new(tx.clone(), worker.clone(), ui_cache.clone(), quit_stages, known_place),
+            quit: EngineQuit::new(
+                tx.clone(),
+                worker.clone(),
+                ui_cache.clone(),
+                quit_stages,
+                known_place,
+                name_holder,
+            ),
             tx,
             worker,
             handle: Some(handle),

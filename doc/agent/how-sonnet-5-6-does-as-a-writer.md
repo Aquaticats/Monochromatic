@@ -8349,3 +8349,32 @@ which did the same for the container tests.
   and names what it only expects and has not measured.
 - **Rounds:**
   one.
+
+### A test times a link from its call to its shown window, 2026-12-25
+
+- **Asked:**
+  a test in a hidden KWin session that times a link from its call to its shown window,
+  splits that time,
+  and fails when the picker takes longer than its budget.
+- **Time:**
+  232 minutes,
+  a stop by the usage limit among them;
+  209,000 tokens.
+- **Done:**
+  that,
+  with one target that judges and one that only prints,
+  and the start of programs in a hidden KWin session as a crate of its own.
+- **Report against diff:**
+  the session read the diff and ran the test on the owner's computer.
+  It gave whole times there,
+  and named the part of a link that was over the budget.
+- **What to watch:**
+  it showed the test red for a slower server,
+  an additional file,
+  a missing focus token,
+  a helper program and a missing title bar,
+  and wrote down how a slower program could still get past the judged figure.
+  One test of the package was red on its branch after it had ended,
+  because its own report named only the targets it had been given.
+- **Rounds:**
+  one.

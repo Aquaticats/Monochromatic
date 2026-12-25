@@ -1490,6 +1490,9 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
+      '@monochromatic-dev/pi-plugin-guardrail':
+        specifier: workspace:*
+        version: link:../../pi-plugin/guardrail
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
@@ -1755,6 +1758,28 @@ importers:
         version: 26.6.12
 
   package/codex-plugin/bash-limit: {}
+
+  package/computer-load/core:
+    dependencies:
+      '@monochromatic-dev/caught-value-core':
+        specifier: workspace:*
+        version: link:../../caught-value/core
+      '@monochromatic-dev/logger-core':
+        specifier: workspace:*
+        version: link:../../logger/core
+    devDependencies:
+      '@monochromatic-dev/config-rolldown':
+        specifier: workspace:*
+        version: link:../../config/rolldown
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/test-harness-core':
+        specifier: workspace:*
+        version: link:../../test-harness/core
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
 
   package/config/cosign: {}
 
@@ -3939,6 +3964,9 @@ importers:
       '@monochromatic-dev/caught-value-core':
         specifier: workspace:*
         version: link:../../caught-value/core
+      '@monochromatic-dev/computer-load-core':
+        specifier: workspace:*
+        version: link:../../computer-load/core
       '@monochromatic-dev/const-core':
         specifier: workspace:*
         version: link:../../const/core
@@ -4734,12 +4762,18 @@ importers:
       '@monochromatic-dev/caught-value-core':
         specifier: workspace:*
         version: link:../../caught-value/core
+      '@monochromatic-dev/computer-load-core':
+        specifier: workspace:*
+        version: link:../../computer-load/core
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
+      '@monochromatic-dev/shell-argument-core':
+        specifier: workspace:*
+        version: link:../../shell-argument/core
       '@monochromatic-dev/type-guard-core':
         specifier: workspace:*
         version: link:../../type-guard/core
