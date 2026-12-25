@@ -170,9 +170,9 @@ fn wait_until(
 /// The command a person types to read why an add stays.
 const DOCTOR: &str = "git monochromatic-git-policy-cli doctor";
 
-/// Why the fixture's add cannot be finished,
+/// How the reason of the fixture's add begins,
 /// in the words of the try.
-const WHY: &str = "the slot holds the copied Git administration and its trash cannot be read";
+const WHY: &str = "the unfinished ZFS add at `topic` cannot be settled (";
 
 /// One command of the wrapper in the main checkout,
 /// with the session's runtime directory stated,
@@ -302,7 +302,10 @@ fn a_command_elsewhere_reads_nothing_of_an_unfinished_add_and_no_second_try_is_m
     assert!(line.contains("`topic`"), "{line}");
     assert!(line.contains(removal.as_str()), "{line}");
     assert!(line.contains(DOCTOR), "{line}");
-    assert!(!line.contains(WHY), "the reason is left to doctor: {line}");
+    assert!(
+        !line.contains("cannot be settled"),
+        "the reason is left to doctor: {line}"
+    );
     assert!(
         line.len() - parts < parts,
         "the words around the line's parts are shorter than the parts: {line}"
