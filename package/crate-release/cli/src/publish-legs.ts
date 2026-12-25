@@ -1,5 +1,6 @@
 /**
- The matrix entries of one crate: its publish job, the build of each of its archives, and its GitHub release.
+ The matrix entries of one crate: its test job, its publish job, the build of each of its archives, and its GitHub
+ release.
 
  @module
  */
@@ -17,6 +18,16 @@ import type {
 import type { RegistryEntry, } from './crate-registry.ts';
 import type { CratePublishState, } from './detect-publish-state.ts';
 import { CrateReleaseError, } from './error.ts';
+import { releaseRunsCargoCheck, } from './release-steps.ts';
+
+/**
+ One crate's test job, which its publish job and its release job require to have passed.
+ */
+export type TestLeg = {
+  readonly crate: string;
+  readonly version: string;
+  readonly directory: string;
+};
 
 /**
  One crate's publish job: what it uploads to crates.io and whether the crate's release waits for it.
@@ -37,6 +48,14 @@ export type PublishLeg = {
    Whether the job records that it passed, which the crate's release job then requires.
    */
   readonly recordsPass: boolean;
+  /**
+   Why the registry has no test job for the crate, empty when it has one and this job requires its record.
+   */
+  readonly notTestedBecause: string;
+  /**
+   Whether the version is an alpha, which has no test job and is published without a record.
+   */
+  readonly alpha: boolean;
 };
 
 /**
@@ -93,6 +112,14 @@ export type ReleaseLeg = {
    Speed check job that has to have passed; empty for none.
    */
   readonly speedCheck: string;
+  /**
+   Why the registry has no test job for the crate, empty when it has one and this job requires its record.
+   */
+  readonly notTestedBecause: string;
+  /**
+   Whether the version is an alpha, which has no test job and is released without a record.
+   */
+  readonly alpha: boolean;
 };
 
 /**
@@ -126,6 +153,57 @@ export function releaseTag({
   readonly version: string;
 }): string {
   return `${crate}${releaseTagSeparator}${version}`;
+}
+
+/**
+ Whether a version is published without its tests in this run: an alpha waits for no extra work. The release command
+ decides its own extra work for alphas with the same function, so the run never reads a version a second time.
+
+ @param version - version
+
+ @returns true for an alpha alone
+
+ @example
+ ```ts
+ isPublishedUntested('1.0.0-alpha.1');
+ ```
+ */
+function isPublishedUntested(version: string): boolean {
+  return !releaseRunsCargoCheck(version);
+}
+
+/**
+ The test job of one crate, none for an alpha and none for a crate the registry says the workflow does not test.
+
+ @param crate - crate name
+
+ @param entry - the crate's registry entry
+
+ @param state - what the detection decided for it
+
+ @returns the job's facts, alone in a list, or no job
+
+ @example
+ ```ts
+ testLegsOf({ crate, entry, state });
+ ```
+ */
+export function testLegsOf({
+  crate,
+  entry,
+  state,
+}: PublishingCrate): readonly TestLeg[] {
+  /**
+   What the entry says of publishing.
+   */
+  const settings = entry.publishSettings;
+  if (isPublishedUntested(state.version) || (settings.notTestedBecause !== ''))
+    return [];
+  return [{
+    crate,
+    version: state.version,
+    directory: entry.crateDirectory,
+  }];
 }
 
 /**
@@ -165,6 +243,8 @@ export function publishLegOf({
     recordsPass: settings.githubRelease
       ?.waitsForPublish
       === true,
+    notTestedBecause: settings.notTestedBecause,
+    alpha: isPublishedUntested(state.version),
   };
 }
 
@@ -396,5 +476,9 @@ export function releaseLegOf({
     checksumsFile: `${crate}-${version}-sha256sums.txt`,
     requiresPublishPass: release.waitsForPublish,
     speedCheck: release.speedCheck,
+    notTestedBecause: publishing.entry
+      .publishSettings
+      .notTestedBecause,
+    alpha: isPublishedUntested(version),
   };
 }

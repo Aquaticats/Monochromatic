@@ -10,6 +10,7 @@
 //! `dbus_step_bound`,
 //! `freedesktop`,
 //! `signal_listener`,
+//! `hints_of_a_notify_call`,
 //! `poster`,
 //! `progress_messages`,
 //! `progress_calls`,
@@ -25,6 +26,8 @@ pub mod dbus_step_bound;
 pub mod freedesktop;
 /// The thread that reads a subscription's signals.
 mod signal_listener;
+/// The hints of one `Notify` call.
+mod hints_of_a_notify_call;
 /// Post,
 /// replace and withdraw.
 mod poster;

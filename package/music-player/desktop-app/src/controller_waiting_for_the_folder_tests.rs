@@ -299,6 +299,8 @@ fn a_named_drive_that_is_gone_is_waited_for_under_its_own_name() {
     engine.send(Command::OpenPath {
         path: base.join("Drive"),
         play: false,
+        volume: 1.0,
+        playback_mode: PlaybackMode::InOrder,
     });
     wait_for(&updates, |update| {
         assert!(!matches!(update, Update::Queue(_) | Update::Reading { .. }), "nothing is read");
@@ -491,4 +493,28 @@ fn another_folder_at_the_path_of_the_open_one_that_went_away_is_not_taken_back()
         assert!(controller.folder_wait.is_some(), "another folder was taken back");
         std::thread::sleep(Duration::from_millis(10));
     }
+}
+
+// A player started with a path, as from a file manager, keeps the volume and the mode it was left with.
+#[test]
+fn a_named_folder_is_opened_with_the_saved_volume_and_mode() {
+    crate::session::disposable_session_path();
+    let base = scratch("named_settings");
+    put_track(&base.join("Music"));
+    let (engine, updates) = engine();
+    engine.send(Command::OpenPath {
+        path: base.join("Music"),
+        play: false,
+        volume: 0.25,
+        playback_mode: PlaybackMode::ShuffleAll,
+    });
+    wait_for(&updates, |update| return matches!(update, Update::Queue(_)));
+    engine.quit();
+    let saved = Session::load();
+    assert!(
+        (saved.volume - 0.25).abs() < f32::EPSILON,
+        "the volume saved was {}",
+        saved.volume
+    );
+    assert_eq!(saved.playback_mode, PlaybackMode::ShuffleAll);
 }

@@ -84,6 +84,7 @@
       "package/git-policy/cli.fuzz"
     ],
     "publishCache": "gpc",
+    "notTestedBecause": "the wrapper has no test target: its suite is the container gate its writer runs after a release, and the btrfs controls its dispatchGate runs before a dispatch that is not an alpha; this run runs neither and cannot see whether either ran",
     "lockedPublish": true,
     "publishWaitsFor": ["forbidden-strings"],
     "githubRelease": {
