@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T16:05-05:00.
+as of 2026-12-25T16:07-05:00.
 
 With a writer:
 
@@ -71,14 +71,10 @@ With a writer:
   which ended most restarts;
   four are left (run 51841068519),
   and a writer measures what still changes.
-- `fix/forbidden-strings-cli-fuzz-the-reference-knows-one-path-under-two-spellings`:
-  in that same run libFuzzer reported its first crash,
+  That run also brought libFuzzer's first crash,
   in the check and not in the scanner:
-  the scanner refuses `foo` and `./foo` in one list as one path,
-  on purpose,
-  and the check's own reference did not know that.
-  Until both land,
-  `forbidden-strings/cli.fuzz:smoke` can end the night red.
+  its own reference did not know that `foo` and `./foo` are one path.
+  It does since 2026-12-25T16:06-05:00.
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
 in 125 packages,
