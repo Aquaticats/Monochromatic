@@ -136,6 +136,8 @@ export type PackagePlanner = {
 
  @param testable - what the package tests check can test
 
+ @param lintedFolders - the folders whose `BUILD` file declares an Oxlint task, or nothing when they were not read
+
  @param headCommit - the commit under test
 
  @param textAt - reads one file at one commit
@@ -156,6 +158,7 @@ export function packagePlannerOf({
   graph,
   cargoFolders,
   testable,
+  lintedFolders,
   headCommit,
   textAt,
 }: {
@@ -167,6 +170,7 @@ export function packagePlannerOf({
   readonly graph: DependencyGraph;
   readonly cargoFolders: ReadonlySet<string>;
   readonly testable: TestablePackages;
+  readonly lintedFolders?: ReadonlySet<string>;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
 },): Absence<PackagePlanner> {
@@ -183,7 +187,21 @@ export function packagePlannerOf({
   if (id === OXLINT_PACKAGES_CHECK_ID) {
     return present({
       decision: async function decideLint(): Promise<PackageDecision> {
-        return await decideOxlintCheck(run,);
+        return await decideOxlintCheck({
+          ...run,
+          ...(lintedFolders === undefined
+            ? {}
+            : {
+              lintable: {
+                linted: lintedFolders,
+                present: new Set([
+                  ...testable.present,
+                  ...graph.folderOfName
+                    .values(),
+                ],),
+              },
+            }),
+        },);
       },
       matrixOf: oxlintShardMatrixOf,
     },);

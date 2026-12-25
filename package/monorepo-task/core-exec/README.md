@@ -2262,6 +2262,12 @@ the shared configuration package,
 a rule plugin
 or a TypeScript configuration package changed,
 and every package the record says was red.
+Of the changed packages and their dependents,
+only those whose `BUILD` file declares a `lint.oxlint` task are listed.
+A red package that no longer declares it stays listed and stays red;
+one that left the tree is let go.
+A leg whose list names no package fails and records nothing,
+because the plan starts the job only for packages to lint.
 
 A package that passed and has not changed since is not looked at again.
 
@@ -2593,7 +2599,8 @@ the bound and both mirrors.
 
 `src/ci-push-checks-closure-package-selection.ts` selects the changed Rust packages,
 every package whose check reads a changed package or shared input,
-and the packages that were red at the last run that looked at them;
+and the packages that were red at the last run that looked at them and still hold a crate;
+a leg whose list names no package fails and records nothing;
 `src/ci-push-checks-closure-check-decision.ts` turns that selection into the plan's answer,
 and the plan writes the package list and shard matrix into the quick job's outputs.
 `src/ci-push-checks-closure-shards.ts` sizes the shards from the measured time of each package,

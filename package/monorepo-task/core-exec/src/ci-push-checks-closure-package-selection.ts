@@ -278,8 +278,10 @@ export function selectClosurePackages({
    The folders selected because something their check reads changed, or because they were still red.
    */
   const selected = new Set<string>();
+  // A red package the tree no longer holds a crate in is let go: there is nothing left to check, and the step could
+  // only fail on it for ever.
   for (const folder of redPackages) {
-    if (isClosurePackageFolder(folder,)) selected.add(folder,);
+    if (isClosurePackageFolder(folder,) && cargoFolders.has(folder,)) selected.add(folder,);
   }
   /**
    The reverse dependency map, read once for this selection.

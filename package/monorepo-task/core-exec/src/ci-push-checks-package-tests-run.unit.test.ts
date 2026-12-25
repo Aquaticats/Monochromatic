@@ -30,6 +30,7 @@ import {
   packageTestsOutputLinesOf,
   redReasonOf,
   runStreamed,
+  shardCountOfWork,
   summaryLinesOf,
   testPackages,
   typeCheckRedReasonOf,
@@ -207,6 +208,22 @@ await describe({
               'repeat=["pants --no-pantsd export-codegen //package/both/core:lint.types",'
                 + '"pants --no-pantsd export-codegen //package/both/core:test.unit"]',
             ],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: shardCountOfWork.name,
+      children: [
+        it({
+          name: 'starts no more shards than there are packages, so no leg is left without one for its step to refuse',
+          fn: async () => {
+            expect(shardCountOfWork({
+              estimatedMilliseconds: 5_000_000,
+              targetMilliseconds: 600_000,
+              setupMilliseconds: 100_000,
+              packageCount: 1,
+            },),).toBe(1,);
           },
         },),
       ],
