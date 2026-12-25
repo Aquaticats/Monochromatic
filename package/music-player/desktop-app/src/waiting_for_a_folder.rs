@@ -188,7 +188,24 @@ impl Waiting {
         // ```
         thread::spawn(move || {
             loop {
-                let found: Looked = look();
+                // What:     `stored_names(&root)` gives a found folder the names its disk stores before it leaves
+                //           this looking thread.
+                // Why:      A saved folder or a system music folder may be spelled in another normalization or case,
+                //           and the player recognizes the folder a visit names only by the stored names.
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // found = found.kind === 'found' ? { ...found, root: storedNames(found.root) } : found;
+                // ```
+                let found: Looked = match look() {
+                    Looked::Found {
+                        root,
+                        select,
+                    } => Looked::Found {
+                        root: monochromatic_disk_stored_names::stored_names(&root),
+                        select,
+                    },
+                    other => other,
+                };
                 // `matches!(x, A | B)` is true when the value is one of the cases.
                 let is_away: bool =
                     matches!(found, Looked::Away | Looked::Denied | Looked::TwoFit);

@@ -100,6 +100,11 @@ export type OxlintFindings = OxlintFindingsShape;
 //region Checking the changed packages
 
 /**
+ How many milliseconds one second holds.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
  What a run prints, which a test replaces to read the lines without a terminal.
  */
 export type OxlintCheckPrinter = (line: string,) => void;
@@ -498,7 +503,11 @@ export async function oxlintChangedPackages({
     const actual = counts.present
       ? `${findingsTextOf({ counts: counts.value, },)} (exit status ${String(answer.status,)})`
       : `exit status ${String(answer.status,)} with no Oxlint summary`;
-    printError(`::error::${folder} failed lint:oxlint with ${actual}`,);
+    printError(answer.stoppedAfterMilliseconds === undefined
+      ? `::error::${folder} failed lint:oxlint with ${actual}`
+      : `::error::${folder} was stopped in lint:oxlint after ${
+        String(answer.stoppedAfterMilliseconds / MILLISECONDS_PER_SECOND,)
+      } s, because its linter had not ended`,);
     if (answer.stdout !== '') {
       print(withoutTrailingNewline({ text: answer.stdout, },),);
     }

@@ -554,6 +554,60 @@ fn many_unreadable_files_are_sorted_out_away_from_the_controller_and_told_once()
     assert_eq!(told(&rig), [files.len()]);
 }
 
+/// The notification takes the engine's list of unreadable files without copying it on the controller.
+#[test]
+fn unreadable_files_reach_the_notification_without_a_copy_on_the_controller() {
+    let identity: crate::analysis_notification::Identity = crate::analysis_notification::Identity {
+        bundle_identifier: "dev.monochromatic.musicplayer".to_string(),
+        windows_app_user_model_id: "Monochromatic.MusicPlayer".to_string(),
+        icon_file: None,
+        desktop_entry: "monochromatic.music-player".to_string(),
+        app_name: "Music Player".to_string(),
+        app_icon: "multimedia-player".to_string(),
+    };
+    let notifier: crate::unplayable_notification::UnplayableNotifier =
+        crate::unplayable_notification::UnplayableNotifier::spawn(crate::unplayable_notification::UnplayableConfig {
+            identity,
+            #[cfg(target_os = "linux")]
+            connect: Box::new(|| return Err(zbus::Error::Failure("the test has no bus".to_string()))),
+        });
+    let hearing: crate::unplayable_notification::UnplayableNotifier = notifier.clone();
+    let updates: Arc<Mutex<Vec<Update>>> = Arc::new(Mutex::new(Vec::new()));
+    let sink: Arc<Mutex<Vec<Update>>> = Arc::clone(&updates);
+    let mut controller: Controller = Controller::new(
+        Box::new(move |update: Update| {
+            hearing.hear(&update);
+            sink.lock().expect("the sink is not poisoned").push(update);
+            return;
+        }),
+        None,
+        CacheHandle::open_degraded(),
+    );
+    let tree = TempTree::new("many-unreadable-notice");
+    let root: PathBuf = tree.root.clone();
+    controller.source_root = Some(root.clone());
+    let files: Vec<PathBuf> = (0..50).map(|index| return root.join(format!("x{index:02}.flac"))).collect();
+    let _ = crate::walked::taken();
+    controller.handle_command(Command::SweepReport(crate::sweep_report::SweepReport::Unplayable {
+        root: Some(root),
+        files,
+    }));
+    assert_eq!(crate::walked::taken(), 0, "the controller copied the files for the notification");
+    let told: Vec<usize> = updates
+        .lock()
+        .expect("the sink is not poisoned")
+        .iter()
+        .filter_map(|update| {
+            return match update {
+                Update::Unplayable(paths) => Some(paths.len()),
+                _ => None,
+            };
+        })
+        .collect();
+    assert_eq!(told, [50], "the window still got the list");
+    notifier.shutdown();
+}
+
 /// Asking the drive what changed does not copy the failed files on the controller.
 #[test]
 fn a_question_does_not_copy_the_failed_files_on_the_controller() {
