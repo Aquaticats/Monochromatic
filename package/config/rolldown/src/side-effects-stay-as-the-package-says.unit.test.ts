@@ -55,9 +55,14 @@ const SIDE_EFFECT = 'left by the unused module';
 
  @param flavor - which shared configuration builds it
 
+ @param asked - collects each question about a module's own file that the build puts to the resolver
+
  @returns what became of the module
  */
-async function buildWithAnEarlyLoad(flavor: 'node' | 'neutral',): Promise<Built> {
+async function buildWithAnEarlyLoad(
+  flavor: 'node' | 'neutral',
+  asked: string[] = [],
+): Promise<Built> {
   await using directory = await mkdtempDisposable(join(scratchRoot(), 'side-effects-',),);
   /**
    Module the entry imports and uses nothing of.
@@ -77,6 +82,14 @@ async function buildWithAnEarlyLoad(flavor: 'node' | 'neutral',): Promise<Built>
    */
   const loadsFirst: Plugin = {
     name: 'fixture:loads-a-module-before-its-import-is-resolved',
+    resolveId(
+      source: string,
+      importer?: string,
+    ): null {
+      // A module asked about names itself as its importer.
+      if (source === importer) asked.push(source,);
+      return null;
+    },
     async load(id: string,): Promise<null> {
       // The entry is loaded before its imports are resolved, so this load comes first in every build.
       if (id.endsWith('entry.ts',)) await this.load({ id: unused, },);
@@ -123,15 +136,22 @@ await describe({
   concurrency: 1,
   children: (['node', 'neutral',] as const).map(function caseOf(flavor,) {
     return it({
-      name: `stays without side effects in a ${flavor} build, and nothing of it is kept`,
+      name: `stays without side effects in a ${flavor} build, nothing of it is kept, and each module is asked about once`,
       fn: async function staysWithout(): Promise<void> {
         /**
-         What the build made of it.
+         Questions the build put to the resolver about modules' own files.
          */
-        const built = await buildWithAnEarlyLoad(flavor,);
+        const asked: string[] = [];
+        /**
+         What the build made of the unused module.
+         */
+        const built = await buildWithAnEarlyLoad(flavor, asked,);
         expect(built.counted,).toBe(false,);
         expect(built.code,).not.toContain(SIDE_EFFECT,);
         expect(built.code,).toContain('used',);
+        // One question for each module is what keeps the cost in proportion to the build.
+        expect(asked.length,).toBeGreaterThan(0,);
+        expect(asked.length,).toBe(new Set(asked,).size,);
       },
     },);
   },),

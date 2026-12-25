@@ -40,9 +40,10 @@ export function sideEffectsAsThePackageSaysPlugin(): Plugin {
       async handler(
         _code,
         id,
-      ): Promise<{ readonly moduleSideEffects: false; } | null> {
+      ): Promise<{ readonly moduleSideEffects?: false; }> {
         // Only a file has a package; a plugin's own virtual module and a declaration have their own say.
-        if ((!isAbsolute(id,)) || isDeclarationFile(id,)) return null;
+        // Nothing stated leaves the module as it is.
+        if ((!isAbsolute(id,)) || isDeclarationFile(id,)) return {};
         /**
          What the resolver says of the file: it reads the package's declaration, a list of files included.
          The module is named as its own importer so that no plugin takes the question for an entry.
@@ -52,7 +53,7 @@ export function sideEffectsAsThePackageSaysPlugin(): Plugin {
           id,
           { skipSelf: true, },
         );
-        return resolved?.moduleSideEffects === false ? { moduleSideEffects: false, } : null;
+        return resolved?.moduleSideEffects === false ? { moduleSideEffects: false, } : {};
       },
     },
   };
