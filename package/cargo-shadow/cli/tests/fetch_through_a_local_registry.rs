@@ -586,10 +586,7 @@ fn a_lock_a_fetch_wrote_without_a_check_is_not_built_until_the_check_answers() {
     let output: Output = run(&world, &["check"]);
     let output_text: String = said(&output);
     assert!(!output.status.success(), "{output_text}");
-    assert!(
-        output_text.contains("the command was not run"),
-        "{output_text}"
-    );
+    assert_eq!(lock(&world), STALE_LOCK, "{output_text}");
     assert!(!build_script_ran(&world), "{output_text}");
 
     let note: PathBuf = world.root.join("repository/.cache/cargo-shadow/stamps");
@@ -638,7 +635,13 @@ fn an_offline_build_does_not_take_a_lock_written_without_a_check() {
 fn cargo_add_and_remove_are_judged_and_leave_their_files_as_before_on_refusal() {
     let too_young: World = make_world(Some(TOO_YOUNG_HISTORY));
     set_minimum_release_age(&too_young);
+    fill_the_cache(&too_young);
     let manifest: PathBuf = too_young.crate_root.join("Cargo.toml");
+    std::fs::write(
+        &manifest,
+        "[package]\nname = \"y\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[workspace]\n",
+    )
+    .expect("manifest without the dependency");
     let before_manifest: String = std::fs::read_to_string(&manifest).expect("read manifest");
     let added: Output = run(&too_young, &["add", DEPENDENCY]);
     let text: String = said(&added);
@@ -653,7 +656,13 @@ fn cargo_add_and_remove_are_judged_and_leave_their_files_as_before_on_refusal() 
 
     let old_enough: World = make_world(Some(PASSING_HISTORY));
     set_minimum_release_age(&old_enough);
+    fill_the_cache(&old_enough);
     let manifest: PathBuf = old_enough.crate_root.join("Cargo.toml");
+    std::fs::write(
+        &manifest,
+        "[package]\nname = \"y\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[workspace]\n",
+    )
+    .expect("manifest without the dependency");
     let added: Output = run(&old_enough, &["add", DEPENDENCY]);
     let text: String = said(&added);
     assert!(added.status.success(), "{text}");
