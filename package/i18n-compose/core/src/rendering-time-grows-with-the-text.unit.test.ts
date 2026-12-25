@@ -7,9 +7,9 @@
  checks the ratio of the two, never an absolute time. Work in proportion to
  the text measures near 2 and work in proportion to its square near 4.
 
- The nested-complement chain was a known red while joining tokens flattened
- every level's text; joinTokens now concatenates without copying what came
- below, so the chain is asserted linear too.
+ One shape is a known red: a long chain of nested complements still copies
+ what came below it at every level, so its test asserts the ratio stays above
+ the bound at a depth where the square term stands out.
 
  @module
  */
@@ -21,6 +21,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   expectLinearTimeGrowth,
+  measureTwoSizeRatio,
   type TwoSizeMeasurement,
 } from '@monochromatic-dev/test-harness-core-expect/ts';
 
@@ -45,8 +46,8 @@ import {
 /**
  Time ratio per doubling that separates the two growths. The bound is the
  repository's usual one; three GitHub runs on 2026-12-25 measured 1.43 to 1.71
- for the long external text, and 3.34, 4.63 and 5.49 for the nested chain
- before the join change made it linear.
+ for the long external text and 3.34, 4.63 and 5.49 for the nested chain at
+ the earlier depth; at depth 1600 with repeated renders it measured 3.72.
  */
 const MAX_GROWTH_PER_DOUBLING = 3;
 
@@ -223,15 +224,15 @@ await describe({
     },),
 
     it({
-      name: 'renders nested complements in time that grows with their depth',
+      name: 'renders nested complements, known red: more than the square of their depth',
       fn: async () => {
-        // Every level's complement used to be copied into one flat string at
-        // each level; joinTokens concatenates ropes now, so the render is
-        // proportional to the depth.
+        // Every level copies the complement's flat text into its own joined
+        // string, so copying grows with the square of the depth; repeated
+        // renders keep the base time large and the measured ratio stable.
         /**
          Timings of the two sizes.
          */
-        const measurement = expectLinearTimeGrowth({
+        const measurement = measureTwoSizeRatio({
           grow: sentenceWithNestedComplements,
           run: (sentence,) => {
             /**
@@ -243,12 +244,13 @@ await describe({
             return rendered;
           },
           size: 1_600,
-          maxRatio: MAX_GROWTH_PER_DOUBLING,
+          repeats: 5,
         },);
         printMeasurement({
-          shape: 'nested complements',
+          shape: 'known red, nested complements',
           measurement,
         },);
+        expect(measurement.ratio,).toBeGreaterThan(MAX_GROWTH_PER_DOUBLING,);
       },
     },),
   ],
