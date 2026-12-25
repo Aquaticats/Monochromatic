@@ -396,7 +396,7 @@ pub fn new_commits_named_by_git(
 /// ```
 pub async fn new_commits_named_by_git_awaiting(
     plan: &UploadPlan,
-    query: &mut dyn GitQueryAwaiting,
+    query: &mut (dyn GitQueryAwaiting + Send),
 ) -> Option<Vec<String>> {
     if plan.everything || plan.refs.is_empty() || plan.confirmed_tracking_refs.is_empty() {
         return None;
