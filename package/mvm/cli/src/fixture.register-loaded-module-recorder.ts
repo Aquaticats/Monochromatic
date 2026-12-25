@@ -20,8 +20,8 @@ registerHooks({
     if (url.startsWith('file:',)) {
       process.stderr
         .write(
-        `MVM-LOADED-MODULE ${url}\n`,
-      );
+          `MVM-LOADED-MODULE ${url}\n`,
+        );
     }
     return nextLoad(url,);
   },
