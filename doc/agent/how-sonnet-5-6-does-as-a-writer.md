@@ -1749,6 +1749,30 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### Undo by keyboard, and the folder button as an icon, 2026-12-24
+
+- **Asked:**
+  two of the owner's answers of the evening,
+  in both apps.
+- **Time:**
+  about 51 minutes,
+  287 tool calls,
+  a history of 324,000 tokens.
+- **Done:**
+  both rules in both apps,
+  each seen failing when taken out,
+  and a header of Android that had never followed the old rule.
+  Its pictures come from the real window.
+- **Report against diff:**
+  it says that its first commits do not compile alone,
+  though two that stand alone were asked for,
+  and which calls no test drives.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
 ### The release's tests pass on Windows, 2026-12-24
 
 - **Asked:**
