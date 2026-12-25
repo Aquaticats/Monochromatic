@@ -8,6 +8,10 @@
  @module
  */
 
+import {
+  OPEN_KVM_RULE,
+  OPEN_KVM_RULE_PATH,
+} from '../kvm-device-open-to-every-account.ts';
 import { AwsCallError, } from './failure.ts';
 import {
   AWS_SCHEDULER_ROLE,
@@ -156,6 +160,8 @@ function toSeconds(instant: string,): string {
 
  @param endsAt - instant of the end, ISO 8601 in UTC
 
+ @param openKvm - whether every account of the guest may open `/dev/kvm`
+
  @param publicKey - public key line
 
  @returns the text
@@ -168,10 +174,12 @@ function toSeconds(instant: string,): string {
 export function awsUserData({
   afterSeconds,
   endsAt,
+  openKvm = false,
   publicKey,
 }: {
   readonly afterSeconds: number;
   readonly endsAt: string;
+  readonly openKvm?: boolean;
   readonly publicKey: string;
 },): string {
   return [
@@ -179,6 +187,15 @@ export function awsUserData({
     'ssh_authorized_keys:',
     // A JSON string is a YAML string.
     `  - ${JSON.stringify(publicKey,)}`,
+    ...((openKvm)
+      ? [
+        'bootcmd:',
+        '  - |',
+        `    echo '${OPEN_KVM_RULE}' > ${OPEN_KVM_RULE_PATH}`,
+        '    udevadm control --reload',
+        '    udevadm trigger --name-match=kvm || true',
+      ]
+      : []),
     'write_files:',
     '  - path: /etc/systemd/system/mvm-end.service',
     '    content: |',
