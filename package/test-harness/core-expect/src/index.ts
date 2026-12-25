@@ -14,9 +14,14 @@ export { expectTypeOf, } from 'expect-type';
 
 export { TwoSizeRatioInputError, } from './measurement-clock.ts';
 export {
+  assertGrowthOverSeries,
+  assertGrowthOverSeriesAsync,
+  MOST_SERIES,
+  TwoSizeRatioError,
+} from './linear-growth-bound.ts';
+export {
   expectLinearTimeGrowth,
   measureTwoSizeRatio,
-  TwoSizeRatioError,
 } from './two-size-ratio.ts';
 export {
   expectLinearTimeGrowthAsync,
@@ -26,7 +31,7 @@ export type { MeasurementClock, } from './measurement-clock.ts';
 export type {
   SizeTiming,
   TwoSizeMeasurement,
-} from './two-size-ratio.ts';
+} from './two-size-measurement-types.ts';
 
 export {
   expectWithinTimesOfControl,

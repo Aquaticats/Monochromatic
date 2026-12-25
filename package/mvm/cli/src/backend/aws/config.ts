@@ -17,10 +17,18 @@ import { parseToolCommand, } from '../../libvirt-tools.ts';
 export const AWS_COMMAND_ENV = 'MVM_AWS_COMMAND';
 
 /**
- Environment variable naming the profile every `aws` call uses; unset leaves the
- choice to the AWS CLI.
+ Environment variable naming the profile every `aws` call uses in place of
+ {@link AWS_OWN_PROFILE}.
  */
 export const AWS_PROFILE_ENV = 'MVM_AWS_PROFILE';
+
+/**
+ Profile every `aws` call uses when no variable names one: the sign-in made for
+ mvm, which can rent machines and nothing else. The CLI's own default is never
+ used unasked, since a person's default sign-in may hold every right of the
+ account.
+ */
+export const AWS_OWN_PROFILE = 'mvm';
 
 /**
  Environment variable naming an instance type outright, the backend's word for
@@ -149,13 +157,17 @@ export function awsCommand(): readonly [
 /**
  The profile every call names.
 
- @returns the value of {@link AWS_PROFILE_ENV}, or empty text
+ @returns the value of {@link AWS_PROFILE_ENV}, or {@link AWS_OWN_PROFILE}
 
  @example
  ```ts
- awsProfile(); // ''
+ awsProfile(); // 'mvm'
  ```
  */
 export function awsProfile(): string {
-  return (process.env[AWS_PROFILE_ENV] ?? '').trim();
+  /**
+   Profile the variable names, empty text when it names none.
+   */
+  const named = (process.env[AWS_PROFILE_ENV] ?? '').trim();
+  return (named === '') ? AWS_OWN_PROFILE : named;
 }

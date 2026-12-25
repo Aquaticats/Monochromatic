@@ -29,6 +29,7 @@ import type { RunCommitPort, } from './port.ts';
 export function keepingNoNewTemplate(port: RunCommitPort,): RunCommitPort {
   return {
     ...port,
+    keepsNoNewTemplate: true,
     async createTemplate(input,): Promise<void> {
       if (input.templatePresent)
         await port.createTemplate(input,);
