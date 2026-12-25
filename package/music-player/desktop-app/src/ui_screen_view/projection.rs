@@ -62,6 +62,10 @@ use music_player::player_content::{
 /// import { DEFAULT_PLAYING_TEMPLATE } from "music-player/template_model";
 /// ```
 use music_player::template_model::DEFAULT_PLAYING_TEMPLATE;
+/// Import the fields one row's supporting line reads.
+use music_player::template_model::TrackFields;
+/// Import the supporting-line trait so the folder prefix wrapper can wrap the template's maker.
+use music_player::track_supporting_line::SupportingLine;
 /// What:
 ///      `use music_player::title_prefix::{display_title, shared_prefix_len};`.
 ///  The title shortening that drops the prefix a folder's files share.
@@ -247,6 +251,69 @@ fn deck_title_of(
     return display_title(&stem, prefix, folder).to_string();
 }
 
+/// A supporting-line maker that gives a repeated song's row its folder.
+/// What:
+///     `inner` is the template's own maker and `folders` answers each queue index's folder override.
+/// Why:
+///     the template still draws the line,
+/// and only rows of a repeated name gain their folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class FolderSupportingLine implements SupportingLine { constructor(private inner, private folders) {} }
+/// ```
+struct FolderSupportingLine<'a> {
+    /// The template's own maker.
+    inner: &'a dyn SupportingLine,
+    /// Folder override for each queue index,
+    /// when its shown name repeats.
+    folders: &'a [Option<String>],
+}
+
+/// How a repeated song's folder joins its supporting line.
+impl SupportingLine for FolderSupportingLine<'_> {
+    /// What:
+    /// `evaluate` answers an ordinary row with the template's own line.
+    /// Why:
+    /// the trait's plain evaluation has no queue index to look a folder up by.
+    fn evaluate(
+        &self,
+        track: &TrackFields,
+    ) -> Option<String> {
+        return self.inner.evaluate(track);
+    }
+
+    /// What:
+    /// `evaluate_at` names the folder for a row whose name repeats,
+    /// and nothing where the folder has no name.
+    /// Why:
+    /// D171 tells two opened songs of one name apart,
+    /// and a template that already shows its folder gains no second one.
+    fn evaluate_at(
+        &self,
+        track: &TrackFields,
+        index_in_library: usize,
+    ) -> Option<String> {
+        let Some(Some(folder)) = self.folders.get(index_in_library) else {
+            return self.inner.evaluate(track);
+        };
+        let mut with_folder: TrackFields = track.clone();
+        with_folder.folder = folder.clone();
+        let mut without_folder: TrackFields = track.clone();
+        without_folder.folder = String::new();
+        let line_with: Option<String> = self.inner.evaluate(&with_folder);
+        let line_without: Option<String> = self.inner.evaluate(&without_folder);
+        if line_with != line_without {
+            return line_with;
+        }
+        let trimmed: String = line_with.unwrap_or_default().trim().to_string();
+        if trimmed.is_empty() {
+            return Some(folder.clone());
+        }
+        return Some(format!("{folder} \u{00b7} {trimmed}"));
+    }
+}
+
 /// What:
 /// `label_of` is the label of a page.
 /// Why:
@@ -316,7 +383,15 @@ pub fn view(
         duration_sec: state.duration,
         measures,
     };
-    let content = build_player_content(&input, supporting_line);
+    let content = if state.opened_songs {
+        let folder_lines = FolderSupportingLine {
+            inner: supporting_line,
+            folders: &state.opened_song_folders,
+        };
+        build_player_content(&input, &folder_lines)
+    } else {
+        build_player_content(&input, supporting_line)
+    };
     // A virtual letter folder (loose files) is not a directory, so its name is never stripped from a title.
     let strip_folder: &str = if matches!(all_pages.page(selected), Some(page) if page.identity.starts_with("root:"))
     {

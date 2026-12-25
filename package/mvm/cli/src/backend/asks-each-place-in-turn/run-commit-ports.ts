@@ -15,6 +15,7 @@
  */
 
 import { PODMAN_BASE_IMAGE, } from '../podman/config.ts';
+import { createAwsRunCommitPort, } from '../aws/run-commit-port.ts';
 import { beamRunCommitPort, } from '../beam/run-commit-port.ts';
 import { createGcloudRunCommitPort, } from '../gcloud/run-commit-port.ts';
 import { createLibvirtRunCommitPort, } from '../libvirt/run-commit-port.ts';
@@ -53,6 +54,10 @@ export function defaultRunCommitPorts(
   providers: Readonly<Record<ProviderName, Backend>>,
 ): ReadonlyMap<ProviderName, RunCommitPort> {
   return new Map<ProviderName, RunCommitPort>([
+    [
+      'aws',
+      createAwsRunCommitPort(),
+    ],
     [
       'beam',
       beamRunCommitPort,

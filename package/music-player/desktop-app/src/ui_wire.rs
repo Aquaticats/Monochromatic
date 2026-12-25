@@ -101,6 +101,7 @@ pub(crate) fn wire(
         open_folder_dialog(open_sender.clone());
     });
     crate::ui_overlays::wire(app, engine);
+    crate::ui_trash::wire(engine.sender());
     crate::ui_menu::wire(app, engine);
     // What:     Pass the engine handle to the Settings wiring. Comment on the changed call.
     // Why:      The memory setting sends a new limit to the peak cache actor directly.

@@ -1,0 +1,28 @@
+/**
+ What the backend of a provider, or the one that asks each place in turn, hands
+ to the shared `run-commit` when it starts a run.
+
+ @module
+ */
+
+import type { RunCommitAttempt, } from './port.ts';
+import type {
+  RunCommitArguments,
+  RunCommitAttemptsInput,
+} from './run-commit-plan.ts';
+import type { RecordedSizeReader, } from './run-commit-recorded-size.ts';
+
+/**
+ The caller's arguments, the places to try in their order, and what holds for
+ every one of them.
+ */
+export type WhatARunCommitCallIsGiven = {
+  readonly args: RunCommitArguments;
+  readonly attemptsFor: (
+    input: RunCommitAttemptsInput,
+  ) => readonly RunCommitAttempt[] | Promise<readonly RunCommitAttempt[]>;
+  readonly logName?: string;
+  readonly recordedSize?: RecordedSizeReader;
+  readonly root?: string;
+  readonly validateName: (name: string,) => void;
+};

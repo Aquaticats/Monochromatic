@@ -475,6 +475,58 @@ fn a_look_compared_with_a_list_that_changed_since_is_made_again() {
     assert!(run.controller.music_folder_start.look_retry.is_some(), "the folder is looked at again");
 }
 
+/// The last look,
+/// whose list changed under it after all retries,
+/// is planned off the controller.
+#[test]
+fn the_last_look_after_bounded_retries_is_planned_away_from_the_controller() {
+    crate::session::disposable_session_path();
+    let rig: Rig = Rig::new("sleep-last-look-plan");
+    let mut run: Run = rig.launch();
+    run.open(rig.library(), 2);
+    let listed: Arc<Vec<PathBuf>> = run.controller.queue.shared_tracks();
+    let added: PathBuf = rig.library().join("d.flac");
+    let plan: crate::change_plan::Plan = crate::change_plan::Plan {
+        removed: Vec::new(),
+        added: vec![added],
+        touched: Vec::new(),
+    };
+    let list: Option<crate::prepared_track_list::PreparedList> =
+        crate::prepared_track_list::PreparedList::edited(listed.as_slice(), &rig.library(), &plan);
+    run.controller.apply_look_plan(&rig.library(), &plan, list);
+    let walked: Arc<Vec<PathBuf>> = run.controller.queue.shared_tracks();
+    let plan_of_the_look: crate::change_plan::Plan = super::look::plan_of_a_look(listed.as_slice(), walked.as_slice(), &[]);
+    let (_events_in, events) = mpsc::channel::<LookEvent>();
+    let id: u64 = run.controller.music_folder_start.look_id;
+    // The look is older than the watcher's report, so the bounded retries are what decides its path.
+    run.controller.music_folder_start.look = Some(LookRun {
+        id,
+        generation: run.controller.music_folder_start.rescan_generation.wrapping_sub(1),
+        events,
+    });
+    run.controller.music_folder_start.look_retries = super::MAX_LOOK_RETRIES;
+    let _ = crate::walked::taken();
+    run.controller.handle_look_event(LookEvent::Done {
+        id,
+        root: rig.library(),
+        tracks: walked.as_ref().clone(),
+        plan: plan_of_the_look,
+        listed,
+        list: None,
+        observed: Vec::new(),
+        unanswered: Vec::new(),
+        gaps: crate::drive_answer::Gaps::of(&rig.library(), &[], &[]),
+    });
+    assert_eq!(crate::walked::taken(), 0, "the controller planned the last look");
+    let deadline: Instant = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    while run.controller.music_folder_start.look.is_some() {
+        assert!(Instant::now() < deadline, "the last look was not applied");
+        run.controller.poll_music_folder_events();
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert_eq!(run.controller.queue.len(), 3, "the last look's result was applied");
+}
+
 /// Where a restore stands,
 /// for the failure of a test that waits for the saved track.
 /// Why:

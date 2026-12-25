@@ -471,7 +471,7 @@ pub fn run_install_step(request: &StepRequest) -> StepOutcome {
             format!("{crate_dir}/{LOCKFILE_NAME}")
         };
         // A library may ignore its lockfile on purpose; such a package gets no lockfile made for it,
-        // the same rule that leaves an ignored crate directory to cargo (`shadow_step.rs`, `prepare`).
+        // the same rule that leaves an ignored crate directory to cargo (`shadow_step_preparation.rs`, `prepare`).
         if crate::git_base::is_git_ignored(&catalog_root, &lock_relative) {
             return StepOutcome::Skipped(format!(
                 "{crate_dir} has no {LOCKFILE_NAME} and git ignores it"

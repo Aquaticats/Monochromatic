@@ -49,6 +49,8 @@ import {
   GUEST_METRICS_VERSION,
   RUN_COMMIT_METRICS_PATH,
   RUN_RECORDS_DIR_ENV,
+  RUN_RECORD_VERSION,
+  jobKeyOf,
   GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,
   GCLOUD_HYPERDISK_QUOTA_METRIC,
   RUN_COMMIT_KEPT_DISK_LIFETIME_MS,
@@ -58,6 +60,7 @@ import {
   resultTargetsOf,
   RUN_COMMIT_DISK_WEIGHT,
   RUN_COMMIT_REPOSITORY_DIR,
+  RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
   runCommitNeedsOf,
   runCommitPreparationScriptOf,
   runCommitScriptOf,
@@ -110,6 +113,30 @@ import { endAtTheLastResort, } from './fixture.wait-with-an-end.ts';
  launcher needs Node on the restricted test `PATH`.
  */
 const GIT_DIRECTORY = '/usr/bin';
+
+/**
+ Deadline of one listing call in the late-listing cases, small so the test does
+ not wait a real minute.
+ */
+const LATE_LISTING_TIMEOUT_MS = 3_000;
+
+/**
+ Bounded wait for an answer in the late-listing cases, small so the test does
+ not wait two real minutes.
+ */
+const LATE_LISTING_ANSWER_WAIT_MS = 12_000;
+
+/**
+ Pause between two listing tries in the late-listing cases.
+ */
+const LATE_LISTING_ANSWER_PAUSE_MS = 1;
+
+/**
+ Longest the never-answering listing case may take together, far above its
+ small bounds and far below a real minute-long wait.
+ */
+const NEVER_ANSWERING_LISTING_CASE_MS = 60_000;
+
 
 /**
  The account processor quota refusal a real shared-tier create answered on
@@ -364,6 +391,86 @@ function subcommandOf(call: readonly string[],): string[] {
    */
   const at = call.indexOf('vm',);
   return call.slice(at + 1,);
+}
+
+/**
+ Writes one made-up successful measured record for the fixture's job under a
+ records folder, at the given processor count and memory.
+
+ @param fields - folder to write into and size to record
+
+ @returns the records folder path
+ */
+async function writeFixtureRunRecord({
+  directory,
+  memoryGiB,
+  vcpus,
+}: {
+  readonly directory: string;
+  readonly memoryGiB: number;
+  readonly vcpus: number;
+},): Promise<string> {
+  await mkdir(directory, { recursive: true, },);
+  /**
+   Job identity a fixture worktree's `run-commit -- true` records under.
+   */
+  const job = {
+    command: 'true',
+    packageFolder: '.',
+    repository: 'https://example.invalid/owner/repo.git',
+  };
+  await writeFile(
+    join(directory, `${jobKeyOf(job,)}.json`,),
+    JSON.stringify({
+      job,
+      records: [
+        {
+          commandSeconds: 10,
+          cost: { amount: 0.001, currency: 'USD', },
+          date: '2026-12-25T10:00:00.000Z',
+          job,
+          kind: 'virtual-machine',
+          provider: 'beam',
+          size: { memoryGiB, vcpus, },
+          setupSeconds: 20,
+          status: 0,
+          usage: {
+            averageProcessors: vcpus * 0.6,
+            commandSeconds: 10,
+            cpuSeconds: 12,
+            highestProcessors: vcpus * 0.75,
+            machineCreateSeconds: 5,
+            memoryKills: 0,
+            peakMemoryBytes: 536_870_912,
+            setupSeconds: 20,
+          },
+          version: RUN_RECORD_VERSION,
+        },
+      ],
+      version: RUN_RECORD_VERSION,
+    },),
+  );
+  return directory;
+}
+
+/**
+ Reads the value after one flag in a recorded argument vector.
+
+ @param args - argument vector
+
+ @param flag - flag whose value follows it
+
+ @returns the value, or empty text when the flag is absent
+ */
+function flagValueOf({ args, flag }: {
+  readonly args: readonly string[];
+  readonly flag: string;
+},): string {
+  /**
+   Position of the flag in the argument vector.
+   */
+  const at = args.indexOf(flag,);
+  return (at === (-1)) ? '' : args[at + 1] ?? '';
 }
 
 /**
@@ -1265,6 +1372,7 @@ await describe({
              The script as a machine runs it, with its checkout inside the sandbox.
              */
             const script = runCommitScriptOf({
+              home: sandbox.home,
               repositoryDir: join(sandbox.home, 'machine', 'repository',),
               source: {
                 commit: fixture.commit,
@@ -2283,6 +2391,68 @@ await describe({
           },
         },),
         it({
+          name: 'asks the recorded cheap size without caller numbers, keeps the default with no record, and leaves a named size untouched',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareBeamWorld({ machines: {}, sandbox, },);
+            /**
+             Folder holding one made-up record at two processors and four gibibytes.
+             */
+            const withRecords = await writeFixtureRunRecord({
+              directory: join(sandbox.state, 'run-records-choice',),
+              memoryGiB: 4,
+              vcpus: 2,
+            },);
+            /**
+             Empty records folder for the run with no history.
+             */
+            const withoutRecords = join(sandbox.state, 'run-records-empty',);
+            await mkdir(withoutRecords, { recursive: true, },);
+            /**
+             Runs the command on Beam with one records folder.
+             */
+            async function runWithRecords(recordsDir: string, extra: readonly string[],) {
+              return await runCli({
+                args: ['run-commit', ...extra, '--', 'true',],
+                backendWords: ['--backend', 'beam',],
+                env: {
+                  ...cliEnv({ sandbox, state, },),
+                  [RUN_RECORDS_DIR_ENV]: recordsDir,
+                },
+                sandbox: { ...sandbox, },
+                cwd: fixture.work,
+              },);
+            }
+            /**
+             Last `beam vm new` argument vector recorded so far.
+             */
+            async function lastNewArgs(): Promise<readonly string[]> {
+              const calls = await beamCalls({ state, },);
+              return calls.filter(function isNew(call,) {
+                return subcommandOf(call,)[0] === 'new';
+              },).at(-1,) ?? [];
+            }
+            const noHistory = await runWithRecords(withoutRecords, [],);
+            expect(noHistory.exitCode,).toBe(0,);
+            expect(noHistory.stderr,).toContain('no successful measured run of this job',);
+            const defaultArgs = await lastNewArgs();
+            expect(flagValueOf({ args: defaultArgs, flag: '--cpu', }),).toBe('4',);
+            expect(flagValueOf({ args: defaultArgs, flag: '--memory', }),).toBe('8192',);
+            const withHistory = await runWithRecords(withRecords, [],);
+            expect(withHistory.exitCode,).toBe(0,);
+            expect(withHistory.stderr,).toContain('mvm: taking 2 vCPUs and 4 GiB because',);
+            const recordedArgs = await lastNewArgs();
+            expect(flagValueOf({ args: recordedArgs, flag: '--cpu', }),).toBe('2',);
+            expect(flagValueOf({ args: recordedArgs, flag: '--memory', }),).toBe('4096',);
+            const named = await runWithRecords(withRecords, ['--vcpus', '8', '--memory', '16',],);
+            expect(named.exitCode,).toBe(0,);
+            const namedArgs = await lastNewArgs();
+            expect(flagValueOf({ args: namedArgs, flag: '--cpu', }),).toBe('8',);
+            expect(flagValueOf({ args: namedArgs, flag: '--memory', }),).toBe('16384',);
+          },
+        },),
+        it({
           name: 'asks nothing about its use under --no-run-report',
           fn: async () => {
             await using sandbox = await createSandbox({},);
@@ -2660,6 +2830,74 @@ await describe({
           },
         },),
         it({
+          name: 'asks the recorded cheap machine type without caller numbers, keeps the default with no record, and leaves a named size untouched',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: [
+                  { guestCpus: 2, memoryMb: 4_096, name: 'n4-highcpu-2', zone: 'northamerica-northeast1-a', },
+                  { guestCpus: 2, memoryMb: 4_096, name: 'n4-highcpu-2', zone: 'northamerica-northeast1-b', },
+                  { guestCpus: 4, memoryMb: 8_192, name: 'n4-highcpu-4', zone: 'northamerica-northeast1-a', },
+                  { guestCpus: 4, memoryMb: 8_192, name: 'n4-highcpu-4', zone: 'northamerica-northeast1-b', },
+                ],
+                zones: gcloudStandardZones(),
+              },
+            },);
+            /**
+             Folder holding one made-up record at two processors and four gibibytes.
+             */
+            const withRecords = await writeFixtureRunRecord({
+              directory: join(sandbox.state, 'run-records-choice',),
+              memoryGiB: 4,
+              vcpus: 2,
+            },);
+            /**
+             Empty records folder for the run with no history.
+             */
+            const withoutRecords = join(sandbox.state, 'run-records-empty',);
+            await mkdir(withoutRecords, { recursive: true, },);
+            /**
+             Runs the command on Google Cloud with one records folder.
+             */
+            async function runWithRecords(recordsDir: string, extra: readonly string[],) {
+              return await runCli({
+                args: ['run-commit', ...extra, '--', 'true',],
+                backendWords: ['--backend', 'gcloud',],
+                env: {
+                  ...await gcloudCliEnv({ sandbox, state, },),
+                  [RUN_RECORDS_DIR_ENV]: recordsDir,
+                },
+                sandbox: { ...sandbox, },
+                cwd: fixture.work,
+              },);
+            }
+            /**
+             Machine type the last `gcloud compute instances create` call asked for.
+             */
+            async function lastMachineType(): Promise<string> {
+              const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
+              const args = creates.at(-1,) ?? [];
+              return args.find(function isType(arg,) {
+                return arg.startsWith('--machine-type=',);
+              },) ?? '';
+            }
+            const noHistory = await runWithRecords(withoutRecords, [],);
+            expect(noHistory.exitCode,).toBe(0,);
+            expect(noHistory.stderr,).toContain('no successful measured run of this job',);
+            expect(await lastMachineType(),).toBe('--machine-type=n4-highcpu-4',);
+            const withHistory = await runWithRecords(withRecords, [],);
+            expect(withHistory.exitCode,).toBe(0,);
+            expect(withHistory.stderr,).toContain('mvm: taking 2 vCPUs and 4 GiB because',);
+            expect(await lastMachineType(),).toBe('--machine-type=n4-highcpu-2',);
+            const named = await runWithRecords(withRecords, ['--vcpus', '4', '--memory', '8',],);
+            expect(named.exitCode,).toBe(0,);
+            expect(await lastMachineType(),).toBe('--machine-type=n4-highcpu-4',);
+          },
+        },),
+        it({
           name: 'makes a first run from a candidate Ubuntu boot disk and keeps the labelled template disk after destroying the instance',
           fn: async () => {
             await using sandbox = await createSandbox({},);
@@ -2998,6 +3236,95 @@ await describe({
             expect(creates.at(0,),).toContain('--zone=us-central1-a',);
             expect(creates.at(1,),).toContain('--machine-type=e2-standard-4',);
             expect(creates.at(1,),).toContain('--zone=northamerica-northeast1-a',);
+          },
+        },),
+        it({
+          name: 'boots a kept disk in its own zone from the disk type gcloud prints as a resource URL',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const templateName = await worktreeMachineNameOf({ root: fixture.work, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                disks: [
+                  {
+                    labels: { 'mvm-template': templateName, mvm: 'true', },
+                    name: `mvm-${templateName}`,
+                    type: 'pd-balanced',
+                    zone: 'northamerica-northeast1-a',
+                  },
+                ],
+                machineTypes: [
+                  { guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone: 'us-central1-a', },
+                  { guestCpus: 4, memoryMb: 16_384, name: 'e2-standard-4', zone: 'northamerica-northeast1-a', },
+                ],
+                zones: [
+                  { name: 'us-central1-a', region: 'us-central1', status: 'UP', },
+                  { name: 'northamerica-northeast1-a', region: 'northamerica-northeast1', status: 'UP', },
+                ],
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--vcpus', '4', '--quota-wait-seconds', '0', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            const creates = (await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },))
+              .map(function oneLine(call,) {
+                return call.join(' ',);
+              },);
+            expect(creates,).toHaveLength(1,);
+            expect(creates.at(0,),).toContain('--machine-type=e2-standard-4',);
+            expect(creates.at(0,),).toContain('--zone=northamerica-northeast1-a',);
+            expect(creates.at(0,),).toContain(`--disk=name=mvm-${templateName},boot=yes`,);
+          },
+        },),
+        it({
+          name: 'says in one line why a run leaves the kept disk behind when its zone has no capacity',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const templateName = await worktreeMachineNameOf({ root: fixture.work, },);
+            const keptZone = 'northamerica-northeast1-a';
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                disks: [
+                  {
+                    labels: { 'mvm-template': templateName, mvm: 'true', },
+                    name: `mvm-${templateName}`,
+                    type: 'pd-balanced',
+                    zone: keptZone,
+                  },
+                ],
+                machineTypes: [
+                  { guestCpus: 4, memoryMb: 16_384, name: 'e2-standard-4', zone: keptZone, },
+                  { guestCpus: 4, memoryMb: 8_192, name: 'c3-highcpu-4', zone: 'us-central1-a', },
+                ],
+                spotCapacityZones: [keptZone,],
+                standardCapacityZones: [keptZone,],
+                zones: [
+                  { name: keptZone, region: 'northamerica-northeast1', status: 'UP', },
+                  { name: 'us-central1-a', region: 'us-central1', status: 'UP', },
+                ],
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--vcpus', '4', '--quota-wait-seconds', '0', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            expect(result.stderr,).toContain(`leaving the kept template disk mvm-${templateName} in ${keptZone} behind:`,);
+            expect(result.stderr,).toContain('zone capacity refused',);
+            const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
+            expect(creates.at(-1,)?.join(' ',),).toContain('--zone=us-central1-a',);
           },
         },),
         it({
@@ -3939,6 +4266,127 @@ await describe({
             expect((world.disks ?? [])[0]?.name,).toBe(diskName,);
             expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },),)
               .toEqual([],);
+          },
+        },),
+        it({
+          name: 'asks a late instances listing again until it answers and ends the run with the command\'s status',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                instanceListHangsTimes: 1,
+                machineTypes: gcloudStandardMachineTypes(),
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: {
+                ...await gcloudCliEnv({ sandbox, state, },),
+                MVM_GCLOUD_ANSWER_PAUSE_MS: String(LATE_LISTING_ANSWER_PAUSE_MS,),
+                MVM_GCLOUD_ANSWER_WAIT_MS: String(LATE_LISTING_ANSWER_WAIT_MS,),
+                MVM_GCLOUD_LIST_TIMEOUT_MS: String(LATE_LISTING_TIMEOUT_MS,),
+              },
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode === 0 ? '' : result.stderr,).toBe('',);
+            expect(result.exitCode,).toBe(0,);
+            expect(await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },),)
+              .toHaveLength(1,);
+            expect(await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'delete', },),)
+              .toHaveLength(1,);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.instances ?? [],).toEqual([],);
+            expect(world.disks ?? [],).toHaveLength(1,);
+          },
+        },),
+        it({
+          name: 'says the machine is gone when a listing answers without it',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: gcloudStandardMachineTypes(),
+                machineVanishesAfterReadinessProbe: true,
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,);
+            expect(result.stderr,).toContain('is gone',);
+            expect(result.stderr,).not.toContain('no Google Cloud machine is named',);
+          },
+        },),
+        it({
+          name: 'ends with a bounded honest message saying this computer got no answer from gcloud when a listing never answers',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                instanceListNeverAnswers: true,
+                machineTypes: gcloudStandardMachineTypes(),
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const started = Date.now();
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: {
+                ...await gcloudCliEnv({ sandbox, state, },),
+                MVM_GCLOUD_ANSWER_PAUSE_MS: String(LATE_LISTING_ANSWER_PAUSE_MS,),
+                MVM_GCLOUD_ANSWER_WAIT_MS: String(LATE_LISTING_ANSWER_WAIT_MS,),
+                MVM_GCLOUD_LIST_TIMEOUT_MS: String(LATE_LISTING_TIMEOUT_MS,),
+              },
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).not.toBe(0,);
+            expect(result.stderr,).toContain('this computer got no answer from gcloud',);
+            expect(result.stderr,).not.toContain('is gone',);
+            expect(Date.now() - started,).toBeLessThan(NEVER_ANSWERING_LISTING_CASE_MS,);
+          },
+        },),
+        it({
+          name: 'tries an SSH readiness probe ended by a signal again and runs the command',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: gcloudStandardMachineTypes(),
+                signalledOnce: '--command=true',
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode === 0 ? '' : result.stderr,).toBe('',);
+            expect(result.exitCode,).toBe(0,);
+            const sweeps = await gcloudCallsOf({ first: 'compute', second: 'ssh', state, },);
+            expect(sweeps.filter(function isReadiness(call,) {
+              return call.includes('--command=true',);
+            },).length,).toBeGreaterThanOrEqual(2,);
           },
         },),
       ],

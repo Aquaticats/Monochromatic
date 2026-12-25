@@ -10,21 +10,21 @@ import {
 import { promisify, } from 'node:util';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { VM_PREFIX, } from '@monochromatic-dev/mvm-cli/ts/config.ts';
+import { create, } from '@monochromatic-dev/mvm-cli/ts/create.ts';
+import { destroy, } from '@monochromatic-dev/mvm-cli/ts/destroy.ts';
 import {
   type ExecResult,
-  create,
-  destroy,
   exec as runGuest,
-  list,
-  pushFile as pushGuestFile,
-  virsh,
-} from '@monochromatic-dev/mvm-cli/ts';
-import { VM_PREFIX, } from '@monochromatic-dev/mvm-cli/ts/config.ts';
+} from '@monochromatic-dev/mvm-cli/ts/exec.ts';
+import { pushFile as pushGuestFile, } from '@monochromatic-dev/mvm-cli/ts/file-transfer.ts';
+import { list, } from '@monochromatic-dev/mvm-cli/ts/list.ts';
+import { virsh, } from '@monochromatic-dev/mvm-cli/ts/virsh.ts';
+import { isAbortSignalAborted, } from '@monochromatic-dev/terminal-recording-recorder/ts/abort-signal-state.ts';
 import {
   RecordingEnvironmentError,
   RecordingInterruptedError,
-  isAbortSignalAborted,
-} from '@monochromatic-dev/terminal-recording-recorder/ts';
+} from '@monochromatic-dev/terminal-recording-recorder/ts/errors.ts';
 
 /**
  Recording limits and encoder settings.
