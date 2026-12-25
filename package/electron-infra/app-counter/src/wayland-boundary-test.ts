@@ -12,6 +12,7 @@
  ```
  */
 
+import { expectFirstWindowWithinTimesOfSmallest, } from '@monochromatic-dev/electron-infra-core/ts/wayland-first-window.ts';
 import { runWaylandElectronBoundaryTest, } from '@monochromatic-dev/electron-infra-core/ts/wayland-test.ts';
 
 /**
@@ -47,6 +48,13 @@ async function runElectronCounterWaylandBoundaryTest(): Promise<void> {
         expected: { count: 1, },
       },
     ],
+  },);
+  // Measurement only: the bound is set once the spread is known.
+  await expectFirstWindowWithinTimesOfSmallest({
+    what: 'the counter app',
+    packageRoot: process.cwd(),
+    mostTimes: 100,
+    rounds: 10,
   },);
 }
 

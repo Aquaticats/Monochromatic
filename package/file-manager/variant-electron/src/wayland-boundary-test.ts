@@ -21,6 +21,7 @@ import {
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { join, } from 'node:path';
 
+import { expectFirstWindowWithinTimesOfSmallest, } from '@monochromatic-dev/electron-infra-core/ts/wayland-first-window.ts';
 import { runWaylandElectronBoundaryTest, } from '@monochromatic-dev/electron-infra-core/ts/wayland-test.ts';
 
 import {
@@ -232,6 +233,17 @@ async function runFileManagerWaylandBoundaryTest(): Promise<void> {
         },
       },
     ],
+  },);
+  // Measurement only: the bound is set once the spread is known.
+  await expectFirstWindowWithinTimesOfSmallest({
+    what: 'the Electron file manager',
+    appEnvironment: {
+      [ROOT_DIRECTORY_ENVIRONMENT_VARIABLE]: fixture.rootPath,
+      [DEBUG_TINT_ENVIRONMENT_VARIABLE]: '1',
+    },
+    packageRoot: process.cwd(),
+    mostTimes: 100,
+    rounds: 10,
   },);
 }
 

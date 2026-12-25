@@ -345,7 +345,7 @@ export async function expectOkControlCommand(
  listsAWindow({ reply: 'ok 0' }); // false
  ```
  */
-function listsAWindow({ reply, }: { readonly reply: string; },): boolean {
+export function listsAWindow({ reply, }: { readonly reply: string; },): boolean {
   return reply.startsWith('ok ',) && (reply !== 'ok 0');
 }
 
