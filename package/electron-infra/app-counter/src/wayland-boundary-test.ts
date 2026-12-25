@@ -12,6 +12,7 @@
  ```
  */
 
+import { expectFirstWindowWithinTimesOfSmallest, } from '@monochromatic-dev/electron-infra-core/ts/wayland-first-window.ts';
 import { runWaylandElectronBoundaryTest, } from '@monochromatic-dev/electron-infra-core/ts/wayland-test.ts';
 
 /**
@@ -23,6 +24,13 @@ import { runWaylandElectronBoundaryTest, } from '@monochromatic-dev/electron-inf
  ```
  */
 const statePathEnvironmentVariable = 'MONOCHROMATIC_ELECTRON_COUNTER_STATE_PATH';
+
+/**
+ Most the fastest first window of the counter app may take, as a multiple of the smallest Electron window's: the ratio measured,
+ with a third more. On 2026-12-25 on GitHub's runner (run 51759180334 of `push-checks.yml`) its fastest of ten turns took 362.6 ms
+ against 349.2 ms, 1.04 times, and the turns of one round gave 0.92 to 1.18 times.
+ */
+const MOST_TIMES_THE_SMALLEST_WINDOW = 1.35;
 
 /**
  Runs the complete pure-Wayland interaction test.
@@ -47,6 +55,11 @@ async function runElectronCounterWaylandBoundaryTest(): Promise<void> {
         expected: { count: 1, },
       },
     ],
+  },);
+  await expectFirstWindowWithinTimesOfSmallest({
+    what: 'the counter app',
+    packageRoot: process.cwd(),
+    mostTimes: MOST_TIMES_THE_SMALLEST_WINDOW,
   },);
 }
 

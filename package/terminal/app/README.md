@@ -79,8 +79,8 @@ waits for the marker in a picture of the window,
 closes the window
 and expects exit status 0 and no error line.
 The plain `test` task leaves this test out.
-[The module that starts a program in the compositor](tests/running_a_built_program_in_a_headless_compositor/mod.rs)
-is used by the file manager's test too.
+[The crate that starts a program in the compositor](../../nested-wayland-session/starting-a-program-in-a-test-rust/README.md)
+is shared with the other window tests.
 
 The host needs what `build` needs (`cargo`,
 `zig`,
