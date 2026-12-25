@@ -66,7 +66,7 @@ pub(crate) fn request_for_git_built(
     amend: bool,
     drawn: Option<std::path::PathBuf>,
 ) -> CommitRequest {
-    let _ = crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::write_correction_debts(ready.scratch.0.as_path(), ready.worktree_records.as_slice(), native_inputs.capture.layout.object_format);
+    let _ = crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::write_correction_debts(ready.scratch.0.as_path(), ready.worktree_records.as_slice(), crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::from_name(native_inputs.capture.layout.object_format.as_str()));
     return CommitRequest {
         id: id.to_string(),
         repository: ready.repository.clone(),
