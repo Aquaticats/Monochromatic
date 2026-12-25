@@ -47,7 +47,9 @@ fn fixture_snapshot(
 ) -> (RulesEntry, RulesSnapshot) {
     let directory = crate::test_scratch::scratch_root()
         .join(format!("scanner-cached-{label}-{}", std::process::id()));
-    std::fs::create_dir(&directory).expect("fresh fixture");
+    // An earlier run that had the same process number may have left the folder; a missing one is no fault
+    let _ = std::fs::remove_dir_all(&directory);
+    std::fs::create_dir_all(&directory).expect("fresh fixture");
     let path = directory.join("rules");
     std::fs::write(&path, text).expect("fixture rules");
     let entry = RulesEntry {
