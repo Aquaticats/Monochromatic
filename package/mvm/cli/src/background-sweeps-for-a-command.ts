@@ -102,19 +102,6 @@ export async function sweepMachinesOfEndedRuns({
         .write(`mvm: could not sweep the machines runs left: ${caughtValueText(error,)}\n`,);
     }
   }
-  /**
-   Whether this command starts the Google Cloud gone-run machine sweep itself.
-   */
-  const sweepsGcloudMachines = (kind === 'gcloud')
-    && (cmd !== 'runCommit')
-    && (cmd !== 'destroy');
-  if (sweepsGcloudMachines) {
-    /**
-     Module starting the detached Google Cloud gone-run machine sweep.
-     */
-    const { startGcloudGoneRunMachineSweep, } = await import('./backend/gcloud/gone-run-machine-sweep-worker.ts');
-    startGcloudGoneRunMachineSweep();
-  }
 }
 
 //endregion Command sweeps
