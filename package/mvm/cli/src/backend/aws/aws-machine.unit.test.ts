@@ -10,6 +10,7 @@
 import {
   mkdir,
   readFile,
+  rm,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -521,6 +522,48 @@ await describe({
       },
     },),
     it({
+      name: 'refuses a name whose record this computer lost, from what the region lists',
+      fn: async () => {
+        await using made = await machineCase(worldOf(),);
+        await made.mvm(CREATE,);
+        await rm(join(made.data, 'machines', 'dev.json',),);
+        const again = await made.mvm(CREATE,);
+        expect(again.exitCode,).toBe(1,);
+        expect(again.stderr,).toContain('a machine named dev already stands in us-east-1',);
+        expect((await standing(made.state,)).machines,).toEqual(['running',],);
+      },
+    },),
+    it({
+      name: 'refuses a name standing in another region than it would rent in',
+      fn: async () => {
+        await using made = await machineCase(worldOf(),);
+        await made.mvm(CREATE,);
+        const elsewhere = await made.mvm(['create', 'dev', '--location', 'eu-west-1',],);
+        expect(elsewhere.exitCode,).toBe(1,);
+        expect(elsewhere.stderr,).toContain('a machine named dev already stands in us-east-1',);
+        expect((await standInMachines(made.state,)).length,).toBe(1,);
+      },
+    },),
+    it({
+      name: 'refuses a name another create is making',
+      fn: async () => {
+        await using made = await machineCase(worldOf({ held: 'ec2 create-fleet', },),);
+        const first = made.mvm(CREATE,);
+        await until({
+          so: async function machineMade() {
+            return (await standInMachines(made.state,)).length === 1;
+          },
+          what: 'the first create\'s machine',
+        },);
+        const second = await made.mvm(CREATE,);
+        await releaseStandIns(made.state,);
+        expect(second.exitCode,).toBe(1,);
+        expect(second.stderr,).toContain('is making a machine named dev',);
+        expect((await first).exitCode,).toBe(0,);
+        expect((await standInMachines(made.state,)).length,).toBe(1,);
+      },
+    },),
+    it({
       name: 'waits and asks again while Amazon does not know the new role yet',
       fn: async () => {
         await using made = await machineCase(worldOf({ profileUnknownTimes: 2, },),);
@@ -807,6 +850,26 @@ await describe({
         expect(destroyed.exitCode,).toBe(1,);
         expect(destroyed.stderr,).toContain('may still stand and bill',);
         expect(await filesIn(join(made.data, 'machines',),),).toEqual(['dev.json',],);
+      },
+    },),
+    it({
+      name: 'says a machine may still stand in a region a destroy could not ask',
+      fn: async () => {
+        await using made = await machineCase(worldOf(),);
+        await made.mvm(CREATE,);
+        await rm(join(made.data, 'machines', 'dev.json',),);
+        const world = worldOf();
+        await made.rewrite({
+          ...world,
+          regions: {
+            ...world.regions,
+            'eu-west-1': { refuses: 'An error occurred (UnauthorizedOperation) when calling the DescribeInstances operation: no', },
+          },
+        },);
+        const destroyed = await made.mvm(['destroy', 'dev',],);
+        expect(destroyed.exitCode,).toBe(1,);
+        expect(destroyed.stderr,).toContain('may still stand and bill in a region that did not answer: eu-west-1',);
+        expect((await standing(made.state,)).machines,).toEqual(['terminated',],);
       },
     },),
     it({
