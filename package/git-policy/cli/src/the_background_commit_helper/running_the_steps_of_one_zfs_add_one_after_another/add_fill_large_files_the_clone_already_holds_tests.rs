@@ -41,9 +41,8 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 /// The fixture's removal.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-/// The inode tells a written file from a file left alone.
-use std::os::unix::fs::MetadataExt as _;
-/// The executable bit of one control.
+/// The executable bit of one control;
+/// the inode that tells a written file from one left alone comes with the module's own `MetadataExt`.
 use std::os::unix::fs::PermissionsExt as _;
 /// The fixture's paths.
 use std::path::PathBuf;
