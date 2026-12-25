@@ -279,6 +279,7 @@ pub(crate) use test_modules::{
     ui_render_support,
     ui_test_shortcuts,
     ui_test_support,
+    wine_for_tests,
 };
 
 /// Window binding for the track menu:
@@ -1250,7 +1251,6 @@ fn main() -> Result<()> {
         if let Some(root) = session.source_root {
             engine.send(Command::RestoreWhenThere {
                 root,
-                selected: session.selected,
                 position: session.position_secs,
                 playback_mode: session.playback_mode,
             });

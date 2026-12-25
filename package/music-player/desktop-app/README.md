@@ -216,7 +216,6 @@ a single watched Source Root and broad codec coverage.
    and the opening after it sleeps again.
    Only the first opening of a read-only folder waits for a failed write before its levels and saved track come.
    A folder opened for the first time shows its rows in batches while it is walked.
-   When the store is first needed the cache deletes legacy unencrypted `decisions.db` and `peaks.db` files and their sidecars.
    During a folder listing each finished folder's time locks are tried.
    At the end of the listing the keystore answer and then Opus locks are tried when none opened.
    A restore asks the keystore alongside the walk and opens the saved track from whichever secret arrives first.
@@ -358,6 +357,10 @@ the folder at the saved path is left alone only when something says it is anothe
   since an unplugged drive leaves one where it was mounted.
 - A refused folder gets nothing written into it,
   and is not read again until something is plugged in or out.
+
+On a distant SMB share,
+two folders asked at once can gain nothing because the kernel's SMB client holds a small request until the one before is answered ([why and the `tcpnodelay` mount option](../../../doc/troubleshooting/linux-smb-client-holds-back-small-requests-until-the-one-before-is-answered.md));
+the player cannot set a mount's options.
 
 When the saved path does not fit,
 the folder is searched for,
@@ -932,7 +935,6 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    save and restore of the last session under the platform config directory
   (the Source Root,
    the selected track as a sealed relative path in `selected_sealed` when a cache secret is open,
-   with legacy plaintext `selected` still read,
    the position,
    the playback mode,
   the two template texts,
@@ -950,8 +952,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   the launch restore rebuilds the queue).
    The record shapes and their defaults are in `session_record.rs`,
    the atomic replacement of the file is in `session_file_replacement.rs`,
-   and `session.rs` reads,
-   migrates and saves through them.
+   and `session.rs` reads and saves through them.
 - `src/waiting_for_a_folder.rs` and `src/controller_waiting_for_the_folder.rs`:
   a start asks nothing of the music's drive on the window's thread.
   A thread of its own looks for the saved folder,
@@ -1020,8 +1021,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the encrypted peak cache.
    `peakcache.rs` holds the `config_dir/peak-cache` folder,
    the build-time decoder-stack cache identity from `Cargo.lock`,
-   the in-memory file-version token used by reload and sweep checks,
-   and the deletion of legacy plain cache files.
+   the in-memory file-version token used by reload and sweep checks.
    The actor in `peakcache_service.rs` and its modules owns `truepeak_core::PrivacyCacheLibrary`,
    the page catalog,
    read-ahead,
@@ -1470,9 +1470,21 @@ and `:test:windows-gnu` cross-compiles the tests and runs them under Wine.
 Both run in a container capped at 6 GiB of memory and 4 CPUs.
 This proves the GNU toolchain and most of the code;
 it is not a Windows run.
-The cross build has no icon (the icon is embedded by a build script that runs only on a Windows host),
-and six tests fail or hang under Wine that pass on the Windows runners;
-`doc/troubleshooting/music-player-windows-build-and-test.md` lists them with what was and was not found.
+The cross build has no icon (the icon is embedded by a build script that runs only on a Windows host).
+The image sets `LANG=C.UTF-8`,
+because Wine converts Windows' 16-bit file names to Unix bytes through the locale,
+and without a UTF-8 locale a folder or track name with Japanese or Cyrillic characters fails with file not found.
+Six tests return early only under Wine,
+asked by whether ntdll exports `wine_get_version`:
+five because Wine keeps a deleted file's name visible while a handle to it is open (the named-path removal,
+the self-pointing junction,
+the late answer about a removed playing track,
+and the million-track add and delete),
+and the hidden window of the Windows motion setting because Wine creates no window without an X11 display.
+The image installs `noto-fonts`,
+`noto-fonts-cjk` and `inter-font` and runs `fc-cache --force`,
+because Slint's software renderer finds no fallback font without them under Wine.
+`doc/troubleshooting/music-player-windows-build-and-test.md` records the Wine answers and the probes behind them.
 `nextest.windows-gnu.toml` ends a hung test after five minutes.
 To start the program under Wine,
 use a virtual desktop (`wine explorer /desktop=mp,1280x800 music-player.exe`):
@@ -3067,7 +3079,7 @@ or a successful recovery,
 allows a new warning.
 The player stores keyed hashes in `unplayable-notices.json` next to `session.json`,
 keyed with the OS-keystore peak-cache secret when one is available.
-Without that secret deduplication stays in memory and any legacy unkeyed file is removed.
+Without that secret deduplication stays in memory.
 The entries contain no names or tags.
 If the file's metadata is unavailable or the record cannot be written,
 the memory lasts only until exit.
@@ -3358,7 +3370,6 @@ as with the record of folders that refused writes.
 
 On exit the engine saves the Source Root path,
 the selected track as a sealed relative path in `selected_sealed` when a cache secret is open,
-with legacy plaintext `selected` still read,
 the playback position and `position_written_at_nanos`,
 which pairs that position with the library and track it belongs to and lets a start take whichever of the session and the music folder's listening state is newer for the same track,
 with a clock set back still ordering the later write after the earlier one;
@@ -3370,9 +3381,7 @@ the roaming AppData config directory on Windows,
 all resolved by the `directories` crate).
 It deliberately does not save the queue or a current index:
 the queue is re-derived from the Source Root,
-so only the root and the chosen track need persisting,
-and an older session file written by a previous version (carrying a queue and index) degrades gracefully,
-its unknown fields ignored and its missing ones defaulted.
+so only the root and the chosen track need persisting.
 The file also carries the four text sizes of the Text size setting and the memory limit of the Memory for track levels
 setting as `memory_limit_mb` (see those sections).
 Because `run` executes on the host,
@@ -3387,13 +3396,13 @@ the saved Source Root is walked while the keystore and the finished folders' tim
 When the music folder holds this device's listening state,
 its track and its newer position are used and the start does not wait for the keystore;
 without it the session file counts as before,
-sealed or plain,
+sealed or by its hash,
 and a folder that cannot be written keeps the place there until a write succeeds.
 The cache opens from the keystore or a lock,
 the sealed saved track is resolved,
 and it loads paused at its saved position while the rest of the folder fills in.
 Without an opened cache the walk still rebuilds the queue,
-and a legacy plain selected path is restored after it.
+and the saved place by hash is restored after it.
 The walk rebuilds the queue from what is on disk now,
 so files added,
 removed,
