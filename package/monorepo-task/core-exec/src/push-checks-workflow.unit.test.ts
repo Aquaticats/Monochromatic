@@ -96,6 +96,7 @@ const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'linter-kotlin',
   'oxlint-packages',
   'closure-rust',
+  'package-tests',
 ]);
 /**
  The quick job's step that fetches the history the plan measures its ranges against, which is the ref the plan's own
