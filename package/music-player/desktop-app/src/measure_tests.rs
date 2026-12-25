@@ -625,9 +625,7 @@ fn a_sweep_whose_peek_found_the_cache_closed_asks_again_before_measuring() {
     };
     first.upsert_path(&fixture, saved);
     first.flush();
-    let first_held = first.clone();
     first.close();
-    first_held.close();
     let asks = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
     let cache = CacheHandle::open_counting_answering_when_released(
@@ -695,8 +693,7 @@ fn a_sweep_whose_peek_found_the_cache_closed_asks_again_before_measuring() {
             .contains(&fixture),
         "the sweep measured a song whose saved level the cache had once it opened"
     );
-    let second_held = cache.clone();
-    cache.close();
+    let second_held = cache;
     second_held.close();
     remove_cache_and_sidecars(&path);
 }
