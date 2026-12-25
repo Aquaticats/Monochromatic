@@ -2442,12 +2442,52 @@ Each matrix leg is one shard;
 `cargo fetch --locked`,
 then each target through Pants.
 
+#### Why it is a job of its own
+
+The closure rule job selects nearly the same crates and compiles them,
+so its legs were the first place to put Clippy.
+Measured on one runner,
+in run 51689544824 of 2026-12-24,
+on `before-enter/cli`,
+`file-manager/app`,
+`fs-id/core-rust`,
+`git-policy/cli` and `forbidden-strings/cli`:
+the closure rule check took 629 s,
+and the same crates' format check and Clippy,
+each through its own target,
+took 628 s more.
+Its legs would have run about twice as long,
+and a crate red for Clippy would have been checked again by the closure rule on every push,
+because the two would share one record.
+
+The two checks share no build as they stand:
+most targets lint the release profile,
+and Pants hands a task no `CARGO_TARGET_DIR`.
+`cargo clippy` in the dev profile,
+run by hand in the folder the closure rule had just built,
+took 72 s for `git-policy/cli` where its target took 310 s,
+which the check gives up to run each crate's own target.
+One target folder for all crates,
+set in the Cargo home's configuration,
+saved nothing:
+the same five crates took 23,
+45,
+7,
+333 and 250 s with it and 22,
+47,
+7,
+310 and 242 s without.
+
+A leg spends about 163 s before its first crate.
+
 #### What it lints
 
 No list names the crates.
 Every folder under `package/` that holds a `Cargo.toml` is a crate of the check,
 the fuzz and bench sidecars too,
-except a test's own crate (a path with `tests` or `fixtures` in it)
+except two:
+a test's own crate,
+whose path holds `tests` or `fixtures`,
 and `package/music-player/android-app/rust`,
 whose `lint.clippy` the `music-player-android-app` check runs with the Android NDK.
 
@@ -2519,6 +2559,13 @@ A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it 
   `ci-push-checks-rust-lint-job-toolchain.ts` does both.
 - Zig,
   which `package/terminal/app` builds its terminal library with.
+- No incremental cache and no debugging data,
+  in the Cargo home's `config.toml`,
+  which Pants passes on.
+- For `package/ide/app`,
+  the terminal's container image,
+  which its `lint.clippy` builds its own image from
+  (`ci-push-checks-rust-lint-job-prerequisites.data.ts`).
 
 ### The closure rule check
 
