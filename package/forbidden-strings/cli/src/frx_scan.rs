@@ -124,14 +124,6 @@ pub(crate) fn scan_content(
         return Vec::new();
     }
     let starts = line_starts(buf);
-    // PLANTED FAULT for the growth test: reread the rest of the text once per line.
-    let mut planted_total: usize = 0;
-    for start in &starts {
-        for byte in &buf[*start..] {
-            planted_total = planted_total.wrapping_add(usize::from(*byte));
-        }
-    }
-    std::hint::black_box(planted_total);
     let mut hits: Vec<ScanFinding> = Vec::<ScanFinding>::new();
     for scan_set in loaded.iter_sets() {
         // AssertUnwindSafe permits this borrowed engine boundary. Reuse is supported by
