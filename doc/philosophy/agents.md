@@ -412,8 +412,9 @@ moved rules keep their codes there.
    "And work should always go on,
    because we have ( soon to be 3 vendors) in mvm."
    "And mvm's stuff are turing complete."
-   So a thing stays here only for the hardware itself:
-   a graphics card with a screen,
+   Beam,
+   Google Cloud and AWS rent machines with graphics cards too.
+   So a thing stays here only for this very hardware:
    a connected device,
    or a timing that is about this computer.
    One large build on an idle computer passes the first line and would still fill it.
