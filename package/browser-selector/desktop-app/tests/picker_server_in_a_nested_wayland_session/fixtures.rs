@@ -153,8 +153,8 @@ pub fn register(
     let names: String = std::fs::read_dir(&applications)
         .expect("list the applications folder")
         .filter_map(|found| {
-            let name = found.expect("read an entry").file_name();
-            let name_text = name.to_str().expect("a UTF-8 file name");
+            let entry_name = found.expect("read an entry").file_name();
+            let name_text = entry_name.to_str().expect("a UTF-8 file name");
             return name_text
                 .ends_with(".desktop")
                 .then(|| return format!("{name_text};"));

@@ -632,6 +632,53 @@ fn first_shown_frame_keeps_the_dark_ground_when_the_portal_answers_late() {
     );
 }
 
+/// What:
+///     Announces `scheme` from the portal's own connection,
+///     as the desktop does.
+/// Why:
+///     A subscriber listens to the owner of the portal's name only.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function announceColorScheme(portal: DBusConnection, scheme: number): void;
+/// ```
+fn announce_color_scheme(
+    portal: &gio::DBusConnection,
+    scheme: u32,
+) {
+    // What:     The signal carries the namespace, the key and the value inside a variant, which is D-Bus's
+    //           "a value of any type"; `.to_variant()` converts into GLib's form of it.
+    // Why:      This is the portal's own shape of the signal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const body = ['org.freedesktop.appearance', 'color-scheme', new Variant('u', scheme)];
+    // ```
+    let changed = (
+        APPEARANCE_NAMESPACE,
+        COLOR_SCHEME_KEY,
+        glib::Variant::from_variant(&scheme.to_variant()),
+    )
+        .to_variant();
+    portal
+        .emit_signal(
+            None,
+            PORTAL_OBJECT_PATH,
+            SETTINGS_INTERFACE,
+            "SettingChanged",
+            Some(&changed),
+        )
+        .expect("announce a color scheme");
+}
+
+/// Reads the server's answer to a cancelled request.
+fn read_done(client: &mut connection::Connection) -> Answer {
+    let answered = read_message(client)
+        .expect("read the answer")
+        .expect("an answer");
+    return Answer::from_fields(answered).expect("an answer");
+}
+
 /// Whether every channel of a pixel is brighter than half:
 /// the light palette's ground.
 fn is_light(pixel: [u8; 3]) -> bool {
@@ -747,33 +794,31 @@ fn the_server_s_first_window_is_dark_and_it_follows_a_change_to_light() {
     // ```ts
     // portal.emit('SettingChanged', 'org.freedesktop.appearance', 'color-scheme', new Variant('u', 2));
     // ```
-    let changed = (
-        APPEARANCE_NAMESPACE,
-        COLOR_SCHEME_KEY,
-        glib::Variant::from_variant(&LIGHT_SCHEME_VALUE.to_variant()),
-    )
-        .to_variant();
-    portal_connection
-        .emit_signal(
-            None,
-            PORTAL_OBJECT_PATH,
-            SETTINGS_INTERFACE,
-            "SettingChanged",
-            Some(&changed),
-        )
-        .expect("announce a light scheme");
+    announce_color_scheme(&portal_connection, LIGHT_SCHEME_VALUE);
     wait_until("a light window", || {
         return latest_corner().is_some_and(|corner| {
             return corner != clear_corner && is_light(corner);
         });
     });
-    control.expect_ok("record stop");
-
     control.expect_ok("key esc");
-    let answered = read_message(&mut client)
-        .expect("read the answer")
-        .expect("an answer");
-    assert_eq!(Answer::from_fields(answered).expect("an answer"), Answer::Done);
+    assert_eq!(read_done(&mut client), Answer::Done);
+    wait_until("the window to be gone", || {
+        return latest_corner().is_some_and(|corner| return corner == clear_corner);
+    });
+
+    // A change made while no window is open reaches the next window.
+    announce_color_scheme(&portal_connection, DARK_SCHEME_VALUE);
+    let mut second = connection::connect(&address).expect("connect again");
+    second.set_read_limit(DEADLINE).expect("limit each read");
+    write_message(&mut second, &request.to_fields()).expect("send a second request");
+    wait_until("a dark window", || {
+        return latest_corner().is_some_and(|corner| {
+            return corner != clear_corner && !is_light(corner);
+        });
+    });
+    control.expect_ok("record stop");
+    control.expect_ok("key esc");
+    assert_eq!(read_done(&mut second), Answer::Done);
     // What:     After `quit` the compositor asks the server to close, ends it when it stays, and leaves. The loop
     //           waits for that; `try_wait` answers the status of an ended process or nothing.
     // Why:      Killing the compositor at once would leave the server running after the test.

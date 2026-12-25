@@ -276,6 +276,44 @@ pub fn start(
     name: &str,
     idle_seconds: u64,
 ) -> RunningServer {
+    let idle = idle_seconds.to_string();
+    return start_hosting(
+        name,
+        "exec \"$PICKER_SERVER\" --idle-seconds \"$IDLE_SECONDS\"",
+        &idle,
+    );
+}
+
+/// What:
+///     Starts a compositor that hosts a program which only waits,
+///     for a test that starts the server itself.
+/// Why:
+///     That server is not ended by the compositor's own end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startWithoutAServer(name: string): RunningServer;
+/// ```
+pub fn start_without_a_server(name: &str) -> RunningServer {
+    // `sleep` outlives every test; the compositor ends it when it leaves.
+    return start_hosting(name, "exec sleep 600", "0");
+}
+
+/// What:
+///     Starts a compositor whose hosted script ends in `last_line`.
+///     `&str` is text lent to read.
+/// Why:
+///     Both ways of starting differ in that line only.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startHosting(name: string, lastLine: string, idleSeconds: string): RunningServer;
+/// ```
+fn start_hosting(
+    name: &str,
+    last_line: &str,
+    idle: &str,
+) -> RunningServer {
     // What:     `TestFolder::new` makes the test's folders under the folder Cargo gives a test for its files.
     // Why:      The home and the runtime folder are the test's own.
     //
@@ -313,15 +351,15 @@ pub fn start(
     let program = folder.path.join("picker-server-with-its-environment");
     fixtures::write_program(
         &program,
-        "#!/bin/sh\n\
-         printf '%s' \"$XDG_RUNTIME_DIR\" > \"$RUNTIME_RECORD.writing\" && mv \"$RUNTIME_RECORD.writing\" \"$RUNTIME_RECORD\"\n\
-         export XDG_DATA_DIRS=\"$NO_SYSTEM_DATA\"\n\
-         exec \"$PICKER_SERVER\" --idle-seconds \"$IDLE_SECONDS\"\n",
+        &format!(
+            "#!/bin/sh\n\
+             printf '%s' \"$XDG_RUNTIME_DIR\" > \"$RUNTIME_RECORD.writing\" && mv \"$RUNTIME_RECORD.writing\" \"$RUNTIME_RECORD\"\n\
+             export XDG_DATA_DIRS=\"$NO_SYSTEM_DATA\"\n\
+             {last_line}\n"
+        ),
     );
     let runtime_record = folder.path.join("runtime-folder");
     let no_system_data = folder.path.join("no-system-data");
-    // `.to_string()` writes the number as text.
-    let idle = idle_seconds.to_string();
     // What:     `start_with_compositor` starts the compositor and the program with these variables added.
     //           `.to_str().expect(...)` views the path as UTF-8 text.
     // Why:      The script reads them.
@@ -336,7 +374,7 @@ pub fn start(
         program.to_str().expect("a UTF-8 path"),
         &[
             ("PICKER_SERVER", OsStr::new(SERVER_PROGRAM)),
-            ("IDLE_SECONDS", OsStr::new(&idle)),
+            ("IDLE_SECONDS", OsStr::new(idle)),
             ("RUNTIME_RECORD", runtime_record.as_os_str()),
             ("NO_SYSTEM_DATA", no_system_data.as_os_str()),
         ],
@@ -434,6 +472,36 @@ impl RunningServer {
     }
 
     /// What:
+    ///     The name of the compositor's Wayland socket,
+    ///     such as `wayland-1`.
+    /// Why:
+    ///     A request names its full path,
+    ///     and a second program connects to it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// display(): string
+    /// ```
+    pub fn display(&mut self) -> String {
+        // What:     `session.ask("display")` answers `ok wayland-N`; `.strip_prefix("ok ")` cuts the start off.
+        // Why:      The compositor is asked once it listens.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.session.ask('display').replace(/^ok /, '');
+        // ```
+        self.session.wait_until("the compositor's display", |session| {
+            return session.ask("display").starts_with("ok ");
+        });
+        let answered = self.session.ask("display");
+        // `.to_owned()` copies the borrowed part into text the caller keeps.
+        return answered
+            .strip_prefix("ok ")
+            .expect("a display name")
+            .to_owned();
+    }
+
+    /// What:
     ///     A request of this build from this server's desktop session.
     ///     `&[&str]` lends a list of texts.
     /// Why:
@@ -448,18 +516,8 @@ impl RunningServer {
         current_folder: &Path,
         arguments: &[&str],
     ) -> Request {
-        // What:     `session.ask("display")` answers `ok wayland-N`; `.strip_prefix("ok ")` cuts the start off.
-        // Why:      The desktop session is the full path of that socket.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const display = this.session.ask('display').replace(/^ok /, '');
-        // ```
-        self.session.wait_until("the compositor's display", |session| {
-            return session.ask("display").starts_with("ok ");
-        });
-        let answered = self.session.ask("display");
-        let display = answered.strip_prefix("ok ").expect("a display name");
+        // The desktop session is the full path of the display's socket.
+        let display = self.display();
         // What:     `.into()` converts to the field's type and `.iter().map(OsString::from).collect()` turns each
         //           argument into operating system text.
         // Why:      These are the fields a client fills.
@@ -470,7 +528,7 @@ impl RunningServer {
         // ```
         return Request {
             build_id: BUILD_ID.into(),
-            desktop_session: self.runtime.join(display).into_os_string(),
+            desktop_session: self.runtime.join(&display).into_os_string(),
             focus_permission: OsString::new(),
             current_folder: current_folder.into(),
             arguments: arguments.iter().map(OsString::from).collect(),

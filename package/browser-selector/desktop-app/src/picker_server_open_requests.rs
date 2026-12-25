@@ -492,7 +492,7 @@ impl Server {
         // const picker = permissions.makeWindow(request.focusPermission, () => { const p = newPicker(content);
         //   connect(p, number); p.show(); return p; });
         // ```
-        let made = self
+        let (made, permission_taken) = self
             .settings
             .permissions
             .make_window(&request.focus_permission, || {
@@ -518,7 +518,21 @@ impl Server {
         };
         // `.stop()` stops the idle time while a window is open.
         self.idle_timer.stop();
-        write_line(&format!("picker server: request {number}: window opened"));
+        // What:     `if condition { a } else { b }` as a value picks one of two texts.
+        // Why:      The line says whether this window took the request's focus permission.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const how = permissionTaken ? ' with its focus permission' : '';
+        // ```
+        let permission_note = if permission_taken {
+            " with its focus permission"
+        } else {
+            ""
+        };
+        write_line(&format!(
+            "picker server: request {number}: window opened{permission_note}"
+        ));
         // `.insert` puts the record into the map under the request's number.
         self.open.insert(
             number,

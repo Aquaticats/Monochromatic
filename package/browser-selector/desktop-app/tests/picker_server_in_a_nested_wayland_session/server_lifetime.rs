@@ -188,6 +188,85 @@ fn the_idle_stop_ends_the_server_after_the_last_window_closed() {
     );
 }
 
+/// What:
+///     A request's focus permission is taken by the window made for it,
+///     and a request without one takes none.
+///     The server's own lines say so;
+///     the nested compositor has no activation protocol,
+///     so what a desktop then does with it is not seen here.
+/// Why:
+///     Slint asks its hook for a window's settings at a moment of its own choosing;
+///     the permission must be in place just then.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test.skipIf(noCompositor)('a focus permission reaches its window', () => { });
+/// ```
+#[test]
+#[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
+fn a_request_s_focus_permission_reaches_its_window() {
+    let mut server = running_server::start("focus-permission", 3);
+    let home = server.folder.home();
+    let mut request = server.request(&home, &["https://example.test/focus"]);
+    request.focus_permission = "token-of-this-request".into();
+    let allowed = server.send(&request);
+    server.wait_for_windows(1);
+    let plain = server.send_link("https://example.test/no-permission");
+    server.wait_for_windows(2);
+    server.key("esc");
+    server.wait_for_windows(1);
+    server.key("esc");
+    server.wait_for_windows(0);
+    // `drop` closes both client ends, so the server has nothing left to wait for.
+    drop((allowed, plain));
+    let log = server.wait_for_end();
+    assert!(
+        log.contains("request 1: window opened with its focus permission\n"),
+        "{log}"
+    );
+    assert!(log.contains("request 2: window opened\n"), "{log}");
+}
+
+/// What:
+///     A server whose compositor goes away ends.
+///     The server here is a second program of the compositor and not the one it hosts,
+///     so the compositor's end does not end it by force.
+/// Why:
+///     A server left over from an ended desktop session would keep the address,
+///     and the next session's links would reach a program that can draw nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test.skipIf(noCompositor)('a server without its compositor ends', () => { });
+/// ```
+#[test]
+#[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
+fn a_server_ends_when_its_compositor_goes_away() {
+    let mut hosting = running_server::start_without_a_server("compositor-gone");
+    let display = hosting.display();
+    // What:     The server is started by the test itself, on the compositor's display, and in its runtime folder.
+    // Why:      The test holds its process and can see it end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const server = spawn(SERVER_PROGRAM, [], { env: { XDG_RUNTIME_DIR, WAYLAND_DISPLAY, HOME } });
+    // ```
+    let server = Command::new(SERVER_PROGRAM)
+        .env_clear()
+        .env("XDG_RUNTIME_DIR", &hosting.runtime)
+        .env("WAYLAND_DISPLAY", &display)
+        .env("HOME", hosting.folder.home())
+        .env("XDG_DATA_DIRS", hosting.folder.path.join("no-system-data"))
+        .spawn()
+        .expect("start a server on the compositor's display");
+    // A window shows that the server is up and drawing before the compositor goes.
+    let _open = hosting.send_link("https://example.test/before-the-compositor-goes");
+    hosting.wait_for_windows(1);
+    assert_eq!(hosting.session.ask("quit"), "ok");
+    // The server ends on its own; its status is not required to be success, since its display broke.
+    ended_in_time(server);
+}
+
 /// A server that never got a request ends after its idle time too.
 #[test]
 #[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]

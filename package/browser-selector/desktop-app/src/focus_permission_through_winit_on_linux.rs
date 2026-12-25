@@ -155,10 +155,10 @@ pub fn select_window_system() -> Result<FocusPermissions, slint::PlatformError> 
     let next_for_hook = Rc::clone(&next);
     // What:     `slint::BackendSelector::new()` begins the choice of windowing system; `.backend_name("winit".into())`
     //           names winit, with `.into()` turning the fixed text into owned text. The hook is a closure:
-    //           `move |attributes| ...` is an arrow function that takes over `next_for_hook`. `.borrow().clone()`
-    //           reads the box and copies what it holds. `.select()?` applies the choice and returns at once on a
+    //           `move |attributes| ...` is an arrow function that takes over `next_for_hook`. `.borrow_mut().take()`
+    //           empties the box and answers what it held. `.select()?` applies the choice and returns at once on a
     //           failure.
-    // Why:      The hook runs for every window Slint makes.
+    // Why:      The hook runs for every window Slint makes, and one permission is for one window.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -167,7 +167,7 @@ pub fn select_window_system() -> Result<FocusPermissions, slint::PlatformError> 
     slint::BackendSelector::new()
         .backend_name("winit".into())
         .with_winit_window_attributes_hook(move |attributes| {
-            return with_permission(attributes, next_for_hook.borrow().clone());
+            return with_permission(attributes, next_for_hook.borrow_mut().take());
         })
         .select()?;
     // What:     `Ok(...)` is the success case of `Result`.
@@ -245,31 +245,45 @@ impl FocusPermissions {
     ///     `<Made>` is a type parameter,
     ///     as `<T>` in TS;
     ///     `impl FnOnce() -> Made` is any function or closure that takes nothing and is called once.
+    ///     `(Made, bool)` is a pair:
+    ///     what `make` answered,
+    ///     and whether a window took the permission.
     /// Why:
     ///     The permission stands in the box only while this one window is made.
+    ///     The second answer shows that the windowing system asked for it then;
+    ///     the desktop may still refuse the focus.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// makeWindow<Made>(permission: string, make: () => Made): Made
+    /// makeWindow<Made>(permission: string, make: () => Made): [Made, boolean]
     /// ```
     pub fn make_window<Made>(
         &self,
         permission: &OsStr,
         make: impl FnOnce() -> Made,
-    ) -> Made {
-        // What:     `*self.next.borrow_mut() = ...` borrows the box to change it; `*` writes into what the borrow
+    ) -> (Made, bool) {
+        // `token_from` reads the text; `.is_some()` is true when it holds a token.
+        let token = token_from(permission);
+        let given = token.is_some();
+        // What:     `*self.next.borrow_mut() = token` borrows the box to change it; `*` writes into what the borrow
         //           points at. The borrow ends with the statement.
-        // Why:      `make` below reads the box through the hook, which needs it not to be borrowed for writing.
+        // Why:      `make` below reads the box through the hook, which needs it not to be borrowed.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.next.value = tokenFrom(permission);
+        // this.next.value = token;
         // ```
-        *self.next.borrow_mut() = token_from(permission);
+        *self.next.borrow_mut() = token;
         let made = make();
-        // A window made later gets no permission it was not given.
-        *self.next.borrow_mut() = None;
-        return made;
+        // What:     `.take()` empties the box; `.is_none()` is true when the hook had emptied it already.
+        // Why:      A window made later gets no permission it was not given.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const taken = given && this.next.value === undefined; this.next.value = undefined;
+        // ```
+        let taken = self.next.borrow_mut().take().is_none() && given;
+        return (made, taken);
     }
 }
 
