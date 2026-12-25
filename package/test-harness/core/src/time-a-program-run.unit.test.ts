@@ -54,6 +54,9 @@ function nodeRunning(
     readonly extra?: {
       readonly input?: string;
       readonly answerLines?: number;
+      readonly answerStream?: 'stdout' | 'stderr';
+      readonly stopSignalAfterAnswer?: NodeJS.Signals;
+      readonly acceptedStatuses?: readonly number[];
       readonly deadlineMs?: number;
     };
   },
@@ -154,6 +157,38 @@ await describe({
       },
     },),
     it({
+      name: 'accepts an exit status the caller names and reports it in the run',
+      fn: async () => {
+        const run = await timeAProgramRun(nodeRunning({
+          script: 'process.exit(7);',
+          extra: { acceptedStatuses: [7,], },
+        },),);
+        verify(run.exitCode,).toBe(7,);
+      },
+    },),
+    it({
+      name: 'stops the clock on the answer stream the caller names',
+      fn: async () => {
+        const run = await timeAProgramRun(nodeRunning({
+          script: `process.stdin.on('data', () => { process.stderr.write('refused\\n'); });`,
+          extra: { answerLines: 1, answerStream: 'stderr', input: 'ask\\n', },
+        },),);
+        verify(run.errorText,).toContain('refused',);
+        verify(run.exitCode,).toBe(0,);
+      },
+    },),
+    it({
+      name: 'sends the stop signal to a program that keeps running after its answer',
+      fn: async () => {
+        const run = await timeAProgramRun(nodeRunning({
+          script: `process.on('SIGTERM', () => { process.exit(0); }); process.stdout.write('done\\n'); setInterval(() => {}, 1000);`,
+          extra: { answerLines: 1, deadlineMs: 5_000, stopSignalAfterAnswer: 'SIGTERM', },
+        },),);
+        verify(run.outputText,).toBe('done\\n',);
+        verify(run.exitCode,).toBe(0,);
+      },
+    },),
+    it({
       name: 'stops the clock at the last awaited line and then ends the input, as a client of a server does',
       fn: async () => {
         const run = await timeAProgramRun(nodeRunning({
@@ -168,6 +203,7 @@ await describe({
     },),
     ...[
       { name: 'ends with a failure status', script: `process.stderr.write('broke'); process.exit(3);`, extra: {}, says: 'status 3', },
+      { name: 'ends by a signal', script: `process.kill(process.pid, 'SIGKILL');`, extra: {}, says: 'signal SIGKILL', },
       { name: 'ends before it wrote the awaited lines', script: `process.stdout.write('one\\n');`, extra: { answerLines: ANSWER_LINES, }, says: 'before it had written 2 lines', },
       { name: 'hangs', script: `setInterval(() => {}, 1000);`, extra: { deadlineMs: SHORT_DEADLINE_MS, }, says: 'was killed after 500 ms', },
     ].map(function failing(failure,) {

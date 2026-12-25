@@ -17,6 +17,12 @@ import {
 } from 'node:fs/promises';
 
 /**
+ How often a long-enough run's processor time is read while it runs, so a process that ends right after its answer still
+ has a reading.
+ */
+const PROCESSOR_SAMPLE_INTERVAL_MS = 1;
+
+/**
  Longest one run may take before it is killed, so a program that hangs fails its test.
 
  Far above any turn of a program these tests time: the slowest one measured was 3.6 s,
@@ -88,12 +94,28 @@ export type TimedProgramRunRequest = {
   readonly input?: string;
 
   /**
-   Lines of standard output the caller waits for: the clock stops when the last of them has arrived,
+   Lines the caller waits for on the answer stream: the clock stops when the last of them has arrived,
    and only then is standard input closed.
    Without it the clock stops when the process has ended and its output is read,
    and standard input is closed at once.
    */
   readonly answerLines?: number;
+
+  /**
+   Stream whose lines `answerLines` counts: standard output unless named here.
+   */
+  readonly answerStream?: 'stdout' | 'stderr';
+
+  /**
+   Signal sent to the process group once the awaited lines have arrived and the processor time is read,
+   so a program that keeps running after its answer, as a watcher does, can be ended cleanly.
+   */
+  readonly stopSignalAfterAnswer?: NodeJS.Signals;
+
+  /**
+   Exit statuses a good run may end with: `0` unless named here, so a run whose job is a refusal is timed too.
+   */
+  readonly acceptedStatuses?: readonly number[];
 
   /**
    Whole environment of the process, so none of this process's credentials reach it.
@@ -137,6 +159,11 @@ export type TimedProgramRun = {
    Everything on standard error.
    */
   readonly errorText: string;
+
+  /**
+   Exit status the process ended with, one of `acceptedStatuses`.
+   */
+  readonly exitCode: number;
 };
 
 /**
@@ -289,7 +316,13 @@ async function processorTimeOf(pid: number,): Promise<{ readonly processorMs?: n
 
  @param input - text written to standard input
 
- @param answerLines - lines of standard output that stop the clock
+ @param answerLines - lines of the answer stream that stop the clock
+
+ @param answerStream - stream whose lines `answerLines` counts, standard output unless named
+
+ @param stopSignalAfterAnswer - signal sent to the process group after the answer, for a program that keeps running
+
+ @param acceptedStatuses - exit statuses a good run may end with, `0` unless named
 
  @param env - whole environment of the process
 
@@ -297,7 +330,7 @@ async function processorTimeOf(pid: number,): Promise<{ readonly processorMs?: n
 
  @param deadlineMs - longest the run may take before it is killed
 
- @returns time, processor time for a run that waits for lines, and both output streams
+ @returns time, processor time for a run that waits for lines, both output streams and the exit status
 
  @throws {@link TimedProgramRunError} when the program fails to start, ends with a failure status or by a signal,
  hangs, or ends before the awaited lines arrived
@@ -313,6 +346,9 @@ export async function timeAProgramRun(
     args = [],
     input = '',
     answerLines,
+    answerStream = 'stdout',
+    stopSignalAfterAnswer,
+    acceptedStatuses = [0],
     env,
     cwd,
     deadlineMs = HANG_BOUND_MS,
@@ -350,6 +386,21 @@ export async function timeAProgramRun(
    Resolves when the awaited lines have arrived.
    */
   const answered = Promise.withResolvers<boolean>();
+  /**
+   Stops the clock when the awaited lines have arrived on the watched stream.
+   */
+  function noteAnswerIfEnough(): void {
+    if ((answerLines === undefined) || (heard.answeredAfterMs !== undefined))
+      return;
+    /**
+     Text of the stream whose lines are awaited.
+     */
+    const waited = (answerStream === 'stderr') ? heard.errorText : heard.outputText;
+    if (lineEndingsIn(waited,) >= answerLines) {
+      heard.answeredAfterMs = performance.now() - startedAt;
+      answered.resolve(true,);
+    }
+  }
   child.stdout
     .setEncoding('utf8',);
   child.stdout
@@ -357,12 +408,7 @@ export async function timeAProgramRun(
     'data',
     function hearOutput(chunk: string,): void {
       heard.outputText += chunk;
-      if ((answerLines !== undefined)
-        && (heard.answeredAfterMs === undefined)
-        && (lineEndingsIn(heard.outputText,) >= answerLines)) {
-        heard.answeredAfterMs = performance.now() - startedAt;
-        answered.resolve(true,);
-      }
+      noteAnswerIfEnough();
     },
     );
   child.stderr
@@ -372,6 +418,7 @@ export async function timeAProgramRun(
     'data',
     function hearErrors(chunk: string,): void {
       heard.errorText += chunk;
+      noteAnswerIfEnough();
     },
     );
   // A program may end without reading its input, which breaks the pipe while it is still being written.
@@ -438,9 +485,41 @@ export async function timeAProgramRun(
   const { pid, } = child;
 
   /**
-   Processor time at the answer, read while the process still runs.
+   Last processor reading taken while the process ran, which stands in when the process ended before the answer could
+   be read from `/proc`.
+   */
+  const sampled = { processorMs: undefined as number | undefined, reading: false, done: false, };
+  /**
+   Reads the processor time of the live process every millisecond until the run is done.
+   */
+  const sampler = (answerLines === undefined) ? undefined : setInterval(
+    function sampleProcessorTime(): void {
+      if (sampled.reading || sampled.done)
+        return;
+      sampled.reading = true;
+      void processorTimeOf(pid,)
+        .then(function keepReading({ processorMs, },): void {
+          if (processorMs !== undefined)
+            sampled.processorMs = processorMs;
+        },)
+        .finally(function finishedReading(): void {
+          sampled.reading = false;
+        },);
+    },
+    PROCESSOR_SAMPLE_INTERVAL_MS,
+  );
+  /**
+   Ends the sampler when the function returns or throws.
+   */
+  function stopSampling(): void {
+    sampled.done = true;
+    if (sampler !== undefined)
+      clearInterval(sampler,);
+  }
+  /**
+   Processor time at the answer, read while the process still runs, or the last reading taken while it ran.
 
-   @returns the reading, or nothing when the program ended without the awaited lines
+   @returns the reading, or nothing when no processor time could be read at all
 
    @example
    ```ts
@@ -452,12 +531,36 @@ export async function timeAProgramRun(
       answered.promise,
       closed,
     ],);
-    return (heard.answeredAfterMs === undefined) ? {} : await processorTimeOf(pid,);
+    if (heard.answeredAfterMs === undefined)
+      return {};
+    const atAnswer = await processorTimeOf(pid,);
+    const processorMs = atAnswer.processorMs ?? sampled.processorMs;
+    return processorMs === undefined ? {} : { processorMs, };
   }
   /**
    What the process had used of the processor, for a run that waits for lines.
    */
-  const usage = (answerLines === undefined) ? {} : await usageAtTheAnswer();
+  let usage: { readonly processorMs?: number; };
+  try {
+    usage = (answerLines === undefined) ? {} : await usageAtTheAnswer();
+  }
+  catch (error: unknown) {
+    stopSampling();
+    throw error;
+  }
+  stopSampling();
+  if ((stopSignalAfterAnswer !== undefined) && (heard.answeredAfterMs !== undefined)) {
+    try {
+      process.kill(
+        -pid,
+        stopSignalAfterAnswer,
+      );
+    }
+    catch (error: unknown) {
+      // A process that ended between its answer and the signal has nothing to signal; any other failure leaves the deadline to end it.
+      loggerForTimedRuns.debug(`could not send ${stopSignalAfterAnswer} to process group ${String(pid,)}: ${String(error,)}`,);
+    }
+  }
   child.stdin
     .end();
   /**
@@ -474,7 +577,7 @@ export async function timeAProgramRun(
   const [code, signal,] = closeArguments;
   if (bound.hasKilled())
     throw failure(`was killed after ${String(deadlineMs,)} ms without ending`,);
-  if (code !== 0)
+  if ((typeof code !== 'number') || (!acceptedStatuses.includes(code,)))
     throw failure(`ended with status ${String(code,)} and signal ${String(signal,)}`,);
   if ((answerLines !== undefined) && (heard.answeredAfterMs === undefined))
     throw failure(`ended before it had written ${String(answerLines,)} lines`,);
@@ -483,5 +586,6 @@ export async function timeAProgramRun(
     outputText: heard.outputText,
     errorText: heard.errorText,
     ...usage,
+    exitCode: code,
   };
 }
