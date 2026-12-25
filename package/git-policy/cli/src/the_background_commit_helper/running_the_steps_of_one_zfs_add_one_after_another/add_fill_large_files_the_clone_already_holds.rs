@@ -113,6 +113,28 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     open_root,
 };
 /// What:
+///     `plain_components` splits a relative path into its names and refuses `..` and the like.
+/// Why:
+///     A file in a folder is reached one name at a time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { plainComponents } from '../../linux_file_and_disk_calls/.../fs_beneath_names.ts';
+/// ```
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components;
+/// What:
+///     `open_directory_beneath` opens the folder a list of names leads to,
+///     refusing a link or a mount at every name.
+/// Why:
+///     The file is judged inside the clone,
+///     never somewhere a link points.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openDirectoryBeneath } from '../../linux_file_and_disk_calls/.../fs_beneath_walk_chain.ts';
+/// ```
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_walk_chain::open_directory_beneath;
+/// What:
 ///     The streaming SHA-256 of one file below an open folder.
 /// Why:
 ///     A large file is hashed in pieces,
@@ -444,16 +466,22 @@ fn proof_of_the_file(
     (entry, pointer): (&Recorded, &PlainPointer),
     (source_index_mtime, tick): ((i64, u32), Option<u64>),
 ) -> Option<Proof> {
-    // What: `OsStr::from_bytes` views the path's bytes as a file name; `.ok()?` turns a failure into "no answer" and
-    //       leaves the function.
-    // Why:  a file that cannot be opened without a link proves nothing.
+    // What: `OsStr::from_bytes` views the path's bytes as a path; `.ok()?` turns a failure into "no answer" and leaves
+    //       the function; `split_last()?` takes the last name apart from the folders before it.
+    // Why:  the folder is opened one name at a time and the file inside it, so no link is followed on the way, and a
+    //       file that cannot be opened so proves nothing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const found = openFileAt(root, entry.path)?.stat(); if (!found) return undefined;
+    // const [...folders, name] = entry.path.split('/');
+    // const folder = openDirectoryBeneath(root, folders);
+    // const found = openFileAt(folder, name)?.stat(); if (!found) return undefined;
     // ```
-    let name: &OsStr = OsStr::from_bytes(entry.path.as_slice());
-    let found: std::fs::Metadata = open_file_at(root, name).ok()?.metadata().ok()?;
+    let relative: &Path = Path::new(OsStr::from_bytes(entry.path.as_slice()));
+    let names: Vec<std::ffi::OsString> = plain_components(relative).ok()?;
+    let (name, folders) = names.split_last()?;
+    let folder: std::fs::File = open_directory_beneath(root, folders).ok()?;
+    let found: std::fs::Metadata = open_file_at(&folder, name).ok()?.metadata().ok()?;
     let runs: bool = found.mode() & EXECUTE_BIT != 0;
     // What: `&fields_of(&found)` lends the fields just made to the comparison.
     // Why:  a different length, a different executable bit, or any stat field that moved since Git recorded the entry
@@ -478,14 +506,14 @@ fn proof_of_the_file(
         // Why:  proven without a read.
         return Some(Proof::Unread);
     }
-    // What: `digest_the_file` reads the file in pieces and answers 32 bytes; `Path::new` names it in its refusal.
+    // What: `digest_the_file` reads the file in pieces and answers 32 bytes; `relative` names it in its refusal.
     // Why:  the content must be the one the pointer names.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return toHex(sha256(readFileSync(path))) === pointer.oid ? 'hashed' : undefined;
     // ```
-    let digest: [u8; 32] = digest_the_file(root, name, Path::new(name)).ok()?;
+    let digest: [u8; 32] = digest_the_file(&folder, name, relative).ok()?;
     if to_hex(&digest) != pointer.oid {
         return None;
     }
