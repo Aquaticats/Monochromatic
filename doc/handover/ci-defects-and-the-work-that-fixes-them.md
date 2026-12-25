@@ -43,19 +43,30 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-24T21:45-05:00.
+as of 2026-12-25T04:36-05:00.
 
 With a writer:
 
-- `feat/monorepo-task-core-exec-code-for-other-systems-is-linted`:
-  Clippy over code that only Windows or macOS compiles.
 - `feat/monorepo-task-core-exec-a-product-release-takes-a-commit-the-push-checks-passed`:
   the releases of the IDE and the music player.
-- the third bundle,
+  When no run on `main` proves the commit,
+  the release starts the push checks for it itself,
+  because of 120 player commits a run on `main` would have proven 13.
+- `perf/monorepo-task-core-exec-the-heavy-linux-job-ends-with-the-others`:
+  that job took 61 minutes in run 51739747663,
+  42 of them one step,
+  while every other job was done after 30.
+- `perf/monorepo-task-core-exec-the-closure-check-compiles-each-dependency-once`:
+  101 and 111 job minutes in the last two finished runs on `main`,
+  a quarter of each.
+- `fix/multi-the-last-two-commands-are-started-and-npm-publish-offers-every-public-package`:
+  those two entries,
+  and the last shell steps over the limit.
+- the fourth bundle,
   on `fix/ci-every-workflow-follows-the-repository-rules`:
-  a checksum of every library the Gradle builds load,
-  the test of the library site switch in CI,
-  and counts of the disk work of the programs in front of every command.
+  Clippy over code that only Windows or macOS compiles,
+  the whole tree linted by a push that changes a lint rule,
+  and changes of the check catalogue read by their content.
 - `fix/multi-tests-that-fail-now-and-then-on-github`:
   every test that was red and green at the same content in the last 14 days.
 - `perf/multi-programs-ask-git-for-the-files-of-the-repository`:
@@ -63,7 +74,6 @@ With a writer:
 - `fix/multi-no-build-empties-its-folder-before-it-writes`:
   the last three builds that do,
   and a chunk that gets one of two names from the same sources.
-- `feat/monorepo-task-core-exec-a-changed-lint-rule-is-checked-on-every-file`.
 - `test/multi-how-fast-a-window-shows-its-first-picture`.
 - `refactor/async-prompt-cli-comparing-two-programs-in-turns-is-a-crate-of-its-own`,
   if a second user of it exists.
@@ -75,6 +85,10 @@ With a writer:
   a crate release takes the tested commit and not whatever `main` holds,
   so nothing on `main` waits for a release and no release is refused because `main` moved
   ([why](../decision/no-commit-hold-between-a-release-dispatch-and-its-publication.md)).
+  A review found that an alpha of a library would never have reached `main`;
+  the writer mends that and four smaller things.
+  It lands only while no release is running,
+  because one on its way would be stranded.
 - `feat/monorepo-task-core-exec-every-test-task-is-run-or-says-why-not`:
   the check for test tasks that no workflow runs,
   and the first group of them.
@@ -160,12 +174,17 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   To build,
   after the Kotlin linter's push checks have landed.
   Issue 1024.
-- **Code compiled for Windows only is never linted.**
-  `lint.clippy` of `package/windows-firewall/command-app` checks the host target;
-  the same holds for `service-app` and `windows-access-rust`.
-  Reported by the session that develops them.
-  The Windows job of the push checks runs their tests and no Clippy.
-  Open.
+- **Code that only macOS or Windows compiles is not linted in every crate.**
+  The three firewall programs have a Clippy target for Windows and always had;
+  every other crate had none,
+  and macOS code was never read.
+  The fourth bundle reads it for each crate whose dependencies allow it from Linux.
+  The rest are named with their reason in `unit_test_exempt_packages.json`
+  (`rust-windows-clippy`,
+  `rust-macos-clippy`);
+  `file-manager/app`,
+  `chromapm`,
+  `monochromatic-lint` and the music player on macOS need a runner of that system.
 - **Twelve tasks are named by hand** in `ci-push-checks-catalogue.data.ts`,
   which is why coverage did not grow with the repository.
   In work.
@@ -186,9 +205,10 @@ so each gap is confirmed before a test is written.
   The terminal,
   the file managers and the browser selector are started in the nested compositor.
   `package-test-kinds.ts` in the push checks now fails a package that lacks a test its kind needs.
-  The gaps it found are the entries of `unit_test_exempt_packages.json` that say "open gap":
-  eleven commands and three web packages are briefed,
-  and nobody has the two commands of `package/pi-shared/subagent-driver` yet.
+  The gaps it found are the entries of `unit_test_exempt_packages.json` that say "open gap".
+  Two are left,
+  both commands of `package/pi-shared/subagent-driver`.
+  In work.
 - **249 packages have no speed test** (rule `HFM` in `AGENTS.md`).
   [An investigation sorted them](../audit/ci-speed-tests-which-packages-need-one-2026-12-24.md):
   28 have nothing to time,
@@ -245,8 +265,9 @@ so each gap is confirmed before a test is written.
   It is the only workflow left with any,
   and no workflow holds an inline Node script any more
   (counted over every `run:` on 2026-12-25).
-  In work,
-  with the registry branch.
+  Four steps are left,
+  the longest 63 lines.
+  In work.
 
 ## Releases that no test ran against
 
@@ -282,15 +303,22 @@ Found by a review on 2026-12-24 and confirmed at the source.
   Windows,
   macOS and Alpine run theirs.
   Open.
-- **The IDE release runs none of the IDE's suites.**
-  [The decision](../decision/ide-releases.md) records why;
-  which of them could run is open.
+- **The IDE is released without its suites.**
+  The owner,
+  on 2026-12-25 at about 04:12,
+  asked whether a release goes out only after its tests have passed on exactly that commit:
+  "Wait for the tests".
+  In work,
+  with the music player's.
 - **`npm-publish.yml` offers two packages**,
   so any other public package can only be published around it.
-  Open.
+  In work.
 - **On Windows,
   Node is checked against a list from the server it came from**,
   because the lock file records no Windows archive.
+  chromapm cannot record one yet:
+  its list of platforms has Linux and macOS only
+  (`package/chromapm/cli/src/toolchain/update_resolve.rs`).
   Open.
 
 ## Tests that pass without testing
@@ -316,7 +344,7 @@ and names each one it left out.
 
 - **The push lint reads only changed files**,
   so a rule that starts to apply to an unchanged file shows up in the daily run alone.
-  Open.
+  In work.
 
 ## Left over
 

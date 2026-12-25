@@ -154,7 +154,8 @@ pub(crate) fn a_deferred_save_finding(
     return format!(
         "monochromatic-git-policy-cli: git merge {reference}: another program holds this repository's index ({lock}) and {blocked}, so the \
          merge is saved on {side_ref} and this command exits 0. The branch has not moved and nothing of the merge is in the checkout. \
-         {where} The next git command in this worktree finishes the checkout once that lock is free. If no program is using this \
+         {where} The next git command in this worktree finishes the checkout once that lock is free; if the branch has moved by then, that \
+         command makes the merge again on it, or says why it cannot. If no program is using this \
          repository, the lock was left by a program that was killed, and removing it lets a command run.\n",
         blocked = why.blocked(),
         where = bytes.where_your_bytes_are(),

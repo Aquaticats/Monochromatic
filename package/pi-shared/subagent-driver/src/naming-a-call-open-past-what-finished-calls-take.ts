@@ -10,7 +10,7 @@
  `check-in-on-pi-runs`, and a start of any run meet it without having started a watch. It says the same line, with the run named in
  front of it, on the driver's own standard error, which is the run's unit journal: a session that reads a unit's journal meets a
  stuck run there, and `AGENTS.md` rule `LOG` asks a branch of a watch to leave a trace behind. It also starts one desktop
- notification carrying that line, once for each naming, through the channel its caller hands in: the owner's answer of 2026-12-01
+ notification carrying that line, once for each naming, through the sender its caller hands in: the owner's answer of 2026-12-01
  asks for it, and the notice reaches someone who is not reading a journal. Nothing here ends, signals, steers or records anything.
 
  The limit is the one the watch computes, read from the finished runs of the runs folder the run folder belongs to: it is never
@@ -429,7 +429,7 @@ export function startNamingOverdueCalls({
         noteProblem(`the call past the limit was named in ${file}, but the line about it did not reach this run's own journal: ${String(error,)}`,);
       }
       // The desktop is told after the run's own records hold the line, once per call, as the file is written once: a naming the
-      // folder could not keep is not one a notification claims. The channel starts the delivery and returns, so a slow, refusing or
+      // folder could not keep is not one a notification claims. The sender starts the delivery and returns, so a slow, refusing or
       // absent desktop cannot hold this look, which is the driver's only handle on the run meanwhile.
       for (const line of lines) {
         try {
@@ -439,7 +439,7 @@ export function startNamingOverdueCalls({
           },);
         }
         catch (error) {
-          // A channel that throws is a wiring fault rather than a desktop refusal, and neither may end or hold the run: the line
+          // A sender that throws is a wiring fault rather than a desktop refusal, and neither may end or hold the run: the line
           // the folder holds stands, and one line on the run's standard error says what the desktop did not get.
           reportRefusal(`${runName}: the call named as open too long is in the run's folder, but this look could not hand it to the desktop: ${caughtValueText(error,)}`,);
         }

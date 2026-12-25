@@ -36,6 +36,7 @@ import {
   setTimeout as wait,
 } from 'node:timers/promises';
 import { promisify, } from 'node:util';
+import { NO_BUS, } from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
 import {
   describe,
   expect,
@@ -335,6 +336,8 @@ function environmentOf({ folder }: { readonly folder: ATestFolder },): Record<st
   return {
     PATH: path,
     HOME: folder.home,
+    // A driver posts a notification about a call it holds open too long: this one has no bus to post it on.
+    DBUS_SESSION_BUS_ADDRESS: NO_BUS,
     FAKE_CHECKOUT: folder.repository,
     FAKE_PATH: path,
     // The folder a run's own temporary files are made under, so the link a run's temporary folder is handed stands beside the

@@ -17,6 +17,10 @@
 //! // planMigrate(...); planConvert(...); runMigrate(...); runConvert(...); planDoctor(...); theRouteOf(...)
 //! ```
 
+/// The box the report's sections write their counted lines into.
+use std::cell::RefCell;
+/// The counted lines at the end of the report.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::management_action_notes::with_counted_lines;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
@@ -236,6 +240,7 @@ pub(super) fn plan_doctor(
     inputs: &ResolutionInputs,
     sections: TheDoctorsSections<'_>,
     start: &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory,
+    every_line: bool,
 ) -> Action {
     let resolved: ResolvedGit = match resolve_real_git(inputs) {
         Ok(found) => found,
@@ -262,11 +267,22 @@ pub(super) fn plan_doctor(
         step_record: CurrentStepRecord::nothing(),
     };
     let home: Option<PathBuf> = environment_home(environment);
+    // What:     `RefCell` is a box whose contents can be changed through a shared reference.
+    // Why:      each section of the report counts what needs nobody into this one list, which is printed
+    //           after the notes below; with `--every-line` no list is handed over and nothing is counted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const counted: string[] = [];
+    // ```
+    let counted: RefCell<Vec<String>> = RefCell::new(Vec::new());
     let action: Action = action_of_a_finished_command(doctor_action_with_sections(
         &context,
         cwd,
         home.as_deref(),
         sections,
+        // `(!every_line).then_some(&counted)` is the list for a short report and nothing otherwise.
+        (!every_line).then_some(&counted),
     ));
     let batches_noted: Action = with_earlier_batches_note(
         action,
@@ -275,7 +291,15 @@ pub(super) fn plan_doctor(
         context.real_git.as_path(),
     );
     let noted: Action = with_units_note(batches_noted, environment);
-    return with_leading_notice(noted, resolved.notice.as_deref());
+    // What:     `borrow` reads the list the sections wrote into.
+    // Why:      the counts come last, after everything that needs a person.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const all = withCountedLines(noted, counted);
+    // ```
+    let all: Action = with_counted_lines(noted, counted.borrow().as_slice());
+    return with_leading_notice(all, resolved.notice.as_deref());
 }
 
 /// What:
