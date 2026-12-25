@@ -461,6 +461,15 @@ fn a_saved_merge_that_conflicts_with_the_moved_target_waits_and_says_so() {
         !again.contains("still waits"),
         "the wait line is said once: {again}"
     );
+    let report: String = said(
+        &fixture,
+        repo.as_path(),
+        &["monochromatic-git-policy-cli", "doctor", "--every-line"],
+    );
+    assert!(
+        report.contains("still waits") && report.contains("git merge "),
+        "doctor names the waiting merge: {report}"
+    );
     remove_settled(&fixture);
 }
 

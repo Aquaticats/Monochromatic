@@ -518,6 +518,7 @@ pub(super) fn saved_beside_an_open_merge_of(
     id: &str,
     side_ref: &str,
     typed_ref: &str,
+    saved_behind_index_lock: bool,
 ) -> PathBuf {
     git(
         world.repo.as_path(),
@@ -532,7 +533,7 @@ pub(super) fn saved_beside_an_open_merge_of(
         side_ref: Some(String::from(side_ref)),
         carried: None,
         typed_ref: Some(String::from(typed_ref)),
-        saved_behind_index_lock: false,
+        saved_behind_index_lock,
         conflict_paths: None,
     };
     return write_merge_intent(world.git_dir.as_path(), &intent)

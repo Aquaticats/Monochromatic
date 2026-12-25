@@ -331,6 +331,19 @@ impl GitLookups<'_> {
     }
 }
 
+/// What:
+///  The ending a Git answer failure gives one saved merge.
+/// Why:
+///  A test checks that the kind decides and the words do not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const againStopFromAGitFailure = (failure) => failure.kind === 'could-not-start' ? wait(...) : not(...);
+/// ```
+pub(crate) fn again_stop_from_a_git_failure(failure: GitAnswerFailure) -> AgainStop {
+    return AgainStop::from_git_answer(failure);
+}
+
 impl AgainStop {
     /// A Git failure that could not start waits,
     /// and a refusal ends the record.

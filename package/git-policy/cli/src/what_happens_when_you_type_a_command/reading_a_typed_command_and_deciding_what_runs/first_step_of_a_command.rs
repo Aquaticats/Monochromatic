@@ -420,7 +420,7 @@ pub fn recover_for_command_for_word(
 /// ```ts
 /// const movesOrPublishes = (word) => ['commit','merge','pull','push'].includes(word);
 /// ```
-fn moves_or_publishes_a_branch(word: Option<&[u8]>) -> bool {
+pub(crate) fn moves_or_publishes_a_branch(word: Option<&[u8]>) -> bool {
     return matches!(word, Some(b"commit" | b"merge" | b"pull" | b"push"));
 }
 

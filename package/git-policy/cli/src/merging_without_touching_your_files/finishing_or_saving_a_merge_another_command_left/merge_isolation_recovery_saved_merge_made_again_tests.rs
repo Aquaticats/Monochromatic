@@ -177,7 +177,7 @@ fn kept_refs(world: &World) -> Vec<String> {
 fn a_saved_merge_is_made_again_on_the_head_the_branch_moved_to() {
     let world: World = world("merge-recovery-made-again");
     let record: PathBuf =
-        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF);
+        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF, false);
     let feature: String = git_text(world.repo.as_path(), &["rev-parse", "feature"]);
     let concluded: String = a_conclusion_on(&world, "z.txt");
     let mut said: Vec<u8> = Vec::new();
@@ -312,7 +312,7 @@ fn a_saved_merge_with_a_closing_word_is_made_again_and_warns() {
 fn a_saved_merge_that_would_conflict_waits_with_its_record_kept() {
     let world: World = world("merge-recovery-made-again-conflict");
     let record: PathBuf =
-        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF);
+        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF, false);
     // The typed branch changes `f.txt`, so a conclusion that changes it too is what the second merge conflicts with.
     let concluded: String = a_conclusion_on(&world, "f.txt");
     let mut said: Vec<u8> = Vec::new();
@@ -361,7 +361,7 @@ fn a_saved_merge_that_would_conflict_waits_with_its_record_kept() {
 fn a_saved_merge_whose_typed_ref_is_gone_stays_on_its_side_ref() {
     let world: World = world("merge-recovery-made-again-ref-gone");
     let record: PathBuf =
-        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF);
+        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF, false);
     git(
         world.repo.as_path(),
         &["branch", "--delete", "--force", "feature"],
@@ -456,7 +456,7 @@ fn a_record_that_names_no_typed_ref_stays_on_its_side_ref() {
 fn a_saved_merge_over_the_persons_own_bytes_stays_on_its_side_ref() {
     let world: World = world("merge-recovery-made-again-personal-bytes");
     let record: PathBuf =
-        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF);
+        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF, false);
     let concluded: String = a_conclusion_on(&world, "z.txt");
     std::fs::write(world.repo.join("f.txt"), b"the person's own line\n")
         .expect("the person's file");
@@ -549,7 +549,7 @@ fn a_saved_merge_that_captured_the_persons_work_stays_on_its_side_ref() {
 fn a_saved_merge_the_branch_moved_past_after_the_pass_waits_for_the_next_command() {
     let world: World = world("merge-recovery-made-again-moved-after-the-pass");
     let record: PathBuf =
-        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF);
+        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF, false);
     let _concluded: String = a_conclusion_on(&world, "z.txt");
     let mut said: Vec<u8> = Vec::new();
     let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
@@ -576,7 +576,7 @@ fn a_saved_merge_the_branch_moved_past_after_the_pass_waits_for_the_next_command
 fn a_saved_merge_waits_when_a_git_process_cannot_start() {
     let world: World = world("merge-recovery-made-again-git-missing");
     let record: PathBuf =
-        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF);
+        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF, true);
     let _concluded: String = a_conclusion_on(&world, "z.txt");
     let at = place(&world);
     let mut git: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext = at.git.clone();
@@ -612,5 +612,84 @@ fn a_saved_merge_waits_when_a_git_process_cannot_start() {
         "the wait line is not repeated by every command: {again_text}"
     );
     assert!(record.exists(), "the record still waits");
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  A Git refusal that carries the words of a start failure ends the record,
+///  and a start failure whose words do not say so waits.
+/// Why:
+///  What happened to the Git process decides the ending,
+///  never the words it printed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(fromGitAnswer(refused('could not start'))).toEqual(not(...)); expect(fromGitAnswer(couldNotStart('gone'))).toEqual(wait(...));
+/// ```
+#[test]
+fn the_kind_of_a_git_failure_decides_and_its_words_do_not() {
+    use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::GitAnswerFailure;
+    use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_commit::again_stop_from_a_git_failure;
+    let refused = again_stop_from_a_git_failure(GitAnswerFailure::Refused(String::from(
+        "a message that says could not start",
+    )));
+    assert!(
+        matches!(refused, crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::AgainStop::Not(text) if text.contains("could not start")),
+        "a refusal ends the record whatever its words are"
+    );
+    let start = again_stop_from_a_git_failure(GitAnswerFailure::CouldNotStart(String::from(
+        "no such file",
+    )));
+    assert!(
+        matches!(start, crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::AgainStop::Wait(text) if text.contains("no such file")),
+        "a start failure waits whatever its words are"
+    );
+}
+
+/// What:
+///  A saved merge waiting on a conflict is said once at a command that does not move the branch,
+///  and again at every command that moves or publishes it.
+/// Why:
+///  The person whose branch it is needs the line at each command that changes that branch,
+///  while other commands do not repeat it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const w = conflictWorld(); expect(run(w, false).includes('still waits')).toBe(true); expect(run(w, false).includes('still waits')).toBe(false); expect(run(w, true).includes('still waits')).toBe(true); expect(run(w, true).includes('still waits')).toBe(true);
+/// ```
+#[test]
+fn a_waiting_saved_merge_is_said_again_at_every_move_and_publish() {
+    let world: World = world("merge-recovery-made-again-wait-repeat");
+    let record: PathBuf =
+        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF, true);
+    let _concluded: String = a_conclusion_on(&world, "f.txt");
+    let at = place(&world);
+    let environment: Vec<(OsString, OsString)> = std::env::vars_os().collect();
+    let mut say_each = |each: bool| -> String {
+        let mut said: Vec<u8> = Vec::new();
+        let _made: bool = make_saved_merges_again(
+            &WhereTheSavedMergesAre {
+                git: &at.git,
+                root: world.repo.as_path(),
+                git_dir: world.git_dir.as_path(),
+                common_dir: world.git_dir.as_path(),
+                repository: &[],
+                environment: environment.as_slice(),
+                write_corrections: &stage_corrections_in_the_private_index,
+                say_wait_each_command: each,
+            },
+            &mut said,
+        );
+        return String::from_utf8(said).expect("the notices are UTF-8");
+    };
+    let first: String = say_each(false);
+    let second: String = say_each(false);
+    let moved_one: String = say_each(true);
+    let moved_two: String = say_each(true);
+    assert!(first.contains("still waits"), "the first command says it: {first}");
+    assert!(!second.contains("still waits"), "another command does not repeat it: {second}");
+    assert!(moved_one.contains("still waits"), "a moving command says it: {moved_one}");
+    assert!(moved_two.contains("still waits"), "the next moving command says it again: {moved_two}");
+    assert!(record.exists(), "the record stays");
     remove(world.parent.as_path());
 }

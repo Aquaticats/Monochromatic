@@ -339,3 +339,33 @@ fn the_link_gate_reads_the_home_the_invocation_names() {
     }
     remove(world.root.as_path());
 }
+
+/// What:
+///  A waiting saved merge is said at every commit,
+///  merge,
+///  pull and push,
+///  and once per cause at other commands.
+/// Why:
+///  The checkout is shared and the first command after the save is often another session's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const w of ['commit', 'merge', 'pull', 'push']) expect(movesOrPublishes(w)).toBe(true);
+/// expect(movesOrPublishes('status')).toBe(false);
+/// ```
+#[test]
+fn a_waiting_saved_merge_is_said_at_every_move_and_publish() {
+    for word in [b"commit".as_slice(), b"merge", b"pull", b"push"] {
+        assert!(
+            moves_or_publishes_a_branch(Some(word)),
+            "{word:?} moves or publishes the branch"
+        );
+    }
+    for word in [b"status".as_slice(), b"log", b"add", b"diff"] {
+        assert!(
+            !moves_or_publishes_a_branch(Some(word)),
+            "{word:?} does not move or publish the branch"
+        );
+    }
+    assert!(!moves_or_publishes_a_branch(None));
+}

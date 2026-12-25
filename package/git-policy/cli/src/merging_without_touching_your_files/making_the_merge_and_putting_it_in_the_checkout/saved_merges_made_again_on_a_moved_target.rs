@@ -390,7 +390,7 @@ fn try_again_reading<W: Write + ?Sized>(
     // Why:  a merge saved behind a held index lock keeps the commit that was typed, even when the name moved, went or was made anew;
     //       a merge saved beside an open merge resolves the name again.
     let (typed_tip, branch_moved_note): (String, String) = if intent.saved_behind_index_lock {
-        let second_parent: String = format!("{}^{{2}}", intent.new_oid);
+        let second_parent: String = format!("{}^2", intent.new_oid);
         let Some(commit) = answer(
             session,
             &["rev-parse", "--verify", "--quiet", second_parent.as_str()],
