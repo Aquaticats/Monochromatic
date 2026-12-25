@@ -157,10 +157,13 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
     }
     else {
       ({
-        recipe: baseRecipe,
         root: lockRoot,
         spec: effectiveSpec,
       } = choice);
+      /**
+       Recipe whose digest names the compiled cache markers.
+       */
+      const baseRecipe = choice.recipe;
       /**
        System the recipe prepares.
        */
