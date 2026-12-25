@@ -42,6 +42,10 @@ and the base for everything explored next.
 - Working without a person having to act,
   in normal use,
   is paramount too.
+  "'Normal operation' - only counts starting apps,
+  working around,
+  doesn't count seeing/editing/updating individual secret manually as a human."
+  So viewing or changing a secret by hand may ask the owner to confirm.
 - "Not allowlisted = blocked."
 - "And we support regex matching in a lot of places."
 - App passwords are the top level of the rules file,
@@ -246,10 +250,10 @@ it belongs to systemd,
 which Alpine,
 macOS and Windows do not have,
 and it asks a person to confirm.
-It can be one way to approve rules,
+It can be one way to confirm a change made by hand,
 beside `sudo`,
 `doas` and the Windows administrator prompt.
-`secret approve` only has to check that it runs as the administrator,
+`secret` only has to check that a change comes from the administrator,
 and should name none of them.
 
 Paths in the rules need one spelling for Windows,
@@ -262,6 +266,75 @@ since a backslash means something else in a pattern.
 - Claude's argument against `secret` starting an app was that the app's memory can be read.
   That no longer counts.
   Starting an app through `secret` leaves no app password in a file for others to copy.
+
+### What the wider search changes
+
+DeepSeek's search is in
+[a research page](../research/prior-art-for-a-local-secret-store-2026-12-24.md).
+The conclusions here are Claude's,
+and not decided.
+
+- **A service,
+  not a program with an extra right.**
+  bubblewrap,
+  which many sandboxes use,
+  [always sets `no_new_privs`](https://github.com/containers/bubblewrap/blob/main/README.md).
+  1Password,
+  the one product found that does this on Linux,
+  macOS and Windows,
+  uses a different check on each.
+- **Never believe what a program says about itself.**
+  SPIRE refused to use a program's command line,
+  because ["it might be used with a false sense of security"](https://github.com/spiffe/spire/issues/5860).
+  A tool that runs inside Node.js or Python can only be told apart by its command line.
+  So such a tool should be started by `secret`,
+  which then knows what it started,
+  and asking with an app password should be for apps that are a program file of their own.
+- **Hold on to the process,
+  not its number.**
+  polkit calls checking by process number alone
+  ["now known broken"](https://polkit.pages.freedesktop.org/polkit/PolkitUnixProcess.html),
+  since numbers are reused.
+  The trial does exactly that.
+- **A path in a folder your programs can write to proves little.**
+  Microsoft says to
+  ["avoid creating path conditions for standard user writable locations, such as a user profile"](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/applocker/working-with-applocker-rules).
+  An entry that begins with `~/` is such a path.
+- **Never fall back to something weaker.**
+  Chrome's protection was bypassed because it
+  ["silently falls back"](https://github.com/advisories/GHSA-763x-q553-5w8v)
+  when its service could not be reached.
+- **Hashes alone are fine for app passwords that `secret` makes itself.**
+  OWASP calls SHA-256
+  ["enough for a high-entropy random key"](https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html),
+  with at least 128 bits of randomness.
+- **A pattern also covers what is added later.**
+  Kubernetes warns about this for its wildcards,
+  [including things "created in the future"](https://kubernetes.io/docs/concepts/security/rbac-good-practices/).
+  In sudo and AppArmor a simple wildcard stops at a slash;
+  `.*` does not,
+  so `~/tools/.*` covers every folder under it.
+  `secret check` should list what each pattern covers now.
+
+### There is no approve step
+
+The owner asked on 2026-12-25 what "approving rule changes" meant,
+since the rules have no approval workflow.
+They do not:
+it was one of Claude's three options for how the rules change,
+and Claude had begun to write about it as if it were settled.
+
+What remains is a question,
+not a workflow.
+If any program can write the rules file,
+any program can list itself,
+and "not allowlisted = blocked" stops holding.
+Claude now ranks this first:
+the one rules file is protected like the key,
+and changing it by hand asks the owner to confirm,
+as changing a secret may.
+Without an approve step,
+the system file that `secret approve` could overwrite is no longer at risk from it.
 
 ### What the layout leaves open
 

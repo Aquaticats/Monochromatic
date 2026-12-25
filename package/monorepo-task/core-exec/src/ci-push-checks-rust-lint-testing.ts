@@ -30,8 +30,10 @@ export {
 } from './ci-push-checks-rust-lint-job-targets.ts';
 export {
   findingsOfOutput,
-  lintCrates,
   problemOfRun,
+} from './ci-push-checks-rust-lint-job-findings.ts';
+export {
+  lintCrates,
   summaryLinesOfLint,
   type CrateLintOutcome,
 } from './ci-push-checks-rust-lint-job-run.ts';

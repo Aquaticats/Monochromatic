@@ -1637,9 +1637,11 @@ no reviewer from another vendor has read it.
   `catalog-specifiers` when the plan selects it,
   and the container-limit ledger test,
   which reads every tracked file.
-  Its checks never fail the job:
+  No check stops the job early:
   each step carries `continue-on-error`,
-  and each starts on the plan's own answer alone
+  so a failed one leaves the checks and record steps behind it running,
+  and the job's last step turns the job red (see "What a red check shows").
+  Each starts on the plan's own answer alone
   (`!cancelled() && check-<id>-runs == 'true'`),
   never on an earlier setup step's success,
   so a setup step that fails fails only the checks that need it instead of skipping every check behind it.
@@ -1729,14 +1731,13 @@ no reviewer from another vendor has read it.
   the wrapper fuzz sidecar's build folder is cached",
   holds the measurements and the key.
 - `status` needs every other job and runs with `if: always()`.
-  `ci-push-checks-status.ts` compares the plan's answers with each job's own `outputs`
-  and with the quick job's own conclusion,
-  which is the one part of that job no check's outcome carries,
+  `ci-push-checks-status.ts` compares the plan's answers with each job's own `outputs` and conclusion,
   and gives the one status the finishing run's commit gets.
   A job that concluded anything other than `success` or `skipped`,
   and a planned check whose step did not succeed,
   stay red;
-  no annotation is read and no job is treated as replaced.
+  "What a red check shows" says which check is called failed.
+  No annotation is read and no job is treated as replaced.
 - the whole workflow takes one running run and one waiting run per event and ref,
   under `cancel-in-progress: false`:
   the group is `${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}`,
@@ -1761,6 +1762,10 @@ no reviewer from another vendor has read it.
   that no job carries a concurrency group,
   the toml-edit fuzz step's own timeout,
   one record step per check guarded by that check's own outcome,
+  the last step of every job with a check,
+  which names what failed,
+  a command that runs each check again,
+  matched against the step that runs it,
   every quick check's own `if`,
   the scanner install's token,
   the toolchain's components,
@@ -1772,6 +1777,56 @@ no reviewer from another vendor has read it.
   on one set of outputs,
   resolving the job's `outputs:` block the way the runner does,
   so a name one program writes and another reads is checked before a push.
+
+### What a red check shows
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-24,
+no review by another vendor has read it.
+
+A check step carries `continue-on-error`,
+which makes the runner report a failed step,
+and the job around it,
+as a success.
+So every job that runs a check ends with one step,
+`ci-push-checks-job-gate.ts`,
+which runs whatever the steps before it did,
+names each check of the job that did not pass,
+and ends with status 1 when there is one.
+
+- A check of the job counts when the plan selected it or when its step ran,
+  and it did not pass when its outcome is anything but `success`,
+  so a check that a failed setup step left unstarted is named too.
+- The step is given `CHECKS_RUN`,
+  the plan's `checks-run`,
+  and `STEPS`,
+  which is `toJSON(steps)`.
+  It takes no other part of the plan:
+  Windows holds
+  [at most 32,767 characters in one environment variable](https://learn.microsoft.com/en-us/windows/win32/procthread/environment-variables),
+  and the whole plan's JSON was already longer than that in a run of 2026-12-24.
+- Each failed check is one error annotation,
+  which the run's summary page lists under the job's name.
+  GitHub annotates
+  [at most ten errors of one step](https://docs.github.com/en/rest/checks/runs#create-a-check-run),
+  so the step's last line names every failed check of the job.
+- An annotation carries the commands that run its check again at the repository root:
+  the commands of the tasks that failed,
+  which a task-list step publishes;
+  the task of a fast-subset check;
+  or the command `src/ci-push-checks-repeat-commands.ts` writes down for the check.
+
+The last job's log starts with the checks that did not pass,
+each with its job.
+A check's own step outcome is its answer there,
+so a check that passed is not called failed because another check turned its job red.
+A check the plan split into shards,
+which it tells by writing `check-<id>-matrix`,
+takes its job's conclusion too,
+because every shard publishes the same output.
+That also names such a check when a shard's job failed outside the check itself.
+A job whose result the workflow did not hand over is never read as a pass.
 
 ### The history the plan deepens
 
@@ -3096,8 +3151,10 @@ its outcome was `failure`,
 and the step that enforces the profile printed `The PNPR_CONFIG_DRIFT step failed`,
 while `gh run view --json jobs` reported that same step's conclusion as `success`
 (measured by the coordinating session on 2026-12-06T14:31Z).
-A step that continues on error ends the job green,
-so the jobs API cannot tell a failed check from a passed one.
+The jobs API reports a step that continues on error as a success,
+so a step's conclusion cannot tell a failed check from a passed one.
+The store reads step conclusions alone,
+so a job its last step turned red still gives the records its record steps wrote.
 What the store reads is therefore a step that exists only to write the record:
 it carries no `continue-on-error`,
 and its own `if:` tests the check's outcome
@@ -3123,6 +3180,12 @@ A read that fails is retried three times and told apart from an empty read:
 - With a record read that failed every attempt,
   a quick check reads the whole tree and a heavy check is reported as failed without running (`check-<id>-fail=true`),
   because running blind on billed minutes is the one thing the plan refuses.
+- Only a check that the failed read could have answered counts as unread.
+  A macOS or Windows check never does:
+  no push run starts its job,
+  so no run in the store holds a pass for it.
+  Neither does a check that no record step of a newer run names,
+  because it was added after the run that could not be read.
 - Checks that were already settled by an earlier run keep their record:
   a partial read is still evidence.
 

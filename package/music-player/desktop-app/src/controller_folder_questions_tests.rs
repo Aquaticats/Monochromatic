@@ -292,6 +292,7 @@ fn a_row_chosen_among_a_plain_opens_batches_is_chosen_in_the_new_list() {
         first_index: 0,
         names: vec!["y.flac".to_string(), "z.flac".to_string()],
         paths: vec![other.path("y.flac"), other.path("z.flac")],
+        walk_waits: false,
     });
     rig.send(Command::SelectIndex(1));
     assert_eq!(rig.selected(), Some(other.path("z.flac")), "the shown row is chosen at once, not one of the old list");

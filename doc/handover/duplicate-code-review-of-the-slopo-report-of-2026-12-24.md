@@ -24,25 +24,29 @@ and [its ledger](../artifact/slopo-cluster-review-ledger.md).
   of 18:07:48,
   had 3632,
   and 3365 of the hashes are in both.
-- 3017 clusters go to reviewers in 64 batches.
-  A script checks the other 383,
-  which are copies of a kind it can prove,
-  and any of those whose copies differ is read instead.
-- The batches,
-  their briefs and the runs' ledgers are scratch until they are copied to `doc/artifact/`:
-  `~/temp/agent/slopo-report-snapshot-2026-12-24/batches/`,
-  and `keep/ledger.jsonl` in each run's own scratch folder.
-- The runs are named `slopo-clusters-of-2026-12-24-batch-<number>-of-64`,
-  and `slopo-clusters-of-2026-12-24-done-pairs-that-differ` for the 38 pairs of `package/done` whose copies differ.
-- Batches 01 and 23 were trials.
-  Every cluster in them has a row,
-  and the seven claims checked against the source were right.
-- The other runs start from the user unit `slopo-cluster-review-queue`,
-  20 at a time.
-  It reads `queue.txt` and writes `queue-finished.log`,
-  both in `~/temp/agent/slopo-report-snapshot-2026-12-24/`.
-  Starting `queue.sh` there again skips every run that has a `summary.json`.
-- The rows proved by script are in `ledger-by-script.jsonl` in the same folder.
+- A script proved 345 of the 3400 clusters,
+  and its rows are in `~/temp/agent/slopo-report-snapshot-2026-12-24/ledger-by-script.jsonl`.
+  The other 3055 have no verdict.
+- **A first review was thrown away on 2026-12-24.**
+  Claude gave each of 61 DeepSeek agents a list of up to 50 clusters,
+  most of them unrelated,
+  against the rule that one agent gets one task.
+  The owner said:
+  "And the existing one agent many things work has to be discarded."
+  The agents were stopped and their verdicts deleted.
+  It cost 22.61 USD at the prices Pi records,
+  spent on work that could not be used.
+- The owner said on 2026-12-24 that Sonnet writes and DeepSeek reviews,
+  and "Use your own Claude Code native sonnet subagents as writers."
+- Asked what happens next,
+  the owner chose "All open issues" on 2026-12-24:
+  one native Sonnet subagent for each of the 33 issues of the October review that are still open
+  brings that issue up to date.
+  Claude advised against reviewing the 3055 clusters,
+  because one agent for each pattern would be 2196 agents.
+- Joined by overlapping lines and equal sets of files,
+  the 3055 clusters make 2196 patterns,
+  1878 of them of a single cluster.
 - Every code unit has an embedding since the owner ran `slopo embed` with a working key on 2026-12-24.
 - Voyage refused the key stored as `SLOPO_EMBEDDING_API_KEY` in `.env.local.json` that evening:
   "Provided API key is invalid."
@@ -78,22 +82,21 @@ pants --no-pantsd export-codegen //:slopo.analyze
   What the copied code does is find the real program behind a shadow and stop shadows from starting each other,
   which is not about secrets.
 
-## Findings checked against the source
+## Two defects read in the source
+
+Claude read both itself,
+in the code and for the first in a throwaway repository,
+so they do not rest on the review that was thrown away.
 
 - `the_object_names_are_moved` in
   `worktree_clean_a_removals_proof.rs` of `package/git-policy/cli` cannot see a replaced object.
   It runs only for repositories whose references are in `reftable` storage,
-  and looks for files under `refs/replace/`.
-  In a throwaway `reftable` repository on 2026-12-24,
-  `git replace` made no such folder and no `packed-refs` file.
-  The reviewer of batch 26 found the difference from `objects_are_replaced`,
-  but its example and its remedy both rest on `packed-refs`,
-  so neither fits.
+  and looks for files under `refs/replace/`,
+  which `git replace` did not make in such a repository.
   Git still compares the index with `HEAD` afterwards,
   as its own removal does.
 - `waiting_removal_notices` in `worktree_waiting_removal_notices.rs` renames a notice before reading it,
   and never gives back one it cannot read.
-- A reviewer's statement that one copy is wrong is checked at the source before it goes into an issue.
 
 ## Next steps
 
