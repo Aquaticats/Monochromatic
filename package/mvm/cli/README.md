@@ -1069,8 +1069,10 @@ later runs attach the kept disk with `auto-delete=no`,
 so deleting the
 ephemeral instance leaves the template disk.
 The kept disk's zone is tried first,
-then the standard model in that zone on a capacity refusal,
-then another zone preparing from the start.
+for every machine type there that meets the ask,
+cheapest first and spot before standard,
+then another zone preparing from the start only when none of them can be made;
+one line says why the run left the kept disk behind.
 A normal end,
 including a failed command,
 keeps the template disk,

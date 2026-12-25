@@ -76,9 +76,11 @@ created by setup for each run,
 instead of `/dev/null`,
 so `git config --global` writes that file and leaves
 `/dev/null` a character device.
-The kept disk's zone is tried first;
-a capacity refusal tries the standard provisioning model in that zone,
-then another zone that prepares from the start.
+The kept disk's zone is tried first,
+for every machine type there that meets the ask,
+cheapest first and spot before standard,
+then another zone that prepares from the start only when none of them can be made;
+one line says why the run left the kept disk behind.
 On a later run the older zone's template disk is removed once the new one is saved,
 so one kept disk remains.
 A failed command saves the template disk;
