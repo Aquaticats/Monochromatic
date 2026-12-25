@@ -127,6 +127,8 @@ export type Made = {
 
  @param interrupted - whether a signal asked to stop
 
+ @param kvm - whether the job needs KVM
+
  @param name - machine name
 
  @param offers - offers, cheapest first
@@ -154,6 +156,7 @@ export async function askForOne({
   afterSeconds,
   endsAt,
   interrupted,
+  kvm,
   name,
   offers,
   progress,
@@ -164,6 +167,7 @@ export async function askForOne({
   readonly afterSeconds: number;
   readonly endsAt: string;
   readonly interrupted: () => boolean;
+  readonly kvm: boolean;
   readonly name: string;
   readonly offers: readonly AwsOffer[];
   readonly progress: Progress;
@@ -240,6 +244,7 @@ export async function askForOne({
           endsAt,
           imageId,
           name,
+          nestedVirtualization: kvm,
           region,
           requestWord,
           securityGroupId,

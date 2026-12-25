@@ -1,3 +1,4 @@
+import { askGithubWithinItsRateLimit } from './ask-github-within-its-rate-limit.ts';
 import {
   curlProgram,
   failureExitCode,
@@ -26,10 +27,10 @@ import {
   type WaitRunner,
 } from './follow-run.ts';
 import type { ProgramResult, } from './run-program.ts';
+import { buildRunListArguments } from './run-request-arguments.ts';
 import {
   buildCratesIoArguments,
   buildReleaseAssetsArguments,
-  buildRunListArguments,
 } from './service-arguments.ts';
 import type { WaitOptions } from './wait-options.ts';
 
@@ -83,7 +84,7 @@ async function findRun({
     sleep
   } = input;
   /**
-   Answer of `gh run list`.
+   The listing of the workflow's runs.
    */
   const listing = await run({
     program: ghProgram,
@@ -304,12 +305,21 @@ export async function waitForPublish({
   readonly print: (line: string) => void;
 }): Promise<number> {
   /**
+   Runs every call, spending as few of the account's GitHub requests as it can and outlasting a refusal for a rate
+   limit.
+   */
+  const sparing = askGithubWithinItsRateLimit({
+    run,
+    sleep,
+    print,
+  });
+  /**
    The run of the commit, or why none turned up.
    */
   const runLookup = await findRun({
     input: {
       options,
-      run,
+      run: sparing,
       sleep
     },
     attempt: 1
@@ -323,7 +333,7 @@ export async function waitForPublish({
   }
   return await checkPublishedRun({
     options,
-    run,
+    run: sparing,
     sleep,
     runId: runLookup.value,
     print

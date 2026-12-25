@@ -42,7 +42,7 @@ import { gcloudMachineTypes, } from './kept-machine-types.ts';
 
  @example
  ```ts
- const offer: GcloudPricedOffer = { machineType: 'n4-highcpu-4', model: 'SPOT', priceReadOn: '2026-12-19', priceStatus: 'current', priceUsdPerHour: 0.02964, region: 'northamerica-northeast1', zone: 'northamerica-northeast1-a' };
+ const offer: GcloudPricedOffer = { custom: false, machineType: 'n4-highcpu-4', memoryGiB: 8, model: 'SPOT', priceReadOn: '2026-12-19', priceStatus: 'current', priceUsdPerHour: 0.02964, region: 'northamerica-northeast1', vcpus: 4, zone: 'northamerica-northeast1-a' };
  ```
  */
 export type GcloudPricedOffer = {
@@ -66,6 +66,14 @@ export type GcloudPricedOffer = {
    Whether the machine type is a custom E2 type made at the floors.
    */
   readonly custom: boolean;
+  /**
+   Virtual CPUs the machine has.
+   */
+  readonly vcpus: number;
+  /**
+   Memory the machine has, in gibibytes.
+   */
+  readonly memoryGiB: number;
   /**
    Hourly rate the price list gives this offer, absent when unpriced.
    */
@@ -113,6 +121,7 @@ function offerOfOption({ option, }: { readonly option: GcloudCreateOption; },): 
   return {
     custom: attempt.custom !== undefined,
     machineType: attempt.machineType,
+    memoryGiB: attempt.memoryGiB,
     model: option.model,
     ...((option.priceUsdPerHour === undefined) ? {} : { priceUsdPerHour: option.priceUsdPerHour, }),
     ...((attempt.priceList
@@ -126,6 +135,7 @@ function offerOfOption({ option, }: { readonly option: GcloudCreateOption; },): 
     priceStatus: attempt.priceList
       .status,
     region: attempt.region,
+    vcpus: attempt.vcpus,
     zone: attempt.zone,
   };
 }
@@ -242,6 +252,7 @@ export async function listGcloudPricedOffers({
   const plan = await chooseGcloudCreatePlan({
     architecture: imageArchitectureOf(args.image,),
     named,
+    ...((args.needs === undefined) ? {} : { needs: args.needs, }),
     ...((args.provisioningModel === undefined) ? {} : { model: args.provisioningModel, }),
     overrideOptions,
     prices,

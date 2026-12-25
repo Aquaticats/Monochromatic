@@ -40,6 +40,11 @@ type Tag = {
  */
 export type AwsMachineDescription = {
   readonly name: string;
+  /**
+   Whether the launch template enables nested virtualization, so the guest has
+   `/dev/kvm`.
+   */
+  readonly nestedVirtualization?: boolean;
   readonly region: string;
   readonly imageId: string;
   readonly securityGroupId: string;
@@ -62,6 +67,8 @@ export type AwsMachineDescription = {
 
  @param name - machine name without the mvm- prefix
 
+ @param nestedVirtualization - whether to enable nested virtualization
+
  @param region - region of the machine
 
  @param requestWord - word of this create
@@ -81,6 +88,7 @@ export async function createLaunchTemplate({
   endsAt,
   imageId,
   name,
+  nestedVirtualization = false,
   region,
   requestWord,
   securityGroupId,
@@ -139,6 +147,7 @@ export async function createLaunchTemplate({
               VolumeType: 'gp3',
             },
           },],
+          ...((nestedVirtualization) ? { CpuOptions: { NestedVirtualization: 'enabled', }, } : {}),
           IamInstanceProfile: { Name: AWS_MACHINE_ROLE, },
           ImageId: imageId,
           InstanceInitiatedShutdownBehavior: 'terminate',

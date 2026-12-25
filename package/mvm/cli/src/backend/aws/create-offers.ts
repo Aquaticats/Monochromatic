@@ -21,6 +21,8 @@ import {
   vcpusArgument,
 } from '../size-request.ts';
 import { AWS_INSTANCE_TYPE_ENV, } from './config.ts';
+import type { VirtualMachineNeed, } from '../machine-kind.ts';
+import { typeOffersKvm, } from './instance-type-kinds.ts';
 import {
   AwsCreateFailureError,
   type AwsRefusalKind,
@@ -101,6 +103,7 @@ export async function readAwsCreateOffers({
   image,
   location,
   memoryGiB,
+  needs,
   overrideFlag,
   serverType,
   vcpus,
@@ -108,6 +111,7 @@ export async function readAwsCreateOffers({
   readonly image?: string;
   readonly location?: string;
   readonly memoryGiB?: number;
+  readonly needs?: readonly VirtualMachineNeed[];
   readonly overrideFlag?: string;
   readonly serverType?: string;
   readonly vcpus?: number;
@@ -179,12 +183,25 @@ export async function readAwsCreateOffers({
       namesOf: offerNames,
       priceOf: hourlyPrice,
     },),);
-  if (offers.length === 0) {
+  /**
+   Offers that can have `/dev/kvm`, when the job needs it.
+   */
+  const kvm = needs?.includes('kvm',) === true;
+  const fitting = kvm
+    ? offers.filter(function offersKvm(offer,) {
+      return typeOffersKvm(offer.name,);
+    },)
+    : offers;
+  if (fitting.length === 0) {
     throw new AwsCreateFailureError({
       kind: 'quota',
       message: `nothing at AWS can be made with ${
         (named === '') ? describeFloors(floors,) : `the instance type "${named}"`
-      }: ${limitsClause(reads,)}; \`mvm --backend aws sizes\` lists what fits${
+      }${(kvm) ? ' and KVM' : ''}: ${limitsClause(reads,)}; \`mvm --backend aws sizes\` lists what fits${
+        (kvm)
+          ? '; nested virtualization is supported only on c8i, m8i and r8i types and their flex variants, which `--server-type` names, or use --backend gcloud, --backend libvirt or --backend local-beam-gcloud'
+          : ''
+      }${
         leftOut.map(function clause(line,) {
           return `; ${line}`;
         },)
@@ -193,7 +210,7 @@ export async function readAwsCreateOffers({
     },);
   }
   return {
-    offers,
+    offers: fitting,
     reads,
   };
 }

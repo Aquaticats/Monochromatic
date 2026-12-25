@@ -107,15 +107,20 @@ async function runBakeGuestScript({
     /**
      Guest command result parsed from the JSON answer.
      */
-    const result = execResultOf(answer,);
+    const result = execResultOf({
+      answer,
+      command: step,
+    },);
     if (result.exitCode !== 0) {
       throw new Error(`${step} failed on ${fullName} with exit status ${String(result.exitCode,)}`,);
     }
   }
   catch (error: unknown) {
     if (Error.isError(error,)
-      && error.message
-        .startsWith(`${step} failed`,))
+      && (error.message
+        .startsWith(`${step} failed`,)
+        || error.message
+          .includes('larger than Beam passes on',)))
       throw error;
     throw new Error(
       `${step} failed on ${fullName}: ${beamFailureText(answer,)}`,

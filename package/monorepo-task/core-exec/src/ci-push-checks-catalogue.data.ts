@@ -114,6 +114,36 @@ export const SHARED_INPUT_PATTERNS: readonly string[] = [
 
 //endregion The shared inputs every check reads
 
+//region The jobs of the heavy Linux checks
+
+/**
+ The heavy Linux job of the checks that compile no large crate: the builds and tests of the TypeScript fast subset, which
+ the publish to the private registry waits for, their fuzz runs, and the cargo checks and suites.
+ */
+export const HEAVY_LINUX_JOB = 'heavy-linux';
+
+/**
+ The heavy Linux job of the forbidden-strings scanner and the repository linter: their release builds and their tests.
+ */
+export const SCANNER_AND_LINTER_JOB = 'heavy-linux-scanner-and-linter';
+
+/**
+ The heavy Linux job of the Git wrapper: the tests of its tools and the type check of its fuzz sidecar.
+ */
+export const GIT_WRAPPER_JOB = 'heavy-linux-git-wrapper';
+
+/**
+ Every job the heavy Linux checks run in. The heavy checks ran in one job until it took twice as long as every other job
+ of a run, and `ci-push-checks-heavy-linux-times.data.ts` holds what each takes now.
+ */
+export const HEAVY_LINUX_JOBS: readonly string[] = [
+  HEAVY_LINUX_JOB,
+  SCANNER_AND_LINTER_JOB,
+  GIT_WRAPPER_JOB,
+];
+
+//endregion The jobs of the heavy Linux checks
+
 //region One task of the fast subsets, per check
 
 /**
@@ -146,7 +176,7 @@ type FastSubsetTask = {
    */
   readonly reads?: readonly string[];
   /**
-   The Pants target the heavy job runs.
+   The Pants target the job runs.
    */
   readonly task: string;
   /**
@@ -154,13 +184,14 @@ type FastSubsetTask = {
    */
   readonly alwaysRun: boolean;
   /**
-   The job that runs the task, when it is not the heavy Linux job.
+   The job that runs the task, when it is not {@link HEAVY_LINUX_JOB}.
 
    The one task that reads every tracked file runs in the quick job: it reads the whole tree whatever the push touched, so
    a documents-only push must not start a second job for it (the plan's own list of the quick job's work, and the owner's
-   "about 1 billed minute" for a documents push).
+   "about 1 billed minute" for a documents push). The tasks that compile large crates run in the heavy Linux job of their
+   subject.
    */
-  readonly quickJob?: true;
+  readonly job?: string;
 };
 
 /**
@@ -211,6 +242,7 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     folder: 'package/forbidden-strings/cli/',
     task: '//package/forbidden-strings/cli:build',
     alwaysRun: false,
+    job: SCANNER_AND_LINTER_JOB,
   },
   {
     id: 'build-monochromatic-lint',
@@ -218,6 +250,7 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     folder: 'package/linter/monochromatic-lint/',
     task: '//package/linter/monochromatic-lint:build',
     alwaysRun: false,
+    job: SCANNER_AND_LINTER_JOB,
   },
   {
     id: 'unit-logger-core',
@@ -247,7 +280,7 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     folder: 'package/container-limit/core/',
     task: '//package/container-limit/core:test:unit',
     alwaysRun: true,
-    quickJob: true,
+    job: 'quick',
   },
   {
     id: 'unit-forbidden-strings-cli',
@@ -255,6 +288,7 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     folder: 'package/forbidden-strings/cli/',
     task: '//package/forbidden-strings/cli:test',
     alwaysRun: false,
+    job: SCANNER_AND_LINTER_JOB,
   },
   {
     id: 'unit-monochromatic-lint',
@@ -262,6 +296,7 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     folder: 'package/linter/monochromatic-lint/',
     task: '//package/linter/monochromatic-lint:test',
     alwaysRun: false,
+    job: SCANNER_AND_LINTER_JOB,
   },
   {
     id: 'unit-git-policy-cli',
@@ -269,6 +304,7 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     folder: 'package/git-policy/cli/',
     task: '//package/git-policy/cli:test:unit',
     alwaysRun: false,
+    job: GIT_WRAPPER_JOB,
     reads: [
       'package/git-policy/cli/',
       'package/git-policy/cli.container-tests/',
@@ -298,10 +334,10 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
  */
 function checkOfFastSubsetTask(task: FastSubsetTask,): PushCheck {
   /**
-   The job that runs the task: the quick job for the one task that reads every tracked file, and the heavy Linux job for
+   The job that runs the task: the quick job for the one task that reads every tracked file, and a heavy Linux job for
    the rest.
    */
-  const job = task.quickJob === true ? 'quick' : 'heavy-linux';
+  const job = task.job ?? HEAVY_LINUX_JOB;
   return {
     id: task.id,
     title: task.title,
@@ -627,7 +663,8 @@ const RUST_TEST_CHECKS: readonly PushCheck[] = [
 //region The heavy checks on Linux
 
 /**
- The heavy checks the one Linux job runs, plus the two other operating systems the two host-evidence workflows use.
+ The heavy checks the Linux jobs run outside the fast-subset loop, plus the two other operating systems the two
+ host-evidence workflows use.
 
  Each entry keeps at least its own replaced workflow's `paths:` list, and the pin test reads those lists out of the
  workflows themselves so a path dropped here fails the test rather than quietly stopping a check.
@@ -737,7 +774,7 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
     title: 'type-check the wrapper fuzz sidecar against the wrapper',
     tier: 'heavy',
     platform: 'linux',
-    job: 'heavy-linux',
+    job: GIT_WRAPPER_JOB,
     marker: `${MARKER_MASTHEAD}-git-policy-fuzz-v1`,
     reads: [
       'package/git-policy/cli/',
@@ -935,6 +972,7 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   'package/monorepo-task/core-exec/src/package-test-kinds-excuses.ts',
   'package/monorepo-task/core-exec/src/processor-allowance.ts',
   'package/monorepo-task/core-exec/src/root-unit-test-discovery.ts',
+  'package/monorepo-task/core-exec/src/run-one-test-file-under-a-limit.ts',
   // The unit test runner starts every file with the preload that refuses a file that ran no test.
   'package/test-harness/core/src/async-failure-runtime-key.ts',
   'package/test-harness/core/src/mark-the-process-of-a-test-file.ts',

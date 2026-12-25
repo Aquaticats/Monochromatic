@@ -17,6 +17,7 @@ import {
   type NetworkMode,
   refuseNetworkNoneOnRentedMachine,
 } from '../../network-mode.ts';
+import type { VirtualMachineNeed, } from '../machine-kind.ts';
 import { readyLine, } from '../../ready-line.ts';
 import { keepCleaningUpThroughSignals, } from '../run-commit/keep-cleaning-up-through-signals.ts';
 import type { CreatedMachine, } from '../types.ts';
@@ -109,6 +110,8 @@ function refuseOtherImage(image?: string,): void {
 
  @param name - machine name without the mvm- prefix
 
+ @param needs - what the job needs of its virtual machine, or omitted
+
  @param network - network mode; `none` is refused
 
  @param overrideFlag - option the calling command parses to name a type
@@ -133,6 +136,7 @@ export async function awsCreate({
   location,
   memoryGiB,
   name,
+  needs,
   network,
   overrideFlag,
   serverType,
@@ -143,6 +147,7 @@ export async function awsCreate({
   readonly image?: string;
   readonly location?: string;
   readonly memoryGiB?: number;
+  readonly needs?: readonly VirtualMachineNeed[];
   readonly network?: NetworkMode;
   readonly overrideFlag?: string;
   readonly serverType?: string;
@@ -220,6 +225,7 @@ export async function awsCreate({
         ...((image === undefined) ? {} : { image, }),
         ...((location === undefined) ? {} : { location, }),
         ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+        ...((needs === undefined) ? {} : { needs, }),
         ...((overrideFlag === undefined) ? {} : { overrideFlag, }),
         ...((serverType === undefined) ? {} : { serverType, }),
         ...((vcpus === undefined) ? {} : { vcpus, }),
@@ -237,6 +243,7 @@ export async function awsCreate({
       afterSeconds,
       endsAt,
       interrupted,
+      kvm: needs?.includes('kvm',) === true,
       name,
       offers,
       progress,

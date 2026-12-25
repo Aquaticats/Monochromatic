@@ -7,6 +7,11 @@
  takes even when every stand-in is made slow (see
  `fixture.stand-in-pause.ts`): the slowest cases took some minutes that way.
 
+ The unit test runner also ends a whole file that runs long, sooner than
+ {@link HANG_LIMIT_MS} (`run-one-test-file-under-a-limit.ts` in
+ `package/monorepo-task/core-exec`), which names how to lengthen that for a run
+ made slow on purpose.
+
  @module
  */
 

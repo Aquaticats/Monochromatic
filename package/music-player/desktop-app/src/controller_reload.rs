@@ -148,8 +148,8 @@ impl Controller {
     /// `pub(crate) fn reload_if_replaced(&mut self, looked_at)` opens the selected track's file again when
     /// its size or modified time differs from the file the decoder was opened on,
     /// and swaps it in at the same position,
-    /// keeping the playing state,
-    /// the page and the volume.
+    /// keeping the playing state
+    /// and the page.
     /// `&mut self` means "this method borrows the controller and may change it",
     /// the way a TypeScript method may assign to `this`.
     /// Why:

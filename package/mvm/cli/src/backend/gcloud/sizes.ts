@@ -45,6 +45,7 @@ import {
 } from './config.ts';
 import { keptMachineTypesDir, } from './kept-machine-types-file.ts';
 import { gcloudMachineTypes, } from './kept-machine-types.ts';
+import { machineTypesThatMeetTheNeeds, } from './machine-types-with-nested-virtualization.ts';
 import {
   gcloudPriceListClause,
   gcloudPriceListInfoOf,
@@ -145,6 +146,8 @@ function keptTypesLine(readAt: string,): string {
 
  @param memoryGiB - least memory requested, in gibibytes, or omitted
 
+ @param needs - needs the job declares; `kvm` leaves out the types without `/dev/kvm`
+
  @param overrideFlag - option the calling command parses to name a machine type,
  or omitted when it parses none
 
@@ -167,6 +170,7 @@ export async function gcloudSizes({
   image,
   location,
   memoryGiB,
+  needs = [],
   overrideFlag,
   serverType,
   vcpus,
@@ -215,15 +219,19 @@ export async function gcloudSizes({
    */
   const keptLines: string[] = [];
   /**
-   Every machine type offered in those zones, or the named one alone.
+   Every machine type offered in those zones that meets the needs, or the named one alone.
    */
-  const types = await gcloudMachineTypes({
-    onKept: function sayRead(readAt,) {
-      keptLines.push(keptTypesLine(readAt,),);
-    },
-    project,
-    wanted: (named === '') ? [] : [{ name: named, },],
-    zones,
+  const types = machineTypesThatMeetTheNeeds({
+    named,
+    needs,
+    types: await gcloudMachineTypes({
+      onKept: function sayRead(readAt,) {
+        keptLines.push(keptTypesLine(readAt,),);
+      },
+      project,
+      wanted: (named === '') ? [] : [{ name: named, },],
+      zones,
+    },),
   },);
   /**
    Machine types grouped by the zone that offered them.

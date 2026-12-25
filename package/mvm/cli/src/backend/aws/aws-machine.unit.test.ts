@@ -797,6 +797,21 @@ await describe({
       },
     },),
 
+    it({
+      name: 'refuses a job that needs KVM when no type of the request offers it, before renting',
+      fn: async () => {
+        await using made = await machineCase(worldOf(),);
+        const result = await made.mvm(['create', 'dev', '--location', 'us-east-1', '--needs-vm', 'kvm',],);
+        expect(result.exitCode,).toBe(1,);
+        expect(result.stderr,).toContain('nested virtualization is supported only on c8i, m8i and r8i types and their flex variants',);
+        expect(await standing(made.state,),).toEqual({ machines: [], schedules: [], templates: [], },);
+        const named = await made.mvm(['create', 'dev', '--location', 'us-east-1', '--needs-vm', 'kvm', '--server-type', 'm7i.xlarge',],);
+        expect(named.exitCode,).toBe(1,);
+        expect(named.stderr,).toContain('the instance type "m7i.xlarge" and KVM',);
+        expect(await standing(made.state,),).toEqual({ machines: [], schedules: [], templates: [], },);
+      },
+    },),
+
     //endregion Making
 
     //region A create that ends halfway
