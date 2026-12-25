@@ -157,7 +157,7 @@ class DeckButtonState(val restoredShort: Boolean?, restoredOpen: Boolean) {
      * async settle(moves: boolean): Promise<void>
      * ```
      *
-     * @param moves false jumps to the end: animations are off, or this is the first layout.
+     * @param moves false jumps to the end: big movements are off, or this is the first layout.
      */
     suspend fun settle(moves: Boolean) {
         /** True when the deck is to show. */

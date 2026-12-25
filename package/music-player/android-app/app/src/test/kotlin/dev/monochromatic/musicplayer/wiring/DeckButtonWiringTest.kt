@@ -28,6 +28,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.focusable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -92,6 +95,9 @@ private const val SPLIT: String = "w411dp-h430dp-mdpi"
 
 /** A phone held upright. */
 private const val UPRIGHT: String = "w411dp-h891dp-mdpi"
+
+/** Time of the small animation a test starts, such as a check mark's. */
+private const val SMALL_MS: Int = 200
 
 /** Longer than any part of the motion. */
 private const val SETTLED_MS: Long = 1_000
@@ -437,16 +443,91 @@ class DeckButtonWiringTest {
         assertTrue(buttonIsPlaced() && !deckIsPlaced())
     }
 
-    @Test
-    fun animationsSwitchedOffMakeNoTravel() {
-        Settings.Global.putFloat(rule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
-        show()
-        rule.mainClock.advanceTimeBy(SETTLED_MS)
+    /** Sets one of the system's motion scales and tells who watches it, as the settings app does. */
+    private fun scale(name: String, value: Float) {
+        rule.runOnUiThread {
+            val resolver = rule.activity.contentResolver
+            Settings.Global.putFloat(resolver, name, value)
+            resolver.notifyChange(Settings.Global.getUriFor(name), null)
+        }
+    }
+
+    /** Presses the button and expects the deck in the next frames, with no button left on the way. */
+    private fun assertOpensAtOnce() {
         rule.mainClock.autoAdvance = false
         rule.onNodeWithTag(DECK_BUTTON_TAG).performClick()
         rule.mainClock.advanceTimeByFrame()
         rule.mainClock.advanceTimeByFrame()
         assertTrue("open at once", deckIsPlaced() && !buttonIsPlaced())
+    }
+
+    /** Shows the screen with one scale at zero from the start. */
+    private fun showWithout(name: String) {
+        Settings.Global.putFloat(rule.activity.contentResolver, name, 0f)
+        show()
+        rule.mainClock.advanceTimeBy(SETTLED_MS)
+    }
+
+    @Test
+    fun noWindowAnimationsMakeNoTravel() {
+        showWithout(Settings.Global.WINDOW_ANIMATION_SCALE)
+        assertOpensAtOnce()
+    }
+
+    @Test
+    fun noTransitionAnimationsMakeNoTravel() {
+        showWithout(Settings.Global.TRANSITION_ANIMATION_SCALE)
+        assertOpensAtOnce()
+    }
+
+    @Test
+    fun noAnimatorAnimationsMakeNoTravel() {
+        showWithout(Settings.Global.ANIMATOR_DURATION_SCALE)
+        assertOpensAtOnce()
+    }
+
+    @Test
+    fun aScaleTurnedOffWhileTheScreenShowsIsFollowed() {
+        show()
+        rule.mainClock.advanceTimeBy(SETTLED_MS)
+        scale(Settings.Global.TRANSITION_ANIMATION_SCALE, 0f)
+        rule.waitForIdle()
+        assertOpensAtOnce()
+    }
+
+    @Test
+    fun aSmallAnimationStillTakesItsTimeWithoutTransitionAnimations() {
+        Settings.Global.putFloat(rule.activity.contentResolver, Settings.Global.TRANSITION_ANIMATION_SCALE, 0f)
+        /** Where the small animation is to end; the test moves it. */
+        var target: Float by mutableStateOf(0f)
+        var reached = 0f
+        rule.setContent {
+            MaterialTheme {
+                deckStage(
+                    state = state,
+                    dockShare = 1f,
+                    between = 0.dp,
+                    face = DeckFace("Harbour", "Night Tide", DeckStatus.PLAYING, PlaybackMode.IN_ORDER),
+                    modeText = "In order",
+                    onOccupied = { },
+                    deck = {
+                        // As a change of color or a check mark in the deck is one.
+                        val small: Float by animateFloatAsState(target, tween(SMALL_MS, easing = LinearEasing))
+                        SideEffect { reached = small }
+                        Box(modifier = Modifier.fillMaxWidth().height(100.dp))
+                    },
+                ) { slot ->
+                    Column(modifier = Modifier.fillMaxSize()) { slot() }
+                }
+            }
+        }
+        rule.mainClock.advanceTimeBy(SETTLED_MS)
+        rule.mainClock.autoAdvance = false
+        target = 1f
+        rule.mainClock.advanceTimeBy(SMALL_MS / 2L)
+        assertTrue("half way: $reached", reached > 0f && reached < 1f)
+        rule.mainClock.advanceTimeBy(SETTLED_MS)
+        assertEquals(1f, reached, 0f)
     }
 
     @Test

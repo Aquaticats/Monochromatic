@@ -13,7 +13,6 @@ package dev.monochromatic.musicplayer
 // ```ts
 // // A container component that measures the deck, decides, then renders the page with the answer.
 // ```
-import android.provider.Settings
 import android.util.Log
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.clickable
@@ -53,7 +52,6 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -154,10 +152,6 @@ private data class DeckShape(val pose: DeckPose) : Shape {
         Outline.Generic(pose.visiblePath(origin = pose.rect.topLeft))
 }
 
-/** Whether the system lets things move: the animator duration scale is not zero. */
-private fun animationsOn(context: android.content.Context): Boolean =
-    Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
-
 /**
  * Draws [page] and, either under its list or over it, [deck] or the round button that stands for it.
  *
@@ -198,8 +192,8 @@ internal fun deckStage(
     keyboard: WindowInsets = WindowInsets(0),
     page: @Composable (slot: @Composable () -> Unit) -> Unit,
 ) {
-    /** Context the animation setting is read from. */
-    val context = LocalContext.current
+    /** Whether the button and the deck may travel, or change places at once (D172). */
+    val bigMotion: Boolean by rememberBigMotion()
     /** Height of one usual track row. */
     val rowPx: Int = usualTrackRowHeightPx()
     /** Pixels per dp and per sp. */
@@ -212,7 +206,7 @@ internal fun deckStage(
     val statusBar: WindowInsets = WindowInsets.statusBars
     // What:     `LaunchedEffect(keys)` runs its block when the keys change and cancels the run before it.
     // Why:      A change of mind midway starts the new motion from where the old one stood.
-    LaunchedEffect(state.decided, state.short, state.open) {
+    LaunchedEffect(state.decided, state.short, state.open, bigMotion) {
         if (!state.decided) {
             return@LaunchedEffect
         }
@@ -220,7 +214,7 @@ internal fun deckStage(
             state.open = false
         }
         Log.i(DECK_BUTTON_LOG_TAG, "short=${state.short} open=${state.open}")
-        state.settle(moves = (state.settled || state.restoredShort != null) && animationsOn(context))
+        state.settle(moves = (state.settled || state.restoredShort != null) && bigMotion)
         // The first frame shows where things are; only what changes after it moves.
         withFrameNanos { }
         state.settled = true
@@ -231,14 +225,14 @@ internal fun deckStage(
     PredictiveBackHandler(enabled = state.expanded) { progress ->
         try {
             progress.collect { event ->
-                if (animationsOn(context)) {
+                if (bigMotion) {
                     state.travel.snapTo(1f - event.progress * BACK_PREVIEW)
                 }
             }
             state.close()
         } catch (cancelled: CancellationException) {
             Log.i(DECK_BUTTON_LOG_TAG, "back gesture taken back", cancelled)
-            scope.launch { state.settle(moves = animationsOn(context)) }
+            scope.launch { state.settle(moves = bigMotion) }
             throw cancelled
         }
     }
