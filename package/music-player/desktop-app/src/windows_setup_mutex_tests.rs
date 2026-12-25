@@ -31,8 +31,7 @@ use windows::core::{
 ///     `fn open_the_named_mutex() -> windows::core::Result<HANDLE>` asks Windows for an existing
 ///     mutex of the player's setup name.
 ///     `Result<HANDLE>` is a handle or the Windows error;
-///     the sibling `Option<HANDLE>` would lose
-///     the error code.
+///     the sibling `Option<HANDLE>` would lose the error code.
 /// Why:
 ///     The test checks the name exists while the guard is held and is gone after it drops.
 ///

@@ -25,8 +25,7 @@ mod decoder_lock_hash;
 ///     and the program's own name must come from the one place a person's text lives.
 /// Gotcha:
 ///   `#[cfg(windows)]` tests the host that runs the build script,
-/// as the icon embedding
-///     below does;
+/// as the icon embedding does;
 /// on Linux the module would be dead code.
 ///
 /// In TS you'd write (pseudocode):
