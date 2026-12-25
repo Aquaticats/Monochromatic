@@ -369,6 +369,11 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
     // guard logic see the same line.
     // The command the user ran, so an error that says "run it again" names it (review finding 4c P3).
     crate::bounded_run::set_rerun(Some(rerun_command(&arguments)));
+    let manifest_change_lock = if hops == 0 && treatment == Treatment::CatalogWarning {
+        crate::shadow_step::snapshot_manifest_change_lock(&arguments)
+    } else {
+        None
+    };
     if hops == 0
         && treatment == Treatment::InstallStep
         // `Some`: the present or the absent value of an `Option`.
@@ -395,8 +400,13 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
                 );
                 return INSTALL_FAILED_EXIT_CODE;
             }
+            Preflight::Locked => {
+                arguments = with_locked(&arguments);
+                String::new()
+            }
             Preflight::Failed(text) => text,
         };
+        if !message.is_empty() {
         eprintln!("{message}");
         // `cargo fetch` and `cargo metadata --offline` run as typed: writing the lockfile is what they are run for,
         // and neither builds anything (`verb.rs`, `runs_without_added_lock`).
@@ -411,6 +421,7 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
                 );
             }
             arguments = with_locked(&arguments);
+        }
         }
     }
 
@@ -519,6 +530,13 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
             // After `cargo add` or `cargo remove` succeeded, warn about dependencies that do not use the catalog; the exit
             // code stays cargo's.
             if code == 0 && treatment == Treatment::CatalogWarning && hops == 0 {
+                if let Some(snapshot) = &manifest_change_lock
+                    && let Err(message) =
+                        crate::shadow_step::restore_and_recheck_manifest_change(&arguments, snapshot)
+                {
+                    eprintln!("{message}");
+                    return INSTALL_FAILED_EXIT_CODE;
+                }
                 warn_after_cargo(&arguments, &mut std::io::stderr());
             }
             // Like hub after git's version: only after a successful top-level `--version` or `--help` of cargo itself,

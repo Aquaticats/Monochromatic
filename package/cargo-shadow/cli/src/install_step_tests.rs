@@ -368,6 +368,47 @@ fn a_refused_new_version_fails_the_step_and_restores_the_lock() {
     );
 }
 
+#[test]
+fn a_refused_new_version_in_a_missing_lockfile_is_refused_and_leaves_no_lockfile() {
+    let root = repository(SATISFIED);
+    let start = root.path().join(CRATE_DIR);
+    fs::remove_file(start.join("Cargo.lock")).expect("remove the lock");
+    let after: String = format!(
+        "# satisfied\nversion = 4\n\n[[package]]\nname = \"dep\"\nversion = \"1.0.1\"\nsource = \"{REGISTRY}\"\n"
+    );
+    let runner: FakeCargo = cargo(&after);
+    let history: Vec<VersionRecord> = vec![
+        VersionRecord {
+            num: "1.0.0".to_string(),
+            created_at: "2026-01-01T00:00:00Z".to_string(),
+            publisher_id: String::new(),
+            trustpub_repository: "o/r".to_string(),
+            repository: String::new(),
+        },
+        VersionRecord {
+            num: "1.0.1".to_string(),
+            created_at: "2026-02-01T00:00:00Z".to_string(),
+            publisher_id: "9".to_string(),
+            trustpub_repository: String::new(),
+            repository: String::new(),
+        },
+    ];
+    let fake: FakeRegistry = FakeRegistry {
+        histories: BTreeMap::from([("dep".to_string(), history)]),
+    };
+
+    let outcome = step(&start, false, &runner, &fake);
+
+    match outcome {
+        StepOutcome::Refused(message) => assert!(message.contains("dep@1.0.1"), "{message}"),
+        other => panic!("expected a refusal, got {other:?}"),
+    }
+    assert!(
+        !start.join("Cargo.lock").exists(),
+        "a refused install left a lockfile behind where there was none"
+    );
+}
+
 /// A catalog repository whose crate IS the catalog root:
 /// `rust-catalog.toml`,
 /// `Cargo.toml` and `Cargo.lock` in one folder.
@@ -385,18 +426,6 @@ fn repository_at_the_catalog_root(lock: &str) -> tempfile::TempDir {
     fs::write(root.path().join("rust-catalog.toml"), CATALOG).expect("catalog");
     fs::write(root.path().join("Cargo.toml"), MANIFEST_AT_THE_CATALOG_ROOT).expect("manifest");
     fs::write(root.path().join("Cargo.lock"), lock).expect("lock");
-    return root;
-}
-
-/// A catalog repository whose crate at the catalog root holds no `Cargo.lock` yet,
-/// which the README answers with a step that does nothing.
-/// Why:
-/// The step reads a lockfile only when there is one,
-/// and a crate at the catalog root must not be told anything else about it.
-fn repository_at_the_catalog_root_without_a_lock_yet() -> tempfile::TempDir {
-    let root = scratch();
-    fs::write(root.path().join("rust-catalog.toml"), CATALOG).expect("catalog");
-    fs::write(root.path().join("Cargo.toml"), MANIFEST_AT_THE_CATALOG_ROOT).expect("manifest");
     return root;
 }
 
@@ -584,16 +613,6 @@ fn every_skip_of_the_step_is_quiet() {
         assert_a_quiet_skip(
             &above_outcome,
             "a catalog repository whose workspace is not below it",
-        );
-
-        // A crate whose folder is the catalog root and which holds no lockfile yet:
-        // the README's "it does nothing", and nothing about the catalog root is said either.
-        let without_a_lock: tempfile::TempDir = repository_at_the_catalog_root_without_a_lock_yet();
-        let without_a_lock_outcome: StepOutcome =
-            step(without_a_lock.path(), false, &runner, &registry());
-        assert_a_quiet_skip(
-            &without_a_lock_outcome,
-            "a crate at the catalog root without a lockfile",
         );
 
         assert!(
@@ -809,11 +828,15 @@ fn outside_a_catalog_repository_and_without_a_lockfile_the_step_does_nothing() {
 
     let root = repository(SATISFIED);
     fs::remove_file(root.path().join(CRATE_DIR).join("Cargo.lock")).expect("remove the lock");
-    assert!(matches!(
-        step(&root.path().join(CRATE_DIR), false, &runner, &registry()),
-        StepOutcome::Skipped(_)
-    ));
-    assert!(runner.commands.borrow().is_empty());
+    let filled = step(&root.path().join(CRATE_DIR), false, &runner, &registry());
+    assert!(
+        matches!(filled, StepOutcome::Updated { .. }),
+        "a missing lockfile is not written under the policy: {filled:?}"
+    );
+    assert_eq!(
+        fs::read_to_string(root.path().join(CRATE_DIR).join("Cargo.lock")).expect("lock"),
+        SATISFIED
+    );
 }
 
 /// A registry whose one crate has a trusted `1.0.0` and a token-published `1.0.1` that the trust policy refuses.

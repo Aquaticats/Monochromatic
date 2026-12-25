@@ -242,7 +242,7 @@ fn a_command_that_resolves_nothing_goes_straight_to_cargo_with_its_own_output_an
 }
 
 #[test]
-fn a_stale_lock_is_updated_before_a_resolving_command_which_then_gets_its_arguments_untouched() {
+fn a_stale_lock_is_updated_before_a_resolving_command_which_then_gets_locked() {
     let world = make_world();
     write_lock(&world, STALE);
 
@@ -250,17 +250,43 @@ fn a_stale_lock_is_updated_before_a_resolving_command_which_then_gets_its_argume
 
     assert_eq!(
         String::from_utf8_lossy(&output.stdout).trim_end(),
-        format!("{FAKE_MARKER} check --workspace -q")
+        format!("{FAKE_MARKER} check --workspace -q --locked")
     );
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(read_lock(&world), SATISFIED);
     let last: Option<String> = log_lines(&world).last().cloned();
     assert_eq!(
         last,
-        Some("check --workspace -q".to_string()),
-        "no option may be added to the user's command"
+        Some("check --workspace -q --locked".to_string()),
+        "the command must not resolve again after the step wrote the lockfile"
     );
     assert!(String::from_utf8_lossy(&output.stderr).contains(CRATE_DIR));
+}
+
+#[test]
+fn a_missing_lock_is_written_under_the_policy_before_metadata_and_a_build() {
+    let lines: [&[&str]; 2] = [
+        &["metadata", "--offline", "--format-version", "1"],
+        &["build"],
+    ];
+    for arguments in lines {
+        let world = make_world();
+        let output = run_shadow(&world, arguments, "", 0);
+        let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+        assert_eq!(output.status.code(), Some(0), "{arguments:?}: {stderr}");
+        assert_eq!(
+            read_lock(&world),
+            SATISFIED,
+            "{arguments:?}: the missing lock was not written by the step"
+        );
+        let expected: String = format!("{} --locked", arguments.join(" "));
+        assert_eq!(
+            log_lines(&world).last().cloned(),
+            Some(expected),
+            "{arguments:?}: the command was not started with --locked: {:?}",
+            log_lines(&world)
+        );
+    }
 }
 
 #[test]

@@ -248,6 +248,7 @@ use crate::options::{
     asserts_lock,
     cargo_net_offline,
     change_dir,
+    install_path,
     manifest_path,
 };
 /// What:
@@ -389,6 +390,10 @@ pub fn start_dir(
         if let Some(parent) = full.parent() {
             return parent.to_path_buf();
         }
+    }
+    if let Some(path) = install_path(arguments) {
+        let full: PathBuf = base.join(path);
+        return full;
     }
     return base;
 }
@@ -977,3 +982,46 @@ mod shadow_step_ignore_guard_tests;
 #[cfg(test)]
 #[path = "shadow_step_tests.rs"]
 mod shadow_step_tests;
+
+/// The lockfile as it stood before `cargo add` or `cargo remove` runs,
+/// so a lockfile that command changed can be brought under the policy.
+pub struct ManifestChangeLock {
+    /// The lockfile path.
+    pub lock: PathBuf,
+    /// Its bytes before the command,
+    /// or `None` when it did not exist.
+    pub before: Option<Vec<u8>>,
+}
+
+/// Snapshots the lockfile before a command that edits the manifest and resolves.
+pub fn snapshot_manifest_change_lock(arguments: &[OsString]) -> Option<ManifestChangeLock> {
+    let prepared: Prepared = prepare(arguments).ok().flatten()?;
+    let crate_dir: &String = prepared.crate_dir.as_ref()?;
+    let lock: PathBuf = prepared.catalog_root.join(crate_dir).join(LOCKFILE_NAME);
+    let before: Option<Vec<u8>> = std::fs::read(&lock).ok();
+    return Some(ManifestChangeLock { lock, before });
+}
+
+/// Puts the old lockfile back when the command changed it,
+/// and runs the install step over the new manifest so the shadow writes the lockfile under the policy.
+pub fn restore_and_recheck_manifest_change(
+    arguments: &[OsString],
+    snapshot: &ManifestChangeLock,
+) -> Result<(), String> {
+    let now: Option<Vec<u8>> = std::fs::read(&snapshot.lock).ok();
+    if now == snapshot.before {
+        return Ok(());
+    }
+    match &snapshot.before {
+        Some(bytes) => {
+            std::fs::write(&snapshot.lock, bytes).map_err(|error| return error.to_string())?;
+        }
+        None => {
+            let _ = std::fs::remove_file(&snapshot.lock);
+        }
+    }
+    return match before_cargo(arguments) {
+        None | Some(Preflight::Locked) => Ok(()),
+        Some(Preflight::Refused(message)) | Some(Preflight::Failed(message)) => Err(message),
+    };
+}
