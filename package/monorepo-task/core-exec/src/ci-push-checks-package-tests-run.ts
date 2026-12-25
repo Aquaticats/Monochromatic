@@ -46,10 +46,12 @@ import {
   type PackageTasks,
 } from './ci-push-checks-package-tests-targets.ts';
 import {
-  runNeededStep,
   runPackageTask,
-  runPackageTest,
   type PackageTaskRunner,
+} from './ci-push-checks-package-tests-other-task.ts';
+import {
+  runNeededStep,
+  runPackageTest,
   type PackageTestRun,
   type PackageTestRunner,
 } from './ci-push-checks-package-tests-task.ts';

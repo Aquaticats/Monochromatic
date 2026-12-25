@@ -176,15 +176,6 @@ export type PackageTestRunner = (request: {
   readonly environment?: Readonly<Record<string, string>>;
 }) => Promise<PackageTestRun>;
 
-/**
- Runs one of a package's other test tasks.
- */
-export type PackageTaskRunner = (request: {
-  readonly task: string;
-  readonly cwd: string;
-  readonly environment?: Readonly<Record<string, string>>;
-}) => Promise<PackageTestRun>;
-
 //endregion What a test run answers
 
 //region Running a test task
@@ -466,41 +457,9 @@ export async function runPackageTest({
   readonly cwd: string;
   readonly environment?: Readonly<Record<string, string>>;
 },): Promise<PackageTestRun> {
-  return await runPackageTask({
-    task: packageUnitTestTaskOf({ folder, },),
-    cwd,
-    environment,
-  },);
-}
-
-/**
- Runs one of a package's test tasks.
-
- @param task - the task reference
-
- @param cwd - the checkout root
-
- @param environment - variables the package's tests are given
-
- @returns the task's status and output
-
- @example
- ```ts
- await runPackageTask({ task: '//package/forbidden-strings/cli:test:scripts', cwd: process.cwd() });
- ```
- */
-export async function runPackageTask({
-  task,
-  cwd,
-  environment = {},
-}: {
-  readonly task: string;
-  readonly cwd: string;
-  readonly environment?: Readonly<Record<string, string>>;
-},): Promise<PackageTestRun> {
   return await runStreamed({
     file: PANTS_PROGRAM,
-    args: pantsExportCodegenArgsOf({ task, },),
+    args: pantsExportCodegenArgsOf({ task: packageUnitTestTaskOf({ folder, },), },),
     cwd,
     environment,
   },);
