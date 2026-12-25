@@ -111,6 +111,17 @@ use music_player::command::Command;
 /// import * as identity from './identity';
 /// ```
 use music_player::identity;
+/// What:
+///     `deck_folder_label` names the folder around a track,
+///     or the label given for a track with none.
+/// Why:
+///     The system's controls name the opened folder where the deck names a letter.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { deckFolderLabel } from "./track_entries";
+/// ```
+use music_player::track_entries::deck_folder_label;
 /// Import the trait that gives a window its `as_weak` handle.
 /// What:
 ///     `ComponentHandle` is Slint's set of methods every generated window type has.
@@ -137,6 +148,16 @@ use crate::AppWindow;
 /// import type { Host } from './ui_host';
 /// ```
 use crate::ui_host::Host;
+/// What:
+///     `read_state` lends the window thread's screen state to a closure for reading.
+/// Why:
+///     The opened folder's name is kept there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readState } from "./ui_screen";
+/// ```
+use crate::ui_screen::read_state;
 
 /// What:
 ///     `trait Publisher` is an interface with one method.
@@ -427,11 +448,30 @@ fn what_the_deck_shows(
     return Some(NowPlaying {
         track_number: feed.track_number,
         title: title.to_string(),
-        artist_line: app.get_deck_folder().to_string(),
+        artist_line: folder_the_system_shows(&track_name),
         duration,
         position: seconds(app.get_position()),
         playing: app.get_playing(),
     });
+}
+
+/// What:
+///     The folder line of the system's controls for the track at `track_name`,
+///     a path below the opened folder.
+///     `Option` (a value or `None`) holds the opened folder's name,
+///     and `unwrap_or_default` puts empty text for none.
+/// Why:
+///     D160 asks for the song's folder.
+///     A song directly in the opened folder lies in that folder,
+///     while the deck names the letter page it is listed under.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folderTheSystemShows = (path: string) => deckFolderLabel(path, openedFolderName ?? "");
+/// ```
+fn folder_the_system_shows(track_name: &str) -> String {
+    let opened: String = read_state(|state| return state.source_root_name.clone().unwrap_or_default());
+    return deck_folder_label(track_name, &opened);
 }
 
 /// What:

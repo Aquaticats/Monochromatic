@@ -1477,6 +1477,9 @@ On Linux the player shows what its deck shows in the system's media controls
 and answers the media keys and buttons as its own buttons do (D160),
 through [`package/media-controls/core-rust`](../../media-controls/core-rust/README.md)
 and `src/media_controls_feed.rs`.
+The folder line of the controls is the folder around the song;
+for a song directly in the opened folder it is the opened folder's name,
+where the deck shows the letter of the page.
 Windows has none yet (step 5 of [the plan](../design/plan-the-media-controls-of-the-desktop.md));
 on macOS the same code runs and nothing of it was tried (step 6).
 
