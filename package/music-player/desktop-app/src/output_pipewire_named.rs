@@ -6,8 +6,7 @@
 //! `audio`,
 //! `stream`),
 //! and it takes the icon from `application.icon_name`,
-//! which PipeWire's PulseAudio layer
-//! makes from `application.icon-name` (`module-protocol-pulse/remap.c`).
+//! which PipeWire's PulseAudio layer makes from `application.icon-name` (`module-protocol-pulse/remap.c`).
 
 /// What:
 ///      `use pipewire as pw;` imports the Rust binding of the PipeWire library under a short name.

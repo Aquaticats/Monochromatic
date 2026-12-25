@@ -80,7 +80,11 @@ struct Servers {
     children: Vec<Child>,
 }
 
+/// Stops the server programs when the test is over,
+/// also when it failed.
 impl Drop for Servers {
+    /// Ends the programs and waits for them,
+    /// so none outlives the test.
     fn drop(&mut self) {
         for child in self.children.iter_mut().rev() {
             drop(child.kill());
@@ -177,6 +181,7 @@ pub(super) struct Recorder {
     pieces: Arc<Mutex<Vec<(Instant, Vec<f32>)>>>,
 }
 
+/// Recording and reading what was recorded.
 impl Recorder {
     /// Starts recording and waits for the first piece.
     pub(super) fn start() -> Recorder {
@@ -240,7 +245,10 @@ impl Recorder {
     }
 }
 
+/// Stops the recording with the test.
 impl Drop for Recorder {
+    /// Ends the programs and waits for them,
+    /// so none outlives the test.
     fn drop(&mut self) {
         drop(self.child.kill());
         drop(self.child.wait());

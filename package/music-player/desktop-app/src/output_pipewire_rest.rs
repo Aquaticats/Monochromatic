@@ -36,6 +36,11 @@ use super::lost_reports;
 /// a suspended device has to start first.
 const WAKE_ALLOWANCE: Duration = Duration::from_secs(3);
 
+/// Whether a stream woken at `since` still has time to start.
+fn may_still_start(since: Instant) -> bool {
+    return since.elapsed() < WAKE_ALLOWANCE;
+}
+
 /// The count of silent frames the callback keeps.
 pub(super) struct Silence {
     /// Frames of silence handed over since the last play;
@@ -46,6 +51,7 @@ pub(super) struct Silence {
     enough: u64,
 }
 
+/// The callback's side.
 impl Silence {
     /// Notes one buffer;
     /// answers yes once,
@@ -77,6 +83,7 @@ pub(super) struct Rest {
     woken: std::sync::Mutex<Option<Instant>>,
 }
 
+/// What a new stream does to the rest.
 impl Rest {
     /// Starts over for a new stream of `rate` frames a second,
     /// and gives its callback's counter.
@@ -89,6 +96,7 @@ impl Rest {
     }
 }
 
+/// The engine thread's side.
 impl Output {
     /// Sets the stream inactive when it is paused,
     /// plays nothing but silence for long enough and stands well.
@@ -148,7 +156,7 @@ impl Output {
             return;
         };
         // `is_none_or` answers yes for an empty slot: nothing to judge, or not yet.
-        if woken.is_none_or(|since| return since.elapsed() < WAKE_ALLOWANCE) {
+        if woken.is_none_or(may_still_start) {
             return;
         }
         *woken = None;

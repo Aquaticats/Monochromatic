@@ -150,6 +150,7 @@ impl SoundOutput for crate::output::Output {
         return crate::output::Output::is_lost(self);
     }
 
+    /// Passes the look on to the PipeWire output.
     // `#[cfg(...)]` compiles the method only where PipeWire is; elsewhere the empty default stands.
     #[cfg(target_os = "linux")]
     fn rest_when_quiet(&self) {
