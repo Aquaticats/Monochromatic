@@ -17,6 +17,11 @@ import {
 const PAUSE_MS = 300;
 
 /**
+ Numbers a fixture sorts, enough that sorting them takes far more processor time than starting Node.
+ */
+const SORTED_NUMBERS = 2_000_000;
+
+/**
  Deadline of the run that hangs.
  */
 const SHORT_DEADLINE_MS = 500;
@@ -66,6 +71,33 @@ function nodeRunning(
 }
 
 /**
+ Processor time of a program that answers one line after it did something.
+
+ @param beforeAnswering - source run before the answer is written
+
+ @returns milliseconds of processor time at the answer
+
+ @example
+ ```ts
+ await processorTimeOfAnswering('1 + 1;',);
+ ```
+ */
+async function processorTimeOfAnswering(beforeAnswering: string,): Promise<number> {
+  /**
+   The request of this run.
+   */
+  const request = nodeRunning({
+    script: `process.stdin.on('data', () => { ${beforeAnswering} process.stdout.write('done\\n'); });`,
+    extra: { input: 'ask\n', answerLines: 1, },
+  },);
+  /**
+   The finished run.
+   */
+  const run = await timeAProgramRun(request,);
+  return run.processorMs ?? Number.NaN;
+}
+
+/**
  The error a run rejects with.
 
  @param run - run that must reject
@@ -104,6 +136,21 @@ await describe({
         verify(run.outputText,).toBe('got the input',);
         verify(run.errorText,).toBe('noted',);
         verify(run.elapsedMs >= PAUSE_MS,).toBe(true,);
+      },
+    },),
+    it({
+      name: 'reports the processor time of a run that waits for lines, which work counts in and waiting does not',
+      skip: process.platform !== 'linux',
+      fn: async () => {
+        /**
+         Processor time of a program that sorted a long list before answering.
+         */
+        const computing = await processorTimeOfAnswering(`const until = performance.now() + ${String(PAUSE_MS,)}; while (performance.now() < until) {}`,);
+        /**
+         Processor time of a program that spent PAUSE_MS waiting.
+         */
+        const waiting = await processorTimeOfAnswering(`Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ${String(PAUSE_MS,)});`,);
+        verify(computing > (2 * waiting),).toBe(true,);
       },
     },),
     it({

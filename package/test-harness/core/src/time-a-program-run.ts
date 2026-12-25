@@ -8,8 +8,13 @@
  @module
  */
 
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
+import {
+  readdir,
+  readFile,
+} from 'node:fs/promises';
 
 /**
  Longest one run may take before it is killed, so a program that hangs fails its test.
@@ -18,6 +23,16 @@ import { once, } from 'node:events';
  the `mvm` MCP server starting on 2026-12-24 with the computer at a load of 90 on 30 threads.
  */
 const HANG_BOUND_MS = 60_000;
+
+/**
+ Logger for what a timed run tolerates.
+ */
+const loggerForTimedRuns = tagged({ tag: 'timed-program-run', },);
+
+/**
+ Nanoseconds in a millisecond, since the scheduler counts in nanoseconds.
+ */
+const NANOSECONDS_PER_MILLISECOND = 1_000_000;
 
 /**
  Thrown when a timed run ends with a failure, hangs, or ends without what the caller waited for,
@@ -104,6 +119,14 @@ export type TimedProgramRun = {
    Milliseconds from the start of the process to the last awaited line, or to the end of the process.
    */
   readonly elapsedMs: number;
+
+  /**
+   Milliseconds of processor time the threads of the process had used when the last awaited line had arrived.
+   Present only for a run that waits for lines, on a system with `/proc/<pid>/task/<tid>/schedstat`, as Linux.
+   Other work on the computer stretches this far less than it stretches the time on the clock,
+   and it holds no time the process spent waiting.
+   */
+  readonly processorMs?: number;
 
   /**
    Everything on standard output.
@@ -200,6 +223,64 @@ type Heard = {
 };
 
 /**
+ Reads what the live threads of a process have used of the processor, from the scheduler's own count.
+
+ @param pid - process that is still running
+
+ @returns the sum over its threads, or nothing where the system keeps no such count
+
+ @example
+ ```ts
+ const { processorMs, } = await processorTimeOf(child.pid,);
+ ```
+ */
+async function processorTimeOf(pid: number,): Promise<{ readonly processorMs?: number; }> {
+  try {
+    /**
+     Folder holding one folder per live thread.
+     */
+    const threads = `/proc/${String(pid,)}/task`;
+    /**
+     Nanoseconds on a processor of each thread, the first number of its `schedstat`.
+     */
+    const perThread = await Promise.all(
+      (await readdir(threads,))
+        .map(async function nanosecondsOf(thread,): Promise<number> {
+          /**
+           The three counts of one thread.
+           */
+          const counts = await readFile(
+            `${threads}/${thread}/schedstat`,
+            'utf8',
+          );
+          return Number(counts.slice(
+            0,
+            counts.indexOf(' ',),
+          ),);
+        },),
+    );
+    /**
+     Sum over the threads.
+     */
+    const nanoseconds = perThread.reduce(
+      function add(
+        total: number,
+        one: number,
+      ): number {
+        return total + one;
+      },
+      0,
+    );
+    return { processorMs: nanoseconds / NANOSECONDS_PER_MILLISECOND, };
+  }
+  catch (error: unknown) {
+    // A system without this count still times a run by the clock; a caller that needs the count refuses.
+    loggerForTimedRuns.debug(`no processor time for process ${String(pid,)}: ${String(error,)}`,);
+    return {};
+  }
+}
+
+/**
  Starts a program, gives it its input and times it.
 
  @param command - program to start
@@ -216,7 +297,7 @@ type Heard = {
 
  @param deadlineMs - longest the run may take before it is killed
 
- @returns time and both output streams of the run
+ @returns time, processor time for a run that waits for lines, and both output streams
 
  @throws {@link TimedProgramRunError} when the program fails to start, ends with a failure status or by a signal,
  hangs, or ends before the awaited lines arrived
@@ -265,6 +346,10 @@ export async function timeAProgramRun(
     outputText: '',
     errorText: '',
   };
+  /**
+   Resolves when the awaited lines have arrived.
+   */
+  const answered = Promise.withResolvers<boolean>();
   child.stdout
     .setEncoding('utf8',);
   child.stdout
@@ -276,8 +361,7 @@ export async function timeAProgramRun(
         && (heard.answeredAfterMs === undefined)
         && (lineEndingsIn(heard.outputText,) >= answerLines)) {
         heard.answeredAfterMs = performance.now() - startedAt;
-        child.stdin
-          .end();
+        answered.resolve(true,);
       }
     },
     );
@@ -348,10 +432,34 @@ export async function timeAProgramRun(
   );
   child.stdin
     .write(input,);
-  if (answerLines === undefined) {
-    child.stdin
-      .end();
+  /**
+   The process under time, known to have started.
+   */
+  const { pid, } = child;
+
+  /**
+   Processor time at the answer, read while the process still runs.
+
+   @returns the reading, or nothing when the program ended without the awaited lines
+
+   @example
+   ```ts
+   const usage = await usageAtTheAnswer();
+   ```
+   */
+  async function usageAtTheAnswer(): Promise<{ readonly processorMs?: number; }> {
+    await Promise.race([
+      answered.promise,
+      closed,
+    ],);
+    return (heard.answeredAfterMs === undefined) ? {} : await processorTimeOf(pid,);
   }
+  /**
+   What the process had used of the processor, for a run that waits for lines.
+   */
+  const usage = (answerLines === undefined) ? {} : await usageAtTheAnswer();
+  child.stdin
+    .end();
   /**
    What `close` carried: the exit status, or `null` with a signal's name.
    */
@@ -374,5 +482,6 @@ export async function timeAProgramRun(
     elapsedMs: heard.answeredAfterMs ?? endedAfterMs,
     outputText: heard.outputText,
     errorText: heard.errorText,
+    ...usage,
   };
 }
