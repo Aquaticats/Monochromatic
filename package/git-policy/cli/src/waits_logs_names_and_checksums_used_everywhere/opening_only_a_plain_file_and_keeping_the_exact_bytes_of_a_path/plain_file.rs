@@ -318,7 +318,7 @@ const FIRST_LINE_READ_CHUNK: usize = 4096;
 /// ```ts
 /// function readPlainFileFirstLine(path: string, limit: number): Buffer; // throws
 /// ```
-pub fn read_plain_file_first_line(
+pub(crate) fn read_plain_file_first_line(
     path: &Path,
     limit: u64,
 ) -> std::io::Result<Vec<u8>> {
