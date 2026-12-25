@@ -139,8 +139,7 @@ fn first_bad_flag(flags: &str) -> Option<char> {
 ///     both point into `line`,
 ///     so nothing is copied.
 /// Why:
-///     The one-line classifier and the check of a body of several lines
-///     must mean the same lines by this shape.
+///     The one-line classifier and the body check must agree on the shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
