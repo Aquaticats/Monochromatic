@@ -305,6 +305,7 @@ internal class MusicFolderKnownLevels(
      */
     fun holdOpening(opened: String, kept: PackedTracks, ticket: Int) {
         // Made outside the lock: it reads every row.
+        /** The kept rows, found by address. */
         val levels: LevelsOfPackedList = kept.byAddress
         synchronized(lock) {
             if (!wanted(opened, ticket)) {
@@ -321,7 +322,9 @@ internal class MusicFolderKnownLevels(
                     return
                 }
                 for (position in from until minOf(from + APPLIED_AT_ONCE, kept.size)) {
+                    /** What the row holds. */
                     val track: KnownTrack = kept.knownAt(position) ?: continue
+                    /** Address of the row carrying it. */
                     val uri: String = kept.uriAt(position)
                     if (fromFile(uri) == null) {
                         hold(uri, track)

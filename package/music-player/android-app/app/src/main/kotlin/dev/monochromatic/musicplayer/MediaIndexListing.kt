@@ -113,20 +113,7 @@ internal class MediaIndexListing(
         /** Rows matched so far. */
         val found: BitSet = matched ?: return
         matched = null
-        /** The list they are read from. */
-        val rows: PackedTracks = held ?: return
-        var position: Int = found.nextSetBit(0)
-        while (position >= 0) {
-            builder.add(
-                uri = rows.uriAt(position),
-                displayPath = rows.pathAt(position),
-                sizeBytes = rows.sizeBytesAt(position),
-                modifiedMs = rows.modifiedMsAt(position),
-                name = rows.nameAt(position),
-                unit = rows.unitAt(position),
-            )
-            position = found.nextSetBit(position + 1)
-        }
+        held?.let { rows -> builder.addFrom(rows, found) }
     }
 
     /** Hands over the songs no batch carried yet, however few. */

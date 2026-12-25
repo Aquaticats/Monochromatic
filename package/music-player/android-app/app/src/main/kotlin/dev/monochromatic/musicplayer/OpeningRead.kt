@@ -87,20 +87,7 @@ internal class OpeningRead(
         /** Rows matched so far. */
         val found: BitSet = matched ?: return
         matched = null
-        /** The list they are read from. */
-        val rows: PackedTracks = installed ?: return
-        var position: Int = found.nextSetBit(0)
-        while (position >= 0) {
-            built.add(
-                uri = rows.uriAt(position),
-                displayPath = rows.pathAt(position),
-                sizeBytes = rows.sizeBytesAt(position),
-                modifiedMs = rows.modifiedMsAt(position),
-                name = rows.nameAt(position),
-                unit = rows.unitAt(position),
-            )
-            position = found.nextSetBit(position + 1)
-        }
+        installed?.let { rows -> built.addFrom(rows, found) }
     }
 
     /** Writes a level into a row [add] answered. */

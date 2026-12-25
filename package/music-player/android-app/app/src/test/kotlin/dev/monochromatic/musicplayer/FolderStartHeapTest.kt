@@ -50,6 +50,9 @@ private const val MEASURING_MORE_CEILING: Long = 40L
 /** Bytes a song while the walk's list takes the first one's place: two packed lists and one run's objects. */
 private const val PROVIDER_PEAK_CEILING: Long = 170L
 
+/** Bytes a song while the index is listed beside a kept list read before it: the only two lists of a start. */
+private const val TWO_LISTS_CEILING: Long = 210L
+
 /** Bytes a song of a kept list no path of which has an address yet: its levels and lengths, by path. */
 private const val UNNAMED_CEILING: Long = 130L
 
@@ -159,10 +162,11 @@ class FolderStartHeapTest {
         owner.follow { tree.toString() }
         native.opens(SONGS, paths::get)
         val early: Long = states.settled("kept list read, nothing installed")
+        var listing = 0L
         val scanned: ListedScan = scanListing { onBatch ->
             val indexed: List<Track> =
                 FolderIndexSource.query(ApplicationProvider.getApplicationContext<Application>(), tree)!!
-            states.between("the index is listed beside the kept list")
+            listing = states.between("the index is listed beside the kept list")
             onBatch(indexed)
             indexed
         }
@@ -177,6 +181,7 @@ class FolderStartHeapTest {
             assertEquals(if (song % 2 == 0) 0.5f else null, known.trackOf(listed.uriAt(at))?.gain)
         }
         assertTrue("a kept list read first holds $early bytes a song", early <= EARLY_KEPT_CEILING)
+        assertTrue("the listing beside it makes $listing bytes a song", listing <= TWO_LISTS_CEILING)
         scanned.search.close()
         owner.follow { null }
     }

@@ -9,6 +9,15 @@
 // ```
 package dev.monochromatic.musicplayer
 
+// What:     `BitSet` is a growable set of small whole numbers, one bit each.
+// Why:      it names the rows to take from another list.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const positions = new Set<number>();
+// ```
+import java.util.BitSet
+
 /**
  * What:     `const val` is a constant.
  * Why:      a stem or a storage unit is numbered in one byte, so there can be this many of each.
@@ -211,6 +220,23 @@ internal class PackedTracksBuilder {
      */
     fun knowsUnit(unit: String) {
         unitNumber(unit)
+    }
+
+    /** Adds the rows of [rows] at [positions], each as [rows] holds it. */
+    fun addFrom(rows: PackedTracks, positions: BitSet) {
+        /** Position of the row being added. */
+        var position: Int = positions.nextSetBit(0)
+        while (position >= 0) {
+            add(
+                uri = rows.uriAt(position),
+                displayPath = rows.pathAt(position),
+                sizeBytes = rows.sizeBytesAt(position),
+                modifiedMs = rows.modifiedMsAt(position),
+                name = rows.nameAt(position),
+                unit = rows.unitAt(position),
+            )
+            position = positions.nextSetBit(position + 1)
+        }
     }
 
     /** Writes what is known about the song at [place] into its row. */
