@@ -1,13 +1,23 @@
 #!/usr/bin/env node
 /**
- Start the release workflow for a Rust crate on GitHub and print the URL of its run. Run without arguments for the
- options, or see the README. Nothing is compiled or committed on this machine.
+ Start the release workflow for one commit of a Rust crate on GitHub and print the URL of its run. Run without arguments
+ for the options, or see the README. Nothing is compiled or committed on this machine; the release branch is made on
+ GitHub with your own token.
  */
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import {
+  posix,
+  relative,
+  resolve,
+  sep,
+} from 'node:path';
 
 import { runCli } from '../src/cli-main.ts';
+import {
+  gitProgram,
+  releaseGenerationFile,
+} from '../src/constants.ts';
 import {
   type CrateRegistry,
   findCrate,
@@ -16,6 +26,8 @@ import {
 import { assertDependenciesReachCratesIo } from '../src/crates-io-dependency-check.ts';
 import { parseDispatchArguments } from '../src/dispatch-options.ts';
 import { dispatchRelease } from '../src/dispatch-run.ts';
+import { CrateReleaseError } from '../src/error.ts';
+import { readGeneration } from '../src/release-guard.ts';
 import { findRepositoryRoot } from '../src/repository-root.ts';
 import {
   type ProgramCall,
@@ -69,6 +81,55 @@ async function readRegistry(): Promise<CrateRegistry> {
 }
 
 /**
+ Read a file of the repository as one commit holds it, for the checks that have to see the released source and not the
+ checkout.
+
+ @param root - absolute repository root
+
+ @param commit - full object name of the commit
+
+ @param path - absolute path of the file in the checkout
+
+ @returns the file's text at the commit
+
+ @throws CrateReleaseError when the commit holds no such file
+ */
+async function readAtCommit({
+  root,
+  commit,
+  path,
+}: {
+  readonly root: string;
+  readonly commit: string;
+  readonly path: string;
+}): Promise<string> {
+  /**
+   The path as Git names it, relative to the repository with forward slashes.
+   */
+  const named = relative(
+    root,
+    path,
+  ).split(sep)
+    .join(posix.sep);
+  /**
+   How `git show` ended.
+   */
+  const result = await spawnProgram({
+    program: gitProgram,
+    args: [
+      'show',
+      `${commit}:${named}`,
+    ],
+    cwd: root,
+    capture: true,
+  });
+  if (result.status !== 0)
+    throw new CrateReleaseError(`${commit} holds no ${named}: ${result.stderr
+      .trim()}`);
+  return result.stdout;
+}
+
+/**
  Run one program call and capture its output.
 
  @param call - program, arguments and working directory
@@ -118,23 +179,35 @@ async function execute(argv: readonly string[]): Promise<number> {
       return registry;
     },
   });
-  // The release job refuses this too, on a runner; refusing it here costs no workflow run.
-  await assertDependenciesReachCratesIo({
-    crateName: options.crate,
-    crateDirectory: findCrate({
-      registry,
-      name: options.crate
-    })
-      .crateDirectory,
-    to: options.to,
-    registry,
-    root: options.root,
-    readText: readUtf8,
-  });
   return await dispatchRelease({
     options,
+    generation: readGeneration(await readUtf8(resolve(
+      findRoot(),
+      releaseGenerationFile,
+    ))),
     run,
     runGate: runStreaming,
+    // The release job refuses this too, on a runner; refusing it here costs no workflow run.
+    assertSource: async function assertSource(commit) {
+      await assertDependenciesReachCratesIo({
+        crateName: options.crate,
+        crateDirectory: findCrate({
+          registry,
+          name: options.crate
+        })
+          .crateDirectory,
+        to: options.to,
+        registry,
+        root: options.root,
+        readText: async function readText(path) {
+          return await readAtCommit({
+            root: options.root,
+            commit,
+            path,
+          });
+        },
+      });
+    },
     print: console.log,
   });
 }

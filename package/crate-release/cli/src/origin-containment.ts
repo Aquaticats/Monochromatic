@@ -30,6 +30,10 @@ import { parseBranchName, } from './validate.ts';
 export type OriginContainment =
   | {
     readonly kind: 'contained';
+    /**
+     Name of origin's default branch, which holds every commit of the local branch of the same name.
+     */
+    readonly branch: string;
   }
     | {
       readonly kind: 'lacking';
@@ -320,9 +324,9 @@ function parseNewestLacking(stdout: string,): Lookup<{
  Build the verdict for a step that gave no answer.
 
  @param call - the call
- 
+
  @param result - how it ended
- 
+
  @returns the verdict
  */
 function uncheckedVerdict({
@@ -377,7 +381,7 @@ export async function checkOriginContainment({
    Print a call, then run it.
 
    @param call - the call
-   
+
    @returns how it ended
    */
   async function step(call: ProgramCall,): Promise<ProgramResult> {
@@ -436,7 +440,10 @@ export async function checkOriginContainment({
    */
   const containmentResult = await step(containmentCall,);
   if (containmentResult.status === ancestorStatuses.contained)
-    return { kind: 'contained', };
+    return {
+      kind: 'contained',
+      branch: branch.value,
+    };
   if (containmentResult.status !== ancestorStatuses.notContained)
     return uncheckedVerdict({
       call: containmentCall,
@@ -505,6 +512,104 @@ export async function checkOriginContainment({
 }
 
 //endregion Check
+
+//region Fetching a branch without comparing it
+
+/**
+ Fetch a branch of origin, or origin's default branch, without asking how the local one stands: a release of a named
+ commit does not publish what the local branch holds.
+
+ @param root - absolute repository root, where `git` runs
+
+ @param branch - branch to fetch; absent to fetch origin's default branch
+
+ @param run - runs a program call and reports its status and output
+
+ @param print - prints one line
+
+ @returns the branch fetched, or the verdict that says why it could not be
+
+ @example
+ ```ts
+ await fetchOriginBranch({ root: '/repo', run, print: console.log });
+ ```
+ */
+export async function fetchOriginBranch({
+  root,
+  branch,
+  run,
+  print,
+}: {
+  readonly root: string;
+  readonly branch?: string;
+  readonly run: ContainmentRunner;
+  readonly print: (line: string,) => void;
+},): Promise<Exclude<OriginContainment, { readonly kind: 'lacking'; }>> {
+  /**
+   Print a call, then run it.
+
+   @param call - the call
+
+   @returns how it ended
+   */
+  async function step(call: ProgramCall,): Promise<ProgramResult> {
+    print(`$ ${formatCommandLine(call,)}`,);
+    return await run(call,);
+  }
+
+  /**
+   The branch to fetch, asked of origin when none was named.
+   */
+  let name = branch;
+  if (name === undefined) {
+    /**
+     The call that names the default branch.
+     */
+    const branchCall = buildDefaultBranchCall(root,);
+    /**
+     How it ended.
+     */
+    const branchResult = await step(branchCall,);
+    if (branchResult.status !== 0)
+      return uncheckedVerdict({
+        call: branchCall,
+        result: branchResult,
+      },);
+    /**
+     The default branch, when origin named one.
+     */
+    const named = parseDefaultBranch(branchResult.stdout,);
+    if (!named.found)
+      return {
+        kind: 'unchecked',
+        command: formatCommandLine(branchCall,),
+        reason: named.reason,
+      };
+    name = named.value;
+  }
+  /**
+   The call that refreshes the remote-tracking copy of the branch.
+   */
+  const fetchCall = buildFetchCall({
+    root,
+    branch: name,
+  },);
+  /**
+   How the fetch ended.
+   */
+  const fetchResult = await step(fetchCall,);
+  if (fetchResult.status !== 0)
+    return uncheckedVerdict({
+      call: fetchCall,
+      result: fetchResult,
+    },);
+  return {
+    kind: 'contained',
+    branch: name,
+  };
+}
+
+//endregion Fetching a branch without comparing it
 
 //region Refusal text
 

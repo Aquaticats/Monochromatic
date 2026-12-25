@@ -13,6 +13,7 @@ import {
   defaultUserAgent,
   defaultWorkflow,
   registryFileName,
+  rehearsalBranchMarker,
   releaseBranchNamespace,
   releaseCommitOutput,
   releaseHosts,
@@ -61,17 +62,28 @@ Options:
  */
 export const dispatchUsage: string = `Usage: crate-release-dispatch --crate <name> [options] <from> <to> <note>
 
-Starts the ${releaseWorkflow} workflow for a crate on GitHub and prints the URL of its run. Nothing runs on this machine
-except gh: the workflow bumps the version, checks it, dry-runs the publish, commits and pushes the bump to the default
-branch, and starts the publish workflow. Follow it with crate-release-await. Quote a <note> that has spaces; put a lone
--- before a <note> that starts with a hyphen.
+Releases one commit of a crate: the one --commit names, or else the head of origin's default branch at this moment. The
+commit has to be on that branch; what the branch gains afterwards changes nothing. Makes the branch
+${releaseBranchNamespace}<crate>-<to> at the commit with your own GitHub token, starts the ${releaseWorkflow} workflow and
+prints the URL of its run. Nothing is compiled here: the workflow bumps the version on that branch, checks it, dry-runs
+the publish, commits the bump there and starts the publish workflow, which publishes from the branch and merges the bump
+into the default branch afterwards. Follow it with crate-release-await. Quote a <note> that has spaces; put a lone --
+before a <note> that starts with a hyphen.
+
+Refused before anything is started: a commit the default branch does not hold or that is older than its release steps, a
+version that is released already, a crate that goes to crates.io on top of a dependency that does not, and, for a crate
+with a release gate of its own, a checkout that does not hold exactly the released commit. Without --commit it is also
+refused while the local default branch holds commits that origin lacks.
 
 Required:
   --crate <name>        crate name on crates.io, as ${registryFileName} lists it
 
 Options:
-  --dry-run             run everything except the push of the bump and the start of the publish; follow it with
-                        gh run watch, since no publish run follows
+  --commit <sha>        commit to release, by 7 to 40 hexadecimal digits (default: the head of the default branch)
+  --dry-run             run everything except the publish and the change to the default branch: the bump goes to the
+                        branch ${releaseBranchNamespace}${rehearsalBranchMarker}<crate>-<to>, the publish run is a rehearsal that
+                        also merges into a throwaway branch, and the branches it used are deleted when it passes
+  --ref <branch>        with --dry-run: start the release workflow of this branch, and release a commit of it
   --repo <owner/name>   repository for gh (default: read from the working directory)
   --root <dir>          repository root, where gh runs (default: the checkout that holds this package)
   --help                print this text

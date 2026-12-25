@@ -87,16 +87,20 @@ export function buildRunListArguments({
 
  @param note - one-line summary that ends the commit subject
 
- @param dryRun - true to add the `dry-run` input, which stops the workflow before it pushes or publishes; false leaves
- the input out, so the workflow's own default applies
+ @param dryRun - true to add the `dry-run` input, with which the workflow publishes nothing and changes no default
+ branch; false leaves the input out, so the workflow's own default applies
+
+ @param commit - full object name of the commit to release
+
+ @param ref - branch whose workflow is started; absent to leave it to `gh`, which uses the default branch
 
  @param repo - `owner/name`; absent to use the repository of the working directory
 
- @returns the arguments after `gh`; the branch is left to `gh`, which uses the default branch
+ @returns the arguments after `gh`
 
  @example
  ```ts
- buildReleaseDispatchArguments({ crate: 'c', from: '0.1.0', to: '0.1.1', note: 'n', dryRun: false });
+ buildReleaseDispatchArguments({ crate: 'c', from: '0.1.0', to: '0.1.1', note: 'n', dryRun: false, commit: 'a'.repeat(40) });
  ```
  */
 export function buildReleaseDispatchArguments({
@@ -105,6 +109,8 @@ export function buildReleaseDispatchArguments({
   to,
   note,
   dryRun,
+  commit,
+  ref,
   repo,
 }: {
   readonly crate: string;
@@ -112,15 +118,22 @@ export function buildReleaseDispatchArguments({
   readonly to: string;
   readonly note: string;
   readonly dryRun: boolean;
+  readonly commit: string;
+  readonly ref?: string;
   readonly repo?: string;
 }): readonly string[] {
   return [
     'workflow',
     'run',
     releaseWorkflow,
+    ...(ref === undefined ? [] : [`--ref=${parseBranchName({
+      option: 'the branch',
+      value: ref
+    })}`]),
     `--raw-field=${releaseWorkflowInputs.crate}=${crate}`,
     `--raw-field=${releaseWorkflowInputs.from}=${from}`,
     `--raw-field=${releaseWorkflowInputs.to}=${to}`,
+    `--raw-field=${releaseWorkflowInputs.commit}=${commit}`,
     `--raw-field=${releaseWorkflowInputs.note}=${note}`,
     ...(dryRun ? [`--raw-field=${releaseWorkflowInputs.dryRun}=true`] : []),
     ...repoArguments(repo),
