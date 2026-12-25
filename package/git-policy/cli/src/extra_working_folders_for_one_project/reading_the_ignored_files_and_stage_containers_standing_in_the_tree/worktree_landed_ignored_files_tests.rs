@@ -28,6 +28,12 @@ use std::path::{
     PathBuf,
 };
 
+/// A worktree that is no ZFS clone:
+/// there is no snapshot to date its files against.
+fn no_snapshot() -> Option<i64> {
+    return None;
+}
+
 /// What:
 ///  A repository whose worktree ignores `.env` and holds one worktree.
 /// Why:
@@ -111,6 +117,7 @@ fn an_ignored_file_the_repository_does_not_hold_is_named() {
         ignored.worktree.as_path(),
         ignored.admin.as_path(),
         Some(ignored.main.as_path()),
+        &no_snapshot,
     )
     .expect("Git lists the ignored files");
     assert!(!alone.is_empty(), "the file is alone here: {alone:?}");
@@ -131,6 +138,7 @@ fn an_ignored_file_the_repository_holds_with_the_same_bytes_is_not_named() {
         ignored.worktree.as_path(),
         ignored.admin.as_path(),
         Some(ignored.main.as_path()),
+        &no_snapshot,
     )
     .expect("Git lists the ignored files");
     assert!(
@@ -152,6 +160,7 @@ fn an_ignored_file_the_repository_holds_with_other_bytes_is_named() {
         ignored.worktree.as_path(),
         ignored.admin.as_path(),
         Some(ignored.main.as_path()),
+        &no_snapshot,
     )
     .expect("Git lists the ignored files");
     assert_eq!(alone.count, 1, "the edited file is alone here: {alone:?}");
@@ -173,6 +182,7 @@ fn an_ignored_directory_is_never_read() {
         ignored.worktree.as_path(),
         ignored.admin.as_path(),
         Some(ignored.main.as_path()),
+        &no_snapshot,
     )
     .expect("Git lists the ignored files");
     assert!(
@@ -224,6 +234,7 @@ fn with_no_folder_to_compare_every_ignored_file_is_named() {
         ignored.worktree.as_path(),
         ignored.admin.as_path(),
         None,
+        &no_snapshot,
     )
     .expect("Git lists the ignored files");
     assert_eq!(alone.shown, vec![String::from(".env")], "{alone:?}");
@@ -245,6 +256,7 @@ fn ignored_files_that_cannot_be_listed_are_no_empty_list() {
         ignored.worktree.as_path(),
         ignored.admin.as_path(),
         None,
+        &no_snapshot,
     );
     // What: `matches!` is true only for a failure whose words hold the phrase.
     // Why:  the person reads why nothing was removed.

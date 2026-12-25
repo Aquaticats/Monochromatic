@@ -16,6 +16,11 @@
 //!  and a file it does not hold,
 //!  or holds differently,
 //!  may be the person's.
+//!  A ZFS clone adds one proof:
+//!  a file of the worktree that nothing changed since the add's snapshot stands as the add put it there,
+//!  so where the compared checkout has a file at the same path,
+//!  other bytes there are that checkout's change and nobody's work in the worktree
+//!  (`an_ignored_file_unchanged_since_a_second.rs`).
 //!  Ignored directories are not read:
 //!  a build writes them into the worktree alone,
 //!  which is the state this sweep exists to give back,
@@ -44,6 +49,28 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::filesystem_path;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_vanished_entry::lstat_or_absent;
+/// Import the question whether a file is as the add put it there.
+/// What:
+///  `unchanged_since` asks the change times of one file and of the folders above it.
+/// Why:
+///  A file that differs keeps nothing when this answers yes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { unchangedSince } from './an_ignored_file_unchanged_since_a_second';
+/// ```
+use super::an_ignored_file_unchanged_since_a_second::unchanged_since;
+/// Import the service's log line.
+/// What:
+///  `log` writes one line to the commit service's log.
+/// Why:
+///  A file that differs and keeps nothing is named there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { log } from './service_timing_log_entry';
+/// ```
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -127,6 +154,8 @@ impl AloneHere {
 ///  The ignored entries of `worktree` that `source` does not hold with the same kind,
 ///  mode and bytes,
 /// named as far as a sentence needs them.
+///  A file that differs is left out when `source` has a file at its path and `snapshot_second`
+///  answers a second before which nothing changed it.
 /// Why:
 ///   A file the source holds identically came from the add or from the repository,
 ///  so removing this worktree takes a copy and nothing else;
@@ -137,14 +166,14 @@ impl AloneHere {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// ignoredEntriesAloneHere(git, worktree, admin, source?: string) // throws the reason
+/// ignoredEntriesAloneHere(git, worktree, admin, source, snapshotSecond) // throws the reason
 /// ```
 ///
 /// With no `source`,
 /// every ignored file and link is alone here.
 ///
 /// ```ts
-/// ignoredEntriesAloneHere(git, worktree, admin)
+/// ignoredEntriesAloneHere(git, worktree, admin, undefined, () => undefined)
 /// ```
 ///
 /// # Errors
@@ -156,6 +185,14 @@ pub(crate) fn ignored_entries_alone_here(
     worktree: &Path,
     admin: &Path,
     source: Option<&Path>,
+    // What: `&dyn Fn() -> Option<i64>` is a borrowed function that takes nothing and answers a whole number or nothing.
+    // Why:  the pool is asked for the second only when a file differs, and a worktree that is no clone has none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // snapshotSecond: () => number | undefined
+    // ```
+    snapshot_second: &dyn Fn() -> Option<i64>,
 ) -> Result<AloneHere, String> {
     let request: GitRequest = GitRequest {
         cwd: worktree.to_path_buf(),
@@ -190,7 +227,7 @@ pub(crate) fn ignored_entries_alone_here(
         if name.is_empty() {
             continue;
         }
-        match alone_in_the_worktree(worktree, source, name) {
+        match alone_in_the_worktree(worktree, source, snapshot_second, name) {
             Ok(true) => {
                 alone.count += 1;
                 if alone.shown.len() < SHOWN_NAMES {
@@ -216,11 +253,12 @@ pub(crate) fn ignored_entries_alone_here(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// aloneInTheWorktree(worktree, source, name) // boolean, or the reason
+/// aloneInTheWorktree(worktree, source, snapshotSecond, name) // boolean, or the reason
 /// ```
 fn alone_in_the_worktree(
     worktree: &Path,
     source: Option<&Path>,
+    snapshot_second: &dyn Fn() -> Option<i64>,
     name: &[u8],
 ) -> Result<bool, String> {
     // The listing names a whole ignored directory with the separator that ends it, which names no entry of its own.
@@ -267,14 +305,77 @@ fn alone_in_the_worktree(
     let Some(folder) = source else {
         return Ok(true);
     };
-    return match entry_matches(worktree, folder, &entry) {
-        Ok(same) => Ok(!same),
-        Err(error) => Err(format!(
-            "the ignored entry {} cannot be compared with {} ({})",
-            String::from_utf8_lossy(entry_name),
-            folder.display(),
-            error.0
-        )),
+    match entry_matches(worktree, folder, &entry) {
+        Ok(true) => return Ok(false),
+        Ok(false) => {}
+        Err(error) => {
+            return Err(format!(
+                "the ignored entry {} cannot be compared with {} ({})",
+                String::from_utf8_lossy(entry_name),
+                folder.display(),
+                error.0
+            ));
+        }
+    }
+    // Without a file of the same kind at that path in the compared checkout, this copy may be the last one.
+    if !holds_the_same_kind_of_entry(folder, entry_name, kind) {
+        return Ok(true);
+    }
+    // What: `let Some(second) = .. else` takes the second out, or answers at once when there is none.
+    // Why:  with no snapshot to date the file against, a difference keeps the worktree.
+    let Some(second) = snapshot_second() else {
+        return Ok(true);
+    };
+    if !unchanged_since(worktree, inside.as_path(), second) {
+        return Ok(true);
+    }
+    // `format!` builds the line; `display()` turns a path into printable text.
+    log(format!(
+        "{} differs from the one in {} and was not changed in the worktree {} since the add, so it keeps nothing",
+        String::from_utf8_lossy(entry_name),
+        folder.display(),
+        worktree.display()
+    )
+    .as_str());
+    return Ok(false);
+}
+
+/// What:
+///  Whether `folder` holds a file where the worktree holds a file,
+///  or a link where it holds a link,
+///  at the path `entry_name`.
+///  `&[u8]` is a borrowed run of bytes (not `&str`,
+///  which must be UTF-8,
+///  as a file name need not be).
+/// Why:
+///  An absent entry,
+///  a directory or one that cannot be read is no counterpart,
+///  so the worktree's copy is kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// holdsTheSameKindOfEntry(folder, name, kind) // boolean
+/// ```
+fn holds_the_same_kind_of_entry(
+    folder: &Path,
+    entry_name: &[u8],
+    kind: EntryKind,
+) -> bool {
+    // `let Ok(..) = .. else` takes the joined path out, or answers no for a name that is no path.
+    let Ok(there) = filesystem_path(folder, entry_name) else {
+        return false;
+    };
+    // What: `Ok(Some(metadata))` is an entry that was read; every other answer is an absent or unreadable one.
+    // Why:  only an entry that was read can be a counterpart.
+    let Ok(Some(metadata)) = lstat_or_absent(there.as_path()) else {
+        return false;
+    };
+    // What: `match` picks the test for the worktree's own kind.
+    // Why:  a link is no copy of a file's bytes, nor a file of a link's target.
+    return match kind {
+        EntryKind::File => metadata.is_file(),
+        EntryKind::Symlink => metadata.file_type().is_symlink(),
+        EntryKind::Directory => false,
     };
 }
 

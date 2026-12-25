@@ -47,6 +47,18 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     Landed,
     compared_checkout,
 };
+/// Import the cell that keeps an answer once asked.
+/// What:
+///  `OnceCell` holds nothing until the first question fills it,
+///  and answers the same value afterwards.
+/// Why:
+///  Several differing files of one worktree ask the pool once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let cached: number | undefined; const once = () => (cached ??= ask());
+/// ```
+use std::cell::OnceCell;
 use std::path::{
     Path,
     PathBuf,
@@ -291,9 +303,31 @@ pub(crate) fn why_the_worktree_stays(
             }
         },
     };
-    // What: `as_deref` lends the folder inside the optional value, if there is one.
-    // Why:  with none, every ignored file and link is listed as one the removal would lose.
-    match ignored_entries_alone_here(look.context, worktree, admin, source.as_deref()) {
+    // What: `OnceCell::new()` is the empty cell; `Option<i64>` is a second or nothing.
+    // Why:  nothing is asked until a file differs.
+    let asked: OnceCell<Option<i64>> = OnceCell::new();
+    // What: `|| -> .. { .. }` is an arrow function with no argument; `get_or_init` runs the inner one only the first time,
+    //       and `*` copies the kept value out.
+    // Why:  only a ZFS clone has a snapshot its files can be dated against.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const snapshotSecond = () => (asked ??= creation.kind === 'clone' ? tryAsk(creation.binding, admin) : undefined);
+    // ```
+    let snapshot_second = || -> Option<i64> {
+        return *asked.get_or_init(|| {
+            return the_snapshot_second_of(creation, admin);
+        });
+    };
+    // What: `as_deref` lends the folder inside the optional value, and `&` lends the function.
+    // Why:  with no folder, every ignored file and link is listed as one the removal would lose.
+    match ignored_entries_alone_here(
+        look.context,
+        worktree,
+        admin,
+        source.as_deref(),
+        &snapshot_second,
+    ) {
         Ok(alone) if alone.is_empty() => {}
         // What: `if source.is_none()` asks whether there was a folder to compare with.
         // Why:  the sentence must not say that a folder lacks the files when no folder was read.
@@ -327,6 +361,45 @@ pub(crate) fn why_the_worktree_stays(
         ));
     }
     return None;
+}
+
+/// What:
+///  The second the add's snapshot was taken,
+///  for a worktree that is a ZFS clone and whose pool answers,
+///  or nothing.
+/// Why:
+///  A worktree without that second keeps every ignored file that differs,
+///  and the log says why a clone had none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// theSnapshotSecondOf(creation, admin) // number | undefined
+/// ```
+fn the_snapshot_second_of(
+    creation: &Creation,
+    admin: &Path,
+) -> Option<i64> {
+    // What: `match` takes the two kinds of creation apart; `#[cfg(..)]` compiles the clone's arm on Linux alone.
+    // Why:  an ordinary worktree has no snapshot.
+    return match creation {
+        // `None` is "nothing".
+        Creation::Ordinary => None,
+        #[cfg(target_os = "linux")]
+        Creation::Clone(binding) => {
+            match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_the_second_a_clones_origin_snapshot_was_taken::second_the_add_took_its_snapshot(binding, admin) {
+                // `Some(..)` is "present".
+                Ok(second) => Some(second),
+                Err(reason) => {
+                    log(format!(
+                        "no ignored file of the worktree whose registration is {} can be shown unchanged since the add: {reason}",
+                        admin.display()
+                    )
+                    .as_str());
+                    None
+                }
+            }
+        }
+    };
 }
 
 /// What:

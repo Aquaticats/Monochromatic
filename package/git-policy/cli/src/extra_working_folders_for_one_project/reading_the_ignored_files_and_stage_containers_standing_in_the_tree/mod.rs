@@ -9,6 +9,10 @@
 //! - `worktree_copy_stages_being_filled.rs`:
 //!   the stage containers a live command is filling that stand below a tree,
 //!   read from the claims beside the journals.
+//! - `an_ignored_file_unchanged_since_a_second.rs`:
+//!   whether nothing changed a file of a worktree,
+//!   or moved a folder above it,
+//!   since the add's snapshot was taken.
 //! - `worktree_landed_ignored_files.rs`:
 //!   the ignored entries of a landed worktree that nothing else in the repository holds,
 //!   which keep it.
@@ -17,6 +21,11 @@
 //! ```ts
 //! // reading_the_ignored_files_and_stage_containers_standing_in_the_tree/index.ts: one `export * from './file'` per module below.
 //! ```
+/// Whether nothing changed a file of a worktree,
+/// or moved a folder above it,
+/// since a given second.
+pub(crate) mod an_ignored_file_unchanged_since_a_second;
+
 /// The ignored entries of a landed worktree that nothing else in the repository holds,
 /// which keep it.
 pub mod worktree_landed_ignored_files;
