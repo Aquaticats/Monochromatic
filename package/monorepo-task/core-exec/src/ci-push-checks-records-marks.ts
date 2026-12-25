@@ -4,15 +4,12 @@
  @module
  */
 
+import { mergePackageRecordStates, } from './ci-push-checks-per-package-record-state.ts';
+import { STATE_MERGE_OF_CHECK, } from './ci-push-checks-per-package-state-checks.ts';
 import {
-  CLOSURE_RUST_CHECK_ID,
-  mergeClosureRecordStates,
-} from './ci-push-checks-closure-record-state.ts';
-import {
-  mergeOxlintRecordStates,
   shardOfText,
-  type OxlintShard,
-} from './ci-push-checks-oxlint-shards.ts';
+  type PackageShard,
+} from './ci-push-checks-per-package-shards.ts';
 import {
   NOTHING_FOUND,
   present,
@@ -50,7 +47,7 @@ export type RecordMark = {
   /**
    The matrix shard a record step carries after its marker.
    */
-  readonly part?: OxlintShard;
+  readonly part?: PackageShard;
 };
 
 /**
@@ -126,7 +123,7 @@ function marksOfTokens(tokens: readonly string[],): Absence<RecordMark> {
     state?: string;
     passed?: string;
     passedAt?: number;
-    part?: OxlintShard
+    part?: PackageShard
   } = {};
   /**
    Every token name already seen, so a duplicate is refused instead of one silently winning.
@@ -403,9 +400,7 @@ export function recordEntriesInJobsOf({
      The combined record mark for this complete sharded check.
      */
     const mark: RecordMark = {
-      state: id === CLOSURE_RUST_CHECK_ID
-        ? mergeClosureRecordStates({ states, },)
-        : mergeOxlintRecordStates({ states, },),
+      state: (STATE_MERGE_OF_CHECK.get(id,) ?? mergePackageRecordStates)({ states, },),
     };
     /**
      What an earlier whole record, such as the quick job's carried pass, declared for this check.

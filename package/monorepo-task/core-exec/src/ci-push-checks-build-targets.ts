@@ -1,0 +1,320 @@
+/**
+ The targets a generated `BUILD` file declares, as far as the push checks read them: what each runs after, what it
+ declares it reads, and what runs it.
+
+ The reader reads the generated files' own regular shape and no other Python. This module runs inside the push-checks
+ quick job, so it imports `node:` builtins and sibling modules only.
+
+ @module
+ */
+
+import { posix, } from 'node:path';
+
+//region One target
+
+/**
+ One target of a `BUILD` file, as far as this reader needs it.
+ */
+export type BuildTarget = {
+  /**
+   The addresses the target runs after.
+   */
+  readonly dependencies: readonly string[];
+  /**
+   The globs the target declares as inputs, relative to the folder of its `BUILD` file.
+   */
+  readonly inputs: readonly string[];
+  /**
+   What runs the target, or an empty string.
+   */
+  readonly runnable: string;
+};
+
+/**
+ Where a target starts in a generated `BUILD` file: a call at the start of a line.
+ */
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- one anchored word and a bracket at a line start, linear over the file.
+const TARGET_START = /^[A-Za-z_]\w*\(/gmu;
+
+/**
+ One double-quoted word of a list.
+ */
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- a quoted word with its escapes, two alternatives that share no first character, so linear.
+const QUOTED_WORD = /"(?<word>(?:[^"\\]|\\.)*)"/gu;
+
+/**
+ The words of one list argument of a target.
+
+ @param block - the target's own text
+
+ @param argument - the argument's name
+
+ @returns each quoted word of the list, or none when the target holds no such argument
+
+ @example
+ ```ts
+ listOf({ block: 'files(sources=["a"])', argument: 'sources' }); // ['a']
+ ```
+ */
+function listOf({
+  block,
+  argument,
+}: {
+  readonly block: string;
+  readonly argument: string;
+},): readonly string[] {
+  /**
+   Where the argument's list opens.
+   */
+  const opened = block.indexOf(`${argument}=[`,);
+  if (opened === (-1)) return [];
+  /**
+   The list's own text, which holds no bracket of its own in a generated file.
+   */
+  const list = block.slice(
+    opened,
+    block.indexOf(
+      ']',
+      opened,
+    ),
+  );
+  return [...list.matchAll(QUOTED_WORD,),].map(function wordOf(found,): string {
+    return found.groups
+      ?.word
+      ?? '';
+  },);
+}
+
+/**
+ The first quoted word after one argument's name, which is how a target names itself and what runs it.
+
+ @param block - the target's own text
+
+ @param argument - the argument's name
+
+ @returns the word, or an empty string
+
+ @example
+ ```ts
+ wordOfArgument({ block: 'adhoc_tool(name="build")', argument: 'name' }); // 'build'
+ ```
+ */
+function wordOfArgument({
+  block,
+  argument,
+}: {
+  readonly block: string;
+  readonly argument: string;
+},): string {
+  /**
+   What opens the argument's value.
+   */
+  const opening = `${argument}="`;
+  /**
+   Where the value begins.
+   */
+  const openedAt = block.indexOf(opening,);
+  if (openedAt === (-1)) return '';
+  /**
+   The text from the value's first character on.
+   */
+  const rest = block.slice(openedAt + opening.length,);
+  return rest.slice(
+    0,
+    rest.indexOf('"',),
+  );
+}
+
+/**
+ Every target one `BUILD` file declares, by name.
+
+ @param text - the file's text
+
+ @returns each named target
+
+ @example
+ ```ts
+ targetsIn('files(name="sources", sources=["**"])\n').get('sources');
+ ```
+ */
+export function targetsIn(text: string,): ReadonlyMap<string, BuildTarget> {
+  /**
+   Where each target's text starts.
+   */
+  const starts = [...text.matchAll(TARGET_START,),].map(function startOf(found,): number {
+    return found.index;
+  },);
+  /**
+   The named targets read so far.
+   */
+  const targets = new Map<string, BuildTarget>();
+  for (const [at, start,] of starts.entries()) {
+    /**
+     This target's own text, up to the next one.
+     */
+    const block = text.slice(
+      start,
+      starts[at + 1] ?? text.length,
+    );
+    /**
+     The target's name, which its address ends with.
+     */
+    const name = wordOfArgument({
+      block,
+      argument: 'name',
+    },);
+    if (name === '') continue;
+    targets.set(
+      name,
+      {
+        dependencies: listOf({
+          block,
+          argument: 'execution_dependencies',
+        },),
+        inputs: [
+          ...listOf({
+            block,
+            argument: 'sources',
+          },),
+          ...listOf({
+            block,
+            argument: 'workspace_invalidation_sources',
+          },),
+        ].filter(function isIncluded(glob: string,): boolean {
+          return !glob.startsWith('!',);
+        },),
+        runnable: wordOfArgument({
+          block,
+          argument: 'runnable',
+        },),
+      },
+    );
+  }
+  return targets;
+}
+
+//endregion One target
+
+//region Following what a target runs after
+
+/**
+ One target address as the folder of its `BUILD` file and its name.
+ */
+export type TargetAddress = {
+  /**
+   The folder, empty for the root.
+   */
+  readonly folder: string;
+  /**
+   The target's name.
+   */
+  readonly name: string;
+};
+
+/**
+ One target address read.
+
+ @param from - the folder of the `BUILD` file that names the address
+
+ @param address - `:name`, or `//folder:name`
+
+ @returns the folder, empty for the root, and the target's name
+
+ @throws {@link Error} when the text holds no colon
+
+ @example
+ ```ts
+ addressOf({ from: 'package/a/b', address: ':build' }); // { folder: 'package/a/b', name: 'build' }
+ ```
+ */
+export function addressOf({
+  from,
+  address,
+}: {
+  readonly from: string;
+  readonly address: string;
+},): TargetAddress {
+  /**
+   Where the folder ends and the target's name begins.
+   */
+  const colon = address.indexOf(':',);
+  if (colon === (-1)) throw new Error(`not a target address: ${address}`,);
+  return {
+    folder: address.startsWith('//',) ? address.slice(
+      '//'.length,
+      colon,
+    ) : from,
+    name: address.slice(colon + 1,),
+  };
+}
+
+/**
+ Every glob some targets and everything they run after declare as input, as repository-relative globs.
+
+ @param starts - the targets to start from
+
+ @param targetsOf - reads the targets of one folder's `BUILD` file
+
+ @returns each glob once
+
+ @throws {@link Error} when an address names no target, so a renamed target can never pass as one that reads nothing
+
+ @example
+ ```ts
+ closureInputsOf({ starts: [{ folder: 'package/a/b', name: 'test.unit' }], targetsOf });
+ ```
+ */
+export function closureInputsOf({
+  starts,
+  targetsOf,
+}: {
+  readonly starts: readonly TargetAddress[];
+  readonly targetsOf: (folder: string,) => ReadonlyMap<string, BuildTarget>;
+},): readonly string[] {
+  /**
+   The globs collected so far.
+   */
+  const globs = new Set<string>();
+  /**
+   The targets followed so far.
+   */
+  const followed = new Set<string>();
+  /**
+   The targets still to follow.
+   */
+  const pending: TargetAddress[] = [...starts,];
+  while (pending.length > 0) {
+    /**
+     The next target to read.
+     */
+    const next = pending.pop();
+    if (next === undefined) break;
+    /**
+     The target's full name, which is how it is remembered as followed.
+     */
+    const key = `${next.folder}:${next.name}`;
+    if (followed.has(key,)) continue;
+    followed.add(key,);
+    /**
+     The target the address names.
+     */
+    const target = targetsOf(next.folder,)
+      .get(next.name,);
+    if (target === undefined) throw new Error(`no target ${key} in its BUILD file`,);
+    for (const glob of target.inputs) {
+      globs.add(posix.join(
+        next.folder,
+        glob,
+      ),);
+    }
+    for (const dependency of target.dependencies) {
+      pending.push(addressOf({
+        from: next.folder,
+        address: dependency,
+      },),);
+    }
+  }
+  return [...globs,];
+}
+
+//endregion Following what a target runs after

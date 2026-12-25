@@ -82,6 +82,14 @@ The tag is `music-player-v<version>`.
 Every release is flagged as a pre-release.
 Every file is attested with GitHub build provenance.
 
+The workflow takes this list from `releaseFiles` in
+`package/monorepo-task/core-exec/src/music-player-release-platforms.ts`.
+A new file is one entry there,
+and a sentence in the Downloads section of
+`package/monorepo-task/core-exec/src/music-player-release-notes-template.ts`;
+a test of the package fails while the notes do not name it.
+The job that builds the file still has to produce it and upload it with its `asset-*` artifact.
+
 Releases are immutable in this repository (a repository setting).
 After a release is published,
 its tag and its files can never be replaced or added to,
@@ -406,7 +414,8 @@ Read the message:
   Read the new text,
   and in particular its section 2 (attribution):
   the Licenses page of the desktop Settings must keep showing the `AboutSlint` widget,
-  and the release notes template in `.github/workflows/music-player-release.yml` must keep the Slint attribution badge
+  and the release notes template in `package/monorepo-task/core-exec/src/music-player-release-notes-template.ts`
+  must keep the Slint attribution badge
   (the `#MadeWithSlint` image line near the top;
   section 2(b)).
   Reread the badge's file name and license in `logo/README.md` of the Slint repository,
