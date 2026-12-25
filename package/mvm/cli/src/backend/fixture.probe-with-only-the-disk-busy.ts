@@ -10,7 +10,7 @@
 import {
   probeLocalResources,
   type LocalResourceProbe,
-} from '../dist/final/node/index.mjs';
+} from '../../dist/final/node/index.mjs';
 import {
   diskstatsText,
   mountLine,

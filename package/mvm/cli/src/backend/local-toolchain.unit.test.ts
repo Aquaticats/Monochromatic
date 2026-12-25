@@ -13,7 +13,7 @@ import {
 import {
   checkLocalToolchain,
   type LocalToolchainSources,
-} from '../dist/final/node/index.mjs';
+} from '../../dist/final/node/index.mjs';
 
 await describe({
   name: checkLocalToolchain.name,
