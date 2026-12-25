@@ -1592,6 +1592,8 @@ impl ScreenReadingScratch {
             // ```ts
             // mkdirSync(join(fishDataHome, 'fish', 'generated_completions'), { recursive: true });
             // ```
+            fs::create_dir_all(fish_data_home.join("fish").join("generated_completions"))
+                .expect("make the folder that keeps fish from writing completions");
             command.env("XDG_DATA_HOME", fish_data_home);
         }
         if shell == ShellOnScreen::Pwsh {

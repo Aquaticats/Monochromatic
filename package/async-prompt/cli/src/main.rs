@@ -40,6 +40,14 @@ fn main() {
     // const arguments_: string[] = process.argv;
     // ```
     let arguments: Vec<std::ffi::OsString> = std::env::args_os().collect();
+    // TEMPORARY, not to be merged: `render` waits as long as the variable says, to make this build slower.
+    if arguments.get(1).is_some_and(|word| return word == "render") {
+        let micros: u64 = std::env::var("ASYNC_PROMPT_SLOW_RENDER_MICROS")
+            .ok()
+            .and_then(|text| return text.parse::<u64>().ok())
+            .unwrap_or(0);
+        std::thread::sleep(std::time::Duration::from_micros(micros));
+    }
     // What:
     // `run_cli` reads the arguments and hands back the number to exit with.
     // `i32` is a signed 32-bit integer, the type `std::process::exit` takes;

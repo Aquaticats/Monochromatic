@@ -314,6 +314,10 @@ fn start(
     if let Some(reading) = arm.forced_wait_channel {
         scratch.set_variable(FORCED_WAIT_CHANNEL_VARIABLE, reading);
     }
+    if arm.label.starts_with("this-build") {
+        let micros: u64 = SLOW_RENDER_MICROS.load(std::sync::atomic::Ordering::SeqCst);
+        scratch.set_variable("ASYNC_PROMPT_SLOW_RENDER_MICROS", &micros.to_string());
+    }
     let round_file: PathBuf = scratch.root().join("round");
     fs::write(&round_file, "none\n").expect("write the first round's name");
     // What:
@@ -691,6 +695,20 @@ fn zsh_is_as_fast_as_the_last_release() {
 #[test]
 #[ignore = "timing: async-prompt-speed.yml runs it on GitHub's runners"]
 fn fish_is_as_fast_as_the_last_release() {
+    // TEMPORARY, not to be merged: this build is made 1.3 times as slow as the last release,
+    // by three tenths of what a prompt of the last release takes alone on this machine.
+    let alone: Vec<RunningArm> = take_turns(
+        ShellOnScreen::Fish,
+        vec![Arm {
+            label: "last-release alone",
+            program: last_release(),
+            forced_wait_channel: None,
+        }],
+    );
+    let micros: u64 = (middle(&alone[0].until_prompt) * 0.3 * 1000.0) as u64;
+    println!("SLOWED this build's render waits {micros} microseconds");
+    SLOW_RENDER_MICROS.store(micros, std::sync::atomic::Ordering::SeqCst);
+    drop(alone);
     the_build_is_as_fast_as_the_last_release(ShellOnScreen::Fish);
 }
 
@@ -788,3 +806,7 @@ fn late_parts_in_bash_are_as_fast_under_every_kernel_name() {
         "without a known name the late parts took {waited:.0} ms, and one wait for the whole prompt allows {longest:.0} ms"
     );
 }
+
+/// TEMPORARY,
+/// not to be merged.
+static SLOW_RENDER_MICROS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
