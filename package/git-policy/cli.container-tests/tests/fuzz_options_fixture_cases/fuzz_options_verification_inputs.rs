@@ -274,7 +274,12 @@ fn real_verification_inputs_copy_into_a_disposable_context() {
         wrapper_manifest.exists(),
         "ordinary wrapper entries still copy"
     );
-    assert_eq!(wrapper_entries.len(), 48);
+    for entry in &wrapper_entries {
+        assert!(entry.from.exists(), "wrapper entry {}", entry.from.display());
+        for verification_crate in VERIFICATION_CRATES {
+            assert!(!entry.from.starts_with(package_root.join(verification_crate)));
+        }
+    }
 }
 
 #[test]

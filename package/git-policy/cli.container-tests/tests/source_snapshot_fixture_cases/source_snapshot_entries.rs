@@ -146,10 +146,9 @@ fn snapshot_manifests_and_entries_match_live_repository() {
     // The line walk is a second reading of the manifests, apart from the parser the snapshot uses.
     let crates: Vec<String> = wrapper_crates_of(package_root.as_path());
     assert_eq!(crates[0], SUBJECT_CRATE);
-    assert_eq!(
-        crates[1..].to_vec(),
-        linked.into_iter().collect::<Vec<String>>()
-    );
+    let mut path_crates: Vec<String> = crates[1..].to_vec();
+    path_crates.sort();
+    assert_eq!(path_crates, linked.into_iter().collect::<Vec<String>>());
     let scratch = scratch_dir("source-snapshot-live-entries-");
     let context: PathBuf = scratch.path().join("context");
     let entries = wrapper_snapshot_entries(package_root.as_path(), context.as_path());

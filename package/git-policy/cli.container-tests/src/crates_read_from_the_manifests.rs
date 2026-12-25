@@ -40,18 +40,6 @@ use crate::fuzz_options_paths::resolve_lexically;
 /// import { pathText } from './fuzz-options-paths';
 /// ```
 use crate::fuzz_options_paths::path_text;
-/// Import the set that keeps its members sorted.
-/// What:
-///     `BTreeSet` is a set that lists its members in order (its sibling `HashSet` lists them in no fixed order).
-/// Why:
-///     The crate order is written into the Containerfile,
-///     and an order that changed from run to run would rebuild the image each time.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: new Set<string>(), sorted before use.
-/// ```
-use std::collections::BTreeSet;
 /// Import the borrowed filesystem path.
 /// What:
 ///     `Path` is a borrowed filesystem path (its sibling `PathBuf` owns one).
@@ -284,54 +272,53 @@ fn dependency_folders_of(
 /// What:
 ///     The wrapper's crate first,
 ///     then every crate it reaches through path dependencies,
-///     sorted by folder.
+///     in the order the manifests are read:
+///     the wrapper's own dependencies first,
+///     then theirs,
+///     each table's in the order of their names.
 ///     `package_root` is the repository's `package` folder.
 /// Why:
-///     Every container snapshot and the gate's Containerfile take their crates from this.
+///     Every container snapshot and the gate's Containerfile take their crates from this,
+///     and the same manifests give the same order,
+///     so an image is not built again for an order that changed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function wrapperCratesOf(packageRoot: string): string[]
 /// ```
 pub fn wrapper_crates_of(package_root: &Path) -> Vec<String> {
-    // What: `BTreeSet::new()` is an empty sorted set; `vec![..]` is a list with these members.
-    // Why:  `waiting` is the work left, `found` stops a cycle of dependencies from going round.
+    // What: `vec![..]` is a growable list with these members; `to_owned` copies borrowed text into owned text.
+    // Why:  The list is both what was found and what is still to read.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const found = new Set<string>(); const waiting = [subjectCrate];
+    // const crates = [subjectCrate];
     // ```
-    let mut found: BTreeSet<String> = BTreeSet::new();
-    let mut waiting: Vec<String> = vec![SUBJECT_CRATE.to_owned()];
-    // What: `while let Some(..)` takes the last waiting crate until the list is empty.
-    // Why:  A work list walks the chain without a function calling itself.
+    let mut crates: Vec<String> = vec![SUBJECT_CRATE.to_owned()];
+    // What: `next_to_read` counts how many manifests are read;
+    //       `usize` is the list-index integer (not `u32` or `u64`).
+    // Why:  A loop over a growing list walks the chain without a function calling itself.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // while (waiting.length > 0) { const crateFolder = waiting.pop()!; ... }
+    // for (let nextToRead = 0; nextToRead < crates.length; nextToRead++) { ... }
     // ```
-    while let Some(crate_folder) = waiting.pop() {
-        for dependency in dependency_folders_of(package_root, &crate_folder) {
-            // What: `insert` answers `true` only the first time; `clone` makes a second owned copy.
-            // Why:  The set keeps one copy and the work list the other.
+    let mut next_to_read: usize = 0;
+    while next_to_read < crates.len() {
+        let folders = dependency_folders_of(package_root, &crates[next_to_read]);
+        for dependency in folders {
+            // What: `contains` asks whether the list already holds this text.
+            // Why:  A crate is read once, which also ends a cycle of dependencies.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (dependency !== subjectCrate && !found.has(dependency)) { found.add(dependency); waiting.push(dependency); }
+            // if (!crates.includes(dependency)) crates.push(dependency);
             // ```
-            if dependency != SUBJECT_CRATE && found.insert(dependency.clone()) {
-                waiting.push(dependency);
+            if !crates.contains(&dependency) {
+                crates.push(dependency);
             }
         }
+        next_to_read += 1;
     }
-    let mut crates: Vec<String> = vec![SUBJECT_CRATE.to_owned()];
-    // What: `extend` appends every member of the set, in order.
-    // Why:  The wrapper stays first.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // crates.push(...[...found].sort());
-    // ```
-    crates.extend(found);
     return crates;
 }

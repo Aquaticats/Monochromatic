@@ -199,11 +199,23 @@ fn walk_tree(
                 ("kind", Value::String(String::from("file"))),
                 ("mode", Value::String(mode)),
                 ("path", Value::String(child_relative.clone())),
-                ("text", Value::String(text)),
+                (
+                    "text",
+                    Value::String(without_recorded_crates(&text)),
+                ),
             ])
         };
         rows.push((child_relative, row));
     }
+}
+
+/// What a manifest's text was before the recorded crates were declared in it,
+/// which is what the record holds.
+fn without_recorded_crates(text: &str) -> String {
+    return match text.find(crate::recorded_wrapper_crates::FIRST_ADDED_LINE) {
+        Some(start) => text[..start].replace(crate::recorded_wrapper_crates::HIDDEN_LINE, ""),
+        None => text.to_owned(),
+    };
 }
 
 /// Record the sorted paths below one folder,
@@ -264,6 +276,7 @@ pub fn materialize_package_tree(root: &Path) {
             }
         }
     }
+    crate::recorded_wrapper_crates::declare_recorded_crates(&root.join("package"));
 }
 
 /// Materialize the repository root files the gate snapshot copies.

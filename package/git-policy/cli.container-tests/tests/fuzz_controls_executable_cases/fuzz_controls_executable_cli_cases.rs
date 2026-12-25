@@ -76,6 +76,16 @@ use crate::fuzz_controls_executable_support::{
 /// ```ts
 /// import { plants } from '../src/fuzz_controls_plant_table.rs';
 /// ```
+/// What:
+///  `CRATE_ENTRIES` is the table the record was made with.
+/// Why:
+///  The missing-inputs case counts against it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CRATE_ENTRIES } from './fuzz-options-snapshot';
+/// ```
+use git_policy_cli_container_tests::fuzz_options_snapshot::CRATE_ENTRIES;
 use git_policy_cli_container_tests::fuzz_controls_plant_table::plants;
 /// What:
 ///  `Value` is the parsed fixture and nested expected records.
@@ -108,6 +118,46 @@ use std::fs;
 /// chmodSync(runtime, 0o700);
 /// ```
 use std::os::unix::fs::PermissionsExt;
+
+/// What:
+///  The recorded refusal with its count of entries reduced by those of every recorded crate but the wrapper.
+///  `&str` borrows the record's sentence;
+///  `String` is the new one.
+/// Why:
+///  A repository with no manifest names no dependency,
+///  so only the wrapper's entries are counted missing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function withoutTheEntriesOfUnnamedCrates(recorded: string): string
+/// ```
+fn without_the_entries_of_unnamed_crates(recorded: &str) -> String {
+    // What: `skip(1)` leaves out the wrapper's row; `map` takes each row's length and `sum` adds them.
+    // Why:  Those are the entries the empty repository no longer asks for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unnamed = rows.slice(1).reduce((total, row) => total + row.names.length, 0);
+    // ```
+    let unnamed: usize = CRATE_ENTRIES
+        .iter()
+        .skip(1)
+        .map(|row| return row.names.len())
+        .sum();
+    // What: `split_whitespace` cuts at spaces; `filter_map` keeps the words that parse as a number.
+    // Why:  The count is the only number in the sentence.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const count = Number(recorded.split(/\s+/).find((word) => /^\d+$/.test(word)));
+    // ```
+    let count: usize = recorded
+        .split_whitespace()
+        .filter_map(|word| return word.parse::<usize>().ok())
+        .next()
+        .expect("the record states a count");
+    return recorded.replacen(&count.to_string(), &(count - unnamed).to_string(), 1);
+}
 
 /// What:
 ///  `strings` maps one JSON string array to owned argument words.
@@ -341,7 +391,19 @@ fn check_case(case_value: &Value) {
     // assert.equal(normalize(stderr).replace(/\n$/, ''), expected.stderr);
     // ```
     let stderr_text = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-    let expected_stderr: &str = string(field(expected, "stderr"));
+    let recorded_stderr: &str = string(field(expected, "stderr"));
+    // What: An empty repository has no manifest, so the run knows the wrapper only.
+    // Why:  The record also counted the entries of the crates then listed by hand.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (caseId === 'copy-inputs-missing') stderr = stderr.replace(String(count), String(count - unnamed));
+    // ```
+    let expected_stderr: String = if case_id == "copy-inputs-missing" {
+        without_the_entries_of_unnamed_crates(recorded_stderr)
+    } else {
+        recorded_stderr.to_owned()
+    };
     let expected_stderr_text: String = if expected_stderr.is_empty() {
         String::new()
     } else {
@@ -376,7 +438,7 @@ fn check_case(case_value: &Value) {
         let error_name: &str = string(field(expected_error, "name"));
         let error_message: &str = string(field(expected_error, "message"));
         assert_eq!(
-            expected_stderr.to_string(),
+            recorded_stderr.to_string(),
             format!("{error_name}: {error_message}"),
             "{case_id}: error record agrees with stderr"
         );

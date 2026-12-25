@@ -153,12 +153,20 @@ fn prepare_pins_of(pins: &crate::remote_machine_pins::RentedMachinePins) -> Rent
 /// ```ts
 /// function validateWorktreeEntries(root: string): void { snapshotEntryNames(root, entries); }
 /// ```
-fn validate_worktree_entries(root: &str) -> Result<(), RemoteMachineFailure> {
+fn validate_worktree_entries(
+    root: &str,
+    handed_table: Option<&[CrateSnapshotEntries]>,
+) -> Result<(), RemoteMachineFailure> {
     let repo_package: std::path::PathBuf =
         crate::container_image_base_image_constants::repository_root().join("package");
     let root_path: &Path = Path::new(root);
-    let mut entries =
-        crate::fuzz_options_snapshot::wrapper_snapshot_entries(repo_package.as_path(), root_path);
+    let mut entries = match handed_table {
+        Some(table) => snapshot_entries_of(table, repo_package.as_path(), root_path),
+        None => crate::fuzz_options_snapshot::wrapper_snapshot_entries(
+            repo_package.as_path(),
+            root_path,
+        ),
+    };
     entries.extend(
         crate::remote_prepare_snapshot_entries::repository_root_entries(root_path)
             .map_err(|error| return RemoteMachineFailure::Plain(error.to_string()))?,
@@ -269,7 +277,7 @@ impl RemoteMachineHooks for ProductionRemoteMachineHooks {
         backend: &GuestBackend,
         root: &str,
     ) -> Result<(), RemoteMachineFailure> {
-        validate_worktree_entries(root)?;
+        validate_worktree_entries(root, self.handed_table)?;
         let chosen_view: GuestChosen = GuestChosen {
             name: chosen.name.clone(),
             log_dir: chosen.log_dir.clone(),
