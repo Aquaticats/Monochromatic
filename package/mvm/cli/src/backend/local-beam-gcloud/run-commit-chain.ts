@@ -1,6 +1,6 @@
 /**
- The virtual provider's `run-commit`: one local preflight, then the cheapest
- offer of the kind the job's declared needs select that has room, this
+ The virtual provider's `run-commit`: one local preflight, then the first offer
+ with room in the order the offers are worth trying, this
  workstation first while the `LXO` lines admit the job and last when its load
  passed it over, each provider reached through
  its `run-commit` port and recorded in the provider record.
@@ -8,7 +8,6 @@
  @module
  */
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
@@ -18,9 +17,8 @@ import {
   type VirtualMachineNeed,
 } from '../machine-kind.ts';
 import { localDateString, } from '../price-lists/price-list-types.ts';
-import type { GcloudPricedOffer, } from '../gcloud/create-offers.ts';
-import type { CloudRunPricedOffer, } from '../gcloud-run/offers.ts';
 import type { ProviderName, } from '../provider-records.ts';
+import { keepingNoNewTemplate, } from '../run-commit/port-that-keeps-no-new-template.ts';
 import { runCommitWithPorts, } from '../run-commit/run-commit-core.ts';
 import type { RunCommitOutcome, } from '../run-commit/run-commit-outcome.ts';
 import type {
@@ -33,7 +31,7 @@ import {
   localPriceLine,
   offerPriceLine,
 } from './create-offer-lines.ts';
-import { planCloudOffers, } from './create-offers.ts';
+import { gatherCloudOffers, } from './gather-offers.ts';
 import { admitThisWorkstation, } from './run-commit-local-admission.ts';
 import { attemptWithRoom, } from './run-commit-provider-with-room.ts';
 import { recordedRunCommitPort, } from './run-commit-record.ts';
@@ -79,6 +77,7 @@ function createArgsFromOffer(args: VirtualCreateRequest,): RunCommitAttempt['cre
     ...(args.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: args.quotaWaitSeconds, }),
     ...(args.cpuTier === undefined ? {} : { cpuTier: args.cpuTier, }),
     ...(args.location === undefined ? {} : { location: args.location, }),
+    ...(args.needs === undefined ? {} : { needs: args.needs, }),
     ...(args.serverType === undefined ? {} : { serverType: args.serverType, }),
     ...(args.provisioningModel === undefined ? {} : { provisioningModel: args.provisioningModel, }),
   };
@@ -254,83 +253,26 @@ async function buildRunCommitAttempts({
     ...(args.vcpus === undefined ? {} : { vcpus: args.vcpus, }),
   };
   /**
-   Beam's published tier prices read at this choice.
+   Every cloud offer this job may run on, in the order they are worth trying.
+   All are read before the first is asked, because a run that finds no room waits
+   and asks all of them again.
    */
-  const beamPrices = await ctx.readBeamPriceList();
-  /**
-   Compute Engine prices for a virtual-machine job, or the named absence for a container job.
-   */
-  const gcloudPrices = (kind === 'virtual-machine')
-    ? await ctx.readGcloudPriceList()
-    : {
-      reason: 'a container job uses no Compute Engine offer',
-      status: 'unavailable' as const,
-    };
-  /**
-   Compute Engine offers for a virtual-machine job.
-   */
-  const gcloudOffers = (kind === 'virtual-machine')
-    ? await (async function listGcloud(): Promise<readonly GcloudPricedOffer[]> {
-      try {
-        return await ctx.listGcloudOffers({
-          args: offerArgs,
-          prices: gcloudPrices,
-        },);
-      }
-      catch (error: unknown) {
-        /**
-         Why no Google Cloud offer stands among the attempts.
-         */
-        const reason = `its offers could not be listed: ${caughtValueText(error,)}`;
-        rl.info(`not trying the gcloud provider for this run-commit: ${reason}`,);
-        notePassover(`the gcloud provider: ${reason}`,);
-        return [];
-      }
-    })()
-    : [];
-  /**
-   Cloud Run prices for a container job, or the named absence for a virtual-machine job.
-   */
-  const cloudRunPrices = (kind === 'container')
-    ? await ctx.readCloudRunPriceList()
-    : {
-      reason: 'a virtual machine job uses no Cloud Run offer',
-      status: 'unavailable' as const,
-    };
-  /**
-   Cloud Run offers for a container job.
-   */
-  const cloudRunOffers = (kind === 'container')
-    ? await (async function listCloudRun(): Promise<readonly CloudRunPricedOffer[]> {
-      try {
-        return await ctx.listCloudRunOffers({
-          args: offerArgs,
-          prices: cloudRunPrices,
-        },);
-      }
-      catch (error: unknown) {
-        /**
-         Why no Cloud Run offer stands among the attempts.
-         */
-        const reason = `its offers could not be listed: ${caughtValueText(error,)}`;
-        rl.info(`not trying the gcloud-run provider for this run-commit: ${reason}`,);
-        notePassover(`the gcloud-run provider: ${reason}`,);
-        return [];
-      }
-    })()
-    : [];
-  /**
-   Every cloud offer of the needed kind in hourly price order.
-   */
-  const plan = planCloudOffers({
+  const plan = await gatherCloudOffers({
     args: offerArgs,
-    beamPrices,
-    cloudRunOffers,
-    cloudRunPrices,
+    ctx,
     // A run-commit names no image, so no place is left out for one.
     exclusions: new Map(),
-    gcloudOffers,
-    gcloudPrices,
+    listingFailed: function noteProviderLeftOut({
+      provider,
+      reason,
+    },) {
+      /**
+       Why no offer of this provider stands among the attempts.
+       */
+      const why = `its offers could not be listed: ${reason}`;
+      rl.info(`not trying the ${provider} provider for this run-commit: ${why}`,);
+      notePassover(`the ${provider} provider: ${why}`,);
+    },
   },);
   for (const note of plan.notes)
     rl.info(note,);
@@ -343,7 +285,11 @@ async function buildRunCommitAttempts({
     addAttempt({
       answerLine: offerPriceLine(offer,),
       create: createArgsFromOffer(offer.args,),
-      ...(offerPort === undefined ? {} : { port: offerPort, }),
+      ...(offerPort === undefined ? {} : {
+        port: ((kind === 'container') && (offer.kind === 'virtual-machine'))
+          ? keepingNoNewTemplate(offerPort,)
+          : offerPort,
+      }),
       provider: offer.provider,
     },);
   }

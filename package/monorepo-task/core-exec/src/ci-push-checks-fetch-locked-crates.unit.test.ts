@@ -1,8 +1,8 @@
 /**
  Exercises the "Fetch the locked crates the tests of the wrapper's tools compile against" step of
  `.github/workflows/push-checks.yml`, `ci-push-checks-fetch-locked-crates.ts`, through a subprocess with a stand-in
- `cargo`: that it writes Cargo's settings into the runner's `config.toml` and fetches the three sidecar manifests in
- order, and that a failed fetch stops the step.
+ `cargo`: that it writes Cargo's settings, one build folder for the three sidecar crates among them, into the runner's
+ `config.toml` and fetches the three sidecar manifests in order, and that a failed fetch stops the step.
 
  The stand-in `cargo` records its arguments and prints nothing, so no test here claims what real `cargo` does, and no
  crate is fetched from a network. The checked-in TypeScript is run directly, as the workflow runs it.
@@ -47,7 +47,16 @@ const SIDECAR_MANIFESTS = [
 /**
  The Cargo settings the step appends to `config.toml`.
  */
-const CARGO_CONFIG_TEXT = '[build]\nincremental = false\n[profile.dev]\ndebug = 0\n';
+const CARGO_CONFIG_TEXT = [
+  '[build]',
+  'build-dir = "{cargo-cache-home}/build/git-wrapper-tools"',
+  'incremental = false',
+  '[profile.dev]',
+  'debug = 0',
+  '[profile.dev.build-override]',
+  'opt-level = 3',
+  '',
+].join('\n',);
 
 /**
  Source of a `cargo` stand-in that records its arguments and fails on the manifest it is told to fail on.

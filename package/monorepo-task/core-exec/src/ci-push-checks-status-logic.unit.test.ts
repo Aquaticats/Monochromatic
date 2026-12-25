@@ -658,6 +658,8 @@ await describe({
               'fs-id-macos',
               'fs-id-windows',
               'heavy-linux',
+              'heavy-linux-git-wrapper',
+              'heavy-linux-scanner-and-linter',
               'host-evidence-linux',
               'music-player-android-app',
               'oxlint-packages',
