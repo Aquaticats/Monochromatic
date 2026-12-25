@@ -132,8 +132,7 @@ The install task copies the server program and then the client to `~/.local/bin`
 each replaced in one step,
 and registers `monochromatic.browser-selector.desktop` under the XDG applications directory.
 An ordinary path needs no quoting or escaping in a desktop entry's `Exec` value,
-so the entry names the client directly (`Exec=<path> %u`)
-and each link starts the client without a shell.
+so the entry names the client directly (`Exec=<path> %u`) and each link starts the client without a shell.
 A path with a space,
 a percent sign,
 a quote,
