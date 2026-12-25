@@ -175,7 +175,7 @@ pub(crate) const ZFS_WRITE_ROUND_POLL_INTERVAL: Duration = Duration::from_millis
 /// ```ts
 /// const ZFS_TXGS_RECORD_READ_LIMIT = 65536n;
 /// ```
-pub(crate) const ZFS_TXGS_RECORD_READ_LIMIT: usize = 64 * 1024;
+pub(crate) const ZFS_TXGS_RECORD_READ_LIMIT: u64 = 64 * 1024;
 
 /// What:
 ///  The newest transaction group and its state from one read of `/proc/spl/kstat/zfs/<pool>/txgs`.
