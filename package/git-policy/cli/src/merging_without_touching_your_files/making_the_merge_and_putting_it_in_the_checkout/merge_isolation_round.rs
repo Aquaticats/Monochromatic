@@ -414,10 +414,12 @@ pub(crate) fn attempt_round(
         let file: String = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text(
             conflict.path.as_slice(),
         );
+        let file_operand: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(conflict.path.as_slice());
+        let merge_operand: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(reference.as_bytes());
         return Err(refused(
             1,
             format!(
-                "monochromatic-git-policy-cli: git merge {reference}: {file} holds what commit {short} held and not what the branch holds, so the merge would write conflict markers into it and nothing was changed. If nobody wanted that, run `git restore {file}`; if somebody did, commit it with `git commit --message <message> -- {file}`; then run `git merge {reference}` again.\n"
+                "monochromatic-git-policy-cli: git merge {merge_operand}: {file} holds what commit {short} held and not what the branch holds, so the merge would write conflict markers into it and nothing was changed. If nobody wanted that, run `git restore {file_operand}`; if somebody did, commit it with `git commit --message <message> -- {file_operand}`; then run `git merge {merge_operand}` again.\n"
             ),
         ));
     }
