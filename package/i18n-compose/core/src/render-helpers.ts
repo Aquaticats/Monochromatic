@@ -258,7 +258,19 @@ export function applyCapitalization(
     0,
     firstSpace,
   );
-  if (caseInvariants.has(firstToken,))
+  /**
+   Whether the first token matches a protected case-invariant surface.
+   Length is compared before content so a long external name is not hashed and
+   compared against short invariants such as English `I`.
+   */
+  let matchesCaseInvariant = false;
+  for (const invariant of caseInvariants) {
+    if ((invariant.length === firstToken.length) && (invariant === firstToken)) {
+      matchesCaseInvariant = true;
+      break;
+    }
+  }
+  if (matchesCaseInvariant)
     return text;
   /**
    First Unicode code point of the rendered text.
