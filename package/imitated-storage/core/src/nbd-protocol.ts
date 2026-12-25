@@ -121,10 +121,27 @@ export function byteReader(socket: AsyncIterable<unknown>,): ExactRead {
    */
   const chunks = socket[Symbol.asyncIterator]();
   return async function read(count: number,): Promise<Buffer> {
-    // Planted cost: concatenating the growing buffer on every chunk makes one read take the square of its chunks.
-    while (held.bytes
-      .length
-      < count) {
+    if (held.bytes.length >= count) {
+      /**
+       The wanted bytes already held.
+       */
+      const taken = held.bytes
+        .subarray(
+        0,
+        count,
+        );
+      held.bytes = held.bytes
+        .subarray(count,);
+      return taken;
+    }
+    /**
+     Chunks received for this read and their bytes, kept so the buffer is built once.
+     */
+    const received: { readonly chunks: Buffer[]; have: number; } = {
+      chunks: held.bytes.length > 0 ? [held.bytes,] : [],
+      have: held.bytes.length,
+    };
+    while (received.have < count) {
       /**
        The stream's next chunk.
        */
@@ -134,21 +151,21 @@ export function byteReader(socket: AsyncIterable<unknown>,): ExactRead {
         throw new Error('the block client closed the connection',);
       if (!Buffer.isBuffer(next.value,))
         throw new TypeError('the block client connection gave something that is not bytes',);
-      held.bytes = Buffer.concat([
-        held.bytes,
-        next.value,
-      ],);
+      received.chunks.push(next.value,);
+      received.have += next.value.length;
     }
+    /**
+     Bytes of this read gathered once.
+     */
+    const all = Buffer.concat(received.chunks, received.have,);
     /**
      The wanted bytes.
      */
-    const taken = held.bytes
-      .subarray(
+    const taken = all.subarray(
       0,
       count,
       );
-    held.bytes = held.bytes
-      .subarray(count,);
+    held.bytes = all.subarray(count,);
     return taken;
   };
 }
