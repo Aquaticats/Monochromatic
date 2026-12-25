@@ -185,6 +185,7 @@ private class PacedNative : MusicFolderNativeCalls {
     var asked: Int = 0
 
     /** Runs the owner may take before it waits. */
+    @Volatile
     private var allowed: Int = 0
 
     /** The count at which the owner last waited, or -1 while it was not waiting. */
@@ -199,23 +200,20 @@ private class PacedNative : MusicFolderNativeCalls {
     @Volatile
     var closed: Boolean = false
 
-    /** Lets [take] runs out to the owner. */
+    /** Lets [count] runs out to the owner. */
     fun allow(count: Int) {
         synchronized(lock) {
             allowed = count
-            lock.notifyAll()
         }
     }
 
-    /** Waits until the owner waits at [count] or has taken every run. */
+    /** Waits until the owner waits at [count] runs or has taken every run. */
     fun awaitBlockedAt(count: Int) {
         /** When the wait ends, in nanoseconds. */
         val end: Long = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_SECONDS)
-        synchronized(lock) {
-            while (blockedAt != count && donePolls == 0 && !closed) {
-                check(System.nanoTime() < end) { "the opening did not wait at $count runs (asked=$asked)" }
-                lock.wait(20L)
-            }
+        while (blockedAt != count && donePolls == 0 && !closed) {
+            check(System.nanoTime() < end) { "the opening did not wait at $count runs (asked=$asked)" }
+            Thread.sleep(5L)
         }
     }
 
@@ -223,20 +221,15 @@ private class PacedNative : MusicFolderNativeCalls {
     fun awaitDone() {
         /** When the wait ends, in nanoseconds. */
         val end: Long = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_SECONDS)
-        synchronized(lock) {
-            while (donePolls == 0 && !closed) {
-                check(System.nanoTime() < end) { "the opening took only $asked runs" }
-                lock.wait(20L)
-            }
+        while (donePolls == 0 && !closed) {
+            check(System.nanoTime() < end) { "the opening took only $asked runs" }
+            Thread.sleep(5L)
         }
     }
 
     /** Stops the reader. */
     fun close() {
-        synchronized(lock) {
-            closed = true
-            lock.notifyAll()
-        }
+        closed = true
     }
 
     override fun create(store: MusicFolderCache): Long = 1L
@@ -244,29 +237,31 @@ private class PacedNative : MusicFolderNativeCalls {
     override fun release(handle: Long) = close()
 
     override fun nextEvent(handle: Long): MusicFolderEventResult? {
-        synchronized(lock) {
-            while (!closed && asked >= allowed && asked < OPENING_RUNS) {
-                blockedAt = asked
-                lock.notifyAll()
-                lock.wait(20L)
-            }
-            if (closed) {
-                return null
-            }
-            if (asked >= OPENING_RUNS) {
-                donePolls += 1
-                lock.notifyAll()
-                while (!closed) {
-                    lock.wait(20L)
+        while (true) {
+            synchronized(lock) {
+                if (closed) {
+                    return null
                 }
-                return null
+                if (asked >= OPENING_RUNS) {
+                    donePolls += 1
+                    blockedAt = -1
+                } else if (asked < allowed) {
+                    /** The run handed out now. */
+                    val run: Int = asked
+                    asked += 1
+                    blockedAt = -1
+                    return keptListRun(
+                        run = run,
+                        songs = SONGS,
+                        pathOf = ::pathOf,
+                        sizeOf = ::sizeOf,
+                        millisOf = ::millisOf,
+                    )
+                } else {
+                    blockedAt = asked
+                }
             }
-            /** The run handed out now. */
-            val run: Int = asked
-            asked += 1
-            blockedAt = -1
-            lock.notifyAll()
-            return keptListRun(run = run, songs = SONGS, pathOf = ::pathOf, sizeOf = ::sizeOf, millisOf = ::millisOf)
+            Thread.sleep(5L)
         }
     }
 
@@ -567,10 +562,16 @@ class RestartFromKeptListHeapTest {
                     name = listed!!.nameAt(at),
                 )
             }
+            /** The one song the rescan found. */
+            val newSong: Int = SONGS
+            found.add(
+                uriOf(newSong),
+                pathOf(newSong),
+                sizeOf(newSong),
+                millisOf(newSong),
+                pathOf(newSong).substringAfterLast('/'),
+            )
         }
-        /** The one song the rescan found. */
-        val newSong: Int = SONGS
-        found.add(uriOf(newSong), pathOf(newSong), sizeOf(newSong), millisOf(newSong), pathOf(newSong).substringAfterLast('/'))
         /** The rescan's answer. */
         var walk: FolderWalkResult? = found.result(true)
         states.between("the rescan's walk is held")
