@@ -9,12 +9,14 @@
  @module
  */
 
-import { localDateString, } from '../price-lists/price-list-types.ts';
+import {
+  localDateString,
+  type PriceListStatus,
+} from '../price-lists/price-list-types.ts';
 import type { VirtualCreateRequest, } from '../asks-each-place-in-turn/create-attempt.ts';
 import { readAwsCreateOffers, } from './create-offers.ts';
 import { AWS_OWN_PROFILE, } from './config.ts';
 import type { AwsOffer, } from './sizes-candidates.ts';
-import type { PriceListStatus, } from '../price-lists/price-list-types.ts';
 
 //region Types
 
@@ -64,7 +66,10 @@ export async function listAwsChainOffers({
   /**
    The offers Amazon's limits allow and what each region answered.
    */
-  const { offers, reads, } = await readAwsCreateOffers({
+  const {
+    offers,
+    reads,
+  } = await readAwsCreateOffers({
     ...((args.image === undefined) ? {} : { image: args.image, }),
     ...((args.location === undefined) ? {} : { location: args.location, }),
     ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
@@ -80,7 +85,10 @@ export async function listAwsChainOffers({
    Each region's answer by its name.
    */
   const byRegion = new Map(reads.map(function entry(read,) {
-    return [read.region, read,] as const;
+    return [
+      read.region,
+      read,
+    ] as const;
   },),);
   return {
     offers: offers.map(function priced(offer,): AwsChainOffer {

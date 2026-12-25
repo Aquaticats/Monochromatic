@@ -21,7 +21,10 @@ import type { ScreenMode, } from '../../screen-mode.ts';
 import { beamBackend, } from '../beam/index.ts';
 import { beamContainerBackend, } from '../beam-container/index.ts';
 import { awsBackend, } from '../aws/index.ts';
-import { listAwsChainOffers, } from '../aws/chain-offers.ts';
+import {
+  listAwsChainOffers,
+  type AwsChainOffers,
+} from '../aws/chain-offers.ts';
 import {
   listGcloudPricedOffers,
   type GcloudPricedOffer,
@@ -455,7 +458,7 @@ function defaultListAwsOffers({
   args,
 }: {
   readonly args: VirtualCreateRequest;
-}) {
+},): Promise<AwsChainOffers> {
   return listAwsChainOffers({ args, },);
 }
 

@@ -173,7 +173,11 @@ export async function leftoversOverChain({ ctx, }: { readonly ctx: VirtualContex
       return;
     if (answer.status === 'rejected') {
       if ((provider === 'aws') && (answer.reason instanceof AwsSignInError)) {
-        l.info(`leaving AWS out of this leftovers listing: ${answer.reason.message}`,);
+        /**
+         One line saying why AWS was left out.
+         */
+        const why = answer.reason.message;
+        l.info(`leaving AWS out of this leftovers listing: ${why}`,);
         return;
       }
       failures.push(`${providerLabel(provider,)} leftovers failed: ${caughtValueText(answer.reason,)}`,);

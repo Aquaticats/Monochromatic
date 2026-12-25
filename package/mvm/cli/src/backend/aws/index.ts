@@ -53,7 +53,9 @@ function notBuilt(command: string,): () => Promise<never> {
  ```
  */
 function awsImageRefusal({ image, }: { readonly image: string; },): string {
-  return ((image === '') || (image === 'ubuntu') || (image === 'default'))
+  return (image === '')
+    || (image === 'ubuntu')
+    || (image === 'default')
     ? ''
     : `the aws backend boots Ubuntu 24.04 only so far: leave out --image, which named "${image}"`;
 }

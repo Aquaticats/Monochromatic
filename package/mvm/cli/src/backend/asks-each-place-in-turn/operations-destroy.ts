@@ -273,7 +273,11 @@ export async function destroyAllOverChain({ ctx, }: { readonly ctx: VirtualConte
     const answer = swept[index];
     if ((answer !== undefined) && (answer.status === 'rejected')) {
       if ((provider === 'aws') && (answer.reason instanceof AwsSignInError)) {
-        rl.info(`leaving AWS out of this sweep: ${answer.reason.message}`,);
+        /**
+         One line saying why AWS was left out.
+         */
+        const why = answer.reason.message;
+        rl.info(`leaving AWS out of this sweep: ${why}`,);
         return;
       }
       failures.push(`${providerLabel(provider,)} sweep failed: ${caughtValueText(answer.reason,)}`,);

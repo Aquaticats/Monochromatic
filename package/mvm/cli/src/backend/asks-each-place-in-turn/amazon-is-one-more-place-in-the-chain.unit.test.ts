@@ -472,13 +472,10 @@ await describe({
           sandbox.state,
           'record-aws.mjs',
         );
-        await import('node:fs/promises').then(async function write() {
-          const { writeFile, } = await import('node:fs/promises');
-          await writeFile(
-            script,
-            `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(marker,)}, 'called');\nprocess.exit(1);\n`,
-          );
-        },);
+        await writeFile(
+          script,
+          `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(marker,)}, 'called');\nprocess.exit(1);\n`,
+        );
         const ran = await runCli({
           args: ['list',],
           backendWords: ['--backend', 'beam',],

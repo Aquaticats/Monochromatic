@@ -45,4 +45,7 @@ export {
 } from './run-commit-port.ts';
 export { awsProxyCommand, } from './session-manager-connection.ts';
 export { AwsSignInError, } from './failure.ts';
-export type { AwsOffer, AwsMarket, } from './sizes-candidates.ts';
+export type {
+  AwsMarket,
+  AwsOffer,
+} from './sizes-candidates.ts';
