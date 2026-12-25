@@ -580,6 +580,78 @@ await describe({
           },
         },),
         it({
+          name: 'leaves the build to a test task that runs it, and type checks after that task',
+          fn: async () => {
+            /**
+             What was built, type checked and tested, in order.
+             */
+            const done: string[] = [];
+            await testPackages({
+              folders: [
+                'package/builds-first/core',
+                'package/builds-half/core',
+                'package/builds-apart/core',
+              ],
+              cwd: '/nowhere',
+              needsOf: needsFrom({},),
+              targetsOf: async function targets({ folder, },) {
+                /**
+                 What the test task runs after: the whole build, the JavaScript one alone, or none.
+                 */
+                const [after, needsBoth,] = folder === 'package/builds-first/core'
+                  ? ['":build"', false,]
+                  : folder === 'package/builds-half/core'
+                    ? ['":build.js"', true,]
+                    : ['', false,];
+                return targetsIn([
+                  `adhoc_tool(\n    name="build",\n${needsBoth ? '' : '    execution_dependencies=[":build.js"],\n'})\n`,
+                  'adhoc_tool(\n    name="build.js",\n)\n',
+                  `adhoc_tool(\n    name="test.unit",\n    execution_dependencies=[${after}],\n)\n`,
+                  TYPE_CHECK_TARGET,
+                ].join('',),);
+              },
+              runTypeCheck: async function typeCheck({ step, },) {
+                done.push(`type checked ${step.target}`,);
+                return {
+                  status: 0,
+                  output: 'TSFILE: /checkout/.cache/typescript/tsconfig.tsbuildinfo\n',
+                };
+              },
+              runBuild: async function build({
+                folder,
+                useFullBuild,
+              },) {
+                done.push(`built ${folder} ${String(useFullBuild,)}`,);
+                return {
+                  status: 0,
+                  stdout: '',
+                };
+              },
+              runTest: async function test({ folder, },) {
+                done.push(`tested ${folder}`,);
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              print: function ignore() {},
+              printError: function ignore() {},
+            },);
+            expect(done,).toStrictEqual([
+              'tested package/builds-first/core',
+              'type checked //package/builds-first/core:lint:types',
+              // A test task that runs one of two builds leaves both to the loop.
+              'built package/builds-half/core false',
+              'built package/builds-half/core true',
+              'type checked //package/builds-half/core:lint:types',
+              'tested package/builds-half/core',
+              'built package/builds-apart/core true',
+              'type checked //package/builds-apart/core:lint:types',
+              'tested package/builds-apart/core',
+            ],);
+          },
+        },),
+        it({
           name: 'type checks a package before its tests, names it red for a type error or a silent check, and builds a package with no tests only for what it imports',
           fn: async () => {
             /**

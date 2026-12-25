@@ -22,6 +22,8 @@ import {
 import {
   buildingOnce,
   ownBuildsOf,
+  testsRunEveryBuild,
+  type OwnBuilds,
   type OwnBuildTarget,
   type PackageNeedsReader,
   type PackageOwnBuild,
@@ -42,6 +44,8 @@ import {
 } from './ci-push-checks-package-tests-runner-needs.ts';
 import { CONTAINER_TEST_EXEMPTIONS, } from './ci-push-checks-container-tests.data.ts';
 import { containerTestTaskNamesOf, } from './ci-push-checks-container-tests-targets.ts';
+import { FUZZ_TASK_EXEMPTIONS, } from './ci-push-checks-fuzz.data.ts';
+import { fuzzTaskNamesOf, } from './ci-push-checks-fuzz-targets.ts';
 import {
   leftOutAddressesOf,
   packageTasksOf,
@@ -236,12 +240,25 @@ export async function testPackages({
         .map(function addressOfTask(name: string,): string {
           return `//${folder}:${name}`;
         },);
+      /**
+       The tests of its that the fuzz job runs, which this job leaves out.
+       */
+      const fuzzTaskAddresses = fuzzTaskNamesOf({
+        folder,
+        targets,
+        otherChecksTasks: OTHER_CHECKS_TASKS,
+        exemptions: FUZZ_TASK_EXEMPTIONS,
+      },)
+        .map(function addressOfTask(name: string,): string {
+          return `//${folder}:${name}`;
+        },);
       return packageTasksOf({
         folder,
         targets,
         leftOutAddresses: new Set([
           ...leftOutAddresses,
           ...containerTaskAddresses,
+          ...fuzzTaskAddresses,
         ],),
       },);
     },
@@ -266,23 +283,36 @@ export async function testPackages({
     build: async function buildImported(folder: string,): Promise<OxlintProgramAnswer> {
       return await buildOnce({ folder, },);
     },
-    ownBuildsOf: async function ownBuilding(folder: string,): Promise<readonly (() => Promise<OxlintProgramAnswer>)[]> {
-      return ownBuildsOf({
+    ownBuildsOf: async function ownBuilding(folder: string,): Promise<OwnBuilds> {
+      /**
+       What the package's `BUILD` file declares.
+       */
+      const targets = await targetsOf({
         folder,
-        targets: await targetsOf({
-          folder,
-          cwd,
-        },),
+        cwd,
+      },);
+      /**
+       The builds its tests need.
+       */
+      const builds = ownBuildsOf({
+        folder,
+        targets,
         exceptions: ownBuilds,
-      },)
-        .map(function building(target: OwnBuildTarget,) {
+      },);
+      return {
+        testsRunThem: testsRunEveryBuild({
+          targets,
+          builds,
+        },),
+        builds: builds.map(function building(target: OwnBuildTarget,) {
           return async function build(): Promise<OxlintProgramAnswer> {
             return await buildOnce({
               folder,
               useFullBuild: target === 'build',
             },);
           };
-        },);
+        },),
+      };
     },
     stepsOf: function stepsOf(folder: string,): readonly NeededStep[] {
       return stepsNeededBy({
