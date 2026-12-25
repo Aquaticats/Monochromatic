@@ -12,8 +12,10 @@ again by the session.
 A reviewer of another vendor (DeepSeek) read the first version the same day and found errors in it;
 what it found is worked in here,
 and "What the first version had wrong" names it.
-Nothing was tried with an AWS account:
-the sign-in on this computer has expired.
+When this page was written nothing had been tried with an AWS account:
+the sign-in on this computer had expired.
+On 2026-12-25 the account was set up,
+and `mvm --backend aws sizes` answers from it.
 
 ## Why now
 
@@ -64,6 +66,19 @@ so nobody is asked again:
   A higher limit costs nothing.
 - Containers have
   [a limit of their own, 6 vCPUs in each region](https://docs.aws.amazon.com/general/latest/gr/ecs-service.html).
+
+## What the account reported on 2026-12-25
+
+- The account is set up,
+  and `mvm --backend aws sizes` answers from it.
+- Spot limits read at 03:19:
+  32 processors each in `us-east-1`,
+  `us-west-2` and `eu-west-3`;
+  64 are asked for in `eu-west-3`.
+- The `sizes` call took eight minutes and lost two regions under load.
+- `session-manager-plugin` is not installed on this computer;
+  its source is `aws/session-manager-plugin`,
+  Apache-2.0.
 
 ## How it would work
 

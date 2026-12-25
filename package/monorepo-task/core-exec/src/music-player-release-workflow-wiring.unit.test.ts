@@ -376,7 +376,7 @@ await describe({
         }
         expect(jobsOf(LINES,).map(function jobName(job,) {
           return job.id;
-        },),).toEqual(['detect', 'build-desktop', 'build-flatpak', 'build-android', 'android-fresh-runner', 'checksums', 'release',],);
+        },),).toEqual(['detect', 'proof', 'build-desktop', 'build-flatpak', 'build-android', 'android-fresh-runner', 'checksums', 'release',],);
       },
     },),
 
@@ -456,7 +456,8 @@ await describe({
           fn: async function checksumsWired() {
             const checksums = flattened('checksums',);
             expect(checksums,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts',);
-            expect(checksums,).toContain('needs: [detect, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
+            expect(checksums,).toContain('needs: [detect, proof, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
+            expect(checksums,).toContain("needs.proof.result == 'success'",);
             expect(checksums,).toContain('!cancelled()',);
             expect(checksums,).toContain(`PLATFORMS: \${{ needs.detect.outputs.platforms }}`,);
           },
@@ -503,7 +504,7 @@ await describe({
           name: 'requires the desktop and Flatpak jobs to pass before publishing even with complete assets',
           fn: async function platformTestsGatePublication() {
             const release = flattened('release',);
-            expect(release,).toContain('needs: [detect, checksums, build-desktop, build-flatpak]',);
+            expect(release,).toContain('needs: [detect, proof, checksums, build-desktop, build-flatpak]',);
             expect(release,).toContain('!cancelled() && !failure()',);
             expect(release,).toContain(
               "needs.detect.outputs.dry_run == 'true' || " +

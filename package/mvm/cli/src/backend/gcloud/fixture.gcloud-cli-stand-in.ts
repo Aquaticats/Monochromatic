@@ -41,6 +41,11 @@ import {
 } from '../../fixture.test-limits-values.ts';
 import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
 
+/**
+ Exit status OpenSSH ends with when the connection itself failed, as `man ssh` says.
+ */
+const SSH_FAILED = 255;
+
 //region State
 
 /**
@@ -131,6 +136,8 @@ type StandInDisk = {
   readonly status?: string;
   readonly type?: string;
   readonly labels?: Readonly<Record<string, string>>;
+  readonly creationTimestamp?: string;
+  readonly lastDetachTimestamp?: string;
 };
 
 /**
@@ -260,6 +267,11 @@ type StandInWorld = {
    Regions whose disk quota is full.
    */
   readonly diskQuotaRegions?: readonly string[];
+  readonly diskQuotaRefusalsLeft?: Readonly<Record<string, number>>;
+  readonly regionDiskQuotas?: Readonly<Record<string, Readonly<Record<string, {
+    readonly usage: number;
+    readonly limit: number
+  }>>>>;
   readonly diskUpdateFails?: string;
   /**
    Text of a command line, as `compute disks create`, whose answer is held back after its
@@ -296,6 +308,22 @@ type StandInWorld = {
   readonly sshStderr?: string;
   readonly sshExitCode?: number;
   readonly sshFails?: string;
+  /**
+   Replies keyed by text contained in the guest command, each with its own exit
+   status and streams; a stand-in for a guest phase that fails or loses its
+   connection while another phase succeeds.
+   */
+  readonly sshContainsReplies?: readonly {
+    readonly contains: string;
+    readonly exit_code: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  }[];
+  /**
+   Number of disk listings the stand-in answers with its disks before it drops
+   them, modelling a template listed while its disk is gone.
+   */
+  readonly diskListsBeforeGone?: number;
   readonly sshHeld?: boolean;
   readonly sshTransientFailures?: number;
   /**
@@ -704,7 +732,7 @@ function listInstances({
 
  @param zones - zones requested, empty for every zone
  */
-function listDisks({
+async function listDisks({
   project,
   world,
   zones,
@@ -712,10 +740,23 @@ function listDisks({
   readonly project: string;
   readonly world: StandInWorld;
   readonly zones: readonly string[];
-},): void {
+},): Promise<void> {
   if (world.disksFails !== undefined) {
     fail(world.disksFails,);
     return;
+  }
+  if (world.diskListsBeforeGone !== undefined) {
+    /**
+     Listings left before the disks drop.
+     */
+    const before = world.diskListsBeforeGone;
+    if (before > 0) {
+      await writeWorld({
+        ...world,
+        diskListsBeforeGone: before - 1,
+        ...((before === 1) ? { disks: [], } : {}),
+      },);
+    }
   }
   answerJson((world.disks ?? [])
     .filter(function inZones(disk,) {
@@ -733,7 +774,9 @@ function listDisks({
         return (instance.zone === disk.zone) && (instance.disks ?? []).includes(disk.name,);
       },);
       return {
+        ...((disk.creationTimestamp === undefined) ? {} : { creationTimestamp: disk.creationTimestamp, }),
         labels: disk.labels ?? { mvm: 'true', },
+        ...((disk.lastDetachTimestamp === undefined) ? {} : { lastDetachTimestamp: disk.lastDetachTimestamp, }),
         ...((users.length === 0) ? {} : {
           users: users.map(function selfLinkOf(instance,) {
             return `${API_BASE}/${project}/zones/${instance.zone}/instances/${instance.name}`;
@@ -2159,9 +2202,11 @@ function listImages({
 async function createDisk({
   argv,
   world,
+  writeWorld: writeWorldForCase,
 }: {
   readonly argv: readonly string[];
   readonly world: StandInWorld;
+  readonly writeWorld: (world: StandInWorld,) => Promise<void>;
 },): Promise<void> {
   /**
    Where `create` stands among the words.
@@ -2182,8 +2227,28 @@ async function createDisk({
     fail(`(gcloud.compute.disks.create) Could not fetch resource: - ${world.diskCreateFails}`,);
     return;
   }
-  if ((world.diskQuotaRegions ?? []).some(function holds(region,) {
-    return zone.startsWith(`${region}-`,);
+  /**
+   Region named after `--zone=`.
+   */
+  const region = regionOfZone(zone,);
+  /**
+   Disk quota refusals this region still answers.
+   */
+  const refusalsLeft = world.diskQuotaRefusalsLeft?.[region];
+  if ((refusalsLeft !== undefined) && (refusalsLeft > 0)) {
+    await writeWorldForCase({
+      ...world,
+      diskQuotaRefusalsLeft: {
+        ...world.diskQuotaRefusalsLeft,
+        [region]: refusalsLeft - 1,
+      },
+    },);
+    fail(`(gcloud.compute.disks.create) Could not fetch resource:
+ - Quota 'HDB_TOTAL_GB' exceeded.  Limit: 500.0 in region ${region}.`,);
+    return;
+  }
+  if ((world.diskQuotaRegions ?? []).some(function holds(forcedRegion,) {
+    return zone.startsWith(`${forcedRegion}-`,);
   },)) {
     // The words Google Cloud printed for asia-south2 on 2026-12-25.
     fail(`(gcloud.compute.disks.create) Could not fetch resource:
@@ -2218,6 +2283,7 @@ message: The zone 'projects/stand-in/zones/${zone}' does not have
     disks: [
       ...(world.disks ?? []),
       {
+        creationTimestamp: new Date().toISOString(),
         labels: labelsFromArgs(argv,),
         name,
         type: flagValue({
@@ -2426,6 +2492,53 @@ async function snapshotCommand({
     return;
   }
   fail(`the stand-in does not answer snapshots ${action}`,);
+}
+
+/**
+ Answers `gcloud compute regions describe`.
+
+ @param argv - words of this invocation
+
+ @param world - the scenario's world
+ */
+function describeRegion({
+  argv,
+  world,
+}: {
+  readonly argv: readonly string[];
+  readonly world: StandInWorld;
+},): void {
+  /**
+   Region name after `describe`.
+   */
+  const at = argv.indexOf('describe',);
+  /**
+   Region record's name.
+   */
+  const region = argv[at + 1] ?? '';
+  /**
+   Quota entries this region's world records, when any.
+   */
+  const quotas = world.regionDiskQuotas?.[region];
+  answerJson({
+    name: region,
+    quotas: Object.entries(quotas ?? {})
+      .map(function oneQuota(
+        [metric, values,]: readonly [
+          string,
+          {
+            readonly limit: number;
+            readonly usage: number;
+          },
+        ],
+      ) {
+        return {
+          limit: values.limit,
+          metric,
+          usage: values.usage,
+        };
+      },),
+  },);
 }
 
 /**
@@ -2705,6 +2818,38 @@ async function computeSsh({
   if ((world.sshCommandHeldContains !== undefined)
     && command.includes(world.sshCommandHeldContains,))
     await heldUntilReleased(stateDirectory,);
+  if (world.sshContainsReplies !== undefined) {
+    /**
+     Reply matching this command, when one is scripted.
+     */
+    const reply = world.sshContainsReplies
+      .find(function matches(entry,) {
+        return command.includes(entry.contains,);
+      },);
+    if (reply !== undefined) {
+      process.stderr
+        .write(reply.stderr,);
+      // The detached runner frames what its command printed and how it ended, unless the connection itself is lost.
+      if (command.includes('mvm-detached-runner',) && (reply.exit_code !== SSH_FAILED)) {
+        if (reply.stdout !== '')
+          process.stdout
+            .write(`MVM1 OUT ${
+              Buffer.from(
+                reply.stdout,
+                'utf8',
+              )
+                .toString('base64',)
+            }\n`,);
+        process.stdout
+          .write(`MVM1 END ${String(reply.exit_code,)}\n`,);
+        return;
+      }
+      process.stdout
+        .write(reply.stdout,);
+      process.exitCode = reply.exit_code;
+      return;
+    }
+  }
   if ((world.sshCommandFails !== undefined)
     && command.includes(world.sshCommandFails,)) {
     process.stderr
@@ -2749,6 +2894,12 @@ async function computeSsh({
   // output; a guest folder runs it for real, any other world answers the
   // frame with its configured streams and status.
   if (command.includes('mvm-detached-runner',)) {
+    // The setup phase fetches a commit and installs tools, which no pretend guest can: it went well.
+    if (command.includes('mvm-run-commit-setup-phase',)) {
+      process.stdout
+        .write('MVM1 END 0\n',);
+      return;
+    }
     if (world.guestFolder !== undefined) {
       await answerStandInGuestCommand({
         command,
@@ -2814,6 +2965,8 @@ async function computeSsh({
     process.exitCode = world.haltSshExitCode ?? 0;
     return;
   }
+  if (command.includes('mvm-run-commit-setup-phase',))
+    return;
   if (world.sshStdout !== undefined)
     process.stdout
       .write(world.sshStdout,);
@@ -2960,7 +3113,7 @@ else if ((argv[0] === 'compute')
 else if ((argv[0] === 'compute')
   && (argv[1] === 'disks')
   && (argv[2] === 'list')) {
-  listDisks({
+  await listDisks({
     project,
     world,
     zones: requestedZones(argv,),
@@ -3004,6 +3157,7 @@ else if ((argv[0] === 'compute')
   await createDisk({
     argv,
     world,
+    writeWorld,
   },);
 }
 else if ((argv[0] === 'compute')
@@ -3034,6 +3188,14 @@ else if ((argv[0] === 'compute')
   await routerCommand({
     argv,
     project,
+    world,
+  },);
+}
+else if ((argv[0] === 'compute')
+  && (argv[1] === 'regions')
+  && (argv[2] === 'describe')) {
+  describeRegion({
+    argv,
     world,
   },);
 }

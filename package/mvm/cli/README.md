@@ -905,10 +905,32 @@ Every run makes a fresh ephemeral machine named under the same prefix with a ran
 on success,
 failure or a signal,
 so no machine stays alive between runs.
-The template holds the pinned toolchain,
-the checkout and its ignored build folders:
-a run boots from the template when it exists,
-then replaces it with the run's root before destroying its machine.
+The template holds the pinned toolchain and the checkout:
+a run boots from the template when it exists.
+On Beam and Google Cloud the run executes setup as one guest phase and the
+typed command as the next.
+When the worktree has no template yet,
+the template is saved after setup and before the command starts,
+so a first command that fails still leaves a warm setup;
+otherwise the template is saved after the command,
+when the command ended without an interruption or a lost connection.
+A setup phase that fails,
+or a run whose connection is lost,
+saves no template.
+Google Cloud keeps the machine's own boot disk as the template after a clean
+end,
+labelled in place;
+a run without a clean end deletes it with the machine.
+The local libvirt port still saves its template after the command.
+What a run changes outside the checkout is still kept in the template that is
+saved after the command;
+keeping those changes out is a separate task that stays open.
+A listed template whose disk is gone is replaced in one line and the run makes
+a new one without asking other zones for it.
+The guest command's global Git configuration is an empty file under
+`/root/.mvm/gitconfig` of its own run,
+which `git config --global` may write,
+not `/dev/null`.
 The preparation installs the locked Pants release whose version,
 URL and SHA-256 digest `chromapm.lock.json` records,
 checks the download against that digest,
@@ -1001,7 +1023,19 @@ ephemeral instance leaves the template disk.
 The kept disk's zone is tried first,
 then the standard model in that zone on a capacity refusal,
 then another zone preparing from the start.
-A failed command still saves the template disk;
+A normal end,
+including a failed command,
+keeps the template disk,
+which holds the run's state after its command ended;
+a run that ends without a clean end (interrupted or lost connection,
+or a setup failure)
+deletes the template disk with its machine,
+because the run boots the kept disk itself rather than a copy:
+copying the 20 GB template disk was measured over ten seconds
+(snapshot and publish alone took 61 s,
+11:57:44 to 11:58:45 on 2026-12-25),
+so the run boots the kept disk directly and the next run makes a new template
+when one was thrown away;
 a run that failed before its command started,
 during checkout or preparation,
 exits 125 and keeps no template,
@@ -1039,8 +1073,42 @@ a target the login account may write goes directly through `scp`,
 a path below `/root` is staged with `scp` for root to install,
 or written by root from base64 on SSH input,
 with the same about 400 MB bound on the way without a copy.
-`mvm --backend gcloud leftovers` names kept template disks,
-and `mvm --backend gcloud destroy --all` reports them as kept templates.
+A kept template disk expires 24 hours after it was made,
+the owner's decision of 2026-12-23
+("We make every such image expire in 24h - this is also to ensure the image never gets too stale.")
+that stored dev-tools images follow too.
+Any `mvm --backend gcloud` command that lists disks ends expired kept disks it
+sees,
+also those of other names,
+in the background of its own work:
+nobody waits for the removal,
+and a refused removal never fails the command,
+while two commands at once each ignore the other's removal refusal.
+A disk attached to a machine,
+a disk without both `mvm=true` and a non-empty `mvm-template` label,
+or one whose template name a live local `run-commit` holds the lock for is
+never touched by the background sweep;
+a run holding its own template's lock still replaces its own disk older than a
+day.
+A background removal that fails leaves one line in the provider-record folder's gcloud-kept-disk-messages folder,
+and the next command that lists disks names once how many failed and the last
+reason.
+From another computer a run whose kept disk was deleted just before it attaches
+it meets a template whose disk is gone and prepares a new one.
+When a region's disk limit is near,
+less than one disk's room left under the quota the provider reports,
+a run goes on without keeping its new template disk,
+removes it with its machine,
+and says so in one line.
+When a region's disk limit refuses the new boot disk,
+the run removes the oldest unused kept disk in that region,
+keeps the new disk in its place,
+and tries that region once more;
+with no unused kept disk there it moves to the next region as before.
+`mvm --backend gcloud leftovers` names each kept template disk with its zone,
+label and age,
+and `mvm --backend gcloud destroy --all` reports fresh ones as kept templates
+and ends expired ones.
 `mvm --backend gcloud remove-template <template name>` removes a kept disk that
 carries the `mvm=true` and `mvm-template=<template name>` labels and that no
 running machine has attached;
@@ -1068,9 +1136,13 @@ and `mvm-run-host=<random mark of the data folder>`.
 Every Google Cloud `run-commit` starts by listing the disks of its zones.
 It removes a disk of its own name that no machine uses and that carries its mark,
 because it holds that name's lock.
+It removes an expired kept template disk of its own name and data folder too,
+so a fresh candidate disk can be prepared under that name.
 It names every other disk labelled `mvm=true` that no machine uses and that is no kept template,
 with the command that removes it,
 and removes none of them.
+It ends expired kept template disks of other names in the background as the other
+gcloud commands that list disks do.
 It makes no disk in a zone where a disk of its name stays.
 `mvm --backend gcloud remove-template <run name>` removes a disk a run of that name left,
 and refuses while such a run works on this computer.
@@ -1676,7 +1748,8 @@ a destroy that cannot confirm it says so and names `mvm --backend gcloud list` a
 `mvm --backend gcloud destroy <name>`.
 `mvm --backend gcloud leftovers` names folders under the vms directory that no
 Google Cloud machine is behind,
-any kept `run-commit` template disk with its zone and label,
+any kept `run-commit` template disk with its zone,
+label and age,
 every stored dev-tools image with its age,
 and every kept `mvm-` Cloud Router and NAT pair as kept on purpose,
 apart from those leftovers;

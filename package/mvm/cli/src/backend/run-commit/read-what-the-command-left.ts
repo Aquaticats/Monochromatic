@@ -84,3 +84,35 @@ export async function readWhatTheCommandLeft({
     ...((metrics.text === undefined) ? {} : { metricsText: metrics.text, }),
   };
 }
+
+/**
+ Says each result file that did not come back, and answers the run's status with
+ that taken in.
+
+ @param commandExitCode - status the command ended with
+
+ @param failures - result files that did not come back
+
+ @param rl - logger
+
+ @returns command's status, or 1 when it succeeded but a named file did not come back
+
+ @example
+ ```ts
+ exitStatusWithWhatCameBack({ commandExitCode: 0, failures: [], rl }); // 0
+ ```
+ */
+export function exitStatusWithWhatCameBack({
+  commandExitCode,
+  failures,
+  rl,
+}: {
+  readonly commandExitCode: number;
+  readonly failures: WhatTheCommandLeft['failures'];
+  readonly rl: { readonly error: (message: string,) => void; };
+},): number {
+  for (const failure of failures) {
+    rl.error(`could not bring back ${failure.guestPath}: ${failure.reason}`,);
+  }
+  return ((failures.length > 0) && (commandExitCode === 0)) ? 1 : commandExitCode;
+}
