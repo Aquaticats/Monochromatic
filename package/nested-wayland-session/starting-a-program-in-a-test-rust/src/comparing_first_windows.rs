@@ -1,35 +1,38 @@
-//! Takes turns timing the first window of two programs,
-//! and judges how many times the one took the other.
+//! Times the first window of two programs through the shared comparison of turns,
+//! and lets that crate judge the ratio:
+//! this file only starts programs in the compositor and waits for a listed window.
 //!
-//! An absolute time says nothing on a shared runner,
-//! so the program under test is timed in turns with the smallest window of its toolkit,
-//! in the same compositor,
-//! as `expectWithinTimesOfControl` of the TypeScript test harness compares two sides:
-//! the fastest turn of each counts,
-//! because what a busy computer adds to a turn is only ever time;
-//! which side goes first alternates;
-//! and a comparison over its bound takes more turns before it fails,
-//! so that one busy moment costs turns and not a false failure.
+//! Turns of two programs,
+//! the counted turns each side takes,
+//! the figure compared,
+//! the ratio and the verdict all belong to
+//! `package/speed-comparison-in-turns/core-rust`.
+//! This file maps the two timed programs onto its sides and states the window tests' own choices:
+//! one uncounted warm-up round,
+//! five counted rounds before the first verdict,
+//! fifteen at most,
+//! the fastest turn as each arm's figure,
+//! and a control spread the four window tests measured.
 
 /// Import the compositor that programs are timed in.
 /// What:
-///     `CompositorForTimedStarts` starts a program and answers how long its window took;
-///     `TimedProgram` is a program with its arguments and variables.
+///     `CompositorForTimedStarts` starts a program in one headless compositor and answers how long its first window took.
 /// Why:
-///     Both sides are timed in one compositor.
+///     Both sides are timed in the same compositor,
+/// and only this crate knows how to do that.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CompositorForTimedStarts, TimedProgram } from './how_soon_the_first_window_shows.ts';
+/// import { CompositorForTimedStarts } from './how_soon_the_first_window_shows.ts';
 /// ```
 use crate::how_soon_the_first_window_shows::CompositorForTimedStarts;
 
-/// The program type,
-/// imported like the compositor.
+/// Import the description of a program that is timed.
 /// What:
-///     `TimedProgram` is a program with its arguments and variables.
+///     `TimedProgram` is a program with its path,
+/// arguments and own variables.
 /// Why:
-///     The assertion below takes two of them.
+///     The subject and the control are both started from one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -39,325 +42,274 @@ use crate::how_soon_the_first_window_shows::TimedProgram;
 
 /// Import the span of time.
 /// What:
-///     `Duration` is an amount of time.
+///     `Duration` is an amount of time in Rust's standard library.
 /// Why:
-///     Each turn gives one.
+///     The shared comparison asks its caller for one per turn.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // A number of milliseconds.
+/// // Built in: a number of milliseconds.
 /// ```
 use std::time::Duration;
 
+/// Import how many rounds the shared comparison takes.
 /// What:
-///     Counted turns each side takes before the first verdict.
+///     `Rounds` says how many warm-up rounds come first,
+/// how many counted rounds come before the first verdict,
+/// and how many counted rounds are taken at most.
+/// Why:
+///     The window tests' turn counts are stated with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Rounds } from '@monochromatic-dev/speed-comparison-in-turns/comparing';
+/// ```
+use monochromatic_speed_comparison_in_turns::comparing_two_programs::Rounds;
+
+/// Import which side of the shared comparison a turn is for.
+/// What:
+///     `Side` is the subject or the control of `TimeASide`.
+/// Why:
+///     A turn is asked for by it,
+/// and the adapter answers with the matching program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Side } from '@monochromatic-dev/speed-comparison-in-turns/comparing';
+/// ```
+use monochromatic_speed_comparison_in_turns::comparing_two_programs::Side;
+
+/// Import the interface the shared comparison takes turns through.
+/// What:
+///     `TimeASide` is a trait:
+/// a value with one method that times one turn of a side.
+/// Why:
+///     This file implements it with the compositor's timing;
+/// the shared crate decides when each side takes its turn.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { TimeASide } from '@monochromatic-dev/speed-comparison-in-turns/comparing';
+/// ```
+use monochromatic_speed_comparison_in_turns::comparing_two_programs::TimeASide;
+
+/// Import the whole comparison of two programs.
+/// What:
+///     `compare_two_programs` takes the warm-up and counted turns of a subject against a control run twice,
+/// and judges them.
+/// Why:
+///     It owns the turn order,
+/// the count and the verdict the window tests used to keep here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { compareTwoPrograms } from '@monochromatic-dev/speed-comparison-in-turns/comparing';
+/// ```
+use monochromatic_speed_comparison_in_turns::comparing_two_programs::compare_two_programs;
+
+/// Import what the subject is held to.
+/// What:
+///     `Bounds` holds the figure compared,
+/// the most times the subject may take of the control,
+/// and the most the control's two arms may differ.
+/// Why:
+///     The window tests' bound comes from the test and the rest from the window rig.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Bounds } from '@monochromatic-dev/speed-comparison-in-turns/judging';
+/// ```
+use monochromatic_speed_comparison_in_turns::judging_the_turns::Bounds;
+
+/// Import which turn stands for an arm.
+/// What:
+///     `Figure` is the fastest counted turn or the middle one.
+/// Why:
+///     The window tests compare fastest turns,
+/// as they did before the shared crate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Figure } from '@monochromatic-dev/speed-comparison-in-turns/judging';
+/// ```
+use monochromatic_speed_comparison_in_turns::judging_the_turns::Figure;
+
+/// Import the result the shared comparison answers.
+/// What:
+///     `Judgement` holds the verdict,
+/// the ratio,
+/// the control's spread,
+/// each side's figure and the report line.
+/// Why:
+///     This function receives one and asks it to stop the test when it is not within the bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Judgement } from '@monochromatic-dev/speed-comparison-in-turns/judging';
+/// ```
+use monochromatic_speed_comparison_in_turns::judging_the_turns::Judgement;
+
+/// What:
+///     One whole round of all arms thrown away first,
+///     while the programs get into the file cache.
 ///     `usize` is a whole number sized for counting (siblings:
 ///     `u32`,
-///     `i64`).
+///     `u64`,
+///     `i32`).
 /// Why:
-///     The fastest of five is near what the start itself costs,
-///     and each turn costs a window's start on a runner.
+///     A cold first start of each program must not count in the times,
+///     and one round takes one turn of every arm.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const TURNS = 5;
+/// const WARM_UP_ROUNDS = 1;
 /// ```
-pub const TURNS: usize = 5;
-
-/// Counted turns each side takes at most:
-/// a comparison still over its bound goes on to here.
-pub const TURNS_AT_MOST: usize = 15;
+const WARM_UP_ROUNDS: usize = 1;
 
 /// What:
-///     Which side of the comparison a turn is for.
-///     An `enum` is one of a fixed set of values;
-///     `#[derive(Clone, Copy)]` lets a value be copied by assignment.
+///     Counted rounds each arm takes before the first verdict.
+///     `usize` is a whole number sized for counting (siblings:
+///     `u32`,
+///     `u64`,
+///     `i32`).
 /// Why:
-///     The caller times whichever side it is asked for.
+///     Five turns of the subject is near what its start itself costs,
+///     and each round costs three window starts on a runner.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Side = 'subject' | 'control';
+/// const COUNTED_ROUNDS = 5;
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Side {
+const COUNTED_ROUNDS: usize = 5;
+
+/// What:
+///     Counted rounds each arm takes at most:
+///     a comparison still not within its bound goes on to here.
+///     `usize` is a whole number sized for counting (siblings:
+///     `u32`,
+///     `u64`,
+///     `i32`).
+/// Why:
+///     One busy moment then costs more turns and not a false failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const COUNTED_ROUNDS_AT_MOST = 15;
+/// ```
+const COUNTED_ROUNDS_AT_MOST: usize = 15;
+
+/// What:
+///     How far the control's two arms may differ before the run says nothing,
+///     as the slower arm's fastest turn divided by the quicker arm's.
+///     `f64` is a whole or fractional number of 64 bits (siblings:
+///     `f32`,
+///     with half the digits,
+///     and the whole-number types).
+/// Why:
+///     On GitHub's runner the control against itself read 0.99 for the terminal (run 51762229196),
+///     0.99 for the file manager and 1.02 for the sticky one (run 51753276083),
+///     and 0.97 for the Qt one (run 51753276083):
+///     the worst spread those readings give is 1.03,
+///     so 1.25 leaves a shared runner room while still catching a control arm that behaves differently.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MOST_CONTROL_SPREAD = 1.25;
+/// ```
+const MOST_CONTROL_SPREAD: f64 = 1.25;
+
+/// What:
+///     The two timed programs behind the shared comparison's sides,
+///     lent beside the compositor that starts them.
+///     `'a` names how long the borrowed compositor and programs live,
+///     and `&'a mut` lets timing change only the compositor.
+/// Why:
+///     The shared crate asks by `Side` which program to time,
+///     while every turn must use the same compositor and programs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TimedWindows {
+///   // borrows the compositor, the subject and the control
+/// }
+/// ```
+struct TimedWindows<'a> {
+    /// The compositor both programs are started in.
+    compositor: &'a mut CompositorForTimedStarts,
     /// The program under test.
-    Subject,
-    /// The smallest window of its toolkit.
-    Control,
+    subject: &'a TimedProgram,
+    /// The program it is compared with.
+    control: &'a TimedProgram,
 }
 
 /// What:
-///     What the turns of both sides came to.
-///     `#[derive(Debug)]` lets it be printed;
-///     `f64` is a 64-bit fraction,
-///     as a TS `number` is.
+///     `impl TimeASide for TimedWindows<'_>` gives the adapter the one method the shared comparison calls.
+///     `'_` is the lifetime the value's borrowed fields already carry.
 /// Why:
-///     A run that passes writes these,
-///     so a bound can be set again from the logs.
+///     Only the timing of one turn belongs beside the compositor;
+/// the shared crate takes the turns in their order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Comparison = { subject: number[]; control: number[]; ratio: number };
+/// // TimedWindows implements TimeASide
 /// ```
-#[derive(Debug)]
-pub struct Comparison {
-    /// Every counted turn of the program under test,
-    /// in order.
-    pub subject: Vec<Duration>,
-    /// Every counted turn of the control,
-    /// in order.
-    pub control: Vec<Duration>,
-    /// The fastest subject turn divided by the fastest control turn.
-    pub ratio: f64,
-}
-
-/// What:
-///     The turns of a comparison while they are taken:
-///     the caller asks which side is next,
-///     takes that turn,
-///     and records what it took,
-///     until no side is next.
-///     `usize` is a whole number sized for counting (siblings:
-///     `u32`,
-///     `i64`).
-/// Why:
-///     The caller takes each turn in its own loop,
-///     so a turn can use whatever the caller holds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class TurnsSoFar { nextSide(): Side | undefined; record(side: Side, took: number): void; comparison(): Comparison }
-/// ```
-pub struct TurnsSoFar {
-    /// Most the fastest subject turn may take,
-    /// as a multiple of the fastest control turn.
-    most_times: f64,
-    /// Turns recorded,
-    /// the two that warm caches among them.
-    recorded: usize,
-    /// The counted turns of the program under test.
-    subject: Vec<Duration>,
-    /// The counted turns of the control.
-    control: Vec<Duration>,
-}
-
-/// What:
-///     `impl` adds functions to the type,
-///     as methods of a class.
-/// Why:
-///     Which side is next follows from the turns recorded so far.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // The methods of class TurnsSoFar.
-/// ```
-impl TurnsSoFar {
+impl TimeASide for TimedWindows<'_> {
     /// What:
-    ///     No turns yet,
-    ///     with the bound the comparison is held to.
-    ///     `Self` is the type being built.
+    ///     Starts the program of `side` in the compositor and answers the time to its first window.
     /// Why:
-    ///     A comparison over its bound takes more turns,
-    ///     so the bound is known from the start.
+    ///     Every turn of the shared comparison is one timed window,
+    /// whichever side it is for.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// constructor(mostTimes: number)
+    /// time(side: Side): number
     /// ```
-    pub fn new(most_times: f64) -> Self {
-        // What:     `Vec::new()` is an empty list; a field written alone takes the local or parameter of its name.
-        // Why:      Each counted turn is added later.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { mostTimes, recorded: 0, subject: [], control: [] };
-        // ```
-        return Self {
-            most_times,
-            recorded: 0,
-            subject: Vec::new(),
-            control: Vec::new(),
-        };
-    }
-
-    /// What:
-    ///     The side whose turn is next,
-    ///     or nothing when the comparison is over.
-    ///     `Option<Side>` is a side or nothing (`Some(side)` or `None`);
-    ///     `&self` lends the turns to read.
-    /// Why:
-    ///     One turn of each side warms caches first and is not counted;
-    ///     after those each round takes one turn of each side,
-    ///     and the side that goes first alternates,
-    ///     so neither always runs after the other.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// nextSide(): Side | undefined
-    /// ```
-    pub fn next_side(&self) -> Option<Side> {
-        // What:     `Some(x)` is the "a value is there" form of `Option`.
-        // Why:      The two warming turns come first, subject then control.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (this.recorded === 0) return 'subject';
-        // ```
-        if self.recorded == 0 {
-            return Some(Side::Subject);
-        }
-        if self.recorded == 1 {
-            return Some(Side::Control);
-        }
-        // What:     `/` divides whole numbers and drops the remainder; `%` is that remainder.
-        // Why:      Which round this is, and whether its first turn has been taken.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const round = Math.floor((this.recorded - 2) / 2);
-        // ```
-        let round: usize = (self.recorded - 2) / 2;
-        // Whether the round's first turn has been taken.
-        let second: bool = (self.recorded - 2) % 2 == 1;
-        if !second && !self.wants_another_round() {
-            // What:     `None` is the "nothing" form of `Option`.
-            // Why:      The comparison is over.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return undefined;
-            // ```
-            return None;
-        }
-        // The subject goes first in every other round, starting with the first.
-        let subject_first: bool = round % 2 == 0;
-        if subject_first != second {
-            return Some(Side::Subject);
-        }
-        return Some(Side::Control);
-    }
-
-    /// What:
-    ///     Records what the turn of `side` took.
-    ///     `&mut self` lends the turns to change.
-    /// Why:
-    ///     The warming turns are only counted as taken.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// record(side: Side, took: number): void
-    /// ```
-    pub fn record(
+    fn time(
         &mut self,
         side: Side,
-        took: Duration,
-    ) {
-        // What:     `+=` adds to a number in place. `match` picks by the side; `.push(x)` appends to a list.
-        // Why:      Turns after the first two are counted for their side.
+    ) -> Duration {
+        // What:     `match` as an expression picks the program of the side, and `&TimedProgram` is a borrowed
+        //           reference to the program the field already holds.
+        // Why:      Both sides are timed by the compositor the same way.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.recorded += 1; if (this.recorded > 2) (side === 'subject' ? this.subject : this.control).push(took);
+        // const program = side === 'subject' ? this.subject : this.control;
         // ```
-        self.recorded += 1;
-        if self.recorded <= 2 {
-            return;
-        }
-        match side {
-            Side::Subject => self.subject.push(took),
-            Side::Control => self.control.push(took),
-        }
-    }
-
-    /// What:
-    ///     What the counted turns came to.
-    ///     `self` without `&` takes the turns over,
-    ///     and they end here.
-    ///     `ratio_of_fastest` reads them before the lists move into the answer.
-    /// Why:
-    ///     Asked once,
-    ///     when no side is next.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// comparison(): Comparison
-    /// ```
-    pub fn comparison(self) -> Comparison {
-        // The ratio of the two fastest turns.
-        let ratio: f64 = ratio_of_fastest(&self.subject, &self.control);
-        // Without a `;` the value is what the function answers.
-        return Comparison {
-            subject: self.subject,
-            control: self.control,
-            ratio,
+        let program: &TimedProgram = match side {
+            Side::Subject => self.subject,
+            Side::Control => self.control,
         };
-    }
-
-    /// Whether there are too few counted rounds,
-    /// or the bound is passed and rounds are left.
-    fn wants_another_round(&self) -> bool {
-        // What:     `||` stops at its first true side, so the ratio is read only once there are turns.
-        // Why:      A passing comparison stops early; a failing one gets more turns first.
+        // What:     `self.compositor` is a mutable borrow of the compositor; `.time_to_first_window(program)` starts the
+        //           program and answers its span. `return` hands the span back without a trailing `;`.
+        // Why:      One turn of the shared comparison is exactly this measured window.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return subject.length < TURNS || (subject.length < TURNS_AT_MOST && ratioOfFastest() > mostTimes);
+        // return this.compositor.timeToFirstWindow(program);
         // ```
-        return self.subject.len() < TURNS
-            || (self.subject.len() < TURNS_AT_MOST
-                && ratio_of_fastest(&self.subject, &self.control) > self.most_times);
+        return self.compositor.time_to_first_window(program);
     }
-}
-
-/// What:
-///     One line that says what was measured:
-///     the fastest turns,
-///     their ratio and every turn.
-///     `&Comparison` lends the value;
-///     `String` is owned text (sibling:
-///     `&str`,
-///     borrowed).
-/// Why:
-///     A passing run leaves its numbers in the log.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function reportLine(what: string, comparison: Comparison): string
-/// ```
-pub fn report_line(
-    what: &str,
-    comparison: &Comparison,
-) -> String {
-    // What:     `format!` builds text from a pattern; `{:.1}` writes a number with one decimal,
-    //           `{:?}` the inner form of a list.
-    // Why:      The words say which program and against what.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `FIRST WINDOW | ${what} | ...`;
-    // ```
-    return format!(
-        "FIRST WINDOW | {what} | fastest {:.1} ms against {:.1} ms | ratio {:.2} | {} turns | ms {:?} against {:?}",
-        milliseconds(fastest(&comparison.subject)),
-        milliseconds(fastest(&comparison.control)),
-        comparison.ratio,
-        comparison.subject.len(),
-        whole_milliseconds(&comparison.subject),
-        whole_milliseconds(&comparison.control),
-    );
 }
 
 /// What:
 ///     Times `subject` in turns with `control` in `compositor`,
-///     prints what was measured,
-///     and fails the test when the subject's fastest first window took more than `most_times` the control's.
+///     prints what the shared crate measured,
+///     and stops the test unless the subject's fastest first window is within `most_times` of the control's.
+///     `&mut` lends the compositor to time in;
+///     `&` lends the programs to read.
 /// Why:
 ///     The assertion every window program's speed test makes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function expectFirstWindowWithinTimesOf(what, compositor, subject, control, mostTimes): Promise<void>
+/// async function expectFirstWindowWithinTimesOf(
+///   what: string,
+///   compositor: CompositorForTimedStarts,
+///   subject: TimedProgram,
+///   control: TimedProgram,
+///   mostTimes: number,
+/// ): Promise<void>
 /// ```
 pub fn expect_first_window_within_times_of(
     what: &str,
@@ -366,99 +318,51 @@ pub fn expect_first_window_within_times_of(
     control: &TimedProgram,
     most_times: f64,
 ) {
-    // The turns as they are taken.
-    let mut turns: TurnsSoFar = TurnsSoFar::new(most_times);
-    // What:     `while let Some(side) = ...` repeats while a side is next, naming it `side`.
-    // Why:      Each turn is taken here, where the compositor and the programs are at hand.
+    // What:     `TimedWindows { ... }` makes the adapter value; a field written alone takes the local of its name.
+    //           `mut` lets the shared comparison time turns through it.
+    // Why:      The shared comparison takes the turns through this value.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (let side = turns.nextSide(); side !== undefined; side = turns.nextSide()) { ... }
+    // const programs = { compositor, subject, control };
     // ```
-    while let Some(side) = turns.next_side() {
-        // What:     `match` as an expression picks the program of the side.
-        // Why:      Both are timed the same way.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const program = side === 'subject' ? subject : control;
-        // ```
-        let program: &TimedProgram = match side {
-            Side::Subject => subject,
-            Side::Control => control,
-        };
-        turns.record(side, compositor.time_to_first_window(program));
-    }
-    // What the turns came to.
-    let comparison: Comparison = turns.comparison();
-    // What:     `println!` writes a line, which the test runner shows for a failed test and with `--no-capture`.
-    // Why:      The numbers stand in the log.
+    let mut programs: TimedWindows<'_> = TimedWindows {
+        compositor,
+        subject,
+        control,
+    };
+    // What:     `&mut programs` lends the adapter so the comparison can time through it; `Rounds { ... }` and
+    //           `Bounds { ... }` make records of the window tests' choices; `.expect_within` judges and asserts.
+    // Why:      The turn order, the ratio and the verdict all come from the shared crate;
+    // this call only says which programs take turns and which figures they are held to.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // console.log(reportLine(what, comparison));
+    // const judged = compareTwoPrograms(programs, { warmUp: 1, atLeast: 5, atMost: 15 },
+    //   { figure: 'fastest', mostTimes: most_times, mostControlSpread: 1.25 });
     // ```
-    println!("{}", report_line(what, &comparison));
-    // What:     `assert!` stops the test with the message when the condition is false.
-    // Why:      This is the test's verdict.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // assert(comparison.ratio <= mostTimes, `...`);
-    // ```
-    assert!(
-        comparison.ratio <= most_times,
-        "{what}: its first window took {:.2} times the control's, and {most_times} is allowed\n{}",
-        comparison.ratio,
-        report_line(what, &comparison)
+    let judged: Judgement = compare_two_programs(
+        &mut programs,
+        Rounds {
+            warm_up: WARM_UP_ROUNDS,
+            at_least: COUNTED_ROUNDS,
+            at_most: COUNTED_ROUNDS_AT_MOST,
+        },
+        Bounds {
+            figure: Figure::Fastest,
+            most_times,
+            most_control_spread: MOST_CONTROL_SPREAD,
+        },
     );
-}
-
-/// The fastest turn of a side,
-/// or nothing at all for a side with none,
-/// which no caller has.
-fn fastest(turns: &[Duration]) -> Duration {
-    // What:     `.iter().min()` finds the smallest item, answering nothing for an empty list;
-    //           `.copied()` turns the borrowed item into a value; `.unwrap_or_default()` gives zero for nothing.
-    // Why:      The fastest turn is the one nearest to what the start itself costs.
+    // What:     `format!` builds the line's opening words, `&` lends the text, and `.expect_within` prints the report
+    //           and stops the test when the subject is over its bound or the run says nothing.
+    // Why:      The `FIRST WINDOW |` prefix keeps the line findable in a runner's log as before;
+    // the shared crate writes the ratio, the spread and every counted turn after it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return Math.min(...turns);
+    // judged.expectWithin(`FIRST WINDOW | ${what}`);
     // ```
-    return turns.iter().min().copied().unwrap_or_default();
-}
-
-/// The fastest subject turn divided by the fastest control turn.
-fn ratio_of_fastest(
-    subject: &[Duration],
-    control: &[Duration],
-) -> f64 {
-    // What:     `.as_secs_f64()` is the time in seconds as a fraction.
-    // Why:      A ratio of two spans.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return Math.min(...subject) / Math.min(...control);
-    // ```
-    return fastest(subject).as_secs_f64() / fastest(control).as_secs_f64();
-}
-
-/// A time in milliseconds,
-/// with its fraction.
-fn milliseconds(span: Duration) -> f64 {
-    return span.as_secs_f64() * 1000.0;
-}
-
-/// Every turn of a side in whole milliseconds.
-fn whole_milliseconds(turns: &[Duration]) -> Vec<u128> {
-    // What:     `.map(f)` changes each item; `Duration::as_millis` is the whole milliseconds as `u128`,
-    //           a whole number of 128 bits; `.collect()` gathers the results into a list.
-    // Why:      The line stays short.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return turns.map((turn) => Math.trunc(turn));
-    // ```
-    return turns.iter().map(Duration::as_millis).collect();
+    let report_name: String = format!("FIRST WINDOW | {what}");
+    judged.expect_within(&report_name);
 }
