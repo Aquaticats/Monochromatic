@@ -139,12 +139,45 @@ impl ReaderCount {
 
     /// Takes the bytes per second of the window that just ended and returns the readers for the next.
     pub(crate) fn next(&mut self, rate: f64) -> usize {
+        return self.next_with_window(rate, false);
+    }
+
+    /// As `next`,
+    /// for a window whose end the answers set:
+    /// its time had passed before the answers a window wants had come,
+    /// so the drive answered fewer answers in its time than askers it allows.
+    /// Where rates jump,
+    /// a drive can answer two askers no faster than one and many far faster,
+    /// so a trial that brought nothing tries twice as many readers before ending the doubling.
+    pub(crate) fn next_when_the_answers_set_the_window(&mut self, rate: f64) -> usize {
+        return self.next_with_window(rate, true);
+    }
+
+    /// The one step,
+    /// for a window the answers or the time ended.
+    fn next_with_window(&mut self, rate: f64, answers_set_the_window: bool) -> usize {
+        // TEMPORARY: the arm before this change, for the bench's before and after.
+        let arm = std::env::var("MP_ARM");
+        let before: bool = matches!(arm.as_deref(), Ok("before"));
         match self.trial {
             Trial::More(readers) => {
                 if worth_it(self.kept, readers, self.rate, rate) {
                     self.kept = readers;
                     self.rate = rate;
                     self.try_more();
+                } else if !before
+                    && self.rates_jump
+                    && self.kept == 1
+                    && self.doubling
+                    && answers_set_the_window
+                    && readers < self.most
+                    && rate >= self.rate * FELL_WHEN_RATES_JUMP
+                {
+                    // What:     a trial of more readers brought nothing while the drive was slow to answer,
+                    //           so the next window asks twice as many.
+                    // Why:      requests on one connection can wait for each other until enough are out at once,
+                    //           and two then gain nothing while eight gain much.
+                    self.trial = Trial::More((readers * 2).min(self.most));
                 } else {
                     // What:     the first trial that does not pay ends the doubling and, after a doubling
                     //           overshot, walks back down.
