@@ -66,7 +66,7 @@ const IMPORTS_IN_BASE = 1200;
 function manyImportsSource(count: number,): string {
   return Array.from(
     { length: count, },
-    function importAt(index,) {
+    function importAt(_element: unknown, index: number,) {
       return `import type { Thing${String(index,)} } from './source-${String(index,)}.ts';\n`;
     },
   )

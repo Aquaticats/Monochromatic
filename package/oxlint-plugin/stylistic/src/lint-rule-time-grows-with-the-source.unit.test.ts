@@ -76,7 +76,7 @@ const COMMENTS_IN_BASE = 300;
 function shortStatementsSource(count: number,): string {
   return Array.from(
     { length: count, },
-    function lineAt(index,) {
+    function lineAt(_element: unknown, index: number,) {
       return `const first${String(index,)} = [${String(index,)}, ${String(index,)}], second${
         String(index,)
       } = ${String(index,)};\n`;
@@ -95,7 +95,7 @@ function shortStatementsSource(count: number,): string {
 function longChainSource(links: number,): string {
   const chain = Array.from(
     { length: links, },
-    function linkAt(index,) {
+    function linkAt(_element: unknown, index: number,) {
       return `.next${String(index,)}`;
     },
   )
@@ -115,7 +115,7 @@ function longChainSource(links: number,): string {
 function deepNestingSource(depth: number,): string {
   const openings = Array.from(
     { length: depth, },
-    function openingAt(index,) {
+    function openingAt(_element: unknown, index: number,) {
       return `function level${String(index,)}() { const value${String(index,)} = ${String(index,)};\n`;
     },
   )
@@ -135,7 +135,7 @@ function deepNestingSource(depth: number,): string {
 function manyCommentsSource(count: number,): string {
   return Array.from(
     { length: count, },
-    function documentedAt(index,) {
+    function documentedAt(_element: unknown, index: number,) {
       return `/**\nValue ${String(index,)}.\n*/\nconst documented${String(index,)} = ${String(index,)};\n`;
     },
   )

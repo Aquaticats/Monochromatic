@@ -71,7 +71,7 @@ const NESTED_ARROWS_IN_BASE = 80;
 function statementPairsSource(count: number,): string {
   return Array.from(
     { length: count, },
-    function pairAt(index,) {
+    function pairAt(_element: unknown, index: number,) {
       return `const items${String(index,)} = [];\nitems${String(index,)}.push(${String(index,)});\n`;
     },
   )
@@ -89,7 +89,7 @@ function statementPairsSource(count: number,): string {
 function directiveCommentsSource(count: number,): string {
   return Array.from(
     { length: count, },
-    function directiveAt(index,) {
+    function directiveAt(_element: unknown, index: number,) {
       return `// oxlint-disable-next-line no-restricted-syntax/no-switch -- reason ${String(index,)}\nconst value${String(index,)} = ${String(index,)};\n`;
     },
   )
@@ -107,7 +107,7 @@ function directiveCommentsSource(count: number,): string {
 function deepNestingSource(depth: number,): string {
   const openings = Array.from(
     { length: depth, },
-    function openingAt(index,) {
+    function openingAt(_element: unknown, index: number,) {
       return `function level${String(index,)}() {\n  let value${String(index,)} = ${String(index,)};\n`;
     },
   )
@@ -127,7 +127,7 @@ function deepNestingSource(depth: number,): string {
 function nestedArrowSource(depth: number,): string {
   const openings = Array.from(
     { length: depth, },
-    function openingAt(index,) {
+    function openingAt(_element: unknown, index: number,) {
       return `const arrow${String(index,)} = () => {\n`;
     },
   )

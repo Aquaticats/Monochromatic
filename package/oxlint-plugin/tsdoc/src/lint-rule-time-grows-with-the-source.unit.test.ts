@@ -85,7 +85,7 @@ function documentedExportsSource(count: number,): string {
   const batchNumber = nextBatch();
   return Array.from(
     { length: count, },
-    function documentedAt(index,) {
+    function documentedAt(_element: unknown, index: number,) {
       return `/**\n * Value ${String(index,)} in batch ${String(batchNumber,)}.\n * @param input - The input value.\n * @returns The value unchanged.\n */\nexport function value${String(index,)}(input: number,): number {\n  return input;\n}\n`;
     },
   )
@@ -104,7 +104,7 @@ function longTsdocBlockSource(count: number,): string {
   const batchNumber = nextBatch();
   const tags = Array.from(
     { length: count, },
-    function tagAt(index,) {
+    function tagAt(_element: unknown, index: number,) {
       return ` * @param item${String(index,)} - Item ${String(index,)} in batch ${String(batchNumber,)}.`;
     },
   )
