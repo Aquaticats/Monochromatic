@@ -11,7 +11,6 @@ export component DeckAsAButtonWindow inherits Window {
 
     in property <bool> open;
     in property <bool> reduced-motion;
-    in property <length> button-size: 80px;
 
     out property <length> circle-x: stage.circle-x;
     out property <length> circle-y: stage.circle-y;
@@ -49,7 +48,6 @@ export component DeckAsAButtonWindow inherits Window {
     stage := DeckAsAButton {
         open: root.open;
         reduced-motion: root.reduced-motion;
-        button-size: root.button-size;
         album: "Perpetual Snow";
         track: "Another Xronixle";
         open-requested => {

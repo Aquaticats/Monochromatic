@@ -8,6 +8,8 @@ import "fonts/InterVariable.ttf";
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { TransportDeck } from "deck.slint";
+import { DeckAsAButton } from "deck_as_a_button.slint";
+import { DeckStatus } from "round_button_face.slint";
 import { FolderPickerPane, FolderRailCell } from "folders.slint";
 import { CoverTopRow, UnfoldedFoldersHeader, UnfoldedTrackHeader, HeaderActions } from "bars.slint";
 import { Focus } from "focus.slint";
@@ -140,6 +142,52 @@ export component AppWindow inherits Window {
     // Fired when the deck's folder name is clicked; the Rust side shows the folder and bumps the folder tick.
     callback reveal-folder();
 
+    // The round button that stands for the deck in a short window (D162). A window is short when the deck, at its own
+    // measured height, would leave less than two track rows in view above it: in the narrow form under the top row, in
+    // the wide form under the header of the folder list it stands below. Two rows of a title and its line are 144 px.
+    property <length> two-track-rows: 144px;
+    // How much more room than that a short window has to gain before the deck comes back, so a window resized to and
+    // fro at the limit does not change form each time.
+    property <length> short-slack: 8px;
+    property <length> room-above-deck: root.unfolded ? root.height - 56px - side-deck.full-height
+        : root.height - cover-top.preferred-height - deck.full-height;
+    property <bool> was-short;
+    out property <bool> deck-short: root.height > 0px
+        && root.room-above-deck < root.two-track-rows + (root.was-short ? root.short-slack : 0px);
+    changed deck-short => {
+        root.was-short = root.deck-short;
+        // A window that grows while the deck is open keeps the deck; the next short one starts with the button.
+        root.deck-open = false;
+        key-scope.focus();
+    }
+    // The full deck is up over the list, opened from the button.
+    in-out property <bool> deck-open;
+    // The system asks for less motion.
+    in property <bool> reduced-motion;
+    // True while the deck stands in its own place: not short, and no card still travelling there.
+    property <bool> deck-in-place: !root.deck-short && deck-button.arrived;
+    // The room at the foot of a list the button floats over.
+    property <length> under-button: root.deck-short ? deck-button.button-room + 8px : 0px;
+
+    function close-deck(by-keys: bool) {
+        if (root.deck-short && root.deck-open) {
+            root.deck-open = false;
+            if (by-keys) {
+                Focus.ring-visible = true;
+                deck-button.focus-button();
+            } else {
+                key-scope.focus();
+            }
+        }
+    }
+
+    // The window system calls this for every press, touch and turn of the wheel, before the event reaches what it hits.
+    public function deck-pointer(x: length, y: length) {
+        if (root.deck-short && root.deck-open) {
+            deck-button.learn-of-pointer(x, y);
+        }
+    }
+
     // Transport deck view model.
     in property <string> deck-title: "";
     // Folder of the playing track, shown before the title; empty when nothing plays.
@@ -156,8 +204,8 @@ export component AppWindow inherits Window {
     // Where the message of a player without tracks stands (D150). This is the one place that decides it: in the list's
     // place, or, when a narrow window leaves less than the message's height between the header and the playback
     // controls, in the controls' empty title lines.
-    out property <bool> first-run-in-controls: !root.unfolded && root.first-run-state != 0
-        && root.height - cover-top.preferred-height - deck.height < first-run-measure.needed-height;
+    out property <bool> first-run-in-controls: !root.unfolded && root.first-run-state != 0 && !root.deck-short
+        && root.height - cover-top.preferred-height - deck.full-height < first-run-measure.needed-height;
 
     // True while there is no sound output; the line under the track title and the controls' description say so (D150).
     in property <bool> sound-output-missing: false;
@@ -450,6 +498,7 @@ export component AppWindow inherits Window {
     // The narrow editor page has no field that takes focus on its own, so the key scope holds it there too; without a
     // focused element the window delivers no key to the key scope at all.
     changed route => {
+        root.deck-open = false;
         if (root.route != 0) {
             root.enter-reset = true;
             root.page-enter = 0;
@@ -501,6 +550,11 @@ export component AppWindow inherits Window {
                 details-panel.handle-key(event.text);
                 return accept;
             }
+            // Escape closes the deck the button opened before it does anything else.
+            if (root.deck-short && root.deck-open && event.text == Key.Escape && !track-menu-popup.is-open) {
+                root.close-deck(true);
+                return accept;
+            }
             if (root.key-pressed(event.text, event.modifiers.control, event.modifiers.meta, event.modifiers.alt, event.modifiers.shift, event.repeat, track-menu-popup.is-open)) {
                 return accept;
             }
@@ -533,9 +587,11 @@ export component AppWindow inherits Window {
             primary-label: root.first-run-primary-label;
             words-in-controls: root.first-run-in-controls;
             primary => { root.first-run-primary(); }
+            bottom-inset: root.under-button;
         }
         if root.first-run-state == 0 && root.picker-open : FolderPickerPane {
             vertical-stretch: 1;
+            bottom-inset: root.under-button;
             opacity: root.picker-enter;
             cells: root.rail-cells;
             current-folder: root.current-folder;
@@ -552,6 +608,7 @@ export component AppWindow inherits Window {
         }
         if root.first-run-state == 0 && !root.picker-open : TrackListPane {
             vertical-stretch: 1;
+            bottom-inset: root.under-button;
             rows: root.track-rows;
             scroll-offset: root.scroll-offset;
             scroll-tick: root.scroll-tick;
@@ -571,6 +628,8 @@ export component AppWindow inherits Window {
             focused => { root.list-focused(2); }
         }
         deck := TransportDeck {
+            height: root.deck-short ? 0px : self.full-height;
+            visible: root.deck-in-place;
             title: root.deck-title;
             folder: root.deck-folder;
             subtitle: root.deck-subtitle;
@@ -636,7 +695,8 @@ export component AppWindow inherits Window {
             x: 0px;
             y: 56px;
             width: root.width / 2;
-            height: max(0px, root.height - 56px - side-deck.height);
+            height: max(0px, root.height - 56px - (root.deck-short ? 0px : side-deck.full-height));
+            bottom-inset: root.under-button;
             cells: root.rail-cells;
             current-folder: root.current-folder;
             current-cell: root.current-cell;
@@ -692,8 +752,9 @@ export component AppWindow inherits Window {
             focused => { root.list-focused(2); }
         }
         side-deck := TransportDeck {
+            visible: root.deck-in-place;
             x: 0px;
-            y: root.height - self.height;
+            y: root.height - self.full-height;
             width: root.width / 2;
             title: root.deck-title;
             folder: root.deck-folder;
@@ -754,6 +815,77 @@ export component AppWindow inherits Window {
         back => { root.close-search(); }
         clear => { root.search-clear(); }
         open(i) => { root.search-open(i); }
+    }
+
+    // The button in place of the deck, and the card it opens into (D162). It stands under the folders in the wide form,
+    // where the deck stands, and is hidden where Search covers that place. The deck in its card is a third one: it is
+    // only there to be seen while the window is short or the card still travels.
+    deck-button := DeckAsAButton {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        visible: (root.route == 0 || (root.route == 1 && root.unfolded)) && !root.deck-in-place;
+        open: root.deck-short ? root.deck-open : true;
+        reduced-motion: root.reduced-motion;
+        list-right: root.unfolded ? root.width / 2 : root.width;
+        card-center: root.unfolded ? root.width / 4 : root.width / 2;
+        // Growing tall again, the card ends on the very place the deck then takes.
+        card-margin: root.deck-short ? 8px : 0px;
+        widest-card: root.deck-short ? 480px : root.unfolded ? root.width / 2 : root.width;
+        card-side-padding: root.deck-short ? 16px : side-deck.pad-x;
+        album: root.deck-folder;
+        track: root.deck-title;
+        mode: root.playback-mode;
+        status: root.first-run-state != 0 ? DeckStatus.no-tracks
+            : root.sound-output-missing ? DeckStatus.no-sound-output
+            : root.folder-missing ? DeckStatus.cannot-play
+            : root.playing ? DeckStatus.playing
+            : root.deck-title == "" ? DeckStatus.nothing-chosen : DeckStatus.paused;
+        open-requested => {
+            key-scope.focus();
+            root.deck-open = true;
+        }
+        close-requested => {
+            root.close-deck(false);
+        }
+        changed arrived => {
+            if (self.arrived && root.deck-short && root.deck-open) {
+                card-deck.focus-tick += 1;
+            }
+        }
+
+        card-deck := TransportDeck {
+            title: root.deck-title;
+            folder: root.deck-folder;
+            subtitle: root.deck-subtitle;
+            position-seconds: root.position;
+            duration-seconds: root.duration;
+            playing: root.playing;
+            mode: root.playback-mode;
+            shuffle-folder-label: root.shuffle-folder-label;
+            font-family: "Inter Variable";
+            pad-x: deck-button.card-side-padding;
+            surface-color: deck-button.card-surface;
+            keeps-tab: root.deck-short;
+            seek(s) => { root.seek(s); }
+            previous => { root.prev(); }
+            toggle-play => { root.toggle-play(); }
+            next => { root.next(); }
+            select-mode(m) => { root.select-mode(m); }
+            // Going to what plays is asked of the list behind, which the card would cover.
+            reveal-playing => {
+                root.close-deck(false);
+                root.reveal-playing();
+            }
+            reveal-folder => {
+                root.close-deck(false);
+                root.reveal-folder();
+            }
+            reveal-enabled: root.route == 0;
+            output-missing: root.sound-output-missing;
+            folder-missing: root.folder-missing;
+        }
     }
 
     // Settings route: the Templates rows. Narrow, a tap opens that template's editor page. Wide, the page is the left pane
@@ -974,7 +1106,11 @@ export component AppWindow inherits Window {
         x: root.unfolded ? root.width / 2 + 12px : 12px;
         // In the smallest window the deck leaves no room above itself, so a message stops just under the window's top
         // edge and lies over the header and the deck's title lines, above the playback buttons.
-        y: max(8px, (root.unfolded ? root.height : deck.y) - self.preferred-height - Theme.feedback-owner-separation);
+        y: max(8px, (!root.deck-short ? (root.unfolded ? root.height : deck.y)
+                // Above the button, and above the card while the button's deck is open.
+                : root.deck-open && !root.unfolded ? deck-button.card-y
+                : root.unfolded ? root.height : root.height - deck-button.button-room)
+            - self.preferred-height - Theme.feedback-owner-separation);
         width: (root.unfolded ? root.width / 2 : root.width) - 24px;
         available-width: (root.unfolded ? root.width / 2 : root.width) - 24px;
         items: root.feedback-items;

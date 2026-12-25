@@ -342,6 +342,14 @@ export component TransportDeck inherits Rectangle {
     in property <int> mode;
     // Folder name shown after the shuffle prefix in the shuffle segment.
     in property <string> shuffle-folder-label;
+    // In the card the round button opens (D162): Tab goes round inside the deck, and a change of `focus-tick` moves the
+    // keyboard to play.
+    in property <bool> keeps-tab: false;
+    in property <int> focus-tick: 0;
+    changed focus-tick => {
+        play-stop.focus();
+    }
+
     // Multiplier for every font size; 2.0 reproduces the 200 percent text capture.
     in property <float> text-scale: 1.0;
     // Typeface family for every text in the deck; an empty string selects the platform default.
@@ -776,6 +784,10 @@ export component TransportDeck inherits Rectangle {
         width: root.slider-w;
         height: root.target;
         extra-key(event) => {
+            if (root.keeps-tab && event.text == Key.Backtab) {
+                mode-stop.focus();
+                return true;
+            }
             if (event.text == Key.LeftArrow) {
                 root.seek(max(0, root.position-seconds - 5));
                 return true;
@@ -1220,6 +1232,10 @@ export component TransportDeck inherits Rectangle {
             zone: 4;
             activates: false;
             extra-key(event) => {
+                if (root.keeps-tab && event.text == Key.Tab) {
+                    seek-stop.focus();
+                    return true;
+                }
                 if (event.text == Key.LeftArrow || event.text == Key.UpArrow) {
                     root.select-mode(max(0, root.mode - 1));
                     return true;
@@ -1386,7 +1402,9 @@ export component TransportDeck inherits Rectangle {
         }
     }
 
-    // Deck background and height: the deck takes exactly its content height.
+    // Deck background and height: the deck takes exactly its content height. A host that hides the deck reads that
+    // height here to give it none.
+    out property <length> full-height: root.content-h;
     // The card the round button opens into may take a lighter surface.
     in property <color> surface-color: Theme.deck;
     background: root.surface-color;

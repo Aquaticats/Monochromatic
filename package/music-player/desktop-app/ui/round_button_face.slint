@@ -14,27 +14,17 @@ export enum DeckStatus {
     cannot-play,
 }
 
-// One letter in its quarter. Sizes come from the catalog alone (D161): a character wider than its box at the button's
-// size takes the smallest catalog size, and one still wider is cut at the box.
+// One letter in its quarter: 16 px (D162, the owner: "assume 16px font size"), in a box a little wider than the 16 px
+// square a quarter holds, so a wide letter is whole; what is wider still is cut at the box.
 component QuarterLetter inherits Rectangle {
     in property <string> letter;
-    in property <length> size;
     in property <color> ink;
     clip: true;
-
-    // Unseen, only to measure the letter at the button's size.
-    probe := Text {
-        visible: false;
-        text: root.letter;
-        font-family: "Inter Variable";
-        font-size: root.size;
-        font-weight: 600;
-    }
     Text {
         // An empty quarter shows a dash, so it reads as "none" and not as a gap.
         text: root.letter == "" ? "–" : root.letter;
         font-family: "Inter Variable";
-        font-size: probe.preferred-width > root.width ? Theme.body-small : root.size;
+        font-size: Theme.title-medium;
         font-weight: 600;
         color: root.ink;
         opacity: root.letter == "" ? 0.6 : 1;
@@ -42,6 +32,8 @@ component QuarterLetter inherits Rectangle {
         height: 100%;
         horizontal-alignment: center;
         vertical-alignment: center;
+        // The button says what it shows in its own words.
+        accessible-role: none;
     }
 }
 
@@ -52,67 +44,29 @@ export component RoundButtonFace inherits Rectangle {
     in property <DeckStatus> status;
     // 0 repeat this track, 1 in order, 2 shuffle this folder, 3 shuffle all, as the deck numbers them.
     in property <int> mode;
-    // How the quarters are told apart: 0 thin lines, 1 two tones, 2 nothing.
-    in property <int> separation: 0;
-    // Which set of mode marks: 0 transport marks alone, 1 marks of what gets played.
-    in property <int> mode-marks: 1;
-    // What "playing" looks like: 0 level bars, 1 the play triangle.
-    in property <int> playing-mark: 0;
-    // An edge line around the disc, for a list the button would not stand out from by its shadow alone.
-    in property <bool> edged: true;
 
-    // A quarter's content sits this far from the centre in both directions, inside the disc's curve.
-    private property <length> reach: self.width * 0.2;
-    private property <length> box: self.width * 0.34;
-    private property <length> letter-size: self.width >= 96px ? Theme.title-large : self.width >= 80px ? Theme.title-medium : Theme.body-medium;
-    private property <length> mark-size: self.width >= 96px ? 28px : self.width >= 80px ? 24px : 18px;
+    // A quarter's content sits this far from the centre in both directions: 16 px of content, 2 px from the middle.
+    private property <length> reach: 10px;
+    private property <length> box: 20px;
+    private property <length> mark-size: 16px;
     private property <color> ink: Theme.on-secondary-container;
-    private property <string> status-mark: root.status == DeckStatus.playing ? (root.playing-mark == 0 ? "graphic_eq" : "play_arrow")
+    private property <string> status-mark: root.status == DeckStatus.playing ? "graphic_eq"
         : root.status == DeckStatus.paused ? "pause"
         : root.status == DeckStatus.nothing-chosen ? "music_note"
         : root.status == DeckStatus.no-tracks ? "music_off"
         : root.status == DeckStatus.no-sound-output ? "volume_off"
         : "error";
     private property <string> mode-mark: root.mode == 0 ? "repeat_one"
-        : root.mode == 1 ? (root.mode-marks == 0 ? "arrow_right_alt" : "format_list_numbered")
-        : root.mode == 2 ? (root.mode-marks == 0 ? "shuffle" : "folder_shuffle")
-        : (root.mode-marks == 0 ? "shuffle_on" : "shuffle");
+        : root.mode == 1 ? "format_list_numbered"
+        : root.mode == 2 ? "folder_shuffle"
+        : "shuffle";
 
     border-radius: self.width / 2;
     clip: true;
     background: Theme.secondary-container;
-    border-width: root.edged ? 1px : 0px;
+    // A thin edge, so the button stands out from the list without darkening it.
+    border-width: 1px;
     border-color: Theme.outline;
-
-    // Two tones: the upper right and lower left quarters are a step darker.
-    if root.separation == 1 : Rectangle {
-        x: parent.width / 2;
-        y: 0px;
-        width: parent.width / 2;
-        height: parent.height / 2;
-        background: Theme.secondary-container-pressed;
-    }
-    if root.separation == 1 : Rectangle {
-        x: 0px;
-        y: parent.height / 2;
-        width: parent.width / 2;
-        height: parent.height / 2;
-        background: Theme.secondary-container-pressed;
-    }
-    if root.separation == 0 : Rectangle {
-        x: (parent.width - self.width) / 2;
-        y: parent.height * 0.12;
-        width: 1px;
-        height: parent.height * 0.76;
-        background: root.ink.with-alpha(0.35);
-    }
-    if root.separation == 0 : Rectangle {
-        x: parent.width * 0.12;
-        y: (parent.height - self.height) / 2;
-        width: parent.width * 0.76;
-        height: 1px;
-        background: root.ink.with-alpha(0.35);
-    }
 
     QuarterLetter {
         x: root.width / 2 - root.reach - self.width / 2;
@@ -120,7 +74,6 @@ export component RoundButtonFace inherits Rectangle {
         width: root.box;
         height: root.box;
         letter: DeckLabels.first-character(root.album);
-        size: root.letter-size;
         ink: root.ink;
     }
     QuarterLetter {
@@ -129,7 +82,6 @@ export component RoundButtonFace inherits Rectangle {
         width: root.box;
         height: root.box;
         letter: DeckLabels.first-character(root.track);
-        size: root.letter-size;
         ink: root.ink;
     }
     QuarterMark {

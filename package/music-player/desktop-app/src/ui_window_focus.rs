@@ -38,6 +38,62 @@ pub(crate) fn front_change(event: &winit::event::WindowEvent) -> Option<Front> {
     return None;
 }
 
+/// The place,
+/// in the window's own units,
+/// of a press,
+/// a touch or a turn of the wheel that `event` reports,
+/// else `None`.
+/// `cursor` is where the pointer was last seen:
+/// a press and a wheel turn carry no place of their own,
+/// so every move is noted in it.
+///
+/// Slint's own markup cannot see a press and let it go on to what it hits,
+/// so the round button's open deck learns of one here (D162,
+/// "Close and act").
+/// The window has one `on_winit_window_event` slot,
+/// which `wire_front` takes,
+/// so this hangs in it.
+pub(crate) fn pointer_seen(
+    event: &winit::event::WindowEvent,
+    cursor: &mut (f32, f32),
+    scale: f32,
+) -> Option<(f32, f32)> {
+    // What:     `match` with struct patterns picks a branch by the event's kind and takes fields out of it.
+    // Why:      Only a few kinds of event say where a pointer acts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (event.type) { case 'move': ...; case 'press': ...; }
+    // ```
+    match event {
+        winit::event::WindowEvent::CursorMoved { position, .. } => {
+            // What:     `as f32` narrows the window system's `f64` to Slint's `f32`; `*cursor` writes through the reference.
+            // Why:      Slint places things in `f32`; a screen coordinate fits it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // cursor = [position.x / scale, position.y / scale];
+            // ```
+            *cursor = (position.x as f32 / scale, position.y as f32 / scale);
+            return None;
+        }
+        winit::event::WindowEvent::MouseInput {
+            state: winit::event::ElementState::Pressed,
+            ..
+        }
+        | winit::event::WindowEvent::MouseWheel { .. } => return Some(*cursor),
+        winit::event::WindowEvent::Touch(touch)
+            if touch.phase == winit::event::TouchPhase::Started =>
+        {
+            return Some((
+                touch.location.x as f32 / scale,
+                touch.location.y as f32 / scale,
+            ));
+        }
+        _ => return None,
+    }
+}
+
 /// Register the window event filter.
 /// Why:
 /// the extra state is a window event,
@@ -49,7 +105,21 @@ pub(crate) fn wire_front(
     came: impl Fn() + 'static,
 ) {
     let sender = engine.sender();
-    app.window().on_winit_window_event(move |_window, event| {
+    // What:     `as_weak` is a handle that does not keep the window alive; `cursor` lives inside the closure.
+    // Why:      The window owns the closure, so a strong handle in it would keep the window for ever.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const deck = new WeakRef(app); let cursor = [0, 0];
+    // ```
+    let deck = app.as_weak();
+    let mut cursor: (f32, f32) = (0.0, 0.0);
+    app.window().on_winit_window_event(move |window, event| {
+        if let Some((x, y)) = pointer_seen(event, &mut cursor, window.scale_factor())
+            && let Some(app) = deck.upgrade()
+        {
+            app.invoke_deck_pointer(x, y);
+        }
         // `match` picks what each change calls.
         match front_change(event) {
             Some(Front::Lost) => sender.send(Command::WindowLostFront),

@@ -88,6 +88,8 @@ export component FirstRunPane inherits Rectangle {
     in property <string> primary-label: "";
     // True while the words stand in the playback controls; the pane then draws nothing.
     in property <bool> words-in-controls;
+    // Extra scroll room below the button, clear of the round button that floats over the foot in a short window (D162).
+    in property <length> bottom-inset: 0px;
 
     // Fired when the button is pressed.
     callback primary();
@@ -103,7 +105,7 @@ export component FirstRunPane inherits Rectangle {
 
         content := VerticalLayout {
             width: root.width;
-            padding-bottom: 24px;
+            padding-bottom: 24px + root.bottom-inset;
             alignment: start;
 
             VerticalLayout {
