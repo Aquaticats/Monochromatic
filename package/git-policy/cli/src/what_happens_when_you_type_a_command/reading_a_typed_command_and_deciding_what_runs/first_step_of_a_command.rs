@@ -445,7 +445,7 @@ pub(crate) fn asks_for_help(
             .is_some_and(|error| return error.kind == crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::OptionErrorKind::HelpRequested),
         b"pull" => crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::reading_a_command_line_option_by_option::parse_options(
             region,
-            crate::relaying_what_git_writes_while_a_typed_network_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::the_options_before_the_remote::PULL_TABLE,
+            crate::relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::the_options_before_the_remote::PULL_TABLE,
             crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::DEFAULT_MODE,
             &[],
         )
