@@ -654,6 +654,7 @@ await describe({
             // and only its own conclusion tells the comparison that a step of that job failed.
             expect(allJobs(),).toStrictEqual([
               'closure-rust',
+              'container-tests',
               'fs-id-macos',
               'fs-id-windows',
               'heavy-linux',

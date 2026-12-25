@@ -40,8 +40,10 @@ import {
   runKindOf,
 } from './ci-push-checks-plan.ts';
 import { comparisonOf, } from './ci-push-checks-comparison.ts';
+import type { RecordingEvent, } from './ci-push-checks-records-run-list.ts';
 import {
   readRecordsOf,
+  type RecordTable,
   RUNS_READ_LIMIT,
 } from './ci-push-checks-records.ts';
 import {
@@ -459,16 +461,34 @@ export async function decideRun({
    */
   const history: { deepening: Absence<HistoryDeepening>; } = { deepening: NOTHING_FOUND, };
   /**
-   What the record store answered for each check, when this run reads it at all.
+   Reads the records that one event's runs wrote, for the checks that event's runs record.
+
+   @param event - the event
+
+   @param checks - those checks
+
+   @returns what the store answered
+
+   @example
+   ```ts
+   await recordsWrittenBy({ event: 'push', checks: CHECK_CATALOGUE });
+   ```
    */
-  const records = kind === 'push-main'
-    ? await readRecordsOf({
+  async function recordsWrittenBy({
+    event: writtenBy,
+    checks,
+  }: {
+    readonly event: RecordingEvent;
+    readonly checks: readonly PushCheck[];
+  },): Promise<RecordTable> {
+    return await readRecordsOf({
       runner,
       repository,
       workflowFile: workflowFileOf(),
       headCommit: head,
       ownRunId,
-      checks: CHECK_CATALOGUE,
+      checks,
+      event: writtenBy,
       ancestryOf: async function descentOf(candidate: string,): Promise<Ancestry> {
         return await ancestryOf({
           runner,
@@ -489,8 +509,35 @@ export async function decideRun({
         return deepened.detail;
       },
       runsLimit: runsLimitOf(),
+    },);
+  }
+  /**
+   What the record store answered for each check, when this run reads it at all. A push to main reads what pushes
+   recorded, for every check that runs on a push; the daily run reads what daily runs recorded, for the checks that run at
+   night alone.
+   */
+  const records = kind === 'push-main'
+    ? await recordsWrittenBy({
+      event: 'push',
+      checks: CHECK_CATALOGUE.filter(function runsOnAPush(check: PushCheck,): boolean {
+        return check.nightly !== true;
+      },),
     },)
-    : recordsReadNowhere({ history: compared.detail, },);
+    : kind === 'schedule'
+      ? await recordsWrittenBy({
+        event: 'schedule',
+        checks: CHECK_CATALOGUE.filter(function runsAtNight(check: PushCheck,): boolean {
+          return check.nightly === true;
+        },),
+      },)
+      : recordsReadNowhere({ history: compared.detail, },);
+  /**
+   The line of the run's log that says what was read, with what the daily run compared against after what its records
+   answered.
+   */
+  const recordsDetail = (kind === 'schedule') && (compared.detail !== '')
+    ? `${records.detail}; ${compared.detail}`
+    : records.detail;
   /**
    What one check's record is, which a run that reads no records answers as absent for every check.
 
@@ -552,7 +599,7 @@ export async function decideRun({
     event,
     headCommit: head,
     decisions,
-    recordsDetail: records.detail,
+    recordsDetail,
   },)
       .join('\n',)}\n`,
     'utf8',
@@ -574,7 +621,7 @@ export async function decideRun({
     return `check ${decision.id}: ${action}: ${decision.reason}`;
   },);
   return [
-    `planned ${String(decisions.length,)} checks for a ${event} run at ${head}; ${records.detail}`,
+    `planned ${String(decisions.length,)} checks for a ${event} run at ${head}; ${recordsDetail}`,
     ...checkLines,
   ].join('\n',);
 }

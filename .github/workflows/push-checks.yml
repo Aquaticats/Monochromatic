@@ -12,7 +12,8 @@
 
 name: push-checks
 
-# A record is written only by a push to main, so the other events run the same checks and establish nothing.
+# A record is written only by a push to main, and by the daily run for the checks that run at night, so the other events
+# run the same checks and establish nothing.
 on:
   push:
     branches: ['main']
@@ -34,7 +35,8 @@ on:
       packages:
         description: >-
           Package folders, separated by spaces, that the checks named in "checks" look at instead of every package. Those
-          checks must be package-tests, oxlint-packages, closure-rust or rust-tests.
+          checks must be package-tests, oxlint-packages, closure-rust, rust-tests or container-tests, which also takes a
+          task's address, as //package/a/b:test.container.
         required: false
         type: string
         default: ''
@@ -209,6 +211,14 @@ jobs:
       check-rust-tests-carry: ${{ steps.plan.outputs.check-rust-tests-carry }}
       check-rust-tests-fail: ${{ steps.plan.outputs.check-rust-tests-fail }}
       check-rust-tests-reason: ${{ steps.plan.outputs.check-rust-tests-reason }}
+      check-container-tests-runs: ${{ steps.plan.outputs.check-container-tests-runs }}
+      check-container-tests-since: ${{ steps.plan.outputs.check-container-tests-since }}
+      check-container-tests-packages: ${{ steps.plan.outputs.check-container-tests-packages }}
+      check-container-tests-matrix: ${{ steps.plan.outputs.check-container-tests-matrix }}
+      check-container-tests-record: ${{ steps.plan.outputs.check-container-tests-record }}
+      check-container-tests-carry: ${{ steps.plan.outputs.check-container-tests-carry }}
+      check-container-tests-fail: ${{ steps.plan.outputs.check-container-tests-fail }}
+      check-container-tests-reason: ${{ steps.plan.outputs.check-container-tests-reason }}
       check-closure-rust-runs: ${{ steps.plan.outputs.check-closure-rust-runs }}
       check-closure-rust-since: ${{ steps.plan.outputs.check-closure-rust-since }}
       check-closure-rust-packages: ${{ steps.plan.outputs.check-closure-rust-packages }}
@@ -473,6 +483,9 @@ jobs:
       - name: record rust-tests ci-push-checks-rust-tests-v1 ${{ steps.plan.outputs.check-rust-tests-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-rust-tests-carry != '' }}
         run: echo rust-tests carried forward its last pass at this commit
+      - name: record container-tests ci-push-checks-container-tests-v1 ${{ steps.plan.outputs.check-container-tests-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-container-tests-carry != '' }}
+        run: echo container-tests carried forward its last pass at this commit
       - name: record semantic-bridge-linux ci-push-checks-semantic-bridge-v3 ${{ steps.plan.outputs.check-semantic-bridge-linux-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-semantic-bridge-linux-carry != '' }}
         run: echo semantic-bridge-linux carried forward its last pass at this commit
@@ -961,6 +974,67 @@ jobs:
       - name: record rust-tests ci-push-checks-rust-tests-v1 ${{ steps.rust-tests.outputs.record-state }}
         if: ${{ !cancelled() && needs.quick.outputs.check-rust-tests-record != 'never' && needs.quick.outputs.check-rust-tests-runs == 'true' && steps.rust-tests.outputs.record-state != '' }}
         run: echo The Rust tests check recorded its state at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.quick.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  container-tests:
+    name: container tests (${{ matrix.shard }}/${{ matrix.shards }})
+    needs: quick
+# The test tasks that need nothing but Podman, at night and in a manual run that names them. The tasks of one package run
+# in one leg, one after another, so they share its images and caches.
+    if: ${{ !cancelled() && needs.quick.outputs.check-container-tests-runs == 'true' }}
+    runs-on: ubuntu-latest
+# The plan sizes the shards from each task's measured time (ci-push-checks-container-tests-times.data.ts). A leg stops
+# starting tasks after START_LIMIT_MINUTES and carries the rest to the next night, so its record step still runs inside
+# this limit even when the last task hangs to its own timeout.
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.quick.outputs.check-container-tests-matrix) }}
+    outputs:
+      container-tests-outcome: ${{ steps.container-tests.outcome }}
+    env:
+# A hosted runner gives the job's account no io controller, so a container started with a disk weight is refused.
+      CONTAINER_LIMIT_DISK_WEIGHT: 'off'
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Free disk space on the runner
+        run: node package/monorepo-task/core-exec/src/free-runner-disk-space.ts /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+      - name: Install the pinned Rust toolchain
+        uses: ./.github/actions/rust-toolchain-setup
+      - name: Say which repository tools this leg's tasks need
+        id: needs
+        env:
+          PACKAGES: ${{ needs.quick.outputs.check-container-tests-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-container-tests-prepare-runner.ts
+      - name: Install the repository tools this leg's tasks run
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: ${{ steps.needs.outputs.tools }}
+      - name: Run the container tests this run selected
+        id: container-tests
+        if: ${{ !cancelled() && needs.quick.outputs.check-container-tests-runs == 'true' }}
+        continue-on-error: true
+        env:
+          PACKAGES: ${{ needs.quick.outputs.check-container-tests-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+          START_LIMIT_MINUTES: '100'
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-container-tests-changed.ts
+# As with the Rust tests check, the record step runs whenever the test step wrote its state, red tasks included.
+      - name: record container-tests ci-push-checks-container-tests-v1 ${{ steps.container-tests.outputs.record-state }}
+        if: ${{ !cancelled() && needs.quick.outputs.check-container-tests-record != 'never' && needs.quick.outputs.check-container-tests-runs == 'true' && steps.container-tests.outputs.record-state != '' }}
+        run: echo The container tests check recorded its state at this commit
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         env:
@@ -1627,6 +1701,7 @@ jobs:
       - package-tests
       - rust-lint
       - rust-tests
+      - container-tests
       - fs-id-macos
       - fs-id-windows
       - heavy-linux
@@ -1665,6 +1740,8 @@ jobs:
           RUST_LINT_OUTPUTS: ${{ toJSON(needs.rust-lint.outputs) }}
           RUST_TESTS_RESULT: ${{ needs.rust-tests.result }}
           RUST_TESTS_OUTPUTS: ${{ toJSON(needs.rust-tests.outputs) }}
+          CONTAINER_TESTS_RESULT: ${{ needs.container-tests.result }}
+          CONTAINER_TESTS_OUTPUTS: ${{ toJSON(needs.container-tests.outputs) }}
           FS_ID_MACOS_RESULT: ${{ needs.fs-id-macos.result }}
           FS_ID_MACOS_OUTPUTS: ${{ toJSON(needs.fs-id-macos.outputs) }}
           FS_ID_WINDOWS_RESULT: ${{ needs.fs-id-windows.result }}

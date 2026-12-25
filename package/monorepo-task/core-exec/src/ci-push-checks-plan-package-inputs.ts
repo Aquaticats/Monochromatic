@@ -7,6 +7,11 @@
 
 import { ANDROID_APP_TASKS, } from './ci-push-checks-android-app-tasks.ts';
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
+import { CONTAINER_TEST_EXEMPTIONS, } from './ci-push-checks-container-tests.data.ts';
+import {
+  testableContainerTasksOf,
+  type TestableContainerTasks,
+} from './ci-push-checks-container-tests-targets.ts';
 import { fileTextOf, } from './ci-push-checks-git-file-texts.ts';
 import {
   cargoFoldersOf,
@@ -141,6 +146,7 @@ export async function packageInputsOf({
 },): Promise<{
   readonly testablePackages: TestablePackages;
   readonly testableCrates: TestableCrates;
+  readonly testableContainerTasks: TestableContainerTasks;
   readonly textAt: CommitTextReader;
   readonly namedChecks: readonly string[];
   readonly namedPackages: readonly string[];
@@ -200,6 +206,12 @@ export async function packageInputsOf({
       .endsWith('/Cargo.toml',);
   },);
   return {
+    testableContainerTasks: testableContainerTasksOf({
+      buildFiles,
+      rootBuildText,
+      otherChecksTasks: OTHER_CHECKS_TASKS,
+      exemptions: CONTAINER_TEST_EXEMPTIONS,
+    },),
     testableCrates: testedCratesOf({
       buildFiles,
       rootBuildText,

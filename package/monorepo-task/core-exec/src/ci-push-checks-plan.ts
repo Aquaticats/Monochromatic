@@ -18,6 +18,7 @@ import {
   type RunKind,
 } from './ci-push-checks-decision.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
+import type { TestableContainerTasks, } from './ci-push-checks-container-tests-targets.ts';
 import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import {
@@ -25,6 +26,7 @@ import {
   type TestableCrates,
 } from './ci-push-checks-rust-tests-targets.ts';
 import {
+  noContainerTasks,
   nothingTestable,
   nothingToRead,
   packagePlannerOf,
@@ -151,6 +153,10 @@ export type PlanInput = {
    */
   readonly testableCrates?: TestableCrates;
   /**
+   What the container tests check can run, nothing when left out.
+   */
+  readonly testableContainerTasks?: TestableContainerTasks;
+  /**
    Reads one file's text at one commit, which is how a lock file's change is read.
    */
   readonly textAt?: CommitTextReader;
@@ -241,6 +247,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       ?.tested
       .keys()
       ?? [],
+    containerTasks: input.testableContainerTasks ?? noContainerTasks(),
   },);
   requireNameablePackages({
     namedPackages,
@@ -264,9 +271,12 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       continue;
     }
     /**
-     The record the store holds for this check on a push to main, and no record for any other run.
+     The record the store holds for this check, which a push to main reads for every check and the daily run for the
+     checks that run at night; no record for any other run.
      */
-    const stored = input.kind === 'push-main' ? input.recordOf(check.id,) : NO_RECORD;
+    const stored = (input.kind === 'push-main') || ((input.kind === 'schedule') && (check.nightly === true))
+      ? input.recordOf(check.id,)
+      : NO_RECORD;
     /**
      The planner of this check, when it decides package by package.
      */
@@ -280,6 +290,8 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       cargoFolders: input.cargoFolders,
       testable: input.testablePackages ?? nothingTestable(),
       crates: input.testableCrates ?? noTestableCrates(),
+      containerTasks: input.testableContainerTasks ?? noContainerTasks(),
+      isNamed: named.has(check.id,),
       headCommit: input.headCommit,
       textAt: input.textAt ?? nothingToRead,
     },);
@@ -289,11 +301,14 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
        is carried in its own output line.
        */
       const decided = namedPackages.length > 0
-        ? namedPackagesDecisionOf({
-          id: check.id,
-          namedPackages,
-          checkable: nameable.get(check.id,) ?? new Set<string>(),
-        },)
+        ? planner.value
+          .namedDecision
+          ?.({ named: namedPackages, },)
+          ?? namedPackagesDecisionOf({
+            id: check.id,
+            namedPackages,
+            checkable: nameable.get(check.id,) ?? new Set<string>(),
+          },)
         : await planner.value
           .decision();
       /**
