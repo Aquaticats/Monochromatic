@@ -33,12 +33,13 @@ import {
   join,
   resolve,
 } from 'node:path';
-import { setTimeout as wait, } from 'node:timers/promises';
 import { promisify, } from 'node:util';
 import {
   gunzip,
   gzip,
 } from 'node:zlib';
+import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
+import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
 
 //region State
 
@@ -156,9 +157,9 @@ type StandInWorld = {
     readonly stderr: string;
   };
   /**
-   Milliseconds `beam container exec` waits before answering.
+   Whether `beam container exec` answers only once the case releases it.
    */
-  readonly containerExecDelayMs?: number;
+  readonly containerExecHeld?: boolean;
   /**
    Text `beam container create` writes on standard error before exiting 1.
    */
@@ -222,7 +223,7 @@ type StandInWorld = {
    Guest command body (`sh -c` script) the stand-in refuses with exit 1.
    */
   readonly execFailsOn?: string;
-  readonly execDelayMs?: number;
+  readonly execHeld?: boolean;
   /**
    Text `beam vm template create` writes on standard error before exiting 1.
    */
@@ -1374,8 +1375,8 @@ async function vmExec({
     },);
     return;
   }
-  if (world.execDelayMs !== undefined)
-    await wait(world.execDelayMs,);
+  if (world.execHeld === true)
+    await heldUntilReleased(stateDirectory,);
   /**
    Reply scenario for a general command.
    */
@@ -1575,8 +1576,8 @@ async function containerExec(args: readonly string[],): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  if (world.containerExecDelayMs !== undefined)
-    await wait(world.containerExecDelayMs,);
+  if (world.containerExecHeld === true)
+    await heldUntilReleased(stateDirectory,);
   /**
    Reply scenario for a general command.
    */
@@ -1834,6 +1835,7 @@ async function imageBuild(args: readonly string[],): Promise<void> {
  */
 const argv = process.argv
   .slice(2,);
+await pauseStandIn();
 await record(argv,);
 /**
  Where the `container` subcommand stands.

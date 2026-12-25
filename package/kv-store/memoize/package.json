@@ -28,7 +28,7 @@
   "dependencies": {
     "@monochromatic-dev/kv-store-core": "workspace:*"
   },
-  "version": "0.0.81",
+  "version": "0.0.82",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

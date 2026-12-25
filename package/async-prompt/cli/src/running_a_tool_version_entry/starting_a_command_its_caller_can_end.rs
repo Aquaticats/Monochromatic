@@ -272,8 +272,7 @@ fn find_program_on_path(
         #[cfg(not(unix))]
         if Path::new(program).extension().is_none() {
             // `suffixed_program` is the bare name with this platform's executable suffix appended.
-            let suffixed_program: String =
-                format!("{program}{}", std::env::consts::EXE_SUFFIX);
+            let suffixed_program: String = format!("{program}{}", std::env::consts::EXE_SUFFIX);
             // `suffixed_candidate` joins that name into this `PATH` folder.
             let suffixed_candidate: PathBuf = directory.join(suffixed_program);
             // `if is_executable_candidate(&suffixed_candidate)` returns the suffixed program when found.

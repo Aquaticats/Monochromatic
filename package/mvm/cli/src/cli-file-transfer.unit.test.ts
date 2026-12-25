@@ -26,7 +26,6 @@ import { join, } from 'node:path';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -40,6 +39,7 @@ import {
   type Sandbox,
   writeExecutable,
 } from './fixture.cli-harness.ts';
+import { it, } from './fixture.test-limits.ts';
 
 //region Helpers
 
@@ -848,7 +848,6 @@ await describe({
               expect(back.length,).toBe(size,);
               expect(digest(back,),).toBe(digest(source.content,),);
             },
-            timeout: 300_000,
           },);
         },),
 
@@ -989,7 +988,6 @@ await describe({
               ),
             ).toBe('0',);
           },
-          timeout: 120_000,
         },),
 
         it({

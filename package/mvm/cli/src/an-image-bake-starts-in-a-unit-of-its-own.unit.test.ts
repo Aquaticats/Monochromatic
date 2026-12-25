@@ -19,7 +19,6 @@ import { join, } from 'node:path';
 import {
   describe,
   expect,
-  it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -39,10 +38,10 @@ import {
 } from './fixture.cli-harness.ts';
 import { CLAIM_DELAY_ENV, } from './fixture.fake-systemd-run.ts';
 import {
-  WAIT_CASE_TIMEOUT_MS,
   WAIT_LAST_RESORT_MS,
   waitForSystemdRunCalls,
 } from './fixture.wait-for-systemd-run-calls.ts';
+import { it, } from './fixture.test-limits.ts';
 
 //region Fixtures
 
@@ -384,7 +383,6 @@ await describe({
 
         //endregion Google Cloud image
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'says that no bake started when the service manager refuses its unit',
@@ -434,7 +432,6 @@ await describe({
         },);
         expect(debugLines.at(-1,),).toBe(`the stand-in bake unit start was refused: ${noManager}`,);
       },
-      timeout: WAIT_CASE_TIMEOUT_MS,
     },),
     it({
       name: 'answers every bake with the same refusal when the script path is missing or PATH holds no systemd-run',

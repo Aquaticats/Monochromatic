@@ -360,17 +360,38 @@ export async function oxlintChangedPackages({
     .map(function folderOfEntry(entry,): string {
       return entry.folder;
     },);
-  if (lintedPackages.length === 0) {
+  /**
+   The folders the plan listed that declare no Oxlint task. The plan lists only packages that declare one, and the red
+   ones, so each of these was red and stays red.
+   */
+  const lostTask = (packages === undefined) || (packages.trim() === '*')
+    ? []
+    : declared.filter(function lacksTaskEntry(entry,): boolean {
+      return !entry.declared;
+    },)
+      .map(function folderOfEntry(entry,): string {
+        return entry.folder;
+      },);
+  if ((lintedPackages.length === 0) && (lostTask.length === 0)) {
+    // The plan starts this job only for packages to lint, so a listed run with none means the list was lost on the way.
+    // Passing it would record that nothing is red.
+    if (packages !== undefined) {
+      printError('::error::PACKAGES names no package with a lint:oxlint task for this shard, so nothing would be linted; the plan step writes the list',);
+      return 1;
+    }
     print('No changed TypeScript package has a lint:oxlint task',);
     if (onRecord !== undefined) await onRecord({ redPackages: [], },);
     return 0;
+  }
+  for (const folder of lostTask) {
+    printError(`::error::${folder} is listed and declares no lint:oxlint task, so it stays red until the task returns or the package leaves the tree`,);
   }
   print(`Linting ${String(lintedPackages.length,)} changed package(s) with Oxlint: ${lintedPackages.join(' ',)}`,);
   await prepare({ cwd, },);
   /**
    Packages the check judges failed, reported after every run.
    */
-  const failedPackages: string[] = [];
+  const failedPackages: string[] = [...lostTask,];
   /**
    Packages whose build the check could not do on this CI runner, reported as not looked at.
    */
