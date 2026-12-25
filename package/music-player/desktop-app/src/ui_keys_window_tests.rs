@@ -757,6 +757,7 @@ fn the_tooltips_name_the_shortcut_of_every_button_that_has_one() {
         assert_eq!(texts.mode_cycle, shown(ShortcutAction::Mode));
         assert_eq!(texts.back, "Escape");
         assert_eq!(texts.editor_reset, shown(ShortcutAction::EditorReset));
+        assert_eq!(texts.undo, shown(ShortcutAction::Undo));
     });
 }
 
@@ -771,6 +772,7 @@ fn badges_appear_after_300_ms_of_held_control_and_vanish_on_release() {
         advance(100);
         assert_eq!(badges().search, "F", "shown after 300 ms");
         assert_eq!(badges().folder_trigger, "O");
+        assert_eq!(badges().undo, "Z");
         assert_eq!(badges().previous, badge_under_primary(ShortcutAction::Previous));
         assert_eq!(badges().open_folder, "", "the Shift chords wait for Shift");
         key_up(&app, "Ctrl");

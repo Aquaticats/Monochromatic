@@ -11,6 +11,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import type { CreatedMachine, } from '../types.ts';
+import { machineTypeBootsFromDiskType, } from './config.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import type { GcloudQuotaWaitState, } from './quota-wait.ts';
 import { runGcloudRunCommitAttempts, } from './run-commit-machine-attempts.ts';
@@ -229,10 +230,12 @@ export async function createGcloudRunCommitMachine({
       },)
       : [
         ...orderGcloudOptionsByStandingNatPairs({
-          options: open.filter(function inKeptZone(option,) {
-            return option.attempt
-              .zone
-              === keptDisk.zone;
+          options: open.filter(function bootsFromTheKeptDisk({ attempt, },) {
+            return (attempt.zone === keptDisk.zone)
+              && machineTypeBootsFromDiskType({
+                diskType: keptDisk.type,
+                machineType: attempt.machineType,
+              },);
           },),
           ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
         },),

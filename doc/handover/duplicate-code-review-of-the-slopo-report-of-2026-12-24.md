@@ -129,6 +129,12 @@ pants --no-pantsd export-codegen //:slopo.analyze
   which another session made.
   One run of it took 405 seconds here.
 
+- The autofix of `stylistic/comma-dangle` no longer puts its comma inside the parentheses of a tuple type,
+  which was a syntax error (merge `80f09cc944c`).
+  Item 6 of #660 says so.
+- [A page about `gh`](../troubleshooting/gh-issue-list-with-search-or-label-is-empty-under-a-renamed-owner.md)
+  says why a search or a label under the old name `Aquaticat/Monochromatic` finds nothing and reports no error.
+
 ## Problems reported by the writers and not looked into
 
 - `package/file-manager/variant-gtk-sticky/README.md` is out of date.
@@ -148,7 +154,7 @@ pants --no-pantsd export-codegen //:slopo.analyze
 
 ## Next steps
 
-1.  Merge the page about `gh` searches under the old owner name,
-    and the fix of `stylistic/comma-dangle`,
-    whose `--fix` puts a comma inside the parentheses of a tuple type.
-2.  Look into the problems the writers reported.
+1.  Look into the problems the writers reported.
+The owner said on 2026-12-24 that the DeepSeek Harness writer of the cost-dismissal log is off too,
+and it was removed from the `web` profile.
+So #7283 waits until a writer is turned on again.

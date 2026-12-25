@@ -101,12 +101,23 @@ data object KeyOpenFolderDialog : HostKeyCommand
 /** Closes the folder picker that covers the track list on the folded cover. */
 data object KeyClosePicker : HostKeyCommand
 
+// What:     `data object KeyUndoTrash : HostKeyCommand` is the command of the Undo chord.
+// Why:      D163: `Ctrl+Z` does what the `Undo` button of the message does.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type HostKeyCommand = /* ... */ | { kind: "undo-trash" };
+// ```
+/** Does what the `Undo` button of the message on the screen does (D163). */
+data object KeyUndoTrash : HostKeyCommand
+
 // What:     `enum class BindingScope` says where a table row applies.
 // Why:      The same key means different things per focus zone, and the scope keeps each row inert elsewhere.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type BindingScope = "player-page" | "playback-area" | "picker-overlay" | "list-zone" | "folder-list" | "track-list";
+// type BindingScope = "player-page" | "playback-area" | "picker-overlay" | "list-zone" | "folder-list" | "track-list"
+//   | "undo-offered";
 // ```
 /** Where a binding row applies. */
 enum class BindingScope {
@@ -127,6 +138,9 @@ enum class BindingScope {
 
     /** The player page with focus in the track list. */
     TRACK_LIST,
+
+    /** While a message with `Undo` is on the screen, with no text field focused and no track menu open. */
+    UNDO_OFFERED,
 }
 
 // What:     `data class KeyBinding(...)` is one row of the table.
@@ -164,6 +178,7 @@ data class KeyBinding(
 // ```
 /** Every D106 chord that Android implements, in matching order. */
 val KEY_BINDINGS: List<KeyBinding> = listOf(
+    KeyBinding(KeyUndoTrash, listOf("z"), ctrl = true, scope = BindingScope.UNDO_OFFERED),
     // Escape closes the folder picker that covers the list on the folded cover.
     KeyBinding(KeyClosePicker, listOf("Escape"), scope = BindingScope.PICKER_OVERLAY),
     // Playback: seek 10 s and 60 s, pick a mode directly, restart the track.
@@ -264,6 +279,8 @@ fun bindingScopeAllows(scope: BindingScope, context: HostKeyContext): Boolean {
         BindingScope.FOLDER_LIST ->
             onPlayer && (context.zone == HostKeyZone.FOLDERS || context.zone == HostKeyZone.NAMES)
         BindingScope.TRACK_LIST -> onPlayer && context.zone == HostKeyZone.TRACKS
+        // A field keeps its own Ctrl+Z, and without the message the chord is nobody's (D163).
+        BindingScope.UNDO_OFFERED -> context.undoOffered && !context.textFieldFocused && !context.menuOpen
     }
 }
 
