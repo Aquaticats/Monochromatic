@@ -212,6 +212,7 @@ await describe({
             using dir = createTempStoreDir();
             const config = createForkStore(dir.path,);
             config.store = value;
+            expect(value,).toEqual(null,);
             const fileJson = JSON.parse(readFileSync(
               config.path,
               'utf8',
