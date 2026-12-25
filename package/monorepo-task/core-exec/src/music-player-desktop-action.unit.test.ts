@@ -157,11 +157,13 @@ async function prepareDesktopFiles(checkout: string, runnerTemp: string,): Promi
    */
   const app = join(checkout, 'package/music-player/desktop-app',);
   await mkdir(join(app, 'share/applications',), { recursive: true, },);
+  await mkdir(join(app, 'share/dbus-1/services',), { recursive: true, },);
   await mkdir(join(app, 'asset',), { recursive: true, },);
   await mkdir(join(checkout, 'notices',), { recursive: true, },);
   await mkdir(join(runnerTemp, 'target/release',), { recursive: true, },);
   await writeFile(join(runnerTemp, 'target/release/music-player',), 'binary\n',);
   await writeFile(join(app, 'share/applications/monochromatic.music-player.desktop',), 'desktop\n',);
+  await writeFile(join(app, 'share/dbus-1/services/monochromatic.music-player.service',), 'service\n',);
   await writeFile(join(app, 'asset/icon.svg',), '<svg/>\n',);
   await writeFile(join(checkout, 'LICENSE',), 'license\n',);
   await writeFile(join(checkout, 'notices/music-player-1.2.3-desktop-third-party-licenses.txt',), 'notices\n',);
