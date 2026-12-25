@@ -189,8 +189,7 @@ and a folder that does not belong to the administrator.
   The owner ruled that out as a goal.
 - A thief,
   where `sudo` never asks for a password.
-  On 2026-12-25 that is so on the owner's computer.
-  Any program of the owner can then read the key as the administrator,
+  Any program of the person can then read the key as the administrator,
   and stand-ins only help against accidents.
   The command says so at the installation and in `secret check`.
 - A program misusing a key while it runs on the computer.

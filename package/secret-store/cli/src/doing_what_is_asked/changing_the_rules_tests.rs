@@ -64,6 +64,26 @@ fn only_different_lines_are_shown() {
     assert_eq!(what_is_different("", "\u{1b}[2K"), ["+ \\u{1b}[2K"]);
 }
 
+/// Quotes,
+/// backslashes and tabs look the same as in the file,
+/// and so do letters of every language.
+/// A sign that turns the direction of writing around is spelled out.
+#[test]
+fn rules_are_shown_as_they_are_written() {
+    for written in [
+        r#"  "goesTo": ["api[.]example"],"#,
+        "\t'é\\.日'",
+        "\"\"",
+        "",
+    ] {
+        assert_eq!(
+            what_is_different("x\n", &format!("x\n{written}\n")),
+            [format!("+ {written}")]
+        );
+    }
+    assert_eq!(what_is_different("", "\"\u{202e}\""), ["+ \"\\u{202e}\""]);
+}
+
 /// An ordinary file of the person is read.
 /// A link,
 /// a folder and a file of somebody else are not.
