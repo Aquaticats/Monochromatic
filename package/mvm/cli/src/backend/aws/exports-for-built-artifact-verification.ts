@@ -26,6 +26,24 @@ export {
   machineOfSchedule,
   scheduleNameOf,
 } from './machine-end.ts';
+export {
+  KEPT_INSTANCE_TYPES_MAX_AGE_MS,
+  KEPT_ON_DEMAND_PRICES_MAX_AGE_MS,
+  KEPT_QUOTAS_MAX_AGE_MS,
+  KEPT_SPOT_PRICES_MAX_AGE_MS,
+  keptOffersDir,
+  keptOffersPath,
+  readKeptOffers,
+  type KeptAwsOffers,
+} from './kept-offers-file.ts';
+export {
+  forgetAwsKeptInstanceTypes,
+  forgetAwsKeptOnDemandPrices,
+  forgetAwsKeptQuota,
+  forgetAwsKeptSpotPrices,
+  noteAwsFleetRefusals,
+} from './forget-aws-kept-offers.ts';
+export { createFleetOfOne, } from './fleet-request.ts';
 export { AWS_DEFAULT_DELETE_AFTER, } from './machine-settings.ts';
 export { maskAwsText, } from './masking.ts';
 export {

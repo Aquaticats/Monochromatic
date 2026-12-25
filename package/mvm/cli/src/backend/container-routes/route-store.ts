@@ -21,7 +21,7 @@ import {
 import { join, } from 'node:path';
 
 import { DATA_DIR, } from '../../config.ts';
-import { validateGcloudName, } from '../gcloud/config.ts';
+import { validateGcloudName, } from '../machine-name-rules.ts';
 
 //region Constants
 

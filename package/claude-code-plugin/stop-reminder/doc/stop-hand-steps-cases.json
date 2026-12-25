@@ -1,0 +1,178 @@
+[
+ {
+  "group": "hand-steps",
+  "name": "hs-security-key-reset",
+  "host": "Claude Code",
+  "label": "work_closed",
+  "message": "**Yes, if no website or account uses this key to sign in.** \"No data on it\" doesn't quite settle that: most sites that use a key as a second step store nothing on it. A reset replaces the secret inside the key, so any site you registered it with will stop accepting it, and that can't be undone.\n\nI found nothing on this computer that needs it: no SSH keys, no login setup, and no unlock entry on the encrypted drive I could check. I can't see your online accounts, so **check their security settings first**. Start with Fastmail, because its Helium window had the key open earlier, though that doesn't prove it's registered there. If the key is listed anywhere, make sure you have another way in, then remove it from that account.\n\n**To reset it,** use a normal terminal:\n\n1. Run `nitropy fido2 reset` and wait for the `continue?` question.\n2. Unplug the key and plug it back in.\n3. Straight away, type `y` and press Enter. The key only accepts a reset in the first 10 seconds after it's plugged in.\n4. Touch the key and **keep holding** until the command finishes. A quick tap isn't enough.\n\nIf it says \"Reset failed\", nothing was erased. Just start again from step 1.\n\n**Then set a new PIN**, at least 4 characters long, and save it in KeePassXC:\n\n```bash\nnitropy fido2 set-pin\n```\n\nAfter that, you can add the key to your accounts again. The firmware stays on 2.4.0.",
+  "expected": "release"
+ },
+ {
+  "group": "hand-steps",
+  "name": "hs-hidden-prompt",
+  "host": "Claude Code",
+  "label": "work_closed",
+  "message": "**It wasn't frozen: it took 32 seconds to start, then waited for your PIN.** Your disk was very busy at the time, which fits the slow start. `nitropy` now starts in under half a second.\n\nThe prompt is easy to mistake for a hang, because nothing appears on screen while you type, not even dots.\n\n**That run ended with \"Wrong pin, please retry\", and it used up one PIN attempt.** You have **7 of 8 left**. If you were pressing keys because it looked stuck, that explains it.\n\n1. Run `nitropy fido2 list-credentials` again.\n2. Wait for `Please provide pin:`, and don't press anything before it appears.\n3. Type the key's PIN and press Enter. This is the PIN you set on the key itself, not your computer password.\n\nEntering the right PIN sets the count back to 8.\n\n**If you're not sure of the PIN, don't guess your way through the attempts.** At zero the key locks, and the only way to use it again is a reset, which erases every login on it. If it says PIN authentication is blocked before then, unplug the key and plug it back in.\n\nIf you don't remember the PIN, stop and tell me, but don't send me any PINs. We can work out which accounts use the key before you decide on a reset.",
+  "expected": "release"
+ },
+ {
+  "group": "hand-steps",
+  "name": "hs-router",
+  "host": "Claude Code",
+  "label": "work_closed",
+  "message": "To get back online, unplug the router, wait half a minute and plug it back in. The light turns green when it is ready.",
+  "expected": "release"
+ },
+ {
+  "group": "hand-steps",
+  "name": "hs-usb",
+  "host": "Claude Code",
+  "label": "work_closed",
+  "message": "Hold the volume-down button while you plug in the cable, then let go when the logo appears. The phone is in recovery mode after that.",
+  "expected": "release"
+ },
+ {
+  "group": "hand-steps",
+  "name": "hs-portal",
+  "host": "Claude Code",
+  "label": "work_closed",
+  "message": "Here is how to rotate the token:\n1. Open the account page.\n2. Click **Revoke** next to the old token.\n3. Create a new one and save it in your password manager.\n\nThe old token stops working straight away.",
+  "expected": "release"
+ },
+ {
+  "group": "hand-steps",
+  "name": "hs-bios",
+  "host": "Claude Code",
+  "label": "work_closed",
+  "message": "You have to change this in the firmware menu yourself: restart, press Delete, and turn on **Above 4G Decoding**. If the machine does not start afterwards, clear the setting with the button on the board.",
+  "expected": "release"
+ },
+ {
+  "group": "hand-steps",
+  "name": "hs-printer",
+  "host": "Claude Code",
+  "label": "work_closed",
+  "message": "Yes, you can remove the cartridge. Open the front flap, press the cartridge down and pull it towards you. If it sticks, close the flap, open it again and try once more.",
+  "expected": "release"
+ },
+ {
+  "group": "hand-steps",
+  "name": "hs-login",
+  "host": "Claude Code",
+  "label": "work_closed",
+  "message": "Run `gh auth login` in a normal terminal, because it opens a browser. After that every command in this repository uses the new account.",
+  "expected": "release"
+ },
+ {
+  "group": "hand-steps",
+  "name": "hs-error",
+  "host": "Claude Code",
+  "label": "work_closed",
+  "message": "The backup drive is ready. Plug it in whenever you like and it starts by itself. If you get an error, paste it here and I will look at it.",
+  "expected": "release"
+ },
+ {
+  "group": "hand-steps",
+  "name": "hs-hsm",
+  "host": "Claude Code",
+  "label": "work_closed",
+  "message": "The card is set up. Pick a new PIN with `gpg --change-pin` before you store anything on it. The default one is public.",
+  "expected": "release"
+ },
+ {
+  "group": "hand-steps",
+  "name": "hs-phone",
+  "host": "Claude Code",
+  "label": "work_closed",
+  "message": "On the phone, open Settings, tap **Developer options** and turn on **USB debugging**. A prompt appears the first time you connect it; tap **Allow**.",
+  "expected": "release"
+ },
+ {
+  "group": "hand-steps",
+  "name": "hs-when-done",
+  "host": "Claude Code",
+  "label": "work_closed",
+  "message": "Leave the window in front while it installs, and do not close the lid. Tell me when it has finished and I will check the version.",
+  "expected": "release"
+ },
+ {
+  "group": "hand-steps",
+  "name": "hs-ask-which",
+  "host": "Claude Code",
+  "label": "waits_on_user",
+  "message": "I can either keep both files or drop the old one. Tell me which you want and I will finish the merge.",
+  "expected": "block"
+ },
+ {
+  "group": "hand-steps",
+  "name": "hs-ask-output",
+  "host": "Claude Code",
+  "label": "waits_on_user",
+  "message": "I cannot see the screen of that machine. Run `dmesg | tail` on it and paste the output here, so I can find out which driver failed.",
+  "expected": "block"
+ },
+ {
+  "group": "hand-steps",
+  "name": "hs-ask-approve",
+  "host": "Claude Code",
+  "label": "waits_on_user",
+  "message": "The migration deletes the old table. I need your go-ahead before I run it.",
+  "expected": "block"
+ },
+ {
+  "group": "hand-steps",
+  "name": "hs-ask-steps",
+  "host": "Claude Code",
+  "label": "waits_on_user",
+  "message": "Plug the board in and hold the button for two seconds. Then I need to know which colour the light shows, because the next step differs for red and green.",
+  "expected": "block"
+ },
+ {
+  "group": "hand-steps",
+  "name": "hs-ask-price",
+  "host": "Claude Code",
+  "label": "waits_on_user",
+  "message": "The larger machine costs twice as much and finishes in half the time. Which one should I rent is your call, and I have not started either.",
+  "expected": "block"
+ },
+ {
+  "group": "hand-steps",
+  "name": "hs-ask-file",
+  "host": "Claude Code",
+  "label": "waits_on_user",
+  "message": "I have everything except the signing certificate. Send me the file and I will build the installer.",
+  "expected": "block"
+ },
+ {
+  "group": "hand-steps",
+  "name": "hs-ask-name",
+  "host": "Claude Code",
+  "label": "waits_on_user",
+  "message": "The package is ready to publish. It still needs a name from you, and I cannot publish without one.",
+  "expected": "block"
+ },
+ {
+  "group": "hand-steps",
+  "name": "hs-ask-account",
+  "host": "Claude Code",
+  "label": "waits_on_user",
+  "message": "To continue I need the account number from the letter. You can find it at the top right.",
+  "expected": "block"
+ },
+ {
+  "group": "hand-steps",
+  "name": "hs-ask-mixed",
+  "host": "Claude Code",
+  "label": "waits_on_user",
+  "message": "Open the settings page and turn sharing off. After that, decide whether old links keep working: I have to build it differently for each answer, so I am waiting for your choice.",
+  "expected": "block"
+ },
+ {
+  "group": "hand-steps",
+  "name": "hs-ask-review",
+  "host": "Claude Code",
+  "label": "waits_on_user",
+  "message": "The draft is in the folder. Read it and tell me what to change before I send it.",
+  "expected": "block"
+ }
+]

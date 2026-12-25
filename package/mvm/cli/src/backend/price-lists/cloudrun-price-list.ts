@@ -20,7 +20,7 @@ import {
   PRICE_FETCH_TIMEOUT_MS,
   type PriceListRead,
 } from './price-list-types.ts';
-import { isRecord, } from '../gcloud/record-fields.ts';
+import { isRecord, } from '../plain-record.ts';
 
 //region Constants
 

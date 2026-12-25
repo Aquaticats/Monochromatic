@@ -1,6 +1,5 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { updatePodmanDevToolsImage, } from './backend/podman/default-image.ts';
 import { CACHYOS_IMAGE_NAME, } from './cachyos-image-name.ts';
 import {
   DATA_IMAGES_DIR,
@@ -103,6 +102,10 @@ async function renewPodmanDevToolsIfUbuntuSelected({
     return name === 'ubuntu';
   },))
     return;
+  /**
+   Podman dev-tools image update, loaded only when the Ubuntu image is renewed.
+   */
+  const { updatePodmanDevToolsImage, } = await import('./backend/podman/default-image.ts');
   /**
    Current Podman dev-tools image reference, baked when its digest changed.
    */

@@ -397,7 +397,7 @@ await describe({
       },
     },),
     it({
-      name: 'asks Beam before another Google Cloud offer after one family quota, and keeps the other region',
+      name: 'asks the next region of Google Cloud before a dearer Beam machine after one family quota, and not the refused region again',
       fn: async () => {
         const ran = await runOver({
           beamRefusals: ALWAYS,
@@ -421,7 +421,7 @@ await describe({
           ZONE_A,
           OTHER_REGION_ZONE,
         ],);
-        expect(ran.beamCreates,).toBe(1,);
+        expect(ran.beamCreates,).toBe(0,);
         expect(ran.toldOn,).toEqual([],);
       },
     },),

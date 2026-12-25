@@ -37,6 +37,14 @@ export type AwsRegionRead = {
   readonly types: readonly AwsInstanceType[];
   readonly spotPrices: ReadonlyMap<string, AwsSpotPrice>;
   /**
+   When the spot prices were read, absent where no spot price was asked.
+   */
+  readonly spotPricesReadAt?: string;
+  /**
+   Why the spot prices are stale, absent when they are current.
+   */
+  readonly spotPricesReason?: string;
+  /**
    The region's on-demand price list, absent where on-demand may not be used.
    */
   readonly onDemandPrices?: PriceListRead<readonly AwsOnDemandPrice[]>;

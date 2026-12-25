@@ -148,6 +148,7 @@ export {
 export { beamRunCommit, } from './run-commit.ts';
 export {
   acquireRunCommitLock,
+  isRunCommitLockHeld,
   RunCommitMachineBusyError,
   type RunCommitMachineLock,
 } from '../run-commit/run-commit-lock.ts';
@@ -172,6 +173,7 @@ export {
 } from '../run-commit/run-commit-toolchain.ts';
 export { lockRootOf, } from '../run-commit/run-commit-work-needs.ts';
 export { runCommitNeedsOf, } from '../run-commit/run-commit-work-needs.ts';
+export { linesOfToolsLeftOut, } from '../run-commit/tools-left-out-of-a-run.ts';
 export {
   CONNECTION_LOST_EXIT_STATUS,
   guestCommandOutcomeOf,

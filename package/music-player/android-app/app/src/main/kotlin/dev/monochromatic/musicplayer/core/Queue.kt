@@ -824,17 +824,24 @@ class Queue private constructor(private val rng: Random) {
     // }
     // ```
     /**
-     * Load-order index that [advance] with `natural = true` returns next, without moving the cursor.
-     * In the shuffle modes, when the history has no forward entry, the random pick is appended to the
-     * history now (the cursor stays), so the later natural advance steps onto exactly this pick.
+     * Load-order index of the track worth reading ahead: the one a natural end plays, and where that is this track
+     * again or none, the one Next reaches.
      */
-    fun peekNextNatural(): Int? {
+    fun peekWorthReadingAhead(): Int? =
+        peekNext(natural = true)?.takeUnless { index -> index == currentIndex() } ?: peekNext(natural = false)
+
+    /**
+     * Load-order index that [advance] with the same [natural] returns next, without moving the cursor.
+     * In the shuffle modes, when the history has no forward entry, the random pick is appended to the
+     * history now (the cursor stays), so the later advance steps onto exactly this pick.
+     */
+    fun peekNext(natural: Boolean): Int? {
         /** Cursor position before the peek, or null when the queue is empty. */
         val position: Int? = pos
         if (position == null) {
             return null
         }
-        if (mode == PlaybackMode.REPEAT) {
+        if (natural && mode == PlaybackMode.REPEAT) {
             return order[position]
         }
         if (mode == PlaybackMode.SHUFFLE_PAGE || mode == PlaybackMode.SHUFFLE_ALL) {
@@ -854,7 +861,7 @@ class Queue private constructor(private val rng: Random) {
         if (position + 1 < order.size) {
             return order[position + 1]
         }
-        if (mode == PlaybackMode.IN_ORDER) {
+        if (natural && mode == PlaybackMode.IN_ORDER) {
             return null
         }
         return order[sequentialStart]
