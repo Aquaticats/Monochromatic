@@ -202,6 +202,10 @@ so cyclic payloads terminate instead of exhausting the call stack as upstream's 
 
 Internal key placement and removal build a top-level copy of the freshly-read
 store instead of writing through the caller's object.
+A multi-item `set` copies the store once and places every entry on that copy,
+as upstream does,
+so its time grows with the entries rather than with their
+square.
 Observable store state is unchanged;
 the copies satisfy the repository's readonly-parameter contract.
 The store copies,

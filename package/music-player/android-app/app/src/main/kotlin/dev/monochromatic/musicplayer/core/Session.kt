@@ -40,7 +40,7 @@ data class Session(
     val selected: String? = null,
 
     // What:     `String?` is nullable text, so `selectedDisplay` holds the display path the library showed for the
-    //           selected track, or null when nothing is selected or the store predates this field.
+    //           selected track, or null when nothing is selected.
     // Why:      A Play request reaches a restarted service before any scan has delivered the library, and the media
     //           notification has to name the track it resumes; this is the name the app already showed for it.
     // Gotcha:   `selected` is the identity the resume opens the file by; this is only a label, and the scan's own
