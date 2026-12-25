@@ -2370,7 +2370,8 @@ On the owner's Pixel 6 the lowest priority was kept on the four small cores:
 130.9 songs a minute at default priority with 4 threads,
 55.5 at the lowest with 4,
 96.7 at the lowest with 8;
-nice 9 on the phone was not measured yet.
+nice 9 on the phone was not measured yet;
+the session that started this work measures it on the owner's Pixel 6.
 Both jobs measure with one thread while Android reports thermal status `THERMAL_STATUS_MODERATE` or above,
 and with the count that the phone state allows otherwise (`severalMayMeasure` in `PlayerInFront.kt`;
 Android before 10 reports no thermal status).
