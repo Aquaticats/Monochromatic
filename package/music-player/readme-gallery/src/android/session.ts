@@ -414,6 +414,7 @@ async function runAndroidStep(
         ],
       },);
     }
+    await wait(700,);
     return [];
   }
   if (step.does === 'swipeUp') {
