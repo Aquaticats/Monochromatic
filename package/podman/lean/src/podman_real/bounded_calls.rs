@@ -105,6 +105,28 @@ pub(super) fn output_of(
 }
 
 /// What:
+///     `run_program` runs any program by its name with the arguments given,
+///     under the same bound and with the same empty input as a call of `podman`.
+///     `&str` is borrowed text.
+/// Why:
+///     `service-install` asks the user manager this way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runProgram(program: string, args: string[], limit: number): Output // throws
+/// ```
+pub fn run_program(
+    program: &str,
+    arguments: &[&str],
+    limit: Duration,
+) -> Result<Output, String> {
+    let what: String = format!("{program} {}", arguments.join(" "));
+    let mut command: Command = Command::new(program);
+    command.args(arguments);
+    return collected(command, &what, limit);
+}
+
+/// What:
 ///     `collected` runs a built command with no input,
 ///     keeps all it writes and waits at most `limit`.
 ///     `mut command: Command` takes the command over and may change it.

@@ -67,6 +67,31 @@ pants --no-pantsd export-codegen //package/file-manager/app:run
 
 The package's other targets are defined in [`BUILD`](BUILD).
 
+## Testing the built program
+
+`pants --no-pantsd export-codegen //package/file-manager/app:test.wayland` starts the built
+`monochromatic-file-manager` in the repository's nested Wayland compositor
+(`package/nested-wayland-session/cli`),
+headless and with software rendering,
+so it opens no window on the desktop and needs no graphics card.
+[The test](tests/the_built_file_manager_opens_on_the_start_folder_and_quits.rs)
+gives the file manager a `HOME` of its own,
+`FM_START_DIR` at a fixture folder and `FM_QUIT_MS`,
+waits for its window
+and expects exit status 0,
+its start and quit lines
+and no error line.
+It sets `GDK_DISABLE=vulkan`,
+because GTK's Vulkan renderer picks a graphics card itself.
+The plain `test` task leaves this test out.
+[The module that starts a program in the compositor](../../terminal/app/tests/running_a_built_program_in_a_headless_compositor/mod.rs)
+lies in the terminal's package.
+
+The host needs GTK 4's development files,
+what the compositor's build needs (`pkg-config` finding `wayland-server`,
+`xkbcommon` and `libdrm`),
+and at run time Mesa's EGL with its software renderer and `dbus-daemon`.
+
 ## Platform notes
 
 - Linux (primary):

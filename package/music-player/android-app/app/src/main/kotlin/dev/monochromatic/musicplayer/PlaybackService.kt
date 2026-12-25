@@ -1581,6 +1581,7 @@ class PlaybackService : MediaSessionService() {
             if (heldTree == null && closedUnreadableFolder()) return@launchLoad
             // Named before the list arrives, so that opening this same folder meanwhile stops nothing.
             controller.listsFolder(heldTree?.toString())
+            KeystoreNotices.folderListed(heldTree?.toString())
             /** Tracks the media index lists for the held folder before any remembered difference, or null. */
             val rawIndexed: List<Track>? = if (heldTree == null) {
                 null
@@ -1773,9 +1774,6 @@ class PlaybackService : MediaSessionService() {
             // Set before the first save can run, so that no save removes the selection that is still awaited.
             lastPlaces.awaiting = heldTree != null
             sessionRestored = true
-            if (launchReopened && controller.uiState.queueSize > 0) {
-                KeystoreNotices.firstAlbumListed()
-            }
             // What:     `if (result == FinishLoadResult.KeptUserSelectionDuringLoad) { saveSession() }`
             //           saves immediately ONLY on the kept-tap path. `==` is value equality on the
             //           enum tag; `FinishLoadResult.KeptUserSelectionDuringLoad` reads the named
@@ -1790,6 +1788,10 @@ class PlaybackService : MediaSessionService() {
             // ```
             if (result == FinishLoadResult.KeptUserSelectionDuringLoad) {
                 saveSession()
+            }
+            // With no chosen folder the app's sealed name is the only record, so what kept it shut is final here.
+            if (launchReopened && controller.lastTrackStayedSealed(resolved.selectionUnusable, requestAtStart)) {
+                KeystoreNotices.lastTrackStayedSealed()
             }
             // What:     `if (resolved.selectionLocked) { deferredSelectionJob = scope.launch { ... } }` waits for the
             //           locked saved selection off the load path.
@@ -1807,7 +1809,7 @@ class PlaybackService : MediaSessionService() {
             // }
             // ```
             if (heldTree != null) {
-                restoreLastPlace(heldTree, read, requestAtStart)
+                restoreLastPlace(heldTree, read, requestAtStart, launchReopened = launchReopened)
             } else if (resolved.selectionLocked) {
                 deferredSelectionJob = scope.launch {
                     /** Result of waiting for the locked saved selection and restoring it when it opens. */
@@ -1865,6 +1867,11 @@ class PlaybackService : MediaSessionService() {
                         SelectionOpen.Unusable -> {
                             Log.i(LOG_TAG, "library load found no unlocked cache opening the stored selection")
                         }
+                    }
+                    /** Whether the wait ended with the stored name still shut. */
+                    val stayedSealed: Boolean = restored.open !is SelectionOpen.Opened
+                    if (launchReopened && controller.lastTrackStayedSealed(stayedSealed, requestAtStart)) {
+                        KeystoreNotices.lastTrackStayedSealed()
                     }
                 }
             }
@@ -1950,6 +1957,7 @@ class PlaybackService : MediaSessionService() {
         // Another folder stops the old one's track and drops its list now; the same folder again keeps what plays.
         /** Whether the picked folder is another than the shown one. */
         val anotherFolder: Boolean = controller.openFolder(treeUri.toString())
+        KeystoreNotices.folderListed(treeUri.toString())
         // With no list on screen there is nothing to hold back for: the new one grows batch by batch.
         /** Whether batches of the walk are shown as they come. */
         val showsBatches: Boolean = anotherFolder || controller.uiState.queueSize == 0
@@ -2171,6 +2179,8 @@ class PlaybackService : MediaSessionService() {
         // Why:      No empty session is saved over the stored one, and the folder's return loads afresh.
         sessionRestored = false
         libraryLoaded = false
+        // No chosen folder is open from here, so nothing said for the closed one stays.
+        KeystoreNotices.folderListed(null)
         deferredSelectionJob?.cancel()
         deferredSelectionJob = null
         backgroundWalkJob?.cancel()
@@ -2501,13 +2511,20 @@ class PlaybackService : MediaSessionService() {
     // #restoreLastPlace(folder: URL, read: StoredSessionRead, requestNumber: number): void
     // ```
     /** Restores the last track and position of [folder], paused, without delaying the list. */
-    private fun restoreLastPlace(folder: Uri, read: StoredSessionRead, requestNumber: Int) {
+    private fun restoreLastPlace(
+        folder: Uri,
+        read: StoredSessionRead,
+        requestNumber: Int,
+        launchReopened: Boolean = false,
+    ) {
         deferredSelectionJob = scope.launch {
             /** Chosen place; this waits for the folder's answer and, for a newer sealed track, the key store. */
             val outcome: RestoreOutcome = FolderPlaceRestore(
                 controller = controller,
                 keeper = lastPlaces,
                 walkEnded = { walkFinishedForSelection },
+                // Only a launch that reopens a sealed last track has a line to show.
+                tellStayedSealed = { if (launchReopened) KeystoreNotices.lastTrackStayedSealed() },
             ).apply(
                 FolderPlaceQuestion(
                     folder = folder.toString(),

@@ -10,6 +10,7 @@
  @module
  */
 
+import { gradleMirrorLinesOf, } from './run-commit-gradle-mirror.ts';
 import type { ToolchainPins, } from './toolchain-pins.ts';
 
 //region Constants
@@ -116,8 +117,9 @@ function toolchainFolderOf({
 }
 
 /**
- The lines that install the locked JDK and Android SDK, their packages, and
- export the environment that reaches them.
+ The lines that install the locked JDK and Android SDK, their packages, export
+ the environment that reaches them, and point Gradle at the mirror of Maven
+ Central.
 
  @param androidDigest - digest of the JDK and Android SDK pins
 
@@ -225,6 +227,7 @@ export function androidSdkInstallLinesOf({
     `export ANDROID_HOME=${quotedWord(androidHome,)}`,
     `export ANDROID_SDK_ROOT=${quotedWord(androidSdkRoot,)}`,
     `export PATH=${quotedWord(`${destination}/bin`,)}:${quotedWord(`${androidHome}/platform-tools`,)}:${quotedWord(buildTools,)}:$PATH`,
+    ...gradleMirrorLinesOf(),
   ];
 }
 

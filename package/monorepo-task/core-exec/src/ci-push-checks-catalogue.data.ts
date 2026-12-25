@@ -444,6 +444,19 @@ const QUICK_CHECKS: readonly PushCheck[] = [
   },
   ...DRIFT_CHECKS,
   {
+    // Every package is judged, so a change anywhere under `package/` starts it: a new package is what it exists for.
+    // It reads the root `BUILD` and the list of excused packages too, which are shared inputs.
+    id: 'package-test-kinds',
+    title: 'check that every package has the tests its kind needs',
+    tier: 'quick',
+    platform: 'linux',
+    job: 'quick',
+    marker: `${MARKER_MASTHEAD}-package-test-kinds-v1`,
+    reads: ['package/',],
+    wholeTree: false,
+    alwaysRun: false,
+  },
+  {
     id: 'catalog-specifiers',
     title: 'check every tracked manifest against the catalog policy',
     tier: 'quick',
@@ -787,6 +800,8 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   'package/monorepo-task/core-exec/src/github-actions-step-support*',
   'package/monorepo-task/core-exec/src/repo-tools-setup*',
   'package/monorepo-task/core-exec/src/pants-task-invocation.ts',
+  // The unit test runner reads the list of excused packages through this.
+  'package/monorepo-task/core-exec/src/package-test-kinds-excuses.ts',
   'package/monorepo-task/core-exec/src/processor-allowance.ts',
   'package/monorepo-task/core-exec/src/root-unit-test-discovery.ts',
   'package/monorepo-task/core-exec/src/rust-closure-preparation-repository.ts',
@@ -829,6 +844,53 @@ const ANDROID_APP_CHECKS: readonly PushCheck[] = [
 
 //endregion The Android app
 
+//region The Kotlin linter
+
+/**
+ What builds or runs the Kotlin linter's tests, in place of the shared inputs: they run in the Android app's job, so what
+ builds or runs that job, and their own programs.
+ */
+const LINTER_KOTLIN_SHARED_INPUTS: readonly string[] = [
+  ...ANDROID_APP_SHARED_INPUTS,
+  'package/monorepo-task/core-exec/src/ci-push-checks-linter-kotlin*',
+];
+
+/**
+ The Kotlin linter's own tests, as a second check of the Android app's job: that job installs the JDK, restores a Gradle
+ cache and builds the linter for its `detekt` check anyway, so a change to the app that selects these tests pays for
+ their step alone. A change to the app with no Kotlin source and no change to its `BUILD` file starts no step of theirs.
+
+ Most of what the tests open lies outside the linter's package, so `reads` names it:
+
+ - `IdeKotlinCompilerVersionTest` holds `.idea/kotlinc.xml` to the linter's Kotlin version.
+ - `KotlinSourceCoverageTest` reads the `BUILD` file of each package that runs detekt, and holds every Kotlin source of
+   that package against the paths the file gives detekt. The list names the `BUILD` files of the packages that run
+   detekt today, not every package's, which would start the job on most pushes.
+   `ci-push-checks-linter-kotlin-selection.unit.test.ts` fails when a package that runs detekt is missing here.
+ */
+const LINTER_KOTLIN_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'linter-kotlin',
+    title: 'run the Kotlin linter\'s tests',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'music-player-android-app',
+    marker: `${MARKER_MASTHEAD}-linter-kotlin-v1`,
+    task: '//package/linter/kotlin:test',
+    reads: [
+      'package/linter/kotlin/',
+      '.idea/kotlinc.xml',
+      'package/music-player/android-app/BUILD',
+      'package/**/*.kt',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+    sharedInputs: LINTER_KOTLIN_SHARED_INPUTS,
+  },
+];
+
+//endregion The Kotlin linter
+
 //region The catalogue
 
 /**
@@ -846,6 +908,7 @@ export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...HOST_EVIDENCE_CHECKS,
   ...ENV_LOCAL_JSON_CHECKS,
   ...ANDROID_APP_CHECKS,
+  ...LINTER_KOTLIN_CHECKS,
 ].toSorted(function byId(
   left: PushCheck,
   right: PushCheck,

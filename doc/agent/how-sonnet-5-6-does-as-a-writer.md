@@ -1749,6 +1749,114 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A package for media controls, with the Linux side, 2026-12-24
+
+- **Asked:**
+  a library read before use,
+  a package with its rules,
+  tests on a private bus,
+  two troubleshooting pages.
+- **Time:**
+  about 41 minutes,
+  544 tool calls,
+  a history of 329,000 tokens.
+- **Done:**
+  it read the library whole before building on it,
+  took each of 32 rules out once and saw a test fail each time,
+  and found by that a fault in one of its own tests.
+- **Report against diff:**
+  it says what it did not read line by line,
+  that Windows was only compiled and macOS not,
+  and where it left the plan.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
+### Android keyring notices only when true, 2026-12-24
+
+- **Asked:**
+  three notices,
+  each to be shown false first and then mended.
+- **Time:**
+  about 29 minutes,
+  152 tool calls,
+  a history of 186,000 tokens.
+- **Done:**
+  two mended,
+  the third shown to be impossible on Android and left alone.
+  Four of 34 tests seen failing without the mends.
+- **Report against diff:**
+  it names the calls in `PlaybackService` that no test drives,
+  and a case it only read.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Found songs show while a folder is slow, 2026-12-24
+
+- **Asked:**
+  songs already found must not wait for the next folder.
+- **Time:**
+  about 53 minutes,
+  271 tool calls,
+  a history of 238,000 tokens.
+- **Done:**
+  it found a second cause the brief had wrong:
+  the window lists only when the songs have doubled.
+  It counted the lists it causes,
+  187 without its bound where 12 were allowed.
+- **Report against diff:**
+  it corrects the brief,
+  says the test named there passed in its own run,
+  and names the one start where a silent folder still shows nothing.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A plan for media keys on three systems, 2026-12-24
+
+- **Asked:**
+  one page to build from,
+  every library read in its source,
+  with small programs on a private bus.
+- **Time:**
+  about 14 minutes,
+  243 tool calls,
+  a history of 256,000 tokens.
+- **Done:**
+  it found a library nobody here knew,
+  counted how often each wakes a paused player,
+  and saw that a second copy of the player would take the first one off the bus.
+- **Report against diff:**
+  it says what it did not run,
+  and marks each choice as its own.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The track menu of Android keeps its song, 2026-12-24
+
+- **Asked:**
+  the menu acts on the song it was opened on,
+  and a look at every other place that keeps a row number.
+- **Time:**
+  about 19 minutes.
+- **Done:**
+  four tests seen failing with the neighbour played,
+  and a mend of a few lines.
+  Seven other places are judged one by one.
+- **Report against diff:**
+  it names the one lookup that walks the list on the main thread.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
 ### The kept list of Android never later than today, 2026-12-24
 
 - **Asked:**
@@ -5286,3 +5394,186 @@ which did the same for the container tests.
   the tests beside them with a fixed limit stayed as they were and failed in the landing.
 - **Rounds:**
   One.
+
+### A test fails when what it needs is absent (two packages), 2026-12-24
+
+- **Asked:**
+  Tests that returned early without a manager,
+  Podman or a key counted as passed.
+  Make them fail,
+  and let a run say that it knows of the absence.
+- **Time:**
+  25 minutes,
+  378 tool calls.
+- **Done:**
+  Four commits,
+  a small helper with its own test in each of two packages,
+  every case shown in three states:
+  missing,
+  missing and said,
+  present.
+- **Report against diff:**
+  They agree,
+  down to the table of what was seen.
+- **Found by the session:**
+  Two things beside the task that it had named and rightly left alone:
+  the live Hetzner test ended by deleting every server of the account,
+  and three tasks could not start,
+  because Pants asked `scp` for a version it cannot tell.
+  The session repaired both on the same branch.
+  The helper stands twice,
+  which the rules forbid;
+  the brief had not said where it belongs.
+- **What to watch:**
+  Its list "found and not done" was worth as much as the change.
+  Without a place named for shared code it writes it twice.
+- **Rounds:**
+  None.
+
+### One helper for a test without what it needs, and a skipped test is not a passed one, 2026-12-24
+
+- **Asked:**
+  Move a helper that stood twice into the test harness,
+  and take skipped tests off the `[PASS]` line,
+  after finding out who reads that line.
+- **Time:**
+  24 minutes,
+  301 tool calls.
+- **Done:**
+  Two commits,
+  the red test of the second part shown first,
+  seven guards each with the test that fails without it.
+- **Report against diff:**
+  They agree.
+  It names the readers of the line in another package,
+  what each will do with the new form,
+  and the one sentence there that is no longer true.
+- **Found by the session:**
+  Nothing to change.
+- **What to watch:**
+  The question who reads a line,
+  asked in the brief,
+  gave the most useful paragraph of the report:
+  the wrapper's gate counts these lines.
+- **Rounds:**
+  None.
+
+### podman-lean installs its own hourly timer, 2026-12-24
+
+- **Asked:**
+  A command that writes and enables a service and an hourly timer without ever reloading the user manager,
+  with the steps `cargo-shadow` already had taken into a package both use,
+  and an answer from a real guest on whether a pass ends Podman's pause process.
+- **Time:**
+  80 minutes,
+  516 tool calls:
+  over the hour one task is meant to take.
+- **Done:**
+  Nine commits,
+  a new package,
+  17 guards each with the test that fails without it,
+  the units tried in a rented guest with real Podman.
+- **Report against diff:**
+  They agree.
+  It names what a second install cannot do,
+  what was not tried and one existing fault it did not touch.
+- **Found by the session:**
+  One entry of the container list stood twice,
+  because another writer had added the same file on `main` meanwhile;
+  the test for it stopped the landing.
+- **What to watch:**
+  Its first unit file doubled a `$` as the manual says,
+  and the run in the guest showed that this breaks the program's path.
+  Reading alone would have shipped it.
+- **Rounds:**
+  None.
+
+### Two cargo-shadow tests hold on a busy computer, 2026-12-24
+
+- **Asked:**
+  Repair two tests that failed when the drive was slow,
+  without load made for it and without losing what they guard.
+- **Time:**
+  80 minutes,
+  303 tool calls.
+- **Done:**
+  Three commits in one file;
+  two more tests of the same file repaired,
+  because the delayed syncs showed that they fail too.
+- **Report against diff:**
+  They agree.
+  It says that none of the four repaired tests ran at Google and why,
+  and names one pair of runs it could not explain.
+- **Found by the session:**
+  Nothing to change.
+- **What to watch:**
+  It delayed each sync with `strace` in place of making load,
+  and broke the program on purpose for every guard.
+  On the way it met a fault of `mvm`
+  (a folder nobody makes on a fresh machine),
+  went round it and reported it.
+- **Rounds:**
+  None.
+
+### Lock-holder records of a boot that is over go, 2026-12-24
+
+- **Asked:**
+  Let 564,000 records of an earlier machine ID go
+  without ever removing one that could still explain a lock,
+  and find out whether the rule the issue proposed is sound.
+- **Time:**
+  168 minutes,
+  538 tool calls:
+  far over the hour one task is meant to take.
+- **Done:**
+  Twelve commits:
+  a sweep by the commit service in slices,
+  a file in which a person states that a boot is over,
+  the guards each with the test that fails without it.
+- **Report against diff:**
+  They agree.
+  It says first what is not met:
+  the old records stay until a person writes one line.
+- **Found by the session:**
+  Nothing to change.
+  The linter script the session kept in its scratch folder had been cleaned away after a day,
+  which stopped the landing once.
+- **What to watch:**
+  It refused the rule of the issue
+  ("written before this boot began means ended")
+  with three cases in which it is wrong,
+  instead of building it.
+  The task was too large for one agent:
+  the finding and the sweep would have been two.
+- **Rounds:**
+  None.
+
+### The containers of the early program build get limits, 2026-12-24
+
+- **Asked:**
+  First give two containers limits,
+  which a check on `main` was red for,
+  then test a build ended for memory and compare the time with and without limits.
+- **Time:**
+  68 and 57 minutes,
+  378 tool calls,
+  as two tasks one after the other in one agent.
+- **Done:**
+  Nine commits;
+  a third container without limits found and bounded.
+- **Report against diff:**
+  They agree.
+  It says that no build was compared often enough to promise a time.
+- **Found by the session:**
+  The message for a build that was killed named the memory bound as the only cause.
+  A computer short of memory kills in the same way,
+  so the session made it name both.
+- **What to watch:**
+  The brief asked for status 137.
+  It made a real build run out of memory and found that the usual status is 101,
+  because the kernel kills the compiler and cargo lives on:
+  a test of 137 alone would have been green and useless.
+  It also raised the processors from 8 to 16 where the brief asked for a report,
+  and said so in its first sentence.
+- **Rounds:**
+  None.

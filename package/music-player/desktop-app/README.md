@@ -456,6 +456,10 @@ It needs `flatpak`,
 `flatpak-builder`,
 `git` and a network for the runtime and the crates of `Cargo.lock`;
 compiling has no network.
+The task writes the license notices first,
+with `cargo-about` of the repository's tools
+(`pants --no-pantsd run //:chromapm.install`),
+and ends before it builds anything when that is not on `PATH`.
 `flatpak-builder` runs the host's `appstreamcli compose`,
 which needs the host's loader for SVG pictures:
 on Ubuntu 24.04 without recommended packages,
@@ -2355,6 +2359,8 @@ so Japanese and other scripts still fall back to a system font.
 Inter is licensed under the SIL Open Font License 1.1 (`LICENSES/OFL-1.1.txt`).
 Text sizes are the logical pixel sizes in `ui/theme.slint`,
 and main text is 16px.
+The four sizes a person can change are in `ui/text_size.slint`.
+No other file types a font size in (D161).
 The template editor's template field,
 help signature and field insert column take the window's own font,
 Inter Variable,

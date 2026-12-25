@@ -217,6 +217,17 @@ const DECLARED_BY_EVERY_TASK_AND_NOT_READ: readonly string[] = [
  Inputs one check's tasks declare and do not load, by check.
  */
 const DECLARED_AND_NOT_READ_BY: Readonly<Record<string, readonly string[]>> = {
+  // The generated `BUILD` file declares these root files for every task of the linter's package, and `./gradlew test`
+  // loads none of them.
+  'linter-kotlin': [
+    '.browserslistrc',
+    '.gitignore',
+    'browserslist-data.lock.json',
+    'oxlint.config.ts',
+    'pnpm-lock.yaml',
+    'pnpm-workspace.yaml',
+    'unit_test_exempt_packages.json',
+  ],
   // The scanner's tests and evidence name one file under `.github/`, the push-checks workflow, which is a shared input.
   'build-forbidden-strings-cli': ['.github/',],
   'unit-forbidden-strings-cli': ['.github/',],
