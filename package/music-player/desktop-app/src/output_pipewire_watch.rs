@@ -387,7 +387,7 @@ fn hear_route(
 pub(super) fn listen(
     core: &CoreRc,
     watched: &Arc<Watched>,
-) -> Result<pw::registry::Listener, pw::Error> {
+) -> Result<(pw::registry::Listener, pw::registry::RegistryRc), pw::Error> {
     // What:     `core.get_registry_rc()?` asks for the registry; `?` hands an error to the caller.
     // Why:      The registry announces every object and its going.
     //
@@ -486,5 +486,12 @@ pub(super) fn listen(
             gone.tell(|watch| return watch.removed(id, Instant::now()));
         })
         .register();
-    return Ok(listener);
+    // What:     `(listener, registry)` is a pair of two values, handed back together.
+    // Why:      The callbacks hold the registry only weakly, so the caller has to keep it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [listener, registry];
+    // ```
+    return Ok((listener, registry));
 }

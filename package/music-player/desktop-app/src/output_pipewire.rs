@@ -417,6 +417,10 @@ pub struct Output {
     /// readonly registryListener: Listener;
     /// ```
     _registry_listener: pw::registry::Listener,
+    /// The registry itself,
+    /// which the listener binds objects through;
+    /// dropped after its listener.
+    _registry: pw::registry::RegistryRc,
     /// What the registry said about the output,
     /// and whether to keep silent meanwhile.
     watched: Arc<output_watch::Watched>,
@@ -650,7 +654,7 @@ impl Output {
 
         // Sinks, links and routes are heard on the same connection, before the stream is linked.
         let watched = Arc::new(output_watch::Watched::default());
-        let registry_listener = output_watch::listen(&core, &watched).at_step("registry")?;
+        let (registry_listener, registry) = output_watch::listen(&core, &watched).at_step("registry")?;
 
         thread_loop.start();
 
@@ -677,6 +681,7 @@ impl Output {
         // ```
         return Ok(Output {
             _registry_listener: registry_listener,
+            _registry: registry,
             watched,
             listener: None,
             stream: None,
