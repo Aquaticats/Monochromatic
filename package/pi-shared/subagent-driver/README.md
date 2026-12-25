@@ -6459,6 +6459,9 @@ each written as `--name=value`:
   When a quarter of the cap is left (one quarter derived from measured runs in `TURN_STRETCH_SHARE_DIVISOR`),
   the run is sent one steering message naming the turns left,
   counted on turns other than Pi's own automatic retry attempts so retries alone never draw it.
+  A run that has settled gets none,
+  and neither does one whose cap is so small that the answer to the message would be its last turn
+  (`TURNS_THE_TURN_STRETCH_NEEDS`).
   When the cap is reached,
   the driver cuts any call still open,
   asks for the report,

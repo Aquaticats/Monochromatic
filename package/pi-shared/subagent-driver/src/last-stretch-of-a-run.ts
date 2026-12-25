@@ -1,7 +1,7 @@
 /**
- The last stretch of a run: the wall-clock and turn-cap steering messages that tell the run what is left and what to do, the
- report reserve that cuts a call still open and asks for the report from the reserve on, and the turn cap that does the same for
- a report before ending the run.
+ The last stretch of a run: the wall-clock and turn-cap steering messages that tell the run what is left and what to do, and the
+ report reserve that cuts a call still open and asks for the report from the reserve on. What the turn cap does when it is reached
+ is in `report-at-the-turn-cap.ts`.
 
  A run whose wall clock never reaches these points and stays far below its turn cap hears and notices nothing: a run that is
  quick, or one watched with no wall clock and a high cap, sends no message and writes no summary field.
@@ -9,20 +9,19 @@
  @module
  */
 
-import { setTimeout as wait, } from 'node:timers/promises';
 import {
   FEED_PREVIEW_CHARACTERS,
   MILLISECONDS_PER_SECOND,
-  POLL_MILLISECONDS,
 } from './driver-constants.ts';
 import type { CutCall, } from './driver-types.ts';
 import {
+  abortCutCalls,
   cutCallsOf,
   keyOfCall,
 } from './calls-cut-for-a-report.ts';
 import {
-  REPORT_RESERVE_CEILING_SECONDS,
   REPORT_RESERVE_CUT_ROUNDS,
+  TURNS_THE_TURN_STRETCH_NEEDS,
   lastStretchSecondsForWallClock,
   reportReserveSecondsForWallClock,
   turnStretchTurnsForCap,
@@ -30,7 +29,6 @@ import {
 import {
   lastStretchMessageOf,
   reportAfterCutMessageOf,
-  reportAtTurnCapMessageOf,
   turnStretchMessageOf,
 } from './last-stretch-messages.ts';
 import { MILLISECONDS_PER_MINUTE, } from './overdue-constants.ts';
@@ -49,11 +47,10 @@ export {
 } from './last-stretch-messages.ts';
 
 /**
- What the watch of one run's last stretch does on every look, and at the turn cap before the run ends.
+ What the watch of one run's last stretch does on every look.
  */
 export type LastStretchWatch = {
   readonly look: () => Promise<void>;
-  readonly reachTurnCap: () => Promise<void>;
 };
 
 /**
@@ -138,13 +135,11 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
     turnSteered: boolean;
     cutRounds: number;
     cutCallKeys: Set<string>;
-    turnCapReported: boolean;
   } = {
     steered: false,
     turnSteered: false,
     cutRounds: 0,
     cutCallKeys: new Set<string>(),
-    turnCapReported: false,
   };
 
   /**
@@ -220,43 +215,6 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
   }
 
   /**
-   Aborts the calls a report prompt cut and records the abort, when any call was cut.
-
-   @param calls - the calls cut for the report
-
-   @param abortKind - feed kind of the abort line
-
-   @param deadline - when the wait for the abort's answer must be over
-   */
-  async function abortCutCalls({
-    calls,
-    abortKind,
-    deadline,
-  }: {
-    readonly calls: readonly CutCall[];
-    readonly abortKind: string;
-    readonly deadline: number;
-  },): Promise<void> {
-    if (calls.length === 0) {
-      return;
-    }
-    /**
-     Pi's answer to the abort, which ends the call before the report is asked for.
-     */
-    const aborted = await watch.connection
-      .send({
-        command: { type: 'abort', },
-        deadline,
-      },);
-    watch.record
-      .note({
-        kind: abortKind,
-        success: takenByPi(aborted,),
-        error: outcomeTextOf(aborted,),
-      },);
-  }
-
-  /**
    Cuts the open calls of one report-reserve round and asks for the report.
 
    @param calls - the calls this round cut
@@ -270,6 +228,7 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
         calls,
       },);
     await abortCutCalls({
+      watch,
       calls,
       abortKind: 'call_cut_abort',
       deadline: wallDeadline,
@@ -315,9 +274,14 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
      */
     const atWallStretch = ((lastStretchAt !== undefined) && (Date.now() >= lastStretchAt)) || atReportReserve;
     /**
-     Whether the turn cap's last stretch is due, counted on turns that are not Pi's own automatic retries.
+     Whether the turn cap's last stretch is due, counted on turns that are not Pi's own automatic retries. The answer to the
+     message is a turn of its own, so it goes only where the run keeps a turn after that answer, and only to a run at work: one
+     that has settled needs no turn, and the message would make it take one.
      */
     const atTurnStretch = (!done.turnSteered)
+      && (turnStretchTurns >= TURNS_THE_TURN_STRETCH_NEEDS)
+      && watch.record
+        .isRunning()
       && (watch.record
         .turnCount()
         > 0)
@@ -369,87 +333,7 @@ export function startLastStretchWatch({ watch, }: { readonly watch: WatchRequest
     }
   }
 
-  /**
-   Cuts the calls still open when the turn cap is reached, asks for the report, and waits for one answer or the wait's bound,
-   so the run ends `turn-cap` with the report in its summary.
-   */
-  async function reachTurnCap(): Promise<void> {
-    if (done.turnCapReported) {
-      return;
-    }
-    done.turnCapReported = true;
-    /**
-     The calls Pi still holds open at the cap.
-     */
-    const calls = cutCallsOf({
-      open: watch.record
-        .openCalls(),
-      elapsed: watch.record
-        .millisecondsSoFar(),
-    },);
-    watch.record
-      .noteTurnCapCallsCut(calls,);
-    watch.record
-      .note({
-        kind: 'turn_cap_cut',
-        calls,
-      },);
-    /**
-     The wait's bound: the wall clock, or the report reserve ceiling measured from finished runs, whichever comes first.
-     */
-    const waitDeadline = Math.min(
-      Number.isFinite(wallDeadline,)
-        ? wallDeadline
-        : Number.POSITIVE_INFINITY,
-      Date.now() + (REPORT_RESERVE_CEILING_SECONDS * MILLISECONDS_PER_SECOND),
-    );
-    await abortCutCalls({
-      calls,
-      abortKind: 'turn_cap_abort',
-      deadline: waitDeadline,
-    },);
-    /**
-     The message asking for the report at the cap.
-     */
-    const message = reportAtTurnCapMessageOf({ calls, },);
-    /**
-     What Pi answered.
-     */
-    const answer = await watch.connection
-      .send({
-        command: {
-          type: 'prompt',
-          message,
-          streamingBehavior: 'steer',
-        },
-        deadline: waitDeadline,
-      },);
-    watch.record
-      .note({
-        kind: 'report_at_turn_cap',
-        success: takenByPi(answer,),
-        error: outcomeTextOf(answer,),
-        preview: preview({
-          value: message,
-          length: FEED_PREVIEW_CHARACTERS.inboxMessage,
-        },),
-      },);
-    /* oxlint-disable eslint/no-await-in-loop -- each wait is one look at Pi's answer, bounded until the report arrives or the
-       deadline passes. See doc/lint/sequential-awaits.md. */
-    while ((!watch.record
-      .reportAfterTurnCap())
-      && (Date.now() < waitDeadline)
-      && (!watch.connection
-        .hasExited())) {
-      await wait(POLL_MILLISECONDS,);
-    }
-    /* oxlint-enable eslint/no-await-in-loop */
-  }
-
-  return {
-    look,
-    reachTurnCap,
-  };
+  return { look, };
 }
 
 /**

@@ -43,6 +43,11 @@ export const CUT_CALL_THEN_SILENT_SCENARIO = 'cut-call-then-silent';
 export const HEARS_TURN_STRETCH_SCENARIO = 'hears-turn-stretch';
 
 /**
+ The scenario whose run writes its report and settles inside the turn cap's last stretch, before the driver looks.
+ */
+export const SETTLES_IN_THE_TURN_STRETCH_SCENARIO = 'settles-in-the-turn-stretch';
+
+/**
  The scenario whose run reaches its turn cap with a call open, has it cut, and writes the report the cap asks for.
  */
 export const REPORTS_AT_TURN_CAP_SCENARIO = 'reports-at-turn-cap';
@@ -215,6 +220,19 @@ export async function playLastStretchPrompt(command: PiRecord,): Promise<boolean
     }
     await writeLogLine(`marker took ${message}`,);
     finishRun('the report written after the turn notice',);
+    return true;
+  }
+  if (scenario === SETTLES_IN_THE_TURN_STRETCH_SCENARIO) {
+    answer({ id, },);
+    if (seen.prompts > 1) {
+      finishRun('an answer to a message nobody needed',);
+      return true;
+    }
+    emit({ type: 'agent_start', },);
+    for (let turn = 0; turn < TURNS_BEFORE_THE_TURN_STRETCH; turn += 1) {
+      emit({ type: 'turn_start', },);
+    }
+    finishRun('the report of a run that needs no notice',);
     return true;
   }
   if (scenario === REPORTS_AT_TURN_CAP_SCENARIO) {

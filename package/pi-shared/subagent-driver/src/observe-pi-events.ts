@@ -37,6 +37,7 @@ import {
   textOf,
 } from './read-pi-fields.ts';
 import { startRunTallies, } from './run-tallies.ts';
+import { startCountingTurnsOfARun, } from './turns-a-run-has-started.ts';
 
 /**
  What Pi reports of its own session, measured on the run's own clock rather than the epoch's.
@@ -94,22 +95,15 @@ export function startObservingPiRun({
     millisecondsSoFar,
   },);
   /**
+   The turns Pi started, and which of them were its own retries.
+   */
+  const turns = startCountingTurnsOfARun();
+  /**
    What changes during the run.
    */
   const state: {
     running: boolean;
     settled: number;
-    turns: number;
-
-    /**
-     How many turns Pi started other than its own automatic retry attempts after a rate limit.
-     */
-    turnsWithoutPiRetries: number;
-
-    /**
-     Whether the next turn_start is an attempt Pi's own automatic retry asked for.
-     */
-    piRetryTurnOwed: boolean;
 
     /**
      What the run's assistant messages have answered so far: the last text, the longest text since the last prompt the driver
@@ -150,9 +144,6 @@ export function startObservingPiRun({
   } = {
     running: false,
     settled: 0,
-    turns: 0,
-    turnsWithoutPiRetries: 0,
-    piRetryTurnOwed: false,
     answers: startAssistantAnswersOfARun(),
     compaction: { compacting: false, },
   };
@@ -262,18 +253,15 @@ export function startObservingPiRun({
       [
         'turn_start',
         function onTurnStart(): void {
-          state.turns += 1;
-          state.turnsWithoutPiRetries += state.piRetryTurnOwed ? 0 : 1;
-          state.piRetryTurnOwed = false;
           note({
             kind: 'turn_start',
-            n: state.turns,
+            n: turns.turnStarted(),
           },);
         },
       ],
       [
         'auto_retry_start',
-        function onAutoRetryStart(): void { state.piRetryTurnOwed = true; },
+        turns.retryAsked,
       ],
       [
         'tool_execution_start',
@@ -302,7 +290,7 @@ export function startObservingPiRun({
       [
         'auto_retry_end',
         function onAutoRetryEnd({ event, }: EventObservation,): void {
-          state.piRetryTurnOwed = false;
+          turns.retryEnded();
           if (event.success === true) {
             // Pi's retry ended in a reply that worked, and the reply itself is what clears the error it answered.
             return;
@@ -387,8 +375,8 @@ export function startObservingPiRun({
     settledCount: function settledCount(): number {
       return state.settled;
     },
-    turnCount: function turnCount(): number { return state.turns; },
-    turnsWithoutPiRetries: function turnsWithoutPiRetries(): number { return state.turnsWithoutPiRetries; },
+    turnCount: turns.all,
+    turnsWithoutPiRetries: turns.withoutPiRetries,
     lastAssistantText: answers.lastText,
     longestAssistantText: answers.longestText,
     lastAnswerWasEmpty: answers.lastAnswerWasEmpty,

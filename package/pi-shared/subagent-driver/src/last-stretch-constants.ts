@@ -89,6 +89,15 @@ export function reportReserveSecondsForWallClock({ wallSeconds, }: { readonly wa
 export const TURN_STRETCH_SHARE_DIVISOR: number = 4;
 
 /**
+ Turns the turn last stretch must hold for the steering message to go at all: one for the answer to the message and one the run
+ has left after it.
+
+ The answer is itself a turn. With a single turn left the message would spend it, and a run about to end by itself would end at
+ its turn cap instead: with a cap of three, twenty cases of `drive-pi-subagent.unit.test.ts` ended so on 2026-12-25.
+ */
+export const TURNS_THE_TURN_STRETCH_NEEDS: number = 2;
+
+/**
  How many times the report reserve cuts tools still open and asks for the report.
 
  Two: the first cuts whatever is open when the reserve is first looked at, and the second cuts a call the run starts after that

@@ -33,7 +33,10 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   POLL_MILLISECONDS,
   SCRATCH_ROOT_VARIABLE,
+  TURN_STRETCH_SHARE_DIVISOR,
+  TURNS_THE_TURN_STRETCH_NEEDS,
   type RunSummary,
+  turnStretchTurnsForCap,
 } from '../dist/final/node/index.mjs';
 import {
   CLOCK_NOTICE_THEN_TURN_SCENARIO,
@@ -43,6 +46,7 @@ import {
   LATE_CALL_AFTER_RESERVE_SCENARIO,
   REPORTS_AFTER_LAST_STRETCH_SCENARIO,
   REPORTS_AT_TURN_CAP_SCENARIO,
+  SETTLES_IN_THE_TURN_STRETCH_SCENARIO,
   SILENT_AT_TURN_CAP_SCENARIO,
   TURN_NOTICE_THEN_CLOCK_SCENARIO,
 } from './stand-in-pi-last-stretch-plays-fixture.ts';
@@ -359,6 +363,32 @@ await describe({
         },);
         expect(steering,).toBeDefined();
         expect(run.feed.some((entry,) => entry.kind === 'turn_stretch',),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'sends no notice to a run that has settled, so its report stays its last message',
+      fn: async () => {
+        const run = await runDriver({
+          scenario: SETTLES_IN_THE_TURN_STRETCH_SCENARIO,
+          wallSeconds: 60,
+          extraOptions: [],
+          turnCap: 8,
+        },);
+        expect(run.summary.endReason,).toBe('idle',);
+        expect(run.summary.turnStretch,).toBeUndefined();
+        expect(run.summary.lastAssistantText,).toBe('the report of a run that needs no notice',);
+        expect(run.sentCommands.filter((command,) => command.type === 'prompt',),).toHaveLength(1,);
+      },
+    },),
+    it({
+      name: 'leaves the stretch too small for a notice at the largest cap where its answer would be the last turn',
+      fn: () => {
+        /**
+         The largest cap whose last stretch holds too few turns for the notice and its answer.
+         */
+        const turnCap = TURN_STRETCH_SHARE_DIVISOR * (TURNS_THE_TURN_STRETCH_NEEDS - 1);
+        expect(turnStretchTurnsForCap({ turnCap, },),).toBeLessThan(TURNS_THE_TURN_STRETCH_NEEDS,);
+        expect(turnStretchTurnsForCap({ turnCap: turnCap + 1, },),).toBe(TURNS_THE_TURN_STRETCH_NEEDS,);
       },
     },),
     it({

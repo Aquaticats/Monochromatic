@@ -143,6 +143,7 @@ export {
   REPORT_RESERVE_CUT_ROUNDS,
   REPORT_RESERVE_SHARE_DIVISOR,
   TURN_STRETCH_SHARE_DIVISOR,
+  TURNS_THE_TURN_STRETCH_NEEDS,
   lastStretchSecondsForWallClock,
   reportReserveSecondsForWallClock,
   turnStretchTurnsForCap,
