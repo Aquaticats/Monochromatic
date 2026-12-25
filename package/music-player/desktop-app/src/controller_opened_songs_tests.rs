@@ -70,6 +70,29 @@ fn drain_reports(
     }
 }
 
+/// Collects the songs a controller measures from now on.
+/// Why:
+/// a level read from the cache and one measured anew are the same number,
+/// so only the measuring itself tells the two apart.
+fn note_what_is_measured(controller: &mut Controller) -> Arc<Mutex<Vec<PathBuf>>> {
+    let measured: Arc<Mutex<Vec<PathBuf>>> = Arc::default();
+    let sink = Arc::clone(&measured);
+    #[cfg_attr(
+        dylint_lib = "monochromatic_lint_closure",
+        expect(
+            avoidable_closure,
+            reason = "Arc::new stores the callback past the call and the dyn Fn needs a static closure"
+        )
+    )]
+    let notify: crate::sweep_report::MeasureNotify = Arc::new(
+        move |path: &Path, _stamp: crate::sweep_report::FileStamp, _decision: &truepeak_core::Decision| {
+            sink.lock().expect("measured").push(path.to_path_buf());
+        },
+    );
+    controller.music_folder_start.measure_notify = Some(notify);
+    return measured;
+}
+
 fn put_song(
     folder: &Path,
     name: &str,
@@ -528,7 +551,9 @@ fn levels_go_to_the_private_cache_and_are_found_again_under_another_list() {
         crate::peakcache_events::keystore_notice_sink_from(|_event| {}),
     );
     let (mut second, _second_updates, second_reports) = controller_with(&tree, cache_second);
+    let measured_anew: Arc<Mutex<Vec<PathBuf>>> = note_what_is_measured(&mut second);
     put_song(&tree.path("one"), "d.flac");
+    let song_d: PathBuf = tree.path("one/d.flac");
     second.named_paths_how = Some(HowToLook {
         mount_points: vec![tree.path("one"), tree.path("two")],
         ask: Arc::new(crate::named_paths::kind_of) as Ask,
@@ -536,19 +561,25 @@ fn levels_go_to_the_private_cache_and_are_found_again_under_another_list() {
     });
     // Another list: a different song first and a different second song, one of them the same file.
     second.handle_command(Command::OpenNamed {
-        paths: vec![tree.path("one/d.flac"), song_a.clone()],
+        paths: vec![song_d.clone(), song_a.clone()],
         start_playing: false,
         auto_play: false,
         playback_mode: PlaybackMode::InOrder,
     });
     let second_deadline = Instant::now() + PROMPT;
-    while !(second.queue.len() == 2 && second.peaks.get_path(&song_a).is_some()) {
+    // The song no list held before is measured, which shows that this test sees a measuring.
+    while !(second.queue.len() == 2
+        && second.peaks.get_path(&song_a).is_some()
+        && measured_anew.lock().expect("measured").contains(&song_d))
+    {
         assert!(
             Instant::now() < second_deadline,
             "the saved level was not found under another list"
         );
         drain_reports(&mut second, &second_reports);
         second.poll_folder_wait();
+        // No sound loop runs here either, so nothing else lets the sweep go on.
+        second.heard_until_sound = None;
         second.poll_music_folder_events();
         second.poll_restore_events();
         second.poll_pending_peak();
@@ -562,6 +593,10 @@ fn levels_go_to_the_private_cache_and_are_found_again_under_another_list() {
             .gain,
         saved_a,
         "the same file's level came back from the private cache under another list"
+    );
+    assert!(
+        !measured_anew.lock().expect("measured").contains(&song_a),
+        "the saved level is read from the private cache and not measured anew"
     );
     let cache_second_handle = second.peaks.clone();
     second.close();
@@ -585,19 +620,7 @@ fn levels_measured_before_the_private_cache_opens_are_written_once_it_opens() {
         release_rx,
     );
     let (mut first, _first_updates, first_reports) = controller_with(&tree, cache);
-    let measured: Arc<Mutex<Vec<PathBuf>>> = Arc::default();
-    let sink = Arc::clone(&measured);
-    #[cfg_attr(
-        dylint_lib = "monochromatic_lint_closure",
-        expect(
-            avoidable_closure,
-            reason = "Arc::new stores the callback past the call and the dyn Fn needs a static closure"
-        )
-    )]
-    let notify: crate::sweep_report::MeasureNotify = Arc::new(move |path: &Path, _stamp: crate::sweep_report::FileStamp, _decision: &truepeak_core::Decision| {
-        sink.lock().expect("measured").push(path.to_path_buf());
-    });
-    first.music_folder_start.measure_notify = Some(notify);
+    let measured: Arc<Mutex<Vec<PathBuf>>> = note_what_is_measured(&mut first);
     let song_a: PathBuf = tree.path("one/a.flac");
     let song_b: PathBuf = tree.path("two/b.flac");
     first.named_paths_how = Some(HowToLook {
