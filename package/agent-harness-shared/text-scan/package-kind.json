@@ -1,0 +1,5 @@
+{
+  "largeOrHostileInputTests": [
+    "src/splitting.unit.test.ts"
+  ]
+}

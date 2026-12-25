@@ -112,6 +112,11 @@ pub mod remote_prepare_gate_check_lines;
 #[path = "remote_ready_program_build.rs"]
 pub mod remote_ready_program_build;
 
+/// The bounds of that build's containers,
+/// and how a container ended for memory shows.
+#[path = "remote_ready_program_build_bounds.rs"]
+pub mod remote_ready_program_build_bounds;
+
 /// That build running beside the making of the machine.
 #[path = "remote_ready_program_thread.rs"]
 pub mod remote_ready_program_thread;

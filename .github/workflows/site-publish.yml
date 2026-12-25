@@ -211,7 +211,10 @@ jobs:
         retention-days: 7
 
     - name: Serve the checked-in Caddy block
-      run: pants --no-pantsd export-codegen //package/ssg/aquati.cat:test.caddy-block
+      # The file test:caddy-block runs, outside that target's sandbox: the sandbox links the store packages of every
+      # workspace package it holds, the task CLI among them, which this job's filtered install leaves out, so the target
+      # stopped here on "store folder ... is missing" (run 51698786651).
+      run: pants --no-pantsd run //:node -- package/ssg/aquati.cat/src/build/caddy-block.integration.test.ts
 
     - name: Sweep the build
       run: pants --no-pantsd run //:node -- package/ssg/aquati.cat/sweep/run-the-sweep-over-a-build.ts --dist package/ssg/aquati.cat/dist
@@ -248,10 +251,11 @@ jobs:
         persist-credentials: false
         filter: blob:none
         # Only what this job reads (the owner, 2026-12-06: "Check out only what it reads (Recommended)"): the pinned Node
-        # setup action and chromapm.lock.json, which cone mode keeps with every file at the root.
-        # publish/site-publish-sparse-checkout.unit.test.ts holds this job to that list.
+        # setup action, the programs that action runs, and chromapm.lock.json, which cone mode keeps with every file at the
+        # root. publish/site-publish-sparse-checkout.unit.test.ts holds this job to that list.
         sparse-checkout: |
           .github/actions/pants-setup
+          package/monorepo-task/core-exec/src
 
     - name: Set up the pinned Node
       uses: ./.github/actions/pants-setup
@@ -376,6 +380,7 @@ jobs:
         sparse-checkout: |
           .github
           package/async-time/core
+          package/cachyos-image/core
           package/caught-value/core
           package/config/rolldown
           package/config/typescript
@@ -395,12 +400,14 @@ jobs:
           package/repository-link/check
           package/shell-argument/core
           package/ssg/aquati.cat
+          package/terminal-recording/recorder
           package/test-harness/core
           package/test-harness/core-diagnostic
           package/test-harness/core-expect
           package/test-harness/core-matrix
           package/test-harness/core-sandbox
           package/type-guard/core
+          package/upstream-fork/p-limit
           patches
 
     - name: Set up node, pnpm and the task CLI
@@ -484,6 +491,7 @@ jobs:
         sparse-checkout: |
           .github
           package/async-time/core
+          package/cachyos-image/core
           package/caught-value/core
           package/config/rolldown
           package/config/typescript
@@ -503,12 +511,14 @@ jobs:
           package/repository-link/check
           package/shell-argument/core
           package/ssg/aquati.cat
+          package/terminal-recording/recorder
           package/test-harness/core
           package/test-harness/core-diagnostic
           package/test-harness/core-expect
           package/test-harness/core-matrix
           package/test-harness/core-sandbox
           package/type-guard/core
+          package/upstream-fork/p-limit
           patches
 
     - name: Set up node, pnpm and the task CLI
@@ -561,6 +571,7 @@ jobs:
         sparse-checkout: |
           .github
           package/async-time/core
+          package/cachyos-image/core
           package/caught-value/core
           package/config/rolldown
           package/config/typescript
@@ -580,12 +591,14 @@ jobs:
           package/repository-link/check
           package/shell-argument/core
           package/ssg/aquati.cat
+          package/terminal-recording/recorder
           package/test-harness/core
           package/test-harness/core-diagnostic
           package/test-harness/core-expect
           package/test-harness/core-matrix
           package/test-harness/core-sandbox
           package/type-guard/core
+          package/upstream-fork/p-limit
           patches
 
     - name: Set up node, pnpm and the task CLI

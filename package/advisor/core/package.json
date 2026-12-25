@@ -4,7 +4,7 @@
   "description": "Host-neutral Advisor core: scoped reviewer selection, serialized review context, and bounded completion recovery on model-resolution, transcript, and theme ports",
   "type": "module",
   "private": true,
-  "version": "0.0.89",
+  "version": "0.0.90",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

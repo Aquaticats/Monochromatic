@@ -1749,6 +1749,207 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A package for media controls, with the Linux side, 2026-12-24
+
+- **Asked:**
+  a library read before use,
+  a package with its rules,
+  tests on a private bus,
+  two troubleshooting pages.
+- **Time:**
+  about 41 minutes,
+  544 tool calls,
+  a history of 329,000 tokens.
+- **Done:**
+  it read the library whole before building on it,
+  took each of 32 rules out once and saw a test fail each time,
+  and found by that a fault in one of its own tests.
+- **Report against diff:**
+  it says what it did not read line by line,
+  that Windows was only compiled and macOS not,
+  and where it left the plan.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
+### Android keyring notices only when true, 2026-12-24
+
+- **Asked:**
+  three notices,
+  each to be shown false first and then mended.
+- **Time:**
+  about 29 minutes,
+  152 tool calls,
+  a history of 186,000 tokens.
+- **Done:**
+  two mended,
+  the third shown to be impossible on Android and left alone.
+  Four of 34 tests seen failing without the mends.
+- **Report against diff:**
+  it names the calls in `PlaybackService` that no test drives,
+  and a case it only read.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### Found songs show while a folder is slow, 2026-12-24
+
+- **Asked:**
+  songs already found must not wait for the next folder.
+- **Time:**
+  about 53 minutes,
+  271 tool calls,
+  a history of 238,000 tokens.
+- **Done:**
+  it found a second cause the brief had wrong:
+  the window lists only when the songs have doubled.
+  It counted the lists it causes,
+  187 without its bound where 12 were allowed.
+- **Report against diff:**
+  it corrects the brief,
+  says the test named there passed in its own run,
+  and names the one start where a silent folder still shows nothing.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### A plan for media keys on three systems, 2026-12-24
+
+- **Asked:**
+  one page to build from,
+  every library read in its source,
+  with small programs on a private bus.
+- **Time:**
+  about 14 minutes,
+  243 tool calls,
+  a history of 256,000 tokens.
+- **Done:**
+  it found a library nobody here knew,
+  counted how often each wakes a paused player,
+  and saw that a second copy of the player would take the first one off the bus.
+- **Report against diff:**
+  it says what it did not run,
+  and marks each choice as its own.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The track menu of Android keeps its song, 2026-12-24
+
+- **Asked:**
+  the menu acts on the song it was opened on,
+  and a look at every other place that keeps a row number.
+- **Time:**
+  about 19 minutes.
+- **Done:**
+  four tests seen failing with the neighbour played,
+  and a mend of a few lines.
+  Seven other places are judged one by one.
+- **Report against diff:**
+  it names the one lookup that walks the list on the main thread.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  one.
+
+### The kept list of Android never later than today, 2026-12-24
+
+- **Asked:**
+  the first rows as early as on main,
+  the whole list as soon as it is read,
+  measured in turns.
+- **Time:**
+  about 79 minutes.
+- **Done:**
+  the walk shows its rows at once and the kept list takes their place.
+  At 20,000 songs the whole list stands after 2.9 s and not 11.8,
+  the last place after 3.0 and not 12.1,
+  medians of five.
+- **Report against diff:**
+  it says that two of five starts were later with their first row,
+  that 100,000 songs were not measured,
+  and that folders in the media index never use this way.
+- **Found by the session:**
+  nothing to send back.
+- **Rounds:**
+  three,
+  two of them by handover.
+
+### The last round on the Windows laptop, 2026-12-24
+
+- **Asked:**
+  one commit,
+  every package,
+  and a restart with a folder saved in other upper and lower case.
+- **Time:**
+  about 57 minutes.
+- **Done:**
+  2,235 desktop tests pass.
+  The restart it was asked to try showed a real fault:
+  every song of that folder stood in the list twice.
+- **Report against diff:**
+  it names which commit saw which tests,
+  and that its own setup had failed the first runs.
+- **Found by the session:**
+  the comparison went by path,
+  which it had itself named as open for macOS.
+  The session put the comparison in that the player already had,
+  and asked the Mac once whether it holds there.
+- **Rounds:**
+  one,
+  and a mend by the session.
+
+### The folder pane of Android composes what is seen, 2026-12-24
+
+- **Asked:**
+  no more names composed than stand on the screen,
+  the same picture,
+  and how long the pane stays empty at first.
+- **Time:**
+  about 105 minutes in this run,
+  after 36 in the one before.
+- **Done:**
+  65 names composed and not 100,000,
+  with 90 pictures the same pixel for pixel and a control that differs.
+  Asked for the empty moment,
+  it measured it,
+  and mended it at 10,000 folders.
+- **Report against diff:**
+  it names two slow turns it cannot explain,
+  and a test that fails on main too.
+- **Found by the session:**
+  nothing in its own change.
+  The session mended the test on main.
+- **Rounds:**
+  two,
+  by handover.
+
+### The keyring notices only when they are true, 2026-12-24
+
+- **Asked:**
+  two messages that could show for the wrong folder,
+  read in the code and shown by nothing.
+- **Time:**
+  about 60 minutes.
+- **Done:**
+  both were real and are shown by tests.
+  The window now knows whether the open folder needs the keyring at all,
+  which also takes down the line in Settings and spares a needless prompt.
+- **Report against diff:**
+  it says that one of its tests had waited ten minutes for a write nobody was sure to make,
+  and which commit the whole suite had not seen.
+- **Found by the session:**
+  nothing to send back.
+  The session ran the linter of the package,
+  which the run had left out.
+- **Rounds:**
+  one.
+
 ### The last round on the Mac, 2026-12-24
 
 - **Asked:**
@@ -5161,5 +5362,218 @@ which did the same for the container tests.
   A test that is red before the work hides what the work adds.
   The writer compared "still fails" and not the list of names.
   A brief for such a case asks for the difference between the two failures.
+- **Rounds:**
+  None.
+
+### A call to a machine at Google takes as long as its command, 2026-12-24
+
+- **Asked:**
+  Find out what a call that does nothing spends 12 to 16 s on,
+  and take away what is ours.
+- **Time:**
+  Two parts,
+  68 minutes for the second,
+  about 700,000 tokens read by its last answers.
+- **Done:**
+  Kept SSH connections with tests against a stand-in guest,
+  and checks on real machines.
+- **Report against diff:**
+  They agree.
+  It names two earlier full runs that failed and says what it changed for them.
+- **Found by the session:**
+  One point after the first report:
+  the kept connection stood in the control group of the call that opened it,
+  so a service that ended would have cut the commands of others.
+  The second part put it into a scope of its own,
+  with a control that is red without it.
+  The session landed it after running one test file alone that had passed its 30 s limit in the full run.
+- **What to watch:**
+  Its transcript had grown to three times the mark at which a fresh agent is cheaper.
+  It raised waits in its own tests for a busy computer,
+  which hides nothing here because they wait for an event;
+  the tests beside them with a fixed limit stayed as they were and failed in the landing.
+- **Rounds:**
+  One.
+
+### A test fails when what it needs is absent (two packages), 2026-12-24
+
+- **Asked:**
+  Tests that returned early without a manager,
+  Podman or a key counted as passed.
+  Make them fail,
+  and let a run say that it knows of the absence.
+- **Time:**
+  25 minutes,
+  378 tool calls.
+- **Done:**
+  Four commits,
+  a small helper with its own test in each of two packages,
+  every case shown in three states:
+  missing,
+  missing and said,
+  present.
+- **Report against diff:**
+  They agree,
+  down to the table of what was seen.
+- **Found by the session:**
+  Two things beside the task that it had named and rightly left alone:
+  the live Hetzner test ended by deleting every server of the account,
+  and three tasks could not start,
+  because Pants asked `scp` for a version it cannot tell.
+  The session repaired both on the same branch.
+  The helper stands twice,
+  which the rules forbid;
+  the brief had not said where it belongs.
+- **What to watch:**
+  Its list "found and not done" was worth as much as the change.
+  Without a place named for shared code it writes it twice.
+- **Rounds:**
+  None.
+
+### One helper for a test without what it needs, and a skipped test is not a passed one, 2026-12-24
+
+- **Asked:**
+  Move a helper that stood twice into the test harness,
+  and take skipped tests off the `[PASS]` line,
+  after finding out who reads that line.
+- **Time:**
+  24 minutes,
+  301 tool calls.
+- **Done:**
+  Two commits,
+  the red test of the second part shown first,
+  seven guards each with the test that fails without it.
+- **Report against diff:**
+  They agree.
+  It names the readers of the line in another package,
+  what each will do with the new form,
+  and the one sentence there that is no longer true.
+- **Found by the session:**
+  Nothing to change.
+- **What to watch:**
+  The question who reads a line,
+  asked in the brief,
+  gave the most useful paragraph of the report:
+  the wrapper's gate counts these lines.
+- **Rounds:**
+  None.
+
+### podman-lean installs its own hourly timer, 2026-12-24
+
+- **Asked:**
+  A command that writes and enables a service and an hourly timer without ever reloading the user manager,
+  with the steps `cargo-shadow` already had taken into a package both use,
+  and an answer from a real guest on whether a pass ends Podman's pause process.
+- **Time:**
+  80 minutes,
+  516 tool calls:
+  over the hour one task is meant to take.
+- **Done:**
+  Nine commits,
+  a new package,
+  17 guards each with the test that fails without it,
+  the units tried in a rented guest with real Podman.
+- **Report against diff:**
+  They agree.
+  It names what a second install cannot do,
+  what was not tried and one existing fault it did not touch.
+- **Found by the session:**
+  One entry of the container list stood twice,
+  because another writer had added the same file on `main` meanwhile;
+  the test for it stopped the landing.
+- **What to watch:**
+  Its first unit file doubled a `$` as the manual says,
+  and the run in the guest showed that this breaks the program's path.
+  Reading alone would have shipped it.
+- **Rounds:**
+  None.
+
+### Two cargo-shadow tests hold on a busy computer, 2026-12-24
+
+- **Asked:**
+  Repair two tests that failed when the drive was slow,
+  without load made for it and without losing what they guard.
+- **Time:**
+  80 minutes,
+  303 tool calls.
+- **Done:**
+  Three commits in one file;
+  two more tests of the same file repaired,
+  because the delayed syncs showed that they fail too.
+- **Report against diff:**
+  They agree.
+  It says that none of the four repaired tests ran at Google and why,
+  and names one pair of runs it could not explain.
+- **Found by the session:**
+  Nothing to change.
+- **What to watch:**
+  It delayed each sync with `strace` in place of making load,
+  and broke the program on purpose for every guard.
+  On the way it met a fault of `mvm`
+  (a folder nobody makes on a fresh machine),
+  went round it and reported it.
+- **Rounds:**
+  None.
+
+### Lock-holder records of a boot that is over go, 2026-12-24
+
+- **Asked:**
+  Let 564,000 records of an earlier machine ID go
+  without ever removing one that could still explain a lock,
+  and find out whether the rule the issue proposed is sound.
+- **Time:**
+  168 minutes,
+  538 tool calls:
+  far over the hour one task is meant to take.
+- **Done:**
+  Twelve commits:
+  a sweep by the commit service in slices,
+  a file in which a person states that a boot is over,
+  the guards each with the test that fails without it.
+- **Report against diff:**
+  They agree.
+  It says first what is not met:
+  the old records stay until a person writes one line.
+- **Found by the session:**
+  Nothing to change.
+  The linter script the session kept in its scratch folder had been cleaned away after a day,
+  which stopped the landing once.
+- **What to watch:**
+  It refused the rule of the issue
+  ("written before this boot began means ended")
+  with three cases in which it is wrong,
+  instead of building it.
+  The task was too large for one agent:
+  the finding and the sweep would have been two.
+- **Rounds:**
+  None.
+
+### The containers of the early program build get limits, 2026-12-24
+
+- **Asked:**
+  First give two containers limits,
+  which a check on `main` was red for,
+  then test a build ended for memory and compare the time with and without limits.
+- **Time:**
+  68 and 57 minutes,
+  378 tool calls,
+  as two tasks one after the other in one agent.
+- **Done:**
+  Nine commits;
+  a third container without limits found and bounded.
+- **Report against diff:**
+  They agree.
+  It says that no build was compared often enough to promise a time.
+- **Found by the session:**
+  The message for a build that was killed named the memory bound as the only cause.
+  A computer short of memory kills in the same way,
+  so the session made it name both.
+- **What to watch:**
+  The brief asked for status 137.
+  It made a real build run out of memory and found that the usual status is 101,
+  because the kernel kills the compiler and cargo lives on:
+  a test of 137 alone would have been green and useless.
+  It also raised the processors from 8 to 16 where the brief asked for a report,
+  and said so in its first sentence.
 - **Rounds:**
   None.

@@ -251,7 +251,7 @@ with continuation lines to the next blank line or heading.
 The check reports duplicate codes,
 malformed or misplaced code lines,
 codes the forbidden-strings appendixes reserve or reject,
-and every rule over the 50-word or 200-grapheme-cluster RLM limit.
+and every rule over the 200-grapheme-cluster RLM limit.
 `RLM` counting skips the code prefix,
 line indentation and Markdown link destinations,
 keeps titles and inline code,
@@ -1245,6 +1245,132 @@ unapproved and non-final,
 written by the round of 2026-12-18,
 citing no owner acceptance and no review by another vendor.
 
+## Release step programs
+
+The steps of `.github/workflows/ide-release.yml` that decide something are programs in `src/`,
+one command per step,
+and each program's header lists the variables and arguments it reads.
+They import only `node:` modules and their sibling files.
+
+A release workflow of another product can run these as they are:
+
+- `src/detect-release-from-cargo-version.ts`:
+  reads one Cargo package's version,
+  compares it with the version before a push,
+  and writes `should_build`,
+  `dry_run`,
+  `version`,
+  `tag` and `tag_exists`.
+- `src/check-runner-architecture.ts`,
+  `src/free-runner-disk-space.ts` and `src/record-rust-toolchain-of-container-image.ts`.
+- `src/check-tracked-files-unchanged.ts`,
+  `src/check-program-version-line.ts`,
+  `src/check-shared-libraries-and-glibc-floor.ts` and `src/write-license-notices-of-program.ts`.
+- `src/write-release-checksums.ts`:
+  refuses any other set of files than the ones named and writes `SHA256SUMS`.
+- `src/create-github-pre-release.ts`:
+  creates the pre-release with every file of `assets/` in one call,
+  or prints the command in a dry run.
+
+The IDE's own are `src/ide-release-archive.ts` (`package` and `check`) and `src/write-ide-release-notes.ts`.
+
+A job that runs a program on the runner's own Node may import nothing that needs Node 24:
+the Ubuntu 24.04 runner images carry Node 22,
+which cannot parse `await using` and has no `Error.isError`.
+`record-rust-toolchain-of-container-image.ts`,
+`check-shared-libraries-and-glibc-floor.ts` and `ide-release-archive.ts` import such a module,
+so they run after the step that installs the pinned Node.
+
+Status:
+unapproved and non-final,
+written on 2026-12-24,
+citing no owner acceptance and no review by another vendor.
+
+## The shared setup action
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-24,
+citing no owner acceptance and no review by another vendor.
+
+`.github/actions/pants-setup` runs one program,
+`src/pants-setup.ts`,
+once for each step,
+with the step's word:
+
+- `versions`:
+  the Node and pnpm versions,
+  from the action's inputs or else `chromapm.lock.json`.
+- `node`:
+  Node's archive,
+  checked,
+  unpacked and put on `PATH`.
+- `pnpm`:
+  pnpm,
+  in npm's global folder,
+  with its commands `pnpm`,
+  `pn`,
+  `pnpx` and `pnx`.
+- `pants`:
+  the Pants binary,
+  on Linux and macOS,
+  with the workspace's `node_modules/.bin`.
+- `install` and `install-filtered`:
+  `pnpm install --frozen-lockfile`,
+  of the whole workspace or of the selected part.
+
+### What each download is checked against
+
+Nothing is unpacked,
+run or put on `PATH` before its check passed.
+
+- Node,
+  pnpm and Pants of the pinned versions on Linux and macOS:
+  the address and SHA-256 in `chromapm.lock.json`.
+- Node on Windows,
+  which the lock records no archive for,
+  and a Node version the `node-version` input names beside the pinned one:
+  the `SHASUMS256.txt` of that release.
+  It comes from the server the archive comes from,
+  so it catches a damaged download and not a replaced one.
+- pnpm on Windows,
+  and a version the `pnpm-version` input names beside the pinned one:
+  `npm install --global`,
+  which checks the registry's own integrity value.
+
+The four pnpm commands are one binary that reads the name it was started by:
+`pnpx` and `pnx` run `pnpm dlx`.
+Each name is therefore a hard link to the binary;
+a symbolic link to `pnpm` under another name acts as `pnpm`.
+
+### What the program may import and where it must be checked out
+
+The first two steps run on the Node the runner image carries,
+from source.
+The images of 2026-12-24 carry 22.23.5 to 24.24.0,
+by the `Node` line of each image's page in [actions/runner-images](https://github.com/actions/runner-images),
+all of which strip types.
+The program imports only `node:` modules and files of `src/`.
+
+A job that checks out only part of the repository must therefore include `package/monorepo-task/core-exec/src`.
+`src/every-checkout-before-pants-setup-holds-its-programs.unit.test.ts` holds every workflow to that
+and runs the program from a checkout holding that folder alone.
+On 2026-12-24 no workflow runs that suite,
+so the rule is checked only where somebody runs it.
+
+### What zizmor no longer sees
+
+The writes to `GITHUB_PATH` and the `npm install` happen inside the program,
+where zizmor does not look,
+so a run of zizmor without findings says nothing about them.
+What the program puts into an address,
+a folder name,
+a step output or `PATH` it checks first:
+a Node or Pants version names one release,
+a pnpm version is a version or a tag,
+and a folder is one absolute path on one line.
+`src/pants-setup.unit.test.ts` holds these.
+
 ## Why task-depends over mise native `depends`
 
 Mise's built-in `depends` has three problems that make it unsuitable for
@@ -1509,9 +1635,11 @@ no reviewer from another vendor has read it.
   `catalog-specifiers` when the plan selects it,
   and the container-limit ledger test,
   which reads every tracked file.
-  Its checks never fail the job:
+  No check stops the job early:
   each step carries `continue-on-error`,
-  and each starts on the plan's own answer alone
+  so a failed one leaves the checks and record steps behind it running,
+  and the job's last step turns the job red (see "What a red check shows").
+  Each starts on the plan's own answer alone
   (`!cancelled() && check-<id>-runs == 'true'`),
   never on an earlier setup step's success,
   so a setup step that fails fails only the checks that need it instead of skipping every check behind it.
@@ -1551,6 +1679,8 @@ no reviewer from another vendor has read it.
   and the three fuzz and conformance checks run through `ci-push-checks-check-tasks.ts`,
   which starts each task as a Pants target and translates a forwarded usage word into the target's
   `usage_*` environment variable.
+  It fails a step whose `TASKS` names no task,
+  which would otherwise pass and record a pass having run nothing.
   The macOS and Windows semantic bridge jobs run `ci-push-checks-semantic-bridge-host.ts`,
   a direct Node program,
   because Pants has no Windows archive and the setup action installs it on Linux only.
@@ -1599,14 +1729,13 @@ no reviewer from another vendor has read it.
   the wrapper fuzz sidecar's build folder is cached",
   holds the measurements and the key.
 - `status` needs every other job and runs with `if: always()`.
-  `ci-push-checks-status.ts` compares the plan's answers with each job's own `outputs`
-  and with the quick job's own conclusion,
-  which is the one part of that job no check's outcome carries,
+  `ci-push-checks-status.ts` compares the plan's answers with each job's own `outputs` and conclusion,
   and gives the one status the finishing run's commit gets.
   A job that concluded anything other than `success` or `skipped`,
   and a planned check whose step did not succeed,
   stay red;
-  no annotation is read and no job is treated as replaced.
+  "What a red check shows" says which check is called failed.
+  No annotation is read and no job is treated as replaced.
 - the whole workflow takes one running run and one waiting run per event and ref,
   under `cancel-in-progress: false`:
   the group is `${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}`,
@@ -1631,6 +1760,10 @@ no reviewer from another vendor has read it.
   that no job carries a concurrency group,
   the toml-edit fuzz step's own timeout,
   one record step per check guarded by that check's own outcome,
+  the last step of every job with a check,
+  which names what failed,
+  a command that runs each check again,
+  matched against the step that runs it,
   every quick check's own `if`,
   the scanner install's token,
   the toolchain's components,
@@ -1642,6 +1775,56 @@ no reviewer from another vendor has read it.
   on one set of outputs,
   resolving the job's `outputs:` block the way the runner does,
   so a name one program writes and another reads is checked before a push.
+
+### What a red check shows
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-24,
+no review by another vendor has read it.
+
+A check step carries `continue-on-error`,
+which makes the runner report a failed step,
+and the job around it,
+as a success.
+So every job that runs a check ends with one step,
+`ci-push-checks-job-gate.ts`,
+which runs whatever the steps before it did,
+names each check of the job that did not pass,
+and ends with status 1 when there is one.
+
+- A check of the job counts when the plan selected it or when its step ran,
+  and it did not pass when its outcome is anything but `success`,
+  so a check that a failed setup step left unstarted is named too.
+- The step is given `CHECKS_RUN`,
+  the plan's `checks-run`,
+  and `STEPS`,
+  which is `toJSON(steps)`.
+  It takes no other part of the plan:
+  Windows holds
+  [at most 32,767 characters in one environment variable](https://learn.microsoft.com/en-us/windows/win32/procthread/environment-variables),
+  and the whole plan's JSON was already longer than that in a run of 2026-12-24.
+- Each failed check is one error annotation,
+  which the run's summary page lists under the job's name.
+  GitHub annotates
+  [at most ten errors of one step](https://docs.github.com/en/rest/checks/runs#create-a-check-run),
+  so the step's last line names every failed check of the job.
+- An annotation carries the commands that run its check again at the repository root:
+  the commands of the tasks that failed,
+  which a task-list step publishes;
+  the task of a fast-subset check;
+  or the command `src/ci-push-checks-repeat-commands.ts` writes down for the check.
+
+The last job's log starts with the checks that did not pass,
+each with its job.
+A check's own step outcome is its answer there,
+so a check that passed is not called failed because another check turned its job red.
+A check the plan split into shards,
+which it tells by writing `check-<id>-matrix`,
+takes its job's conclusion too,
+because every shard publishes the same output.
+That also names such a check when a shard's job failed outside the check itself.
+A job whose result the workflow did not hand over is never read as a pass.
 
 ### The history the plan deepens
 
@@ -1684,13 +1867,13 @@ and no further:
   and the line the run's log carries says "`<n>` run(s) skipped:
   head not in the fetched history",
   so the run is named instead of vanishing.
-- the daily run deepens to its own day before it looks for the commit the day starts at.
-  A depth-one clone holds no commit older than its head,
-  so that lookup answered nothing and the daily run read every macOS and Windows check whole;
-  with the day's history it starts such a job only where something it reads changed.
-- a pull request and a merge group read no record and compare against the base the workflow gives them,
-  so they deepen nothing,
-  and a manual dispatch runs every check and deepens nothing either.
+- the daily run deepens to the earlier daily run it compares with
+  (see "The daily run's comparison"),
+  and to no further.
+- a pull request and a merge group read no record.
+  They deepen the commit under test back to their base
+  (see "A request's comparison base"),
+  and a manual dispatch runs every check and deepens nothing.
 
 What it costs,
 measured at 2026-12-06T17:52Z against GitHub's copy of `main`
@@ -1733,13 +1916,100 @@ a source repository with dated commits,
 `git clone --depth=1 --filter=blob:none` over `file://`,
 the workflow's own fetch step read out of `.github/workflows/push-checks.yml` and run as written,
 and then the plan run as the workflow runs it.
-Its three cases are the record behind the depth (found,
+Its cases are the record behind the depth (found,
 and the check not rerun),
 the run the deepened history cannot reach (named as skipped,
 and the check reading its whole tree),
-and the daily run (the day's commit found,
-one macOS job started and one left alone).
+and the daily run's comparison
+(a change the clock window of a day would lose,
+a cancelled run passed over,
+nothing new,
+no earlier run,
+and a run list that cannot be read).
 Each Git command there runs in the fixture's own `HOME` and `XDG_RUNTIME_DIR`.
+
+### The daily run's comparison
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-24.
+
+The daily run starts a macOS or Windows job only when something the check reads changed since the daily run before it
+(`src/ci-push-checks-previous-daily-run.ts`).
+It lists the finished runs of this workflow on `main` whose event is `schedule`,
+twenty of them,
+and takes the newest one that ended `success` or `failure` and whose head this head descends from.
+A cancelled run is one a newer run replaced before it started,
+or one stopped part way,
+so the run before it answers.
+With no such run,
+or with a list that cannot be read,
+every macOS and Windows check reads the whole tree and runs,
+and the run's log says why.
+
+A window counted back from the clock is what this replaced.
+GitHub starts the run scheduled for 04:17 UTC hours late,
+by a different number of hours each day:
+the runs of 2026-12-07 to 2026-12-24 started between 09:59 and 20:47,
+two of them 27 hours 33 minutes apart,
+and on 2026-12-15 there was none
+(`gh run list --workflow push-checks.yml --event schedule`,
+read 2026-12-24).
+Whatever landed between two windows was never checked on macOS or Windows.
+
+What it does not cover:
+
+- A daily run whose own jobs did not finish
+  (its plan failed,
+  or an operating system's job was cancelled) still ends `failure`,
+  and the next one starts from its head,
+  so that day's changes are not checked again.
+- A check that failed is not started again until something it reads changes.
+  The daily run writes no record,
+  because only a push to `main` writes one.
+
+### A request's comparison base
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-24.
+
+A merge group is compared with `merge_group.base_sha`
+([webhook payloads][webhook-merge-group]),
+read from the event payload,
+the file `GITHUB_EVENT_PATH` points at.
+A pull request is compared with the first parent of the commit under test,
+GitHub's test merge,
+whose second parent is `pull_request.head.sha`.
+`pull_request.base.sha` names where the base stood when the event happened,
+and the merge can be past it:
+on pull request 7058,
+read 2026-12-24,
+it was one commit behind the merge's first parent.
+It is used only when the commit under test is no such merge.
+`src/ci-push-checks-request-base.ts` reads these,
+fetches the base by its identifier when the checkout lacks it,
+and deepens the commit under test back to the base's own date less a day.
+
+The deepening is for the merge base.
+`actions/checkout` takes one commit,
+which for a pull request is GitHub's test merge of the branch into its base,
+so without it neither the plan nor the forbidden-strings scan,
+which compares a request with `origin/main...HEAD`,
+can read one:
+on a fixture of that checkout the comparison ended `fatal: origin/main...HEAD: no merge base`.
+
+With no base,
+a base that is no commit identifier,
+or one that cannot be fetched,
+every check reads the whole tree,
+Oxlint and the closure rule take every package,
+and the run's log says why.
+
+`src/ci-push-checks-request-run.unit.test.ts` guards it on such a checkout over `file://`,
+for a pull request and for a merge group behind another one in the queue.
+
+[webhook-merge-group]: https://docs.github.com/en/webhooks/webhook-events-and-payloads?actionType=checks_requested#merge_group
 
 ### The carried record chain
 
@@ -2081,6 +2351,145 @@ The red packages are written into the record step's state token so the next push
 the judgement cases,
 and the system-library mapping.
 
+### The Android app check
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-24 for issue 1024,
+no review by another vendor has read it.
+
+`music-player-android-app` is one of the two checks of the job `music-player-android-app`,
+which needs only `quick`;
+the other is `linter-kotlin`
+(see "The Kotlin linter's tests").
+It runs every host check of `package/music-player/android-app`,
+each through its own task of that package's `BUILD`:
+
+- `test:native`,
+  the Rust tests of the native library on the host.
+- `lint:clippy`,
+  Clippy for both ABIs.
+- `test:unit:app`,
+  the app's own suite:
+  `:app:testDebugUnitTest` with no `--tests` filter.
+- `test:unit`,
+  the TypeScript tests of the device test runner.
+- `lint:detekt` and `lint:android`,
+  detekt and Android Lint.
+- `test:instrumented:build`,
+  the app's debug APK and the APK of the device tests.
+  They are built and not run:
+  no job here has a device or an emulator,
+  and every line that names an APK says so.
+
+`src/ci-push-checks-android-app-toolchain.ts` installs the locked JDK,
+Android SDK components,
+Rust toolchain,
+cargo-ndk,
+cargo-nextest and CMake through `chromapm`,
+from a plan narrowed to those tools beside a copy of the committed lock.
+`src/ci-push-checks-android-app-checks.ts` records the source revision and the tool versions,
+runs every task whatever the ones before it came to,
+and writes a summary to the run's page.
+A task passes when it exits 0 and also shows that it did its work
+(`src/ci-push-checks-android-app-tasks.ts` names what each one shows).
+The app's suite has to report at least one test class for each `*Test.kt` file under `app/src/test`,
+so a `--tests` filter or a moved folder turns the check red instead of passing on a handful of classes.
+
+A task that ended because a repository did not serve a download is printed as `DOWNLOAD REFUSED`,
+with the address,
+the status and
+[the record of the Maven Central refusal](../../../doc/troubleshooting/gradle-compose-plugin-rate-limit.md),
+and not as a failing test.
+The job restores the Gradle download cache of the release's Android job under the same key and saves none
+([the caching policy](../../../doc/decision/ci-caching.md),
+"Gradle downloads for the player").
+What it would save is larger than that policy allows for one entry:
+the two Gradle paths held 1,201,623,933 bytes compressed after run 51681402680,
+against the 474,961,951 bytes of the release's entry and the policy's 650 MB,
+because the tests,
+Android Lint and detekt need artifacts a release does not.
+Every run therefore downloads those artifacts again.
+
+Measured on a GitHub runner in run 51681402680 (2026-12-24),
+with the crates built cold:
+the toolchain step took 63 s
+(the whole plan took 262 s in the release job of run 50713146799),
+and the checks took 19 minutes,
+of them the app's suite 549 s and the instrumented build 250 s.
+Its suite reported 2,379 tests in 301 classes for 298 `*Test.kt` files.
+
+The job asks for much more than any other quick or heavy check,
+so it does not start on every shared input.
+It starts on the app;
+on each crate its native library is built from,
+which the dependency graph finds through `rust/Cargo.toml`;
+on the desktop player's `Cargo.toml`,
+whose version the app's build takes;
+on detekt's rules;
+on the toolchain plan and lock,
+`pants.toml`,
+and the root `clippy.toml` and `.cargo/config.toml`,
+which Cargo and Clippy read for the native crate;
+and on the workflow,
+the setup actions and the programs its own steps run.
+A change to any other shared input is caught by the daily run,
+which starts the check whatever changed.
+The narrowing is the decision of the round that wrote it,
+not the owner's.
+`src/ci-push-checks-android-app-selection.unit.test.ts` holds these.
+
+### The Kotlin linter's tests
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-24,
+no review by another vendor has read it.
+
+`linter-kotlin` runs `//package/linter/kotlin:test`,
+the tests of `package/linter/kotlin`,
+as a step of the job `music-player-android-app`,
+before the app's checks.
+That job already installs the JDK,
+restores the Gradle cache and builds the linter for the app's detekt check.
+The job starts when the plan selects either check,
+and each check's step runs only when the plan selected that check.
+A run that selects `linter-kotlin` alone still installs the app's whole toolchain.
+
+It is selected by what the tests open,
+much of it outside the linter's package:
+
+- `package/linter/kotlin/`.
+- `.idea/kotlinc.xml`,
+  whose compiler version `IdeKotlinCompilerVersionTest` holds to the linter's.
+- `package/music-player/android-app/BUILD` and every `.kt` file under `package/`,
+  because `KotlinSourceCoverageTest` holds the Kotlin sources of each package that runs detekt
+  against the paths its `BUILD` file gives detekt.
+- What builds or runs the job,
+  as for the Android app check,
+  and the step's own programs.
+
+Only the `BUILD` files of the packages that run detekt are listed,
+because reading every package's `BUILD` file would start the job on most pushes.
+A new package that runs detekt is added to `reads`;
+`src/ci-push-checks-linter-kotlin-selection.unit.test.ts` fails until it is,
+and until then a change to its `BUILD` file alone is caught by the daily run.
+
+The step is green only when the task ended green,
+Gradle printed a test line for every `*Test.kt` file that holds a test,
+and no line says `FAILED`.
+Each failed test is named in an error annotation.
+A download a repository refused is reported as that,
+and not as a failing test.
+
+Measured on GitHub runners on 2026-12-24,
+with the release's Gradle entry restored and no Android check in the run:
+the step took 43 s in run 51689774775 and 63 s in run 51691259732.
+In the first,
+the step downloaded 182 MB that the restored entry does not hold,
+all but at most 2.2 MB of it what the app's detekt task downloads too.
+What the step adds to a run of both checks was not measured.
+
 ### The workflow permission check the lint step runs
 
 Status:
@@ -2270,6 +2679,9 @@ from GitHub's own variables unless it says otherwise:
 - `GITHUB_SHA`:
   the commit this run validates,
   which the checkout must hold.
+- `GITHUB_EVENT_PATH`:
+  the event payload,
+  which names the base of a pull request or a merge group.
 - `GITHUB_REF`:
   the ref the run was started for.
   Only `refs/heads/main` writes records.
@@ -2289,15 +2701,14 @@ from GitHub's own variables unless it says otherwise:
   with `actions: read`,
   which `gh` reads and the program never prints.
 
-Four overrides exist for a replay and for a test:
+Some overrides exist for a replay and for a test:
 `CI_PUSH_CHECKS_EVENT`,
 `CI_PUSH_CHECKS_REF`,
 `CI_PUSH_CHECKS_HEAD`,
 `CI_PUSH_CHECKS_BASE`,
 `CI_PUSH_CHECKS_RUN_ID`,
-`CI_PUSH_CHECKS_NOW`,
 `CI_PUSH_CHECKS_RUNS` and `CI_PUSH_CHECKS_WORKFLOW_FILE`.
-Each replaces the variable named before it,
+Each replaces what the program would otherwise read,
 and none is meant to be set by a workflow.
 
 ### What the step writes
@@ -2533,8 +2944,10 @@ and the wiring round must keep all six:
    A check that FAILED writes nothing,
    so it stays selected until it passes,
    except the Oxlint package check whose record names its red packages as above.
-1. A check on macOS or Windows writes nothing when something it reads changed (`never`),
-   so the daily run still finds the older anchor and starts it.
+1. A check on macOS or Windows writes nothing on a push when something it reads changed (`never`).
+   The daily run reads no record for it:
+   it compares with the daily run before it
+   (see "The daily run's comparison").
 1. Every check with a known pass also writes a carry step in the quick job before any other quick work,
    named `record <id> <marker> passed=<commit> [passedAt=<epoch>]`,
    carrying a pass at this head when the check was not needed and its older pass otherwise.
@@ -2549,8 +2962,10 @@ its outcome was `failure`,
 and the step that enforces the profile printed `The PNPR_CONFIG_DRIFT step failed`,
 while `gh run view --json jobs` reported that same step's conclusion as `success`
 (measured by the coordinating session on 2026-12-06T14:31Z).
-A step that continues on error ends the job green,
-so the jobs API cannot tell a failed check from a passed one.
+The jobs API reports a step that continues on error as a success,
+so a step's conclusion cannot tell a failed check from a passed one.
+The store reads step conclusions alone,
+so a job its last step turned red still gives the records its record steps wrote.
 What the store reads is therefore a step that exists only to write the record:
 it carries no `continue-on-error`,
 and its own `if:` tests the check's outcome
@@ -2576,6 +2991,12 @@ A read that fails is retried three times and told apart from an empty read:
 - With a record read that failed every attempt,
   a quick check reads the whole tree and a heavy check is reported as failed without running (`check-<id>-fail=true`),
   because running blind on billed minutes is the one thing the plan refuses.
+- Only a check that the failed read could have answered counts as unread.
+  A macOS or Windows check never does:
+  no push run starts its job,
+  so no run in the store holds a pass for it.
+  Neither does a check that no record step of a newer run names,
+  because it was added after the run that could not be read.
 - Checks that were already settled by an earlier run keep their record:
   a partial read is still evidence.
 
@@ -2602,6 +3023,8 @@ For each package the program runs its own `build` task through Pants,
 then asks `git status --porcelain=v1 -z` what the build changed under that built folder.
 A red line names the plugin,
 the file and `pants --no-pantsd export-codegen //<package>:build`.
+Finding no committed build at all is red too:
+a moved build folder would otherwise end green having built nothing.
 A build failure prints the task's output and names the plugin and the same command.
 
 The build is deterministic across folders and machines:
@@ -2637,6 +3060,186 @@ the range's no-build decision,
 the plugin,
 file and command in a red line,
 and the workflow's step order and record.
+
+### The package test kinds check
+
+Status:
+unapproved and non-final,
+written on 2026-12-24,
+citing no owner acceptance of its design;
+no review by another vendor has read it.
+
+`package-test-kinds` is one quick check.
+It fails for a package without a kind of test it needs,
+for an entry of the excuse list that no longer holds,
+and for a test file no task runs.
+Its program is `src/package-test-kinds.ts`,
+and its parts are the `src/package-test-kinds-*.ts` siblings.
+It imports Node builtins only,
+so the step runs before any dependency is installed.
+Run it on a checkout with:
+
+```sh
+# from the repository root
+node package/monorepo-task/core-exec/src/package-test-kinds.ts
+```
+
+It judges the files a commit of everything would hold:
+tracked files still on disk,
+and untracked files Git does not ignore,
+so a new package is judged before it is added.
+
+#### Which packages are judged
+
+Every folder `package/<category>/<name>`,
+except `test-fixture` packages and sidecars.
+A sidecar is `<name>` with `.bench`,
+`.conformance`,
+`.container-tests`,
+`.e2e`,
+`.fixture`,
+`.fuzz`,
+`.matrix` or `.mutation` beside a package `<name>`;
+its tests count toward its sibling where the kind says so.
+
+#### What a package needs and what supplies it
+
+A test file counts only when some task runs it.
+A comment never counts.
+
+- A package with code needs a test of its own (`PKG`).
+  A folder with code and no manifest is refused,
+  because the check cannot tell what it is.
+- Each command needs a test that starts it (`VB1`):
+  each `bin` of `package.json`,
+  each `[[bin]]`,
+  `src/main.rs` and `src/bin/`.
+  A Rust test starts one with `CARGO_BIN_EXE_<name>`,
+  `cargo_bin`,
+  or `Command` on a `target/release/` or `target/debug/` path.
+  A TypeScript test starts one by naming its entry in a string literal and being able to start a process;
+  `index`,
+  `main` entries and built binaries have to be named with their folder.
+  A string an assertion compares with,
+  and an import of the module,
+  do not count.
+- A plugin or a server needs a test that uses the built file its users get (`VB1`,
+  `VUB`):
+  an import or a string under `dist/` or `bundle/`,
+  the source file the manifest ships as it is,
+  `CARGO_BIN_EXE_`,
+  or a hook run as its manifest runs it.
+  A package is one by `pi.extensions`,
+  a plugin manifest,
+  a dependency on `@oxlint/plugins` or on a server library,
+  a `codex-plugin` folder,
+  or a folder named `mcp` or ending `-mcp`.
+- A web page needs a test in a browser (`VB5`):
+  a `*.browser.test.ts` or `*.e2e.test.ts` a task runs,
+  a test that imports Playwright or the Wayland window test,
+  or one that starts `agent-browser`.
+  A package is one by `index.html` at its root or in `src/`,
+  a `rolldown.client.config.ts`,
+  or component sources.
+- A package that reads text of any length needs a test with large or hostile input (`RG2`,
+  `STB`):
+  a test file whose name says so
+  (`adversarial`,
+  `broken`,
+  `deep`,
+  `fuzz`,
+  `growth`,
+  `hostile`,
+  `huge`,
+  `large`,
+  `malformed`),
+  a test that uses `fast-check`,
+  `proptest` or another input generator,
+  a `.fuzz` or `.conformance` sidecar,
+  or a file named in the package's statement.
+  A package is taken to read text by a word of its folder name
+  (`edit`,
+  `lint`,
+  `parse`,
+  `scan`,
+  `toml` and their like).
+
+#### The package's statement
+
+A manifest cannot show that a package reads text.
+`package-kind.json` in the package folder says what the manifests do not:
+
+```jsonc
+// package/<category>/<name>/package-kind.json
+{
+  "alsoIs": ["reads-text"],
+  "largeOrHostileInputTests": ["src/splitting.unit.test.ts"]
+}
+```
+
+`alsoIs` takes `command`,
+`plugin-or-server`,
+`web-page` and `reads-text`.
+An unknown word is refused,
+so a misspelling is never silent.
+
+#### Test files no task runs
+
+A task runs a file when a Pants target names it,
+a folder listing in its script takes it,
+the unit test runner or a Playwright config finds it,
+`cargo` compiles it into a test,
+Gradle runs its class,
+or a test that is run imports it.
+A command a package's `README.md` documents counts for an `.expensive.` test file only.
+
+#### The list of excuses
+
+`unit_test_exempt_packages.json` at the repository root is the one list,
+read by this check and by the unit test runner (`own-tests`).
+
+```jsonc
+// unit_test_exempt_packages.json
+{
+  "package/a/b": {
+    "own-tests": "why there is nothing to test",
+    "starts-the-command": { "the-command": { "closingBranch": "test/a-branch-that-adds-the-test" } },
+    "unrun-test-files": { "app/src/test/**": "why no task runs these" }
+  }
+}
+```
+
+The other kinds are `uses-the-built-file`,
+`runs-in-a-browser` and `large-or-hostile-input`.
+An entry that excuses nothing any more is refused,
+so it goes when its gap closes.
+
+#### What it cannot see
+
+- Whether the program a test names is reached when the test runs,
+  or whether the test checks anything.
+- A test that can start a process and writes a command's entry somewhere else than the start reads as starting it.
+  So does one that spawns a script importing the built entry,
+  where the library entry and the command's entry are one file.
+- A package that reads text without its folder name or statement saying so.
+- A Rust test every task filters out by name,
+  or one marked `#[ignore]`:
+  its file is compiled,
+  so it counts.
+- A module a macro declares.
+- Speed tests (`HFM`) are not asked for.
+
+The controls are in `src/package-test-kinds.unit.test.ts`
+and `src/package-test-kinds-program.unit.test.ts`.
+Seen red with the rule broken:
+comments read in either language,
+a compared string taken as a start,
+no process needed,
+any test taken to use the built file,
+unrun files and stale entries let through,
+untracked files not seen,
+and both rules for `.expensive.` files.
+The browser and hostile-input rules have planted cases and were not broken on purpose.
 
 ### The semantics markers
 
@@ -2697,6 +3300,8 @@ and the id in the step's name is what tells their records apart:
   `pnpr-config-drift`.
 - `ci-push-checks-plugin-bundles-v1`:
   `plugin-bundles`.
+- `ci-push-checks-package-test-kinds-v1`:
+  `package-test-kinds`.
 - `ci-push-checks-manifests-v1`:
   `catalog-specifiers`.
 - `ci-push-checks-task-v1`:
@@ -2732,12 +3337,19 @@ and the id in the step's name is what tells their records apart:
   `v3` is the bump that dropped `package/config/oxlint/` and `package/oxlint-plugin/no-restricted-syntax/`
   from their reads,
   because the host tasks those checks run never read either folder (issue 1845).
-- `ci-push-checks-fs-id-v2`:
+- `ci-push-checks-fs-id-v3`:
   the three `fs-id-<platform>` checks.
   `v2` is the bump that made them test and build the Rust crates beside `package/fs-id/core/`,
   which a `v1` record says nothing about.
+  `v3` is the bump that made a change to what those crates depend on select them,
+  such as one to `package/mounted-volumes/core-rust/`,
+  which a `v2` record was written without.
 - `ci-push-checks-env-local-json-host-v1` and `ci-push-checks-env-local-json-container-v1`:
   the two `env-local-json` jobs.
+- `ci-push-checks-music-player-android-app-v1`:
+  `music-player-android-app`.
+- `ci-push-checks-linter-kotlin-v1`:
+  `linter-kotlin`.
 
 ### What selects a check
 
@@ -2750,13 +3362,32 @@ What it reads is the union of three things:
 - The dependency graph:
   every package and crate folder its named folders declare through `workspace:*` entries in `package.json` files and `path =` entries in the dependency tables of `Cargo. toml` files,
   closed over the whole graph.
+  A `path =` entry starts from the folder its manifest sits in,
+  which may lie below the package folder,
+  as `package/music-player/android-app/rust` does.
+  A pattern that names a folder of packages,
+  such as `package/fs-id/`,
+  names every package in it.
   The graph is read from the commit's own tree,
   so a generated file no commit tracked can never add an edge.
 - The shared inputs,
   which select every check:
   the `.github/workflows/` and `.github/actions/` folders,
   `package/monorepo-task/`,
-  and the repository's root configuration and lock files.
+  and the repository's root configuration and lock files,
+  the pnpm hook files,
+  the root `BUILD` and `sandbox-deps.json` among them.
+  The list is `ROOT_CONFIGURATION_FILES` in `src/ci-push-checks-catalogue.data.ts`.
+  A check whose job costs too much to start on every one of those names its own patterns in their place
+  (`sharedInputs`),
+  which only the two checks of the job `music-player-android-app` do
+  (see "The Android app check" and "The Kotlin linter's tests").
+
+`src/ci-push-checks-catalogue-coverage.unit.test.ts` holds the catalogue to the repository:
+a pattern written without a wildcard names a tracked file,
+and every tracked file a check's tasks declare in their `BUILD` files selects the check,
+apart from the declared inputs the suite lists as not read,
+each with its reason.
 
 Every replaced workflow's own `paths:` list is kept path by path,
 and `src/ci-push-checks-workflow-paths.unit.test.ts` reads those lists out of the workflows and requires each entry to select its check.
@@ -2775,8 +3406,11 @@ because the ledger it tests reads every tracked file.
 - A pull request and a merge group compare cumulatively against their base,
   with the merge base as the range's start,
   and record nothing.
+  A check that runs on every push runs on them too.
+  See "A request's comparison base".
 - The daily schedule starts the whole Linux profile over the whole tree and the full `catalog-specifiers` check,
-  and starts a macOS or Windows job only when something it reads changed in the range its own record anchors.
+  and starts a macOS or Windows job only when something it reads changed since the daily run before it
+  (see "The daily run's comparison").
 - A manual dispatch starts every check over the whole tree,
   which is what makes it the qualification run the plan's step zero asks for.
 

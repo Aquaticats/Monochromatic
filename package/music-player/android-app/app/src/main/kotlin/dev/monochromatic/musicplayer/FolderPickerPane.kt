@@ -18,12 +18,6 @@ import dev.monochromatic.musicplayer.core.RailCell
 import dev.monochromatic.musicplayer.core.RailSection
 import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TabletopRowHop
-import dev.monochromatic.musicplayer.core.TabletopTextBlock
-import dev.monochromatic.musicplayer.core.tabletopRowHopFor
-import androidx.compose.foundation.lazy.LazyListLayoutInfo
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.platform.LocalDensity
 
 // What:     `import androidx.compose.ui.platform.testTag` puts a name on a composable's node that a test can search
 //           for.
@@ -35,9 +29,6 @@ import androidx.compose.ui.platform.LocalDensity
 // import { testTag } from "compose/ui/platform";
 // ```
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import kotlin.math.roundToInt
 
 // What:     Imports from `androidx.compose.foundation` bring in layout, lazy list, scrolling, selection,
 //           and background helpers.
@@ -48,28 +39,18 @@ import kotlin.math.roundToInt
 // import { LazyColumn, verticalScroll, selectable } from "compose/foundation";
 // ```
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.verticalScroll
 
 // What:     Imports from `androidx.compose.material3` and `runtime` bring in the theme accessor, text,
@@ -91,13 +72,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.focusProperties
 import dev.monochromatic.musicplayer.core.FocusRingPlacement
-import dev.monochromatic.musicplayer.core.HostKeyZone
-import dev.monochromatic.musicplayer.core.KeyActivateRow
 import dev.monochromatic.musicplayer.core.ringAfter
 import dev.monochromatic.musicplayer.core.startFocus
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.Column
+import dev.monochromatic.musicplayer.core.HostKeyZone
+import dev.monochromatic.musicplayer.core.KeyActivateRow
+import androidx.compose.runtime.saveable.rememberSaveable
 
 // What:     Imports from `androidx.compose.ui` bring in modifiers, alignment, geometry, colors, and semantics.
 // Why:      The indicator is drawn in the draw phase, and each target publishes radio-button semantics.
@@ -108,12 +91,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 // ```
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -170,149 +148,8 @@ private val SECTION_HAIRLINE_HEIGHT: Dp = 1.dp
 /** Width of the vertical rule drawn between the letter rail and the folder names in light mode. */
 private val RAIL_BOUNDARY_WIDTH: Dp = 1.dp
 
-// What:     `private val NAME_TARGET_MIN: Dp = 48.dp` is the minimum width and height of one folder name target.
-// Why:      Each name stays a 48dp target even though it takes only its natural text width.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const NAME_TARGET_MIN = 48;
-// ```
-/** Number of folder names that Page up and Page down move the focus ring by. */
-private const val NAMES_PAGE: Int = 10
-
 /** Number of rail cells that Page up and Page down move the focus ring by. */
 private const val RAIL_PAGE_CELLS: Int = 8
-
-/** Minimum width and height of one folder name target. */
-private val NAME_TARGET_MIN: Dp = 48.dp
-
-// What:     `private val NAME_SPACING: Dp = 8.dp` is the gap between wrapped folder names.
-// Why:      The gap adds to the inner text padding so names read as separate targets.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const NAME_SPACING = 8;
-// ```
-/** Horizontal gap between neighboring folder name targets in a wrapped line. */
-private val NAME_SPACING: Dp = 8.dp
-
-// What:     `private val NAME_TEXT_PADDING: Dp = 4.dp` is the inner horizontal padding of each name.
-// Why:      Padding on both sides of each name keeps the visible gap between names at the design width.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const NAME_TEXT_PADDING = 4;
-// ```
-/** Horizontal padding on each side of one folder name's text. */
-private val NAME_TEXT_PADDING: Dp = 4.dp
-
-// What:     `private val SELECTED_INDICATOR_HEIGHT: Dp = 2.dp` is the bar under the current folder's target.
-// Why:      A bar on the target's bottom edge marks the selection without underlining the label text.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const SELECTED_INDICATOR_HEIGHT = 2;
-// ```
-/** Thickness of the bar drawn along the bottom edge of the current folder's target. */
-private val SELECTED_INDICATOR_HEIGHT: Dp = 2.dp
-
-// What:     `private val HEADING_START: Dp = 16.dp` is the start padding of a section heading.
-// Why:      The heading aligns with the first name of its section and sits above the wrapped names.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const HEADING_START = 16;
-// ```
-/** Start padding of a section heading, aligned with the names below it. */
-private val HEADING_START: Dp = 16.dp
-
-// What:     `private val HEADING_TOP: Dp = 8.dp` is the space above a section heading's label.
-// Why:      The label sits clear of the rule or the previous section's last line of names.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const HEADING_TOP = 8;
-// ```
-/** Top padding of a section heading above its label. */
-private val HEADING_TOP: Dp = 8.dp
-
-// What:     `private val HEADING_END: Dp = 16.dp` is the end padding of a section heading.
-// Why:      The heading keeps the same inset on the right as on the left.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const HEADING_END = 16;
-// ```
-/** End padding of a section heading. */
-private val HEADING_END: Dp = 16.dp
-
-// What:     `private val HEADING_BOTTOM: Dp = 2.dp` is the space between a section heading and its names.
-// Why:      A small gap keeps the label visually attached to the names it introduces.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const HEADING_BOTTOM = 2;
-// ```
-/** Bottom padding of a section heading, separating it from the names. */
-private val HEADING_BOTTOM: Dp = 2.dp
-
-// What:     `private val NAMES_START: Dp = 12.dp` is the start padding of a wrapped line of names.
-// Why:      The names start a little left of the heading so their targets line up with the text padding.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const NAMES_START = 12;
-// ```
-/** Start padding of a wrapped line of folder names. */
-private val NAMES_START: Dp = 12.dp
-
-// What:     `private val NAMES_END: Dp = 16.dp` is the end padding of a wrapped line of names.
-// Why:      The last name on a line keeps a margin from the window edge.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const NAMES_END = 16;
-// ```
-/** End padding of a wrapped line of folder names. */
-private val NAMES_END: Dp = 16.dp
-
-// What:     `private val NAMES_BOTTOM: Dp = 16.dp` is the space under one section's last line of names.
-// Why:      The next section's heading starts after a clear gap, so the sections read as separate groups.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const NAMES_BOTTOM = 16;
-// ```
-/** Bottom padding under the last wrapped line of folder names of one section. */
-private val NAMES_BOTTOM: Dp = 16.dp
-
-// What:     `private fun cellTextBlocks(...)` reads the text box of every cell the names list has laid out (E3).
-// Why:      Only text is measured (D130), and a cell keeps a heading's top padding above its text and a names gap
-//           below it, so the cell's own insets turn its box into the text the band may not cut.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const cellTextBlocks = (info, topInset, bottomInset) => info.visibleItemsInfo.map((item) => ({
-//   child: item.index, topPx: item.offset + topInset, bottomPx: item.offset + item.size - bottomInset }));
-// ```
-/**
- * Returns the text box of every cell the names list has laid out, in the list's own pixels.
- *
- * @param layoutInfo the list's latest layout.
- * @param headingTopInsetPx space above a cell's heading text.
- * @param namesBottomInsetPx space under a cell's last line of names.
- */
-private fun cellTextBlocks(
-    layoutInfo: LazyListLayoutInfo,
-    headingTopInsetPx: Int,
-    namesBottomInsetPx: Int,
-): List<TabletopTextBlock> = layoutInfo.visibleItemsInfo.map { item ->
-    TabletopTextBlock(
-        child = item.index,
-        topPx = item.offset + headingTopInsetPx,
-        bottomPx = item.offset + item.size - namesBottomInsetPx,
-    )
-}
 
 // What:     `internal fun cellsInOrder(sections: List<RailSection>): List<RailCell>` flattens every section's cells.
 // Why:      The names list shows one item per cell, and its item indexes follow this flat order.
@@ -499,58 +336,25 @@ fun folderPickerPane(
         emptyFolderPicker(modifier = modifier)
         return
     }
-    /** Flat list of every cell, one list item per cell. */
-    val cells: List<RailCell> = cellsInOrder(sections)
+    /** Flat list of every cell, in rail order. */
+    val cells: List<RailCell> = remember(sections) { cellsInOrder(sections) }
     /** Key of the cell listing the current folder, used for the rail highlight and the opening scroll. */
-    val currentCellKey: String? = cellKeyForFolder(sections, currentFolder)
-    /** Scroll state of the names list, opened at the current folder's cell so a long library starts there. */
-    val listState = rememberLazyListState(
-        initialFirstVisibleItemIndex = itemIndexForCell(sections, currentCellKey) ?: 0,
-    )
+    val currentCellKey: String? = remember(sections, currentFolder) { cellKeyForFolder(sections, currentFolder) }
+    // What:     `rememberSaveable` keeps a value across a screen built anew, such as after a rotation.
+    // Why:      The names list comes back showing what it showed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scroll = useSessionStorage(() => new FolderNamesScroll());
+    // ```
+    /** Scroll position of the names list, which a rail tap moves. */
+    val scroll: FolderNamesScroll = rememberSaveable(saver = FolderNamesScroll.SAVER) { FolderNamesScroll() }
     /** Coroutine scope that runs the scroll animation started by a rail tap. */
     val scope = rememberCoroutineScope()
     /** Cell the user last tapped on the rail, forgotten when the current folder changes. */
     val tappedCellKey = remember(currentFolder) { mutableStateOf<String?>(null) }
-    /** Focus state of the folder name list as one keyboard stop, whose focus ring marks one name. */
-    val namesZone: ListZoneState = rememberListZone(HostKeyZone.NAMES)
-    /** Every folder name in list order, which is the order the ring walks. */
-    val names: List<String> = remember(sections) { cells.flatMap { cell -> cell.names } }
-    /** Folder name the focus ring is on, or null when the ring has not started. */
-    var ringName: String? by remember { mutableStateOf<String?>(null) }
     /** Hinge band of tabletop posture in window pixels, or null when the window is not half-opened (E3). */
     val tabletopBand: TabletopBand? = LocalTabletopBand.current
-    /** Window bounds of the names list, or null before its first layout. */
-    var gridBounds: Rect? by remember { mutableStateOf<Rect?>(null) }
-    // What:     `val gridHop` is the empty strip the folder grid opens at the hinge band (E3).
-    // Why:      A cell whose heading or names would touch the band is placed just below it and every cell after it
-    //           follows, so the grid stays continuous and no name lands on a neighbouring cell. The strip is a
-    //           placement offset, so the list's own layout never carries it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const gridHop = tabletopRowHopFor(cellTextBlocks(listState.layoutInfo), bandInList(band, gridBounds));
-    // ```
-    /** Space in pixels above a cell's heading text, which the cell keeps as padding. */
-    val headingInsetPx: Int = with(LocalDensity.current) { HEADING_TOP.roundToPx() }
-    /** Space in pixels under a cell's last line of names. */
-    val namesInsetPx: Int = with(LocalDensity.current) { NAMES_BOTTOM.roundToPx() }
-    /** The strip the folder grid opens, from the text of every cell it laid out, recomputed only when it changes. */
-    val gridHop: TabletopRowHop by remember(listState, tabletopBand, gridBounds, headingInsetPx, namesInsetPx) {
-        derivedStateOf {
-            if (tabletopBand == null) {
-                TabletopRowHop.ABSENT
-            } else {
-                tabletopRowHopFor(
-                    blocks = cellTextBlocks(
-                        layoutInfo = listState.layoutInfo,
-                        headingTopInsetPx = headingInsetPx,
-                        namesBottomInsetPx = namesInsetPx,
-                    ),
-                    band = bandInList(band = tabletopBand, listBounds = gridBounds),
-                )
-            }
-        }
-    }
     // What:     `val railHop` holds where the rail's labels laid out, and the strip they need (E3).
     // Why:      The rail is an ordinary scrolling column, so each cell's label reports its own window bounds and the
     //           holder answers the strip from them.
@@ -563,21 +367,6 @@ fun folderPickerPane(
     val railHop = remember { TabletopChildHop() }
     /** The strip the rail opens, recomputed only when the labels' own bounds change it. */
     val railHopHop: TabletopRowHop by remember(railHop, tabletopBand) { derivedStateOf { railHop.hop(tabletopBand) } }
-    LaunchedEffect(namesZone.focused) {
-        if (namesZone.focused && ringName !in names) {
-            ringName = startFocus(
-                selectable = names.map { true },
-                preferred = names.indexOf(currentFolder).takeIf { at -> at >= 0 },
-            )?.let { at -> names[at] }
-        }
-    }
-    LaunchedEffect(ringName) {
-        /** Position of the cell that lists the ringed name, which must be on screen for the ring to be seen. */
-        val cellIndex: Int? = itemIndexForFolder(sections, ringName)
-        if (cellIndex != null && listState.layoutInfo.visibleItemsInfo.none { item -> item.index == cellIndex }) {
-            listState.scrollToItem(cellIndex)
-        }
-    }
     Row(modifier = modifier.fillMaxSize().testTag(FOLDER_PICKER_TAG)) {
         letterRail(
             sections = sections,
@@ -586,13 +375,7 @@ fun folderPickerPane(
             boundsOf = railHop,
             onCellSelected = { cellKey ->
                 tappedCellKey.value = cellKey
-                /** First folder name under the tapped cell, which the names list scrolls to. */
-                val firstName: String? = firstNameForCell(sections, cellKey)
-                /** List position of the cell that lists that first name. */
-                val targetIndex: Int? = itemIndexForFolder(sections, firstName)
-                if (targetIndex != null) {
-                    scope.launch { listState.animateScrollToItem(targetIndex) }
-                }
+                scope.launch { scroll.jumpTo(cellKey) }
             },
         )
         // What:     The light-mode rail boundary is a one-pixel rule in the outline-variant role.
@@ -611,57 +394,14 @@ fun folderPickerPane(
                     .background(MaterialTheme.colorScheme.outlineVariant),
             )
         }
-        LazyColumn(
-            state = listState,
-            // The grid reserves the strip's height at its end, so its edge still reaches the last cell (E3).
-            contentPadding = PaddingValues(
-                bottom = with(LocalDensity.current) { gridHop.heightPx.toDp() },
-            ),
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .onGloballyPositioned { coordinates -> gridBounds = coordinates.boundsInWindow() }
-                .listZone(zone = HostKeyZone.NAMES, state = namesZone) { command ->
-                    if (command == KeyActivateRow) {
-                        ringName?.let { name -> onSelectFolder(name) }
-                        return@listZone ringName != null
-                    }
-                    /** Name the ring moves to, or null when the command does not move it. */
-                    val moved: Int? = ringAfter(
-                        command = command,
-                        selectable = names.map { true },
-                        labels = names,
-                        current = names.indexOf(ringName).takeIf { at -> at >= 0 },
-                        page = NAMES_PAGE,
-                    )
-                    if (moved != null) {
-                        ringName = names[moved]
-                    }
-                    moved != null
-                },
-        ) {
-            itemsIndexed(items = cells, key = { _, cell -> cell.key }) { position, cell ->
-                // What:     The crossing cell and every cell after it are placed the strip's height lower (E3).
-                // Why:      The cell moves whole, with its heading, its names, its targets and its selection bar.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // <div style={{ position: "relative", top: gridHop.shiftOf(position) }}>{cell}</div>
-                // ```
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .tabletopRowOffset(child = position, hop = gridHop),
-                ) {
-                    cellNames(
-                        cell = cell,
-                        currentFolder = currentFolder,
-                        ringName = if (namesZone.focused) ringName else null,
-                        onSelectFolder = onSelectFolder,
-                    )
-                }
-            }
-        }
+        folderNameList(
+            cells = cells,
+            currentFolder = currentFolder,
+            currentCellKey = currentCellKey,
+            scroll = scroll,
+            onSelectFolder = onSelectFolder,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -836,122 +576,5 @@ private fun railCellTarget(
                 style = MaterialTheme.typography.labelLarge,
             )
         }
-    }
-}
-
-// What:     `@OptIn(ExperimentalLayoutApi::class)` allows the `FlowRow` used to wrap names.
-// Why:      `FlowRow` is marked experimental in this Compose version, so the opt-in sits on the one
-//           composable that uses it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // Wrapping flex rows need no opt-in in TypeScript.
-// ```
-/** Draws one cell's heading and its folder names, wrapped across the available width. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun cellNames(
-    cell: RailCell,
-    currentFolder: String?,
-    ringName: String?,
-    onSelectFolder: (String) -> Unit,
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = cell.label,
-            // The heading keeps its padding; the hinge rule measures the cell's text from these insets (E3).
-            modifier = Modifier.padding(
-                start = HEADING_START,
-                top = HEADING_TOP,
-                end = paneEndInset(HEADING_END),
-                bottom = HEADING_BOTTOM,
-            ),
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.titleLarge,
-        )
-        FlowRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = NAMES_START, end = paneEndInset(NAMES_END), bottom = NAMES_BOTTOM)
-                .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(NAME_SPACING),
-        ) {
-            cell.names.forEach { name ->
-                folderNameTarget(
-                    name = name,
-                    selected = name == currentFolder,
-                    ringed = name == ringName,
-                    onClick = { onSelectFolder(name) },
-                )
-            }
-        }
-    }
-}
-
-// What:     `@Composable private fun folderNameTarget(...)` draws one plain-text folder name as a 48dp target.
-// Why:      The selected name is marked by primary color, a medium weight, and a bar on its bottom edge, not by a fill.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function folderNameTarget(props: { name: string; selected: boolean; onClick(): void }): UIElement;
-// ```
-/**
- * Draws one folder name with the selection bar on the bottom edge of its target.
- *
- * The target takes no keyboard focus of its own; [ringed] draws the name list's focus ring on it while the list is
- * focused.
- */
-@Composable
-private fun folderNameTarget(name: String, selected: Boolean, ringed: Boolean, onClick: () -> Unit) {
-    /** Color of the name text and the selection bar, both taken from the primary role when selected. */
-    val accentColor: Color = MaterialTheme.colorScheme.primary
-    /** Text color of the name, primary when it is the current folder and on-surface otherwise. */
-    val textColor: Color = if (selected) accentColor else MaterialTheme.colorScheme.onSurface
-    /** Text style of the name, with medium weight when it is the current folder. */
-    val textStyle = if (selected) {
-        MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
-    } else {
-        MaterialTheme.typography.bodyLarge
-    }
-    Box(
-        modifier = Modifier
-            .defaultMinSize(minWidth = NAME_TARGET_MIN, minHeight = NAME_TARGET_MIN)
-            .keyboardFocusRing(visible = ringed, shape = RectangleShape)
-            .focusProperties { canFocus = false }
-            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
-            .drawBehind {
-                if (selected) {
-                    /** Bar thickness in pixels, converted from the Dp constant for the current density. */
-                    val indicatorHeight: Float = SELECTED_INDICATOR_HEIGHT.toPx()
-                    drawRect(
-                        color = accentColor,
-                        topLeft = Offset(0f, size.height - indicatorHeight),
-                        size = Size(size.width, indicatorHeight),
-                    )
-                }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        // What:     A transparent copy of the name at the selected weight sets the target's width for every name.
-        // Why:      The selected name is drawn heavier and so wider; sizing each target by the heavier copy keeps
-        //           the flow's line breaks the same whichever folder is selected.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // <span style={{ fontWeight: 500, color: 'transparent' }} aria-hidden>{name}</span>
-        // ```
-        Text(
-            text = name,
-            modifier = Modifier.padding(horizontal = NAME_TEXT_PADDING).clearAndSetSemantics {},
-            color = Color.Transparent,
-            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-        )
-        Text(
-            text = name,
-            // The name keeps its padding; the cell it belongs to moves whole when the band would cut it (E3).
-            modifier = Modifier.padding(horizontal = NAME_TEXT_PADDING),
-            color = textColor,
-            style = textStyle,
-        )
     }
 }

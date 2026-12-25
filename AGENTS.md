@@ -14,11 +14,17 @@ code fences,
 or the title.
 
 RLM:
-Limit rules to 50 words and 200 Unicode grapheme clusters each.
-Count internal spaces and newlines.
-Skip the leading code and colon,
-indentation and Markdown link destinations.
-Split under new tags.
+Limit rules to 200 Unicode grapheme clusters each.
+Broken caveman English is fine.
+Count inner spaces,
+newlines.
+Skip leading code,
+colon,
+indentation,
+Markdown link targets.
+Too long:
+split,
+new tag.
 
 SKX:
 In a skill,
@@ -163,9 +169,9 @@ or run it first.
 GAP:
 Treat "I was expecting you to..." or a failure mode as a doc gap.
 Act as expected.
-Propose the exact edit to the relevant guidance that turn.
-Tighten existing rules first.
-Remove superseded rules.
+That turn,
+propose the edit that would have stopped it where it went wrong.
+Tighten or remove existing rules first.
 
 EPR:
 Research precedent before offering options;
@@ -179,8 +185,10 @@ VHI:
 Handoffs (visual or doc) state purpose,
 changes,
 what to inspect,
-and how to respond;
-never leave the user to decode internal labels.
+and how to respond.
+There and in every reply,
+use the user's words,
+or explain a word you made up where it first stands.
 
 ### Proactivity calibration
 
@@ -984,6 +992,10 @@ root tasks with `//:<target>`.
 Never `pnpm exec` or raw tools (`tsc`).
 Add one if none fits;
 tests may use `node`.
+
+RSC:
+A `BUILD` target of kind `run_shell_command` runs with `pants --no-pantsd run <target>`.
+`export-codegen` does nothing with it and still exits 0.
 
 CM5:
 Find tasks in `BUILD` files.

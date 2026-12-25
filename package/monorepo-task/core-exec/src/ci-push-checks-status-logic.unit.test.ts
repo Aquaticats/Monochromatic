@@ -19,6 +19,7 @@ import {
   allJobs,
   CHECK_CATALOGUE,
   jobVariableOf,
+  QUICK_JOB,
   recordOf,
   reportOf,
   verdictOf,
@@ -34,6 +35,9 @@ import {
  */
 const LINT = idOf({ id: 'lint', },);
 const LOGGER_FUZZ = idOf({ id: 'logger-fuzz', },);
+const TOML_FUZZ = idOf({ id: 'toml-edit-fuzz', },);
+const PLUGIN_BUNDLES = idOf({ id: 'plugin-bundles', },);
+const OXLINT = idOf({ id: 'oxlint-packages', },);
 const FSD = idOf({ id: 'fs-id-macos', },);
 
 /**
@@ -117,8 +121,8 @@ function idOf({ id, }: { readonly id: string; },): string {
 /**
  The plan's own answers for a run, as the quick job's outputs would hold them.
 
- @param options - the checks the plan runs, the checks whose records could not be read, and the outcomes the quick job
-   published
+ @param options - the checks the plan runs, the checks whose records could not be read, the outcomes the quick job
+   published, and the checks the plan split into shards
 
  @returns the plan's answers
 
@@ -132,11 +136,13 @@ function planOf2({
   reported,
   outcomes,
   checked = true,
+  sharded = [],
 }: {
   readonly planned: readonly string[];
   readonly reported: readonly string[];
   readonly outcomes: Readonly<Record<string, string>>;
   readonly checked?: boolean;
+  readonly sharded?: readonly string[];
 },): Readonly<Record<string, string>> {
   /**
    The answers being built, which start with the run's own facts.
@@ -155,6 +161,7 @@ function planOf2({
     plan[`check-${check.id}-fail`] = reported.includes(check.id,) ? PLANNED : 'false';
     plan[`check-${check.id}-reason`] = `the reason for ${check.id}`;
   }
+  for (const id of sharded) plan[`check-${id}-matrix`] = '[{"shard":1,"shards":2},{"shard":2,"shards":2}]';
   for (const [id, outcome,] of Object.entries(outcomes,)) plan[`${id}-outcome`] = outcome;
   return plan;
 }
@@ -193,11 +200,12 @@ function jobOf2({
 }
 
 /**
- Every job the fixture does not name, concluded without running.
+ Every job the fixture does not name: the quick job concluded green, as it does when no check of it failed, and every
+ other job concluded without running. The workflow hands the last job an answer for each of them.
 
  @param named - the jobs the fixture gave an answer of its own
 
- @returns one skipped answer per other job
+ @returns one answer per other job
 
  @example
  ```ts
@@ -205,16 +213,16 @@ function jobOf2({
  ```
  */
 function otherJobsOf(named: readonly JobAnswer[],): readonly JobAnswer[] {
-  return allJobs()
+  return [QUICK_JOB, ...allJobs(),]
     .filter(function isNotNamed(job: string,): boolean {
       return !named.some(function isNamed(candidate: JobAnswer,): boolean {
         return candidate.job === job;
       },);
     },)
-    .map(function skipped(job: string,): JobAnswer {
+    .map(function answered(job: string,): JobAnswer {
       return jobOf2({
         job,
-        result: 'skipped',
+        result: job === QUICK_JOB ? SUCCEEDED : 'skipped',
       },);
     },);
 }
@@ -342,27 +350,108 @@ await describe({
           },
         },),
         it({
-          name: 'answers failed for a check whose step reports success while the matrix job carrying it ended failure',
+          name: 'answers failed for a sharded check whose published step succeeded while its matrix job ended failure',
           fn: async () => {
+            /**
+             The answer for a sharded check: the plan wrote its shard matrix, and the job's one output holds what the last
+             shard to finish published, which says nothing about the other shards.
+             */
             const report = verdictOfCheck({
               report: verdictOf({
                 input: inputOf2({
                   plan: planOf2({
-                    planned: [LOGGER_FUZZ,],
+                    planned: [OXLINT,],
                     reported: [],
-                    outcomes: { [LOGGER_FUZZ]: SUCCEEDED, },
+                    outcomes: {},
+                    sharded: [OXLINT,],
                   },),
                   named: [jobOf2({
-                    job: jobOfCheck({ id: LOGGER_FUZZ, },),
+                    job: jobOfCheck({ id: OXLINT, },),
                     result: FAILED,
-                    outcomes: { [LOGGER_FUZZ]: SUCCEEDED, },
+                    outcomes: { [OXLINT]: SUCCEEDED, },
                   },),],
                 },),
               },),
-              id: LOGGER_FUZZ,
+              id: OXLINT,
             },);
             expect(report.verdict,).toBe('failed',);
             expect(report.detail,).toContain('ended "failure"',);
+          },
+        },),
+        it({
+          name: 'keeps a check passed when its own step succeeded and another check of its job turned the job red',
+          fn: async () => {
+            /**
+             One job with two planned checks: one step failed, so the job's last step ended the job red.
+             */
+            const report = verdictOf({
+              input: inputOf2({
+                plan: planOf2({
+                  planned: [LOGGER_FUZZ, TOML_FUZZ,],
+                  reported: [],
+                  outcomes: {},
+                },),
+                named: [jobOf2({
+                  job: jobOfCheck({ id: LOGGER_FUZZ, },),
+                  result: FAILED,
+                  outcomes: {
+                    [LOGGER_FUZZ]: SUCCEEDED,
+                    [TOML_FUZZ]: FAILED,
+                  },
+                },),],
+              },),
+            },);
+            expect(verdictOfCheck({ report, id: LOGGER_FUZZ, },).verdict,).toBe('passed',);
+            expect(verdictOfCheck({ report, id: TOML_FUZZ, },).verdict,).toBe('failed',);
+            expect(report.passed,).toBe(false,);
+            /**
+             The quick job the same way, whose checks publish through the plan's own answers.
+             */
+            const quick = verdictOf({
+              input: inputOf2({
+                plan: planOf2({
+                  planned: [LINT, PLUGIN_BUNDLES,],
+                  reported: [],
+                  outcomes: {
+                    [LINT]: SUCCEEDED,
+                    [PLUGIN_BUNDLES]: FAILED,
+                  },
+                },),
+                named: [jobOf2({
+                  job: 'quick',
+                  result: FAILED,
+                },),],
+              },),
+            },);
+            expect(verdictOfCheck({ report: quick, id: LINT, },).verdict,).toBe('passed',);
+            expect(verdictOfCheck({ report: quick, id: PLUGIN_BUNDLES, },).verdict,).toBe('failed',);
+          },
+        },),
+        it({
+          name: 'never reads a job result the workflow did not hand over as a pass',
+          fn: async () => {
+            /**
+             A planned check whose step succeeded, in a job the status step was given no result for.
+             */
+            const job = jobOfCheck({ id: LOGGER_FUZZ, },);
+            const report = verdictOf({
+              input: inputOf2({
+                plan: planOf2({
+                  planned: [LOGGER_FUZZ,],
+                  reported: [],
+                  outcomes: {},
+                },),
+                named: [jobOf2({
+                  job,
+                  result: '',
+                  outcomes: { [LOGGER_FUZZ]: SUCCEEDED, },
+                },),],
+              },),
+            },);
+            expect(verdictOfCheck({ report, id: LOGGER_FUZZ, },).verdict,).toBe('failed',);
+            expect(verdictOfCheck({ report, id: LOGGER_FUZZ, },).detail,).toContain(`no result for the job "${job}"`,);
+            expect(report.failedJobs,).toStrictEqual([`${job} reported no result`,],);
+            expect(report.passed,).toBe(false,);
           },
         },),
         it({
@@ -569,6 +658,7 @@ await describe({
               'fs-id-windows',
               'heavy-linux',
               'host-evidence-linux',
+              'music-player-android-app',
               'oxlint-packages',
               'semantic-bridge-macos',
               'semantic-bridge-windows',

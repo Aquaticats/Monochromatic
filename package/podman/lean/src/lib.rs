@@ -18,6 +18,9 @@ pub mod podman_cleanup;
 pub mod podman_real;
 /// The lines a pass prints.
 pub mod report_lines;
+/// The user units that run one pass an hour,
+/// and the command that installs them.
+pub mod service_units;
 /// What the tests share.
 #[cfg(test)]
 mod test_support;

@@ -142,6 +142,7 @@ impl Controller {
     ) {
         // This path keeps the levels in the private cache, so the cache must be awake.
         self.peaks.wake_up();
+        self.tell_whether_levels_need_the_keyring();
         self.volume = volume;
         self.restore_run = None;
         // What:     Drop any notice wait kept from an older restore attempt.
@@ -279,7 +280,8 @@ impl Controller {
                 first_index,
                 names,
                 paths,
-            } => self.on_restore_batch(id, first_index, names, paths),
+                walk_waits,
+            } => self.on_restore_batch(id, first_index, names, paths, walk_waits),
             RestoreEvent::WalkDone {
                 id,
                 list,

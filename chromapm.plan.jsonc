@@ -376,6 +376,21 @@
         }
       }
     },
+    // Removes what Podman leaves behind after its age. Its hourly timer is not a postinstall step: `podman-lean
+    // service-install` is run once by hand on a computer that wants it (package/podman/lean/README.md). Linux only.
+    "cargo:monochromatic-podman-lean": {
+      "request": "github:Aquaticats/Monochromatic@latest",
+      "route": "archive",
+      "bins": [
+        "podman-lean"
+      ],
+      "os": [
+        "linux"
+      ],
+      "options": {
+        "tagPrefix": "monochromatic-podman-lean-v"
+      }
+    },
     // The postinstall links `pnpm-shadow` as `pnpm` under `.cache/pnpm-shadow-bin`, which precedes
     // `.cache/chromapm-bin` (the real pnpm) on the environment launcher's PATH. Owner 2026-11-01, relayed by
     // the catalog-specifier session: "Yes, ask the toolchain session to link it". 0.1.0 took its own
