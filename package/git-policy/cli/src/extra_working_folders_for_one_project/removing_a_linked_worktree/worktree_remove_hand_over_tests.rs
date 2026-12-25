@@ -1715,25 +1715,25 @@ fn two_hand_overs_of_one_clone_started_together_leave_one_record() {
     let ids: Vec<String> = std::thread::scope(|scope| {
         let mut handles = Vec::new();
         for _ in 0..2 {
-            let common = common.clone();
-            let slot = one.slot.clone();
-            let registration = one.registration.clone();
-            let creation = creation.clone();
-            let barrier = &barrier;
+            let thread_common = common.clone();
+            let thread_slot = one.slot.clone();
+            let thread_registration = one.registration.clone();
+            let thread_creation = creation.clone();
+            let thread_barrier = &barrier;
             handles.push(scope.spawn(move || {
                 let context = git_context();
                 let told = |_: &GitContext, _: &Path| -> Result<(), String> {
                     return Err(String::from("no service answers here"));
                 };
-                barrier.wait();
+                let _met = std::sync::Barrier::wait(thread_barrier);
                 return hand_over_created_worktree(
                     &context,
-                    common.as_path(),
-                    slot.as_path(),
-                    registration.as_path(),
+                    thread_common.as_path(),
+                    thread_slot.as_path(),
+                    thread_registration.as_path(),
                     None,
                     &told,
-                    &creation,
+                    &thread_creation,
                 )
                 .expect("handed over")
                 .id();
@@ -1872,7 +1872,9 @@ fn an_old_clone_removal_record_is_claimed_and_settled() {
         format!("\"id\":\"{legacy_id}\"").as_str(),
     );
     let pending: PathBuf = state_directory(work.as_path(), PENDING);
+    let claimed_directory: PathBuf = state_directory(work.as_path(), CLAIMED);
     std::fs::create_dir_all(pending.as_path()).expect("pending folder");
+    std::fs::create_dir_all(claimed_directory.as_path()).expect("claimed folder");
     std::fs::write(pending.join(legacy_id.as_str()), line).expect("old pending record");
     let claimed: Claimed = claim_next(work.as_path(), &ClaimTime::read())
         .expect("a claim is taken")

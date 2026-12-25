@@ -239,8 +239,11 @@ fn write_the_round(
             Some(folder_exists) => !folder_exists,
             None => true,
         };
-        // A failed removal never absorbs the next landing its worktree still has.
-        let failed_blocks: bool = worktree_removal_of_a_folder.is_none();
+        // A failed removal counts like a finished one: only while its worktree is gone.
+        let failed_blocks: bool = match worktree_removal_of_a_folder {
+            Some(folder_exists) => !folder_exists,
+            None => true,
+        };
         if held.contains(id.as_str())
             || (done_blocks && state_directory(work_dir, DONE).join(id.as_str()).exists())
             || (failed_blocks && state_directory(work_dir, FAILED).join(id.as_str()).exists())

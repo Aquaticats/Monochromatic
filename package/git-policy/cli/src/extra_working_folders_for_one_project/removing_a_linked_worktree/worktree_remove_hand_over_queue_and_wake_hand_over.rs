@@ -68,7 +68,14 @@ use std::path::{
     PathBuf,
 };
 /// Import the tag every log line of this subject carries.
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_begun_record::TAG;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_begun_record::{
+    TAG,
+    forget_begun,
+};
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
+    FAILED,
+    state_directory,
+};
 
 /// What:
 ///  How a handed-over removal tells the service that a record waits.
@@ -359,6 +366,14 @@ fn hand_over_created_worktree_recording(
         return Ok(existing);
     }
     let folder_exists: bool = target.exists();
+    if folder_exists
+        && state_directory(work.as_path(), FAILED)
+            .join(item.id())
+            .is_file()
+    {
+        forget_begun(git_dir, item.id().as_str());
+        forget_recorded_deletions_for_work_item(git_dir, item.id().as_str());
+    }
     let published: bool = match recorded_deletions {
         Some(fingerprint) => {
             remember_recorded_deletions_for_a_new_work_item(git_dir, &item, fingerprint)
