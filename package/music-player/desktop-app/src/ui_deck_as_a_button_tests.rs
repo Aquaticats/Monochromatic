@@ -93,6 +93,14 @@ const BUTTON: f32 = 80.0;
 /// How far the component floats the button from the edges,
 /// its own default.
 const EDGE: f32 = 16.0;
+/// The most of its whole way anything moves in one millisecond:
+/// the radius on closing,
+/// whose curve
+/// cubic-bezier(0,
+/// 0,
+/// 0.2, 1) starts at 1 / 0.2 = 5 times its mean speed over its 183 ms,
+/// and a tenth of slack.
+const STEEPEST_SHARE_PER_MS: f32 = 1.1 * (1.0 / 0.2) / 183.0;
 /// Longer than the longest of the four motions with its delay.
 const SETTLED_MS: u64 = 600;
 
@@ -253,9 +261,10 @@ fn keeps_the_card_in_the_window_and_the_centre_on_the_arc() {
     }
 }
 
-/// No step of one millisecond moves anything by more than a fiftieth of its whole way,
-/// also when the motion is turned
-/// back half-way.
+/// No step of one millisecond moves anything further than the steepest of the measured motions could,
+/// also when the
+/// motion is turned back half-way.
+/// A jump moves a whole way at once.
 #[test]
 fn never_jumps() {
     for (width, height) in SIZES {
@@ -267,13 +276,13 @@ fn never_jumps() {
         shapes.extend(sample(&window, false, 100));
         shapes.extend(sample(&window, true, SETTLED_MS));
         shapes.extend(sample(&window, false, SETTLED_MS));
-        let open_radius = shapes.iter().map(|now| now.r).fold(0.0, f32::max);
+        let open_radius = shapes.iter().map(|now| return now.r).fold(0.0, f32::max);
         for pair in shapes.windows(2) {
             let (before, after) = (pair[0], pair[1]);
-            assert!((after.x - before.x).abs() <= (closed.x - width / 2.0).abs() / 50.0, "{before:?} {after:?}");
-            assert!((after.y - before.y).abs() <= (closed.y - height / 2.0).abs() / 50.0, "{before:?} {after:?}");
-            assert!((after.r - before.r).abs() <= (open_radius - closed.r) / 50.0, "{before:?} {after:?}");
-            assert!((after.face - before.face).abs() <= 1.0 / 50.0, "{before:?} {after:?}");
+            assert!((after.x - before.x).abs() <= (closed.x - width / 2.0).abs() * STEEPEST_SHARE_PER_MS, "{before:?} {after:?}");
+            assert!((after.y - before.y).abs() <= (closed.y - height / 2.0).abs() * STEEPEST_SHARE_PER_MS, "{before:?} {after:?}");
+            assert!((after.r - before.r).abs() <= (open_radius - closed.r) * STEEPEST_SHARE_PER_MS, "{before:?} {after:?}");
+            assert!((after.face - before.face).abs() <= 1.0 * STEEPEST_SHARE_PER_MS, "{before:?} {after:?}");
         }
     }
 }
