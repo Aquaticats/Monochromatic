@@ -176,6 +176,9 @@ export {
   streamSshKeepAliveOptions,
 } from './run-commit-detached-stream.ts';
 export {
+  streamGcloudCommand,
+} from './run-commit-stream.ts';
+export {
   DETACHED_CHUNK_BYTES,
   DETACHED_RECORD_PREFIX,
   DETACHED_RUNNER_MARKER,

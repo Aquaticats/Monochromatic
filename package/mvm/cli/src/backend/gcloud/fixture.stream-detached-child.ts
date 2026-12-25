@@ -9,7 +9,7 @@
 
 import {
   resolveGcloudTarget,
-  streamDetachedGcloudCommand,
+  streamGcloudCommand,
 } from '../../../dist/final/node/index.mjs';
 
 /**
@@ -27,7 +27,8 @@ const target = await resolveGcloudTarget({ name: given.name, },);
 /**
  * Command status the stream answered.
  */
-const status = await streamDetachedGcloudCommand({
+const status = await streamGcloudCommand({
+  ioWeightAvailable: false,
   name: given.name,
   target,
   words: given.words,
