@@ -4,9 +4,10 @@
 
  A person waits for catalog-tighten after dependency updates, and it reads the installed version of every catalog entry
  from the monorepo root and every workspace package. A fast drive hides that disk work, so it is counted and never timed:
- the workspace file and each package's installed manifest may be opened once and read whole once, the built bundle may
- be opened once and read whole once, nothing may be written, and the only program started is the pnpm it asks for
- modulesDir.
+ the workspace file, each package's installed manifest and each source file of the tool may be opened once and read
+ whole once, nothing may be written, and the only program started is the pnpm it asks for modulesDir.
+
+ The start counted is the one `//:catalog.tighten` makes, from the source: the package builds no command.
 
  Linux and `strace` only.
 
@@ -34,14 +35,19 @@ import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
 /**
- Built command a person runs, bundled from `src/index.ts` by the package's build task.
+ Program the root task `//:catalog.tighten` starts.
  */
-const COMMAND_PATH = fileURLToPath(new URL('../dist/final/node/cli.mjs', import.meta.url,),);
+const COMMAND_PATH = fileURLToPath(new URL('./index.ts', import.meta.url,),);
 
 /**
- This package's folder, which holds the built command the run starts.
+ This package's folder, whose sources the run loads.
  */
 const PACKAGE_FOLDER = fileURLToPath(new URL('../', import.meta.url,),);
+
+/**
+ Folder of the sources, none of whose folders holds a manifest.
+ */
+const SOURCE_FOLDER = fileURLToPath(new URL('./', import.meta.url,),);
 
 /**
  Permission bits of a stand-in program.
@@ -228,7 +234,7 @@ await describe({
           'rust-catalog.toml',
         );
         /**
-         Built command under the name the kernel gives it.
+         Program under the name the kernel gives it.
          */
         const command = await realpath(COMMAND_PATH,);
         /**
@@ -259,8 +265,10 @@ await describe({
             }
             return {
               ...await readingEachFileOnce(path,),
-              // Node resolves the built command's path and looks at the folders it starts in; looks read nothing.
+              // Node resolves the program's path and looks at the folders it starts in; looks read nothing.
               stats: ANY_NUMBER,
+              // Node asks each folder it loads a module from for a manifest, and no source folder has one.
+              ...(path.startsWith(SOURCE_FOLDER,) && path.endsWith('/package.json',) ? { failedOpens: 1, } : {}),
             };
           },
           mustOpen: [
