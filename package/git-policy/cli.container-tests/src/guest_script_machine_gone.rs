@@ -61,10 +61,13 @@ pub enum MachineAnswer<Answer> {
 /// status !== 0 && stderr.includes(MVM_NO_GOOGLE_CLOUD_MACHINE_WORDS);
 /// ```
 pub fn mvm_no_machine_words(
-    _status: i32,
-    _stderr: &str,
+    status: i32,
+    stderr: &str,
 ) -> Option<String> {
-    return None;
+    if status == 0 || !stderr.contains(MVM_NO_GOOGLE_CLOUD_MACHINE_WORDS) {
+        return None;
+    }
+    return Some(stderr.trim().to_owned());
 }
 
 /// The missing-machine words of one guest host command answer,
