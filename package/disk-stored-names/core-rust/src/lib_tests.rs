@@ -37,7 +37,10 @@ impl Scratch {
         let nanos: u128 = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |elapsed| return elapsed.as_nanos());
-        let root: PathBuf = base.join(format!("mp-stored-names-{}-{nanos}-{tag}", std::process::id()));
+        let root: PathBuf = base.join(format!(
+            "mp-stored-names-{}-{nanos}-{tag}",
+            std::process::id()
+        ));
         std::fs::create_dir_all(&root).expect("the scratch folder is made");
         return Scratch {
             root,
@@ -146,7 +149,10 @@ fn a_folder_and_a_song_in_another_case_are_the_ones_the_volume_stores() {
         std::fs::write(folder.join("Song.FLAC"), b"x").expect("the song is written");
         let stored_folder_name: OsString = only_name(&scratch.root);
         let stored_song_name: OsString = only_name(&scratch.root.join(&stored_folder_name));
-        let expected: PathBuf = scratch.root.join(&stored_folder_name).join(&stored_song_name);
+        let expected: PathBuf = scratch
+            .root
+            .join(&stored_folder_name)
+            .join(&stored_song_name);
         let asked: PathBuf = scratch.path("MUSIC").join("Song.FLAC");
         if std::fs::symlink_metadata(&asked).is_err() {
             eprintln!("the volume distinguishes letter case; skipped");
@@ -205,7 +211,9 @@ fn a_song_in_a_subfolder_with_an_umlaut_is_named_as_the_listing_lists_it() {
         let stored_folder: PathBuf = scratch.root.join(only_name(&scratch.root));
         let stored_song_name: OsString = only_name(&stored_folder);
         let stored: PathBuf = stored_folder.join(&stored_song_name);
-        let asked: PathBuf = scratch.path("Mu\u{308}sik").join("Lied fu\u{308}r Tokyo.flac");
+        let asked: PathBuf = scratch
+            .path("Mu\u{308}sik")
+            .join("Lied fu\u{308}r Tokyo.flac");
         if std::fs::symlink_metadata(&asked).is_err() {
             eprintln!("the volume does not find another normalization; skipped");
             return;
@@ -261,7 +269,9 @@ fn a_linked_folder_spelled_differently_still_keeps_its_link_name() {
         let expected: PathBuf = stored_link.join(&stored_song_name);
         let asked: PathBuf = scratch.path("TRIAL-LINK").join("Lied fu\u{308}r Tokyo.wav");
         if std::fs::symlink_metadata(&asked).is_err() {
-            eprintln!("the volume does not find another case and normalization through a link; skipped");
+            eprintln!(
+                "the volume does not find another case and normalization through a link; skipped"
+            );
             return;
         }
         let answer: PathBuf = stored_names(&asked);
@@ -318,7 +328,10 @@ fn a_hundred_songs_of_one_folder_ask_its_parent_once() {
                     break;
                 }
             }
-            assert!(found, "the stored name is one the folder lists: {stored_name:?}");
+            assert!(
+                found,
+                "the stored name is one the folder lists: {stored_name:?}"
+            );
         }
         assert_eq!(
             questions_asked(),
@@ -326,6 +339,10 @@ fn a_hundred_songs_of_one_folder_ask_its_parent_once() {
             "the parent folder once and each song's own part once"
         );
         #[cfg(target_os = "macos")]
-        assert_eq!(listings_read(), 1, "the folder is listed once for all songs");
+        assert_eq!(
+            listings_read(),
+            1,
+            "the folder is listed once for all songs"
+        );
     }
 }

@@ -8,10 +8,11 @@ updated 2026-12-25 for the notification posted through
 `@monochromatic-dev/desktop-notification-core`,
 and its report cites no owner acceptance.
 What is done:
-the `auto` virtual provider tries local libvirt under the `LXO`
+the `auto` virtual provider tries this workstation under the `LXO`
 lines,
-then Beam with a zero quota wait,
-then Google Cloud with the caller's quota wait,
+then every fitting cloud offer with a zero quota wait,
+cheapest first,
+and spends the caller's quota wait when no offer is left,
 records the provider in `provider-records/<name>.json`,
 routes follow-ups through that record,
 adopts or reconciles crashed creates,
@@ -20,9 +21,10 @@ and tells the owner by a desktop notification plus a refusal record line when
 all three refuse for capacity.
 Its `run-commit` applies the same kind filter:
 a container job tries this workstation's Podman under the `LXO` probe,
-then Beam's container sandbox from its default Ubuntu image;
+then the cheapest offer,
+a virtual machine or Beam's container sandbox from its default Ubuntu image;
 a virtual-machine job tries this workstation's libvirt,
-then Beam and Google Cloud virtual machines;
+then the cheapest virtual machine;
 Google Cloud Run jobs are passed over with their no-standing-filesystem reason,
 and the final refusal names every tried or passed-over offer and suggests
 `--needs-vm` when the job needs a virtual machine.

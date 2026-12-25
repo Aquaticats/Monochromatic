@@ -140,6 +140,23 @@ use self::thread_idle_priority::lower_current_thread_to_idle;
 /// ```ts
 /// import { Claim } from './measure/tracks_taken_by_sweeps';
 /// ```
+/// Waiting for one sweep's workers to end (`src/measure/waiting_for_the_workers_to_end.rs`).
+mod waiting_for_the_workers_to_end;
+/// Import the event that counts one ended worker and the wait for them.
+/// What:
+///     `Finished` sends once when dropped;
+///     `wait_for_workers` watches those events and the stalled readers.
+/// Why:
+///     the coordinator keeps them out of its own file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Finished, waitForWorkers } from "./measure/waiting_for_the_workers_to_end";
+/// ```
+use self::waiting_for_the_workers_to_end::{
+    Finished,
+    wait_for_workers,
+};
 /// Measuring one taken track (`src/measure/one_track.rs`).
 mod one_track;
 /// Import the step a worker does for one track.
@@ -597,69 +614,6 @@ fn run_worker(shared: Arc<SweepShared>) {
         if !shared.quiet && !shared.ended.load(Ordering::Acquire) && last_report.elapsed() >= PROGRESS_INTERVAL {
             report_progress(&shared, done);
             last_report = Instant::now();
-        }
-    }
-}
-
-/// What:
-///      `struct Finished(Sender<()>)` is a record with one unnamed field that sends one message when dropped.
-/// Why:
-///      A worker that ends by panic is counted like any other.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// try { runWorker(); } finally { finished.send(); }
-/// ```
-/// Sends one message when a worker ends,
-/// however it ends.
-struct Finished(
-    /// Where the message goes.
-    std::sync::mpsc::Sender<()>,
-);
-
-/// Sends the message.
-impl Drop for Finished {
-    /// Sends the message.
-    fn drop(&mut self) {
-        // What:     `.ok()` turns a failed send into nothing.
-        // Why:      The coordinator stops listening once only stalled workers are left.
-        self.0.send(()).ok();
-    }
-}
-
-/// Waits until every worker ended,
-/// or all that have not are stuck on a file that does not answer.
-/// Tracks may be left then:
-/// nobody is free to take them,
-/// and a sweep that waited would hold up every later refresh.
-/// The stuck workers stay,
-/// and each goes on through the list once its file answers,
-/// unless a newer sweep took over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function waitForWorkers(shared: SweepShared, finished: Channel, threads: number): void
-/// ```
-fn wait_for_workers(
-    shared: &SweepShared,
-    finished: &std::sync::mpsc::Receiver<()>,
-    threads: usize,
-) {
-    let mut ended: usize = 0;
-    while ended < threads {
-        // What:     `recv_timeout` waits for one message, at most this long; `is_ok` says one came.
-        // Why:      A stall sends nothing, so the coordinator also looks by itself.
-        if finished.recv_timeout(Duration::from_millis(20)).is_ok() {
-            ended += 1;
-            continue;
-        }
-        if shared.sweeps.turns.stalled(shared.number) >= threads - ended {
-            tracing::warn!(
-                generation = shared.generation,
-                files = threads - ended,
-                "some files do not answer; the sweep ends without them"
-            );
-            return;
         }
     }
 }

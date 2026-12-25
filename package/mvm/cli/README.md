@@ -152,15 +152,11 @@ and guest agent.
    its `run-commit` boots its guest from the worktree's qcow2 template under
    `~/.local/share/mvm/run-commit/`.
 - **auto**:
-   the virtual provider that runs a job on the kind of machine its declared
-   needs select,
-   cheapest first across the hosts that offer it.
-   A job that declares no need runs in a container while one is worth its price:
-   this workstation's Podman while the `LXO` threshold admits it,
-   then a container that costs no more than the same company's machine
-   (Beam's sandbox on the spot tier),
-   then the cheapest virtual machine,
-   and a dearer container only behind every cheaper machine
+   the virtual provider that runs a job on the cheapest offer that meets its declared needs,
+   across the hosts that offer one.
+   A job that declares no need runs in this workstation's Podman while the `LXO` threshold admits it,
+   then on the cheapest offer,
+   container or virtual machine
    ([What a container may cost](#what-a-container-may-cost)).
    A job that declares a need only a virtual machine meets
    (`--needs-vm own-kernel`,
@@ -190,8 +186,8 @@ and guest agent.
    and sweeps every provider of both kinds on destroy and cleanup.
    Its `run-commit` runs the shared preflight once and then tries the same order:
    this workstation's Podman first while `LXO` admits it for a container job,
-   then Beam's container sandbox,
-   then the cheapest virtual machine,
+   then the cheapest offer,
+   Beam's container sandbox or a virtual machine,
    which keeps no prepared state for such a job,
    or this workstation's libvirt first while `LXO` admits it for a virtual-machine
    job,
@@ -252,9 +248,10 @@ The two container routes that need a provider identifier store it in
 
 ## Containers wherever a host offers them
 
-A job runs in a container unless it declares a need only a virtual machine
-meets,
-or no container that is worth its price has room.
+A backend that names a container route runs a job in a container,
+and `auto` runs it on the cheapest offer,
+container or virtual machine,
+unless the job declares a need only a virtual machine meets.
 The declaration is `--needs-vm <need>` on `mvm create`,
 `mvm run` and
 `mvm sizes`,
@@ -416,19 +413,19 @@ kept in dated copies beside the Compute Engine and Beam ones.
 
 ### What a container may cost
 
-A container takes less of anyone's computer than a whole machine,
-so `auto` prefers one,
-but never at a higher price than the machine it replaces
+`auto` asks the cheapest offer first,
+whichever company makes it and whether it is a container or a machine
 ([decision](../../../doc/decision/a-container-never-costs-more-than-the-machine-it-replaces.md)):
 
-- a container that costs no more than the same company's cheapest machine of at least its size is tried first,
-   also before a cheaper machine of another company;
-- a dearer container is never taken where the company counts containers and machines against one limit,
+- a container goes before a machine of the same price,
+   because it takes less of anyone's computer;
+- a container dearer than the same company's cheapest machine of at least its size is never taken
+   where the company counts containers and machines against one limit,
    as Beam does,
    because it has room only when the cheaper machine has it too;
-- a dearer container elsewhere,
+- any other container,
    such as a Cloud Run job,
-   waits behind every cheaper machine.
+   waits in the order of its price.
 
 A job whose `--image` is a container image,
 such as `docker.io/library/alpine`,
@@ -442,8 +439,12 @@ so a machine takes those too.
 `mvm --backend auto sizes` prints the order,
 and names each container that is never taken with the machine that costs less.
 A container runs commands as root.
-A Google Cloud machine that takes a container's job runs them as an ordinary account,
+A Google Cloud or Amazon machine that takes such a job runs the commands of `run` and `exec` as an ordinary account,
 and the answer says so.
+
+Every company's list is read before the first offer is asked.
+On 2026-12-25 Google Cloud's took 2 to 3.5 seconds and Amazon's 15,
+which asks each region anew every time.
 
 ## Virtual machines inside a rented machine
 
@@ -885,21 +886,21 @@ libvirt boots a guest from the worktree's qcow2 template under
 `~/.local/share/mvm/run-commit/`,
 or from the baked Ubuntu base template on the first run;
 the virtual provider runs the same preflight once,
-then tries the cheapest offer of the kind the job's declared `--needs-vm`
-needs select,
-this workstation first while `LXO` admits it,
-then Beam and Google Cloud in hourly price order.
-A container job with no declared virtual-machine need runs on this
+then tries this workstation while `LXO` admits the job,
+then the offers that meet the job's declared `--needs-vm` needs,
+cheapest first.
+A job that declares no need runs on this
 workstation's Podman when its toolchain and the `LXO` probe admit it,
-then on Beam's container sandbox from Beam's default Ubuntu image with no kept
-template;
+then on the cheapest offer:
+a virtual machine,
+or Beam's container sandbox from Beam's default Ubuntu image,
+neither of which keeps a new template of such a job.
 Google Cloud Run jobs have no run-commit port because a job has no standing
 filesystem between executions and refuses file push and pull,
-so the chain logs that reason and passes Cloud Run offers over,
-keeping a container job off virtual machines.
+so the chain logs that reason and passes Cloud Run offers over.
 A virtual-machine job runs on this workstation's libvirt first when the
 `LXO` probe and the local toolchain admit it,
-then the cheapest Beam or Google Cloud virtual-machine offer.
+then on the cheapest virtual-machine offer.
 The virtual provider records the provider that ran the ephemeral machine and
 names it in the answer.
 When no offer can run the job,
@@ -2102,9 +2103,16 @@ a timeout or an unreadable answer moves to the next priced offer,
 as does a shared-size refusal;
 a name-taken or malformed-config refusal stops the chain,
 but a malformed config does not stop a job this workstation was passed over for only for its load.
-Google Cloud offers receive the caller's `--quota-wait-seconds`,
-and zero when the caller names none or this workstation was passed over only for its load,
-so a full quota moves to the next priced offer there too.
+Every offer is asked with a quota wait of zero,
+so nobody waits at one company while another has room.
+A quota refusal leaves out the other offers that draw on the same quota:
+the provider's,
+or those of one machine family,
+region and provisioning model at Google Cloud.
+When no offer is left,
+the caller's `--quota-wait-seconds` is spent once,
+at the first Google Cloud offer a quota refused,
+unless this workstation still stands last to take the job.
 For `run-commit` every offer is asked with a quota wait of zero,
 and what a quota refusal does is described under
 [A full provider](#a-full-provider-and-run-commit).
@@ -2112,11 +2120,12 @@ For `run-commit` a container job is asked for in this order:
 this workstation's Podman while the `LXO` lines admit the job
 (or last,
 when only its load passed it over),
-then Beam's container sandbox on the spot tier,
+then the cheapest offer first:
+a virtual machine,
+which keeps no new template of such a job,
+or Beam's container sandbox on the spot tier,
 which streams the command's output live from Beam's default Ubuntu image and is removed on success,
-failure or signal,
-then the cheapest virtual machine,
-which keeps no new template of such a job;
+failure or signal;
 Google Cloud Run jobs are passed over with their no-standing-filesystem reason.
 A virtual-machine job declares `--needs-vm` and runs only on virtual-machine
 offers.
@@ -2174,8 +2183,9 @@ so no provider is waited for while another has room.
   and a Google Cloud project quota refusal leaves every other Google Cloud offer out.
 - A Google Cloud quota of one machine family in one region leaves out the other offers
   of that family,
-  region and provisioning model,
-  and puts Google Cloud's remaining offers behind the other providers'.
+  region and provisioning model;
+  the next cheapest offer is asked,
+  at Google Cloud or elsewhere.
 - When no offer made a machine and at least one was refused for a quota,
   the cloud offers are asked again,
   after `MVM_GCLOUD_QUOTA_RETRY_MS` or `MVM_BEAM_QUOTA_RETRY_MS` (the shorter;
@@ -2189,15 +2199,18 @@ so no provider is waited for while another has room.
   with its refusal,
   and every one passed over,
   with the reason.
+- `SIGINT` or `SIGTERM` while a machine is being made ends that machine and the run,
+  and no other place is asked,
+  this workstation included.
 - The first pass on which this workstation,
   Beam and Google Cloud are all full
   sends the owner's notification,
   once for the run.
-  A container job has no Google Cloud port,
-  so it never sends it.
 
-`create` does not wait for room in this way:
-it walks its offers once and refuses when none made a machine.
+`create` does not ask again in this way:
+it walks its offers once,
+spends an allowed wait at one of them,
+and refuses when none made a machine.
 
 ### Named images under the virtual provider
 
@@ -4372,6 +4385,11 @@ leaves the machine to whatever the provider does by itself.
    (see [The Beam backend](#the-beam-backend)),
    so an abandoned machine pauses once idle and costs no compute.
    Beam's setting does not delete it.
+- **AWS machines** (`aws`):
+   every `run-commit` create sets the end inside the machine and an Amazon scheduler one-time schedule,
+   24 hours after it starts unless another end is named.
+   A killed `run-commit` machine is also ended by a later `mvm --backend aws` command
+   through the run-owned provider record.
 - **Beam containers** (`beam-container`):
    Beam's `--ttl` is the sandbox's lifetime.
    One made for `run` or `run-commit` lives 4500 seconds,
@@ -4391,29 +4409,61 @@ leaves the machine to whatever the provider does by itself.
 - **libvirt** and **Podman** run on this computer,
    and mvm sets no end on them.
 
-Every provider without an end of its own for a machine
+Every provider whose own end is far off or absent
 (Beam,
 Beam containers,
 Hetzner Cloud,
 OVHcloud,
 libvirt,
 Podman,
-and Google Cloud when its own day has not come)
-is covered by the run-owned provider record:
+AWS,
+and Google Cloud when its own day has not come) is covered by the run-owned provider record:
 a later `mvm` command for that provider has the machine a killed run left ended in the background,
 and the next one says so once.
 A record whose process still runs,
 a process number another program reused,
-a machine a person made with `create` and a machine of another computer are
-never ended.
-The provider listings remain the authority for whether the machine still
-stands.
+a machine a person made with `create` and a machine of another computer are never ended.
+The provider listings remain the authority for whether the machine still stands.
 On Google Cloud,
-a `run-commit` also removes the machine that a killed `run-commit` of the same
-worktree and computer left,
-before it makes its own:
-its lock on the worktree shows that run is gone,
-and the machine carries that run's name and this computer's mark.
+a `run-commit` machine carries `mvm-run-commit=<run name>` and `mvm-run-host=<random mark of the data folder>`.
+A gcloud `list` or `leftovers` command starts a sweep of this data folder's machines
+in the background beside its own work;
+a `run-commit` starts it beside its own setup.
+`create`,
+`exec`,
+`push`,
+`pull` and `shell` start none.
+The sweep looks at most once in ten minutes for this data folder,
+decided by the time of a small stamp file before any worker process starts:
+a machine standing ten more minutes costs a sixth of its hourly price,
+which is cents.
+An atomic claim lets two commands at the same moment start one sweep.
+The sweep looks for machines carrying `mvm=true`,
+this data folder's `mvm-run-host` mark,
+and a non-empty `mvm-run-commit` run name.
+Every machine whose run-name lock no living process on this computer holds is ended,
+and its disk removed,
+whether the worktree is this one or another.
+A lock whose owner lives in another process namespace counts as alive,
+because its process number names another process here or none.
+The sweep never touches the machine of such a lock,
+which its provider ends after one day,
+and after that day the next `run-commit` of the same name takes the lock over.
+A machine of a run whose lock a live process still holds,
+a machine of another computer or data folder,
+and a machine from `create` are never touched.
+The sweep decides by the lock,
+never by age,
+so a slow run,
+a run still setting up,
+and a run waiting for quota are left alone.
+A later `run-commit` of the same worktree still removes its own gone run's machine
+before it makes its own,
+since that run holds the lock itself.
+One line names each ended machine,
+and the next gcloud command prints it on standard error;
+a failed listing changes nothing and leaves one line too,
+never failing the command.
 
 ## Available images
 

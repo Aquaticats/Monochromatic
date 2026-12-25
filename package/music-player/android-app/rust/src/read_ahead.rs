@@ -33,6 +33,25 @@ use crate::measuring_reads_take_turns::{
 };
 /// The rule that turns a memory limit into room for passing use.
 use truepeak_core::cache_budget;
+/// Import the identity of an open file and the list that finds a held one.
+/// What:
+///     `FileIdentity` names a file by device,
+///     inode,
+///     size and time;
+///     `register` lists a held file under that identity.
+///     Their sibling is `WeakHeldFile`,
+///     which only points at a held file.
+/// Why:
+///     A second descriptor on the same file finds these held bytes by the identity of the file it opened.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FileIdentity, register } from "./read_ahead_held_file";
+/// ```
+use crate::read_ahead_held_file::{
+    FileIdentity,
+    register,
+};
 /// The decoder's view of where bytes come from:
 /// something to read and seek in that knows its length.
 use symphonia::core::io::MediaSource;
@@ -228,14 +247,55 @@ impl ReadAhead {
         self.room = Some(room);
     }
 
+    /// The held file of the track that is about to be heard from an open file,
+    /// listed under that file's identity so a second open finds the same bytes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// playFile(token: bigint, file: File, length: bigint | undefined): HeldSource {
+    ///   const identity = FileIdentity.ofFile(file);
+    ///   return this.playHeld(token, file, length, identity);
+    /// }
+    /// ```
+    pub(crate) fn play_file(
+        &mut self,
+        token: u64,
+        file: std::fs::File,
+        length: Option<u64>,
+    ) -> HeldSource {
+        // What:     `FileIdentity::of_file(&file)` reads the open file's identity;
+        //           `&file` lends it for the metadata call.
+        // Why:      The file is about to move into the reading thread,
+        //           and its identity must be kept beside the held file.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const identity = FileIdentity.ofFile(file);
+        // ```
+        let identity = FileIdentity::of_file(&file);
+        return self.play_held(token, Box::new(file), length, identity);
+    }
+
     /// The held file of the track that is about to be heard.
     /// It gets the whole room,
     /// and what is no longer heard stops reading ahead.
+    #[cfg(test)]
     pub(crate) fn play(
         &mut self,
         token: u64,
         drive: Box<dyn Drive>,
         length: Option<u64>,
+    ) -> HeldSource {
+        return self.play_held(token, drive, length, None);
+    }
+
+    /// [`ReadAhead::play`] with an open file's identity when the caller has one.
+    fn play_held(
+        &mut self,
+        token: u64,
+        drive: Box<dyn Drive>,
+        length: Option<u64>,
+        identity: Option<FileIdentity>,
     ) -> HeldSource {
         let room = self.room();
         let mut known: Option<Kept> = None;
@@ -262,6 +322,15 @@ impl ReadAhead {
             }
             None => {
                 let held = start_held(drive, room);
+                // What:     `register(identity, &held)` lists the new held file under the open file's
+                //           identity; `&held` lends it for the weak pointer.
+                // Why:      A second open of the same file can then take these held bytes.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // register(identity, held);
+                // ```
+                register(identity, &held);
                 Kept {
                     token,
                     file: held,
@@ -339,6 +408,34 @@ impl ReadAhead {
         });
     }
 
+    /// The file of the next track from an open file,
+    /// listed under that file's identity so a second open finds the same bytes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// holdNextFile(token: bigint, file: File, length: bigint | undefined): boolean {
+    ///   const identity = FileIdentity.ofFile(file);
+    ///   return this.holdNextHeld(token, file, length, identity);
+    /// }
+    /// ```
+    pub(crate) fn hold_next_file(
+        &mut self,
+        token: u64,
+        file: std::fs::File,
+        length: Option<u64>,
+    ) -> bool {
+        // What:     `FileIdentity::of_file(&file)` reads the open file's identity;
+        //           `&file` lends it for the metadata call.
+        // Why:      The file moves into the reading thread while its identity stays listed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const identity = FileIdentity.ofFile(file);
+        // ```
+        let identity = FileIdentity::of_file(&file);
+        return self.hold_next_held(token, Box::new(file), length, identity);
+    }
+
     /// Takes the file of the track that can come next,
     /// once the playing file is whole.
     /// The engine starts reading it at once in the room the playing one leaves,
@@ -346,11 +443,23 @@ impl ReadAhead {
     /// Answers whether the next track is held.
     /// A track that is the playing one is held once;
     /// a new next lets the earlier one go.
+    #[cfg(test)]
     pub(crate) fn hold_next(
         &mut self,
         token: u64,
         drive: Box<dyn Drive>,
         length: Option<u64>,
+    ) -> bool {
+        return self.hold_next_held(token, drive, length, None);
+    }
+
+    /// [`ReadAhead::hold_next`] with an open file's identity when the caller has one.
+    fn hold_next_held(
+        &mut self,
+        token: u64,
+        drive: Box<dyn Drive>,
+        length: Option<u64>,
+        identity: Option<FileIdentity>,
     ) -> bool {
         // Nothing plays, or the playing file is not whole yet: nothing follows it yet.
         let (whole, playing_token, spent) = match self.playing.as_ref() {
@@ -386,6 +495,14 @@ impl ReadAhead {
         }
         self.forget_next();
         let held = start_held(drive, left);
+        // What:     `register(identity, &held)` lists the held next file under the file it came from.
+        // Why:      The estimate of the next track finds its held bytes too.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // register(identity, held);
+        // ```
+        register(identity, &held);
         list_heard(&held);
         self.next = Some(Kept {
             token,
@@ -419,6 +536,18 @@ impl ReadAhead {
     /// Whether every byte of the playing file is in memory.
     pub(crate) fn playing_is_whole(&self) -> bool {
         return self.playing.as_ref().is_some_and(|kept| return kept.file.is_whole());
+    }
+
+    /// A test's drive carrying the identity of a real open file.
+    #[cfg(test)]
+    pub(crate) fn play_drive_with_identity(
+        &mut self,
+        token: u64,
+        drive: Box<dyn Drive>,
+        length: Option<u64>,
+        identity: Option<FileIdentity>,
+    ) -> HeldSource {
+        return self.play_held(token, drive, length, identity);
     }
 
     /// The playing and the next held file,

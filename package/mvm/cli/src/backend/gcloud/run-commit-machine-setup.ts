@@ -43,6 +43,7 @@ import {
   templateDiskNameOf,
 } from './run-commit-templates.ts';
 import { runCommitHostMark, } from './run-commit-disk-owner.ts';
+import { startGcloudGoneRunMachineSweep, } from './gone-run-machine-sweep-worker.ts';
 import { readGcloudPublicKey, } from './ssh-key.ts';
 import {
   resolveGcloudProject,
@@ -284,10 +285,18 @@ export async function resolveGcloudRunCommitSetup({
             !== keptDisk.zone;
         },),
     ];
+  /**
+   Mark of this data folder, planted for the sweep and the labels below.
+   */
+  const hostMark = await runCommitHostMark();
+  await startGcloudGoneRunMachineSweep({
+    hostMark,
+    zones,
+  },);
   return {
     candidateDiskSizeGb,
     fullName,
-    hostMark: await runCommitHostMark(),
+    hostMark,
     keptDisk,
     ordered,
     plan,

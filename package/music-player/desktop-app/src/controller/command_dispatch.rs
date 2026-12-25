@@ -346,7 +346,7 @@ impl Controller {
                 self.take_saved_mode(playback_mode);
                 self.open_named(paths, start_playing, auto_play);
             }
-            // What:     `Command::OpenNamedWithSavedSettings { paths }` reads the session on the engine thread.
+            // What:     `Command::OpenNamedWithSavedSettings { paths, start_playing }` reads the session on the engine thread.
             // Why:      On macOS the open callback that sends this runs on the window's thread;
             //           reading the session file there would put file I/O on it.
             // In TS you'd write (pseudocode):
@@ -354,15 +354,16 @@ impl Controller {
             // case "openNamedWithSavedSettings": {
             //   const session = Session.load();
             //   this.takeSavedMode(session.playbackMode);
-            //   this.openNamed(paths, false, session.autoPlayOnSelect);
+            //   this.openNamed(paths, startPlaying, session.autoPlayOnSelect);
             // }
             // ```
             Command::OpenNamedWithSavedSettings {
                 paths,
+                start_playing,
             } => {
                 let session: Session = Session::load();
                 self.take_saved_mode(session.playback_mode);
-                self.open_named(paths, false, session.auto_play_on_select);
+                self.open_named(paths, start_playing, session.auto_play_on_select);
             }
             Command::RetryKeystoreUnlock => self.peaks.retry_unlock(),
             Command::Quit => {}

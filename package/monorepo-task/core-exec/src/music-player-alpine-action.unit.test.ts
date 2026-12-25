@@ -600,11 +600,13 @@ await describe({
         },);
         const app = join(fixture.checkout, 'package/music-player/desktop-app',);
         await mkdir(join(app, 'share/applications',), { recursive: true, },);
+        await mkdir(join(app, 'share/dbus-1/services',), { recursive: true, },);
         await mkdir(join(app, 'asset',), { recursive: true, },);
         await mkdir(join(fixture.checkout, 'notices',), { recursive: true, },);
         await mkdir(join(fixture.runnerTemp, 'target/release',), { recursive: true, },);
         await writeFile(join(fixture.runnerTemp, 'target/release/music-player',), 'binary\n',);
         await writeFile(join(app, 'share/applications/monochromatic.music-player.desktop',), 'desktop\n',);
+        await writeFile(join(app, 'share/dbus-1/services/monochromatic.music-player.service',), 'service\n',);
         await writeFile(join(app, 'asset/icon.svg',), '<svg/>\n',);
         await writeFile(join(fixture.checkout, 'LICENSE',), 'license\n',);
         await writeFile(join(fixture.checkout, 'notices/notices.txt',), 'notices\n',);
@@ -635,11 +637,13 @@ await describe({
         await fixture.writeProgram({ name: 'podman', source: PODMAN_SOURCE, },);
         const app = join(fixture.checkout, 'package/music-player/desktop-app',);
         await mkdir(join(app, 'share/applications',), { recursive: true, },);
+        await mkdir(join(app, 'share/dbus-1/services',), { recursive: true, },);
         await mkdir(join(app, 'asset',), { recursive: true, },);
         await mkdir(join(fixture.checkout, 'notices',), { recursive: true, },);
         await mkdir(join(fixture.runnerTemp, 'target/release',), { recursive: true, },);
         await writeFile(join(fixture.runnerTemp, 'target/release/music-player',), 'binary\n',);
         await writeFile(join(app, 'share/applications/monochromatic.music-player.desktop',), 'desktop\n',);
+        await writeFile(join(app, 'share/dbus-1/services/monochromatic.music-player.service',), 'service\n',);
         await writeFile(join(app, 'asset/icon.svg',), '<svg/>\n',);
         await writeFile(join(fixture.checkout, 'LICENSE',), 'license\n',);
         await writeFile(join(fixture.checkout, 'notices/notices.txt',), 'notices\n',);

@@ -402,7 +402,9 @@ async function buildOf({
        Line without its leading indentation.
        */
       const trimmed = line.trim();
+      // A line that compares the installed packages with what the image says it holds names compilers and starts none.
       if (trimmed.startsWith('for package ',)
+        || trimmed.startsWith('if ! { dev_tools_has ',)
         || trimmed.startsWith('printf ',)
         || trimmed.startsWith('echo ',))
         return false;

@@ -89,7 +89,6 @@ export function createAwsRunCommitPort(): RunCommitPort {
         name,
       },);
     },
-    recordsOwnMachine: true,
     removeTemplate(): Promise<void> {
       // The machine starts fresh each run: AWS keeps no template between runs.
       return Promise.resolve();

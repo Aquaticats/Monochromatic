@@ -6,9 +6,9 @@ A Pi run wrote this page on 2026-12-20T04:15:00-05:00,
 updated 2026-12-22T14:15:04-05:00 for container `run-commit`,
 and its report cites no owner acceptance.
 What is done:
-a job runs in a container unless it declares a need only a virtual machine meets,
-the virtual provider prefers a container that is worth its price
-and gives the job to the cheapest machine otherwise
+the container routes run a job in a container unless it declares a need only a virtual machine meets,
+the virtual provider gives a job without such a need to the cheapest offer,
+container or virtual machine
 (since 2026-12-25,
 [decision](../../../../doc/decision/a-container-never-costs-more-than-the-machine-it-replaces.md)),
 each container host has its route
@@ -18,7 +18,9 @@ each container host has its route
 and Cloud Run prices are read from Google Cloud's own catalog.
 For `run-commit`,
 a container job uses Podman first while `LXO` admits it,
-then Beam's container sandbox through the shared core;
+then the cheapest offer,
+Beam's container sandbox or a virtual machine,
+through the shared core;
 Google Cloud Run jobs are passed over with their no-standing-filesystem reason,
 and the refusal names every passed-over offer and suggests `--needs-vm`.
 A container request that names an image or location is told that leaving the
@@ -52,6 +54,9 @@ For all hosts who provide containers.
 And work that can run containers shouldn't run in VMs!"
 and before that:
 "Don't waste anyone's money or compute."
+On 2026-12-25 the owner narrowed the first,
+asked whether another company's cheaper machine may take a job before a container:
+"Cheapest first."
 The record is
 [the owner answers of 2026-12-19](../../../../doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md),
 sections "Work that can run in a container never runs in a virtual machine" and
@@ -68,7 +73,8 @@ and `needs` on a create request declare a need only a virtual machine meets:
 `kvm`,
 `nested-podman` and
 `container-kernel-missing-system-call`.
-With none declared the job runs in a container.
+With none declared a container can run the job,
+and the virtual provider gives it to the cheapest offer of either kind.
 A local-only request
 (ReactOS,
 a Windows image,
@@ -125,9 +131,10 @@ Beam's spot,
 shared and performance VM tiers,
 and Google Cloud Compute Engine machine types in every zone.
 `planCloudOffers` collects the offers and `offers-worth-their-price.ts` orders them:
-containers that cost no more than the same company's machine,
-then every other priced offer by price,
-then offers without a price.
+every priced offer by price,
+a container before a machine of the same price,
+then offers without a price,
+with Beam containers dearer than Beam's machine left out.
 A job that needs a virtual machine is offered no container.
 
 A capacity or quota refusal moves to the next offer.
@@ -192,8 +199,9 @@ it has no container route.
 The stand-in tests in
 `src/backend/asks-each-place-in-turn/containers-where-a-host-offers-them.unit.test.ts`
 show:
-a container job takes a Beam container on the spot tier before a machine,
-and the cheapest machine when that container has no room,
+a container job takes a Beam container on the spot tier before Beam's machine of the same price,
+a cheaper machine of another company before that container,
+and the next cheapest offer when one has no room or its quota is full,
 this workstation's Podman first while `LXO` admits it,
 a virtual-machine job takes the cheapest virtual-machine offer and never a
 container,

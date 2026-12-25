@@ -5,7 +5,7 @@
  */
 
 import { VM_PREFIX, } from '../../config.ts';
-import { isRecord, } from '../gcloud/record-fields.ts';
+import { isRecord, } from '../plain-record.ts';
 import type { VmInfo, } from '../../list.ts';
 import {
   ephemeralRun,
