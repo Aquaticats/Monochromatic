@@ -301,7 +301,7 @@ restored with `actions/cache/restore` and saved with `actions/cache/save`
   and the outputs of the player,
   `truepeak-core` and the compositor).
   The trim took the x86_64 entry from 1,134,955,562 to 948,893,157 bytes.
-- The family is listed in `.github/workflows/cache-prune.yml` (`music-player-alpine-<arch>`),
+- The family is listed in `package/monorepo-task/core-exec/src/cache-prune-rules.ts` (`music-player-alpine-<arch>`),
   so only the newest entry per architecture and ref stays.
   The largest part is the debug build of the `turso` crates (about 400 MB of static and shared libraries),
   so the entry stays above the 650 MB guide in `doc/decision/ci-caching.md`;
@@ -432,8 +432,8 @@ The release binary measured 54 MB.
 On a local run with 8 cpus the final crate compile (thin LTO) took 5 min 28 s after the dependencies were built.
 A full cold release build on a 4 vCPU runner was not timed.
 If the job caches `$RUNNER_TEMP/target` and `$RUNNER_TEMP/cargo`,
-its key should start with `music-player-alpine-release-` and `.github/workflows/cache-prune.yml` then needs the
-matching `FAMILIES` pattern,
+its key should start with `music-player-alpine-release-`,
+and `package/monorepo-task/core-exec/src/cache-prune-rules.ts` then needs the matching `FAMILIES` pattern,
 because the existing Alpine pattern does not match that prefix.
 
 The release notes should say:
