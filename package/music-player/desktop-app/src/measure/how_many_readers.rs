@@ -92,6 +92,15 @@ impl ReaderCount {
         };
     }
 
+    pub(crate) fn trace(&self) -> String {
+        let trial: String = match self.trial {
+            Trial::Kept => "kept".to_string(),
+            Trial::More(n) => format!("more{n}"),
+            Trial::Fewer(n) => format!("fewer{n}"),
+        };
+        return format!("k={} r={:.0} {trial} dbl={} rest={}", self.kept, self.rate, self.doubling, self.rest);
+    }
+
     /// Readers allowed in the window that runs now.
     pub(crate) fn allowed(&self) -> usize {
         // What:     `match` picks the number out of the trial.
