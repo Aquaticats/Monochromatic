@@ -58,6 +58,31 @@ marked `Held`.
 The hold ended with the reboot of 2026-12-19T20:51:57-05:00,
 so an entry marked `Held` is open to work.
 
+## Waiting for release alpha.143: may the account ask ZFS what was written to a new worktree (written 2026-12-24T22:23:00-05:00)
+
+Asked in the session when the change is ready to merge.
+
+A `git worktree add` that starts again,
+because `main` moved while it copied,
+must know that nobody changed the first copy before it throws it away.
+Today it reads the change time of all two million entries,
+45 to 48 s in the two real cases.
+ZFS can name what was written instead:
+165 to 379 ms against 880 ms for 100,000 files in a quiet guest.
+For that the account needs one more permission,
+which only root can give:
+`zfs allow -d -u <account> diff <the dataset that holds the worktree clones>`.
+
+What it changes for good:
+programs that run as this account can make short-lived snapshots of the worktree clones
+and list which files in them changed,
+with their paths.
+It gives no access to the main checkout's dataset nor to any other.
+`zfs unallow` takes it back.
+
+Without it nothing breaks:
+the add reads every entry as before.
+
 ## Waiting off the priority path: does the music player turn very loud tracks down enough (written 2026-12-23T06:58:07-05:00)
 
 Asked in the session on 2026-12-23,
