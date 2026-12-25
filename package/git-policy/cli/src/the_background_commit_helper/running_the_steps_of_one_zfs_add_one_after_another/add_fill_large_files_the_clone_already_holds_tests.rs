@@ -41,7 +41,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 /// The fixture's removal.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-/// The executable bit of one control;
+/// Setting the executable bit in one control;
 /// the inode that tells a written file from one left alone comes with the module's own `MetadataExt`.
 use std::os::unix::fs::PermissionsExt as _;
 /// The fixture's paths.
@@ -255,7 +255,7 @@ fn a_pointer_text_where_the_content_belongs_goes_to_git() {
         return;
     };
     let pointer: Vec<u8> = git_here(repo.as_path(), &["cat-file", "blob", "HEAD:long.bin"]);
-    std::fs::write(repo.join(LONG), pointer).expect("the pointer text");
+    tracked(repo.as_path(), LONG, pointer.as_slice());
     git_here(repo.as_path(), &["add", LONG]);
     let source: SnapshotSource = source_of(repo.as_path());
     assert_eq!(
@@ -284,18 +284,21 @@ fn a_file_read_and_found_to_hold_other_content_goes_to_git() {
     )
     .expect("the other pointer");
     // Written again with its own bytes, so `git add` runs the clean filter, which here names the other content.
-    std::fs::write(repo.join(LONG), long_content()).expect("the same content");
+    // Git runs no clean command while `filter.lfs.process` is set, so that key is taken out for this one `add`.
+    tracked(repo.as_path(), LONG, long_content().as_slice());
+    git_here(repo.as_path(), &["config", "--unset", "filter.lfs.process"]);
     git_here(
         repo.as_path(),
         &[
-            "-c",
-            "filter.lfs.process=",
-            "-c",
-            "filter.lfs.clean=cat >/dev/null; cat .git/other-pointer",
-            "add",
-            LONG,
+            "config",
+            "filter.lfs.clean",
+            "cat >/dev/null; cat .git/other-pointer",
         ],
     );
+    git_here(repo.as_path(), &["add", LONG]);
+    for (key, value) in STOCK_SETTINGS {
+        git_here(repo.as_path(), &["config", key, value]);
+    }
     git_here(repo.as_path(), &["commit", "--quiet", "--message=other"]);
     let source: SnapshotSource = source_of(repo.as_path());
     assert_eq!(bytes(repo.as_path(), LONG), long_content());
@@ -312,25 +315,28 @@ fn a_file_read_and_found_to_hold_other_content_goes_to_git() {
     remove(root.as_path());
 }
 
-/// A file whose executable bit is not the entry's is written by Git,
+/// A file whose executable bit is not the entry's goes to Git,
 /// though its stat data is the one the index recorded.
+/// The source proof refuses such a checkout,
+/// so the step is asked directly.
 #[test]
 fn a_large_file_with_another_executable_bit_goes_to_git() {
     let root: PathBuf = fixture("large-files-mode");
     let Some(repo) = large_file_source(root.as_path()) else {
         return;
     };
+    let source: SnapshotSource = source_of(repo.as_path());
     git_here(repo.as_path(), &["config", "core.filemode", "false"]);
     std::fs::set_permissions(repo.join(LONG), std::fs::Permissions::from_mode(0o755))
         .expect("an executable file");
-    git_here(repo.as_path(), &["add", LONG]);
-    let source: SnapshotSource = source_of(repo.as_path());
-    assert_eq!(
-        written(repo.as_path(), &source, &git_context(), EVERY_TIME_PROVES),
-        1
-    );
-    let mode: u32 = std::fs::metadata(repo.join(LONG)).expect("the file").mode();
-    assert_eq!(mode & EXECUTE_BIT, 0, "Git wrote the entry's mode");
+    git_here(repo.as_path(), &["update-index", LONG]);
+    std::fs::copy(
+        repo.join(".git").join("index"),
+        repo.join(".git").join(PENDING_INDEX_NAME),
+    )
+    .expect("the private index that records the executable file as not executable");
+    let proven: Decided = decided(repo.as_path(), &source, EVERY_TIME_PROVES);
+    assert_eq!(proven.git_writes, vec![LONG.as_bytes().to_vec()]);
     remove(root.as_path());
 }
 
@@ -466,8 +472,11 @@ fn a_setting_under_which_git_may_write_something_else_sends_every_large_file_to_
             return;
         };
         if case.lfsconfig_in_the_index_alone {
-            std::fs::write(repo.join(".lfsconfig"), case.lfsconfig.expect("a text"))
-                .expect("the file");
+            tracked(
+                repo.as_path(),
+                ".lfsconfig",
+                case.lfsconfig.expect("a text").as_bytes(),
+            );
             commit(repo.as_path());
         }
         let source: SnapshotSource = source_of(repo.as_path());

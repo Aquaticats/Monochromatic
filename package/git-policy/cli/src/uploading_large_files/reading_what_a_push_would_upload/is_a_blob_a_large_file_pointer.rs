@@ -225,12 +225,12 @@ const PLAIN_SIZE_HEAD: &[u8] = b"size ";
 /// type PlainPointer = { oid: string; size: bigint };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct PlainPointer {
+pub(crate) struct PlainPointer {
     /// The content's SHA-256,
     /// 64 lower-case hexadecimal digits.
-    pub oid: String,
+    pub(crate) oid: String,
     /// The content's length.
-    pub size: u64,
+    pub(crate) size: u64,
 }
 
 /// What:
@@ -246,7 +246,7 @@ pub struct PlainPointer {
 /// ```ts
 /// function plainPointer(blob: Uint8Array): PlainPointer | undefined;
 /// ```
-pub fn plain_pointer(blob: &[u8]) -> Option<PlainPointer> {
+pub(crate) fn plain_pointer(blob: &[u8]) -> Option<PlainPointer> {
     // What: `strip_prefix` gives the bytes after the prefix, or `None`; `?` then leaves the function with `None`.
     // Why:  the first line and the start of the second are fixed.
     //

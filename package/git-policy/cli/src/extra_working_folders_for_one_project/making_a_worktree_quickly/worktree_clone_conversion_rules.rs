@@ -291,7 +291,7 @@ pub struct PathAttributes {
     pub filter: bool,
     /// Whether that program is the one named `lfs`,
     /// the large file store's filter.
-    pub large_file_filter: bool,
+    pub(crate) large_file_filter: bool,
     /// Whether `ident` is set.
     pub ident: bool,
     /// Whether `working-tree-encoding` is set.
