@@ -163,6 +163,10 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
     'rust-lint',
     'pants --no-pantsd export-codegen //package/<category>/<name>:<target> (for each crate and target the log of the check step names)',
   ],
+  [
+    'rust-tests',
+    'pants --no-pantsd export-codegen //package/<category>/<name>:test (for each crate the log of the check step names)',
+  ],
 ],);
 
 //endregion The commands written here
