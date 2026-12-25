@@ -439,8 +439,10 @@ async function startRssServer(): Promise<RunningRssServer> {
   }
   catch (error) {
     await stopped[Symbol.asyncDispose]();
-    throw new Error(`${String(error,)}
-rss server standard error:\n${errorOutput.join('',)}`,);
+    throw new Error(
+      `${String(error,)}; rss server standard error:\n${errorOutput.join('',)}`,
+      { cause: error, },
+    );
   }
   return {
     pageUrl: `http://${LOOPBACK_HOST}:${String(port,)}/`,

@@ -335,9 +335,10 @@ async function startDoneServer(): Promise<RunningDoneServer> {
   }
   catch (error) {
     await stopped[Symbol.asyncDispose]();
-    throw new Error(`${String(error,)}
-Done server standard error:
-${errorOutput.join('',)}`,);
+    throw new Error(
+      `${String(error,)}; Done server standard error:\n${errorOutput.join('',)}`,
+      { cause: error, },
+    );
   }
 }
 
