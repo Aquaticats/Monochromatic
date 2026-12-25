@@ -121,7 +121,9 @@ export function byteReader(socket: AsyncIterable<unknown>,): ExactRead {
    */
   const chunks = socket[Symbol.asyncIterator]();
   return async function read(count: number,): Promise<Buffer> {
-    if (held.bytes.length >= count) {
+    if (held.bytes
+      .length
+      >= count) {
       /**
        The wanted bytes already held.
        */
@@ -135,13 +137,17 @@ export function byteReader(socket: AsyncIterable<unknown>,): ExactRead {
       return taken;
     }
     /**
-     Chunks received for this read and their bytes, kept so the buffer is built once.
+     Chunks received for this read, so the buffer is built once.
      */
-    const received: { readonly chunks: Buffer[]; have: number; } = {
-      chunks: held.bytes.length > 0 ? [held.bytes,] : [],
-      have: held.bytes.length,
+    const received: Buffer[] = [held.bytes,];
+    /**
+     Bytes received for this read so far.
+     */
+    const receivedBytes = {
+      count: held.bytes
+        .length,
     };
-    while (received.have < count) {
+    while (receivedBytes.count < count) {
       /**
        The stream's next chunk.
        */
@@ -151,20 +157,27 @@ export function byteReader(socket: AsyncIterable<unknown>,): ExactRead {
         throw new Error('the block client closed the connection',);
       if (!Buffer.isBuffer(next.value,))
         throw new TypeError('the block client connection gave something that is not bytes',);
-      received.chunks.push(next.value,);
-      received.have += next.value.length;
+      /**
+       Bytes of the stream's next chunk.
+       */
+      const chunk = next.value;
+      received.push(chunk,);
+      receivedBytes.count += chunk.length;
     }
     /**
      Bytes of this read gathered once.
      */
-    const all = Buffer.concat(received.chunks, received.have,);
+    const all = Buffer.concat(
+      received,
+      receivedBytes.count,
+    );
     /**
      The wanted bytes.
      */
     const taken = all.subarray(
       0,
       count,
-      );
+    );
     held.bytes = all.subarray(count,);
     return taken;
   };

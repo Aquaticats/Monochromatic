@@ -456,49 +456,56 @@ async function disksUnder({
   if (followed.has(device,))
     return [];
   followed.add(device,);
-  try {
+  /**
+   Forgets this device on the way out, whether the walk returns or throws.
+   */
+  using _forgottenDevice = {
+    [Symbol.dispose](): void {
+      followed.delete(device,);
+    },
+  };
+  /**
+   Devices a mapped device lies on.
+   */
+  const below = await namesIn({
+    path: `/sys/class/block/${device}/slaves`,
+    sources,
+  },);
+  if (below.length > 0) {
     /**
-     Devices a mapped device lies on.
+     Disks under each of the devices below.
      */
-    const below = await namesIn({
-      path: `/sys/class/block/${device}/slaves`,
-      sources,
-    },);
-    if (below.length > 0) {
+    const found: string[] = [];
+    for (const next of below) {
+      // Siblings share one ancestor set, so they run one after another.
+      /* oxlint-disable eslint/no-await-in-loop -- one shared ancestor set serves every branch */
       /**
-       Disks under each of the devices below.
+       Disks below this device of the branch.
        */
-      const found: string[] = [];
-      for (const next of below) {
-        // Siblings share one ancestor set, so they run one after another.
-        // oxlint-disable-next-line eslint/no-await-in-loop -- one shared ancestor set serves every branch
-        const under = await disksUnder({
-          device: next,
-          followed,
-          sources,
-        },);
-        found.push(...under,);
-      }
-      return found;
+      const under = await disksUnder({
+        device: next,
+        followed,
+        sources,
+      },);
+      /* oxlint-enable eslint/no-await-in-loop */
+      found.push(...under,);
     }
-    /**
-     The device's own folder, whose parent is the disk when it is a partition.
-     */
-    const folder = await namesIn({
-      path: `/sys/class/block/${device}`,
-      sources,
-    },);
-    if (!folder.includes('partition',))
-      return [device,];
-    /**
-     Where the partition lies among the computer's buses, below its disk.
-     */
-    const place = await sources.resolvePath(`/sys/class/block/${device}`,);
-    return [basename(dirname(place,),),];
+    return found;
   }
-  finally {
-    followed.delete(device,);
-  }
+  /**
+   The device's own folder, whose parent is the disk when it is a partition.
+   */
+  const folder = await namesIn({
+    path: `/sys/class/block/${device}`,
+    sources,
+  },);
+  if (!folder.includes('partition',))
+    return [device,];
+  /**
+   Where the partition lies among the computer's buses, below its disk.
+   */
+  const place = await sources.resolvePath(`/sys/class/block/${device}`,);
+  return [basename(dirname(place,),),];
 }
 
 /**
