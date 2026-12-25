@@ -149,7 +149,7 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
   ],
   [
     'package-tests',
-    'pants --no-pantsd export-codegen //package/<category>/<name>:test.unit (for each package the log of the check step names)',
+    'pants --no-pantsd export-codegen //package/<category>/<name>:lint.types //package/<category>/<name>:test.unit (for each package the log of the check step names)',
   ],
 ],);
 

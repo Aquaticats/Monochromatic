@@ -2961,7 +2961,8 @@ read them):**
 - Every page renders with no network.
    React,
    ReactDOM and Babel stand beside the pages in `vendor/`;
-   `mise run //package/music-player/design:test:offline-pages` and its `:render` sibling hold that.
+   `pants --no-pantsd export-codegen //package/music-player/design:test.offline-pages`
+   and its `.render` sibling hold that.
 - Preview sizes are declared per file in its props as `$preview: {width, height}`.
   For device layouts these are set to the real dp figures.
 
