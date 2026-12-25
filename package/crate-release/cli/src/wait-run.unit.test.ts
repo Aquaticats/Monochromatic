@@ -1,3 +1,4 @@
+import { curlDownloadRetryFlags, } from '@monochromatic-dev/download-retry-core/ts';
 import {
   describe,
   expect,
@@ -227,6 +228,7 @@ await describe({
                   '30',
                   '--user-agent',
                   'agent',
+                  ...curlDownloadRetryFlags(),
                   `${cratesIoApiBase}/${options.crateName}/${options.version}`,
                 ],
                 cwd: '/repo',

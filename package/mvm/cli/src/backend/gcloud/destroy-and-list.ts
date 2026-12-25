@@ -26,12 +26,14 @@ import {
   validateGcloudName,
 } from './config.ts';
 import {
-  destroyNotConfirmedMessage,
   gcloudMachinesHolding,
   readGcloudMachines,
   requireWholeGcloudListing,
-  waitUntilGcloudGone,
 } from './machine-presence.ts';
+import {
+  destroyNotConfirmedMessage,
+  waitUntilGcloudGone,
+} from './wait-until-a-gcloud-machine-is-gone.ts';
 import { closeGcloudConnections, } from './kept-ssh-connection.ts';
 import {
   gcloudRunCommitTemplateLines,

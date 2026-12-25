@@ -1971,6 +1971,7 @@ jobs:
             .cargo/
             .github/actions/
             chromapm.lock.json
+            package/download-retry/core/
             package/monorepo-task/core-exec/src/
             package/windows-firewall/
           sparse-checkout-cone-mode: false

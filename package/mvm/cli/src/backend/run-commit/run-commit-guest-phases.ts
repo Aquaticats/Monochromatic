@@ -177,7 +177,12 @@ export async function runRunCommitGuestPhases({
       lost: false,
     };
   }
-  if ((!templatePresent) && (!interrupted.flag)) {
+  /**
+   Whether this run may save its state: a port that keeps no new template takes a save only over one that stood.
+   */
+  const savesATemplate = templatePresent || (port.keepsNoNewTemplate !== true);
+  if (savesATemplate && (!templatePresent)
+    && (!interrupted.flag)) {
     try {
       await port.createTemplate({
         machineName,
@@ -217,7 +222,7 @@ export async function runRunCommitGuestPhases({
       }
     }
   }
-  else {
+  else if (savesATemplate) {
     try {
       if (port.templateIsStaged !== true) {
         /**

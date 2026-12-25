@@ -1635,7 +1635,7 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
+        ":build",
         "//:workspace_sources_package_claude-code-plugin_session-transcript",
     ],
     workdir=".",

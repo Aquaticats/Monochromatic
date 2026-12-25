@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/throws-core",
   "description": "Expression-position throwing helper for preserving domain Error instances in fallback expressions.",
   "type": "module",
-  "version": "0.0.10",
+  "version": "0.0.11",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {
