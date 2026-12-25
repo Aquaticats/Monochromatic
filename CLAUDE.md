@@ -138,10 +138,16 @@ or the title.
 
 RLM:
 Limit rules to 200 Unicode grapheme clusters each.
-Count internal spaces and newlines.
-Skip the leading code and colon,
-indentation and Markdown link destinations.
-Split under new tags.
+Broken caveman English is fine.
+Count inner spaces,
+newlines.
+Skip leading code,
+colon,
+indentation,
+Markdown link targets.
+Too long:
+split,
+new tag.
 
 SKX:
 In a skill,

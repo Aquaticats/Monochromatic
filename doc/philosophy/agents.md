@@ -1227,6 +1227,9 @@ when the session began to drop both halves:
 do not drop the 200 grapheme clusters limit."
 So a rule has no word limit,
 and its length in grapheme clusters is what counts.
+The owner then asked that the rule
+"also say broken caveman English is fine",
+so a rule short of room drops grammar before it drops meaning.
 
 #### Every reply: why a made-up word is explained (VHI)
 
