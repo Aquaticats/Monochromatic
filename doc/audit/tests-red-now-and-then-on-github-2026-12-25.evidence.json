@@ -843,53 +843,6 @@
       ]
     },
     {
-      "test": "git-policy: remote_verification_machine_corpus_replays_every_case",
-      "red": 3,
-      "runs": [
-        {
-          "run": "51264860703",
-          "job": "158358622608",
-          "at": "2026-12-23T06:20:53Z",
-          "commit": "5189d3c1a3e",
-          "branch": "main"
-        },
-        {
-          "run": "51272807669",
-          "job": "158387040303",
-          "at": "2026-12-23T07:08:24Z",
-          "commit": "633949dcd65",
-          "branch": "main"
-        },
-        {
-          "run": "51337607479",
-          "job": "158614671992",
-          "at": "2026-12-23T12:56:20Z",
-          "commit": "6b71d8928dc",
-          "branch": "main"
-        }
-      ]
-    },
-    {
-      "test": "git-policy: check_guest_adoption_reference_cases",
-      "red": 2,
-      "runs": [
-        {
-          "run": "51264860703",
-          "job": "158358622608",
-          "at": "2026-12-23T06:20:53Z",
-          "commit": "5189d3c1a3e",
-          "branch": "main"
-        },
-        {
-          "run": "51272807669",
-          "job": "158387040303",
-          "at": "2026-12-23T07:08:24Z",
-          "commit": "633949dcd65",
-          "branch": "main"
-        }
-      ]
-    },
-    {
       "test": "git-policy: rejected_check_cases_match_final_manifest_without_passed",
       "red": 1,
       "runs": [

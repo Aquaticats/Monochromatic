@@ -8,8 +8,7 @@ This record reads the runs of `.github/workflows/push-checks.yml` from 2026-12-1
 pushes to `main`,
 manual runs and the scheduled run.
 Every mend it names was on `main` at `b1f4bb7c1a2` (2026-12-25T04:50:25-05:00).
-The red runs of the tests under "Intermittent and mended" and "Open in packages other sessions own" are in
-[the evidence file](tests-red-now-and-then-on-github-2026-12-25.evidence.json).
+The red runs behind the counts are in [the evidence file](tests-red-now-and-then-on-github-2026-12-25.evidence.json).
 
 ## What counts
 
@@ -34,6 +33,7 @@ does not count.
   name the tests.
 - Each red was set against greens at the same files,
   compared by Git object name.
+  A test that a check's task counts as left out was not counted as red.
 
 What this could miss:
 
@@ -191,24 +191,30 @@ Nothing was changed there.
 
 ### `package/git-policy`
 
-In `cli.container-tests` and `cli.e2e`.
-Their test files have had only formatting commits since the reds.
+In `cli.container-tests`.
+Their test files have had only formatting commits since the reds,
+except the `base_image` one,
+unchanged since before them.
+Each but the last was green and red at the same files of its crate.
 The causes were not investigated,
-and these tests read files of the repository beyond their crates,
-so a red of these may be wrong content rather than chance.
+and these tests read files of the repository beyond their crate.
 
 - `accepted_cases_match_evidence_and_cleanup`:
   5 red runs.
+  Between a green and a red only documents,
+  one skill and `monochromatic-git-policy-cli.config.jsonc` differed
+  (`426016549` and `8ce836f18`).
 - `captured_test_container_workflow_cases_match`:
   4 red runs.
+  Other files differed too,
+  Cargo manifests among them,
+  so this one may be wrong content.
 - `deadline_stops_the_stand_in_and_its_child`:
   4 red runs.
-- `remote_verification_machine_corpus_replays_every_case`:
-  3 red runs.
-- `check_guest_adoption_reference_cases`:
-  2 red runs.
+  Only two planning documents differed between a green and a red (`f830bf893` and `19c3d0690`).
 - `rejected_check_cases_match_final_manifest_without_passed`:
   1 red run.
+  Only documents and `package/mvm` differed.
 - `a_redirected_archive_arrives_whole`:
   1 red run,
   `BrokenPipe` as the test's server wrote its answer's head.
@@ -263,5 +269,9 @@ None seen.
   documented claims,
   generated files,
   release pins and the like.
-- The tests of `package/cargo-shadow/cli` that refuse to run where their schedule cannot be built
-  were red on the hosted runner from 2026-12-19 until run 51756781538 passed the suite at `e78a73a11d9` (2026-12-25).
+- Git's recordings in `package/git-policy` that had not followed the pinned Rust release,
+  until `d0fdb0ea51f`.
+
+Nextest also prints `FAIL` for tests of `package/cargo-shadow/cli` that cannot build their schedule on the runner.
+The suite's task counts those as left out,
+so such a line is not a red.
