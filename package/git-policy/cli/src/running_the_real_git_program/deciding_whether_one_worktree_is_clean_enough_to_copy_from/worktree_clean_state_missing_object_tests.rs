@@ -30,14 +30,23 @@ fn refusal_without(
 #[test]
 fn a_missing_tree_is_named() {
     let (reason, hex) = refusal_without("clean-missing-tree", "HEAD^{tree}");
-    assert!(reason.starts_with("the tree of HEAD is unreadable: object "), "{reason}");
-    assert!(reason.contains(&hex) && reason.contains("`git fsck`"), "{reason}");
+    assert!(
+        reason.starts_with("the tree of HEAD is unreadable: object "),
+        "{reason}"
+    );
+    assert!(
+        reason.contains(&hex) && reason.contains("`git fsck`"),
+        "{reason}"
+    );
 }
 
 /// So is a commit that is gone.
 #[test]
 fn a_missing_commit_is_named() {
     let (reason, hex) = refusal_without("clean-missing-commit", "HEAD");
-    assert!(reason.starts_with("the commit of HEAD is unreadable: object "), "{reason}");
+    assert!(
+        reason.starts_with("the commit of HEAD is unreadable: object "),
+        "{reason}"
+    );
     assert!(reason.contains(&hex), "{reason}");
 }

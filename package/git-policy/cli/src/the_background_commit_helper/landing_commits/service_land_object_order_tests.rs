@@ -1,7 +1,6 @@
 //! Controls for the order of a landing:
 //! the objects of the new commits can be read,
-//! by real Git and by this program's own
-//! reader,
+//! by real Git and by this program's own reader,
 //! before the branch names them;
 //! and a reader opened before the landing reads them after it.
 
@@ -34,11 +33,25 @@ fn all_readable(
     base: &str,
     tip: &str,
 ) -> usize {
-    let listed: String = git_text(repo, &["rev-list", "--objects", "--no-object-names", tip, "--not", base]);
+    let listed: String = git_text(
+        repo,
+        &[
+            "rev-list",
+            "--objects",
+            "--no-object-names",
+            tip,
+            "--not",
+            base,
+        ],
+    );
     let database: ObjectDatabase =
-        ObjectDatabase::open(repo.join(".git").as_path(), None, ObjectFormat::Sha1).expect("reader");
+        ObjectDatabase::open(repo.join(".git").as_path(), None, ObjectFormat::Sha1)
+            .expect("reader");
     for name in listed.lines() {
-        assert!(git_output(repo, &["cat-file", "-e", name]).status.success(), "Git lacks {name}");
+        assert!(
+            git_output(repo, &["cat-file", "-e", name]).status.success(),
+            "Git lacks {name}"
+        );
         let bytes: Vec<u8> = from_hex(name.as_bytes(), ObjectFormat::Sha1).expect("name");
         assert!(database.read(&bytes).is_some(), "the reader lacks {name}");
     }
@@ -46,8 +59,7 @@ fn all_readable(
 }
 
 /// Lands one new file in a repository whose import keeps a pack when `as_a_pack`,
-/// holding the landing where the objects
-/// exist and the branch has not moved,
+/// holding the landing where the objects exist and the branch has not moved,
 /// and reads with a reader opened before the landing afterwards.
 fn land_and_read_at_both_moments(
     name: &str,
@@ -62,25 +74,43 @@ fn land_and_read_at_both_moments(
     let base: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
     // Opened before the landing, as an add's reader that was opened while the commit was being made.
     let earlier: ObjectDatabase =
-        ObjectDatabase::open(repo.join(".git").as_path(), None, ObjectFormat::Sha1).expect("reader");
+        ObjectDatabase::open(repo.join(".git").as_path(), None, ObjectFormat::Sha1)
+            .expect("reader");
     let held: Arc<Mutex<Vec<usize>>> = Arc::new(Mutex::new(Vec::new()));
     let (seen, watched, before) = (held.clone(), repo.clone(), base.clone());
     landing.context.on_objects_written = Some(Arc::new(move || {
-        assert_eq!(git_text(watched.as_path(), &["rev-parse", "HEAD"]), before, "the branch has not moved");
-        let new: String = git_text(watched.as_path(), &["rev-parse", "refs/worktree/cli-git-service/1"]);
+        assert_eq!(
+            git_text(watched.as_path(), &["rev-parse", "HEAD"]),
+            before,
+            "the branch has not moved"
+        );
+        let new: String = git_text(
+            watched.as_path(),
+            &["rev-parse", "refs/worktree/cli-git-service/1"],
+        );
         let count: usize = all_readable(watched.as_path(), before.as_str(), new.as_str());
         seen.lock().expect("count").push(count);
     }));
     let outcomes = land_batch(&landing.context, 1, &[wanted]).expect("landed");
-    assert!(matches!(outcomes[0], Outcome::Landed { .. }), "{outcomes:?}");
+    assert!(
+        matches!(outcomes[0], Outcome::Landed { .. }),
+        "{outcomes:?}"
+    );
     // The commit, its two trees and the blob (the blob was written by the request before the landing).
-    assert_eq!(*held.lock().expect("count"), vec![4], "the held moment was looked at");
+    assert_eq!(
+        *held.lock().expect("count"),
+        vec![4],
+        "the held moment was looked at"
+    );
     let tree: Vec<u8> = from_hex(
         git_text(repo.as_path(), &["rev-parse", "HEAD:folder"]).as_bytes(),
         ObjectFormat::Sha1,
     )
     .expect("name");
-    assert!(earlier.read(&tree).is_some(), "the reader opened before the landing");
+    assert!(
+        earlier.read(&tree).is_some(),
+        "the reader opened before the landing"
+    );
     remove(landing.root.as_path());
 }
 

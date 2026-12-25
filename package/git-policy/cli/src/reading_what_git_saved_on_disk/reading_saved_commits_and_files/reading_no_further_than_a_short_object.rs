@@ -141,7 +141,7 @@ impl ObjectDatabase {
             return None;
         }
         self.forget_the_missing_name();
-        return self.looked_for(name, || return self.short_as_listed(name, most));
+        return self.looked_for(name, most, Self::short_as_listed);
     }
 
     /// The bounded read of `name` as the listed packs and the loose files give it.

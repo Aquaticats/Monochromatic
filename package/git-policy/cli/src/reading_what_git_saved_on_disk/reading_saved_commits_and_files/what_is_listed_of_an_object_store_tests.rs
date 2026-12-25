@@ -1,8 +1,7 @@
 //! Controls for the second look:
 //! a pack that arrives,
 //! is replaced,
-//! or takes the loose objects in after the reader listed the
-//! store,
+//! or takes the loose objects in after the reader listed the store,
 //! a really missing object,
 //! a changing alternate,
 //! and what an ordinary read costs.
@@ -59,12 +58,15 @@ fn is_loose(
 ) -> bool {
     let hex: String =
         crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::to_hex(name);
-    return repo.join(".git/objects").join(&hex[..2]).join(&hex[2..]).exists();
+    return repo
+        .join(".git/objects")
+        .join(&hex[..2])
+        .join(&hex[2..])
+        .exists();
 }
 
 /// An object made and packed after the reader was opened is read by every kind of lookup:
-/// it is in no listed pack and has no
-/// loose file,
+/// it is in no listed pack and has no loose file,
 /// so only a second listing finds it.
 #[test]
 fn a_pack_that_arrives_after_the_opening_is_found() {
@@ -75,11 +77,20 @@ fn a_pack_that_arrives_after_the_opening_is_found() {
     let shortly: ObjectDatabase = open(repo.as_path());
     let blob: Vec<u8> = commit_file(repo.as_path(), "later.txt");
     repack(repo.as_path());
-    assert!(!is_loose(repo.as_path(), &blob), "the fixture left a loose copy");
-    assert_eq!(reading.read(&blob).expect("read").bytes, b"the text of later.txt\n");
+    assert!(
+        !is_loose(repo.as_path(), &blob),
+        "the fixture left a loose copy"
+    );
+    assert_eq!(
+        reading.read(&blob).expect("read").bytes,
+        b"the text of later.txt\n"
+    );
     assert!(holding.contains(&blob), "contains");
     assert!(
-        matches!(shortly.read_no_longer_than(&blob, 1024), Some(ShortObject::Whole(_))),
+        matches!(
+            shortly.read_no_longer_than(&blob, 1024),
+            Some(ShortObject::Whole(_))
+        ),
         "read_no_longer_than"
     );
     remove(root.as_path());
@@ -94,7 +105,10 @@ fn a_loose_object_packed_in_between_is_found() {
     assert!(is_loose(repo.as_path(), &blob), "the fixture starts loose");
     let database: ObjectDatabase = open(repo.as_path());
     repack(repo.as_path());
-    assert!(!is_loose(repo.as_path(), &blob), "the repack left the loose copy");
+    assert!(
+        !is_loose(repo.as_path(), &blob),
+        "the repack left the loose copy"
+    );
     assert!(database.read(&blob).is_some(), "the packed object");
     remove(root.as_path());
 }
@@ -126,8 +140,7 @@ fn a_pack_replaced_by_another_is_found() {
 
 /// Many objects that are really missing cost one more listing in all,
 /// not one each,
-/// and a pack that arrives after that is
-/// still found.
+/// and a pack that arrives after that is still found.
 #[test]
 fn many_missing_objects_cost_one_more_listing() {
     let root = fixture("second-look-missing");
@@ -141,11 +154,22 @@ fn many_missing_objects_cost_one_more_listing() {
         assert!(!database.contains(&[number; 20]));
     }
     assert_eq!(pack_folder_listings() - listed, 1, "listings");
-    assert_eq!(pack_opens() - opened, 0, "the pack already held is not opened again");
+    assert_eq!(
+        pack_opens() - opened,
+        0,
+        "the pack already held is not opened again"
+    );
     let blob: Vec<u8> = commit_file(repo.as_path(), "after.txt");
     repack(repo.as_path());
-    assert!(database.read(&blob).is_some(), "a change after a fruitless look");
-    assert_eq!(pack_folder_listings() - listed, 2, "one listing for the change");
+    assert!(
+        database.read(&blob).is_some(),
+        "a change after a fruitless look"
+    );
+    assert_eq!(
+        pack_folder_listings() - listed,
+        2,
+        "one listing for the change"
+    );
     remove(root.as_path());
 }
 
@@ -198,8 +222,7 @@ fn an_alternate_that_changes_is_followed() {
 /// An index listed with its pack gone,
 /// which is what a repack between the listing and the opening leaves,
 /// is passed over;
-/// an
-/// index this reader cannot read beside its pack still declines the store.
+/// an index this reader cannot read beside its pack still declines the store.
 #[test]
 fn a_listed_pack_that_is_gone_is_passed_over() {
     let root = fixture("second-look-gone");
@@ -208,7 +231,10 @@ fn a_listed_pack_that_is_gone_is_passed_over() {
     let folder: PathBuf = repo.join(".git/objects/pack");
     std::fs::create_dir_all(&folder).expect("folder");
     std::fs::write(folder.join("pack-gone.idx"), b"not an index").expect("index");
-    assert!(open(repo.as_path()).read(&blob).is_some(), "the gone pack is passed over");
+    assert!(
+        open(repo.as_path()).read(&blob).is_some(),
+        "the gone pack is passed over"
+    );
     std::fs::write(folder.join("pack-gone.pack"), b"not a pack").expect("pack");
     assert!(
         ObjectDatabase::open(repo.join(".git").as_path(), None, ObjectFormat::Sha1).is_none(),
@@ -219,8 +245,7 @@ fn a_listed_pack_that_is_gone_is_passed_over() {
 
 /// The refusal names the object found nowhere and `git fsck`;
 /// a read that succeeded leaves no name behind,
-/// and a store that
-/// could not be listed calls nothing missing.
+/// and a store that could not be listed calls nothing missing.
 #[test]
 fn a_missing_object_is_named_in_the_refusal() {
     let root = fixture("second-look-words");
@@ -228,12 +253,21 @@ fn a_missing_object_is_named_in_the_refusal() {
     let database: ObjectDatabase = open(repo.as_path());
     assert!(database.read(&[0xab; 20]).is_none());
     let words: String = database.unreadable_words("the tree of HEAD");
-    assert!(words.starts_with("the tree of HEAD is unreadable: object "), "{words}");
-    assert!(words.contains(&"ab".repeat(20)) && words.contains("`git fsck`"), "{words}");
+    assert!(
+        words.starts_with("the tree of HEAD is unreadable: object "),
+        "{words}"
+    );
+    assert!(
+        words.contains(&"ab".repeat(20)) && words.contains("`git fsck`"),
+        "{words}"
+    );
     assert!(database.read(&name_of(repo.as_path(), "HEAD")).is_some());
     assert_eq!(database.unreadable_words("x"), "x is unreadable");
-    std::fs::write(repo.join(".git/objects/info/alternates"), "/nowhere/at/all\n")
-        .expect("alternates");
+    std::fs::write(
+        repo.join(".git/objects/info/alternates"),
+        "/nowhere/at/all\n",
+    )
+    .expect("alternates");
     assert!(database.read(&[0xcd; 20]).is_none());
     assert_eq!(database.unreadable_words("x"), "x is unreadable");
     remove(root.as_path());

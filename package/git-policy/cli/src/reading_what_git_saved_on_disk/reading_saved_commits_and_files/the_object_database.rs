@@ -306,13 +306,11 @@ impl ObjectDatabase {
     /// How many pack entries this database has decoded so far,
     /// counting an entry each time its bytes are rebuilt.
     pub fn decoded_entries(&self) -> u64 {
-        return self
-            .listed
-            .borrow()
-            .packs
-            .iter()
-            .map(|(_, pack)| return pack.decoded_entries())
-            .sum();
+        let mut decoded: u64 = 0;
+        for (_, pack) in &self.listed.borrow().packs {
+            decoded += pack.decoded_entries();
+        }
+        return decoded;
     }
 
     /// Whether the object named `name` is stored loose or in a pack,
@@ -325,15 +323,15 @@ impl ObjectDatabase {
             return false;
         }
         self.forget_the_missing_name();
-        return self
-            .looked_for(name, || return self.stored(name))
-            .is_some();
+        return self.looked_for(name, (), Self::stored).is_some();
     }
 
     /// Whether a listed pack or a loose file holds `name`.
     fn stored(
         &self,
         name: &[u8],
+        // Nothing more is asked of a presence look; the shape is the one `looked_for` calls.
+        (): (),
     ) -> Looked<()> {
         // Git searches the packs first and the loose files after, and so does this, for the same reason a read does:
         //  a loose path that is not there is a system call for every packed object (measured on 2026-11-09:
@@ -355,8 +353,7 @@ impl ObjectDatabase {
     ///  with the offset it answers.
     ///  The pack is handed out as a value of its own (`Rc`,
     ///  a counted reference),
-    ///  so the list is not held while the entry is
-    ///  rebuilt:
+    ///  so the list is not held while the entry is rebuilt:
     ///  a base found by name may list the store again.
     pub(crate) fn packed(
         &self,
@@ -376,19 +373,19 @@ impl ObjectDatabase {
     ///  listed for a missing object.
     /// Why:
     ///  Only after that second look is an object missing:
-    ///  a repack between the listing and the read moves loose objects into a
-    ///  pack this reader has not listed.
+    ///  a repack between the listing and the read moves loose objects into a pack this reader has not listed.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// lookedFor(name, look): T | undefined
+    /// lookedFor(name, asked, look): T | undefined // look(this, name, asked)
     /// ```
-    pub(crate) fn looked_for<T>(
+    pub(crate) fn looked_for<T, Asked: Copy>(
         &self,
         name: &[u8],
-        look: impl Fn() -> Looked<T>,
+        asked: Asked,
+        look: fn(&Self, &[u8], Asked) -> Looked<T>,
     ) -> Option<T> {
-        if let Looked::Held(answer) = look() {
+        if let Looked::Held(answer) = look(self, name, asked) {
             return answer;
         }
         // The borrow ends with this statement, before the second look borrows the list again.
@@ -398,7 +395,7 @@ impl ObjectDatabase {
             .look_again(self.objects.as_path(), name_length(self.format));
         match again {
             LookedAgain::ListedAnew => {
-                if let Looked::Held(answer) = look() {
+                if let Looked::Held(answer) = look(self, name, asked) {
                     return answer;
                 }
             }
@@ -453,7 +450,7 @@ impl ObjectDatabase {
         if name.len() != name_length(self.format) || depth > 8 {
             return None;
         }
-        return self.looked_for(name, || return self.read_as_listed(name, depth));
+        return self.looked_for(name, depth, Self::read_as_listed);
     }
 
     /// The object as the listed packs and the loose files give it.

@@ -2,8 +2,7 @@
 //!  What the object reader has listed of one object store:
 //!  its object directories,
 //!  its packs,
-//!  and how it lists them again when
-//!  an object is in none of them.
+//!  and how it lists them again when an object is in none of them.
 //! Why:
 //!  A pack that arrives after the listing (a `git repack`,
 //!  the maintenance that runs after a commit,
@@ -18,8 +17,7 @@
 //!  Git does so for every object it does not find unless the caller says the answer may be rough (`OBJECT_INFO_QUICK`);
 //!  this reader instead lists again only when a folder it listed,
 //!  or a file naming further stores,
-//!  has changed since its last
-//!  look,
+//!  has changed since its last look,
 //!  so many missing objects cost one listing and a stat each.
 //!  A change is told by the modification time,
 //!  so on a file system that stamps a change no finer than its timer tick,
@@ -173,7 +171,7 @@ pub(crate) struct Listed {
 
 /// The extra object directories `objects/info/alternates` names;
 /// `None` when the file cannot be read.
-pub fn alternates_of(
+pub(crate) fn alternates_of(
     root: &Path,
     depth: usize,
     found: &mut Vec<PathBuf>,
@@ -217,11 +215,11 @@ fn stamps_of(roots: &[PathBuf]) -> Stamps {
     let mut stamps: Stamps = Vec::new();
     for root in roots {
         for place in ["pack", "info/alternates"] {
-            stamps.push(
-                std::fs::metadata(root.join(place))
-                    .ok()
-                    .and_then(|metadata| return metadata.modified().ok()),
-            );
+            let stamp: Option<SystemTime> = match std::fs::metadata(root.join(place)) {
+                Ok(metadata) => metadata.modified().ok(),
+                Err(_) => None,
+            };
+            stamps.push(stamp);
         }
     }
     return stamps;
@@ -231,8 +229,7 @@ fn stamps_of(roots: &[PathBuf]) -> Stamps {
 ///  `None` for a folder or a pack this reader cannot read.
 ///  A pack that is listed and gone when it is opened was removed by a repack,
 ///  which wrote its objects elsewhere first,
-///  so it
-///  is passed over:
+///  so it is passed over:
 ///  the look a missing object asks for finds the new pack.
 fn open_the_packs_not_held(
     roots: &[PathBuf],
@@ -248,8 +245,7 @@ fn open_the_packs_not_held(
         };
         for entry in listing {
             let path: PathBuf = entry.ok()?.path();
-            if path.extension() != Some(std::ffi::OsStr::new("idx"))
-                || packs.iter().any(|(held, _)| return *held == path)
+            if path.extension() != Some(std::ffi::OsStr::new("idx")) || holds(packs, path.as_path())
             {
                 continue;
             }
@@ -257,6 +253,19 @@ fn open_the_packs_not_held(
         }
     }
     return Some(());
+}
+
+/// Whether `packs` already holds the pack whose index is at `path`.
+fn holds(
+    packs: &[(PathBuf, Rc<Pack>)],
+    path: &Path,
+) -> bool {
+    for (held, _) in packs {
+        if held.as_path() == path {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// Opens the pack whose index is at `path` into `packs`;
