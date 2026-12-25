@@ -50,11 +50,6 @@
       "hold-the-write-and-sync-probe": "open gap found on 2026-12-24, no branch closes it: its test reads the unit that would start it"
     }
   },
-  "package/repository-move/cli": {
-    "starts-the-command": {
-      "repository-move-scan": "open gap found on 2026-12-24, no branch closes it: no test starts it"
-    }
-  },
   "package/rss/app": {
     "runs-in-a-browser": "open gap found on 2026-12-24, no branch closes it: no test loads a page it serves in a browser"
   },
