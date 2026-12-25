@@ -17,14 +17,14 @@
 //! function mayStillBeRunning(sibling: Leftover): boolean;
 //! ```
 
+/// Imports the check on the boot field of a name.
+use super::super::start_time_and_boot_id_format::is_boot_id;
 /// Imports the owner of a hidden sibling,
 /// and the answers to the question whether its installer still runs.
 use super::super::the_owner_of_a_hidden_sibling::{
     Liveness,
     Owner,
 };
-/// Imports the check on the boot field of a name.
-use super::super::start_time_and_boot_id_format::is_boot_id;
 /// Imports what one hidden sibling holds,
 /// the purpose each of those is written with,
 /// and the hidden sibling itself.

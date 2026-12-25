@@ -99,6 +99,26 @@ Take the other backend instead of waiting.
 One name (`--name`) carries one run at a time:
 a second run with the same name ends at once and says so.
 
+## Share the prepared state between pieces of work
+
+A new name starts from an empty machine:
+it installs about a hundred packages and builds every library anew,
+which took 8 to 20 minutes on Beam on 2026-12-24,
+against about 3 with a prepared state.
+So several pieces of work share a few names on Beam:
+`mp-desktop-1` to `mp-desktop-4`,
+and `mp-android-1` to `mp-android-3`.
+Take the first one that is free,
+go on with it while it is free,
+and do not remove it at the end.
+The checkout is reset to the commit of each run;
+only what Git ignores,
+such as the built libraries,
+stays from the run before.
+On Beam such a state costs no machine;
+on Google Cloud it is a disk that costs money,
+so there keep a name of your own and remove it.
+
 ## End a run before it is over
 
 A run that is told to end removes its machine and its disk first,

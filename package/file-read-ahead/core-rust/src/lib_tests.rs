@@ -225,7 +225,11 @@ fn reads_of(
     drive: &Pretended,
     from: usize,
 ) -> usize {
-    return drive.reads().iter().filter(|offset| return **offset == from as u64).count();
+    return drive
+        .reads()
+        .iter()
+        .filter(|offset| return **offset == from as u64)
+        .count();
 }
 
 /// A file of ten pieces and a half.
@@ -480,7 +484,11 @@ fn no_other_reader_takes_a_piece_while_the_song_is_being_opened() {
         Box::new(move || return Box::new(Arc::clone(&raised))),
     );
     until(&mut || return held.is_whole());
-    assert_eq!(*other_reads.lock().expect("counted"), 0, "another reader read while the song was opened");
+    assert_eq!(
+        *other_reads.lock().expect("counted"),
+        0,
+        "another reader read while the song was opened"
+    );
 }
 
 /// Letting a file go closes it for every holder of it:
@@ -495,9 +503,14 @@ fn a_file_that_is_let_go_is_read_no_more() {
     held.let_go();
     assert!(held.is_spent());
     check_bytes(&mut reader, 0, 10);
-    reader.seek(SeekFrom::Start(PIECE_BYTES as u64 * 5)).expect("seek");
+    reader
+        .seek(SeekFrom::Start(PIECE_BYTES as u64 * 5))
+        .expect("seek");
     let mut one = [0_u8; 1];
-    assert!(reader.read(&mut one).is_err(), "no more of the file is read");
+    assert!(
+        reader.read(&mut one).is_err(),
+        "no more of the file is read"
+    );
 }
 
 #[test]
@@ -509,7 +522,10 @@ fn a_piece_known_to_fail_answers_a_read_at_once_without_asking_the_drive_again()
     let from = PIECE_BYTES * 7;
     let first = read_within(&held, from, 100, Duration::from_secs(10)).expect("an answer");
     assert!(first.is_err(), "a piece that cannot be read is told");
-    assert!(reads_of(&drive, from) >= 3, "it was given more than one try");
+    assert!(
+        reads_of(&drive, from) >= 3,
+        "it was given more than one try"
+    );
     // The drive now answers nothing, so a reader that waited for another try would wait for ever.
     drive.set(0, false);
     let again = read_within(&held, from, 100, Duration::from_secs(10)).expect("an answer at once");
@@ -526,7 +542,11 @@ fn a_read_that_fails_once_or_twice_and_then_works_reaches_no_reader() {
         let held = drive.held(AMPLE);
         held.allow(AMPLE, false);
         let got = read_within(&held, 0, 100, Duration::from_secs(10)).expect("an answer");
-        assert_eq!(got.expect("the hiccup is not told").len(), 100, "after {failures} failures");
+        assert_eq!(
+            got.expect("the hiccup is not told").len(),
+            100,
+            "after {failures} failures"
+        );
         assert_eq!(reads_of(&drive, 0), failures + 1);
     }
 }
@@ -544,7 +564,11 @@ fn a_reader_of_another_piece_does_not_wait_out_the_pause_of_a_failing_one() {
     let got = read_within(&held, PIECE_BYTES * 9, 100, Duration::from_secs(10)).expect("an answer");
     assert!(got.is_err(), "the ninth piece cannot be read either");
     // Three tries of its own take 0.3 s; the pause of the other piece alone is 1 s.
-    assert!(asked.elapsed() < Duration::from_millis(900), "took {:?}", asked.elapsed());
+    assert!(
+        asked.elapsed() < Duration::from_millis(900),
+        "took {:?}",
+        asked.elapsed()
+    );
 }
 
 #[test]
@@ -555,7 +579,9 @@ fn a_refused_piece_that_is_not_read_ahead_is_tried_again_until_the_drive_is_back
     held.allow(AMPLE, false);
     // A reader that is not the leading one leaves no trace of its place once it was refused.
     let mut reader = held.reader();
-    reader.seek(SeekFrom::Start(PIECE_BYTES as u64 * 7)).expect("seek");
+    reader
+        .seek(SeekFrom::Start(PIECE_BYTES as u64 * 7))
+        .expect("seek");
     assert!(reader.read(&mut [0_u8; 100]).is_err());
     assert_eq!(held.held_bytes(), 0);
     drive.fail(u64::MAX, 0);
@@ -606,9 +632,15 @@ fn another_reader_waits_until_the_leading_one_has_a_reserve() {
     until(&mut || return !held.handle.shared.lock().wanted.is_empty());
     let asked = Instant::now();
     drive.set(usize::MAX, false);
-    let waited = asking.join().expect("the other reader").duration_since(asked);
+    let waited = asking
+        .join()
+        .expect("the other reader")
+        .duration_since(asked);
     let reads = drive.reads();
-    let place = reads.iter().position(|offset| return *offset == far as u64).expect("read");
+    let place = reads
+        .iter()
+        .position(|offset| return *offset == far as u64)
+        .expect("read");
     assert_eq!(place, reserve, "pieces read before the far one: {reads:?}");
     // It waited for the reserve and its own piece, and not for the rest of the file.
     assert!(waited >= delay * 9, "{waited:?}");

@@ -8,6 +8,7 @@
 import { EXCUSE_LIST, } from './package-test-kinds-excuses.ts';
 import type { Finding, } from './package-test-kinds-check.ts';
 import type { TestKind, } from './package-test-kinds-needs.ts';
+import { RUST_FORMAT_EXCUSE_KIND, } from './package-test-kinds-rust-format.ts';
 
 /**
  What each kind of test is, and the rule that asks for it.
@@ -63,9 +64,16 @@ export function messageOf(finding: Finding,): string {
     const { excuse, } = finding;
     return [
       `${finding.folder}: the entry for ${excuse.kind}${excuse.name === '' ? '' : ` ${excuse.name}`} in ${EXCUSE_LIST} no longer holds (${excuse.why}).`,
-      '  The test is there now, or the package no longer needs it. Remove the entry.',
+      '  What it excuses is there now, or is no longer asked of the package. Remove the entry.',
     ].join('\n',);
   }
+  if (finding.problem === 'no-format-check') return [
+    `${finding.folder}: the crate has no format.rust.check target, so nothing notices when its Rust is not formatted.`,
+    '  Format it and add the target to its BUILD.',
+    ...(finding.example === '' ? [] : [`  One to copy from: ${finding.example}`,]),
+    `  Or, while somebody is changing the crate, add to ${EXCUSE_LIST}:`,
+    `    "${finding.folder}": { "${RUST_FORMAT_EXCUSE_KIND}": "<who has it>" }`,
+  ].join('\n',);
   if (finding.problem === 'unrun') return [
     `${finding.folder}: no Pants target runs these test files, so they can fail without anyone seeing it:`,
     ...finding.files
