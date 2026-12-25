@@ -26,29 +26,6 @@
 //! const answer = unmountACloneNobodyWroteInto(place, record); // 'untouched' | 'prove-it' | 'held'
 //! ```
 
-/// Import the question to the pool.
-/// What:
-///  `what_the_pool_says_changed` asks which rewritten objects of the clone are as new as the clone,
-///  and `WhatTheObjectsSay` is its answer.
-/// Why:
-///  It takes a fraction of the walk's time where the account may ask.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { whatThePoolSaysChanged, type WhatTheObjectsSay } from './add_proof_no_object_changed_since_it_was_made';
-/// ```
-
-/// Import the type of a change time.
-/// What:
-///  `ChangeTime` is seconds and nanoseconds since 1970.
-/// Why:
-///  The time of the copy's making is kept for the second question.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ChangeTime } from './add_proof_watching_every_folder';
-/// ```
-
 /// Import the two ways of showing a mounted copy untouched.
 /// What:
 ///  `show_the_mounted_copy_untouched` asks the pool or walks the copy,
