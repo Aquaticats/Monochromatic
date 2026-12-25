@@ -5,6 +5,8 @@
  @module
  */
 
+import { memoryKillCountShellLines, } from './guest-metrics-memory-kill-count-shell.ts';
+
 /**
  Seconds between two light peak samples in the guest.
  */
@@ -156,6 +158,7 @@ export function metricsShellPreamble({
     '  done',
     String.raw`  printf '0\n'`,
     '}',
+    ...memoryKillCountShellLines(),
     'mvm_metrics_write_peak() {',
     String.raw`  printf '%s %s\n' "$1" "$2" 2>/dev/null > "$mvm_metrics_peak_file" || true`,
     '}',
@@ -177,6 +180,7 @@ export function metricsShellPreamble({
     'mvm_metrics_usec_start=$(mvm_metrics_cpu_usec || true)',
     'mvm_metrics_mem_at_start=$(mvm_metrics_mem_current)',
     'mvm_metrics_write_peak 0 "$mvm_metrics_mem_at_start"',
+    'mvm_metrics_oom_at_start=$(mvm_metrics_memory_kills || true)',
     `mvm_metrics_sample_seconds="\${MVM_RUN_METRICS_SAMPLE_SECONDS:-${String(GUEST_METRICS_SAMPLE_SECONDS,)}}"`,
     'mvm_sampler_pid=""',
     '(',
@@ -284,6 +288,7 @@ export function metricsShellEpilogue(innerStatus: string,): readonly string[] {
     'mvm_metrics_peak_mem=$mvm_peak_mem_file',
     'mvm_metrics_mem_peak=$(mvm_metrics_mem_peak)',
     'mvm_metrics_mem_now=$(mvm_metrics_mem_current)',
+    'mvm_metrics_oom_at_end=$(mvm_metrics_memory_kills || true)',
     'if [ "$mvm_metrics_mem_peak" -gt "$mvm_metrics_peak_mem" ]; then mvm_metrics_peak_mem=$mvm_metrics_mem_peak; fi',
     'if [ "$mvm_metrics_mem_now" -gt "$mvm_metrics_peak_mem" ]; then mvm_metrics_peak_mem=$mvm_metrics_mem_now; fi',
     'mvm_metrics_delta_total=$(( mvm_metrics_total_end - mvm_metrics_total_start ))',
@@ -309,6 +314,10 @@ export function metricsShellEpilogue(innerStatus: string,): readonly string[] {
     String.raw`  printf 'proc_cpus=%s\n' "$mvm_metrics_cpus"`,
     String.raw`  printf 'highest_processors_centi=%s\n' "$mvm_metrics_peak_cpu"`,
     String.raw`  printf 'peak_memory_bytes=%s\n' "$mvm_metrics_peak_mem"`,
+    '  if [ -n "$mvm_metrics_oom_at_start" ] && [ -n "$mvm_metrics_oom_at_end" ]; then',
+    String.raw`    printf 'memory_kill_count_start=%s\n' "$mvm_metrics_oom_at_start"`,
+    String.raw`    printf 'memory_kill_count_end=%s\n' "$mvm_metrics_oom_at_end"`,
+    '  fi',
     '} 2>/dev/null > "$mvm_metrics_file" || true',
     'rm --force "$mvm_metrics_peak_file" "$mvm_metrics_mark_file" "$mvm_metrics_checkout_file" 2>/dev/null || true',
   ];

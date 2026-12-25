@@ -229,9 +229,7 @@ export async function runCommitWithPorts({
     quietReport: args.quietReport === true,
     results: plan.results,
     rl,
-    script: (args.quietReport === true)
-      ? plan.script
-      : runCommitGuestScript({ script: plan.script, },),
+    script: runCommitGuestScript({ script: plan.script, },),
     templateName: plan.templateName,
   },);
 }
@@ -404,10 +402,8 @@ async function runOnChosenPort({
   const left = await readWhatTheCommandLeft({
     commandWasLost,
     interrupted: interrupted.flag,
-    ...(job === undefined ? {} : { job, }),
     machineName,
     port,
-    quietReport,
     results,
   },);
   for (const failure of left.failures) {
@@ -451,17 +447,16 @@ async function runOnChosenPort({
     ? 1
     : commandExitCode;
   await teardownOnce();
-  if (job !== undefined) {
-    await reportRunCommit({
-      created: chosen.created,
-      job,
-      machineCreateMilliseconds,
-      ...((left.metricsText === undefined) ? {} : { metricsText: left.metricsText, }),
-      provider: chosen.attempt
-        .provider,
-      status: exitCode,
-    },);
-  }
+  await reportRunCommit({
+    created: chosen.created,
+    ...(job === undefined ? {} : { job, }),
+    machineCreateMilliseconds,
+    ...((left.metricsText === undefined) ? {} : { metricsText: left.metricsText, }),
+    provider: chosen.attempt
+      .provider,
+    quiet: quietReport,
+    status: exitCode,
+  },);
   return {
     exitCode,
     machineGone: teardown.failure === undefined,
