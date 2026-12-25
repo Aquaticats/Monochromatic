@@ -411,6 +411,8 @@ async function runSuite({ unit, }: { readonly unit?: string; },): Promise<number
     if (stopping.signal !== undefined)
       return;
     stopping.signal = signal;
+    if (unit !== undefined)
+      stopping.serviceEnded = endTransientService({ unit, },);
     child.kill('SIGTERM',);
   }
   for (const signal of STOPPED_SIGNALS) {
