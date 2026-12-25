@@ -253,8 +253,13 @@ fn session_with_named_place(
     };
     if place.track.is_none() {
         next.source_root = Some(root.clone());
+        // The stored name, position and time belong to the folder that was left: with them the next start would
+        // take them for a newer place than the one this folder records.
         if stored.source_root.as_ref() != Some(root) {
+            next.selected = None;
+            next.selected_sealed = None;
             next.position_secs = 0.0;
+            next.position_written_at_nanos = None;
         }
         return next;
     }

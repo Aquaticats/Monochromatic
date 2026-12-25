@@ -1749,6 +1749,31 @@ What a review at a gate finds later is added to the run it belongs to.
 - **Rounds:**
   one each.
 
+### A quick quit that lost the place, 2026-12-24
+
+- **Asked:**
+  a test that had failed twice on slow machines,
+  and the question whether a person can lose something.
+- **Time:**
+  about 44 minutes,
+  376 tool calls,
+  a history of 331,000 tokens.
+- **Done:**
+  it held the write back until the test failed with the same words,
+  cleared the player of that fault,
+  and found two others beside it that did lose something:
+  the playback mode and the place of a folder named at the start.
+- **Report against diff:**
+  it says which earlier guess was wrong,
+  and which standstill it could not explain.
+- **Found by the session:**
+  its report speaks of a lost volume,
+  which no person can set;
+  the session passed that on to the owner without looking.
+- **Rounds:**
+  one,
+  past the size at which a run is to be handed over.
+
 ### The deck as a round button, and its motion, 2026-12-24
 
 - **Asked:**
