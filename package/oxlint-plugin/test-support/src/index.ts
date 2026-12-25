@@ -34,15 +34,6 @@ export {
   uniqueRuleCodes,
 } from './fixture-runs.ts';
 export {
-  type CapturedLineColumn,
-  type CapturedLintSource,
-  type CapturedLintSourceData,
-  type CapturedLocation,
-  type CapturedSyntaxUnit,
-  captureLintSource,
-} from './lint-source-capture.ts';
-export {
   type RuleOptionsByRule,
-  runPluginRule,
-  runPluginRules,
-} from './lint-rule-run.ts';
+  runPluginRulesThroughOxlint,
+} from './run-plugin-rules-through-oxlint.ts';

@@ -35,20 +35,11 @@ It is private because the helpers support this monorepo's tests rather than a pu
   exported so its tests can hand it the failure values a real process never rejects with.
 - `OxlintProcessOutput`:
   what `outputFromSpawnError` returns.
-- `captureLintSource`:
-  parses one source through Oxlint's parser and copies the AST,
-  tokens,
-  comments,
-  locations,
-  and scopes into plain data before Oxlint resets them.
-- `runPluginRule` and `runPluginRules`:
-  run one rule or every rule of a shipped plugin over a captured source,
-  reproducing `createOnce`/`create` dispatch,
-  `before`/`after` hooks,
-  enter/exit visitors,
-  and report counting without invoking fixes.
-- `CapturedLintSource` and `RuleOptionsByRule`:
-  the captured-source and per-rule option shapes those helpers accept.
+- `runPluginRulesThroughOxlint`:
+  runs every rule of a plugin over one source through Oxlint's own `RuleTester`,
+  counting reports without recording diagnostics.
+- `RuleOptionsByRule`:
+  the per-rule option shape that helper accepts.
 
 ## `runOxlintFixture`
 
@@ -154,22 +145,24 @@ the run kills its process and throws an `Error` naming the target,
 the config and the limit,
 with the cancellation failure as `cause`.
 
-## Timing a rule over captured source
+## Timing a rule through Oxlint
 
-Growth tests need the rule's own work separated from parsing and from host
-buffer resets.
-`captureLintSource` runs a capture visitor inside one
-`RuleTester` parse,
-materializes every host value a rule reads,
-and returns a
-source object reusable across timed rounds.
-`runPluginRules` then walks the
-captured tree with the plugin artifact's visitors and reports.
+Growth tests time Oxlint's own parser and token lookups with the shipped plugin
+artifact.
+`runPluginRulesThroughOxlint` runs each rule of the plugin inside its own
+`RuleTester` parse on this thread and returns the total diagnostics reported.
+Parsing grows in proportion to the source,
+so a shape exposes a superlinear rule
+only at sizes where that rule's work stands out.
 
 ```ts
 // timing.unit.test.ts
-const source = captureLintSource({ sourceText, filename, });
-const reports = runPluginRules({ source, plugin, optionsByRule: { 'rule-name': ['always'], }, });
+const reports = runPluginRulesThroughOxlint({
+  code: sourceText,
+  filename,
+  plugin,
+  optionsByRule: { 'rule-name': ['always',], },
+},);
 ```
 
 ## Probe plugins
