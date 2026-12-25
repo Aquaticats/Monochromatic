@@ -23,16 +23,12 @@ import {
 } from 'node:child_process';
 import { once, } from 'node:events';
 
-<<<<<<< HEAD
-import { wholeLines, } from './run-one-test-file-output-lines.ts';
-=======
 import {
   endEverythingOf,
   HAS_GROUPS,
   signalIfThere,
 } from './end-a-process-and-everything-below-it.ts';
 import { passAStreamOnInWholeLines, } from './pass-a-stream-on-in-whole-lines.ts';
->>>>>>> main
 
 /**
  How long one test file may run before it is ended.
@@ -62,164 +58,6 @@ const HELD_OUTPUT_MILLISECONDS = 10_000;
 const MILLISECONDS_PER_SECOND = 1_000;
 
 /**
-<<<<<<< HEAD
- Whether processes are grouped here, which Windows does not do.
- */
-const HAS_GROUPS = process.platform !== 'win32';
-
-/**
- Sends a signal to one process, or to a whole group when the number is negative.
-
- A refusal is told and passed over, never thrown: a group whose processes have all ended can still be answered with one
- (macOS answers `EPERM`), and ending a test file must not end the run.
-
- @param target - process number, or the negated number of a group
-
- @param signal - what is sent
-
- @returns false when nothing took the signal
-
- @example
- ```ts
- signalIfThere({ target: -child.pid, signal: 'SIGKILL', });
- ```
- */
-function signalIfThere({
-  target,
-  signal,
-}: {
-  readonly target: number;
-  readonly signal: NodeJS.Signals;
-},): boolean {
-  try {
-    process.kill(
-      target,
-      signal,
-    );
-    return true;
-  }
-  catch (error) {
-    // Already gone is the ordinary answer, so it says nothing.
-    if ((error as NodeJS.ErrnoException).code !== 'ESRCH') {
-      console.error(`cannot send ${signal} to process ${String(target,)}: ${String(error,)}`,);
-    }
-    return false;
-  }
-}
-
-/**
- Numbers of every process below one, whatever group it moved to, while its parents live.
-
- @param root - process number the descent starts at
-
- @returns the numbers, none when `ps` cannot be asked, which the caller's group kill still covers
-
- @example
- ```ts
- const below = descendantsOf(child.pid);
- ```
- */
-function descendantsOf(root: number,): readonly number[] {
-  /**
-   Every process and its parent. These two columns print no arguments and no environment.
-   */
-  /* oxlint-disable-next-line no-restricted-syntax/no-sync -- Structurally synchronous process-exit cleanup: the group is stopped, listed and killed before the runner's signal handler exits; see package/oxlint-plugin/no-restricted-syntax/doc/lint-suppression-boundaries.md. */
-  const listing = spawnSync(
-    'ps',
-    [
-      '-A',
-      '-o',
-      'pid=,ppid=',
-    ],
-    { encoding: 'utf8', },
-  );
-  if (listing.status !== 0) {
-    console.error(`cannot list processes, so only the group of ${String(root,)} is ended: ${String(listing.error ?? listing.stderr,)}`,);
-    return [];
-  }
-  /**
-   Children by parent.
-   */
-  const children = new Map<number, number[]>();
-  for (const line of listing.stdout
-    .split('\n',)) {
-    /**
-     The process and its parent on this line, whose columns are padded with spaces.
-     */
-    const [pid, parent,] = line.split(' ',)
-      .filter(function isNumber(word,) {
-        return word !== '';
-      },)
-      .map(Number,);
-    if ((pid === undefined) || (parent === undefined)) continue;
-    /**
-     The parent's other children.
-     */
-    const siblings = children.get(parent,);
-    if (siblings === undefined) {
-      children.set(
-        parent,
-        [pid,],
-      );
-    }
-    else {
-      siblings.push(pid,);
-    }
-  }
-  /**
-   Numbers found, read while it grows.
-   */
-  const found = [root,];
-  for (const parent of found) found.push(...(children.get(parent,) ?? []),);
-  return found.slice(1,);
-}
-
-/**
- Ends a test file's process and everything it started.
-
- The group is stopped before the processes are listed, so that none of it starts another between the listing and the
- end.
-
- @param pid - the file's process number, which is also its group's
- */
-function endEverythingOf(pid: number,): void {
-  if (!HAS_GROUPS) {
-    /* oxlint-disable-next-line no-restricted-syntax/no-sync -- Structurally synchronous process-exit cleanup: the runner's signal handler ends the file's process before exiting; see package/oxlint-plugin/no-restricted-syntax/doc/lint-suppression-boundaries.md. */
-    spawnSync(
-      'taskkill',
-      [
-        '/t',
-        '/f',
-        '/pid',
-        String(pid,),
-      ],
-      { stdio: 'inherit', },
-    );
-    return;
-  }
-  signalIfThere({
-    target: -pid,
-    signal: 'SIGSTOP',
-  },);
-  /**
-   Processes that left the group, found while their parents still stand.
-   */
-  const below = descendantsOf(pid,);
-  signalIfThere({
-    target: -pid,
-    signal: 'SIGKILL',
-  },);
-  for (const descendant of below) {
-    signalIfThere({
-      target: descendant,
-      signal: 'SIGKILL',
-    },);
-  }
-}
-
-/**
-=======
->>>>>>> main
  Ends a running test file.
 
  @param signal - the signal the runner itself was ended by, which everything the file started is given as a terminal

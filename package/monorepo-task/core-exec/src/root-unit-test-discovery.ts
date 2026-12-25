@@ -375,19 +375,17 @@ async function fileWorkerPlan(fileCount: number,): Promise<{
 /**
  Read how long one test file may run.
 
+ @param env - environment of this run
+
  @returns limit in milliseconds
 
  @throws {@link Error} when the variable that replaces it holds no whole number above 0
  */
-<<<<<<< HEAD
-function testFileLimit(): number {
-=======
 function testFileLimit(env: Readonly<Record<string, string | undefined>>,): number {
->>>>>>> main
   /**
    What the variable holds.
    */
-  const given = process.env[LIMIT_VARIABLE];
+  const given = env[LIMIT_VARIABLE];
   if (given === undefined) {
     return TEST_FILE_LIMIT_MILLISECONDS;
   }
@@ -454,7 +452,7 @@ async function runTestFiles({
   /**
    How long one file may run.
    */
-  const fileLimit = testFileLimit();
+  const fileLimit = testFileLimit(env,);
   /**
    Value used by this step.
    */
@@ -547,7 +545,7 @@ async function runTestFiles({
   /**
    What names the files still running.
    */
-  const stillRunningTimer = setInterval(function nameRunningFiles(): void {
+  const stillRunning = setInterval(function nameRunningFiles(): void {
     if (running.size === 0) {
       return;
     }
@@ -559,18 +557,12 @@ async function runTestFiles({
     },);
     console.log(`unit test files still running: ${names.join(', ',)}`,);
   }, fileLimit / STILL_RUNNING_LINES_PER_LIMIT,);
-<<<<<<< HEAD
-  using stillRunning = {
-    [Symbol.dispose](): void {
-      clearInterval(stillRunningTimer,);
-=======
   /**
    What stops naming the files still running when this run ends.
    */
   using _stillRunningCleanup = {
     [Symbol.dispose](): void {
       clearInterval(stillRunning,);
->>>>>>> main
     },
   };
   await Promise.all(Array.from({ length: limit, }, worker,),);

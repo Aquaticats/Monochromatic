@@ -231,9 +231,8 @@ not suppressions of live code.
   `package/pi-shared/subagent-driver/src/reading-the-secret-values-handed-to-pi.ts`,
   `package/pi-shared/subagent-driver/src/stand-in-pi-masking-fixture.ts`,
   `package/pi-shared/subagent-driver/src/system-manager-guard-of-a-run.ts`,
-  `package/test-harness/core/src/scratch-root.ts`,
-  `package/test-harness/core/src/execution-node.ts`
-  and `package/monorepo-task/core-exec/src/run-one-test-file-under-a-limit.ts`;
+  and `package/test-harness/core/src/scratch-root.ts`,
+  `package/test-harness/core/src/execution-node.ts`;
   and the synchronous compression loop benchmarked in `package/ssg/aquati.cat/src/build/compress-lib.ts`.
 - Why configuration cannot express it:
   the rule declares no options.
