@@ -146,6 +146,34 @@ export function offerPriceLine(offer: CloudOffer,): string {
 }
 
 /**
+ Tells the caller of a job a container could have run what is different when a
+ virtual machine took it: a container runs commands as root, and Google Cloud's
+ machines run them as their login account.
+
+ @param kind - kind of machine the job asked for
+
+ @param offer - offer that took the job
+
+ @returns the line, or none when nothing is different
+
+ @example
+ ```ts
+ const lines = machineInsteadOfContainerLines({ kind: 'container', offer });
+ ```
+ */
+export function machineInsteadOfContainerLines({
+  kind,
+  offer,
+}: {
+  readonly kind: MachineKind;
+  readonly offer: CloudOffer;
+},): readonly string[] {
+  return ((kind === 'container') && (offer.provider === 'gcloud'))
+    ? ['mvm: a virtual machine took this job, because no container that is worth its price had room; its commands run as an ordinary account, so put sudo before one that needs root',]
+    : [];
+}
+
+/**
  Builds the line naming the local workstation choice's zero hourly charge.
 
  @param kind - whether this workstation ran a container or a virtual machine
