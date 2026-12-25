@@ -27,6 +27,67 @@ use serde::{
 };
 
 /// What:
+/// A text that is hidden from logs.
+/// Why:
+/// App passwords and real values are on their way between the command and the service.
+/// Printing a message for a log must not show them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Hidden { toString() { return '(not shown)'; } }
+/// ```
+#[derive(Clone, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(transparent)]
+pub struct Hidden(
+    /// The text itself.
+    pub String,
+);
+
+/// What:
+/// Shows that there is a text and not which.
+/// Why:
+/// The usual `derive(Debug)` would print it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// toString() { return '(not shown)'; }
+/// ```
+impl std::fmt::Debug for Hidden {
+    /// Writes the same words for every text.
+    fn fmt(
+        &self,
+        out: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
+        return out.write_str("(not shown)");
+    }
+}
+
+/// What:
+/// What an app asks for,
+/// as the installed command passes it on.
+/// Why:
+/// The command found out itself which program and label it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AppRequest = { secret: string; appPassword: string; password: string; program: string; label?: string };
+/// ```
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct AppRequest {
+    /// The name of the secret.
+    pub secret: String,
+    /// The name of the app password.
+    pub app_password: String,
+    /// The app password itself.
+    pub password: Hidden,
+    /// The full path of the program that asks.
+    pub program: String,
+    /// The label that AppArmor or SELinux gave it.
+    pub label: Option<String>,
+}
+
+/// What:
 /// What the command asks.
 /// `tag` puts the kind into a field called `ask`.
 /// Why:
@@ -57,6 +118,11 @@ pub enum Question {
         /// The full path of the program.
         path: String,
     },
+    /// May this app have this secret for its app password?
+    ForAnApp(
+        /// Everything that is checked.
+        AppRequest,
+    ),
     /// How is the service doing?
     Status {},
 }
@@ -121,6 +187,9 @@ pub enum Answer {
     Shell {
         /// The stand-ins.
         variables: Vec<Variable>,
+        /// Where SSH programs ask for signatures,
+        /// if the rules name a key for SSH.
+        for_ssh: Option<String>,
         /// Where programs send their connections,
         /// such as `127.0.0.1:41234`.
         go_between: String,
@@ -145,6 +214,11 @@ pub enum Answer {
     RealValuesWithoutLimits {
         /// The real values.
         variables: Vec<Variable>,
+    },
+    /// The one secret that an app asked for.
+    OneValue {
+        /// Its real value.
+        value: Hidden,
     },
     /// About the service itself.
     Status {

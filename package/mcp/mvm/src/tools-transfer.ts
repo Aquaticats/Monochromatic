@@ -60,7 +60,7 @@ export const pushTool: ToolEntry = defineTool({
          */
         const backend = await backendFromArgs(args,);
         /**
-         Transfer result whose requested guest path is the one this reply names.
+         Transfer result with the requested guest path and the one the backend reports.
          */
         const pushed = await pushToVm({
           backend,
@@ -68,8 +68,15 @@ export const pushTool: ToolEntry = defineTool({
           hostPath,
           guestPath,
         },);
+        /**
+         Where the guest finds the file when that is not the requested path,
+         as with a shared folder. Without it a script in the guest looks in the wrong place.
+         */
+        const elsewhere = pushed.guestPath === pushed.requestedGuestPath
+          ? ''
+          : `. The guest finds it at ${pushed.guestPath}`;
         return textResponse(
-          `Pushed ${pushed.hostPath} -> ${pushed.requestedGuestPath} in VM ${pushed.name}`,
+          `Pushed ${pushed.hostPath} -> ${pushed.requestedGuestPath} in VM ${pushed.name}${elsewhere}`,
         );
       }
       catch (err: unknown) {

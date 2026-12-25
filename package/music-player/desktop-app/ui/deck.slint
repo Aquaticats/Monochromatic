@@ -342,6 +342,19 @@ export component TransportDeck inherits Rectangle {
     in property <int> mode;
     // Folder name shown after the shuffle prefix in the shuffle segment.
     in property <string> shuffle-folder-label;
+    // In the card the round button opens (D162): Tab goes round inside the deck, and a change of `focus-tick` moves the
+    // keyboard to play.
+    in property <bool> keeps-tab: false;
+    in property <int> focus-tick: 0;
+    changed focus-tick => {
+        play-stop.focus();
+    }
+    // Where the selected mode's segment ends while the keyboard is on the mode control, else zero, and how high the
+    // control is: a card too low for the whole control scrolls that segment into view (D162).
+    out property <length> keyboard-mode-bottom: !mode-stop.has-focus ? 0px : root.mode-y + root.seg-h
+        + (root.mode == 0 ? seg-0.y : root.mode == 1 ? seg-1.y : root.mode == 2 ? seg-2.y : seg-3.y);
+    out property <length> mode-control-height: root.mode-h;
+
     // Multiplier for every font size; 2.0 reproduces the 200 percent text capture.
     in property <float> text-scale: 1.0;
     // Typeface family for every text in the deck; an empty string selects the platform default.
@@ -775,6 +788,10 @@ export component TransportDeck inherits Rectangle {
         width: root.slider-w;
         height: root.target;
         extra-key(event) => {
+            if (root.keeps-tab && event.text == Key.Backtab) {
+                mode-stop.focus();
+                return true;
+            }
             if (event.text == Key.LeftArrow) {
                 root.seek(max(0, root.position-seconds - 5));
                 return true;
@@ -1219,6 +1236,10 @@ export component TransportDeck inherits Rectangle {
             zone: 4;
             activates: false;
             extra-key(event) => {
+                if (root.keeps-tab && event.text == Key.Tab) {
+                    seek-stop.focus();
+                    return true;
+                }
                 if (event.text == Key.LeftArrow || event.text == Key.UpArrow) {
                     root.select-mode(max(0, root.mode - 1));
                     return true;
@@ -1385,7 +1406,9 @@ export component TransportDeck inherits Rectangle {
         }
     }
 
-    // Deck background and height: the deck takes exactly its content height.
+    // Deck background and height: the deck takes exactly its content height. A host that hides the deck reads that
+    // height here to give it none.
+    out property <length> full-height: root.content-h;
     background: Theme.deck;
     height: root.content-h;
 }

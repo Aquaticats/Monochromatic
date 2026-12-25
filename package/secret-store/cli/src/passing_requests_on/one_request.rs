@@ -34,9 +34,7 @@ use http_body_util::BodyExt;
 
 /// What:
 /// Parts of `hyper`.
-/// `Parts` is a request without its text,
-/// `Uri` is an address,
-/// and the names in capital letters are headers.
+/// The names in capital letters are headers.
 /// Why:
 /// The service takes a request apart and puts it together again.
 ///
@@ -49,25 +47,17 @@ use hyper::{
     Request,
     Response,
     StatusCode,
-    Uri,
     Version,
     body::Bytes,
     header::{
         CONNECTION,
-        CONTENT_ENCODING,
-        CONTENT_LENGTH,
-        CONTENT_TYPE,
         HOST,
         HeaderName,
-        HeaderValue,
         TE,
         TRANSFER_ENCODING,
         UPGRADE,
     },
-    http::{
-        request::Parts,
-        uri::Authority,
-    },
+    http::uri::Authority,
     upgrade::OnUpgrade,
 };
 
@@ -111,6 +101,43 @@ use crate::passing_requests_on::bodies_on_the_way::{
 };
 
 /// What:
+/// A connection that counts as work for as long as it lasts.
+/// Why:
+/// A websocket outlives the request that opened it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Begun } from './how_busy_it_is.ts';
+/// ```
+use crate::passing_requests_on::how_busy_it_is::Begun;
+
+/// What:
+/// Putting the secrets into a request.
+/// Why:
+/// It happens right before the request is sent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { kindWithSecrets, putInSecrets } from './putting_in_the_secrets.ts';
+/// ```
+use crate::passing_requests_on::putting_in_the_secrets::{
+    Prepared,
+    kind_with_secrets,
+    put_in_secrets,
+};
+
+/// What:
+/// The site that a connection was opened for.
+/// Why:
+/// Requests for another one are not sent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Site } from './a_site.ts';
+/// ```
+use crate::passing_requests_on::a_site::Site;
+
+/// What:
 /// Which versions of HTTP a request may use.
 /// Why:
 /// A websocket needs the older one.
@@ -134,56 +161,15 @@ use crate::passing_requests_on::the_outside::Versions;
 use crate::passing_requests_on::what_the_service_holds::Held;
 
 /// What:
-/// Replacing in the address.
+/// The kinds of text whose fields can be read.
 /// Why:
-/// Some sites take a key there.
+/// A text of another kind is passed on without being read as a whole.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { replaceInAddress } from '../putting_secrets_into_requests/in_addresses.ts';
+/// import type { TextKind } from '../putting_secrets_into_requests/in_texts.ts';
 /// ```
-use crate::putting_secrets_into_requests::in_addresses::replace_in_address;
-
-/// What:
-/// Replacing in the headers.
-/// Why:
-/// Most sites take a key there.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { replaceInHeaders } from '../putting_secrets_into_requests/in_headers.ts';
-/// ```
-use crate::putting_secrets_into_requests::in_headers::replace_in_headers;
-
-/// What:
-/// Replacing in the text.
-/// Why:
-/// Some sites take a key there.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { kindOf, replaceInText, TextKind } from '../putting_secrets_into_requests/in_texts.ts';
-/// ```
-use crate::putting_secrets_into_requests::in_texts::{
-    TextKind,
-    kind_of,
-    replace_in_text,
-};
-
-/// What:
-/// What is replaced and what can go wrong.
-/// Why:
-/// The three functions for headers,
-/// addresses and texts share one of these.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Swap, SwapProblem } from '../putting_secrets_into_requests/replacing_stand_ins.ts';
-/// ```
-use crate::putting_secrets_into_requests::replacing_stand_ins::{
-    Swap,
-    SwapProblem,
-};
+use crate::putting_secrets_into_requests::in_texts::TextKind;
 
 /// What:
 /// The rules.
@@ -195,17 +181,6 @@ use crate::putting_secrets_into_requests::replacing_stand_ins::{
 /// import type { Rules } from '../reading_the_rules/rules_that_were_checked.ts';
 /// ```
 use crate::reading_the_rules::rules_that_were_checked::Rules;
-
-/// What:
-/// The port of secure connections when none is written.
-/// Why:
-/// It is the number that the standard for `https` sets.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const USUAL_PORT = 443;
-/// ```
-pub const USUAL_PORT: u16 = 443;
 
 /// What:
 /// Headers that are about one connection and not about the request.
@@ -224,84 +199,6 @@ const ABOUT_ONE_CONNECTION: [HeaderName; 5] = [
     TRANSFER_ENCODING,
     UPGRADE,
 ];
-
-/// What:
-/// The site that a connection was opened for.
-/// Why:
-/// The program named it before it could send anything else,
-/// and its certificate was made for this name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Site = { name: string; port: number };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Site {
-    /// Its name in small letters.
-    pub name: String,
-    /// Its port.
-    pub port: u16,
-}
-
-/// What:
-/// Reading and writing the name of a site.
-/// Why:
-/// Programs write it in different ways.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const Site = { fromAuthority, asAuthority };
-/// ```
-impl Site {
-    /// What:
-    /// Reads what a program wrote,
-    /// such as `api.github.com:443` or `API.github.com`.
-    /// Why:
-    /// All ways of writing it have to be compared as one.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function fromAuthority(written: Authority): Site
-    /// ```
-    pub fn from_authority(written: &Authority) -> Site {
-        return Site {
-            name: written.host().to_ascii_lowercase(),
-            port: written.port_u16().unwrap_or(USUAL_PORT),
-        };
-    }
-
-    /// What:
-    /// Writes it for the address of a request.
-    /// Why:
-    /// The usual port is left out,
-    /// as browsers do,
-    /// because some sites refuse the longer form.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// asAuthority(): string
-    /// ```
-    fn as_authority(&self) -> String {
-        if self.port == USUAL_PORT {
-            return self.name.clone();
-        }
-        return format!("{}:{}", self.name, self.port);
-    }
-
-    /// What:
-    /// The name without the brackets that some numbers have in an address,
-    /// as in `[::1]`.
-    /// Why:
-    /// Certificates and connections are made with the number alone.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// nameWithoutBrackets() { return this.name.replace(/^\\[|\\]$/g, ''); }
-    /// ```
-    pub fn name_without_brackets(&self) -> &str {
-        return self.name.trim_matches(['[', ']']);
-    }
-}
 
 /// What:
 /// Passes a request on and gives back what the program gets.
@@ -442,186 +339,11 @@ async fn prepare_and_send(
     };
     if answer.status() == StatusCode::SWITCHING_PROTOCOLS {
         let site_side: OnUpgrade = hyper::upgrade::on(&mut answer);
-        tokio::spawn(join_both_sides(program_side, site_side));
+        tokio::spawn(join_both_sides(held.work.begin(), program_side, site_side));
     } else {
         remove_what_is_about_the_connection(answer.headers_mut());
     }
     return Ok(answer.map(coming_in));
-}
-
-/// What:
-/// A request after the secrets were put in.
-/// Why:
-/// The text is only there when something in it was replaced,
-/// or when it had to be read to find out.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Prepared = { parts: Parts; text?: Uint8Array };
-/// ```
-struct Prepared {
-    /// Everything but the text.
-    parts: Parts,
-    /// The text,
-    /// if it was read as a whole.
-    text: Option<Bytes>,
-}
-
-/// What:
-/// Puts the secrets into a request on a thread of its own.
-/// Why:
-/// Reading a secret waits for the disk.
-/// Other connections go on in the meantime.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function putInSecrets(held: Held, rules: Rules, site: Site, parts: Parts, text: Uint8Array | undefined, kind: TextKind | undefined): Promise<Prepared>
-/// ```
-async fn put_in_secrets(
-    held: Arc<Held>,
-    rules: Arc<Rules>,
-    site: &Site,
-    parts: Parts,
-    text: Option<Bytes>,
-    kind: Option<TextKind>,
-) -> Result<Prepared, String> {
-    let for_thread: Site = site.clone();
-    let work = move || {
-        return put_in_secrets_now(&held, &rules, &for_thread, parts, text, kind);
-    };
-    return match tokio::task::spawn_blocking(work).await {
-        Ok(Ok(prepared)) => Ok(prepared),
-        Ok(Err(problem)) => Err(problem),
-        Err(crash) => Err(format!("the service has a defect: {crash}")),
-    };
-}
-
-/// What:
-/// Goes through headers,
-/// address and text,
-/// and writes down for the log what was left as it was.
-/// Why:
-/// All three use the same rules and the same moment.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function putInSecretsNow(/* the same */): Prepared
-/// ```
-fn put_in_secrets_now(
-    held: &Held,
-    rules: &Rules,
-    site: &Site,
-    mut parts: Parts,
-    text: Option<Bytes>,
-    kind: Option<TextKind>,
-) -> Result<Prepared, String> {
-    let mut swap: Swap<'_> = Swap::new(
-        rules.for_site(&site.name),
-        &held.stand_ins,
-        &held.secrets,
-        &held.key,
-    );
-    let result: Result<Option<Bytes>, SwapProblem> =
-        replace_everywhere(&mut swap, &mut parts, text.as_deref(), kind);
-    for refusal in &swap.refusals {
-        eprintln!(
-            "{} did not get {}: {}",
-            site.name, refusal.name, refusal.why
-        );
-    }
-    let new_text: Option<Bytes> = match result {
-        Ok(new_text) => new_text,
-        Err(problem) => return Err(problem.to_string()),
-    };
-    let path: String = match parts.uri.path_and_query() {
-        Some(path) => path.as_str().to_owned(),
-        None => String::from("/"),
-    };
-    parts.uri = match format!("https://{}{path}", site.as_authority()).parse::<Uri>() {
-        Ok(address) => address,
-        Err(problem) => return Err(format!("its address cannot be used: {problem}")),
-    };
-    if let Some(replaced) = &new_text {
-        parts
-            .headers
-            .insert(CONTENT_LENGTH, HeaderValue::from(replaced.len()));
-        parts.headers.remove(TRANSFER_ENCODING);
-    }
-    return Ok(Prepared {
-        parts,
-        text: new_text.or(text),
-    });
-}
-
-/// What:
-/// Replaces in all three parts of a request.
-/// Why:
-/// A problem in one of them stops the whole request.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function replaceEverywhere(swap: Swap, parts: Parts, text: Uint8Array | undefined, kind: TextKind | undefined): Uint8Array | undefined
-/// ```
-fn replace_everywhere(
-    swap: &mut Swap<'_>,
-    parts: &mut Parts,
-    text: Option<&[u8]>,
-    kind: Option<TextKind>,
-) -> Result<Option<Bytes>, SwapProblem> {
-    replace_in_headers(&mut parts.headers, swap)?;
-    if let Some(address) = parts.uri.path_and_query()
-        && let Some(replaced) = replace_in_address(address.as_str(), swap)?
-    {
-        // Everything put into an address is encoded,
-        // so it can always be read as one again.
-        if let Ok(new_address) = replaced.parse::<Uri>() {
-            parts.uri = new_address;
-        }
-    }
-    if let (Some(whole), Some(text_kind)) = (text, kind)
-        && let Some(replaced) = replace_in_text(whole, text_kind, swap)?
-    {
-        return Ok(Some(Bytes::copy_from_slice(&replaced)));
-    }
-    return Ok(None);
-}
-
-/// What:
-/// The kind of the text,
-/// if a secret for this site can be in it.
-/// Why:
-/// A packed text cannot be looked into,
-/// so it is passed on.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function kindWithSecrets(rules: Rules, site: Site, headers: Headers): TextKind | undefined
-/// ```
-fn kind_with_secrets(
-    rules: &Rules,
-    site: &Site,
-    headers: &HeaderMap,
-) -> Option<TextKind> {
-    let mut is_expected: bool = false;
-    for rule in rules.for_site(&site.name) {
-        if !rule.sent_in_text.is_empty() {
-            is_expected = true;
-        }
-    }
-    if !is_expected || headers.contains_key(CONTENT_ENCODING) {
-        return None;
-    }
-    // What:
-    // The `?` ends the function with `None` when there is no such header,
-    // and `ok` turns a failure into `None`.
-    // Why:
-    // Without a kind there are no fields to look at.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return kindOf(headers.get('content-type') ?? '');
-    // ```
-    return kind_of(headers.get(CONTENT_TYPE)?.to_str().ok()?);
 }
 
 /// What:
@@ -671,6 +393,7 @@ fn remove_what_is_about_the_connection(headers: &mut HeaderMap) {
 /// async function joinBothSides(programSide: Socket, siteSide: Socket): Promise<void>
 /// ```
 async fn join_both_sides(
+    _begun: Begun,
     program_side: OnUpgrade,
     site_side: OnUpgrade,
 ) {

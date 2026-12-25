@@ -38,6 +38,16 @@ export type PooledModel = Readonly<{
 //region The models the virtual writer and reviewer ask
 
 /**
+ DeepSeek V4.1 Flash on Openference, which `package/pi-plugin/openference` registers and which fails after 2027-01-31.
+
+ The owner, 2026-12-25: "make openference-free the first pool in the pi writer/reviewer pools."
+ */
+export const OPENFERENCE_FREE_DEEPSEEK_MODEL: PooledModel = {
+  provider: 'openference-free',
+  id: 'deepseek-v4.1-flash-1214',
+};
+
+/**
  DeepSeek V4.1 Flash on the owner's individual Qwen token plan.
  */
 export const QWEN_PLAN_DEEPSEEK_MODEL: PooledModel = {
@@ -101,7 +111,9 @@ export const WRITER_AND_REVIEWER_MODELS: readonly [
   PooledModel,
   PooledModel,
   PooledModel,
+  PooledModel,
 ] = [
+  OPENFERENCE_FREE_DEEPSEEK_MODEL,
   QWEN_PLAN_DEEPSEEK_MODEL,
   SYNTHETIC_DEEPSEEK_MODEL,
   OPENCODE_GO_DEEPSEEK_MODEL,

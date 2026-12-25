@@ -1,0 +1,5 @@
+{
+  "largeOrHostileInputTests": [
+    "src/finding-time-grows-with-text-and-needles.unit.test.ts"
+  ]
+}

@@ -6,6 +6,8 @@
  @module
  */
 
+import { includedInEach, } from '@monochromatic-dev/find-many-included-strings-core/ts';
+
 /**
  Shortest parser text piece that may stand as one part of an assembled text.
 
@@ -324,79 +326,104 @@ function linesToExplain({ text, }: {
 }
 
 /**
- Reports whether one line occurs in returned text.
+ What may stand in returned text for one request line: the line, and for a line
+ that opens an event the text after the tag, which a queued notice holds without
+ its event frame.
 
- @param line - trimmed request line to find
+ @param line - trimmed request line
 
- @param returnedLines - trimmed lines already split from returned texts
+ @returns the line, then its text after an event's opening tag when it has one
 
- @param returnedText - all returned texts joined
-
- @returns whether a returned line equals it or returned text contains it
+ @example
+ ```ts
+ formsOfLine({ line: '<event kind="x">done' }); // the line, then 'done'
+ ```
  */
-function isLineInReturnedText({
-  line,
-  returnedLines,
-  returnedText,
-}: {
+function formsOfLine({ line, }: {
   readonly line: string;
-  readonly returnedLines: ReadonlySet<string>;
-  readonly returnedText: string;
-}): boolean {
-  if (returnedLines.has(line,)) return true;
-  if (returnedText.includes(line,)) return true;
-  if (!line.startsWith(EVENT_TAG_OPEN,)) return false;
+},): readonly string[] {
+  if (!line.startsWith(EVENT_TAG_OPEN,)) return [line,];
   /**
    Offset of the end of the event's opening tag.
    */
   const tagEnd = line.indexOf('>',);
-  if (tagEnd === (-1)) return false;
-  /**
-   Text after the opening tag, which a queued notice holds without its event frame.
-   */
-  const afterTag = line.slice(tagEnd + 1,)
-    .trim();
-  return (afterTag.length === 0)
-    || returnedLines.has(afterTag,)
-    || returnedText.includes(afterTag,);
+  return (tagEnd === (-1))
+    ? [line,]
+    : [
+      line,
+      line.slice(tagEnd + 1,)
+        .trim(),
+    ];
 }
 
 /**
- Reports whether every line of a request result text appears in returned text.
+ Reports, for each request result text, whether every one of its lines appears
+ in returned text.
 
- @param text - request result text to explain
+ The lines of every text that no returned line equals are looked for together:
+ a search for each through all returned text took the square of the session
+ when the two sides disagree.
+
+ @param texts - request result texts to explain
 
  @param returnedLines - trimmed lines split from returned texts
 
  @param returnedText - all returned texts joined
 
- @returns whether all relevant lines are found
+ @returns one answer for each text, in order: whether all its relevant lines
+ are found, false for a text with no relevant line
 
  @example
  ```ts
- areResultTextLinesHeld({ text, returnedLines, returnedText });
+ resultTextsWhoseLinesAreHeld({ texts: [text], returnedLines, returnedText });
  ```
  */
-function areResultTextLinesHeld({
-  text,
+function resultTextsWhoseLinesAreHeld({
+  texts,
   returnedLines,
   returnedText,
 }: {
-  readonly text: string;
+  readonly texts: readonly string[];
   readonly returnedLines: ReadonlySet<string>;
   readonly returnedText: string;
-}): boolean {
+}): readonly boolean[] {
   /**
-   Lines that must be explained by returned event or notice text.
+   Lines that must be explained by returned event or notice text, by text.
    */
-  const lines = linesToExplain({ text, },);
-  if (lines.length === 0) return false;
-  return lines.every(function lineHeld(line,) {
-    return isLineInReturnedText({
-      line,
-      returnedLines,
-      returnedText,
-    },);
+  const linesOfTexts = texts.map(function toExplain(text,) {
+    return linesToExplain({ text, },);
+  },);
+  /**
+   What may stand anywhere in the returned text for the lines no returned line
+   equals, found in one reading of it.
+   */
+  const [inReturned = new Set<string>(),] = includedInEach({
+    needles: linesOfTexts.flat()
+      .filter(function equalsNone(line,) {
+        return !returnedLines.has(line,);
+      },)
+      .flatMap(function forms(line,) {
+        return formsOfLine({ line, },);
+      },),
+    texts: [returnedText,],
+  },);
+  /**
+   Whether one request line stands in returned text in any of its forms.
+
+   @param line - trimmed request line
+
+   @returns whether it is held
+   */
+  function isHeld(line: string,): boolean {
+    return returnedLines.has(line,)
+      || formsOfLine({ line, },)
+        .some(function formHeld(form,) {
+          return (form.length === 0) || returnedLines.has(form,)
+            || inReturned.has(form,);
+        },);
+  }
+  return linesOfTexts.map(function allHeld(lines,) {
+    return (lines.length > 0) && lines.every(isHeld,);
   },);
 }
 
@@ -446,10 +473,10 @@ function returnedTextIndex({ returnedStrings, }: {
 export {
   MIN_ASSEMBLED_PART_CHARS,
   MIN_SUBSTANTIVE_LINE_CHARS,
-  areResultTextLinesHeld,
   countExactTextMatches,
   isAssembledFromParserTexts,
   linesOf,
+  resultTextsWhoseLinesAreHeld,
   returnedTextIndex,
   stripSystemReminderWrapper,
 };

@@ -104,6 +104,9 @@ export component FolderPickerPane inherits Rectangle {
     // False for the copy of the picker that sits in the layout the window is not showing. The window builds both layouts,
     // and a request for focus or for the page size is meant for the layout that is on screen.
     in property <bool> active: true;
+    // Extra scroll room below the last name, so it can be scrolled clear of the round button that floats over the list's
+    // foot in a short window (D162).
+    in property <length> bottom-inset: 0px;
     // True when the list should take keyboard focus: when it is created and each time `focus-tick` changes.
     in property <bool> wants-focus: false;
     // Changes when the Rust side asks for focus (Alt+1).
@@ -178,8 +181,9 @@ export component FolderPickerPane inherits Rectangle {
         }
         if (top - 8px < -names-flick.content-y) {
             names-flick.content-y = min(0px, -(top - 8px));
-        } else if (top + 56px > -names-flick.content-y + names-flick.height) {
-            names-flick.content-y = max(names-flick.height - names-flick.content-height, names-flick.height - (top + 56px));
+        } else if (top + 56px > -names-flick.content-y + names-flick.height - root.bottom-inset) {
+            names-flick.content-y = min(0px,
+                max(names-flick.height - names-flick.content-height, names-flick.height - root.bottom-inset - (top + 56px)));
         }
     }
 
@@ -338,7 +342,7 @@ export component FolderPickerPane inherits Rectangle {
         width: max(0px, root.width - 48px);
         height: root.height;
         content-width: self.width;
-        content-height: root.active ? PickerLayout.content-height(root.line-width, root.heading-height, PickerLayout.generation) : 16px;
+        content-height: root.active ? PickerLayout.content-height(root.line-width, root.heading-height, PickerLayout.generation) + root.bottom-inset : 16px;
         // The picker on screen publishes where its names are scrolled to.
         changed content-y => {
             if (root.active) {

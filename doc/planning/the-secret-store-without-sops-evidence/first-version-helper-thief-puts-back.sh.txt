@@ -1,0 +1,2 @@
+# Run as the person. Puts the right folder back.
+cd ~/.config && mv secret "had-this-$(date +%s)" && mv away secret

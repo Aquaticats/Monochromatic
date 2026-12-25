@@ -126,7 +126,7 @@ export async function runCommitPreparationScriptOf({
     `sh ${RECIPE_SCRIPT_PATH}`,
     `rm --force ${RECIPE_SCRIPT_PATH}`,
     ...(needsAndroidSdk
-      ? androidSdkInstallLinesOf({
+      ? await androidSdkInstallLinesOf({
         androidDigest,
         pins,
       },)

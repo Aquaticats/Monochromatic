@@ -42,6 +42,20 @@ use std::sync::atomic::{
 /// ```
 use std::thread::Thread;
 
+/// Import the record of what PipeWire said about the output.
+/// What:
+///     `Watched` is that record;
+/// `super::output_watch` is its module,
+/// beside this one.
+/// Why:
+///     The callback reads its flag.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Watched } from './output_pipewire_watch';
+/// ```
+use super::output_watch::Watched;
+
 /// The PipeWire binding.
 /// What:
 ///     `pw` is the short name of the binding the PipeWire project keeps.
@@ -209,6 +223,17 @@ pub(super) struct ProcessData {
     /// draining: { value: boolean };
     /// ```
     pub(super) draining: Arc<AtomicBool>,
+    /// What:
+    ///     `watched: Arc<Watched>`,
+    ///     the shared record of what PipeWire said about the output.
+    /// Why:
+    ///     Its `held` flag silences the stream from the moment the sink that played is gone.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// watched: { held: boolean };
+    /// ```
+    pub(super) watched: Arc<Watched>,
 }
 
 /// What:
@@ -397,7 +422,8 @@ pub(super) fn process_stream_buffer(
                     // ```ts
                     // const playing = Atomics.load(playingFlag, 0) !== 0;
                     // ```
-                    let playing = pd.playing.load(Ordering::Relaxed);
+                    // Silent too while it is in doubt whether the output was pulled out.
+                    let playing = pd.playing.load(Ordering::Relaxed) && !pd.watched.held.load(Ordering::Acquire);
 
                     // What:     `let got = if playing { pd.consumer.pop_slice(&mut pd.scratch[..want]) } else { 0 };`.
                     //           When playing, pop up to `want` samples from the

@@ -94,7 +94,16 @@ with no permission beyond reading it.
   or a path on a mount UDisks does not list (network shares,
   `tmpfs`):
   `CannotTell`.
-- Inside Flatpak the bus is reachable only with `--system-talk-name=org.freedesktop.UDisks2`.
+- Inside Flatpak the system bus is reachable only with `--system-talk-name=org.freedesktop.UDisks2`.
+  The mount table inside the sandbox does not name the drive,
+  so the watched drive is the deepest mount point UDisks lists above the folder.
+- A folder the desktop's file dialog shared with a program lies below the document portal's folder.
+  Its path on the system is asked of the portal (`GetHostPaths`,
+  portal version 5,
+  `xdg-desktop-portal` 1.20),
+  which needs no permission.
+  Where the portal does not answer the question,
+  the watch cannot tell.
 
 ### macOS
 

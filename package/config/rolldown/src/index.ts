@@ -4,6 +4,7 @@ import {
 } from 'rolldown';
 import { dts, } from 'rolldown-plugin-dts';
 
+import { outputRenamedIntoPlace, } from './output-renamed-into-place.ts';
 import { browserslistTargets, } from './browserslist-targets.ts';
 import { bundleImportResolutionPlugin, } from './bundle-import-resolution.ts';
 import { packageExternals, } from './package-externals.ts';
@@ -19,6 +20,26 @@ const target = await browserslistTargets({ runtime: 'browser', },);
  workspace source stays inline so artifacts work outside the monorepo.
  */
 export const NEUTRAL_ALWAYS_BUNDLE: readonly string[] = ['@monochromatic-dev/**',];
+
+/**
+ Output of a neutral build, written beside its directory and renamed into it, so no file of the last build that this one
+ makes again is ever absent.
+ */
+const placed = outputRenamedIntoPlace({
+  output: {
+    dir: 'dist/final/neutral',
+    format: 'es',
+    entryFileNames: '[name].mjs',
+    chunkFileNames: '[name]-[hash].mjs',
+    cleanDir: true,
+    minify: {
+      compress: true,
+      // Mangle breaks func.name and makes output difficult for users to audit.
+      mangle: false,
+      codegen: true,
+    },
+  },
+},);
 
 /**
  Shared raw-rolldown configuration for neutral (browser-compatible) platform builds.
@@ -55,22 +76,11 @@ const _default_1: RolldownOptions = defineConfig({
   plugins: [
     bundleImportResolutionPlugin(),
     dts({ generator: 'oxc', },),
+    placed.plugin,
   ],
   experimental: {
     importAttributes: true,
   },
-  output: {
-    dir: 'dist/final/neutral',
-    format: 'es',
-    entryFileNames: '[name].mjs',
-    chunkFileNames: '[name]-[hash].mjs',
-    cleanDir: true,
-    minify: {
-      compress: true,
-      // Mangle breaks func.name and makes output difficult for users to audit.
-      mangle: false,
-      codegen: true,
-    },
-  },
+  output: placed.output,
 },);
 export default _default_1;

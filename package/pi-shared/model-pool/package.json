@@ -4,7 +4,7 @@
   "description": "The one record of which provider and model each Pi pool runs and in what order the virtual writer and reviewer ask them, read by the router plugin, the subagent driver, and the NeuralWatt plugin",
   "type": "module",
   "private": true,
-  "version": "0.0.8",
+  "version": "0.0.10",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

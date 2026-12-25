@@ -244,10 +244,10 @@ with the pop-up switched off on the owner's machine.
 Claude read the wish as that notification alone:
 one that says the host's memory is short still pops up,
 also when a session is over its limits at the same time.
-It still goes out through `notify-send`,
-now with the channel's hint,
-until step 4 reaches that program.
-`doc/runbook/claude-cpu-cap.md` says how a machine is set up.
+Since 2026-12-25T03:06 the watcher posts it through the notification package
+(`ead93ed01ce`),
+and on the owner's machine the switch stood after the first one.
+`doc/runbook/claude-cpu-cap.md` says what each channel is for.
 
 ## Order of the work
 
@@ -256,10 +256,22 @@ until step 4 reaches that program.
 2.  Done on 2026-12-24 (`f5062bf1249`):
     `package/desktop-notification/c-library`,
     and `package/desktop-notification/core` with `postNotification`.
-3.  The crate creates a channel at its first notification,
-    with the quiet start for one that asks for it.
-    Beside it,
-    the crate writes `<` and `&` so that a server which reads markup shows them.
+3.  Done on 2026-12-25 (`29fc0b546ed`,
+    `21d696d475f`):
+    the crate creates a channel at its first notification,
+    with the quiet start for one that asks for it,
+    and writes `<` and `&` so that a server which reads markup shows them.
+    Tried on a real Plasma 6.8.4 in a container.
 4.  Each program that uses `notify-send`,
-    one at a time,
-    the hardware watcher first.
+    one writer each.
+    Moved and running:
+    `package/claude-cpu-cap/daemon`,
+    `package/garage-file-sync/linux-client`,
+    `package/pi-shared/subagent-driver`,
+    `package/claude-code-plugin/stop-reminder`,
+    `package/monorepo-task/core-exec` (the daily update),
+    `package/hardware-error/watch`.
+    Moved,
+    and running on this machine only once an alpha of each is out and installed:
+    `package/file-enforcer` (`5c39bdfdeb4`),
+    `package/before-enter/cli` (`3de1f8f7e48`).

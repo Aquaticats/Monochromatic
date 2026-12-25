@@ -10,6 +10,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // index.ts
+//! export * from './telling_the_person';
 //! export * from './keeping_secrets_in_files';
 //! export * from './reading_the_rules';
 //! export * from './making_stand_ins';
@@ -17,7 +18,16 @@
 //! export * from './speaking_with_the_service';
 //! export * from './certificates_for_sites';
 //! export * from './passing_requests_on';
+//! export * from './signing_in_with_ssh';
+//! export * from './places_on_this_computer';
+//! export * from './being_the_service';
+//! export * from './starting_programs';
+//! export * from './installing';
+//! export * from './doing_what_is_asked';
 //! ```
+
+/// Writes lines for the person or for the log of the system.
+pub mod telling_the_person;
 
 /// Keeps each secret in an encrypted file of its own,
 /// so one can be read,
@@ -45,3 +55,22 @@ pub mod certificates_for_sites;
 /// Stands between programs and sites,
 /// and passes requests on in both directions.
 pub mod passing_requests_on;
+
+/// Signs in to other computers with SSH keys that no program can read.
+pub mod signing_in_with_ssh;
+
+/// Where everything is on this computer,
+/// and whose it is.
+pub mod places_on_this_computer;
+
+/// The service as systemd runs it.
+pub mod being_the_service;
+
+/// Starts programs with stand-ins or with real values.
+pub mod starting_programs;
+
+/// Installs and removes everything that needs the administrator.
+pub mod installing;
+
+/// Does what a person asks for on the command line.
+pub mod doing_what_is_asked;
