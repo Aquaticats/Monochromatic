@@ -259,11 +259,20 @@ pub(crate) fn make_saved_merges_again<W: Write + ?Sized>(
 /// const anotherMergeInstalls = (gitDir) => holder(gitDir) !== undefined && deadHolder(gitDir) === undefined;
 /// ```
 fn another_merge_installs(git_dir: &Path) -> bool {
-    return match (install_guard_holder(git_dir), dead_install_guard_owner(git_dir)) {
-        (Ok(None), _) => false,
-        (Ok(Some(_)), Ok(Some(_))) => false,
-        _ => true,
-    };
+    // What: `matches!` is whether the pair has one of the two shapes: no mark, or a mark whose owner ended.
+    // Why:  every other answer, an unreadable mark included, means hands off.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return !(noMark || deadMark);
+    // ```
+    return !matches!(
+        (
+            install_guard_holder(git_dir),
+            dead_install_guard_owner(git_dir)
+        ),
+        (Ok(None), _) | (Ok(Some(_)), Ok(Some(_)))
+    );
 }
 
 /// What:
@@ -307,7 +316,11 @@ fn answer(
     if !output.succeeded() {
         return None;
     }
-    return Some(String::from_utf8_lossy(output.stdout.as_slice()).trim().to_owned());
+    return Some(
+        String::from_utf8_lossy(output.stdout.as_slice())
+            .trim()
+            .to_owned(),
+    );
 }
 
 /// What:
@@ -369,7 +382,10 @@ fn try_again<W: Write + ?Sized>(
     {
         return Attempt::Leave;
     }
-    let Some(head) = answer(session, &["rev-parse", "--verify", "--quiet", "HEAD^{commit}"]) else {
+    let Some(head) = answer(
+        session,
+        &["rev-parse", "--verify", "--quiet", "HEAD^{commit}"],
+    ) else {
         return Attempt::Leave;
     };
     if head == intent.old_oid || is_behind(session, intent.new_oid.as_str(), head.as_str()) {
@@ -424,7 +440,9 @@ fn try_again<W: Write + ?Sized>(
         ));
     }
     return match commit_the_merge(place, session, intent, (head.as_str(), tip.as_str(), typed)) {
-        Ok((merged, report)) => rewrite_the_record(session, place, intent, side_ref, (head, merged, report)),
+        Ok((merged, report)) => {
+            rewrite_the_record(session, place, intent, side_ref, (head, merged, report))
+        }
         Err(why) => Attempt::Not(why),
     };
 }
@@ -471,7 +489,10 @@ fn commit_the_merge(
     // ```
     let saved: GitOutput = session.run(&["cat-file", "commit", intent.new_oid.as_str()])?;
     if !saved.succeeded() {
-        return Err(format!("the saved merge commit {} cannot be read", intent.new_oid));
+        return Err(format!(
+            "the saved merge commit {} cannot be read",
+            intent.new_oid
+        ));
     }
     // What: `windows(2)` is every pair of neighbouring bytes, `position` the first pair of line feeds.
     // Why:  a commit's message follows the first empty line.
@@ -480,8 +501,15 @@ fn commit_the_merge(
     // ```ts
     // const headerEnd = saved.indexOf('\n\n');
     // ```
-    let Some(header_end) = saved.stdout.windows(2).position(|pair| return pair == b"\n\n") else {
-        return Err(format!("the saved merge commit {} holds no message", intent.new_oid));
+    let Some(header_end) = saved
+        .stdout
+        .windows(2)
+        .position(|pair| return pair == b"\n\n")
+    else {
+        return Err(format!(
+            "the saved merge commit {} holds no message",
+            intent.new_oid
+        ));
     };
     if saved.stdout[..header_end]
         .split(|byte| return *byte == b'\n')
@@ -507,7 +535,15 @@ fn commit_the_merge(
     let (tree, second_pass): (String, Vec<Merged>) = the_tree(place, session, &shape, ends)?;
     let touched: Vec<Vec<u8>> = diff_paths(
         session
-            .run(&["diff-tree", "-r", "--name-only", "-z", "--no-renames", head, tip])?
+            .run(&[
+                "diff-tree",
+                "-r",
+                "--name-only",
+                "-z",
+                "--no-renames",
+                head,
+                tip,
+            ])?
             .stdout
             .as_slice(),
     );
@@ -683,7 +719,9 @@ fn rewrite_the_record(
 ) -> Attempt {
     let (head, merged, report): (String, String, String) = made;
     let Some(side_ref) = keep_on_a_side_ref(session, merged.as_str()) else {
-        return Attempt::Not(String::from("no side reference could keep the new merge commit"));
+        return Attempt::Not(String::from(
+            "no side reference could keep the new merge commit",
+        ));
     };
     let again: MergeIntent = MergeIntent {
         old_oid: head,
@@ -703,7 +741,13 @@ fn rewrite_the_record(
     // ```
     if answer(
         session,
-        &["update-ref", "-d", "--no-deref", old_side_ref, intent.new_oid.as_str()],
+        &[
+            "update-ref",
+            "-d",
+            "--no-deref",
+            old_side_ref,
+            intent.new_oid.as_str(),
+        ],
     )
     .is_none()
     {
@@ -743,7 +787,7 @@ fn tell_that_it_was_not_made<W: Write + ?Sized>(
     let line: String = format!(
         "monochromatic-git-policy-cli: the merge of {typed} into {branch}, saved for a later command, was not made again after \
          {branch} moved: {why}. It is not in {branch}. To land it, merge {branch} into {typed} in the worktree of {typed}, settle \
-         what stands in the way, commit, and run `git merge {typed}` in the worktree of {branch} again.\n",
+         what stands in the way, commit, and run `git merge -- {typed}` in the worktree of {branch} again.\n",
         typed = short(source),
         branch = short(target)
     );

@@ -15,6 +15,20 @@
 //! ```
 
 /// What:
+///  Reading a file without following a link or waiting on a pipe,
+///  and how much of one is read.
+/// Why:
+///  A named pipe at a notice's name must hold no command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readPlainFile, SMALL_FILE_LIMIT } from './plain_file';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+    SMALL_FILE_LIMIT,
+    read_plain_file,
+};
+/// What:
 ///  Run one Git command and read its answer.
 /// Why:
 ///  Which branch a worktree has and whether it landed are Git's to say.
@@ -185,7 +199,10 @@ pub(crate) fn tell_the_notices<W: Write + ?Sized>(
         // ```ts
         // const text = tryRead(entry); if (text === undefined) continue;
         // ```
-        let Ok(text) = std::fs::read_to_string(entry.path()) else {
+        let Some(text) = read_plain_file(entry.path().as_path(), SMALL_FILE_LIMIT)
+            .ok()
+            .and_then(|bytes| return String::from_utf8(bytes).ok())
+        else {
             continue;
         };
         // What: `splitn(3, '\n')` cuts at the first two line breaks only; `next` takes one part.
@@ -263,7 +280,6 @@ fn answer(
     // ```ts
     // const found = tryRunGit(context, root, args); return found?.succeeded ? found : undefined;
     // ```
-    let found: GitOutput =
-        run_git(context, &GitRequest::new(worktree_root, arguments)).ok()?;
+    let found: GitOutput = run_git(context, &GitRequest::new(worktree_root, arguments)).ok()?;
     return found.succeeded().then_some(found);
 }

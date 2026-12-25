@@ -216,8 +216,7 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     // ```ts
     // const tree = await theMergeTree(place, root, head, tip); if (tree === undefined) return noEnding(undefined);
     // ```
-    let Some(tree) =
-        the_merge_tree_made_again_awaiting(place, root, head, tip.as_str()).await
+    let Some(tree) = the_merge_tree_made_again_awaiting(place, root, head, tip.as_str()).await
     else {
         return no_ending(Ok(None));
     };
