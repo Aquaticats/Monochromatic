@@ -406,7 +406,7 @@ fn publish_once(
         .open(staging_path.as_path())?;
     let stop_half: bool = stop_half_written
         && crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(
-            crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::STOP_AFTER_VARIABLE,
+            crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_stop_after_variable::STOP_AFTER_VARIABLE,
         )
         .as_deref()
             == Some("capture-half-written");

@@ -26,6 +26,7 @@
 //! ```
 
 use super::add_route_gate::RouteFacts;
+use super::add_route_stop_after_variable::STOP_AFTER_VARIABLE;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::Request;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::RequestForm;
@@ -44,9 +45,6 @@ use std::os::unix::ffi::OsStrExt;
 /// The word an origin snapshot's name begins with,
 /// before the nonce.
 pub const ORIGIN_SNAPSHOT_PREFIX: &str = "git-worktree-clone-origin-";
-
-/// The variable that makes a control add die after one named step.
-pub const STOP_AFTER_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ZFS_ADD_STOP_AFTER";
 
 /// The variable naming the steps a control add holds at until a file stands,
 /// separated by commas when it names more than one.
