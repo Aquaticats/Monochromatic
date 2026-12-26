@@ -318,7 +318,8 @@ pub fn destroy_the_machines_of_the_round<R: RemoteMachineProgramRunner>(
 ) -> Result<i32, RentedMachineError> {
     return match choice {
         DestroyChoice::Named(name) => {
-            destroy_the_named_round(runner, chosen, backend, name.as_str(), report)
+            let prefix: String = prefix_of_the_machines_name(name.as_str())?;
+            destroy_every_machine_of_the_prefix(runner, chosen, backend, prefix.as_str(), report)
         }
         DestroyChoice::AllOfPrefix(prefix) => {
             destroy_every_machine_of_the_prefix(runner, chosen, backend, prefix.as_str(), report)
