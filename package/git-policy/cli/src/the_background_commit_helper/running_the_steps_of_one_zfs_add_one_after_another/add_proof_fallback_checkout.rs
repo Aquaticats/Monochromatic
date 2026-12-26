@@ -172,7 +172,7 @@ fn entries_beside_the_pointer(slot: &Path) -> Vec<OsString> {
     };
     return names
         .into_iter()
-        .filter(|name| name.as_os_str() != std::ffi::OsStr::new(".git"))
+        .filter(|name| return name.as_os_str() != std::ffi::OsStr::new(".git"))
         .collect();
 }
 
@@ -250,10 +250,10 @@ fn run_git_in_the_slot(
         ..GitRequest::default()
     };
     return run_git(steps.context, &request).map_err(|error| {
-        StepRefusal::refused(format!(
+        return StepRefusal::refused(format!(
             "Git's own checkout of {} could not start ({error})",
             slot.display()
-        ))
+        ));
     });
 }
 
