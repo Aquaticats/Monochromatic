@@ -198,7 +198,8 @@ const path = require('node:path')
 const args = process.argv.slice(2)
 const out = args[args.indexOf('-o') + 1]
 fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'swiftc-calls.jsonl'), JSON.stringify(args) + '\\n')
-const script = '#!/bin/sh\nexec ' + JSON.stringify(process.execPath) + ' ' + JSON.stringify(${JSON.stringify(HELPER_STAND_IN)}) + ' \"$@\"\\n'
+const newline = String.fromCharCode(10)
+const script = ['#!/bin/sh', 'exec ' + JSON.stringify(process.execPath) + ' ' + JSON.stringify(${JSON.stringify(HELPER_STAND_IN)}) + ' \"$@\"'].join(newline) + newline
 fs.writeFileSync(out, script, { mode: 0o755 })
 `,
     { mode: 0o755, },

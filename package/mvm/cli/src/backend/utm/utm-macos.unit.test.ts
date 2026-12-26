@@ -325,7 +325,7 @@ await describe({
           catch (error: unknown) {
             overCpus = error;
           }
-          expect(String(overCpus,),).toContain('took at most',);
+          expect(String(overCpus,),).toContain('takes at most',);
           let overMemory: unknown;
           try {
             macosMachineSize({ memoryGiB: MACOS_MAX_MEMORY_GIB + 1, },);
@@ -333,7 +333,7 @@ await describe({
           catch (error: unknown) {
             overMemory = error;
           }
-          expect(String(overMemory,),).toContain('took at most',);
+          expect(String(overMemory,),).toContain('takes at most',);
           await utmBackend.create({
             deleteAfter: '5m',
             host: world.alias,
