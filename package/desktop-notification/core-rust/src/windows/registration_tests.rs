@@ -9,10 +9,7 @@
 /// ```ts
 /// import { keyPath } from './registration';
 /// ```
-use super::{
-    activator_command,
-    key_path,
-};
+use super::key_path;
 
 /// What:
 ///     `#[test]` marks a function the test runner calls;
@@ -38,11 +35,4 @@ fn an_empty_id_or_one_with_a_backslash_names_no_key() {
     assert!(key_path("").is_err());
     assert!(key_path("Company\\Product").is_err());
     assert!(key_path("Company.Product").is_ok());
-}
-
-#[test]
-fn the_activator_command_runs_this_program_as_an_embedding_server() {
-    let command = activator_command().expect("the current program path is readable");
-    assert!(command.starts_with('"'), "{command}");
-    assert!(command.ends_with("\" -Embedding"), "{command}");
 }

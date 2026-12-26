@@ -636,7 +636,7 @@ impl Poster {
                 tag.to_string(),
                 NOTICES,
                 stays,
-                notice_xml(notice, on_press.is_some(), limit, tag),
+                notice_xml(notice, on_press.is_some(), limit),
                 None,
                 // What:
                 //     `|input| ...` is a function written in place; `move` before it makes it take the variables it uses with it instead of borrowing them.

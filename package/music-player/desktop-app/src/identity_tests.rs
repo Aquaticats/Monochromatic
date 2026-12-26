@@ -10,7 +10,6 @@ use super::*;
 // What:     `use monochromatic_opened_files::DROP_TARGET_CLASS_ID;` brings the class id the Windows setup registers.
 // Why:      The setup script and the COM drop target server must name one class.
 use monochromatic_opened_files::DROP_TARGET_CLASS_ID;
-use monochromatic_desktop_notification::WINDOWS_TOAST_ACTIVATOR_CLASS_ID;
 
 // What:     `#[test] fn info_plist_carries_the_bundle_identifier()`. A unit test;
 //           `#[test]` marks a zero-argument function the test runner executes.
@@ -212,14 +211,5 @@ fn windows_setup_script_registers_the_drop_target_class() {
     assert!(
         script.contains("ValueName: \"MultiSelectModel\"; ValueData: \"Player\""),
         "windows/music-player.iss must set MultiSelectModel=Player on the open verb"
-    );
-    let toast = format!("{{{WINDOWS_TOAST_ACTIVATOR_CLASS_ID}");
-    assert!(
-        script.contains(&format!("Subkey: \"Software\\Classes\\CLSID\\{toast}\"; ValueType: string; ValueData: \"Music Player Toast Activator\"")),
-        "windows/music-player.iss must register the toast activator CLSID key"
-    );
-    assert!(
-        script.contains(&format!("Subkey: \"Software\\Classes\\CLSID\\{toast}\\LocalServer32\"; ValueType: string; ValueData: \"\"\"{{app}}\\{{#AppExeName}}\"\" -Embedding\"")),
-        "windows/music-player.iss must register LocalServer32 with -Embedding for the toast activator"
     );
 }

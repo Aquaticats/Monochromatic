@@ -443,7 +443,7 @@ fn xml_of(
         }
         return (PAUSE, words.pause.as_str());
     });
-    return progress_xml(&look.title, button, TAG);
+    return progress_xml(&look.title, button);
 }
 
 /// What:

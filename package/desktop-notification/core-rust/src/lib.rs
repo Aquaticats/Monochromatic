@@ -65,9 +65,6 @@ pub use this_system::{
     ProgressSignal,
     Shown,
 };
-/// The COM class id Windows activates when a toast is clicked.
-pub const WINDOWS_TOAST_ACTIVATOR_CLASS_ID: &str = "{6530226E-3368-47D6-8C3E-A6292772AEC8}";
-
 /// Offers what every system shares.
 pub use what_every_system_shares::{
     body_clicks::hear_body_clicks,

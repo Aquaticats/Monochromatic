@@ -430,9 +430,6 @@ fn embedding_start_requested() -> bool {
 /// ```
 #[cfg(windows)]
 fn start_from_embedding() -> Start {
-    // What:     Serve the toast activator class in this COM start too, so a leftover toast's click is answered without an error.
-    // Why:      Windows launches this process with -Embedding when it resolves the registered toast activator class.
-    monochromatic_desktop_notification::windows::serve_toast_activations();
     // What:     `started` is the server wait's outcome.
     // Why:      It says whether anyone called, a holder took the list, or this process becomes the player.
     //
