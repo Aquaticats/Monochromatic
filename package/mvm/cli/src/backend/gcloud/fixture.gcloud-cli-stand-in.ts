@@ -2118,6 +2118,15 @@ async function createInstance({
     newInstance.accelerators = accelerators;
   newInstance.disks = [(attachedDiskName === '') ? name : attachedDiskName,];
   if ((attachedDiskName !== '')
+    && (!(world.disks ?? []).some(function sameDisk(disk,) {
+      return (disk.name === attachedDiskName) && (disk.zone === zone);
+    },))) {
+    // Words of the HTTP 400 Compute Engine answered on 2026-12-26, recorded in the incident where a
+    // kept template disk went with the leftover machine removed before the instance create.
+    fail(`(gcloud.compute.instances.create) Could not fetch resource: - Invalid value for field 'resource.disks[0].source': 'projects/${project}/zones/${zone}/disks/${attachedDiskName}'. The referenced disk resource cannot be found.`,);
+    return;
+  }
+  if ((attachedDiskName !== '')
     && ((world.attachedDiskNames ?? []).includes(attachedDiskName,))) {
     fail(`(gcloud.compute.instances.create) Could not fetch resource: - The disk resource ${attachedDiskName} is already attached to another instance`,);
     return;
@@ -3107,7 +3116,7 @@ await record(argv,);
 /**
  The world the case wrote.
  */
-const world = await readWorld();
+let world = await readWorld();
 /**
  This invocation's words as one line, which the holds are matched against.
  */
@@ -3122,8 +3131,10 @@ if (((world.signalledOnce ?? '') !== '') && commandLine.includes(world.signalled
     'SIGKILL',
   );
 }
-if ((world.holdBefore !== undefined) && commandLine.includes(world.holdBefore,))
+if ((world.holdBefore !== undefined) && commandLine.includes(world.holdBefore,)) {
   await heldUntilReleased(stateDirectory,);
+  world = await readWorld();
+}
 /**
  Project this invocation runs in.
  */
