@@ -851,7 +851,7 @@ await describe({
               value: {
                 tasks,
                 limitMilliseconds: 1,
-                hostBuildJob: 'rust-tests',
+                hostBuildJobs: ['rust-lint', 'rust-tests',],
               },
             } as const;
             expect(prerequisiteTasksOf({
@@ -861,6 +861,10 @@ await describe({
             expect(prerequisiteTasksOf({
               prerequisite,
               job: 'rust-lint',
+            },),).toEqual([],);
+            expect(prerequisiteTasksOf({
+              prerequisite,
+              job: 'tests',
             },),).toEqual(tasks,);
             expect(prerequisiteTasksOf({
               prerequisite: {
@@ -914,6 +918,18 @@ await describe({
             expect(needs.libraries,).toContain('libfontconfig-dev',);
             expect(needs.libraries,).toContain('libwayland-dev',);
             expect(needs.userManager,).toBe(false,);
+            expect(needs.firefox,).toBe(false,);
+          },
+        },),
+        it({
+          name: 'names Firefox as a need of a leg whose crate needs it',
+          fn: async () => {
+            /**
+             What a leg of the crate that starts Firefox needs.
+             */
+            const needs = crateLegNeedsOf({ folders: ['package/nested-wayland-session/cli',], },);
+            expect(needs.firefox,).toBe(true,);
+            expect(needs.libraries,).toContain('orca',);
           },
         },),
       ],

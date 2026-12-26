@@ -233,7 +233,10 @@ fn the_entry_named_to_go_last_stays_when_the_walk_is_cut_short() {
     let parent: PathBuf = fixture("walk-last");
     let tree: PathBuf = parent.join("registration");
     let inner: PathBuf = tree.join("folder");
-    std::fs::create_dir_all(inner.as_path()).expect("the folders");
+    std::fs::create_dir(tree.as_path()).expect("the registration");
+    // A tmpfs lists the newest entry first, so a file as old as this one is listed after the folder there.
+    std::fs::write(tree.join("record-before-the-folder"), b"x").expect("a record");
+    std::fs::create_dir(inner.as_path()).expect("the folder");
     std::fs::write(inner.join("file"), b"x").expect("a file");
     // The walk takes the listing from its end, so the entry listed last is the one a walk without this rule deletes
     // first: it is the one named to go last here, whatever order the filesystem lists in.

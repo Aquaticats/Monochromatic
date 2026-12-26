@@ -17,7 +17,10 @@ import { RUST_JOB_PREREQUISITES, } from './ci-push-checks-rust-job-prerequisites
 import { crateLintTargetsOf, } from './ci-push-checks-rust-lint-job-targets.ts';
 import { rustLintMillisecondsOf, } from './ci-push-checks-rust-lint-shards.ts';
 import { RUNS_ALONE_NEED, } from './ci-push-checks-rust-tests-leg-needs.ts';
-import { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
+import {
+  CRATE_TEST_RUNNER_NEEDS,
+  FIREFOX_NEED,
+} from './ci-push-checks-rust-tests-runner-needs.data.ts';
 import { crateTestMillisecondsOf, } from './ci-push-checks-rust-tests-shards.ts';
 import { isRecord, } from './package-test-kinds-manifests.ts';
 import { stripJsonComments, } from './rust-closure-preparation-repository.ts';
@@ -325,6 +328,7 @@ export function rustTestsSampleOf({
       'system-packages',
       'build-prerequisite',
       ...allRunnerNeedWays(),
+      FIREFOX_NEED,
       'crates:',
       RUNS_ALONE_NEED,
     ],
@@ -344,7 +348,9 @@ export function rustTestsSampleOf({
       for (const need of needs) {
         if (need.folder !== folder) continue;
         for (const word of need.needs) {
-          ways.add(word === RUNS_ALONE_NEED ? RUNS_ALONE_NEED : word.startsWith('crates:',) ? 'crates:' : runnerNeedWayOf(word,),);
+          // The two needs the job's steps do not share are ways of their own under their own names.
+          if ((word === RUNS_ALONE_NEED) || (word === FIREFOX_NEED)) ways.add(word,);
+          else ways.add(word.startsWith('crates:',) ? 'crates:' : runnerNeedWayOf(word,),);
         }
       }
       return ways.size === 0 ? ['plain',] : [...ways,];

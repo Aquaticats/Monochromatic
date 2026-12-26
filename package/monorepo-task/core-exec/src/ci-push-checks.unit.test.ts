@@ -1475,7 +1475,7 @@ await describe({
           },
         },),
         it({
-          name: 'names the twelve tasks of the fast subsets, and the shared inputs that select every check',
+          name: 'names the fast-subset tasks that remain, and the shared inputs that select every check',
           fn: async () => {
             /**
              The checks that select among the fast subsets, which are the build and unit tasks by name.
@@ -1483,7 +1483,18 @@ await describe({
             const fastSubset = CHECK_CATALOGUE.filter(function isFastSubset(check: PushCheck,): boolean {
               return check.id.startsWith('build-',) || check.id.startsWith('unit-',);
             },);
-            expect(fastSubset.length,).toBe(12,);
+            expect(fastSubset.map(function idOf(check: PushCheck,): string {
+              return check.id;
+            },),).toStrictEqual([
+              'build-logger-core',
+              'build-monochromatic-lint',
+              'build-p-map',
+              'build-toml-edit-core',
+              'unit-container-limit-core',
+              'unit-logger-core',
+              'unit-p-map',
+              'unit-toml-edit-core',
+            ],);
             expect(fastSubset.every(function hasTask(check: PushCheck,): boolean {
               return check.task !== undefined;
             },),).toBe(true,);
@@ -1491,38 +1502,7 @@ await describe({
             expect(SHARED_INPUT_PATTERNS,).toContain('.github/workflows/',);
             expect(SHARED_INPUT_PATTERNS,).toContain('chromapm.lock.json',);
           },
-        },),
-        it({
-          name: 'starts the tests of the git-policy-cli tools when a push changes what they read',
-          fn: async () => {
-            const check = checkOfCatalogue('unit-git-policy-cli',);
-            expect(check.task,).toBe('//package/git-policy/cli:test:unit',);
-            for (const path of [
-              'package/git-policy/cli/Cargo.toml',
-              'package/git-policy/cli.container-tests/src/lib.rs',
-              'package/git-policy/cli.e2e/src/lib.rs',
-              'package/git-policy/cli.fuzz/BUILD',
-              'package/git-policy/cli.mutation/src/lib.rs',
-              'package/mutation-test/cli-cargo-mutants/Cargo.toml',
-              'package/linter/monochromatic-lint.fuzz/bin/build-image.ts',
-              'package/crate-release/cli/releasable-crates.json',
-              'doc/planning/cli-git-source-layout-groups.json',
-              'doc/planning/cli-git-zfs-account-companion-cost.md',
-            ]) {
-              expect(coverageOf({
-                check,
-                changed: rangeOf({ start: RECORDED, paths: [path,], }),
-                graph: GRAPH,
-              },).changeCount,).toBeGreaterThan(0,);
-            }
-            expect(coverageOf({
-              check,
-              changed: rangeOf({ start: RECORDED, paths: ['package/unrelated/core/src/index.ts',], }),
-              graph: GRAPH,
-            },).changeCount,).toBe(0,);
-          },
-        },),
-        it({
+        },),        it({
           name: 'starts the rust-cli-fy suite when a push changes the crate or the crate it calls for its fs-id fixture',
           fn: async () => {
             const check = checkOfCatalogue('rust-cli-fy',);

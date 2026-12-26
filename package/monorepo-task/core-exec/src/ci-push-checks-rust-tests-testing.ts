@@ -25,7 +25,15 @@ export {
 } from './ci-push-checks-rust-tests-leg-needs.ts';
 export { testCrates, } from './ci-push-checks-rust-tests-run.ts';
 export { cratesAtOnceOf, } from './ci-push-checks-rust-crates-at-once.ts';
-export { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
+export {
+  CRATE_TEST_RUNNER_NEEDS,
+  FIREFOX_NEED,
+} from './ci-push-checks-rust-tests-runner-needs.data.ts';
+export {
+  FIREFOX_APT_REPOSITORY_URL,
+  FIREFOX_SIGNING_KEY_FINGERPRINT,
+  FIREFOX_SIGNING_KEY_URL,
+} from './ci-push-checks-rust-tests-install-firefox.ts';
 export { stepsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';
 export { rustTestsSampleOf, } from './ci-push-checks-rust-sample.ts';
 export {

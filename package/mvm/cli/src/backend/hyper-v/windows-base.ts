@@ -1,0 +1,366 @@
+/**
+ Which Windows base disk a Hyper-V host offers: the newest whole one that has
+ not run out, renewed once it is older than 30 days, refused once its 180-day
+ evaluation clock has run out, cleared after a maker died, and made while
+ holding the host so two callers never make one at once.
+
+ @module
+ */
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
+import {
+  hostOsFor,
+  type HostEntry,
+} from '../hosts/config.ts';
+import { hostRootFolder, } from '../hosts/host-files.ts';
+import {
+  acquireHostHold,
+  releaseHostHold,
+} from '../hosts/host-hold.ts';
+import {
+  HYPERV_WINDOWS_BASE_FILE_PREFIX,
+  windowsBaseNeedsRenewal,
+  windowsBaseRanOut,
+} from './windows-base-facts.ts';
+import {
+  baseFolderOf,
+  type FoundBase,
+  type HyperVBaseRecord,
+} from './base-image-facts.ts';
+import {
+  isWholeBase,
+  listBaseCandidates,
+} from './base-image-host.ts';
+import { removeOldBases, } from './base-image-making.ts';
+import { clearWindowsBaseLeftovers, } from './windows-base-clearing.ts';
+import { makeWindowsBase, } from './windows-base-making.ts';
+
+//region Constants
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
+
+/**
+ Longest wait of one immediate look at the host's hold before the caller tells
+ that it waits.
+ */
+const HOLD_LOOK_WAIT_MS = 1;
+
+//endregion Constants
+
+//region Helpers
+
+/**
+ Whole Windows bases sorted newest record first.
+
+ @param bases - bases found on the host
+
+ @returns whole bases, newest first
+ */
+function newestWholeFirst(bases: readonly FoundBase[],): readonly FoundBase[] {
+  return bases
+    .filter(function wholeOnly(candidate,) {
+      return isWholeBase(candidate,);
+    },)
+    .toSorted(function newestFirst(
+      left,
+      right,
+    ) {
+      /**
+       Moment the left base was made.
+       */
+      const leftAt = Date.parse(
+        left.record
+          ?.madeAt
+          ?? '',
+      );
+      /**
+       Moment the right base was made.
+       */
+      const rightAt = Date.parse(
+        right.record
+          ?.madeAt
+          ?? '',
+      );
+      return rightAt - leftAt;
+    },);
+}
+
+/**
+ Lists the Windows base candidates in the base folder, ignoring Linux bases.
+
+ @param alias - SSH alias of the host
+
+ @param folder - base folder on the host
+
+ @returns Windows base candidates
+
+ @example
+ ```ts
+ const bases = await listWindowsBaseCandidates({ alias: 'win-host', folder: 'C:\\ProgramData\\mvm\\base' });
+ ```
+ */
+export async function listWindowsBaseCandidates({
+  alias,
+  folder,
+}: {
+  readonly alias: string;
+  readonly folder: string;
+},): Promise<readonly FoundBase[]> {
+  return await listBaseCandidates({
+    alias,
+    filePrefix: HYPERV_WINDOWS_BASE_FILE_PREFIX,
+    folder,
+  },);
+}
+
+/**
+ Tries to take the host's hold with one immediate look, answering whether it
+ was free.
+
+ @param alias - SSH alias of the host
+
+ @returns whether the hold was taken at once
+ */
+async function holdAtOnce({ alias, }: { readonly alias: string; },): Promise<boolean> {
+  try {
+    await acquireHostHold({
+      alias,
+      os: 'windows',
+      waitMs: HOLD_LOOK_WAIT_MS,
+    },);
+    return true;
+  }
+  catch (error: unknown) {
+    tagged({
+      tag: holdAtOnce.name,
+      l,
+    },)
+      .debug(`the host hold was not free at once: ${caughtValueText(error,)}`,);
+    return false;
+  }
+}
+
+/**
+ Holds the host for one maker's whole work, releasing it when the work ends,
+ and tells in one line when the caller has to wait.
+
+ @param alias - SSH alias of the host
+
+ @param onLine - one-line progress sink
+
+ @param work - work that runs under the hold
+
+ @returns what the work answered
+ */
+async function whileHoldingHost<T>({
+  alias,
+  onLine,
+  work,
+}: {
+  readonly alias: string;
+  readonly onLine: (line: string,) => void;
+  readonly work: () => Promise<T>;
+},): Promise<T> {
+  if (!await holdAtOnce({ alias, },)) {
+    onLine(`waiting for the Windows Hyper-V base on host ${alias}: another maker holds the host`,);
+    await acquireHostHold({
+      alias,
+      os: 'windows',
+    },);
+  }
+  /**
+   Releases the hold when this scope ends.
+   */
+  await using released = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await releaseHostHold({
+        alias,
+        os: 'windows',
+      },);
+    },
+  };
+  return await work();
+}
+
+/**
+ Reads a base record's made moment in milliseconds.
+
+ @param record - base's record
+
+ @returns milliseconds since the epoch
+ */
+function madeAtMilliseconds(record: HyperVBaseRecord,): number {
+  return Date.parse(record.madeAt,);
+}
+
+/**
+ Refuses a whole base whose 180-day evaluation clock has run out.
+
+ @param now - moment judged at
+
+ @param record - base's record
+
+ @param alias - SSH alias, for the refusal sentence
+
+ @throws Error when the base has run out
+ */
+function refuseRanOutBase({
+  alias,
+  now,
+  record,
+}: {
+  readonly alias: string;
+  readonly now: number;
+  readonly record: HyperVBaseRecord;
+},): void {
+  /**
+   Refusal sentence, empty when the base is still good.
+   */
+  const ranOut = windowsBaseRanOut({
+    madeAt: madeAtMilliseconds(record,),
+    now,
+  },);
+  if (ranOut !== '')
+    throw new Error(`${ranOut} (host ${alias})`,);
+}
+
+//endregion Helpers
+
+//region Answering the base path
+
+/**
+ Answers the path of the read-only Windows Hyper-V base disk on a host that is
+ there and whole, making it when none stands, clearing what a maker that died
+ left, waiting in one line while another maker holds the host, renewing it
+ once it is older than 30 days, and refusing one whose evaluation clock ran
+ out.
+
+ @param host - host entry whose alias reaches the Windows computer
+
+ @param onLine - sink for one-line progress and waiting messages
+
+ @returns path of the Windows base disk on the host
+
+ @throws Error when the base has run out, the host refuses the download or install, or the host cannot be held or read
+
+ @example
+ ```ts
+ const path = await windowsBaseOf({ host: entry, onLine: function say(line) { console.log(line); } });
+ ```
+ */
+export async function windowsBaseOf({
+  host,
+  onLine,
+}: {
+  readonly host: HostEntry;
+  readonly onLine: (line: string,) => void;
+},): Promise<string> {
+  /**
+   SSH alias of the host.
+   */
+  const { alias, } = host;
+  /**
+   Host operating system, Windows for the hyper-v backend.
+   */
+  const os = hostOsFor('hyper-v',);
+  /**
+   Root folder mvm keeps its own files in on the host.
+   */
+  const root = hostRootFolder(os,);
+  /**
+   Folder holding the bases and their records.
+   */
+  const folder = baseFolderOf(root,);
+  /**
+   Moment this call judges age at.
+   */
+  const now = Date.now();
+  /**
+   Whole Windows bases standing before this call, newest first.
+   */
+  const whole = newestWholeFirst(await listWindowsBaseCandidates({
+    alias,
+    folder,
+  },),);
+  /**
+   Newest whole Windows base, when one stands.
+   */
+  const newest = whole.at(0,);
+  if (newest?.record !== undefined) {
+    refuseRanOutBase({
+      alias,
+      now,
+      record: newest.record,
+    },);
+    if (!windowsBaseNeedsRenewal({
+      madeAt: madeAtMilliseconds(newest.record,),
+      now,
+    },))
+      return newest.path;
+  }
+  return await whileHoldingHost({
+    alias,
+    onLine,
+    work: async function underHold(): Promise<string> {
+      /**
+       Whole Windows bases still standing once the hold is held, after any
+       half-made state is cleared.
+       */
+      const remaining = await clearWindowsBaseLeftovers({
+        alias,
+        folder,
+        onLine,
+      },);
+      /**
+       Newest whole Windows base after clearing.
+       */
+      const fresh = newestWholeFirst(remaining,)
+        .at(0,);
+      if (fresh?.record !== undefined) {
+        refuseRanOutBase({
+          alias,
+          now,
+          record: fresh.record,
+        },);
+        if (!windowsBaseNeedsRenewal({
+          madeAt: madeAtMilliseconds(fresh.record,),
+          now,
+        },))
+          return fresh.path;
+      }
+      /**
+       Path of the base this call made.
+       */
+      const madePath = await makeWindowsBase({
+        alias,
+        folder,
+        now,
+        onLine,
+      },);
+      /**
+       File name of the base this call made.
+       */
+      const madeName = madePath.slice(
+        Math.max(
+          madePath.lastIndexOf('/',),
+          madePath.lastIndexOf('\\',),
+        ) + 1,
+      );
+      await removeOldBases({
+        alias,
+        fresh: madeName,
+        older: remaining,
+        onLine,
+        root,
+      },);
+      return madePath;
+    },
+  },);
+}
+
+//endregion Answering the base path

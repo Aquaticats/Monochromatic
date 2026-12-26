@@ -25,7 +25,7 @@ export {
 
  @example
  ```ts
- recordStepNameOf({ check: CHECK_CATALOGUE[0] }); // 'record build-forbidden-strings-cli ci-push-checks-task-v1'
+ recordStepNameOf({ check: CHECK_CATALOGUE[0] }); // 'record bash-poke-tui ci-push-checks-bash-poke-tui-v1'
  ```
  */
 export function recordStepNameOf({ check, }: {
