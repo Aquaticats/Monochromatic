@@ -60,9 +60,12 @@ permissions:
 # workflow; the next run that starts covers its range. No job carries a concurrency group of its own.
 # A run started by hand has a group of its own: it was asked for its own checks, so no newer one covers it, and one that
 # waited for another on its branch was replaced without a word.
+# A newer commit of a pull request ends the older one's run: each of its runs looks at all the request changes against the
+# merge base and leaves no record for a later one, so the older run says nothing the newer does not. Run 51911036648 used
+# 342 machine-minutes for a commit three newer ones had followed within six minutes.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # One connection to GitHub can crawl through the whole download of the repository: in run 51904811099 one Rust test
 # machine took 674 seconds for the 228 MB that nine others had in at most 39, about 6 MB each second. Git ends a transfer
