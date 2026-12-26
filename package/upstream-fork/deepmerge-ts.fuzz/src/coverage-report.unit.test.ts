@@ -77,9 +77,13 @@ async function createGateFixture(root: string,): Promise<GateFixture> {
   const coverageDir = join(root, 'coverage',);
   await mkdir(coverageDir, { recursive: true, },);
   /**
+   Entry URL `deepmerge-ts` resolves to.
+   */
+  const entryUrl = import.meta.resolve('deepmerge-ts',);
+  /**
    Real path of the installed target.
    */
-  const targetPath = await realpath(fileURLToPath(import.meta.resolve('deepmerge-ts',),),);
+  const targetPath = await realpath(fileURLToPath(entryUrl,),);
   /**
    Target source text.
    */
