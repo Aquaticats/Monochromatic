@@ -3,12 +3,16 @@
  environment names that bus.
  */
 
+import { readdir, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { postWithdrawableNotification, } from '../dist/final/node/index.mjs';
 import { requestText, } from '../dist/final/node/testing.mjs';
@@ -28,7 +32,7 @@ const LINUX_ONLY = process.platform === 'linux' ? false : 'the tests post on a p
 const { recordingService, } = process.platform === 'linux' ? await buildRustPrograms() : { recordingService: '', };
 
 /**
- Pause between two looks at what the service recorded.
+ Pause between two looks at whether the program has its answers.
  */
 const LOOK_AGAIN_MILLISECONDS = 5;
 
@@ -115,6 +119,10 @@ await describe({
          */
         await using service = await startRecordingService({ program: recordingService, },);
         /**
+         Folder that holds one file once the program has the answer to its last post.
+         */
+        await using answered = await usingTempDirectory({ prefix: 'desktop-notification-answered-', },);
+        /**
          The process that posts, and withdraws once the bus is gone.
          */
         const running = runPostingProgram({
@@ -122,11 +130,15 @@ await describe({
             step: 'post-and-withdraw',
             notifications: NOTIFICATIONS,
             withdrawOnceGone: socketOf(service.address,),
+            tellOnceAnswered: join(
+              answered.path,
+              'answered',
+            ),
           },
           address: service.address,
         },);
-        // oxlint-disable-next-line no-await-in-loop -- each look at the service comes after the one before it
-        while ((await service.calls()).length < NOTIFICATIONS.length)
+        // oxlint-disable-next-line no-await-in-loop -- each look at the folder comes after the one before it
+        while ((await readdir(answered.path,)).length === 0)
           // oxlint-disable-next-line no-await-in-loop -- the pause between two looks
           await wait(LOOK_AGAIN_MILLISECONDS,);
         await service[Symbol.asyncDispose]();

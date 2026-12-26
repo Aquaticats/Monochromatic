@@ -11,6 +11,7 @@ import { once, } from 'node:events';
 import {
   access,
   readFile,
+  writeFile,
 } from 'node:fs/promises';
 import {
   isMainThread,
@@ -58,6 +59,11 @@ type WithdrawJob = {
    File that has to be gone before the last is withdrawn, so that a test can take the bus away first.
    */
   readonly withdrawOnceGone?: string;
+  /**
+   File to write once every post was answered. The service records a notification before the answer to it has reached this
+   program, so a test that takes the bus away waits for this file and not for the record.
+   */
+  readonly tellOnceAnswered?: string;
 };
 
 /**
@@ -370,6 +376,11 @@ async function postAndWithdraw(asked: WithdrawJob,): Promise<void> {
     const { withdraw, } = await postWithdrawableNotification(notification,);
     withdraws.push(withdraw,);
   }
+  if (asked.tellOnceAnswered !== undefined)
+    await writeFile(
+      asked.tellOnceAnswered,
+      '',
+    );
   await untilGone(asked.withdrawOnceGone,);
   /**
    Withdraws the last.
