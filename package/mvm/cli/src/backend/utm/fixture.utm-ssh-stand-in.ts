@@ -118,7 +118,7 @@ if (world.silent) { setTimeout(() => {}, 300000) } else {
     }
   } else if (cmd === 'delete') {
     const at = rows.findIndex((r) => r.uuid === args[1])
-    if (at === -1) { process.stderr.write('no such machine\\n'); process.exitCode = 1 } else {
+    if (world.failDelete) { process.stderr.write('delete refused by stand-in\\n'); process.exitCode = 1 } else if (at === -1) { process.stderr.write('no such machine\\n'); process.exitCode = 1 } else {
       rows.splice(at, 1)
       fs.writeFileSync(file, JSON.stringify(world))
     }

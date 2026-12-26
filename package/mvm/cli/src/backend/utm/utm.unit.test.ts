@@ -131,6 +131,7 @@ async function withWorld<T>(
  Writes UTM's stand-in list.
  */
 async function writeUtmRows({
+  failDelete = false,
   rows,
   state,
   silent = false,
@@ -377,6 +378,7 @@ await describe({
             state: world.state,
           });
           await writeUtmRows({
+            failDelete: true,
             rows: [{ name: 'mvm-mac-1', status: 'stopped', uuid: 'UUID-1', },],
             state: world.state,
           });
