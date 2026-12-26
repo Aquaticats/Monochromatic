@@ -69,7 +69,7 @@ export type PackageListChanges = {
  isReadList('package/monorepo-task/core-exec/src/ci-push-checks-fuzz.data.ts'); // true
  ```
  */
-function isReadList(path: string,): boolean {
+export function isReadList(path: string,): boolean {
   return PACKAGE_LIST_DATA_PATHS.includes(path,) || path.endsWith(MEASURED_TIMES_END,);
 }
 
@@ -352,11 +352,11 @@ export async function packageListChangesAmongShared({
    */
   const changedLists = paths.filter(function isLoadedList(path: string,): boolean {
     return isReadList(path,)
-      && (jobFiles.includes(path,) || sharedPatterns.includes(path,))
-      && isAmongSharedPaths({
-        path,
-        patterns: sharedPatterns,
-      },);
+      && (jobFiles.includes(path,)
+        || isAmongSharedPaths({
+          path,
+          patterns: sharedPatterns,
+        },));
   },);
   /**
    What each of them names, or nothing for one that could not be followed.
@@ -388,7 +388,14 @@ export async function packageListChangesAmongShared({
     return {
       path,
       folders: (before === '') || (after === '')
-        ? NOTHING_FOUND
+        // A list a job file names that one side lacks is a new or removed program file, which the job-file sample
+        // covers; a list in a shared pattern that one side lacks keeps every package.
+        ? ((jobFiles.includes(path,) && (!isAmongSharedPaths({
+          path,
+          patterns: sharedPatterns,
+        },)))
+          ? present([],)
+          : NOTHING_FOUND)
         : await changedFoldersOfListTexts({
           before,
           after,

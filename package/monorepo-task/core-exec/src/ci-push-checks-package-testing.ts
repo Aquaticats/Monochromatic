@@ -122,13 +122,22 @@ export {
   type PackageTestTarget,
 } from './ci-push-checks-package-tests-targets.ts';
 export {
+  allRunnerNeedWays,
   environmentNeededBy,
   legNeedsOf,
+  runnerNeedWayOf,
   stepsNeededBy,
   type LegNeeds,
   type NeededStep,
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
+export {
+  CORE_EXEC_PACKAGE_FOLDER,
+  jobProgramNoteOf,
+  sampleTestRunWaysOf,
+  withJobProgramNoteOf,
+  type TestRunSample,
+} from './ci-push-checks-package-tests-sample.ts';
 export {
   addressOf,
   closureInputsOf,

@@ -2897,8 +2897,33 @@ A crate's window test runs in the Rust tests check instead.
   A red package that no longer declares a test or a type check target stays red;
   one that left the tree,
   that another check now runs or that an exemption names is let go.
+- `package/monorepo-task/core-exec`,
+  whatever else the push reaches,
+  and one package for each way the tests run,
+  when a
+  file the job itself runs changes.
+  The sample chooses,
+  from the commit under test,
+  the tested package of each way with the least measured time
+  (`src/ci-push-checks-package-tests-sample.ts`).
+  The ways are what `src/ci-push-checks-package-tests-one-package.ts` and the runner needs tell apart:
+  type check,
+  unit test,
+  window test,
+  other test task and no unit test task,
+  and each kind of need the runner's needs separate:
+  user manager,
+  user namespaces,
+  system node,
+  rust toolchain,
+  rust component,
+  tool,
+  Ubuntu package,
+  Pants task,
+  container image,
+  LFS files and environment variable.
+  The plan's reason line names the changed program and says how many packages the sample adds.
 - Every testable package when a change reaches them all:
-  a file the job itself runs,
   `BUILD` and `pants.toml`,
   which Pants reads for every target it runs,
   the compiler options of `package/config/typescript/`,
@@ -2923,6 +2948,10 @@ resolved through each workspace package's `exports`;
 no whole source folder of another package is taken.
 The steps that only read out the job's result,
 record its state or upload an artifact count for nothing.
+A change to one of them is no longer one that selects every package:
+it selects `package/monorepo-task/core-exec`,
+whatever else the push reaches,
+and the sample described under "What a push selects".
 The rest of the package that holds most of them,
 `package/monorepo-task/core-exec`,
 is tested like any other package.
