@@ -24,7 +24,10 @@ import {
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import type { TestableContainerTasks, } from './ci-push-checks-container-tests-targets.ts';
 import type { TestableFuzzTasks, } from './ci-push-checks-fuzz-targets.ts';
-import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
+import type {
+  CommitTextReader,
+  CommitTextsReader,
+} from './ci-push-checks-package-tests-check.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import type { RootBuildImpactReader, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
 import { workflowJobChangeOfRange, } from './ci-push-checks-what-a-workflow-change-reaches.ts';
@@ -179,6 +182,10 @@ export type PlanInput = {
    */
   readonly textAt?: CommitTextReader;
   /**
+   Reads many files' texts at one commit in one answer, when the plan already read many files.
+   */
+  readonly textsAt?: CommitTextsReader;
+  /**
    The checks a manual run names, none when it names none, which runs every check.
    */
   readonly namedChecks?: readonly string[];
@@ -330,6 +337,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       isNamed: named.has(check.id,),
       headCommit: input.headCommit,
       textAt: input.textAt ?? nothingToRead,
+      ...(input.textsAt === undefined ? {} : { textsAt: input.textsAt, }),
       ...(input.rootImpactReaders === undefined ? {} : { rootImpactReaders: input.rootImpactReaders, }),
       ...(input.jobFilesReaders === undefined ? {} : { jobFilesReaders: input.jobFilesReaders, }),
     },);
@@ -361,7 +369,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       },);
       decisions.push({
         ...decided,
-        matrix: planner.value
+        matrix: await planner.value
           .matrixOf({ packages: decided.packages, },),
         ...(carry === '' ? {} : { carry, }),
       },);

@@ -14,6 +14,7 @@ const PLAYER_LIBRARIES = [
   'package/music-player/search-core/',
   'package/music-player/sound-output-recovery/',
   'package/music-player/truepeak-core/',
+  'package/sound-engine/core-rust/',
 ] as const;
 
 /**
@@ -31,7 +32,6 @@ const DESKTOP_INPUTS: readonly string[] = [
   'package/common-folder/core-rust/',
   'package/disk-stored-names/core-rust/',
   'package/opened-files/core-rust/',
-  'package/sound-engine/core-rust/',
   'package/trash-and-put-back/core-rust/',
   ...PLAYER_LIBRARIES,
 ];

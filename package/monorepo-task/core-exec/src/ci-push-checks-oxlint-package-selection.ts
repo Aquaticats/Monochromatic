@@ -6,7 +6,10 @@
  */
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
-import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
+import type {
+  CommitTextReader,
+  CommitTextsReader,
+} from './ci-push-checks-package-tests-check.ts';
 import type { LockImpact, } from './ci-push-checks-per-package-lock-impact.ts';
 import {
   OXLINT_PACKAGES_CHECK_ID,
@@ -53,9 +56,7 @@ import {
   pathsForWorkflowJobOf,
   workflowJobChangeOfRange,
 } from './ci-push-checks-what-a-workflow-change-reaches.ts';
-import {
-  versionOnlyPackageManifestPathsOfRange,
-} from './ci-push-checks-package-manifests-version-only.ts';
+import { versionOnlyPackageManifestPathsOfRange, } from './ci-push-checks-package-manifests-version-only.ts';
 import {
   pathsForSharedInputsOf,
   rootBuildOfRange,
@@ -301,6 +302,7 @@ export async function decideOxlintCheck({
   jobFilesFrom,
   headCommit,
   textAt,
+  textsAt,
 }: {
   readonly record: RecordState;
   readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
@@ -312,6 +314,7 @@ export async function decideOxlintCheck({
   readonly jobFilesFrom?: JobFilesReader;
   readonly headCommit?: string;
   readonly textAt?: CommitTextReader;
+  readonly textsAt?: CommitTextsReader;
 },): Promise<PackageDecision> {
   return await decidePackageCheck({
     check: {
@@ -357,7 +360,7 @@ export async function decideOxlintCheck({
         /**
          The workflow's part, read only when the range has both ends.
          */
-        const workflowJob = (headCommit === undefined) || (textAt === undefined)
+        const workflowJob = ((headCommit === undefined) || (textAt === undefined))
           ? {}
           : await workflowJobChangeOfRange({
             changed,
@@ -374,6 +377,7 @@ export async function decideOxlintCheck({
             changed,
             headCommit,
             textAt,
+            ...(textsAt === undefined ? {} : { textsAt, }),
           },);
         return selectOxlintPackages({
           changed,

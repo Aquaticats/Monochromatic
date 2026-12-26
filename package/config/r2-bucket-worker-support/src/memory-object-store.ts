@@ -12,7 +12,7 @@ import {
   R2_BAD_DIGEST_CODE,
   type StoredObject,
   type StoredObjectHead,
-} from './store.ts';
+} from './object-store.ts';
 
 /**
  Render bytes as lowercase hexadecimal.

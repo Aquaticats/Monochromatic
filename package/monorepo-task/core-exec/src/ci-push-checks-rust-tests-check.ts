@@ -17,7 +17,7 @@ import {
 import {
   keptRedPackagesOf,
   readersOf,
-} from './ci-push-checks-package-tests-selected-packages.ts';
+} from './ci-push-checks-package-tests-readers.ts';
 import {
   decidePackageCheck,
   type PackageDecision,

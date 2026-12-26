@@ -17,7 +17,7 @@ import {
   selectTestedPackages,
   type CommitTextReader,
 } from './ci-push-checks-package-tests-check.ts';
-import { keptRedPackagesOf, } from './ci-push-checks-package-tests-selected-packages.ts';
+import { keptRedPackagesOf, } from './ci-push-checks-package-tests-readers.ts';
 import { PACKAGE_TESTS_SHARED_INPUT_PATTERNS, } from './ci-push-checks-package-tests-shared-inputs.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import {

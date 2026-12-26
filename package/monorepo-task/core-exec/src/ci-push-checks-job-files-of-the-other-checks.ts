@@ -17,7 +17,10 @@ import { targetsIn, } from './ci-push-checks-build-targets.ts';
 import { CLOSURE_RUST_CHECK_ID, } from './ci-push-checks-closure-record-state.ts';
 import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
 import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
-import { jobProgramFilesOf, } from './ci-push-checks-package-tests-job-files.ts';
+import {
+  jobProgramFilesOf,
+  type JobFileResolution,
+} from './ci-push-checks-package-tests-job-files.ts';
 
 //region What each job runs
 
@@ -35,6 +38,8 @@ import { jobProgramFilesOf, } from './ci-push-checks-package-tests-job-files.ts'
 
  @param folderOfName - the folder of each workspace package by name
 
+ @param resolution - the tree's paths and workspace packages, which makes each closure exact files
+
  @returns each reader by its check's id
 
  @example
@@ -48,12 +53,14 @@ export function jobFilesReadersOf({
   buildTextOf,
   textsOf,
   folderOfName,
+  resolution,
 }: {
   readonly lintedFolders: Iterable<string>;
   readonly suiteFolders: Iterable<string>;
   readonly buildTextOf: (folder: string,) => string;
   readonly textsOf: (paths: readonly string[],) => Promise<ReadonlyMap<string, string>>;
   readonly folderOfName: ReadonlyMap<string, string>;
+  readonly resolution?: JobFileResolution;
 },): ReadonlyMap<string, JobFilesReader> {
   /**
    One check's reader.
@@ -83,6 +90,7 @@ export function jobFilesReadersOf({
         buildTextOf,
         textsOf,
         folderOfName,
+        ...(resolution === undefined ? {} : { resolution, }),
       },);
     };
   }

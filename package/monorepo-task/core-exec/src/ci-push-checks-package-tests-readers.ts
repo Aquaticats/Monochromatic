@@ -1,18 +1,17 @@
 /**
- The packages a package-by-package test selection adds beside the folders a change reaches: red packages that must stay
- selected, and packages whose tests declare they read a changed path.
+ Which package folders a range must keep red, and which tests declare they read a changed path.
+
+ Imports only `node:` builtins and sibling modules that do, because the plan runs with the runner's own Node.
 
  @module
  */
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
-import { anyPathMatches, } from './ci-push-checks-paths.ts';
 import type {
   PackageTestTarget,
   TestablePackages,
 } from './ci-push-checks-package-tests-targets.ts';
-
-//region Selecting the kept and reading packages
+import { anyPathMatches, } from './ci-push-checks-paths.ts';
 
 /**
  The red packages a selection must keep: one that no longer declares a unit test target stays red until its tests run
@@ -62,6 +61,8 @@ export function keptRedPackagesOf({
 
  @param tested - the test targets
 
+ @param named - whether a test's read must be named beyond the shared workspace-sources block
+
  @returns those packages
 
  @example
@@ -72,16 +73,18 @@ export function keptRedPackagesOf({
 export function readersOf({
   paths,
   tested,
+  named = false,
 }: {
   readonly paths: readonly string[];
   readonly tested: ReadonlyMap<string, PackageTestTarget>;
+  readonly named?: boolean;
 },): readonly string[] {
   return [...tested.values(),]
     .filter(function readsAChange(target: PackageTestTarget,): boolean {
       return paths.some(function isRead(path: string,): boolean {
         return anyPathMatches({
           path,
-          patterns: target.outsideReads,
+          patterns: named ? target.namedFileReads ?? target.outsideReads : target.outsideReads,
         },);
       },);
     },)
@@ -89,5 +92,3 @@ export function readersOf({
       return target.folder;
     },);
 }
-
-//endregion Selecting the kept and reading packages

@@ -82,7 +82,7 @@ await describe({
   concurrency: 1,
   children: [
     it({
-      name: 'on Beam creates the template between the setup phase and the command phase',
+      name: 'on Beam saves the template once, after the command, so its snapshot never stands in the command\'s way',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         const fixture = await gitFixture(sandbox,);
@@ -112,8 +112,11 @@ await describe({
           return call.includes('vm exec') && call.includes('echo hi',) && (!call.includes(RUN_COMMIT_SETUP_MARKER,));
         },);
         expect(setupAt,).toBeGreaterThanOrEqual(0,);
-        expect(templateAt,).toBeGreaterThan(setupAt,);
-        expect(commandAt,).toBeGreaterThan(templateAt,);
+        expect(commandAt,).toBeGreaterThan(setupAt,);
+        expect(templateAt,).toBeGreaterThan(commandAt,);
+        expect(calls.filter(function isTemplate(call,) {
+          return call.includes('vm template create',);
+        },),).toHaveLength(1,);
         const world = await readBeamWorld({ state, },);
         expect(Object.keys(world.templates ?? {},),).toHaveLength(1,);
       },

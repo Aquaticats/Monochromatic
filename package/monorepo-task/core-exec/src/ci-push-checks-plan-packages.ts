@@ -34,6 +34,7 @@ import {
   decidePackageTestsCheck,
   PACKAGE_TESTS_CHECK_ID,
   type CommitTextReader,
+  type CommitTextsReader,
 } from './ci-push-checks-package-tests-check.ts';
 import { packageTestsShardMatrixOf, } from './ci-push-checks-package-tests-shards.ts';
 import {
@@ -131,7 +132,7 @@ export type PackagePlanner = {
   /**
    The matrix of shards one package list needs.
    */
-  readonly matrixOf: (request: { readonly packages: string; },) => string;
+  readonly matrixOf: (request: { readonly packages: string; },) => string | Promise<string>;
   /**
    Makes the decision of a manual run that names packages, for a check whose list holds something else than the named
    folders.
@@ -202,6 +203,7 @@ export function packagePlannerOf({
   isNamed,
   headCommit,
   textAt,
+  textsAt,
   rootImpactReaders,
   jobFilesReaders,
 }: {
@@ -221,6 +223,7 @@ export function packagePlannerOf({
   readonly isNamed: boolean;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
+  readonly textsAt?: CommitTextsReader;
   readonly rootImpactReaders?: ReadonlyMap<string, RootBuildImpactReader>;
   readonly jobFilesReaders?: ReadonlyMap<string, JobFilesReader>;
 },): Absence<PackagePlanner> {
@@ -259,6 +262,7 @@ export function packagePlannerOf({
           ...jobFiles,
           headCommit,
           textAt,
+          ...(textsAt === undefined ? {} : { textsAt, }),
           ...(lintedFolders === undefined
             ? {}
             : {
@@ -300,6 +304,7 @@ export function packagePlannerOf({
           testable,
           headCommit,
           textAt,
+          ...(textsAt === undefined ? {} : { textsAt, }),
         },);
       },
       matrixOf: packageTestsShardMatrixOf,

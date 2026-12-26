@@ -13,6 +13,7 @@ import {
   isClosurePackageFolder,
 } from './ci-push-checks-closure-record-state.ts';
 import { sharedPatternsWithJobFiles, } from './ci-push-checks-job-files-as-shared-inputs.ts';
+import type { PackageListChanges, } from './ci-push-checks-package-list-changes.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import {
   isAmongSharedPaths,
@@ -182,6 +183,8 @@ export function allClosurePackages({ cargoFolders, }: {
  @param jobFiles - the files the check's job runs, or nothing when they were not read, which leaves all of the task folder
    a shared input
 
+ @param listChanges - the changed list modules read by their entries, when they were read
+
  @param workflowJobChanged - whether the workflow's part for this check's job changed, left out when it was not read,
    which leaves that file a shared input
 
@@ -208,6 +211,7 @@ export function selectClosurePackages({
   workflowJobChanged,
   toolLockChange,
   toolLockChanged,
+  listChanges,
 }: {
   readonly changed: ChangedPaths;
   readonly graph: DependencyGraph;
@@ -221,6 +225,7 @@ export function selectClosurePackages({
     readonly rows: readonly string[];
   };
   readonly toolLockChanged?: boolean;
+  readonly listChanges?: PackageListChanges;
 },): ClosureSelection {
   if (changed.start === 'whole-tree') {
     return {
@@ -251,7 +256,13 @@ export function selectClosurePackages({
       ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
     },),
     patterns: shared,
-  },);
+  },)
+    .filter(function isStillShared(path: string,): boolean {
+      // A list that was read by its entries no longer selects every package.
+      return !(listChanges?.readPaths
+        .has(path,)
+        ?? false);
+    },);
   if (sharedChanged.length > 0) {
     return {
       all: true,
@@ -310,7 +321,10 @@ export function selectClosurePackages({
   /**
    The packages a changed list of the root is for.
    */
-  const listed = (rootBuild?.listed ?? []).filter(function isOwn(folder: string,): boolean {
+  const listed = [
+    ...(rootBuild?.listed ?? []),
+    ...(listChanges?.listed ?? []),
+  ].filter(function isOwn(folder: string,): boolean {
     return cargoFolders.has(folder,) && isClosurePackageFolder(folder,);
   },);
   return {
