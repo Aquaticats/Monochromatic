@@ -153,8 +153,19 @@ never on a command line and never printed.
 What works so far is the Windows base itself:
 `mvm --backend hyper-v create <name> --image windows` makes or renews the base and then refuses without creating a machine,
 naming the base path and saying that creating and running a Windows machine from it is open.
+While Windows Setup installs,
+the maker watches the install disk and PowerShell Direct;
+when neither moves for 90 seconds it takes a Hyper-V thumbnail of the machine,
+says in a line what it waits for,
+and keeps the picture on the host beside the bases and locally under mvm's data folder in `stall-pictures/`.
+Once the install disk passes 1 GiB the maker empties both disc drives and sets the hard disk first,
+and past that size a stall restarts the machine from its disk.
+The boot key is pressed twice a second at most 60 seconds and stops when the disk grows,
+so Setup's Cancel button is not activated.
+The stand-in tests are in `src/backend/hyper-v/windows-base.unit.test.ts`;
+the latest real-computer state is in
+`doc/planning/mvm-on-the-windows-computer-and-the-mac-evidence.md`.
 Without `--image windows` the Linux path changes in no way.
-The stand-in tests are in `src/backend/hyper-v/windows-base.unit.test.ts`.
 
 ### macOS machines on the Mac
 
