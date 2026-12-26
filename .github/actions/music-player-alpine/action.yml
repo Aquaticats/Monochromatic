@@ -7,6 +7,9 @@ inputs:
   dry_run:
     description: Keep the artifact a shorter time on a dry run.
     required: true
+  alpha:
+    description: Whether this run releases an alpha, which leaves out the test and smoke test steps.
+    required: true
 runs:
   using: composite
   steps:
@@ -49,15 +52,19 @@ runs:
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-alpine-action.ts show-cache
     - name: Unit tests (cargo nextest)
+      if: ${{ inputs.alpha != 'true' }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-alpine-action.ts unit-tests
     - name: Build the app
+      if: ${{ inputs.alpha != 'true' }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-alpine-action.ts build-app
     - name: Build the nested compositor from this repository
+      if: ${{ inputs.alpha != 'true' }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-alpine-action.ts build-nested
     - name: Stage the binaries for the smoke test
+      if: ${{ inputs.alpha != 'true' }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-alpine-action.ts stage-binaries
     - name: Trim the caches to the dependencies
@@ -79,6 +86,7 @@ runs:
         key: music-player-alpine-${{ runner.arch }}-${{ steps.toolchain.outputs.key }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock', 'package/nested-wayland-session/cli/Cargo.lock') }}
 
     - name: Smoke test (app inside the nested compositor)
+      if: ${{ inputs.alpha != 'true' }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-alpine-action.ts smoke-test
     - name: Upload the smoke screenshots and logs
@@ -97,6 +105,7 @@ runs:
 
     # The runtime image holds only the packages INSTALL.txt lists, so this fails if that list is short.
     - name: Smoke test the binary in the runtime image (--version)
+      if: ${{ inputs.alpha != 'true' }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-alpine-action.ts smoke-runtime
     - name: Package (Alpine tarball)

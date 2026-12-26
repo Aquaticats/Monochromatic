@@ -1572,3 +1572,14 @@ pub mod folder_write_notification_logic;
 /// export * as folderWriteNotification from "./folder_write_notification";
 /// ```
 pub mod folder_write_notification;
+
+/// What:
+/// `pub mod windows_version_resource;` holds the numeric Windows file version rule (`src/windows_version_resource.rs`).
+/// Why:
+/// the build script and its tests share the suffix rule that keeps an alpha below its plain version.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as windowsVersionResource from "./windows_version_resource";
+/// ```
+pub mod windows_version_resource;

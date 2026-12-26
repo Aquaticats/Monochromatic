@@ -37,6 +37,7 @@ import {
   checkVersionRules,
   DESKTOP_MANIFEST,
   hasNonWhitespace,
+  isAlphaProductVersion,
   packageVersion,
   versionCode,
 } from './music-player-release-version-rules.ts';
@@ -67,6 +68,21 @@ const TAG_PREFIX = 'music-player-v';
  The program name every Git command of this step runs.
  */
 const GIT = 'git';
+
+/**
+ The lines the step logs for each piece of work an alpha leaves out, so no step disappears without a word.
+ */
+const ALPHA_OMISSIONS: readonly string[] = [
+  'no proof job: an alpha waits for no push check.',
+  'no Windows tests: an alpha runs no test suite.',
+  'no macOS tests: an alpha runs no test suite.',
+  'no Alpine tests: an alpha runs no test suite.',
+  'no Alpine smoke tests: an alpha runs no test suite.',
+  'no Flatpak tests: an alpha runs no test suite.',
+  'no Flatpak start check: an alpha runs no test suite.',
+  'no desktop binary smoke tests: an alpha runs no test suite.',
+  'no Flatpak repository publish: an alpha does not go into the Flatpak repository.',
+];
 
 //endregion Constants
 
@@ -375,11 +391,6 @@ async function detect(): Promise<void> {
   say(`before=${before}`,);
   say(`after=${after}`,);
   say(`android=${android}`,);
-  checkVersionRules({
-    after,
-    android,
-    before,
-  },);
 
   /**
    The tag this version publishes under.
@@ -392,6 +403,33 @@ async function detect(): Promise<void> {
     repositoryUrl,
     tag,
   },);
+  /**
+   The tag the earlier version publishes under, which the one allowed decrease asks about.
+   */
+  const beforeTag = `${TAG_PREFIX}${before}`;
+  /**
+   Whether the earlier version's tag already stands in the repository.
+   */
+  const beforeTagExists = (before !== '') && (before !== after)
+    ? await tagAlreadyExists({
+      repositoryUrl,
+      tag: beforeTag,
+    },)
+    : false;
+  checkVersionRules({
+    after,
+    android,
+    before,
+    beforeTagExists,
+  },);
+  /**
+   Whether this version is an alpha.
+   */
+  const alpha = isAlphaProductVersion(after,);
+  if (alpha) {
+    for (const line of ALPHA_OMISSIONS)
+      say(line,);
+  }
 
   // A real release runs only on main. Everything else is a dry run, whatever the input says.
   if ((ref !== MAIN_REF) && (eventName === 'workflow_dispatch')
@@ -458,11 +496,12 @@ async function detect(): Promise<void> {
       `version_code=${String(versionCode(after,),)}`,
       `tag=${tag}`,
       `tag_exists=${String(tagExists,)}`,
+      `alpha=${String(alpha,)}`,
       '',
     ].join('\n',),
   },);
   say(
-    `should_build=${String(shouldBuild,)} dry_run=${String(dryRun,)} tag=${tag} tag_exists=${String(tagExists,)} version_code=${String(versionCode(after,),)}`,
+    `should_build=${String(shouldBuild,)} dry_run=${String(dryRun,)} alpha=${String(alpha,)} tag=${tag} tag_exists=${String(tagExists,)} version_code=${String(versionCode(after,),)}`,
   );
 }
 

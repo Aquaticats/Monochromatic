@@ -30,6 +30,8 @@ import {
 import { join, posix, resolve, } from 'node:path';
 import { parseArgs, } from 'node:util';
 
+import { metainfoReleaseVersion, } from './release-version-fields.ts';
+
 /**
 The application ID, which is also the bundle identifier of the macOS build (`src/identity.rs`).
 */
@@ -196,7 +198,7 @@ function stampRelease({ root, commit, source, }: Readonly<{ root: string; commit
   const text = readFileSync(metainfo, 'utf8',);
   if (!text.includes('@VERSION@',) || !text.includes('@DATE@',))
     throw new Error(`${metainfo} has no @VERSION@ and @DATE@ to fill in`,);
-  writeFileSync(metainfo, text.replace('@VERSION@', version,).replace('@DATE@', date,),);
+  writeFileSync(metainfo, text.replace('@VERSION@', metainfoReleaseVersion(version,),).replace('@DATE@', date,),);
 }
 
 /**
