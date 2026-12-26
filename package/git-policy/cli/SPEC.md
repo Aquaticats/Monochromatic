@@ -5678,6 +5678,9 @@ makes any directory there and again before every workspace it fills
 (`src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm_job.rs`),
 and it settles as skipped when that directory is no worktree of this repository any more,
 so a worktree a removal took between the queue and the drain does not get its folder put back.
+The filling also holds its worktree's turn while it runs,
+and the service's removal items and landed sweeps take the same turn,
+so the filling and a service removal of one worktree do not overlap.
 
 The unshown push-failure notices and the unfinished push records of a linked worktree live in its own Git directory,
 which the removal deletes,
@@ -24477,6 +24480,30 @@ and each names its own branch and its own reference.
 A push runs beside every slow kind,
 which is what the two claim lists are for;
 the round that answers a wake claims `PUSH_KINDS` alone (`src/the_background_commit_helper/after_commit_work_of_the_service/service_work_slow_lane.rs`).
+The slow lane runs two tasks:
+the prewarm lane claims `PREWARM_KINDS` (`[prewarm]`),
+and the other slow lane claims `OTHER_SLOW_KINDS` (`maintenance`,
+`relink`,
+`subvolume delete`,
+`trash`,
+`snapshot ahead`,
+`review`,
+`landed sweep`).
+Together the two lists are exactly `SLOW_KINDS`,
+which a control checks
+(`the_two_slow_lanes_partition_the_slow_kinds` in `service_work_slow_lane_tests.rs`).
+The two tasks share one turn per worktree
+(`hold_the_worktrees_turn` and `hold_the_worktrees_turn_blocking` in `service_work_items_side_by_side.rs`):
+a prewarm,
+relink,
+trash,
+snapshot ahead,
+landed sweep and subvolume delete of the same worktree never run beside each other,
+while different worktrees run beside each other.
+The map of turns keeps a weak entry for each active worktree and removes it when its last holder or waiter drops its guard,
+so a long-running service does not keep one entry for every worktree it ever saw.
+A subvolume delete's worktree-removal record names the common Git directory in its repository field and the removed worktree in its parent,
+so its turn is keyed by that parent path.
 The push's own steps never queue behind slow work either:
 one place of the process's bound on blocking jobs stays free of every slow kind
 (`SLOW_WORK_RESERVE`,
@@ -24504,6 +24531,21 @@ nor beside that worktree's trash emptying,
 its snapshot ahead,
 or the delete of its subvolume.
 The prewarm of another worktree runs beside it.
+The filling holds its worktree's turn for its whole run,
+and the relink,
+trash,
+snapshot ahead,
+landed sweep and subvolume delete of that worktree take the same turn.
+A landed sweep's item names the main checkout,
+so the sweep takes each candidate worktree's turn inside `examine_and_remove` before it reads the worktree's creation record or removes it.
+A review reads only the commit's objects and writes the repository's one log in the common Git directory,
+so it touches no worktree and takes no worktree turn.
+With the turn held,
+a filling that has started finishes before a landed sweep looks at that worktree,
+and a sweep removes the worktree before a filling proves its registration,
+so no folder of a removed worktree is made anew,
+no filling marker or open file keeps a landed worktree,
+and no filling fails on a folder a removal took.
 The clone of its build directories asks through the gate that keeps a place free of slow work
 (`run_a_slow_job_or_in_turn` in `blocking_jobs_within_the_budget.rs`),
 as the trash's removals and the snapshot ahead do,
@@ -29940,6 +29982,35 @@ a failure is a `warning` and carries Git's words),
 the same fields on the line of each try the retry plan makes,
 which says which try it was and what comes next,
 whether it landed or not,
+a `the Cargo build directory of <worktree> ended:` line for a decoded filling record with at least one workspace,
+carrying `published=<n>`,
+`kept=<n>`,
+`failed=<n>`,
+`entries=<n>`,
+`bytes=<n>`,
+`waited_ms=<n>`,
+`worked_ms=<n>` and `source_stale=<true|false>`,
+where `published` counts workspaces whose cloned copy was renamed to their build directory,
+`kept` counts workspaces whose build directory already existed so the build kept what it made,
+`failed` counts workspaces whose filling failed,
+`entries` and `bytes` count what the clone placed in its staging copy (directories,
+files and links for entries;
+regular-file bytes for bytes),
+`waited_ms` is the wall clock from the record's creation to the start of the filling loop,
+`worked_ms` is the monotonic time the filling loop spent over all its workspaces,
+and `source_stale` is true when any workspace's source build directory's top-level profile lock (`.cargo-build-lock` or `.cargo-lock`) is older than that workspace's `Cargo.lock`,
+`Cargo.toml` or profile directory.
+The stale answer is a sign from those few timestamps:
+it misses member manifests,
+changes inside build scripts,
+`.cargo/config.toml`,
+toolchain or environment settings,
+profiles below a target triple,
+a source build directory with no top-level profile lock,
+and a content change that kept a file's time.
+A record whose payload does not decode,
+whose cargo program cannot be found,
+or that names no workspace settles as a failed or skipped item without this line.
 a line when automatic maintenance ran or a review finished,
 a `warning` for each batch a restart settled that an earlier service left open,
 a line for a retire request,
@@ -29958,6 +30029,8 @@ Both lines are written without waiting for room,
 as the handler's line is.
 Text a client chose appears only in Rust's quoted form,
 so it cannot end the line or hide a field.
+The finished filling's line is read with `journalctl --identifier=monochromatic-git-policy-cli-service` or in the service's own log file (`<instance>.log` in the folder of the instance's socket,
+beside the address `git monochromatic-git-policy-cli service status` prints).
 `README.md` ("Splitting a slow commit") gives the commands that read both logs.
 
 ### Paths of changed files that are not text

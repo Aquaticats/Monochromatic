@@ -30,8 +30,11 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::{
+    OTHER_SLOW_KINDS,
+    PREWARM_KINDS,
     PUSH_KINDS,
     SERVICE_KINDS,
+    SLOW_KINDS,
 };
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next_of;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::enqueue;
@@ -407,6 +410,35 @@ fn the_two_claim_lists_partition_the_kinds_the_service_runs() {
     assert_eq!(
         claimed, service,
         "the round's kinds and the lane's are the service's kinds, each named once"
+    );
+}
+
+/// What:
+///  The prewarm lane and the other slow lane together claim every slow kind,
+///  each kind once.
+/// Why:
+///   The two lists are written apart,
+/// and a kind added to `SLOW_KINDS` but neither lane's list would wait in `pending` for ever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect([...PREWARM_KINDS, ...OTHER_SLOW_KINDS].sort()).toEqual([...SLOW_KINDS].sort())
+/// ```
+#[test]
+fn the_two_slow_lanes_partition_the_slow_kinds() {
+    let mut claimed: Vec<&str> = Vec::new();
+    for kind in PREWARM_KINDS.iter().chain(OTHER_SLOW_KINDS.iter()) {
+        claimed.push(kind.name());
+    }
+    let mut slow: Vec<&str> = Vec::new();
+    for kind in SLOW_KINDS {
+        slow.push(kind.name());
+    }
+    claimed.sort_unstable();
+    slow.sort_unstable();
+    assert_eq!(
+        claimed, slow,
+        "the prewarm lane and the other slow lane are the slow kinds, each named once"
     );
 }
 

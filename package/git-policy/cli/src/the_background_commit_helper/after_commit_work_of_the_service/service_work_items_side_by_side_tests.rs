@@ -1547,3 +1547,45 @@ fn the_machine_is_read_where_each_batch_is_sized() {
         },
     );
 }
+
+/// What:
+///  The worktree turn's map keeps no entry once its last holder lets it go.
+/// Why:
+///   A long-running service sees each worktree it ever queued,
+///  so a turn held for ever would grow with them;
+///   the drop of the last guard and the blocking form both remove the entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const guard = await holdTheWorktreesTurn(path); expect(tracked(path)).toBe(true); drop(guard); expect(tracked(path)).toBe(false)
+/// ```
+#[test]
+fn a_worktrees_turn_leaves_the_map_when_nobody_holds_or_waits() {
+    use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_items_side_by_side::{
+        hold_the_worktrees_turn,
+        hold_the_worktrees_turn_blocking,
+        worktree_turn_is_tracked,
+    };
+    let root: PathBuf = fixture("worktree-turn-leaves-map");
+    let path: PathBuf = root.join("worktree");
+    let held = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
+        hold_the_worktrees_turn(path.as_path()),
+    );
+    assert!(
+        worktree_turn_is_tracked(path.as_path()),
+        "the map holds the worktree's turn while it is held"
+    );
+    drop(held);
+    assert!(
+        !worktree_turn_is_tracked(path.as_path()),
+        "the map lets the turn go when its last holder drops it"
+    );
+    let blocked = hold_the_worktrees_turn_blocking(path.as_path());
+    assert!(worktree_turn_is_tracked(path.as_path()));
+    drop(blocked);
+    assert!(
+        !worktree_turn_is_tracked(path.as_path()),
+        "the blocking form also lets the entry go"
+    );
+    remove(root.as_path());
+}
