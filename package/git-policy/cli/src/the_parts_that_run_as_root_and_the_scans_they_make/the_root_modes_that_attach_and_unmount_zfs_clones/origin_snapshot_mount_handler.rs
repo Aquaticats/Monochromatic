@@ -233,7 +233,7 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
             rustix::fs::AtFlags::REMOVEDIR,
         ) {
             Ok(()) => {}
-            Err(error) if error.raw_os_error() == Some(libc::ENOENT) => {}
+            Err(error) if error.raw_os_error() == libc::ENOENT => {}
             Err(error) => return Err(error.to_string()),
         }
         return match rustix::fs::unlinkat(base, OsStr::new(name), rustix::fs::AtFlags::REMOVEDIR) {
@@ -569,7 +569,7 @@ fn open_standing_folder(
     .map(File::from)
     {
         Ok(found) => Ok(Some(found)),
-        Err(error) if error.raw_os_error() == Some(libc::ENOENT) => Ok(None),
+        Err(error) if error.raw_os_error() == libc::ENOENT => Ok(None),
         Err(error) => Err(format!(
             "the mount point of the private snapshot folder `{name}` could not be opened ({error})"
         )),
