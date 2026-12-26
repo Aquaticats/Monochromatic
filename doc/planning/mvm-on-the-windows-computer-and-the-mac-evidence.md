@@ -1978,6 +1978,55 @@ no starter or
 QEMU process ran,
 and `notes.json` was empty.
 
+### Red proofs and final Mac run, 2026-12-26
+
+The exact-output runner from main (branch fix/zfs-e2e-the-suite-outlives-a-lost-connection,
+merged in 557806c9ce7) now backs `runMacGuestSsh` too,
+so Windows guest output keeps its last newline.
+
+Four red proofs ran on rented machines of their own,
+each at its own pushed commit:
+
+- Without the firmware copy (cbedd40c21c):
+  the firmware test failed with
+  `making the windows bundle of win-firmware on host mac-host failed with status 1: the Windows guest start needs an uncompressed firmware copy, but /root/temp/agent/www-XB3Qae/host-root/UTM-firmware.fd (APFS compressed in UTM's app bundle) is missing in /root/temp/agent/www-XB3Qae/host-root/windows-win-firmware-e2b8438f-2fa2-4dfe-96d2-267feeb1f02b`.
+- Without the deadline argument for delete-after (56541a43182):
+  the deadline test failed with
+  `AssertionError: expected [ 'run', …(2) ] to have a length of 4 but got 3` at `utm-windows.unit.test.ts:387`.
+- Without the cut-off create cleanup (57691ee2a29):
+  the cut-off test failed with
+  `HostNoAnswerError: host mac-host did not answer within 3000 ms` in `baseIdentity` during create.
+- Picture failure without the catch (ad42d3064a6):
+  the picture test failed with
+  `AssertionError: expected 'HostNoAnswerError: host mac-host did …' to include 'the connection was refused before SSH…'` at `utm-windows.unit.test.ts:577`,
+  actual `HostNoAnswerError: host mac-host did not answer within 1 ms; it may be asleep, off the network, or have its lid closed`.
+
+Final Mac run with the final maker script,
+after 1df12fa7eb5:
+
+- `create --image windows --vcpus 2 --memory 4 win-final`:
+  36.9 s.
+- `exec win-final -- cmd /c echo cmd-out`:
+  5.0 s,
+  printed `cmd-out`.
+- `exec win-final -- Write-Output "ps-out ü"`:
+  6.0 s,
+  printed `ps-out ü`.
+- `push win-final /home/user/temp/agent/win-push.txt C:\mvm\final.txt`:
+  5.9 s.
+- `pull win-final C:\mvm\final.txt /home/user/temp/agent/win-final.txt`:
+  4.7 s;
+  `sha256sum` of both files matched.
+- `destroy win-final`:
+  13.6 s;
+  `list` then printed `no VMs found`.
+- Afterwards `/Volumes/MacData/mvm/notes.json` was `[]`,
+  no starter,
+  QEMU or helper process ran,
+  and the folder held only `base`,
+  `macos-helper`,
+  `windows-starter` and `notes.json`.
+
 ## Real run of the Hyper-V backend on 2026-12-26
 
 **Written by Claude**,
