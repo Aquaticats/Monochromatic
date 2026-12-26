@@ -62,6 +62,33 @@ use truepeak_core::{
 // Why:      One second is 8000 samples, so a one-second block is small.
 const RATE: u32 = 8_000;
 
+/// Runs `action` while the cache actor is held,
+/// releasing the actor only after `action` has returned.
+/// A start that waits for the actor is released at `A_HANG` and fails there,
+/// so no limit on a loaded machine decides the test.
+fn without_waiting_for_the_held_actor(
+    what: &str,
+    hold: mpsc::Sender<()>,
+    action: impl FnOnce(),
+) {
+    let timed_out = Arc::new(AtomicBool::new(false));
+    let flag = Arc::clone(&timed_out);
+    let (stop_tx, stop_rx) = mpsc::channel::<()>();
+    let guard = thread::spawn(move || {
+        if stop_rx
+            .recv_timeout(crate::time_limits_for_tests::A_HANG)
+            .is_err()
+        {
+            flag.store(true, Ordering::SeqCst);
+            let _ = hold.send(());
+        }
+    });
+    action();
+    let _ = stop_tx.send(());
+    guard.join().expect("the guard thread should finish");
+    assert!(!timed_out.load(Ordering::SeqCst), "{what}");
+}
+
 // What:     `fn approx_eq(a: f32, b: f32) -> bool`. Float comparison with a small tolerance.
 // Why:      Late-gain movement and f32 rounding need a tolerance.
 fn approx_eq(
@@ -264,32 +291,17 @@ fn a_start_returns_while_the_cache_actor_is_held_busy() {
     let hold = cache.hold_actor_for_test();
     let mut controller = controller_with_cache(cache);
     let path = dir.join("track.flac");
-    let timed_out = std::sync::Arc::new(AtomicBool::new(false));
-    let flag = std::sync::Arc::clone(&timed_out);
-    let (stop_tx, stop_rx) = mpsc::channel::<()>();
-    let guard = thread::spawn(move || {
-        if stop_rx.recv_timeout(Duration::from_secs(2)).is_err() {
-            flag.store(true, Ordering::SeqCst);
-        }
-        drop(hold);
-    });
-    let started = Instant::now();
-    controller.prepare_peak_for_path(&path, spec(RATE, 1));
-    let elapsed = started.elapsed();
-    let _ = stop_tx.send(());
-    guard.join().expect("the guard thread should finish");
-    assert!(
-        !timed_out.load(Ordering::SeqCst),
-        "prepare_peak_for_path waited for the held cache actor for {elapsed:?}"
+    without_waiting_for_the_held_actor(
+        "prepare_peak_for_path waited for the held cache actor",
+        hold,
+        || {
+            controller.prepare_peak_for_path(&path, spec(RATE, 1));
+            assert!(approx_eq(
+                controller.audio.current_gain(),
+                fallback_track_gain()
+            ));
+        },
     );
-    assert!(
-        elapsed < Duration::from_millis(500),
-        "a start took {elapsed:?} while the actor was held"
-    );
-    assert!(approx_eq(
-        controller.audio.current_gain(),
-        fallback_track_gain()
-    ));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -1012,24 +1024,23 @@ fn a_table_hit_publishes_the_cached_peak_by_message_without_waiting() {
         cache.clone(),
     );
     let hold = cache.hold_actor_for_test();
-    let started = Instant::now();
-    controller.prepare_peak_for_path(&path, spec(RATE, 1));
-    let elapsed = started.elapsed();
-    assert!(approx_eq(controller.audio.current_gain(), decision.gain));
-    assert!(controller.pending_peak.is_none());
-    assert!(controller.pending_start_decision.is_some());
-    assert!(
-        elapsed < Duration::from_millis(500),
-        "a table-hit start waited {elapsed:?} for the held cache actor"
+    without_waiting_for_the_held_actor(
+        "a table-hit start waited for the held cache actor",
+        hold,
+        || {
+            controller.prepare_peak_for_path(&path, spec(RATE, 1));
+            assert!(approx_eq(controller.audio.current_gain(), decision.gain));
+            assert!(controller.pending_peak.is_none());
+            assert!(controller.pending_start_decision.is_some());
+            assert!(
+                recorded
+                    .lock()
+                    .expect("the recorded measures lock")
+                    .is_empty(),
+                "no measure arrived before the held actor answered"
+            );
+        },
     );
-    assert!(
-        recorded
-            .lock()
-            .expect("the recorded measures lock")
-            .is_empty(),
-        "no measure arrived before the held actor answered"
-    );
-    let _ = hold.send(());
     let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
     loop {
         controller.poll_pending_peak();

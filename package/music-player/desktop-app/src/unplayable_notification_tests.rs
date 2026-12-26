@@ -15,6 +15,7 @@ use std::time::{
 };
 
 use super::*;
+use crate::time_limits_for_tests::A_HANG;
 use crate::unplayable_notification_bus_support::{
     Behavior,
     PrivateBus,
@@ -52,6 +53,21 @@ fn files(names: &[&str]) -> Vec<PathBuf> {
         .iter()
         .map(|name| return PathBuf::from("/invented/library").join(name))
         .collect();
+}
+
+/// Runs `action` on a thread of its own and fails at `A_HANG` when it has not ended:
+/// only a call that waits for the silent stand-in reaches the limit.
+fn returns_within_a_hang(
+    what: &str,
+    action: impl FnOnce() + Send + 'static,
+) {
+    let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
+    let thread = std::thread::spawn(move || {
+        action();
+        let _ = done_tx.send(());
+    });
+    assert!(done_rx.recv_timeout(A_HANG).is_ok(), "{what}");
+    thread.join().expect("the action's thread ends");
 }
 
 #[test]
@@ -155,14 +171,13 @@ fn a_refused_post_is_not_retried_and_a_later_report_still_reaches_the_service() 
 fn a_bus_with_no_notification_service_ends_quietly_and_shows_nothing_to_wait_for() {
     let bus = PrivateBus::start();
     let notifier = UnplayableNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
-    let started = Instant::now();
-    notifier.report(&files(&["a.wav"]));
-    notifier.report(&files(&["b.wav", "c.wav"]));
-    notifier.shutdown();
-    assert!(
-        started.elapsed() < Duration::from_secs(2),
-        "a missing service answers at once with an error, so nothing waits"
-    );
+    let one = files(&["a.wav"]);
+    let more = files(&["b.wav", "c.wav"]);
+    returns_within_a_hang("a missing service does not hold the caller", move || {
+        notifier.report(&one);
+        notifier.report(&more);
+        notifier.shutdown();
+    });
 }
 
 #[test]
@@ -171,13 +186,11 @@ fn a_connection_that_cannot_be_made_never_panics_and_report_returns_at_once() {
         identity: identity(),
         connect: Box::new(|| return Err(zbus::Error::Failure("no bus in this test".to_string()))),
     });
-    let started = Instant::now();
-    notifier.report(&files(&["a.wav"]));
-    notifier.report(&files(&["b.wav"]));
-    assert!(
-        started.elapsed() < Duration::from_millis(500),
-        "report only posts a message"
-    );
+    let calling = notifier.clone();
+    returns_within_a_hang("report only posts a message", move || {
+        calling.report(&files(&["a.wav"]));
+        calling.report(&files(&["b.wav"]));
+    });
     notifier.shutdown();
 }
 
@@ -185,18 +198,26 @@ fn a_connection_that_cannot_be_made_never_panics_and_report_returns_at_once() {
 fn a_service_that_never_answers_does_not_block_the_caller_and_shutdown_waits_only_the_method_timeout()
  {
     let bus = PrivateBus::start();
-    let (_service, _calls) = bus.serve_notifications(Duration::from_secs(5));
-    let notifier = UnplayableNotifier::spawn(config_for(&bus, Duration::from_millis(300)));
-    let started = Instant::now();
-    notifier.report(&files(&["a.wav"]));
+    // Longer than the hang limit, so a caller that waits for the service answers past the limit.
+    let bound = A_HANG + A_HANG;
+    let (_service, calls) = bus.serve_notifications(bound);
+    let notifier = UnplayableNotifier::spawn(config_for(&bus, bound));
+    let calling = notifier.clone();
+    let reported = files(&["a.wav"]);
+    returns_within_a_hang("report returns before the service answers", move || {
+        calling.report(&reported);
+    });
     assert!(
-        started.elapsed() < Duration::from_millis(200),
-        "report returns before the service answers"
+        calls.lock().expect("not poisoned").is_empty(),
+        "the service has not answered"
     );
-    notifier.shutdown();
+    returns_within_a_hang(
+        "shutdown ends after its own bound while the service still waits",
+        move || notifier.shutdown(),
+    );
     assert!(
-        started.elapsed() < Duration::from_secs(3),
-        "shutdown ends after the bounded call, not the service delay"
+        calls.lock().expect("not poisoned").is_empty(),
+        "the service never answered before the end returned"
     );
 }
 

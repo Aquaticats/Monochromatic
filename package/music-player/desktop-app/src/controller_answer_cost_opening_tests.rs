@@ -73,13 +73,20 @@ fn an_unwritable_folder_hands_back_each_waiting_record_once() {
 #[test]
 fn the_next_library_opens_without_making_the_caller_wait_for_the_old_one() {
     let tree = TempTree::new("answer-old-worker");
+    let (entered_tx, entered_rx) = std::sync::mpsc::channel::<()>();
+    let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
+    let release_guard = Arc::new(Mutex::new(release_rx));
+    let finished = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let finished_in_hook = Arc::clone(&finished);
     let (previous, request) = open_with(
         &tree,
         DesktopTestHooks {
             on_open_read: None,
             before_append: None,
-            before_new_file: Some(Box::new(|_| {
-                std::thread::sleep(Duration::from_secs(2));
+            before_new_file: Some(Box::new(move |_| {
+                let _ = entered_tx.send(());
+                let _ = release_guard.lock().expect("release lock").recv();
+                finished_in_hook.store(true, std::sync::atomic::Ordering::SeqCst);
                 return Ok(());
             })),
             on_cache_operation: None,
@@ -95,14 +102,46 @@ fn the_next_library_opens_without_making_the_caller_wait_for_the_old_one() {
             1,
         )
         .expect("look");
-    // The old worker is now inside its slow write, or on its way there.
-    let started = Instant::now();
-    let next = MusicFolderLibrary::open_after(request, std::thread::current(), Some(previous));
-    let waited = started.elapsed();
-    // Dropping the old worker on this thread would take its whole bounded wait, a quarter of a second.
     assert!(
-        waited < Duration::from_millis(150),
-        "the caller waited {waited:?}"
+        entered_rx
+            .recv_timeout(crate::time_limits_for_tests::A_HANG)
+            .is_ok(),
+        "the old worker reached its slow write"
     );
-    assert!(matches!(next_event(&next), MusicFolderEvent::Opened(Ok(_))));
+    let timed_out = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let flag = Arc::clone(&timed_out);
+    let escape = release_tx.clone();
+    let (stop_tx, stop_rx) = std::sync::mpsc::channel::<()>();
+    let guard = std::thread::spawn(move || {
+        if stop_rx
+            .recv_timeout(crate::time_limits_for_tests::A_HANG)
+            .is_err()
+        {
+            flag.store(true, std::sync::atomic::Ordering::SeqCst);
+            let _ = escape.send(());
+        }
+    });
+    let closed_on = previous.closing_thread_in_a_test();
+    let next = MusicFolderLibrary::open_after(request, std::thread::current(), Some(previous));
+    let opened = next_event(&next);
+    let still_held = !finished.load(std::sync::atomic::Ordering::SeqCst);
+    let dropped_by = *closed_on
+        .lock()
+        .expect("the closing thread cell is readable");
+    let _ = stop_tx.send(());
+    guard.join().expect("the guard thread finishes");
+    assert!(
+        !timed_out.load(std::sync::atomic::Ordering::SeqCst),
+        "opening the next library waited for the old worker's write"
+    );
+    assert!(
+        still_held,
+        "the old worker's write was still held when the next library opened"
+    );
+    assert!(
+        matches!(dropped_by, Some(id) if id != std::thread::current().id()),
+        "the caller thread dropped the old worker instead of another thread"
+    );
+    release_tx.send(()).expect("the old worker's write waits");
+    assert!(matches!(opened, MusicFolderEvent::Opened(Ok(_))));
 }

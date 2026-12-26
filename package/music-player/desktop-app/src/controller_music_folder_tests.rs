@@ -197,6 +197,44 @@ fn wait_until(
     }
 }
 
+/// Open the gate the hanging cache folder waits behind.
+fn release_gate(gate: &(Mutex<bool>, std::sync::Condvar)) {
+    let (lock, wake) = gate;
+    *lock.lock().expect("gate lock") = true;
+    wake.notify_all();
+}
+
+/// Runs `action` while the cache folder operation stays held behind `gate`,
+/// letting it go only after `action` returned.
+/// A call that waits for the folder is let go at `A_HANG` and fails there,
+/// so no limit on a loaded machine decides the test.
+fn returns_while_the_cache_folder_is_held(
+    what: &str,
+    gate: &Arc<(Mutex<bool>, std::sync::Condvar)>,
+    action: impl FnOnce(),
+) {
+    let gate_for_guard = Arc::clone(gate);
+    let timed_out = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let flag = Arc::clone(&timed_out);
+    let (stop_tx, stop_rx) = std::sync::mpsc::channel::<()>();
+    let guard = std::thread::spawn(move || {
+        if stop_rx
+            .recv_timeout(crate::time_limits_for_tests::A_HANG)
+            .is_err()
+        {
+            flag.store(true, std::sync::atomic::Ordering::SeqCst);
+            release_gate(&gate_for_guard);
+        }
+    });
+    action();
+    let _ = stop_tx.send(());
+    guard.join().expect("the guard thread finishes");
+    assert!(
+        !timed_out.load(std::sync::atomic::Ordering::SeqCst),
+        "{what}"
+    );
+}
+
 /// Open the folder with the cache and wait until the saved list is shown.
 fn open_cached_folder(
     controller: &mut Controller,
@@ -550,61 +588,83 @@ fn a_hanging_cache_folder_never_stops_playing_skipping_opening_or_quitting() {
         "the playing first library",
     );
     assert!(controller.audio.is_playing());
-    let (entered_tx, entered_rx) = std::sync::mpsc::channel();
-    let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
-    let release_guard = Arc::new(Mutex::new(release_rx));
+    let (entered_tx, entered_rx) = std::sync::mpsc::channel::<()>();
+    let gate = Arc::new((Mutex::new(false), std::sync::Condvar::new()));
+    let hook_gate = Arc::clone(&gate);
+    let wrote = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let wrote_after_release = Arc::clone(&wrote);
     controller.music_folder_test_hooks = Some(Arc::new(DesktopTestHooks {
         on_open_read: None,
         before_append: None,
         before_new_file: None,
         on_cache_operation: Some(Box::new(move |_name| {
             let _ = entered_tx.send(());
-            let _ = release_guard.lock().expect("release lock").recv();
+            let (lock, wake) = &*hook_gate;
+            let mut opened = lock.lock().expect("gate lock");
+            while !*opened {
+                opened = wake.wait(opened).expect("gate wait");
+            }
+            wrote_after_release.store(true, std::sync::atomic::Ordering::SeqCst);
         })),
     }));
-    let started = Instant::now();
-    controller.handle_command(Command::OpenRoot {
-        root: second.clone(),
-        select: None,
-        play: false,
-    });
+    returns_while_the_cache_folder_is_held(
+        "opening another library waited for the hanging folder operation",
+        &gate,
+        || {
+            controller.handle_command(Command::OpenRoot {
+                root: second.clone(),
+                select: None,
+                play: false,
+            });
+        },
+    );
     assert!(
         entered_rx
-            .recv_timeout(crate::refresh_test_support::HANG_LIMIT)
+            .recv_timeout(crate::time_limits_for_tests::A_HANG)
             .is_ok(),
         "the second worker reached the hanging folder operation"
     );
-    let open_elapsed = started.elapsed();
     assert!(
-        open_elapsed < Duration::from_millis(500),
-        "opening another library returned after {open_elapsed:?}"
+        !wrote.load(std::sync::atomic::Ordering::SeqCst),
+        "the hanging folder operation was still held after opening another library"
     );
-    let play_started = Instant::now();
-    controller.handle_command(Command::TogglePlay);
-    controller.handle_command(Command::Next);
-    let commands_elapsed = play_started.elapsed();
+    returns_while_the_cache_folder_is_held(
+        "playing and skipping waited for the hanging folder operation",
+        &gate,
+        || {
+            controller.handle_command(Command::TogglePlay);
+            controller.handle_command(Command::Next);
+        },
+    );
     assert!(
-        commands_elapsed < Duration::from_millis(500),
-        "playing and skipping returned after {commands_elapsed:?}"
+        !wrote.load(std::sync::atomic::Ordering::SeqCst),
+        "the hanging folder operation was still held after playing and skipping"
     );
-    let third_started = Instant::now();
-    controller.handle_command(Command::OpenRoot {
-        root: third.clone(),
-        select: None,
-        play: false,
-    });
+    returns_while_the_cache_folder_is_held(
+        "opening a library without a cache waited for the hanging folder operation",
+        &gate,
+        || {
+            controller.handle_command(Command::OpenRoot {
+                root: third.clone(),
+                select: None,
+                play: false,
+            });
+        },
+    );
     assert!(
-        third_started.elapsed() < Duration::from_millis(500),
-        "opening a library without a cache went on while the cache folder hung"
+        !wrote.load(std::sync::atomic::Ordering::SeqCst),
+        "the hanging folder operation was still held after opening a library without a cache"
     );
-    let quit_started = Instant::now();
-    drop(controller);
-    let quit_elapsed = quit_started.elapsed();
+    returns_while_the_cache_folder_is_held(
+        "quitting waited for the hanging folder operation",
+        &gate,
+        || drop(controller),
+    );
     assert!(
-        quit_elapsed < Duration::from_millis(1200),
-        "quitting waited {quit_elapsed:?}"
+        !wrote.load(std::sync::atomic::Ordering::SeqCst),
+        "the hanging folder operation was still held after quitting"
     );
-    let _ = release_tx;
+    release_gate(&gate);
 }
 
 #[test]
@@ -1089,42 +1149,59 @@ fn a_blocked_cache_folder_never_stops_opening_or_commands_even_without_a_hidden_
     std::fs::create_dir_all(&home).expect("home");
     put_fixture(&root.join("a.flac"), "tone.flac");
     let (mut controller, _updates) = test_controller(&app, &home);
-    let (entered_tx, entered_rx) = std::sync::mpsc::channel();
-    let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
-    let release_guard = Arc::new(Mutex::new(release_rx));
+    let (entered_tx, entered_rx) = std::sync::mpsc::channel::<()>();
+    let gate = Arc::new((Mutex::new(false), std::sync::Condvar::new()));
+    let hook_gate = Arc::clone(&gate);
+    let wrote = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let wrote_after_release = Arc::clone(&wrote);
     controller.music_folder_test_hooks = Some(Arc::new(DesktopTestHooks {
         on_open_read: None,
         before_append: None,
         before_new_file: None,
         on_cache_operation: Some(Box::new(move |_name| {
             let _ = entered_tx.send(());
-            let _ = release_guard.lock().expect("release lock").recv();
+            let (lock, wake) = &*hook_gate;
+            let mut opened = lock.lock().expect("gate lock");
+            while !*opened {
+                opened = wake.wait(opened).expect("gate wait");
+            }
+            wrote_after_release.store(true, std::sync::atomic::Ordering::SeqCst);
         })),
     }));
-    let started = Instant::now();
-    controller.handle_command(Command::OpenRoot {
-        root: root.clone(),
-        select: None,
-        play: false,
-    });
-    assert!(
-        started.elapsed() < Duration::from_millis(500),
-        "opening did not wait for the folder"
+    returns_while_the_cache_folder_is_held(
+        "opening waited for the blocked cache folder",
+        &gate,
+        || {
+            controller.handle_command(Command::OpenRoot {
+                root: root.clone(),
+                select: None,
+                play: false,
+            });
+        },
     );
     assert!(
         entered_rx
-            .recv_timeout(crate::refresh_test_support::HANG_LIMIT)
+            .recv_timeout(crate::time_limits_for_tests::A_HANG)
             .is_ok(),
         "the worker reached the folder"
     );
-    let commands = Instant::now();
-    controller.handle_command(Command::TogglePlay);
-    controller.handle_command(Command::Next);
     assert!(
-        commands.elapsed() < Duration::from_millis(500),
-        "commands did not wait for the folder"
+        !wrote.load(std::sync::atomic::Ordering::SeqCst),
+        "the folder operation was still held after opening"
     );
-    let _ = release_tx;
+    returns_while_the_cache_folder_is_held(
+        "commands waited for the blocked cache folder",
+        &gate,
+        || {
+            controller.handle_command(Command::TogglePlay);
+            controller.handle_command(Command::Next);
+        },
+    );
+    assert!(
+        !wrote.load(std::sync::atomic::Ordering::SeqCst),
+        "the folder operation was still held after the commands"
+    );
+    release_gate(&gate);
 }
 
 #[test]

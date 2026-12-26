@@ -18,6 +18,7 @@ use crate::folder_write_failure::{
     FolderWriteFailureNotice,
     FolderWriteFailureSituation,
 };
+use crate::time_limits_for_tests::A_HANG;
 use crate::unplayable_notification_bus_support::{
     Behavior,
     PrivateBus,
@@ -88,7 +89,7 @@ fn wait_for_calls(
     calls: &crate::unplayable_notification_bus_support::Calls,
     count: usize,
 ) {
-    let deadline = Instant::now() + Duration::from_secs(4);
+    let deadline = Instant::now() + A_HANG;
     while calls.lock().expect("the calls lock is not poisoned").len() < count
         && Instant::now() < deadline
     {
@@ -99,6 +100,21 @@ fn wait_for_calls(
         count,
         "the expected number of notifications arrived"
     );
+}
+
+/// Runs `action` on a thread of its own and fails at `A_HANG` when it has not ended:
+/// only a call that waits for the silent stand-in reaches the limit.
+fn returns_within_a_hang(
+    what: &str,
+    action: impl FnOnce() + Send + 'static,
+) {
+    let (done_tx, done_rx) = mpsc::channel::<()>();
+    let thread = std::thread::spawn(move || {
+        action();
+        let _ = done_tx.send(());
+    });
+    assert!(done_rx.recv_timeout(A_HANG).is_ok(), "{what}");
+    thread.join().expect("the action's thread ends");
 }
 
 #[test]
@@ -297,27 +313,41 @@ fn a_write_that_worked_before_any_report_releases_the_saved_history_entry() {
 #[test]
 fn posting_returns_before_a_wedged_service_answers_and_shutdown_is_bounded() {
     let bus = PrivateBus::start();
-    let (_service, _calls) = bus.serve_notifications_with_capabilities(
+    // Longer than the hang limit, so a caller that waits for the service answers past the limit.
+    let bound = A_HANG + A_HANG;
+    let (_service, calls) = bus.serve_notifications_with_capabilities(
         Behavior {
-            delay: Duration::from_secs(5),
+            delay: bound,
             refuse_first: 0,
         },
         &["actions"],
     );
-    let notifier = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_millis(300)));
-    let started = Instant::now();
-    notifier.notify(
-        &folder("wedged"),
-        &notice(FolderWriteFailureSituation::SharedFolder),
+    let notifier = FolderWriteNotifier::spawn(config_for(&bus, bound));
+    let calling = notifier.clone();
+    let place = folder("wedged");
+    let notice = notice(FolderWriteFailureSituation::SharedFolder);
+    returns_within_a_hang(
+        "notify returned before the wedged service answered",
+        move || calling.notify(&place, &notice),
     );
     assert!(
-        started.elapsed() < Duration::from_millis(200),
-        "notify returns before the service answers"
+        calls
+            .lock()
+            .expect("the calls lock is not poisoned")
+            .is_empty(),
+        "the wedged service still has not answered"
     );
-    notifier.shutdown();
+    let shutting = notifier;
+    returns_within_a_hang(
+        "shutdown ends after its own bound while the service still waits",
+        move || shutting.shutdown(),
+    );
     assert!(
-        started.elapsed() < Duration::from_secs(3),
-        "shutdown ends after the bounded call, not the service delay"
+        calls
+            .lock()
+            .expect("the calls lock is not poisoned")
+            .is_empty(),
+        "the service never answered before the end returned"
     );
 }
 
@@ -354,7 +384,7 @@ fn the_learn_more_action_opens_the_release_help_page() {
     ))
     .expect("the action signal is sent");
     let opened = receiver
-        .recv_timeout(Duration::from_secs(3))
+        .recv_timeout(A_HANG)
         .expect("the action opens the help page");
     assert_eq!(
         opened,
@@ -413,14 +443,37 @@ fn the_change_messages_carry_normal_urgency_and_ordinary_ones_low() {
 /// the caller is back while the program still runs.
 #[test]
 fn the_help_page_opener_is_not_waited_for() {
-    let mut command = std::process::Command::new("sleep");
-    command.arg("2");
-    let started = Instant::now();
+    let root =
+        crate::test_scratch::scratch_root().join(format!("help-opener-{}", std::process::id()));
+    std::fs::create_dir_all(&root).expect("the scratch folder");
+    let gate = root.join("gate");
+    let made = std::process::Command::new("mkfifo")
+        .arg(&gate)
+        .status()
+        .expect("mkfifo starts");
+    assert!(made.success(), "the gate pipe is made");
+    let mut command = std::process::Command::new("cat");
+    command.arg(&gate);
+    let timed_out = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let flag = Arc::clone(&timed_out);
+    let gate_for_guard = gate.clone();
+    let (stop_tx, stop_rx) = mpsc::channel::<()>();
+    let guard = std::thread::spawn(move || {
+        if stop_rx.recv_timeout(A_HANG).is_err() {
+            flag.store(true, std::sync::atomic::Ordering::SeqCst);
+            let _ = std::fs::write(&gate_for_guard, b"go\n");
+        }
+    });
     let thread = run_on_a_thread(command).expect("a thread starts");
+    let finished_early = thread.is_finished();
+    let _ = stop_tx.send(());
+    guard.join().expect("the guard thread finishes");
     assert!(
-        started.elapsed() < Duration::from_secs(1),
+        !timed_out.load(std::sync::atomic::Ordering::SeqCst),
         "the caller did not wait for the program"
     );
-    assert!(!thread.is_finished(), "the program is still running");
+    assert!(!finished_early, "the program is still running");
+    std::fs::write(&gate, b"go\n").expect("the program is let go");
     thread.join().expect("the opener's thread ends");
+    std::fs::remove_dir_all(&root).ok();
 }

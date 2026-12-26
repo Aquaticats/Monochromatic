@@ -739,12 +739,28 @@ pub(crate) fn deliver(window: &AppWindow) {
 /// async function finishWithin(waitMs: number): Promise<boolean>
 /// ```
 pub(crate) fn finish_within(wait: Duration) -> bool {
+    return finish_within_after(wait, || {});
+}
+
+/// What:
+///     `finish_within_after` closes the line,
+///     lets `while_waiting` run,
+///     and waits at most `wait` for the thread to finish what was asked;
+///     `false` says it is still at work.
+/// Why:
+///     A test answers the move once the end has begun waiting,
+///     so the order is the test's rather than a clock's.
+fn finish_within_after(
+    wait: Duration,
+    while_waiting: impl FnOnce(),
+) -> bool {
     // `take` moves the line out and leaves `None`.
     let Some(line) = state_cell().borrow_mut().line.take() else {
         return true;
     };
     // `drop` closes the queue of jobs, which ends the thread's loop after the last one.
     drop(line.jobs);
+    while_waiting();
     // What:     `recv_timeout` waits at most this long; the channel closing is the thread's end.
     // Why:      The timeout case is the drive that has not answered.
     let ended = !matches!(
@@ -755,6 +771,19 @@ pub(crate) fn finish_within(wait: Duration) -> bool {
         tracing::warn!("the trash has not answered; the player ends without waiting longer");
     }
     return ended;
+}
+
+/// What:
+///     `finish_within_when_waiting` is `finish_within` for a test that answers the move
+///     once the end has begun waiting.
+/// Why:
+///     The test decides the order of the end's wait and the trash's answer.
+#[cfg(test)]
+pub(crate) fn finish_within_when_waiting(
+    wait: Duration,
+    while_waiting: impl FnOnce(),
+) -> bool {
+    return finish_within_after(wait, while_waiting);
 }
 
 /// What:
