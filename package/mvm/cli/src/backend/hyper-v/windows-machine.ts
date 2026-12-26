@@ -194,6 +194,7 @@ export async function createWindowsHyperVMachine({
           folder,
           machineName,
           memoryGiB,
+          ...(network === undefined ? {} : { network, }),
           vcpus,
         },),
       },);
