@@ -414,6 +414,79 @@ class MusicFolderHeldListProbeTest {
         }
     }
 
+    /** Builds packed rows from [size] synthetic rows, as a walk hands them to the folder's owner. */
+    private fun packedOf(size: Int): PackedTracks {
+        val builder = PackedTracksBuilder()
+        val rows = SyntheticRows(size, PROBE_FOLDER)
+        for (song in 0 until size) {
+            val (uri, path) = rows[song]
+            builder.add(
+                uri = uri,
+                displayPath = path,
+                sizeBytes = 1_000L + song,
+                modifiedMs = 1_700_000_000_000L + song,
+                name = path.substringAfterLast('/'),
+                unit = PROBE_FOLDER,
+            )
+        }
+        return builder.snapshot()
+    }
+
+    /** Measures the steps at [size] packed rows. */
+    private fun measurePacked(size: Int, packed: PackedTracks) {
+        val rows = PackedFileList(packed)
+        measured("packed-digest") { digestOf(rows) }
+        val cipher = SealingCipher()
+        for (sealed in listOf(false, true)) {
+            val mode = if (sealed) "sealed" else "clear"
+            val directory = File(java.nio.file.Files.createTempDirectory("held-probe-packed-$mode").toFile().absolutePath)
+            val sealNanos = LongArray(1)
+            val ioNanos = LongArray(1)
+            val writeIo = CountedIo()
+            val readIo = CountedIo()
+            val files = MusicFolderHeldListFiles(
+                directory = directory,
+                seal = { clear ->
+                    val began: Long = System.nanoTime()
+                    val piece: ByteArray? = cipher.seal(clear)
+                    sealNanos[0] += System.nanoTime() - began
+                    piece
+                },
+                unseal = { sealedBytes ->
+                    val began: Long = System.nanoTime()
+                    val clear: ByteArray? = cipher.unseal(sealedBytes)
+                    sealNanos[0] += System.nanoTime() - began
+                    clear
+                },
+                openOutput = { file ->
+                    writeIo.opens += 1
+                    TimedOutput(CountingOutput(file.outputStream(), writeIo), ioNanos)
+                },
+                openInput = { file ->
+                    readIo.opens += 1
+                    TimedInput(CountingInput(file.inputStream(), readIo), ioNanos)
+                },
+            )
+            val written: Boolean = measured("packed-write-$mode") { files.write(PROBE_FOLDER, rows, sealed = sealed) }
+            assertTrue("the packed $mode list was written", written)
+            say(
+                "packed-write-$mode split: sealMs=${sealNanos[0] / 1_000_000L} ioMs=${ioNanos[0] / 1_000_000L} " +
+                    "bytes=${writeIo.bytes} writes=${writeIo.writes}",
+            )
+            sealNanos[0] = 0L
+            ioNanos[0] = 0L
+            val held: HeldList = measured("packed-read-$mode") { files.read(PROBE_FOLDER) }
+            assertEquals(size, held.tracks.size)
+            assertEquals(rows[0], held.tracks[0])
+            assertEquals(rows[size - 1], held.tracks[size - 1])
+            say(
+                "packed-read-$mode split: unsealMs=${sealNanos[0] / 1_000_000L} ioMs=${ioNanos[0] / 1_000_000L} " +
+                    "bytes=${readIo.bytes} reads=${readIo.reads}",
+            )
+            directory.deleteRecursively()
+        }
+    }
+
     /** Measures the three steps at a million rows once. */
     @Test
     fun whatKeptListsCost() {
@@ -422,5 +495,8 @@ class MusicFolderHeldListProbeTest {
         File(report).writeText("")
         warmUp()
         measure(size = MILLION)
+        /** The same rows as a walk hands them over, held in packed columns. */
+        val packed: PackedTracks = packedOf(MILLION)
+        measurePacked(MILLION, packed)
     }
 }
