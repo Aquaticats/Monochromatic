@@ -266,17 +266,23 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
         &fixture,
         repo.as_path(),
         &["rev-parse", &format!("{landed}^{{tree}}")],
-    );
+    )
+    .trim()
+    .to_owned();
     let first: String = git_text(
         &fixture,
         repo.as_path(),
         &["rev-parse", &format!("{landed}^1")],
-    );
+    )
+    .trim()
+    .to_owned();
     let second: String = git_text(
         &fixture,
         repo.as_path(),
         &["rev-parse", &format!("{landed}^2")],
-    );
+    )
+    .trim()
+    .to_owned();
     let another: String = git_text(
         &fixture,
         repo.as_path(),
@@ -290,7 +296,9 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
             "-m",
             "another finisher's merge",
         ],
-    );
+    )
+    .trim()
+    .to_owned();
     git(
         &fixture,
         repo.as_path(),
