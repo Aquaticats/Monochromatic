@@ -27,6 +27,7 @@ import {
 
 import {
   ensureMacosBaseKey,
+  ensureMacosBasePassword,
   HOST_ROOT_FOLDER_ENV,
   HOSTS_FILE_ENV,
   MACOS_BASE_BUNDLE_ENV,
@@ -413,7 +414,12 @@ await describe({
           await ensureMacosBaseKey({ alias: world.alias, baseBundle: world.baseBundle, },);
           expect(await readFile(localKey, 'utf8',),).toBe(`${BASE_KEY_SECRET}\n`,);
           /**
-           Another kept base with a new key.
+           Local copy of the base's guest password.
+           */
+          const localPassword = await ensureMacosBasePassword({ alias: world.alias, baseBundle: world.baseBundle, },);
+          expect(await readFile(localPassword, 'utf8',),).toBe(`${BASE_PASSWORD_SECRET}\n`,);
+          /**
+           Another kept base with a new key and a new password.
            */
           const otherBase = join(world.state, 'other-base', 'base.utm',);
           await mkdir(join(otherBase, 'Data',), { recursive: true, },);
@@ -421,8 +427,12 @@ await describe({
           await writeFile(join(otherBase, 'config.plist',), 'OTHER-CONFIG\n',);
           await writeFile(join(otherBase, 'Data', 'disk.img',), 'OTHER-DISK\n',);
           await writeFile(join(world.state, 'other-base', 'access', 'guest_key',), 'OTHER-BASE-KEY\n', { mode: 0o600, },);
+          await writeFile(join(world.state, 'other-base', 'access', 'guestpass.txt',), 'OTHER-BASE-PASSWORD\n', { mode: 0o600, },);
           await ensureMacosBaseKey({ alias: world.alias, baseBundle: otherBase, },);
           expect(await readFile(localKey, 'utf8',),).toBe('OTHER-BASE-KEY\n',);
+          // Each file has a mark of its own: the renewed key says nothing about the password.
+          await ensureMacosBasePassword({ alias: world.alias, baseBundle: otherBase, },);
+          expect(await readFile(localPassword, 'utf8',),).toBe('OTHER-BASE-PASSWORD\n',);
         },);
       },
     },),

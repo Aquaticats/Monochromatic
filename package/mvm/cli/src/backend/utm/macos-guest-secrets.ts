@@ -54,10 +54,11 @@ const BASE_PASSWORD_FILE = 'guestpass.txt';
 const KEY_FILE_NAME = 'id_ed25519';
 
 /**
- File marking which base the copied access files came from, so another base
- renews them.
+ Ending of the file beside a copied access file that marks which base the copy
+ came from. Each copy has a mark of its own: with one mark for all of them, the
+ first renewed copy would make the others look renewed.
  */
-const BASE_IDENTITY_FILE = '.base-identity';
+const BASE_IDENTITY_ENDING = '.base-identity';
 
 /**
  Permissions of every key and password file mvm keeps.
@@ -220,17 +221,14 @@ async function ensureBaseSecret({
     baseBundle,
   },);
   /**
-   Marker path naming the base the local copies came from.
+   Marker path naming the base this local copy came from.
    */
   const markerPath = join(
     dir,
-    BASE_IDENTITY_FILE,
+    `${fileName}${BASE_IDENTITY_ENDING}`,
   );
   /**
-   Whether the local copy stands and came from this same base.
-   */
-  /**
-   Marker text naming the base the local copies came from, empty when absent.
+   Marker text naming the base this local copy came from, empty when absent.
    */
   const marker = (await localFileStands(markerPath,))
     ? (await readFile(
