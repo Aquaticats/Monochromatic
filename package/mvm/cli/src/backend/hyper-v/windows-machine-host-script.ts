@@ -80,36 +80,36 @@ export async function runWindowsMachineHostScript({
       .encode(script,),
     path: scriptPath,
   },);
-  try {
-    return await runOnHost({
-      alias,
-      ...(deadlineMs === undefined ? {} : { deadlineMs, }),
-      ...(input === undefined ? {} : { input, }),
-      words: [
-        'powershell',
-        '-NoProfile',
-        '-NonInteractive',
-        '-ExecutionPolicy',
-        'Bypass',
-        '-File',
-        scriptPath,
-      ],
-    },);
-  }
-  finally {
-    try {
-      await removeHostFile({
-        alias,
-        os: 'windows',
-        path: scriptPath,
-      },);
-    }
-    catch (error: unknown) {
-      tagged({
-        tag: runWindowsMachineHostScript.name,
-        l,
-      },)
-        .debug(`removing host script ${scriptPath} on ${alias} failed: ${caughtValueText(error,)}`,);
-    }
-  }
+  await using _cleanup = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      try {
+        await removeHostFile({
+          alias,
+          os: 'windows',
+          path: scriptPath,
+        },);
+      }
+      catch (error: unknown) {
+        tagged({
+          tag: runWindowsMachineHostScript.name,
+          l,
+        },)
+          .debug(`removing host script ${scriptPath} on ${alias} failed: ${caughtValueText(error,)}`,);
+      }
+    },
+  };
+  return await runOnHost({
+    alias,
+    ...(deadlineMs === undefined ? {} : { deadlineMs, }),
+    ...(input === undefined ? {} : { input, }),
+    words: [
+      'powershell',
+      '-NoProfile',
+      '-NonInteractive',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-File',
+      scriptPath,
+    ],
+  },);
 }

@@ -181,7 +181,7 @@ function envOf({
       SSH_STAND_IN,
     ],),
     XDG_RUNTIME_DIR: SHORT_RUNTIME,
-    ...(extra === undefined ? {} : extra),
+    ...(extra ?? {}),
   };
 }
 
@@ -334,7 +334,8 @@ await describe({
     it({
       name: 'names the base after its moment with its own prefix',
       fn: async () => {
-        expect(baseFileNameAtWindows(new Date('2026-01-02T03:04:05.000Z',),),)
+        const madeAt = new Date('2026-01-02T03:04:05.000Z',);
+        expect(baseFileNameAtWindows(madeAt,),)
           .toBe('windows-server-2025-eval-20260102T030405Z.vhdx',);
       },
       timeout: 60_000,
@@ -342,8 +343,8 @@ await describe({
     it({
       name: 'joins the ISO and credentials paths under either separator',
       fn: async () => {
-        expect(windowsIsoPathOf('C:\\ProgramData\\mvm\\base',),)
-          .toBe('C:\\ProgramData\\mvm\\base\\windows-server-2025-eval.iso',);
+        expect(windowsIsoPathOf(String.raw`C:\ProgramData\mvm\base`,),)
+          .toBe(String.raw`C:\ProgramData\mvm\base\windows-server-2025-eval.iso`,);
         expect(windowsCredentialsPathOf('C:/mvm/base',),)
           .toBe('C:/mvm/base/windows-credentials.json',);
       },
@@ -413,22 +414,22 @@ await describe({
       fn: async () => {
         const password = 'Secret-Password-11aaBB';
         const download = downloadWindowsIsoScript({
-          isoPath: 'C:\\b\\windows.iso',
+          isoPath: String.raw`C:\b\windows.iso`,
           sha256: 'ab'.repeat(32),
           url: 'https://example.invalid/eval.iso',
         },);
-        const rights = probeWindowsBaseRightsScript({ isoPath: 'C:\\b\\windows.iso', },);
+        const rights = probeWindowsBaseRightsScript({ isoPath: String.raw`C:\b\windows.iso`, },);
         const build = buildWindowsBaseScript({
-          answerPath: 'C:\\b\\mvm-windows-work-1\\unattend-staged.xml',
-          diskPath: 'C:\\b\\mvm-windows-work-1\\disk.vhdx',
-          efiFolder: 'C:\\b\\mvm-windows-work-1\\efi',
-          isoPath: 'C:\\b\\windows.iso',
-          windowsFolder: 'C:\\b\\mvm-windows-work-1\\windows',
-          workFolder: 'C:\\b\\mvm-windows-work-1',
+          answerPath: String.raw`C:\b\mvm-windows-work-1\unattend-staged.xml`,
+          diskPath: String.raw`C:\b\mvm-windows-work-1\disk.vhdx`,
+          efiFolder: String.raw`C:\b\mvm-windows-work-1\efi`,
+          isoPath: String.raw`C:\b\windows.iso`,
+          windowsFolder: String.raw`C:\b\mvm-windows-work-1\windows`,
+          workFolder: String.raw`C:\b\mvm-windows-work-1`,
         },);
         const wait = waitWindowsDirectScript({
           machineId: '11111111-2222-3333-4444-555555555555',
-          picturePath: 'C:\\b\\stall.png',
+          picturePath: String.raw`C:\b\stall.png`,
           stallSeconds: 90,
           waitSeconds: 30,
         },);
@@ -437,20 +438,20 @@ await describe({
           waitSeconds: 30,
         },);
         const finish = finishWindowsBaseScript({
-          diskPath: 'C:\\b\\mvm-windows-work-1\\disk.vhdx',
-          finalPath: 'C:\\b\\windows.vhdx',
-          machineFolder: 'C:\\b\\mvm-windows-work-1\\machine',
-          workFolder: 'C:\\b\\mvm-windows-work-1',
+          diskPath: String.raw`C:\b\mvm-windows-work-1\disk.vhdx`,
+          finalPath: String.raw`C:\b\windows.vhdx`,
+          machineFolder: String.raw`C:\b\mvm-windows-work-1\machine`,
+          workFolder: String.raw`C:\b\mvm-windows-work-1`,
         },);
         const clean = cleanWindowsBaseAttemptScript({
           paths: {
-            diskPath: 'C:\\b\\mvm-windows-work-1\\disk.vhdx',
-            isoPath: 'C:\\b\\windows.iso',
-            workFolder: 'C:\\b\\mvm-windows-work-1',
+            diskPath: String.raw`C:\b\mvm-windows-work-1\disk.vhdx`,
+            isoPath: String.raw`C:\b\windows.iso`,
+            workFolder: String.raw`C:\b\mvm-windows-work-1`,
           },
-          root: 'C:\\b',
+          root: String.raw`C:\b`,
         },);
-        const credentials = storeWindowsBaseCredentialsScript({ path: 'C:\\b\\windows-credentials.json', },);
+        const credentials = storeWindowsBaseCredentialsScript({ path: String.raw`C:\b\windows-credentials.json`, },);
         const scripts = [
           download,
           rights,
@@ -511,7 +512,7 @@ await describe({
           parseWindowsInstallMachineId('MACHINE_ID 11111111-2222-3333-4444-555555555555\n',),
         ).toBe('11111111-2222-3333-4444-555555555555',);
         expect(() => parseWindowsInstallMachineId('nothing\n',),).toThrow('no machine identifier',);
-        expect(parseWindowsBaseReadySize('BASE_READY 4096\n',),).toBe(4096,);
+        expect(parseWindowsBaseReadySize('BASE_READY 4096\n',),).toBe(4_096,);
         expect(() => parseWindowsBaseReadySize('BASE_READY 0\n',),).toThrow('no byte count',);
       },
       timeout: 60_000,
@@ -519,7 +520,7 @@ await describe({
     it({
       name: 'checks the rights to mount and run DISM before any build',
       fn: async () => {
-        const script = probeWindowsBaseRightsScript({ isoPath: 'C:\\b\\windows.iso', },);
+        const script = probeWindowsBaseRightsScript({ isoPath: String.raw`C:\b\windows.iso`, },);
         expect(script,).toContain('Administrator',);
         expect(script,).toContain('Mount-DiskImage',);
         expect(script,).toContain('dism.exe',);
@@ -535,12 +536,12 @@ await describe({
       name: 'builds the disk offline with DISM, bcdboot and access paths, and gives mounts back in a finally',
       fn: async () => {
         const script = buildWindowsBaseScript({
-          answerPath: 'C:\\b\\mvm-windows-work-1\\unattend-staged.xml',
-          diskPath: 'C:\\b\\mvm-windows-work-1\\disk.vhdx',
-          efiFolder: 'C:\\b\\mvm-windows-work-1\\efi',
-          isoPath: 'C:\\b\\windows.iso',
-          windowsFolder: 'C:\\b\\mvm-windows-work-1\\windows',
-          workFolder: 'C:\\b\\mvm-windows-work-1',
+          answerPath: String.raw`C:\b\mvm-windows-work-1\unattend-staged.xml`,
+          diskPath: String.raw`C:\b\mvm-windows-work-1\disk.vhdx`,
+          efiFolder: String.raw`C:\b\mvm-windows-work-1\efi`,
+          isoPath: String.raw`C:\b\windows.iso`,
+          windowsFolder: String.raw`C:\b\mvm-windows-work-1\windows`,
+          workFolder: String.raw`C:\b\mvm-windows-work-1`,
         },);
         expect(script,).toContain('Mount-DiskImage -ImagePath $mvmIso -Access ReadOnly -NoDriveLetter',);
         expect(script,).toContain('New-VHD',);
@@ -552,10 +553,10 @@ await describe({
         expect(script,).toContain('Add-PartitionAccessPath',);
         expect(script,).not.toContain('-AssignDriveLetter',);
         expect(script,).toContain('Expand-WindowsImage',);
-        expect(script,).toContain('sources\\install.wim',);
+        expect(script,).toContain(String.raw`sources\install.wim`,);
         expect(script,).toContain('bcdboot.exe',);
         expect(script,).toContain('/f UEFI',);
-        expect(script,).toContain('\\Windows\\Panther',);
+        expect(script,).toContain(String.raw`\Windows\Panther`,);
         expect(script,).toContain('unattend.xml',);
         expect(script,).toContain('finally',);
         expect(script,).toContain('Dismount-VHD',);
@@ -571,8 +572,8 @@ await describe({
       name: 'starts a generation 2 machine on the disk alone',
       fn: async () => {
         const script = startWindowsBaseMachineScript({
-          diskPath: 'C:\\b\\mvm-windows-work-1\\disk.vhdx',
-          folder: 'C:\\b\\mvm-windows-work-1\\machine',
+          diskPath: String.raw`C:\b\mvm-windows-work-1\disk.vhdx`,
+          folder: String.raw`C:\b\mvm-windows-work-1\machine`,
           machineName: 'mvm-windows-base-machine',
           memoryGiB: 4,
           vcpus: 4,
@@ -591,7 +592,7 @@ await describe({
       fn: async () => {
         const script = waitWindowsDirectScript({
           machineId: '11111111-2222-3333-4444-555555555555',
-          picturePath: 'C:\\b\\stall.png',
+          picturePath: String.raw`C:\b\stall.png`,
           stallSeconds: 90,
           waitSeconds: 240,
         },);
@@ -616,16 +617,22 @@ await describe({
           .toEqual({ kind: 'waiting', seconds: 4, },);
         expect(parseWindowsDirectLook('VM_GONE\n',),)
           .toEqual({ kind: 'gone', },);
-        expect(parseWindowsStallLines('STALL_WAITING 95\nPICTURE C:\\b\\stall.png\n',),)
+        expect(
+          parseWindowsStallLines(
+            String.raw`STALL_WAITING 95
+PICTURE C:\b\stall.png
+`,
+          ),
+        )
           .toEqual({
-            picturePath: 'C:\\b\\stall.png',
+            picturePath: String.raw`C:\b\stall.png`,
             stallSeconds: 95,
           },);
         expect(parseWindowsStallLines('PICTURE_FAILED no picture\n',),)
           .toEqual({ pictureFailed: 'no picture', },);
         expect(parseWindowsBuildReport('MVM_FREE_GB 3000.5\nMVM_STEP mount-iso 1.2\nMVM_STEP apply-image 185.4\n',),)
           .toEqual({
-            freeGib: 3000.5,
+            freeGib: 3_000.5,
             steps: [
               { name: 'mount-iso', seconds: 1.2, },
               { name: 'apply-image', seconds: 185.4, },
@@ -688,7 +695,8 @@ await describe({
               baseFolder,
               'windows-credentials.json',
             );
-            expect(parseWindowsCredentials(await readFile(credentialsPath, 'utf8',),),)
+            const credentialsText = await readFile(credentialsPath, 'utf8',);
+            expect(parseWindowsCredentials(credentialsText,),)
               .toHaveLength(24,);
             /**
              File mode of the credentials file, which the stand-in mirrors

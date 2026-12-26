@@ -31,6 +31,112 @@ const l = tagged({ tag: 'mvm', },);
 const MS_PER_SECOND = 1_000;
 
 /**
+ Extra milliseconds one host look may take beyond the script's own bound.
+ */
+const LOOK_GRACE_MILLISECONDS = 60_000;
+
+//region One look
+
+/**
+ Saves and reports the stall picture of one look when it carries one.
+
+ @param alias - SSH alias of the host
+
+ @param lines - what the stall lines said
+
+ @returns the line naming the stall and its kept picture
+ */
+async function stallLineOf({
+  alias,
+  lines,
+}: {
+  readonly alias: string;
+  readonly lines: ReturnType<typeof parseWindowsStallLines>;
+},): Promise<string> {
+  /**
+   Kept copy of the stall picture, empty when it could not be brought over.
+   */
+  const keptPicture = await (async function copyPicture(): Promise<string> {
+    if (lines.picturePath === undefined)
+      return '';
+    try {
+      return await keepStallPicture({
+        alias,
+        hostPath: lines.picturePath,
+        moment: Date.now(),
+      },);
+    }
+    catch (error: unknown) {
+      return `could not be brought over: ${caughtValueText(error,)}`;
+    }
+  })();
+  /**
+   Note naming the kept picture, empty when none was kept.
+   */
+  const pictureNote = keptPicture === '' ? '' : `; thumbnail of the machine saved at ${keptPicture}`;
+  /**
+   Note naming a thumbnail failure, empty when the picture worked.
+   */
+  const failedNote = lines.pictureFailed === undefined ? '' : `; thumbnail failed: ${lines.pictureFailed}`;
+  return `waiting on host ${alias}: PowerShell Direct has not answered for ${String(lines.stallSeconds,)} s${pictureNote}${failedNote}`;
+}
+
+/**
+ Reports one look's stall picture once and logs a silent failure of the look.
+
+ @param alias - SSH alias of the host
+
+ @param look - what the host call answered
+
+ @param state - whether a stall was reported already
+
+ @returns the stall line to show, or empty when this look carries none
+ */
+async function reportLook({
+  alias,
+  look,
+  state,
+}: {
+  readonly alias: string;
+  readonly look: Awaited<ReturnType<typeof runOnHost>>;
+  readonly state: { reported: boolean; };
+},): Promise<string> {
+  /**
+   What the stall and picture lines said.
+   */
+  const lines = parseWindowsStallLines(look.stdout,);
+  if ((lines.stallSeconds !== undefined) && (!state.reported)) {
+    state.reported = true;
+    return await stallLineOf({
+      alias,
+      lines,
+    },);
+  }
+  if (look.status !== 0) {
+    /**
+     Whether the failed look printed nothing at all.
+     */
+    const silent = look.stdout.trim() === '';
+    if (silent) {
+      /**
+       Standard error text the host printed, trimmed.
+       */
+      const stderrText = look.stderr.trim();
+      tagged({
+        tag: reportLook.name,
+        l,
+      },)
+        .warn(`one PowerShell Direct look on host ${alias} failed with status ${String(look.status,)}: ${stderrText}`,);
+    }
+  }
+  return '';
+}
+
+//endregion One look
+
+//region Waiting for the answer
+
+/**
  Waits for PowerShell Direct to answer the guest running its first start;
  saves a thumbnail picture and reports in words when no answer comes for the
  stall span.
@@ -84,90 +190,81 @@ export async function watchWindowsFirstStart({
     parts: [`mvm-windows-stall-${String(now,)}.png`,],
     root: folder,
   },);
+  /**
+   Wait script bytes uploaded to the host.
+   */
+  const waitScriptBytes = new TextEncoder()
+    .encode(
+      waitWindowsDirectScript({
+        machineId,
+        picturePath: stallPicturePath,
+        stallSeconds: WINDOWS_STALL_SECONDS,
+        waitSeconds: DIRECT_LOOK_MILLISECONDS / MS_PER_SECOND,
+      },),
+    );
   await (await import('./create-local-files.ts',)).writeHostBinary({
     alias,
-    bytes: new TextEncoder()
-      .encode(
-        waitWindowsDirectScript({
-          machineId,
-          picturePath: stallPicturePath,
-          stallSeconds: WINDOWS_STALL_SECONDS,
-          waitSeconds: DIRECT_LOOK_MILLISECONDS / MS_PER_SECOND,
-        },),
-      ),
+    bytes: waitScriptBytes,
     path: waitScriptPath,
   },);
   /**
-   Moment the stall was reported last, so one stall is named once.
+   Moment after which the maker refuses to wait for an answer.
    */
-  let stallReported = false;
+  const deadlineAt = startedAt + WINDOWS_BASE_INSTALL_BOUND_MILLISECONDS;
+  /**
+   Whether a stall was reported already.
+   */
+  const state = { reported: false, };
   /**
    Computer name PowerShell Direct answered with.
    */
-  const readyName = (await (async function waitForAnswer(): Promise<string> {
-    while (Date.now() - startedAt < WINDOWS_BASE_INSTALL_BOUND_MILLISECONDS) {
-      /**
-       What one PowerShell Direct look answered.
-       */
-      const look = await runOnHost({
-        alias,
-        deadlineMs: DIRECT_LOOK_MILLISECONDS + 60_000,
-        input: `${password}\n`,
-        words: [
-          'powershell',
-          '-NoProfile',
-          '-NonInteractive',
-          '-ExecutionPolicy',
-          'Bypass',
-          '-File',
-          waitScriptPath,
-        ],
-      },);
-      /**
-       The look's kind.
-       */
-      const parsed = parseWindowsDirectLook(look.stdout,);
-      /**
-       What the stall and picture lines said.
-       */
-      const lines = parseWindowsStallLines(look.stdout,);
-      if ((lines.stallSeconds !== undefined) && (!stallReported)) {
-        stallReported = true;
-        /**
-         Kept copy of the stall picture, empty when it could not be brought over.
-         */
-        let keptPicture = '';
-        if (lines.picturePath !== undefined) {
-          try {
-            keptPicture = await keepStallPicture({
-              alias,
-              hostPath: lines.picturePath,
-              moment: Date.now(),
-            },);
-          }
-          catch (error: unknown) {
-            keptPicture = `could not be brought over: ${caughtValueText(error,)}`;
-          }
-        }
-        onLine(`waiting on host ${alias}: PowerShell Direct has not answered for ${String(lines.stallSeconds,)} s`
-          + (keptPicture === '' ? '' : `; thumbnail of the machine saved at ${keptPicture}`)
-          + (lines.pictureFailed === undefined ? '' : `; thumbnail failed: ${lines.pictureFailed}`),);
-      }
-      if (parsed.kind === 'gone')
-        throw new Error(`the Windows base machine ${machineId} on host ${alias} vanished before PowerShell Direct answered`,);
-      if (parsed.kind === 'ready')
-        return parsed.computer;
-      if ((look.status !== 0) && (look.stdout.trim() === '')) {
-        tagged({
-          tag: watchWindowsFirstStart.name,
-          l,
-        },)
-          .warn(`one PowerShell Direct look on host ${alias} failed with status ${String(look.status,)}: ${look.stderr
-            .trim()}`,);
-      }
+  async function waitForAnswer(): Promise<string> {
+    if (Date.now() >= deadlineAt) {
+      throw new Error(`the Windows base first start on host ${alias} did not answer PowerShell Direct within ${String(WINDOWS_BASE_INSTALL_BOUND_MILLISECONDS / MS_PER_SECOND,)} s`,);
     }
-    throw new Error(`the Windows base first start on host ${alias} did not answer PowerShell Direct within ${String(WINDOWS_BASE_INSTALL_BOUND_MILLISECONDS / MS_PER_SECOND,)} s`,);
-  })());
+    /**
+     What one PowerShell Direct look answered.
+     */
+    const look = await runOnHost({
+      alias,
+      deadlineMs: DIRECT_LOOK_MILLISECONDS + LOOK_GRACE_MILLISECONDS,
+      input: `${password}\n`,
+      words: [
+        'powershell',
+        '-NoProfile',
+        '-NonInteractive',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-File',
+        waitScriptPath,
+      ],
+    },);
+    /**
+     Stall line this look carries, or empty when it carries none.
+     */
+    const stallLine = await reportLook({
+      alias,
+      look,
+      state,
+    },);
+    if (stallLine !== '')
+      onLine(stallLine,);
+    /**
+     The look's kind.
+     */
+    const parsed = parseWindowsDirectLook(look.stdout,);
+    if (parsed.kind === 'gone')
+      throw new Error(`the Windows base machine ${machineId} on host ${alias} vanished before PowerShell Direct answered`,);
+    if (parsed.kind === 'ready')
+      return parsed.computer;
+    return await waitForAnswer();
+  }
+  /**
+   Computer name PowerShell Direct answered with.
+   */
+  const readyName = await waitForAnswer();
   onLine(`the Windows base first start on host ${alias} answers PowerShell Direct: ${readyName}`,);
   return readyName;
 }
+
+//endregion Waiting for the answer

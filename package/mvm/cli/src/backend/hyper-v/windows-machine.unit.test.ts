@@ -541,12 +541,12 @@ await describe({
             expect(notes.map(function name(note,) {
               return note.name;
             },)
-              .sort(),).toEqual(['win-1', 'win-2',],);
+              .toSorted(),).toEqual(['win-1', 'win-2',],);
             const listed = await hyperVBackend.list({ host: 'x13-win', },);
             expect(listed.map(function rowOf(row,) {
               return row.name;
             },)
-              .sort(),).toEqual(['win-1', 'win-2',],);
+              .toSorted(),).toEqual(['win-1', 'win-2',],);
             expect(listed.map(function rowOf(row,) {
               return row.state;
             },),).toEqual(['running', 'running',],);
