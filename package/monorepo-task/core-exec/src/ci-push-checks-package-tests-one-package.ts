@@ -215,7 +215,10 @@ export type ShardTools = RunTools & {
   /**
    Builds one folder as an imported dependency, once a run however many packages import it.
    */
-  readonly build: (folder: string, useFullBuild?: boolean) => Promise<OxlintProgramAnswer>;
+  readonly build: (
+    folder: string,
+    useFullBuild?: boolean,
+  ) => Promise<OxlintProgramAnswer>;
   /**
    Runs one part of one package's unit test files.
    */
