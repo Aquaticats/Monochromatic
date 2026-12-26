@@ -202,12 +202,9 @@ async function downloadAndInstall({
       .includes(FIREFOX_SIGNING_KEY_FINGERPRINT,);
   if (!matches) {
     /**
-     What the downloaded key holds, in words.
-     */
-    /**
      The primary key fingerprints gpg reported.
      */
-    const fingerprints = read.fingerprints;
+    const { fingerprints, } = read;
     /**
      What the downloaded key holds, in words.
      */

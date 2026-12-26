@@ -116,6 +116,7 @@ function programsOf({ fixture, }: { readonly fixture: StepFixture; },): string {
  The fixture with its stand-in `gpg` and `sudo`, and its `curl` answering the signing key.
 
  @param keyStatus - Status the fixture's curl answers the signing key address with
+
  @param keyBody - Body the fixture's curl answers the signing key address with
 
  @returns the disposable runner
@@ -158,7 +159,9 @@ export async function prepareFixture({
  Runs the prepare-runner program for one leg.
 
  @param fixture - Disposable runner
+
  @param packages - Crate folders the leg names
+
  @param env - Extra environment variables for the step
 
  @returns what the step left
@@ -247,13 +250,7 @@ export async function standInCalls(fixture: StepFixture,): Promise<readonly Stan
     fixture,
     name: CALLS_FILE,
   },);
-  return records.flatMap(function callOf(value: unknown,): readonly StandInCall[] {
-    /**
-     The call this line holds, when it is one.
-     */
-    const call = standInCallOf(value,);
-    return call === undefined ? [] : [call,];
-  },);
+  return records.flatMap(standInCallsOf,);
 }
 
 /**
@@ -261,16 +258,16 @@ export async function standInCalls(fixture: StepFixture,): Promise<readonly Stan
 
  @param value - Parsed JSON line
 
- @returns the call, or nothing when the line is not one
+ @returns one call, or no entries when the line is not a call
 
  @example
  ```ts
- const call = standInCallOf({ program: 'gpg', args: [], });
+ const calls = standInCallsOf({ program: 'gpg', args: [], });
  ```
  */
-function standInCallOf(value: unknown,): StandInCall | undefined {
-  if (((typeof value) !== 'object') || (value === null)) return undefined;
-  if ((!('program' in value)) || (!('args' in value))) return undefined;
+function standInCallsOf(value: unknown,): readonly StandInCall[] {
+  if (((typeof value) !== 'object') || (value === null)) return [];
+  if ((!('program' in value)) || (!('args' in value))) return [];
   /**
    The recorded program name.
    */
@@ -285,18 +282,18 @@ function standInCallOf(value: unknown,): StandInCall | undefined {
     value,
     'args',
   );
-  if (((typeof program) !== 'string') || (!Array.isArray(args,))) return undefined;
+  if (((typeof program) !== 'string') || (!Array.isArray(args,))) return [];
   /**
    The arguments that are strings.
    */
   const words = args.filter(function isWord(word: unknown,): word is string {
     return (typeof word) === 'string';
   },);
-  if (words.length !== args.length) return undefined;
-  return {
+  if (words.length !== args.length) return [];
+  return [{
     program,
     args: words,
-  };
+  },];
 }
 
 /**
