@@ -29,7 +29,10 @@ import {
   desktopHosts,
   PLATFORMS,
 } from '../dist/final/node/testing-music-player-release.mjs';
-import { machinesChosenBy, } from './machines-a-runs-on-expression-chooses-from-fixture.ts';
+import {
+  machinesChosenBy,
+  matrixKeysChosenBetween,
+} from './machines-a-runs-on-expression-chooses-from-fixture.ts';
 
 //region The step every Windows checkout needs
 
@@ -615,6 +618,24 @@ function matrixReferenceOf(value: string,): MatrixReference {
 }
 
 /**
+ The label one token of a matrix value holds, whether the value is the label or the JSON of it or of a list.
+
+ @param token - one comma-separated token of the value
+
+ @returns the token without the marks of YAML and JSON
+
+ @example
+ ```ts
+ labelInJson('\'["windows-latest"',); // 'windows-latest'
+ ```
+ */
+function labelInJson(token: string,): string {
+  return ['\'', '"', '[', ']',].reduce(function without(label, mark,) {
+    return label.replaceAll(mark, '',);
+  }, token,);
+}
+
+/**
  Whether a job runs on Windows: by a plain `runs-on` label, by a static matrix leg, by a release plan matrix leg, or not.
 
  @param options - the workflow path and the job
@@ -643,6 +664,18 @@ function windowsRunKindOf({
     const chosen = machinesChosenBy(value,);
     if (chosen.some(isWindowsRunner,)) return 'runs-on';
     if (chosen.length > 0) continue;
+    const eitherKey = matrixKeysChosenBetween(value,);
+    if (eitherKey.length > 0) {
+      for (const key of eitherKey) {
+        const labels = matrixValuesOf({ matrixLines, key, },)
+          .map(labelInJson,);
+        if (labels.length === 0) {
+          throw new Error(`${workflowPath}: job ${job.id} has matrix.${key}, whose values this check cannot resolve.`,);
+        }
+        if (labels.some(isWindowsRunner,)) return 'matrix';
+      }
+      continue;
+    }
     const reference = matrixReferenceOf(value,);
     if (reference === UNRESOLVED_RUNS_ON) {
       if (value.includes('${{',)) {
@@ -861,6 +894,26 @@ await describe({
                 ],
               },
             },),).toBe('matrix',);
+            // A choice between two keys of the matrix is read at both of them, the JSON one included.
+            for (const [preferred, kind,] of [
+              ['\'["windows-latest", "its-cache"]\'', 'matrix',],
+              ['\'["a-linux-machine", "its-cache"]\'', 'not-windows',],
+            ] as const) {
+              expect(windowsRunKindOf({
+                workflowPath: 'invented.yml',
+                job: {
+                  id: 'build',
+                  lines: [
+                    '    strategy:',
+                    '      matrix:',
+                    '        include:',
+                    '        - runner: ubuntu-latest',
+                    `          preferred: ${preferred}`,
+                    '    runs-on: ${'.concat('{ (vars.ON == \'true\') && matrix.runner || fromJSON(matrix.preferred) }}',),
+                  ],
+                },
+              },),).toBe(kind,);
+            }
           },
         },),
         it({
