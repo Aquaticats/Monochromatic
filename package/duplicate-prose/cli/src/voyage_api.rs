@@ -1,47 +1,22 @@
 //! What:
-//!     The Voyage embedding contract duplicate-prose uses:
-//!     the model,
-//!     its vector width,
-//!     its price table,
+//!     The shared Voyage contract duplicate-prose uses:
+//!     the model names and prices,
 //!     the request limits,
-//!     the HTTP request with retry and size-splitting signals,
-//!     and the validation of an embedding answer.
+//!     the HTTP transport with retries,
+//!     and the validation helpers both the embed and score commands read.
 //! Why:
 //!     One module owns every number and address that comes from Voyage,
 //!     so a changed model,
-//!     price or response shape is fixed in one place.
+//!     price or response shape is fixed in one place for embeddings and rerankers alike.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // voyageApi.ts
 //! export const VOYAGE_MODEL = 'voyage-4-large';
-//! export class VoyageClient { embed(texts: string[], key: string): ParsedEmbedding }
+//! export const MODEL_PRICES = [...];
+//! export class VoyageClient { sendWithRetries(body, key, parse): T }
 //! ```
 
-/// Import the deserializer derive for the response body.
-/// What:
-///     `Deserialize` is the trait behind the derive that reads JSON object fields into a struct;
-///     its sibling `Serialize` writes the other way.
-/// Why:
-///     Voyage's answer is JSON and must be checked field by field before any vector is stored.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: JSON.parse(text) as VoyageResponse.
-/// ```
-use serde::Deserialize;
-/// Import the serializer derive for the request body.
-/// What:
-///     `Serialize` is the trait behind the derive that writes a Rust struct as JSON;
-///     its sibling `Deserialize` reads JSON back into a struct.
-/// Why:
-///     The request body is one JSON object whose field names are the API's names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: JSON.stringify(request).
-/// ```
-use serde::Serialize;
 /// Import the JSON macro used to parse an error body only for its message.
 /// What:
 ///     `serde_json::from_str` reads a JSON text into a generic `Value` when the fields are not known;
@@ -59,7 +34,8 @@ use serde_json::Value;
 /// What:
 ///     `thread::sleep(duration)` stops the current thread for that span.
 /// Why:
-///     A 429 or 5xx answer must wait before the same request is tried again.
+///     A 429,
+/// 5xx or lost connection must wait before the same request is tried again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -116,6 +92,18 @@ use ureq::tls::RootCerts;
 /// // // Node's fetch uses the platform store by default.
 /// ```
 use ureq::tls::TlsConfig;
+/// Import the deserialize and serialize derives used by the two API modules.
+/// What:
+///     `Deserialize` reads JSON into a struct;
+///     its sibling `Serialize` writes a struct as JSON.
+/// Why:
+///     The shared token-usage field is read from both embedding and rerank answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: JSON.parse(text) as TokenUsage.
+/// ```
+use serde::Deserialize;
 
 /// What:
 ///     The single embedding model this version asks for.
@@ -143,8 +131,8 @@ pub const VOYAGE_VECTOR_WIDTH: usize = 1024;
 /// What:
 ///     The default Voyage embeddings address this tool posts to.
 /// Why:
-///     The command's default endpoint is fixed here,
-///     and tests override it only through `DUPLICATE_PROSE_VOYAGE_ENDPOINT`.
+///     The embed command's default endpoint is fixed here,
+///     and tests override it only through its endpoint variable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -215,7 +203,8 @@ pub const MAX_TOKENS_PER_REQUEST: usize = 120_000;
 pub const ESTIMATED_CHARS_PER_TOKEN: usize = 4;
 
 /// What:
-///     How long the tool waits before its first retry after a 429 or 5xx answer.
+///     How long the tool waits before its first retry after a 429,
+///     5xx or lost connection.
 /// Why:
 ///     Chosen by Claude for this build:
 ///     long enough to let a brief rate limit clear and to be measurable in the retry test,
@@ -229,7 +218,8 @@ pub const ESTIMATED_CHARS_PER_TOKEN: usize = 4;
 pub const VOYAGE_FIRST_RETRY_WAIT: Duration = Duration::from_millis(200);
 
 /// What:
-///     The most times one request is tried after 429 or 5xx answers,
+///     The most times one request is tried after 429,
+///     5xx or transport failures,
 ///     counting the first try.
 /// Why:
 ///     A bound stops a permanent outage from waiting forever;
@@ -339,12 +329,26 @@ pub struct ModelPrice {
 ///   readOn: '2026-12-26',
 /// }];
 /// ```
-pub const MODEL_PRICES: &[ModelPrice] = &[ModelPrice {
-    model: "voyage-4-large",
-    us_dollars_per_million_tokens: 0.12,
-    source_url: "https://docs.voyageai.com/docs/pricing",
-    read_on: "2026-12-26",
-}];
+pub const MODEL_PRICES: &[ModelPrice] = &[
+    ModelPrice {
+        model: "voyage-4-large",
+        us_dollars_per_million_tokens: 0.12,
+        source_url: "https://docs.voyageai.com/docs/pricing",
+        read_on: "2026-12-26",
+    },
+    ModelPrice {
+        model: "rerank-3-lite",
+        us_dollars_per_million_tokens: 0.02,
+        source_url: "https://docs.voyageai.com/docs/pricing",
+        read_on: "2026-12-26",
+    },
+    ModelPrice {
+        model: "rerank-2.5",
+        us_dollars_per_million_tokens: 0.05,
+        source_url: "https://docs.voyageai.com/docs/pricing",
+        read_on: "2026-12-26",
+    },
+];
 
 /// What:
 ///     Finds the price row for one model name.
@@ -354,13 +358,16 @@ pub const MODEL_PRICES: &[ModelPrice] = &[ModelPrice {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function priceFor(model: string): ModelPrice {
+/// function priceFor(model: string, command: string): ModelPrice {
 ///   const found = MODEL_PRICES.find((row) => row.model === model);
 ///   if (!found) throw new Error(`no price is recorded for ${model}`);
 ///   return found;
 /// }
 /// ```
-pub fn price_for(model: &str) -> Result<&'static ModelPrice, String> {
+pub fn price_for(
+    model: &str,
+    command: &'static str,
+) -> Result<&'static ModelPrice, String> {
     // `iter().find` visits the table and stops at the first row whose model matches.
     if let Some(row) = MODEL_PRICES.iter().find(|row| return row.model == model) {
         // `Ok(row)` wraps the found borrowed row as the success case.
@@ -368,7 +375,7 @@ pub fn price_for(model: &str) -> Result<&'static ModelPrice, String> {
     }
     // `format!` builds the refusal naming the model and what to do.
     return Err(format!(
-        "{model}: no price is recorded for this model; add its price from https://docs.voyageai.com/docs/pricing to MODEL_PRICES, then run duplicate-prose embed again"
+        "{model}: no price is recorded for this model; add its price from https://docs.voyageai.com/docs/pricing to MODEL_PRICES, then run duplicate-prose {command} again"
     ));
 }
 
@@ -413,47 +420,7 @@ pub(crate) fn cost_us_dollars(
 }
 
 /// What:
-///     One request body sent to Voyage's embeddings endpoint.
-/// Why:
-///     The JSON names `model`,
-///     `input` and `truncation` exactly,
-///     and deliberately has no `input_type` because this tool embeds passages themselves.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type EmbeddingRequest = { model: string; input: string[]; truncation: false };
-/// ```
-#[derive(Serialize)]
-struct EmbeddingRequest<'a> {
-    /// The model name every vector in the answer belongs to.
-    model: &'static str,
-    /// The passage texts in the order the answer's indexes refer to.
-    input: &'a [&'a str],
-    /// False asks Voyage to refuse an over-long text rather than silently cut it.
-    truncation: bool,
-}
-
-/// What:
-///     One embedding entry of Voyage's answer.
-/// Why:
-///     Its `index` says which request text the vector belongs to,
-///     so a reordered answer cannot be paired with the wrong hash.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type EmbeddingItem = { index: number; embedding: number[] };
-/// ```
-#[derive(Deserialize)]
-struct EmbeddingItem {
-    /// Zero-based position of this vector in the request's input list.
-    index: usize,
-    /// The float numbers of this vector,
-    /// expected to have `VOYAGE_VECTOR_WIDTH` entries.
-    embedding: Vec<f32>,
-}
-
-/// What:
-///     The token usage section of Voyage's answer.
+///     The token usage section of a Voyage answer.
 /// Why:
 ///     The answer is the only authority for the real token count that the cost row stores.
 ///
@@ -462,115 +429,9 @@ struct EmbeddingItem {
 /// type TokenUsage = { total_tokens: number };
 /// ```
 #[derive(Deserialize)]
-struct TokenUsage {
-    /// Total tokens Voyage counted across every input text of one request.
-    total_tokens: u64,
-}
-
-/// What:
-///     The fields of Voyage's embeddings answer this tool reads.
-/// Why:
-///     Only `data` and `usage.total_tokens` are needed to validate,
-///     store and cost the answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type EmbeddingResponse = { data: EmbeddingItem[]; usage: TokenUsage };
-/// ```
-#[derive(Deserialize)]
-struct EmbeddingResponse {
-    /// One item per requested text.
-    data: Vec<EmbeddingItem>,
-    /// The token usage of this request.
-    usage: TokenUsage,
-}
-
-/// What:
-///     The validated answer of one embedding request.
-/// Why:
-///     The caller receives vectors in request order and the real token count,
-///     or no value at all when the answer had a wrong count or width.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ParsedEmbedding = { vectors: number[][]; tokens: number };
-/// ```
-#[derive(Debug)]
-pub(crate) struct ParsedEmbedding {
-    /// Vectors in the same order as the texts sent,
-    /// each of width `VOYAGE_VECTOR_WIDTH`.
-    pub vectors: Vec<Vec<f32>>,
-    /// Total tokens reported by Voyage for this request.
-    pub tokens: u64,
-}
-
-/// What:
-///     Reads and validates one Voyage embeddings answer body.
-/// Why:
-///     A wrong count or width must stop the run before any vector is stored,
-///     and the error names both the expected and the received number.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function parseEmbeddingResponse(body: string, expectedCount: number): ParsedEmbedding
-/// ```
-pub(crate) fn parse_embedding_response(
-    body: &str,
-    expected_count: usize,
-) -> Result<ParsedEmbedding, String> {
-    // `serde_json::from_str` reads the response JSON into the typed struct.
-    let response: EmbeddingResponse = serde_json::from_str(body).map_err(|error| {
-        return format!(
-            "Voyage API returned an embedding answer that is not valid JSON: {error}; report this defect, then run duplicate-prose embed again"
-        );
-    })?;
-    if response.data.len() != expected_count {
-        return Err(format!(
-            "Voyage API returned {} embeddings for {expected_count} texts; check the endpoint and report this defect, then run duplicate-prose embed again",
-            response.data.len()
-        ));
-    }
-    // `vec![None; expected_count]` makes one empty slot per requested text, filled by each item's index.
-    let mut ordered: Vec<Option<Vec<f32>>> = vec![None; expected_count];
-    for item in response.data {
-        if item.index >= expected_count {
-            return Err(format!(
-                "Voyage API returned embedding index {} for {expected_count} texts; check the endpoint and report this defect, then run duplicate-prose embed again",
-                item.index
-            ));
-        }
-        if item.embedding.len() != VOYAGE_VECTOR_WIDTH {
-            return Err(format!(
-                "Voyage API returned {} numbers for embedding index {} where {VOYAGE_VECTOR_WIDTH} are expected; check the model and report this defect, then run duplicate-prose embed again",
-                item.embedding.len(),
-                item.index
-            ));
-        }
-        if ordered[item.index].is_some() {
-            return Err(format!(
-                "Voyage API returned embedding index {} more than once; check the endpoint and report this defect, then run duplicate-prose embed again",
-                item.index
-            ));
-        }
-        // `Some(item.embedding)` stores the vector at its own index as the present case of `Option`.
-        ordered[item.index] = Some(item.embedding);
-    }
-    // `Vec::with_capacity` reserves room for the validated vectors in request order.
-    let mut vectors: Vec<Vec<f32>> = Vec::with_capacity(expected_count);
-    for (position, slot) in ordered.into_iter().enumerate() {
-        // `let Some(vector) = slot else` refuses a missing index instead of skipping it.
-        let Some(vector) = slot else {
-            return Err(format!(
-                "Voyage API returned no embedding for index {position}; check the endpoint and report this defect, then run duplicate-prose embed again"
-            ));
-        };
-        vectors.push(vector);
-    }
-    // `Ok(ParsedEmbedding { ... })` wraps the checked vectors and token count as the success result.
-    return Ok(ParsedEmbedding {
-        vectors,
-        tokens: response.usage.total_tokens,
-    });
+pub(crate) struct TokenUsage {
+    /// Total tokens Voyage counted for one request.
+    pub(crate) total_tokens: u64,
 }
 
 /// What:
@@ -665,7 +526,8 @@ pub(crate) fn is_too_large_refusal(
 }
 
 /// What:
-///     The wait before retry number `retries_done` after a 429 or 5xx answer.
+///     The wait before retry number `retries_done` after a 429,
+///     5xx or lost connection.
 /// Why:
 ///     The waits double on each retry so a busy provider gets more room,
 ///     and one named function keeps the growth rule in one place for the tests.
@@ -691,7 +553,7 @@ pub(crate) fn retry_wait_after(retries_done: usize) -> Duration {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PostOutcome = { kind: 'answer'; body: string } | { kind: 'too-large' } | { kind: 'retryable'; status: number } | { kind: 'stop'; message: string };
+/// type PostOutcome = { kind: 'answer'; body: string } | { kind: 'too-large' } | { kind: 'retryable'; reason: string; advice: string } | { kind: 'stop'; message: string };
 /// ```
 enum PostOutcome {
     /// A 2xx answer whose body still needs JSON validation.
@@ -699,33 +561,15 @@ enum PostOutcome {
     /// A refusal that says the batch was too large,
     /// to be split in halves.
     TooLarge,
-    /// A 429 or 5xx status that may be tried again after a wait.
-    Retryable(u16),
+    /// A 429,
+    /// 5xx or transport failure that may be tried again after a wait;
+    /// the reason names the failure and the advice says what to check.
+    Retryable {
+        reason: String,
+        advice: String,
+    },
     /// A refusal or transport failure that stops the run.
     Stop(String),
-}
-
-/// What:
-///     One call to the embedding API with retry for 429 and 5xx answers.
-/// Why:
-///     The embedding command gives the client one batch and gets back validated vectors,
-///     a signal to split the batch in halves,
-///     or a final message naming the status and fix.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class VoyageClient {
-///   endpoint: string;
-///   agent: Agent;
-///   embed(texts: string[], key: string): ParsedEmbedding // throws TooLarge or Stop
-/// }
-/// ```
-pub(crate) struct VoyageClient {
-    /// The URL every request is posted to.
-    endpoint: String,
-    /// The HTTP agent that holds TLS settings,
-    /// proxy settings and the request timeout.
-    agent: Agent,
 }
 
 /// What:
@@ -746,10 +590,33 @@ pub(crate) enum VoyageFailure {
 }
 
 /// What:
-///     Builds and uses the one HTTP client for Voyage embedding requests.
+///     Builds and uses the one HTTP client for Voyage requests.
 /// Why:
 ///     One agent keeps the TLS choice,
-///     the platform certificate verifier and the proxy from the environment.
+///     the platform certificate verifier and the proxy from the environment,
+///     and one retry loop serves embeddings and rerankers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class VoyageClient { /* methods below */ }
+/// ```
+pub(crate) struct VoyageClient {
+    /// The URL every request is posted to.
+    pub(crate) endpoint: String,
+    /// The HTTP agent that holds TLS settings,
+    /// proxy settings and the request timeout.
+    agent: Agent,
+    /// The command name printed in diagnostics,
+    /// `embed` or `score`.
+    pub(crate) command: &'static str,
+}
+
+/// What:
+///     Sends requests and classifies status and transport failures.
+/// Why:
+///     The embed and score commands share this one implementation of TLS,
+///     key forwarding,
+///     retry waits and refusal messages.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -757,16 +624,19 @@ pub(crate) enum VoyageFailure {
 /// ```
 impl VoyageClient {
     /// What:
-    ///     Creates the client for one endpoint.
+    ///     Creates the client for one endpoint and one command diagnostic name.
     /// Why:
     ///     The default endpoint is the real Voyage address and tests pass a loopback stand-in address;
     ///     both still use the platform verifier and the environment's `HTTPS_PROXY`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// static new(endpoint: string): VoyageClient
+    /// static new(endpoint: string, command: string): VoyageClient
     /// ```
-    pub(crate) fn new(endpoint: String) -> VoyageClient {
+    pub(crate) fn new(
+        endpoint: String,
+        command: &'static str,
+    ) -> VoyageClient {
         // `.root_certs(RootCerts::PlatformVerifier)` makes rustls trust the platform store and `SSL_CERT_FILE`.
         let tls_config = TlsConfig::builder()
             .root_certs(RootCerts::PlatformVerifier)
@@ -781,14 +651,18 @@ impl VoyageClient {
         return VoyageClient {
             endpoint,
             agent,
+            command,
         };
     }
 
     /// What:
-    ///     Sends one batch of texts,
-    ///     retrying 429 and 5xx answers with growing waits up to the attempt bound.
+    ///     Sends one encoded request body,
+    ///     retrying 429,
+    ///     5xx and transport failures with growing waits up to the attempt bound,
+    ///     then parses the answer with the caller's parser.
     /// Why:
-    ///     A transient refusal or server error should not stop a paid run,
+    ///     A transient refusal,
+    ///     server error or lost connection should not stop a paid run,
     ///     while a permanent refusal must end with the status and what to do.
     ///
     /// # Errors
@@ -798,23 +672,35 @@ impl VoyageClient {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// embed(texts: string[], key: string): ParsedEmbedding // throws { kind: 'too-large' } or { kind: 'stop', message }
+    /// sendWithRetries<T>(body: string, key: string, operation: string, parse: (body: string) => T): T
     /// ```
-    pub(crate) fn embed(
+    pub(crate) fn send_with_retries<T, Parse>(
         &self,
-        texts: &[&str],
+        body: &str,
         key: &str,
-    ) -> Result<ParsedEmbedding, VoyageFailure> {
+        operation: &str,
+        parse: Parse,
+    ) -> Result<T, VoyageFailure>
+    where
+        // What:     `Parse: Fn(&str) -> Result<T, String>` is a callback that turns one answer body into `T`;
+        //           `Fn` lets the retry loop call the same parser again after a retry.
+        // Why:      Each command validates its own answer shape without this shared loop knowing the fields.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // type Parse<T> = (body: string) => T;
+        // ```
+        Parse: Fn(&str) -> Result<T, String>,
+    {
         // `retries_done` counts how many retry waits have already happened.
         let mut retries_done: usize = 0;
         loop {
             // `post_once` sends one HTTP request and returns its classified outcome.
-            let outcome: PostOutcome = self.post_once(texts, key);
+            let outcome: PostOutcome = self.post_once(body, key, operation);
             match outcome {
-                PostOutcome::Answer(body) => {
-                    // `parse_embedding_response` checks count, width and indexes before returning vectors.
-                    return parse_embedding_response(body.as_str(), texts.len())
-                        .map_err(VoyageFailure::Stop);
+                PostOutcome::Answer(answer_body) => {
+                    // The caller's parser checks the fields before anything is stored.
+                    return parse(answer_body.as_str()).map_err(VoyageFailure::Stop);
                 }
                 PostOutcome::TooLarge => {
                     return Err(VoyageFailure::TooLarge);
@@ -822,11 +708,15 @@ impl VoyageClient {
                 PostOutcome::Stop(message) => {
                     return Err(VoyageFailure::Stop(message));
                 }
-                PostOutcome::Retryable(status) => {
+                PostOutcome::Retryable {
+                    reason,
+                    advice,
+                } => {
                     // The first attempt counts as one try, so `retries_done + 1` attempts have been made.
                     if retries_done + 1 >= VOYAGE_MAX_ATTEMPTS {
                         return Err(VoyageFailure::Stop(format!(
-                            "Voyage API answered HTTP {status} after {VOYAGE_MAX_ATTEMPTS} attempts; wait for the rate limit or outage to clear, then run duplicate-prose embed again"
+                            "{reason} after {VOYAGE_MAX_ATTEMPTS} attempts; {advice}, then run duplicate-prose {} again",
+                            self.command
                         )));
                     }
                     // `retry_wait_after` gives the doubling wait for this retry.
@@ -841,46 +731,37 @@ impl VoyageClient {
     /// What:
     ///     Sends one request body and classifies the response without waiting.
     /// Why:
-    ///     Separating the single attempt from the retry loop keeps the status rules and body validation readable.
+    ///     Separating the single attempt from the retry loop keeps the status,
+    ///     transport and body rules readable.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// postOnce(texts: string[], key: string): PostOutcome
+    /// postOnce(body: string, key: string, operation: string): PostOutcome
     /// ```
     fn post_once(
         &self,
-        texts: &[&str],
+        body: &str,
         key: &str,
+        operation: &str,
     ) -> PostOutcome {
-        // The request struct keeps `input_type` absent and `truncation` false.
-        let request: EmbeddingRequest<'_> = EmbeddingRequest {
-            model: VOYAGE_MODEL,
-            input: texts,
-            truncation: false,
-        };
-        // `serde_json::to_string` builds the JSON body once for this attempt.
-        let body: String = match serde_json::to_string(&request) {
-            Ok(encoded) => encoded,
-            Err(error) => {
-                return PostOutcome::Stop(format!(
-                    "cannot encode the Voyage embedding request: {error}; report this defect, then run duplicate-prose embed again"
-                ));
-            }
-        };
         // `.header("authorization", ...)` sends the key unchanged as `Bearer <value>`.
         let response_result = self
             .agent
             .post(self.endpoint.as_str())
             .header("authorization", format!("Bearer {key}"))
             .header("content-type", "application/json")
-            .send(body.as_str());
+            .send(body);
         let mut response = match response_result {
             Ok(answer) => answer,
             Err(error) => {
-                return PostOutcome::Stop(format!(
-                    "{}: cannot send the Voyage embedding request: {error}; check the network connection and HTTPS_PROXY, then run duplicate-prose embed again",
-                    self.endpoint
-                ));
+                // A refused, reset or timed-out connection is tried again like a 5xx.
+                return PostOutcome::Retryable {
+                    reason: format!(
+                        "{}: cannot send the Voyage {operation} request: {error}",
+                        self.endpoint
+                    ),
+                    advice: "check the network connection and HTTPS_PROXY".to_string(),
+                };
             }
         };
         let status: u16 = response.status().as_u16();
@@ -894,10 +775,14 @@ impl VoyageClient {
             {
                 Ok(text) => text,
                 Err(error) => {
-                    return PostOutcome::Stop(format!(
-                        "{}: cannot read the Voyage embedding answer: {error}; check the network connection and run duplicate-prose embed again",
-                        self.endpoint
-                    ));
+                    // A connection cut during the answer is retried too.
+                    return PostOutcome::Retryable {
+                        reason: format!(
+                            "{}: cannot read the Voyage {operation} answer: {error}",
+                            self.endpoint
+                        ),
+                        advice: "check the network connection".to_string(),
+                    };
                 }
             };
             return PostOutcome::Answer(text);
@@ -905,17 +790,22 @@ impl VoyageClient {
         if status == 401 {
             // The body is deliberately left out because Voyage's refusal may repeat the key.
             return PostOutcome::Stop(format!(
-                "Voyage API answered HTTP 401; either {VOYAGE_API_KEY_ENV} is not a valid Voyage key, or the stand-in stopped working because the terminal this tool was started from was closed; start the tool again from an open terminal with `duplicate-prose embed` or `secret run -- duplicate-prose embed`, then run it again. Everything already stored stays, so nothing is paid for twice"
+                "Voyage API answered HTTP 401; either {VOYAGE_API_KEY_ENV} is not a valid Voyage key, or the stand-in stopped working because the terminal this tool was started from was closed; start the tool again from an open terminal with `duplicate-prose {}` or `secret run -- duplicate-prose {}`, then run it again. Everything already stored stays, so nothing is paid for twice",
+                self.command, self.command
             ));
         }
         if status == 403 {
             // The body is deliberately left out because Voyage's refusal may repeat the key.
             return PostOutcome::Stop(format!(
-                "Voyage API answered HTTP 403; check that {VOYAGE_API_KEY_ENV} may call Voyage from this address, then run duplicate-prose embed again"
+                "Voyage API answered HTTP 403; check that {VOYAGE_API_KEY_ENV} may call Voyage from this address, then run duplicate-prose {} again",
+                self.command
             ));
         }
         if status == 429 || (500..=599).contains(&status) {
-            return PostOutcome::Retryable(status);
+            return PostOutcome::Retryable {
+                reason: format!("Voyage API answered HTTP {status}"),
+                advice: "wait for the rate limit or outage to clear".to_string(),
+            };
         }
         // For every other refusal, read a bounded body to detect and explain the refusal.
         let error_body: String = match response
@@ -927,7 +817,8 @@ impl VoyageClient {
             Ok(text) => text,
             Err(error) => {
                 return PostOutcome::Stop(format!(
-                    "Voyage API answered HTTP {status} and its answer could not be read: {error}; check the request and run duplicate-prose embed again"
+                    "Voyage API answered HTTP {status} and its answer could not be read: {error}; check the request and run duplicate-prose {} again",
+                    self.command
                 ));
             }
         };
@@ -937,11 +828,13 @@ impl VoyageClient {
         let message: String = provider_message(error_body.as_str());
         if message.is_empty() {
             return PostOutcome::Stop(format!(
-                "Voyage API answered HTTP {status}; check the request and run duplicate-prose embed again"
+                "Voyage API answered HTTP {status}; check the request and run duplicate-prose {} again",
+                self.command
             ));
         }
         return PostOutcome::Stop(format!(
-            "Voyage API answered HTTP {status}: {message}; check the request and run duplicate-prose embed again"
+            "Voyage API answered HTTP {status}: {message}; check the request and run duplicate-prose {} again",
+            self.command
         ));
     }
 }

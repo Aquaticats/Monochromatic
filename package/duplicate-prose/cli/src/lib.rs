@@ -3,8 +3,9 @@
 //!     it reads the repository settings,
 //!     lists tracked Markdown files,
 //!     extracts passages,
-//!     prints them as JSON Lines
-//!     and embeds them with Voyage into one SQLite file.
+//!     prints them as JSON Lines,
+//!     embeds them with Voyage into one SQLite file,
+//!     and scores their nearest pairs with Voyage's rerankers.
 //! Why:
 //!     Keeping the scan and embedding in a library lets integration tests and speed tests call the same code
 //!     while the binary only parses arguments and reports errors.
@@ -14,12 +15,25 @@
 //! // export { embedPassages, listPassages, passagesOfMarkdown, MINIMUM_PASSAGE_WORDS } from './scan.ts';
 //! ```
 
+/// Declare the module that writes command summary lines.
+/// What:
+///     `mod command_output;` links `src/command_output.rs` into this crate as a private module.
+/// Why:
+///     The embed and score commands share one summary writer.
+#[path = "command_output.rs"]
+mod command_output;
 /// Declare the module that embeds missing passage texts with Voyage.
 /// What:
 ///     `mod embeddings;` links `src/embeddings.rs` into this crate as a private module.
 /// Why:
 ///     The binary calls its entry point for the `embed` subcommand and tests time its per-passage work.
 mod embeddings;
+/// Declare the module that owns the embeddings endpoint answer shape.
+/// What:
+///     `mod embedding_api;` links `src/embedding_api.rs` into this crate as a private module.
+/// Why:
+///     The embed command sends its request through this module and tests validate its answer parser.
+mod embedding_api;
 /// Declare the module that asks `file-enforcer outputs` for generated whole-file paths.
 /// What:
 ///     `mod generated_paths;` links `src/generated_paths.rs` into this crate as a private module.
@@ -40,6 +54,42 @@ mod listing;
 /// Why:
 ///     Both the listing and the speed tests extract passages from source text.
 mod passages;
+/// Declare the module that owns the rerank endpoint contract.
+/// What:
+///     `mod rerank_api;` links `src/rerank_api.rs` into this crate as a private module.
+/// Why:
+///     The score command sends rerank requests through its client and constants.
+mod rerank_api;
+/// Declare the module that runs the `score` command.
+/// What:
+///     `mod scoring;` links `src/scoring.rs` into this crate as a private module.
+/// Why:
+///     The binary calls its entry point for the `score` subcommand.
+mod scoring;
+/// Declare the module that builds the passage index and candidate pairs.
+/// What:
+///     `mod scoring_index;` links `src/scoring_index.rs` into this crate as a private module.
+/// Why:
+///     The score command loads vectors as bytes and searches nearest neighbours through it.
+mod scoring_index;
+/// Declare the module that plans missing directions and rerank request tasks.
+/// What:
+///     `mod scoring_requests;` links `src/scoring_requests.rs` into this crate as a private module.
+/// Why:
+///     The score command shapes both estimate and real requests through it.
+mod scoring_requests;
+/// Declare the module that holds the score command's named settings.
+/// What:
+///     `mod scoring_settings;` links `src/scoring_settings.rs` into this crate as a private module.
+/// Why:
+///     Every plan number lives in one named constant.
+mod scoring_settings;
+/// Declare the module that runs rerank workers and the batching writer.
+/// What:
+///     `mod scoring_workers;` links `src/scoring_workers.rs` into this crate as a private module.
+/// Why:
+///     The score command sends several requests at once and stores their answers in batches.
+mod scoring_workers;
 /// Declare the module that reads and checks the settings file.
 /// What:
 ///     `mod settings;` links `src/settings.rs` as a private module.
@@ -67,6 +117,12 @@ mod vector_store;
 /// Why:
 ///     The embedding command needs the client and tests read the public retry constant and names.
 mod voyage_api;
+/// Declare the module that reads the key and endpoint for both commands.
+/// What:
+///     `mod voyage_connection;` links `src/voyage_connection.rs` into this crate as a private module.
+/// Why:
+///     Both commands share the same key and endpoint messages.
+mod voyage_connection;
 
 /// Re-export the embedding command entry point.
 /// What:
@@ -74,6 +130,46 @@ mod voyage_api;
 /// Why:
 ///     The binary and integration tests can run the command without process startup.
 pub use embeddings::embed_passages;
+/// Re-export the scoring command entry point.
+/// What:
+///     `pub use` exposes `score_passages` from the private scoring module at the crate root.
+/// Why:
+///     The binary and integration tests can run the command without process startup.
+pub use scoring::score_passages;
+/// Re-export the score command's named settings.
+/// What:
+///     The neighbour count,
+///     thread default,
+///     request default,
+///     second-model threshold,
+///     equal-text score and batch wait are public constants.
+/// Why:
+///     Tests and callers use the named settings instead of repeating the plan's numbers.
+pub use scoring_settings::{
+    DEFAULT_REQUESTS_AT_ONCE,
+    DEFAULT_SEARCH_THREADS,
+    IDENTICAL_TEXT_SCORE,
+    NEAREST_NEIGHBOURS_PER_PASSAGE,
+    SCORE_COMMIT_BATCH_WAIT,
+    SECOND_MODEL_THRESHOLD,
+};
+/// Re-export the rerank constants that tests and callers name directly.
+/// What:
+///     The two models,
+///     the instruction,
+///     the rerank endpoint variable and URL,
+///     and both request limits are public constants.
+/// Why:
+///     Integration tests derive their expected request bodies and keys from these names.
+pub use rerank_api::{
+    MAX_RERANK_DOCUMENTS_PER_REQUEST,
+    MAX_RERANK_TOKENS_PER_REQUEST,
+    RERANK_INSTRUCTION,
+    RERANK_INSTRUCTED_MODEL,
+    RERANK_LITE_MODEL,
+    VOYAGE_RERANK_ENDPOINT_ENV,
+    VOYAGE_RERANK_URL,
+};
 /// Re-export the passage record for tests and library callers.
 /// What:
 ///     `pub use` exposes an item from a private module at the crate root.
@@ -106,6 +202,13 @@ pub use vector_store::{
     DATABASE_FILE_NAME,
     SCHEMA_VERSION,
 };
+/// Re-export the rerank score store module at the crate root for the scoring modules.
+/// What:
+///     `pub(crate) use` lets sibling modules name `crate::rerank_store`;
+///     its sibling `embedding_store` holds the embedding row methods.
+/// Why:
+///     The score planning and worker modules share the stored-score row types.
+pub(crate) use vector_store::rerank_store;
 /// Re-export the Voyage constants that tests and callers name directly.
 /// What:
 ///     The API key variable,
@@ -150,3 +253,17 @@ mod embeddings_speed_tests;
 #[cfg(all(test, unix))]
 #[path = "passages_speed_tests.rs"]
 mod passages_speed_tests;
+/// Declare the speed test of grouping rerank directions into requests.
+/// What:
+///     `mod scoring_speed_tests;` compiles `src/scoring_speed_tests.rs` only in tests on Unix,
+///     where the helper's processor clock exists.
+/// Why:
+///     Every crate this repository builds has an automatic test of how fast its work is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // scoring-speed.unit.test.ts
+/// ```
+#[cfg(all(test, unix))]
+#[path = "scoring_speed_tests.rs"]
+mod scoring_speed_tests;

@@ -68,10 +68,10 @@ use tempfile::{
 #[test]
 fn a_newer_schema_version_is_refused() {
     let path: PathBuf = PathBuf::from("fixture-index.sqlite");
-    ensure_supported_version(path.as_path(), SCHEMA_VERSION)
+    ensure_supported_version(path.as_path(), SCHEMA_VERSION, "embed")
         .expect("the current version is supported");
     let newer: i64 = SCHEMA_VERSION + 1;
-    let error: String = ensure_supported_version(path.as_path(), newer)
+    let error: String = ensure_supported_version(path.as_path(), newer, "embed")
         .expect_err("a newer version must be refused");
     assert!(error.contains("fixture-index.sqlite"));
     assert!(error.contains(&format!("version {newer}")));
@@ -93,7 +93,7 @@ fn a_newer_schema_version_is_refused() {
 #[test]
 fn a_negative_schema_version_is_refused() {
     let path: PathBuf = PathBuf::from("fixture-index.sqlite");
-    let error: String = ensure_supported_version(path.as_path(), -1)
+    let error: String = ensure_supported_version(path.as_path(), -1, "embed")
         .expect_err("a negative version must be refused");
     assert!(error.contains("is invalid"));
 }
@@ -146,5 +146,5 @@ fn the_root_walk_stops_at_the_nearest_git_entry() {
 fn the_database_names_match_the_brief() {
     assert_eq!(DATABASE_DIRECTORY, ".duplicate-prose.local.dir");
     assert_eq!(DATABASE_FILE_NAME, "index.sqlite");
-    assert_eq!(SCHEMA_VERSION, 1);
+    assert_eq!(SCHEMA_VERSION, 2);
 }
