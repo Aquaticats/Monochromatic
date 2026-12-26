@@ -521,7 +521,7 @@ fn run_case(
 /// Fill the control's mounted dataset with the tree every case starts from.
 fn fill_the_tree() {
     write_file("plain.txt", b"plain\n");
-    for index in 1..=6 {
+    for index in 1..=100 {
         write_file(
             format!("keep/f{index}/file.txt").as_str(),
             format!("file {index}\n").as_bytes(),
@@ -549,7 +549,14 @@ fn the_pool_difference_agrees_with_the_full_walk_for_each_change() {
     std::fs::create_dir_all(MOUNT).expect("the mount folder");
     let _created: String = zfs_line(
         &fixture,
-        &["create", "-o", format!("mountpoint={MOUNT}").as_str(), dataset.as_str()],
+        &[
+            "create",
+            "-o",
+            "atime=off",
+            "-o",
+            format!("mountpoint={MOUNT}").as_str(),
+            dataset.as_str(),
+        ],
     );
     let _trial: Trial = Trial {
         fixture: Fixture {
@@ -677,7 +684,7 @@ fn the_pool_difference_agrees_with_the_full_walk_for_each_change() {
             expect_walk: true,
         },
         || {
-            for index in 0..30 {
+            for index in 0..150 {
                 write_file(
                     format!("many/file-{index}.txt").as_str(),
                     format!("many {index}\n").as_bytes(),
