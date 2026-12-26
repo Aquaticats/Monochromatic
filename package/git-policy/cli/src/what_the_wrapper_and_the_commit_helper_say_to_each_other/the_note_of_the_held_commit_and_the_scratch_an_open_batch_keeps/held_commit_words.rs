@@ -137,7 +137,7 @@ const HELD_COMMIT_LANDS_AFTER_AN_EARLIER: &str = "this commit is kept and lands 
 ///   return list(held.gitDir).some((other) => other.seq < held.seq && sameBranch(other, held) && locksNow(other).length > 0);
 /// }
 /// ```
-pub fn after_an_earlier(held: &Held) -> bool {
+pub(crate) fn after_an_earlier(held: &Held) -> bool {
     let (records, _damaged) =
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(held.git_dir.as_path());
     for earlier in records {

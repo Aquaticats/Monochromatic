@@ -97,7 +97,7 @@ pub struct ARefusedBatch<'a> {
     pub requests: usize,
     /// Whether an earlier held commit of this branch waits for a lock,
     /// so this commit lands after that one.
-    pub behind_earlier: bool,
+    pub(crate) behind_earlier: bool,
 }
 
 /// What:
