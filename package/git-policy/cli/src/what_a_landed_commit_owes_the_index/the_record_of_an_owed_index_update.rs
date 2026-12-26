@@ -372,7 +372,7 @@ fn listing_of(git_dir: &Path) -> Listing {
 /// if (!isAbsolute(path)) return false;
 /// try { lstatSync(path); return false; } catch (error) { return error.code === 'ENOENT'; }
 /// ```
-pub(super) fn index_entry_is_absent(path: &Path) -> bool {
+pub(crate) fn index_entry_is_absent(path: &Path) -> bool {
     // What:
     //  `matches!` gives one boolean. The guard after `if` tests the error inside `Err`.
     // Why:

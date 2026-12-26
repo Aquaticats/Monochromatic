@@ -100,7 +100,7 @@ pub(crate) fn run(
 /// ```ts
 /// const output = await runAwaiting(git, repository, arguments, input, index);
 /// ```
-pub(super) async fn run_awaiting(
+pub(crate) async fn run_awaiting(
     git: &GitContext,
     repository: &Path,
     arguments: &[&str],
