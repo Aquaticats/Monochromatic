@@ -17,6 +17,7 @@ import {
   AWS_MARK_VALUE,
   AWS_REQUEST_TAG,
 } from './machine-settings.ts';
+import { readAws, } from './read-aws.ts';
 import {
   runAws,
   tellAws,
@@ -44,7 +45,7 @@ async function describeStanding({
   readonly region: string;
 },): Promise<readonly AwsInstance[]> {
   return instancesOf({
-    answer: await runAws({
+    answer: await readAws({
       args: [
         'ec2',
         'describe-instances',

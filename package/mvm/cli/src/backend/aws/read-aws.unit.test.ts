@@ -151,7 +151,7 @@ async function directCase(options: {
   /**
    Recorded programs of the stand-in `aws`, oldest first.
    */
-  const programs = options.commandIsStandIn === true
+  const programs: () => Promise<readonly (readonly string[])[]> = options.commandIsStandIn === true
     ? async function recordedByStandIn(): Promise<readonly (readonly string[])[]> {
       return await awsCalls({ state, },);
     }

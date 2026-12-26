@@ -20,6 +20,7 @@ import {
   type AwsCredentials,
 } from './aws-credentials.ts';
 import { refusalWords, } from './aws-refusal-parser.ts';
+import { createCallLine, } from './calls-in-line.ts';
 import { maskAwsText, } from './masking.ts';
 import {
   AwsCallError,
@@ -56,6 +57,22 @@ export { awsRetryPauseMs, } from './aws-request-errors.ts';
  Logger root for mvm after removing the package log shim.
  */
 const l = tagged({ tag: 'mvm', },);
+
+/**
+ Direct reads that may be signed and sent at once.
+
+ Derived from the memory budget the `aws` program line keeps (`runner.ts`):
+ six programs take about 650 MiB. The trial of 2026-12-26 read all 23 enabled
+ regions of its account at once in one process at 259,412 KiB peak, well under
+ that budget, and each page's tree is converted and dropped now, so 24 admits
+ one more than that account's regions and leaves room to spare.
+ */
+export const AWS_DIRECT_READS_AT_ONCE = 24;
+
+/**
+ The line every signed request stands in.
+ */
+const inDirectLine = createCallLine(AWS_DIRECT_READS_AT_ONCE,);
 
 //region Request
 
@@ -297,15 +314,17 @@ export async function sendAwsRequest(
      */
     // oxlint-disable-next-line no-await-in-loop -- one signed request per attempt
     const [fetchOutcome] = await Promise.allSettled([
-      signedFetch({
-        body,
-        credentials: credentialsNow,
-        protocol,
-        region,
-        service,
-        signal: attemptSignal,
-        ...((target === undefined) ? {} : { target, }),
-        url,
+      inDirectLine(async function send() {
+        return await signedFetch({
+          body,
+          credentials: credentialsNow,
+          protocol,
+          region,
+          service,
+          signal: attemptSignal,
+          ...((target === undefined) ? {} : { target, }),
+          url,
+        },);
       },),
     ],);
     if (fetchOutcome.status === 'rejected') {

@@ -22,6 +22,7 @@ import {
   runAws,
   tellAws,
 } from './runner.ts';
+import { readAws, } from './read-aws.ts';
 import { VM_PREFIX, } from '../../config.ts';
 
 //region Duration
@@ -421,7 +422,7 @@ export async function awsSchedules(region: string,): Promise<readonly string[]> 
   return textsOfList({
     field: 'Name',
     key: 'Schedules',
-    value: await runAws({
+    value: await readAws({
       args: [
         'scheduler',
         'list-schedules',
