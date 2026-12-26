@@ -256,9 +256,6 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   by its run 51922774276 (commit of 2026-12-26T03:37-05:00),
   54 minutes and 500 machine-minutes,
   because the CI programs themselves had changed:
-  - `duplicate-prose/cli`:
-    its lock holds two crates younger than a day.
-    With its session.
   - `music-player/android-app`:
     `MediaIndexListingHeapTest` is red about once in four runs,
     and counts right:
@@ -269,7 +266,8 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
     one test of an interrupted request to Google,
     red once on GitHub and green on this computer.
     With its session.
-  Mended since that commit are `crate-release/cli`,
+  Mended since that commit are `duplicate-prose/cli`,
+  `crate-release/cli`,
   `config/pnpr`,
   `file-enforcer/core-rust` and `git-policy/cli.container-tests`.
   Run 51918901939 before it was the first that chose by what a push reaches:
