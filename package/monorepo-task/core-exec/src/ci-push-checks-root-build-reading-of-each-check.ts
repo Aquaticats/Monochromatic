@@ -33,6 +33,7 @@ import { stepsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import { PACKAGE_TEST_RUNNER_NEEDS, } from './ci-push-checks-tested-package-runner-needs.data.ts';
 import { TEST_TASK_LIST_PATHS, } from './ci-push-checks-test-tasks-no-job-runs.ts';
+import { oxlintTaskNamesOf, } from './ci-push-checks-test-tasks.ts';
 import { pantsTargetAddressOf, } from './pants-task-invocation.ts';
 import {
   NOTHING_FOUND,
