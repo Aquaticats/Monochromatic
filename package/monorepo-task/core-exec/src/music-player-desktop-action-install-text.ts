@@ -20,7 +20,7 @@ export const LINUX_INSTALL_TEXT: string = `${[
   "",
   "Install for your user (menu entry, icon and background launch):",
   "  mkdir -p ~/.local/bin ~/.local/share/applications ~/.local/share/dbus-1/services ~/.local/share/icons/hicolor/scalable/apps",
-  "  cp bin/music-player ~/.local/bin/",
+  "  cp -f bin/music-player ~/.local/bin/",
   "  cp share/applications/monochromatic.music-player.desktop ~/.local/share/applications/",
   "  sed \"s|^Exec=.*|Exec=$HOME/.local/bin/music-player|\" share/dbus-1/services/monochromatic.music-player.service > ~/.local/share/dbus-1/services/monochromatic.music-player.service",
   "  cp share/icons/hicolor/scalable/apps/music-player.svg ~/.local/share/icons/hicolor/scalable/apps/",

@@ -311,22 +311,16 @@ Nothing to file.
 and no upstream search was run,
 because the upstream-filing constraints fail at the first:
 
-1.  Is it upstream's fault?
-    No.
-    pacman removing an old package version's files on upgrade is its normal operation,
-    and the kernel package owns the module tree.
-2.  Can upstream fix it?
-    Not applicable.
-3.  Is the use case supported?
-    The supported path is rebooting after a kernel upgrade,
-    or installing `kernel-modules-hook`.
-4.  Would the repository welcome the contribution?
-    Not evaluated.
-5.  Will they likely fix it?
-    Not evaluated.
-6.  Is there a prototype?
-    Not applicable;
-    `kernel-modules-hook` already exists.
+- Is it upstream's fault?
+  No.
+  pacman removing an old package version's files on upgrade is its normal operation,
+  and the kernel package owns the module tree.
+- Is the use case supported?
+  The supported path is rebooting after a kernel upgrade,
+  or installing `kernel-modules-hook`.
+- Is there a prototype?
+  Not applicable;
+  `kernel-modules-hook` already exists.
 
 [hook-pre]: https://github.com/saber-nyan/kernel-modules-hook/blob/d5bb3c3750b8e9f7a45a9e3e7893b42e66cbd084/10-linux-modules-pre.hook#L1-L11
 [hook-post]: https://github.com/saber-nyan/kernel-modules-hook/blob/d5bb3c3750b8e9f7a45a9e3e7893b42e66cbd084/10-linux-modules-post.hook#L1-L12

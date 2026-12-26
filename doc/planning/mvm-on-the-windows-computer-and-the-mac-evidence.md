@@ -3023,3 +3023,138 @@ and `XDG_RUNTIME_DIR` a short path of the run's own.
   `notes` and `winapp`;
   `mvm --backend hyper-v list` answered `no VMs found`,
   and the rented Beam machine `hyper-v-run-commit` was destroyed.
+
+## Linux `run-commit` on the Mac, 2026-12-26
+
+**Written by Claude**,
+unapproved and non-final.
+Measured on host `m1` through `node package/mvm/cli/src/cli.ts` with a
+`MVM_HOSTS_FILE` copy naming `m1` and a short `XDG_RUNTIME_DIR` under the run's
+scratch folder;
+one machine stood at a time.
+
+- Root filesystem check on a fresh Linux machine before the change:
+  `df -h /` showed `/dev/vda1` 2.4G with 1.8G used and 638M available,
+  while the checkout needs 904.8 MiB in about 58,000 files beside the fetched
+  pack;
+  `lsblk` showed `vda` 3.5G with `vda1` 2.5G.
+  The shared default is 50 GiB (`DEFAULT_LINUX_DISK_GIB`).
+  The copy maker now grows only the copy's `Data/disk.raw` to the shared default
+  and the guest runs `growpart /dev/vda 1` and `resize2fs /dev/vda1` after SSH
+  answers;
+  the base disk stayed 3,758,096,384 bytes.
+- A first attempt with `wc -c` and with the whole attempt folder handed to
+  `hdiutil` made a 50 GiB seed ISO and timed out;
+  the maker now reads the disk
+  size with the Mac's `stat -f %z` and seeds from `$folder/seed`.
+  The leftover machine and folder of that attempt were ended with
+  `mvm destroy diskcheck2` and verified gone.
+- Real run 1 (`uname -m; git log -1 --format=%h; ls package | head`):
+  started 20:31:41.038Z,
+  preflight plan 20:31:56.174Z,
+  create announced 20:31:56.187Z and timed-end agents scheduled 20:32:08.959Z,
+  ran 20:32:09.149Z,
+  setup 117.60 s (checkout 104.64 s),
+  command 0.00 s,
+  destroying 20:33:55.743Z,
+  ended 20:33:59.139Z with status 0;
+  printed `aarch64`,
+  `80b7b684`,
+  and the first package names.
+- Real run 2 (`--pull mvm-pull-check.txt`):
+  started 20:34:25.827Z,
+  plan 20:34:35.194Z,
+  create announced 20:34:35.201Z and agents scheduled 20:34:47.256Z,
+  ran 20:34:47.452Z,
+  setup 110.46 s (checkout 98.21 s),
+  command 0.00 s,
+  destroying 20:36:28.101Z,
+  ended 20:36:30.874Z with status 0;
+  the pulled file held `hello pull` and a newline,
+  bytes `68 65 6c 6c 6f 20 70 75 6c 6c 0a`.
+- Real run 3 (`echo RUN_STARTED; sleep 300`,
+  interrupted):
+  started 20:41:29.337Z,
+  plan 20:41:32.053Z,
+  create announced 20:41:32.059Z and agents scheduled 20:41:43.834Z,
+  ran 20:41:44.014Z,
+  signal `SIGINT` 20:43:23.692Z,
+  destroying 20:43:23.695Z,
+  ended 20:43:27.322Z with status 130;
+  standard output held `RUN_STARTED`.
+  An earlier attempt sent the signal to its subshell rather than the node
+  process;
+  the machine it left was ended with `mvm destroy` and verified gone.
+- After each run `/Volumes/MacData/mvm` held only `base`,
+  `macos-helper`,
+  `windows-starter` and an empty `notes` folder,
+  no `mvm` launch agent plist stood in the Mac home,
+  UTM listed no `mvm-run-commit-*` machine,
+  and the base disk stayed
+  3,758,096,384 bytes.
+- Red proof commit `e4050bce156` (test syntax fixed in `520efb30dc6` and the
+  following commit) ran
+  `//package/mvm/cli:build` and `utm.unit.test.ts` on a rented Beam machine:
+  the seed test failed with
+  `expected 'set -e\nfolder=\'/Volumes/MacData/mvm…' to include 'mkdir -p "$folder/seed"'`
+  and the disk test failed with `expected 9 to equal 53687091200`.
+  Commit `2cf681d5737` restored the repair.
+
+## `auto` with the Windows computer and the Mac as hosts, 2026-12-26
+
+**Written by Claude**,
+unapproved and non-final.
+Run through a small script outside the package that injected
+stand-ins for local,
+Beam and Google Cloud that all refused for capacity,
+and the real host places and host backends.
+The hosts file was a copy naming only the host in use,
+the provider records and host keys were kept in a disposable folder,
+and one machine stood at a time.
+No address,
+account or owner machine name is written here.
+
+- **Linux under Hyper-V through `auto` overflow:**
+  create took 22,934 ms and named `host ... (hyper-v)` and the reason
+  `every cloud and this workstation were full`;
+  `uname -a` inside it exited 0 and printed
+  `Linux mvm-auto-trial-1 6.8.0-155-generic ... x86_64`;
+  `list` named `auto-trial-1` on provider `hyper-v`;
+  `destroy` took 3,953 ms and removed its provider record;
+  after it the Windows computer listed no `mvm-*` VM and no `mvm-*`
+  scheduled task,
+  and its mvm folder held only `base` and `notes` beside another
+  author's folder.
+- **Nonexistent alias in the hosts file:**
+  with an empty hosts file a full refusal took 19 ms;
+  with the file naming `absent-host` a full refusal took 3,273 ms,
+  3,254 ms longer,
+  and its refusal line said
+  `host absent-host was passed over ... it could not be asked: reading the notes on host absent-host failed with status 255`.
+- **Name collision with a machine made by `--backend hyper-v`:**
+  that create took about 18 s and answered SSH;
+  asking `auto` for the same name in overflow took 330 ms and refused
+  with `host ... was passed over ... it already lists mvm-auto-trial-own`;
+  `exec uname -a` on the first machine still exited 0 afterwards,
+  and its `destroy` removed it and left the Windows computer with no
+  `mvm-*` VM,
+  task or machine folder.
+- **macOS under UTM through `auto`:**
+  a first create with the default local data folder refused writing its
+  `ssh-keygen` key with `Permission denied`;
+  with a disposable data folder the create took 18,890 ms,
+  named `host ... (utm)` and
+  `the job needs macOS, which only this host offers`,
+  and reported a 2-processor,
+  4 GiB copy of the macOS base;
+  `exec uname -a` exited 0 and printed
+  `Darwin ... RELEASE_ARM64_VMAPPLE arm64`;
+  `list` named `auto-trial-mac-1` on provider `utm`;
+  `destroy` took 26,492 ms;
+  the Mac then held `base`,
+  `macos-helper`,
+  `notes` and
+  `windows-starter`,
+  its `notes` folder was empty,
+  UTM listed no `mvm-auto-trial-*` machine,
+  and the disposable key folder was empty.

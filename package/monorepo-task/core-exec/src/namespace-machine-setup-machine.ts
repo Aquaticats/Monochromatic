@@ -29,7 +29,7 @@ const BASE_APT_PACKAGES: readonly string[] = [
 
 /**
  Ubuntu packages the container features need: Podman, its runtime and filesystem layers, its user namespace helper and
- its network helper.
+ its network helpers. Podman build asks for slirp4netns unless a privilege makes another helper usable (run 52000722095).
  */
 const CONTAINER_APT_PACKAGES: readonly string[] = [
   'podman',
@@ -37,6 +37,7 @@ const CONTAINER_APT_PACKAGES: readonly string[] = [
   'fuse-overlayfs',
   'uidmap',
   'passt',
+  'slirp4netns',
 ];
 
 /**

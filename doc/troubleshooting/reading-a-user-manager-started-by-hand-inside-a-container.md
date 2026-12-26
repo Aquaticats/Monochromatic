@@ -344,32 +344,26 @@ which must outlast every step
 ## Upstream filing decision
 
 Nothing is filed,
-and this is a walk of the six constraints for the record:
+and this is a walk of the filing constraints for the record:
 
-1. **Is it really upstream's fault?**
-   No. `systemd.journal-fields(7)` calls `_SYSTEMD_USER_UNIT` "the unit name in the systemd user manager (if any)"
-   (host pages,
-   `/usr/share/man/man7/systemd.journal-fields.7.gz`),
-   so a record may carry none.
-   That a manager started by hand has no such unit of its own is a **reading** of the record quoted in section `Upstream filing decision`,
-   not a separate measurement;
-   `--user-unit=` selecting on that field is the field working as defined.
-2. **Can upstream fix it?**
-   Not without inventing an identity for a manager that has no unit of its own.
-3. **Are they supporting this use case?**
-   No:
-   a user manager is meant to be started by `user@.service`,
-   and the hand-started manager is this repository's fixture for a container with no session.
-4. **Would the repo welcome our contribution?**
-   Not reached:
-   no contribution is proposed.
-5. **Will they likely fix it?**
-   Not reached,
-   for the same reason.
-6. **Have we prototyped a minimal fix?**
-   Not reached.
-   No tracker search was run,
-   because no filing is proposed.
+- **Is it really upstream's fault?**
+  No. `systemd.journal-fields(7)` calls `_SYSTEMD_USER_UNIT` "the unit name in the systemd user manager (if any)"
+  (host pages,
+  `/usr/share/man/man7/systemd.journal-fields.7.gz`),
+  so a record may carry none.
+  That a manager started by hand has no such unit of its own is a **reading** of the record quoted in section `Upstream filing decision`,
+  not a separate measurement;
+  `--user-unit=` selecting on that field is the field working as defined.
+- **Can upstream fix it?**
+  Not without inventing an identity for a manager that has no unit of its own.
+- **Are they supporting this use case?**
+  No:
+  a user manager is meant to be started by `user@.service`,
+  and the hand-started manager is this repository's fixture for a container with no session.
+- **Have we prototyped a minimal fix?**
+  Not reached.
+  No tracker search was run,
+  because no filing is proposed.
 
 What changes is where this repository reads such a manager:
 by `-t` and by the manager's own record.

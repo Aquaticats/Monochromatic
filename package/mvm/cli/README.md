@@ -76,6 +76,24 @@ Write `~/.config/mvm/hosts.jsonc` (`MVM_HOSTS_FILE` names another path) and list
 ```
 
 Without the file those three backends refuse with a line showing how to write it.
+`auto` knows the `hyper-v` and `utm` hosts without naming one:
+it asks them first for jobs no other place offers (a macOS image,
+an Arm image),
+and for the rest only when every cloud and this workstation refused.
+A host that is off,
+asleep,
+unreachable or has no hosts file costs an `auto` create no time it would not spend anyway,
+and never fails a create another place can do.
+A host without free memory for the machine's size,
+or already holding that name,
+is passed over with a line saying so,
+and the question ends its SSH call when its bound passes.
+A failed host create ends a machine only when the host's own note proves this attempt made it;
+otherwise the machine is left untouched and the record stays.
+`mvm --backend auto list` asks only a host that a provider record here names,
+so `mvm --backend hyper-v list` or `mvm --backend utm list` shows the rest.
+The answer names the host place and why it was chosen,
+and the provider record keeps the host alias so every follow-up call reaches it.
 Name a host with `--host <ssh-alias>`;
 where only one host offers the backend,
 `--host` can be left out.
@@ -133,7 +151,7 @@ with the answer the command gives:
 - `mvm --backend windows-sandbox screenshot sb-1 out.png` answers
   `screenshots are taken only of guests on this machine (--backend libvirt) and machines under Hyper-V (--backend hyper-v): a rented machine's screen is not reachable from here, and sb-1 was named on another backend`.
 - `mvm --backend windows-sandbox run-commit -- true` answers
-  `mvm run-commit runs on the aws, beam, gcloud, hyper-v, libvirt and auto backends: select one with --backend aws, --backend beam, --backend gcloud, --backend hyper-v, --backend libvirt, --backend auto or MVM_BACKEND naming one of them`.
+  `mvm run-commit runs on the aws, beam, gcloud, hyper-v, libvirt, utm and auto backends: select one with --backend aws, --backend beam, --backend gcloud, --backend hyper-v, --backend libvirt, --backend utm, --backend auto or MVM_BACKEND naming one of them`.
 - `mvm --backend windows-sandbox create sb-1 --delete-after 20m` answers
   `--delete-after asks the provider to delete the machine after 20m whatever happens here, and the windows-sandbox backend's provider has no such setting, so nothing was created: drop --delete-after, or use --backend gcloud, whose Google Cloud Compute Engine machines carry --max-run-duration with --instance-termination-action=DELETE`.
 - `mvm --backend windows-sandbox shell sb-1` answers
@@ -300,6 +318,36 @@ the full anonymous checkout of the commit and every tool the command's preparati
 rather than booting a prepared template.
 `run-commit` boots a Linux machine;
 `--image windows` is not accepted by it.
+
+### Linux machines on the Mac
+
+With the `utm` backend on a Mac,
+`create` makes a Linux machine as a copy of the kept Ubuntu 24.04 arm64 base on the Mac's external drive,
+rewrites its identity and seed,
+registers the bundle with UTM,
+starts it without a window and waits for SSH.
+The copy's own disk is grown to the shared default of 50 GiB when the base's copy is smaller,
+and the guest grows its root partition and filesystem to it before `create` returns;
+the base's disk is only read and keeps its bytes and size.
+Every machine gets a keypair of its own under `~/.local/share/mvm/utm/keys/<uuid>/`.
+`exec`,
+`push`,
+`pull`,
+`list`,
+`destroy`,
+`destroy --all`,
+`leftovers` and `--delete-after` work for it.
+
+`mvm --backend utm --host <alias> run-commit -- <command>` runs one command line
+in a checkout of the worktree's pushed commit on a fresh Linux machine made for that run,
+with `--vcpus` and `--memory` passed to `create` (which refuses a machine over half the Mac's available memory),
+an end set by the two launch agents of `--delete-after` one day ahead,
+live output over the guest's SSH,
+a byte-exact `--pull` as root,
+and the machine ended when the command ends,
+when the run is interrupted or when setup fails.
+No template is kept between runs:
+every run starts fresh from the base copy.
 
 ### macOS machines on the Mac
 
@@ -1176,7 +1224,13 @@ and a command whose output is larger than Beam passes on
 (the client's 16-mebibyte gRPC message ceiling) is reported in one sentence naming the command,
 saying to write its output to a file in the guest and bring it back with `mvm pull`
 or `--pull` of `mvm run-commit`,
-quoting what arrived by its beginning and end with the count left out;
+quoting what arrived by its beginning and end with the count left out.
+On `run-commit`,
+where the guest command script writes its exit status to `/root/.mvm/command-status` when the command ends,
+a streamed response over that ceiling is followed by one short exec that reads that file:
+the run still ends with the command's own exit status and still brings back its `--pull` files.
+Without that file the refusal says in words that the exit status was lost and to write the command's output to a guest file brought back with `--pull`.
+A command whose output stays below the ceiling takes the same path with no extra exec;
 `mvm --backend beam shell` is refused because
 it would need SSH,
 which the `--no-ssh` create disables (`beam vm new` without
@@ -1776,7 +1830,9 @@ a shell and images other than Ubuntu 24.04 are not built,
 and each is refused with a sentence saying so.
 The tests answer every call with a stand-in `aws`
 (`src/backend/aws/fixture.aws-cli-stand-in.ts`)
-and stand-ins for `ssh` and `scp`.
+and stand-ins for `ssh` and `scp`;
+the direct HTTPS reads' tests answer from a local server in place of Amazon
+(`src/backend/aws/fixture.aws-direct-server.ts`).
 
 ### A machine
 
@@ -1924,6 +1980,52 @@ It calls the AWS CLI version 2 (`aws`),
 which keeps the sign-in;
 `MVM_AWS_COMMAND` names another command,
 as a JSON array.
+With `MVM_AWS_COMMAND` set,
+every read and write goes through that command,
+as before:
+how a read goes is decided in one place (`src/backend/aws/read-aws.ts`),
+and a named command is the only thing that can answer it.
+Without it,
+every read the backend makes of the account,
+the regions,
+the instance types,
+the quotas,
+the spot and on-demand prices,
+the machines,
+and the reads of the inventory below,
+goes over HTTPS to Amazon's API,
+signed with Signature Version 4:
+
+- the keys are the JSON of one `aws configure export-credentials --profile <name>`
+  call per hour,
+  kept in mvm's memory only until five minutes before their `Expiration`;
+  no key,
+  secret,
+  token or account number is written to disk or printed;
+- the answers are the CLI's own JSON shapes,
+  every page followed,
+  and the kept offers file keeps the form it had;
+- a read the direct path does not know goes to `aws` without a word;
+- arguments it does not understand,
+  keys it cannot obtain,
+  or an answer it cannot read
+  fall back to `aws` with one line on standard error saying why;
+- a refusal of Amazon's (no right,
+  an ended sign-in,
+  a throttling that outlasted its attempts)
+  is the answer itself:
+  it is thrown as before and never asked again through `aws`.
+
+Writes,
+IAM,
+STS,
+waits and `aws ssm start-session` stay on the `aws` program.
+The direct reads go at most 24 at once,
+derived from the trial of 2026-12-26 that read all 23 enabled regions at once
+in one process at 259,412 KiB peak,
+well under the about 650 MiB six `aws` programs take;
+the program's own bound of six at once stays
+(`src/backend/aws/runner.ts`).
 It signs in with the profile `mvm`,
 an IAM Identity Center profile that may rent machines and do nothing else;
 `MVM_AWS_PROFILE` names another.
@@ -1997,27 +2099,53 @@ Every price line says the day it was read and how old it is.
 
 On a default account,
 which has 17 regions enabled,
-the first listing of a day starts `aws` 70 times
-(the regions,
-the instance types,
-and in each region two quotas,
-the spot prices and the price list),
-and a later listing while the kept answers stand starts it once,
-for the regions,
-plus one for each quota whose default has to be asked.
-At most six run at once,
+a first listing of a day and a later one while the kept answers stand each
+start `aws` once,
+for the keys (`aws configure export-credentials`);
+every read itself goes over HTTPS,
+at most 24 signed requests at once.
+A listing whose regions,
+instance types,
+quotas,
+spot prices and price list are all kept still asks the regions over HTTPS,
+which also tells whether a sign-in still stands,
+and asks `export-credentials` once an hour.
+
+A fallback to `aws` (a read the direct path does not know,
+or keys or an answer it cannot read)
+starts it with the same bound as before:
+at most six programs at once,
 because each takes about 110 MiB of memory.
 
 Measured against Amazon on 2026-12-25,
 one run each,
-from one computer with a load average between 65 and 95:
+from one computer with a load average between 65 and 95,
+before the reads went over HTTPS:
 41 s for a first listing of a day
 and 57 s for a later one
 before the answers were kept.
-The time there is mostly `aws` starting,
+The time there was mostly `aws` starting,
 three starts one after another,
-so it follows how busy the computer is;
+so it followed how busy the computer was;
 no idle computer was measured.
+
+Measured against Amazon on 2026-12-26,
+five turns each with cold kept files,
+run from source with `node`,
+median wall time,
+programs started and peak control-group memory:
+`list` went from 8.7 s,
+24 programs and 544 MiB
+to 2.9 s,
+one program and 105 MiB;
+`sizes` went from 49.9 s,
+94 programs and 660 MiB
+to 35.8 s,
+one program and 332 MiB.
+Most of the direct `sizes` time is the on-demand price list:
+207 pages of 100 products (nine per region,
+152.8 MB of answers),
+asked one page after another per region.
 
 Amazon answers `ThrottlingException` when the price lists of all regions are asked at once
 and the CLI gives up after its three attempts,

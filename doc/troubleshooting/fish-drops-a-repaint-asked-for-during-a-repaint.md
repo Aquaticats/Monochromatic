@@ -106,27 +106,24 @@ Fails without the workaround:
 
 Nothing to file or add.
 
-1. **Is it really upstream's fault?**
-   No.
-   The source says why the request is skipped:
-   a prompt that asks for a repaint would repaint forever
-   ([issue 7324](https://github.com/fish-shell/fish-shell/issues/7324),
-   named in `reader.rs`).
-2. **Can upstream fix it?**
-   It could remember one request and run it afterwards,
-   which brings back the loop the check prevents.
-3. **Are they supporting this use case?**
-   The behavior is deliberate and written in the source.
-4. **Would the repo welcome our contribution?**
-   Not checked,
-   because the first point already decides.
-5. **Will they likely fix it?**
-   Not checked,
-   for the same reason.
-6. **Have we prototyped a minimal fix?**
-   No.
-   The fix belongs in our hook,
-   which has it.
+- **Is it really upstream's fault?**
+  No.
+  The source says why the request is skipped:
+  a prompt that asks for a repaint would repaint forever
+  ([issue 7324](https://github.com/fish-shell/fish-shell/issues/7324),
+  named in `reader.rs`).
+- **Can upstream fix it?**
+  It could remember one request and run it afterwards,
+  which brings back the loop the check prevents.
+- **Are they supporting this use case?**
+  The behavior is deliberate and written in the source.
+- **Would the repo welcome our contribution?**
+  Not checked,
+  because the first point already decides.
+- **Have we prototyped a minimal fix?**
+  No.
+  The fix belongs in our hook,
+  which has it.
 
 No filing was drafted,
 so no one's account is put at risk by one.

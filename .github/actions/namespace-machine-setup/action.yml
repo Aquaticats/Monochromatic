@@ -6,7 +6,7 @@ description: >
   writes `$RUNNER_WORKSPACE/.cargo/config.toml` so every Pants task's Cargo builds in `~/.cargo/build/{workspace-path-hash}`
   with checksum freshness, keeps only the build cache of the Rust toolchain `chromapm.lock.json` records, gives the job
   an `XDG_RUNTIME_DIR`, installs the Ubuntu packages a GitHub machine has that the Namespace image lacks (`ninja-build` and `strace`, and
-  with `containers` `podman`, `crun`, `fuse-overlayfs`, `uidmap` and `passt`), and with `containers` makes `/dev/net/tun`
+  with `containers` `podman`, `crun`, `fuse-overlayfs`, `uidmap`, `passt` and `slirp4netns`), and with `containers` makes `/dev/net/tun`
   ready and names the `namespace-features:container.privileged=true` label a machine without it lacks. A missing or
   almost full `/cache` volume is one line and never a failure. The work is one Node command,
   `package/monorepo-task/core-exec/src/namespace-machine-setup.ts` (tested by

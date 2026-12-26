@@ -309,6 +309,11 @@ export type DestroyTarget = {
    */
   readonly by?: DestroyReading;
   /**
+   SSH alias of the host computer the machine stands on, when a follow-up
+   record routes the call there.
+   */
+  readonly host?: string;
+  /**
    The word as the caller typed it: a machine's name, or its provider identifier
    when `by` is `'id'`.
    */
@@ -496,9 +501,14 @@ export type Backend = {
   /**
    Lists managed VMs with their state.
 
-   @param args - optional host alias for a backend that reaches hosts
+   @param args - optional host alias and abort signal for a backend that reaches hosts
    */
-  readonly list: (args?: { readonly host?: string; },) => Promise<readonly VmInfo[]>;
+  readonly list: (
+    args?: {
+      readonly host?: string;
+      readonly signal?: AbortSignal;
+    },
+  ) => Promise<readonly VmInfo[]>;
 
   /**
    Names the folders under the account's `vms` directory that no machine of this
@@ -568,6 +578,11 @@ export type Backend = {
   readonly exec: (args: {
     readonly name: string;
     /**
+     SSH alias of the host computer the machine stands on, when a follow-up
+     record routes the call there.
+     */
+    readonly host?: string;
+    /**
      `end` gives the command an input already at its end, which is the default;
      `forward` hands it this process's own standard input. A backend that reaches
      its guest by a route carrying input refuses `forward` rather than ignoring it.
@@ -591,7 +606,7 @@ export type Backend = {
   /**
    Runs one command line on an ephemeral machine in a checkout of the caller's
    pushed commit, streaming its output and returning its exit code. The Beam,
-   Google Cloud, Hyper-V, libvirt and virtual backends implement it.
+   Google Cloud, Hyper-V, UTM, libvirt and virtual backends implement it.
    */
   readonly runCommit?: (args: {
     readonly name?: string;
@@ -662,6 +677,11 @@ export type Backend = {
    */
   readonly pushFile: (args: {
     readonly name: string;
+    /**
+     SSH alias of the host computer the machine stands on, when a follow-up
+     record routes the call there.
+     */
+    readonly host?: string;
     readonly hostPath: string;
     readonly guestPath: string;
   },) => Promise<string>;
@@ -673,6 +693,11 @@ export type Backend = {
    */
   readonly pullFile: (args: {
     readonly name: string;
+    /**
+     SSH alias of the host computer the machine stands on, when a follow-up
+     record routes the call there.
+     */
+    readonly host?: string;
     readonly guestPath: string;
   },) => Promise<Buffer>;
 

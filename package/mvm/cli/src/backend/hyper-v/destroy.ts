@@ -224,14 +224,16 @@ export async function endOneNotedMachine({
  */
 export async function destroyHyperVMachine({
   by,
+  host,
   word,
 }: DestroyTarget,): Promise<void> {
   /**
-   Hosts the file names for the backend.
+   Hosts the file names for the backend, or the one host the record routed to.
    */
   const hosts = await hostsForBackend({
     askAll: true,
     backend: 'hyper-v',
+    ...(host === undefined ? {} : { host, }),
   },);
   /**
    Matching notes, each with its host.

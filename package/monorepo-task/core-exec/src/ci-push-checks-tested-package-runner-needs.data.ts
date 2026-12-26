@@ -59,6 +59,11 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its check:docs task renders the README with pandoc',
   },
   {
+    folder: 'package/config/tofu',
+    needs: ['tool:tofu',],
+    reason: 'its lint.tofu task checks the OpenTofu configuration with tofu, which its tests do not run',
+  },
+  {
     folder: 'package/electron-infra/app-counter',
     needs: ELECTRON_WINDOW_TEST_NEEDS,
     reason: 'its window test builds the nested compositor and runs the counter app in it',
@@ -89,12 +94,13 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   {
     folder: 'package/music-player/design',
     needs: [
+      'apt:fontconfig',
       'apt:imagemagick',
       'tool:agent-browser',
       'user-namespaces',
-      'lfs:package/music-player/design/questions/evidence/command-md3-baseline-header-comparison.png,package/music-player/design/questions/render/command-md3-*.png,package/music-player/design/questions/render/search-cover-viewport-refinement-s200.png,package/music-player/design/questions/render/search-e2-complete-*.png,package/music-player/design/questions/render/search-floating-inner-results-light-s200.png,package/music-player/design/questions/render/search-selected-*.png,package/music-player/design/questions/evidence/cover-picker-revisit-*,package/music-player/design/questions/evidence/feedback-overlay-*,package/music-player/design/questions/evidence/first-run-access-*,package/music-player/design/questions/evidence/scan-indicator-*,package/music-player/design/questions/evidence/search-filename-actual-*,package/music-player/design/questions/evidence/search-filename-comparison-*,package/music-player/design/questions/evidence/settings-pane-*,package/music-player/design/questions/evidence/template-editor-*,package/music-player/design/questions/evidence/track-menu-*',
+      'lfs:package/music-player/design/questions/evidence/command-md3-baseline-header-comparison.png,package/music-player/design/questions/render/command-md3-*.png,package/music-player/design/questions/render/search-cover-*.png,package/music-player/design/questions/render/search-e2-complete-*.png,package/music-player/design/questions/render/search-floating-inner-results-light-s200.png,package/music-player/design/questions/render/search-selected-*.png,package/music-player/design/questions/evidence/cover-picker-revisit-*,package/music-player/design/questions/evidence/feedback-overlay-*,package/music-player/design/questions/evidence/first-run-access-*,package/music-player/design/questions/evidence/scan-indicator-*,package/music-player/design/questions/evidence/search-filename-actual-*,package/music-player/design/questions/evidence/search-filename-comparison-*,package/music-player/design/questions/evidence/settings-pane-*,package/music-player/design/questions/evidence/template-editor-*,package/music-player/design/questions/evidence/track-menu-*,package/music-player/design/questions/evidence/gboard-*,package/music-player/design/questions/render/cover-round-cover-dark-*.png,package/music-player/design/questions/render/cover-round-cover-picker-p*.png,package/music-player/design/questions/render/fold-search-*.png,package/music-player/design/questions/render/search-rank-accent-review-*.png,package/music-player/design/questions/render/search-status-*.png,package/music-player/design/questions/render/search-word-*.png',
     ],
-    reason: 'its page tests read screenshots with ImageMagick, its render test opens the offline pages with agent-browser, whose Chrome sandbox needs a user namespace, and its checks of the question pages read captures, which the repository keeps in Git LFS: the patterns name the captures a trace of those tests saw them open',
+    reason: 'its page tests and lint tasks read screenshots with ImageMagick\'s magick, its lint task about the on-screen keyboard asks fontconfig\'s fc-match for fonts, its render test opens the offline pages with agent-browser, whose Chrome sandbox needs a user namespace, and its checks of the question pages read captures, which the repository keeps in Git LFS: the patterns name the captures a trace of those tests and lint tasks saw them open',
   },
   {
     folder: 'package/music-player/readme-gallery',

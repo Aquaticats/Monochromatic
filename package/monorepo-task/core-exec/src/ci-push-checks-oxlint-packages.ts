@@ -1,10 +1,10 @@
 /**
  The Oxlint package check of `.github/workflows/push-checks.yml`: the changed TypeScript files of the check's range
- decide which packages get `lint:oxlint` run once each.
+ decide which packages get their Oxlint wrapper run once each.
 
- The check runs in the quick job after the dependencies are prepared, because `lint:oxlint` reads the pnpm install. It
- maps every changed TypeScript file to the package folder that holds it, builds each folder's JavaScript output when it
- declares a build task, runs the package's own `lint:oxlint` task once for each folder that declares one, and judges
+ The check runs in the quick job after the dependencies are prepared, because the Oxlint wrapper reads the pnpm install.
+ It maps every changed TypeScript file to the package folder that holds it, builds each folder's JavaScript output when it
+ declares a build task, runs the package's Oxlint wrapper once for each folder that declares an Oxlint task, and judges
  each run from its exit status and Oxlint's own summary line.
 
  Every package that is red at the end of a run is named in the failure list and carried in the state token the record
@@ -255,7 +255,7 @@ async function buildFoldersOf({
 }
 
 /**
- Runs `lint:oxlint` once for each changed package that declares it and judges every run.
+ Runs the Oxlint wrapper once for each changed package that declares an Oxlint task and judges every run.
 
  @param since - the plan's own range value for this check
 
@@ -263,9 +263,9 @@ async function buildFoldersOf({
 
  @param runGit - what runs `git`
 
- @param runTask - what runs one package's `lint:oxlint` task
+ @param runTask - what runs one package's Oxlint wrapper
 
- @param hasTask - whether a package folder declares `lint:oxlint`
+ @param hasTask - whether a package folder declares an Oxlint task
 
  @param hasBuild - whether a package folder's lint needs its own build output
 
@@ -381,15 +381,15 @@ export async function oxlintChangedPackages({
     // The plan starts this job only for packages to lint, so a listed run with none means the list was lost on the way.
     // Passing it would record that nothing is red.
     if (packages !== undefined) {
-      printError('::error::PACKAGES names no package with a lint:oxlint task for this shard, so nothing would be linted; the plan step writes the list',);
+      printError('::error::PACKAGES names no package with an Oxlint task for this shard, so nothing would be linted; the plan step writes the list',);
       return 1;
     }
-    print('No changed TypeScript package has a lint:oxlint task',);
+    print('No changed TypeScript package has an Oxlint task',);
     if (onRecord !== undefined) await onRecord({ redPackages: [], },);
     return 0;
   }
   for (const folder of lostTask) {
-    printError(`::error::${folder} is listed and declares no lint:oxlint task, so it stays red until the task returns or the package leaves the tree`,);
+    printError(`::error::${folder} is listed and declares no Oxlint task, so it stays red until the task returns or the package leaves the tree`,);
   }
   print(`Linting ${String(lintedPackages.length,)} changed package(s) with Oxlint: ${lintedPackages.join(' ',)}`,);
   await prepare({ cwd, },);
@@ -457,8 +457,8 @@ export async function oxlintChangedPackages({
          */
         const owner = buildFolder === folder ? '' : `its imported dependency ${buildFolder} failed its build`;
         printError(buildFolder === folder
-          ? `::error::${folder} failed its build before lint:oxlint with exit status ${String(built.status,)}`
-          : `::error::${folder} failed before lint:oxlint: ${owner} with exit status ${String(built.status,)}`,);
+          ? `::error::${folder} failed its build before Oxlint with exit status ${String(built.status,)}`
+          : `::error::${folder} failed before Oxlint: ${owner} with exit status ${String(built.status,)}`,);
         if (built.stdout !== '') {
           print(withoutTrailingNewline({ text: built.stdout, },),);
         }
@@ -504,8 +504,8 @@ export async function oxlintChangedPackages({
       ? `${findingsTextOf({ counts: counts.value, },)} (exit status ${String(answer.status,)})`
       : `exit status ${String(answer.status,)} with no Oxlint summary`;
     printError(answer.stoppedAfterMilliseconds === undefined
-      ? `::error::${folder} failed lint:oxlint with ${actual}`
-      : `::error::${folder} was stopped in lint:oxlint after ${
+      ? `::error::${folder} failed Oxlint with ${actual}`
+      : `::error::${folder} was stopped in Oxlint after ${
         String(answer.stoppedAfterMilliseconds / MILLISECONDS_PER_SECOND,)
       } s, because its linter had not ended`,);
     if (answer.stdout !== '') {

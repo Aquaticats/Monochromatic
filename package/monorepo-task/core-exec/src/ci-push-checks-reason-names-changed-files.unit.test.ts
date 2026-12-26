@@ -70,6 +70,7 @@ const PACKAGE_TARGET = {
   unitTestTask: `//${PACKAGE_FOLDER}:test:unit`,
   typeCheckTask: `//${PACKAGE_FOLDER}:lint:types`,
   testTasks: [],
+  lintTasks: [],
   taskDependencyFolders: [],
   tsconfigFolders: [],
   outsideReads: [],

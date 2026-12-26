@@ -432,35 +432,29 @@ the host's fresh driver build after the reload proves the loaded profile.
 Nothing to add upstream.
 This is local workstation profile coverage,
 and the local `git` profile is the place the owner's standing "Always widen apparmor" assigns the fix.
-Walk of the six constraints:
+Walk of the filing constraints:
 
-1. **Is it really upstream's fault?**
-   No.
-   Git's `is_empty_dir` is documented behavior:
-   `opendir` failure returns not-empty,
-   and the error message matches.
-   Dylint's use of `tempfile::tempdir()` is valid,
-   and `tempfile` names its directory as documented.
-   The missing grant is in this workstation's `/etc/apparmor.d/local/git`.
-2. **Can upstream fix it?**
-   Not applicable,
-   because constraint 1 fails.
-3. **Are they supporting this use case?**
-   Not applicable.
-   AppArmor confines a program to the paths its profile names;
-   the profile is ours.
-4. **Would the repo welcome our contribution?**
-   Not reached,
-   because nothing belongs in their tracker.
-5. **Will they likely fix it?**
-   Not reached,
-   for the same reason.
-6. **Have we prototyped a minimal fix?**
-   The minimal fix is the one-line local rule above,
-   parsed with the workstation's 5.0.2 parser and matched against the
-   existing path grant with a container positive control.
-   That fix belongs to the workstation profile,
-   not an upstream patch.
+- **Is it really upstream's fault?**
+  No.
+  Git's `is_empty_dir` is documented behavior:
+  `opendir` failure returns not-empty,
+  and the error message matches.
+  Dylint's use of `tempfile::tempdir()` is valid,
+  and `tempfile` names its directory as documented.
+  The missing grant is in this workstation's `/etc/apparmor.d/local/git`.
+- **Are they supporting this use case?**
+  Not applicable.
+  AppArmor confines a program to the paths its profile names;
+  the profile is ours.
+- **Would the repo welcome our contribution?**
+  Not reached,
+  because nothing belongs in their tracker.
+- **Have we prototyped a minimal fix?**
+  The minimal fix is the one-line local rule above,
+  parsed with the workstation's 5.0.2 parser and matched against the
+  existing path grant with a container positive control.
+  That fix belongs to the workstation profile,
+  not an upstream patch.
 
 `.out-of-scope/` was checked:
 `bun-install.md`,

@@ -6527,3 +6527,25 @@ The machine has the same macOS as before (15),
 so the file stays what it was;
 everything else of a release stays on GitHub.
 The new run starts once a trial has built the file there and its tests are green.
+
+### D187. Every release goes on the owner's phone and computer (2026-12-26T18:02:00-05:00)
+
+The owner,
+back after half a day in which two alphas had come out and were installed nowhere:
+"Get the latest vers on my phone and this pc - and make this standing for Music Player.
+I gotta dogfood."
+
+So whoever releases the player puts that release on the owner's phone and on the owner's computer,
+without asking,
+in any session.
+
+**Written by Claude:**
+the latest version is read as the newest published one,
+alphas included.
+A change that is on `main` and in no release is not installed.
+The app is installed over the one there and never removed first,
+so the library and the place in the song stay.
+A player that runs on the computer is not closed:
+it keeps the old program until the owner quits it.
+The steps are in [the release runbook](../../../doc/runbook/release-the-music-player.md),
+"Cut a release".

@@ -28,6 +28,9 @@ and a short text in `package/music-player/changelog/<version>.md`.
 Add both in a commit on `main` or on a branch;
 a dispatch with `dry-run=false` from `main` also starts it.
 The first alpha of a plain version whose tag does not exist yet may be lower than that plain version.
+Once it is published,
+it goes on the owner's phone and computer
+(the last step of "Cut a release").
 An alpha runs no `tests` and no `android-checks` job,
 no speed check,
 no test or smoke test step,
@@ -403,6 +406,26 @@ and fails loudly on:
     Open the rendered README signed out,
     follow its download link and check that the images load.
     Record the result with the release checks.
+9.  Put the release on the owner's phone and computer without asking,
+    an alpha too ([D187](../../package/music-player/design/decisions.md)).
+    Take the published files:
+    `gh release download`,
+    then `sha256sum --check --ignore-missing SHA256SUMS` and `gh attestation verify`.
+
+    - The phone:
+      `$ANDROID_HOME/platform-tools/adb install -r` with the `android-arm64-v8a.apk`,
+      while nothing plays on it
+      ([the system's `adb` cannot open the file](../troubleshooting/adb-of-the-system-cannot-open-an-app-file-outside-downloads.md)).
+      Never remove the app first:
+      that would delete its library and settings.
+      When `adb devices` does not list the phone,
+      say so in the handover and install it when the phone is plugged in again.
+    - The computer:
+      the steps of `INSTALL.txt` in the `linux-x64.tar.gz`.
+      Leave a running player alone and tell the owner to quit it and start it again:
+      until then it runs the old program.
+
+    Record both with the release checks.
 
 If the tag already exists when the run starts,
 the run skips the release and succeeds with a notice.
@@ -1508,8 +1531,18 @@ passed against the public release later that morning
 - the help page,
   the READMEs and the changelog answer at the tag.
 
-Nobody has installed the released files on a phone,
-a Mac or a Windows computer yet.
+The published ARM64 file was put on the owner's phone,
+a Pixel 6,
+at 2026-12-26T17:58:41-05:00;
+0.2.1-alpha.2 replaced it at 18:04.
+The coordinating Claude session installed it over the 0.1.21 there with `adb install -r`:
+the digest was the published one,
+the phone took the certificate and says 0.2.0 with the code 20099,
+the place in the song was still there,
+the song played on at its normal speed with the sound turned down,
+and nothing crashed.
+
+Nobody has installed the released files on a Mac or a Windows computer yet.
 No owner assessment of the published version is recorded.
 
 [platforms-0200]: https://github.com/Aquaticats/Monochromatic/actions/runs/51951776237
@@ -1574,7 +1607,22 @@ The files were checked by hand:
   and the READMEs,
   the changelog and the help page answer at the tag.
 
-It is installed nowhere.
+It is on the owner's phone and computer since 2026-12-26T18:04-05:00
+([D187](../../package/music-player/design/decisions.md)),
+installed by the coordinating Claude session:
+
+- on the phone over 0.2.0,
+  where the place in the song was still there,
+  the song played on with the sound turned down and nothing crashed;
+- on the computer over 0.1.21 by the steps of `INSTALL.txt`,
+  where the installed program says its version and equals the published one byte for byte.
+  Its window was not opened,
+  because the owner's 0.1.21 was still running.
+
+The step `cp bin/music-player ~/.local/bin/` of `INSTALL.txt` fails with "Text file busy" while the player runs.
+From the next release on it is `cp -f`,
+which replaces the file.
+
 The Flatpak file was not tried again:
 its packaging and the release workflow are those of the first alpha.
 

@@ -1044,6 +1044,7 @@ await describe({
             const needs = crateLegNeedsOf({ folders: ['package/nested-wayland-session/cli',], },);
             expect(needs.firefox,).toBe(true,);
             expect(needs.libraries,).toContain('orca',);
+            expect(needs.libraries,).toContain('wl-clipboard',);
           },
         },),
       ],

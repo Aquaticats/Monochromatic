@@ -51,6 +51,12 @@ What runs there:
   (run 51989568214).
   A smaller selection stays on GitHub,
   because twelve minutes is what the owner named and the month's minutes are limited.
+- The tests and the x64 build of every release of the source navigator:
+  the release takes 22 minutes where it took 38
+  (dry runs 52009287708 and 51938422124).
+  Its arm64 build stays on GitHub,
+  which is as fast
+  ([its releases](ide-releases.md)).
 - The Mac file of every release of the music player
   ([the player's decision](music-player-releases.md)).
 
@@ -66,8 +72,12 @@ What stays on GitHub's machines:
 - A pull request from a fork,
   as our files write it.
   The fork brings its own copy of the files,
-  so what keeps it off the machines is GitHub's question to the owner before it runs one
-  ([open](../handover/questions-for-the-owner.md)).
+  so what keeps it off the machines is GitHub's question to the owner before it runs one.
+  GitHub asks for everybody outside the project since 2026-12-26
+  (`all_external_contributors`,
+  the owner's choice that day);
+  before,
+  it asked only for people who never had a change accepted here.
 - A job that holds a secret,
   until the owner has said that the secret may go there.
   The quick checks hold the list of the string scanner.

@@ -1054,6 +1054,59 @@ await describe({
           },
         },),
         it({
+          name: 'runs the root lint tasks in the quick job after the dependency preparation, each with its own task, record and output',
+          fn: async () => {
+            /**
+             The quick job's steps, in the order the runner runs them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: QUICK_JOB, },), },);
+            /**
+             Where the dependency preparation runs.
+             */
+            const prepareAt = steps.findIndex(function isPrepare(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === 'Prepare the pnpm dependencies and the gitignored local outputs';
+            },);
+            expect(prepareAt,).toBeGreaterThanOrEqual(0,);
+            /**
+             The root lint checks the quick job runs and their Pants tasks.
+             */
+            const tasks = new Map([
+              ['lint-agents-rules', '//:lint.agents-rules',],
+              ['lint-chromapm-cache-folder-names', '//:lint.chromapm-cache-folder-names',],
+              ['lint-forced-removal-record-amendments', '//:lint.forced-removal-record-amendments',],
+              ['lint-pnpm-overrides', '//:lint.pnpm-overrides',],
+              ['lint-skills', '//:lint.skills',],
+            ],);
+            for (const [id, task, ] of tasks) {
+              /**
+               The catalogue's check of this id.
+               */
+              const check = CHECK_CATALOGUE.find(function isThis(candidate: PushCheck,): boolean {
+                return candidate.id === id;
+              },);
+              if (check === undefined) throw new Error(`the catalogue names no ${id} check`,);
+              expect(check.task,).toBe(task,);
+              /**
+               Where the check's own step runs.
+               */
+              const checkAt = steps.findIndex(function isThisCheck(step: WorkflowStep,): boolean {
+                return (step.fields.get('id',) ?? '') === id;
+              },);
+              expect(checkAt,).toBeGreaterThan(prepareAt,);
+              expect(steps[checkAt]?.fields.get('run',),).toBe(
+                `pants --no-pantsd ${id === 'lint-skills' ? 'run' : 'export-codegen'} ${task}`,
+              );
+              /**
+               The record step the check follows.
+               */
+              const record = steps.find(function isRecord(step: WorkflowStep,): boolean {
+                return (step.fields.get('name',) ?? '') === recordStepNameOf({ check },);
+              },);
+              expect(record,).toBeDefined();
+            }
+          },
+        },),
+        it({
           name: 'runs the Oxlint package check in its own job, with the plan\'s range and package list, so no other check waits behind it',
           fn: async () => {
             /**

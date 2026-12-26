@@ -141,28 +141,22 @@ The selected browser received the original file path.
 ## Upstream filing decision
 
 Nothing to file,
-and the six constraints are walked here so a future session does not repeat the audit.
+and the filing constraints are walked here so a future session does not repeat the audit.
 
-1. Is it really upstream's fault?
-   No. The specification states the expansion and the doubled literal,
-   and GLib implements it.
-2. Can upstream fix it?
-   Not applicable:
-   the behavior is specified,
-   not broken.
-3. Are they supporting this use case?
-   Yes,
-   `%%` is the documented way to write a literal percentage character in an `Exec` value.
-4. Would the repo welcome our contribution?
-   Not reached,
-   since there is nothing to contribute.
-   No issue,
-   pull request,
-   or comment is drafted in this repository for this finding.
-5. Will they likely fix it?
-   Not applicable.
-6. Have we prototyped a minimal fix?
-   The fix belongs on our side and is in `package/kwin/key-helper/src/install.ts`.
+- Is it really upstream's fault?
+  No. The specification states the expansion and the doubled literal,
+  and GLib implements it.
+- Are they supporting this use case?
+  Yes,
+  `%%` is the documented way to write a literal percentage character in an `Exec` value.
+- Would the repo welcome our contribution?
+  Not reached,
+  since there is nothing to contribute.
+  No issue,
+  pull request,
+  or comment is drafted in this repository for this finding.
+- Have we prototyped a minimal fix?
+  The fix belongs on our side and is in `package/kwin/key-helper/src/install.ts`.
 
 [desktop-entry-exec]:
   https://specifications.freedesktop.org/desktop-entry-spec/latest/exec-variables.html#:~:text=Field%20codes%20consist%20of%20the%20percentage%20character
