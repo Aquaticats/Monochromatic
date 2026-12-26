@@ -138,8 +138,14 @@ export async function buildAddTestsOnRentedMachine({
     ],
     log: 'zfs-suite-archive.log',
     timeoutMs: ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
-    workingFolder: buildDirectory,
   },);
+  for (const guestPath of pulled) {
+    const name = guestPath.slice(guestPath.lastIndexOf('/') + 1,);
+    await rename(
+      join(process.cwd(), name,),
+      join(buildDirectory, name,),
+    );
+  }
   await chmod(
     join(
       buildDirectory,
