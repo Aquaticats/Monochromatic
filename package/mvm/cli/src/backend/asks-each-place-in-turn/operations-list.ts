@@ -96,9 +96,25 @@ export async function listOverChain({ ctx, }: { readonly ctx: VirtualContext; },
   const before = await ctx.records
     .list();
   /**
-   Listings of all three providers.
+   Host places a record here names, so no other host is asked by an auto listing.
    */
-  const listings = await listAllProviders({ providers: ctx.providers, },);
+  const recordedHosts = new Set<ChainPlaceName>(chainPlaces({ providers: ctx.providers, },)
+    .filter(function hasRecordHere(place,) {
+      if (!isHostProviderName(place,))
+        return false;
+      return before.some(function atThisHost(record,) {
+        return (record.provider === place) && ((record.host ?? '') !== '');
+      },);
+    },),);
+  /**
+   Listings of every cloud, local place, and each host a record here names.
+   */
+  const listings = await listAllProviders({
+    includePlace: function recordedPlace(place: ChainPlaceName,): boolean {
+      return (!isHostProviderName(place,)) || recordedHosts.has(place,);
+    },
+    providers: ctx.providers,
+  },);
   /**
    Joined failure sentences of any listing that failed.
    */

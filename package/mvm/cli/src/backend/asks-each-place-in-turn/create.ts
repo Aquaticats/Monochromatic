@@ -275,7 +275,7 @@ export async function createOverChain({
     gcloudKinds: kinds.gcloud,
     localCapacityRefusal: last.capacityRefusal,
   },);
-  if (hostReason === '') {
+  if ((hostReason === '') && allFull) {
     /**
      What the host places answered when every cloud and this workstation refused.
      */

@@ -182,7 +182,9 @@ async function clearFailedHostRecord({
             note,
           },);
         },);
-      void proved;
+      if (!proved) {
+        return `the record stays because host ${place.alias} lists ${VM_PREFIX}${name} and no host note proves this attempt made it, so it was left untouched`;
+      }
       await backend.destroy({
         host: place.alias,
         word: name,
