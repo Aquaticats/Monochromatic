@@ -45,6 +45,8 @@
 //! - `a_typed_removal_and_what_git_leaves_of_it.rs`:
 //!   the record written before real Git removes a worktree a person named,
 //!   and the ending after Git.
+//! - `worktree_copy_forward_linked_worktree_note_questions.rs`:
+//!   the Git questions the linked-worktree note asks in the typed worktree.
 //! - `worktree_copy_forward_linked_worktree_note.rs`:
 //!   the note for an add typed in a linked worktree and the main-checkout command it suggests.
 //! - `worktree_copy_forward_settled_run.rs`:
@@ -516,6 +518,9 @@ pub mod worktree_copy_forward_step_runner;
 /// The record written before real Git removes a worktree a person named,
 /// and the ending after Git.
 pub(super) mod a_typed_removal_and_what_git_leaves_of_it;
+
+/// The Git questions the linked-worktree note asks in the typed worktree.
+pub(super) mod worktree_copy_forward_linked_worktree_note_questions;
 
 /// The linked-worktree note and suggested main-checkout command.
 pub(super) mod worktree_copy_forward_linked_worktree_note;

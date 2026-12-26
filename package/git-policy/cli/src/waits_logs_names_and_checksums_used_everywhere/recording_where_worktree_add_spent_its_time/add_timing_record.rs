@@ -233,7 +233,13 @@ impl Recorder {
         &mut self,
         key: &str,
     ) {
-        self.notes.retain(|known| return known.0 != key);
+        let mut kept: Vec<(String, String)> = Vec::with_capacity(self.notes.len());
+        for known in self.notes.drain(..) {
+            if known.0 != key {
+                kept.push(known);
+            }
+        }
+        self.notes = kept;
     }
 
     /// The value of a fact noted earlier.
