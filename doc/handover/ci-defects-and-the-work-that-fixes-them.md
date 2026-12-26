@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T02:53-05:00.
+as of 2026-12-26T02:58-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -118,9 +118,9 @@ Being worked on:
   every machine with window tests builds the nested compositor,
   2 to 3.5 minutes each and four times in run 51897793452.
   With a writer.
-- `perf/browser-selector-desktop-app-the-window-test-builds-in-half-the-time`:
-  its window test compiled 6 minutes 46 seconds for 57 seconds of tests,
-  in the job that ended last.
+- `perf/ide-app-its-tests-and-its-window-test-build-the-program-once`:
+  25 minutes build the source navigator twice for 73 seconds of tests,
+  in the longest job of a run over every crate.
   With a writer.
 
 Since 2026-12-26T02:16-05:00 the daily update reports a package only while the newest push run still has it red,
@@ -249,14 +249,10 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   by its run 51912606032 (commit of 2026-12-26T02:00-05:00),
   of which nine jobs still ran at 02:45:
   - `git-policy/cli`,
-    three tests of 3,359.
-    One held the version of pnpm in a recorded text and is mended since 02:31.
-    Two compare the layout configuration with the packages it covers,
-    and do not know the system monitor yet.
-    With its session.
-  - `mvm/cli`,
-    one finding of Oxlint in `gcloud-run-commit-machine-record.ts`.
-    With the same session.
+    three tests of 3,359,
+    and `mvm/cli`,
+    one finding of Oxlint:
+    mended since 02:56.
   - `system-monitor/core-rust`,
     the test that one look at everything is quick:
     500 ms on GitHub's machine where 100 are allowed.
@@ -280,8 +276,8 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   The four jobs that ask for their files only after the fetch have no limit,
   because the action tries that part only once.
   In its check together with the even parts of divided packages (run 51917259896).
-  The two builds of the program wait for what the writer finds on the browser picker's window test,
-  which has the same shape.
+  The same double build in the browser picker was measured and left as it is
+  ([why](../planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md)).
 - **A whole push run of `main` takes 25 to 39 minutes** from its first job to its last
   (25 in run 51895578045 with 269 machine-minutes,
   30 in 51872324308),
