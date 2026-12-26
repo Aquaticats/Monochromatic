@@ -185,6 +185,18 @@ if (args.length >= 2) fs.cpSync(args[args.length - 2], args[args.length - 1], { 
 `,
     { mode: 0o755, },
   );
+  // vm_stat reports 2 GiB of free and inactive pages, so the half-memory check
+  // accepts a machine of a couple of gibibytes.
+  await writeFile(
+    join(
+      bin,
+      'vm_stat',
+    ),
+    `#!/usr/bin/env node
+process.stdout.write('Mach Virtual Memory Statistics: (page size of 16384 bytes)\\nPages free: 65536.\\nPages inactive: 65536.\\nPages speculative: 0.\\n')
+`,
+    { mode: 0o755, },
+  );
   // date answers the Mac clock and the Mac time zone from state/date.json.
   await writeFile(
     join(
