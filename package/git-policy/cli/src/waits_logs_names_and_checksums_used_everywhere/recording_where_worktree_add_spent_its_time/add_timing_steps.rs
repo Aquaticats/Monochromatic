@@ -97,9 +97,8 @@ pub fn typed_from_of(identity: &WorktreeIdentity) -> &'static str {
 pub fn begin(
     common_dir: PathBuf,
     quiet: bool,
-    typed_from: &str,
 ) {
-    begin_on_route(common_dir, quiet, None, typed_from);
+    begin_on_route(common_dir, quiet, None, "main checkout");
 }
 
 /// What:

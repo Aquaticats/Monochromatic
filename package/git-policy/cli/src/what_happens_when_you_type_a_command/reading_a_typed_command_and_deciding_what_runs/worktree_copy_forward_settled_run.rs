@@ -179,9 +179,9 @@ fn linked_worktree_add_note(
     else {
         return None;
     };
-    let Some(plan) = invocation.add_plan.as_ref() else {
+    if invocation.add_plan.is_none() {
         return None;
-    };
+    }
     let Some(destination) = invocation.destination.as_deref() else {
         return None;
     };
@@ -384,7 +384,7 @@ mod linked_worktree_note_tests {
         Invocation,
         linked_worktree_note_when_main_served,
     };
-    use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan::AddPlan;
+    use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan;
     use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
     use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
     use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;

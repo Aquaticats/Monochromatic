@@ -17,7 +17,7 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
     Steps,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
-    begin,
+    begin_on_route,
     end_step,
     note,
     remove_note,
@@ -99,7 +99,7 @@ pub(super) fn report_zfs_attempt<Attempt>(
 where
     Attempt: TheZfsAttempt,
 {
-    begin(common.to_path_buf(), quiet, typed_from);
+    begin_on_route(common.to_path_buf(), quiet, None, typed_from);
     note("route", "zfs");
     note("cloneMade", "no");
     note(
