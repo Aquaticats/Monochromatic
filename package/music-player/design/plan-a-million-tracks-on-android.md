@@ -1652,9 +1652,13 @@ Seen in the same trial and not good yet:
   although the first run already carries them.
 - The measuring service is asked for 38 s after the walk ends and begins 61 s after that.
 - While songs are measured,
-  `TrackMeasures` reads the 120 rows of the page about 75 times a second,
-  each time on the main thread too,
-  although the visible rows stay the same.
+  `pageMeasurePasses` reads the page only for a step naming a song of the shown page
+  (or a step naming no song);
+  a song of another page causes no read,
+  no list copy and no main-thread work
+  (**Written by Claude**).
+  The step names its song,
+  and the packed page finds it with `byAddress.positionOf` off the main thread.
 - A song tapped while songs are measured and the folder is read again sounded after 4.3 s,
   against 0.27 s on the first start.
   The main thread stood for 1.5 s of it (89 frames) between the tap's row and the start of the song,
