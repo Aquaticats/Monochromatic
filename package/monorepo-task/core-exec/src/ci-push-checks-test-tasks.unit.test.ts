@@ -742,10 +742,10 @@ run_shell_command(
               runnable: 'cargo',
               args: ['clippy', '--all-targets',],
             },],);
-            const targetsByFolder = new Map([
+            const targetsByFolder: ReadonlyMap<string, ReturnType<typeof targetsIn>> = new Map([
               ['package/demo/cli', targetsIn(subjectBuild,),],
               ['package/demo/cli.fuzz', targetsIn(siblingBuild,),],
-            ] as const,);
+            ],);
             const cargoFolders = new Set(targetsByFolder.keys(),);
             const withClippy = new Set([
               '//package/demo/cli:lint.clippy',
