@@ -211,11 +211,7 @@ async function makeSandbox({
  this name's unfinished create, then writing the making note and starting the
  sandbox under an identity mvm chose.
 
- @param host - optional host alias the call named
-
- @param memoryGiB - memory the sandbox takes, in gibibytes
-
- @param name - machine name without mvm's prefix
+ @param args - machine name, optional host and memory floor
 
  @returns what the create made
 

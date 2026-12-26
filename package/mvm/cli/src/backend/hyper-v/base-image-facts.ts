@@ -325,15 +325,19 @@ export function parseHyperVBaseRecord(text: string,): HyperVBaseRecord | typeof 
     return NOT_HYPERV_BASE_RECORD;
   if ((!('sha256' in parsed)) || ((typeof parsed.sha256) !== 'string'))
     return NOT_HYPERV_BASE_RECORD;
-  if ((!('size' in parsed)) || ((typeof parsed.size) !== 'number')
-    || (!Number.isInteger(parsed.size,))
-    || (!(parsed.size > 0)))
+  if ((!('size' in parsed)) || ((typeof parsed.size) !== 'number'))
+    return NOT_HYPERV_BASE_RECORD;
+  /**
+   Size in bytes the record names.
+   */
+  const { size: diskBytes, } = parsed;
+  if ((!Number.isInteger(diskBytes,)) || (!(diskBytes > 0)))
     return NOT_HYPERV_BASE_RECORD;
   return {
     fileName: parsed.fileName,
     madeAt: parsed.madeAt,
     sha256: parsed.sha256,
-    size: parsed.size,
+    size: diskBytes,
   };
 }
 

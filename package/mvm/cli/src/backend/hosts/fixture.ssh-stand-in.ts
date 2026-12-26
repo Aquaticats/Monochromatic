@@ -624,8 +624,24 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
   const paths = isJsonValue(payload.paths,) ? payload.paths : {};
   /**
    Writes the call's streams and status files.
+
+   @param status - exit status to record
+
+   @param stdout - standard output text to write
+
+   @param stderr - standard error text to write
+
+   @returns the task done answer
    */
-  async function finish(status: number, stdout: string, stderr: string,): Promise<{
+  async function finish({
+    status,
+    stderr,
+    stdout,
+  }: {
+    readonly status: number;
+    readonly stderr: string;
+    readonly stdout: string;
+  },): Promise<{
     readonly status: number;
     readonly stderr: string;
     readonly stdout: string;
@@ -664,7 +680,11 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
      Open identifiers.
      */
     const ids = await readSandboxes(sandboxesFile,);
-    return await finish(0, JSON.stringify({ WindowsSandboxEnvironments: ids, },), '',);
+    return await finish({
+      status: 0,
+      stderr: '',
+      stdout: JSON.stringify({ WindowsSandboxEnvironments: ids, },),
+    },);
   }
   if (kind === 'start') {
     /**
@@ -703,7 +723,11 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
         taskName,
         tasksFile,
       },);
-      return await finish(1, '', world.startFails,);
+      return await finish({
+        status: 1,
+        stderr: world.startFails,
+        stdout: '',
+      },);
     }
     /**
      Open identifiers before this start.
@@ -714,7 +738,11 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
         taskName,
         tasksFile,
       },);
-      return await finish(1, '', 'Application cannot be run more than once (0x800401F6 (CO_E_APPSINGLEUSE))',);
+      return await finish({
+        status: 1,
+        stderr: 'Application cannot be run more than once (0x800401F6 (CO_E_APPSINGLEUSE))',
+        stdout: '',
+      },);
     }
     if (!ids.includes(sandboxId,))
       ids.push(sandboxId,);
@@ -726,7 +754,11 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
       taskName,
       tasksFile,
     },);
-    return await finish(0, JSON.stringify({ Id: sandboxId, },), '',);
+    return await finish({
+      status: 0,
+      stderr: '',
+      stdout: JSON.stringify({ Id: sandboxId, },),
+    },);
   }
   if (kind === 'stop') {
     /**
@@ -743,7 +775,11 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
       taskName,
       tasksFile,
     },);
-    return await finish(0, JSON.stringify({ Stopped: true, },), '',);
+    return await finish({
+      status: 0,
+      stderr: '',
+      stdout: JSON.stringify({ Stopped: true, },),
+    },);
   }
   if (kind === 'exec' || kind === 'push' || kind === 'pull') {
     /**
@@ -753,11 +789,11 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
     await mkdir(join(state, alias,), { recursive: true, },);
     await appendFile(callsFile, `${JSON.stringify({ kind, sandboxId, taskName, },)}\n`,);
     if (kind === 'exec') {
-      return await finish(
-        world.execStatus ?? 0,
-        world.execStdout ?? '',
-        world.execStderr ?? '',
-      );
+      return await finish({
+        status: world.execStatus ?? 0,
+        stderr: world.execStderr ?? '',
+        stdout: world.execStdout ?? '',
+      },);
     }
     /**
      Folder in which the stand-in keeps guest files.
@@ -791,16 +827,28 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
           taskName,
           tasksFile,
         },);
-        return await finish(1, '', `cannot find ${guestPath} in the sandbox`,);
+        return await finish({
+          status: 1,
+          stderr: `cannot find ${guestPath} in the sandbox`,
+          stdout: '',
+        },);
       }
     }
     await removeTask({
       taskName,
       tasksFile,
     },);
-    return await finish(0, '', '',);
+    return await finish({
+      status: 0,
+      stderr: '',
+      stdout: '',
+    },);
   }
-  return await finish(1, '', `unknown sandbox operation ${kind}`,);
+  return await finish({
+    status: 1,
+    stderr: `unknown sandbox operation ${kind}`,
+    stdout: '',
+  },);
 }
 
 /**
