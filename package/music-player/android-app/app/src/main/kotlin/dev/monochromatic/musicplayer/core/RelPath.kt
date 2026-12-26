@@ -25,33 +25,15 @@ internal const val PATH_SEPARATOR: String = "/"
 /** The separator as a character, for scans that read a path in place. */
 internal const val PATH_SEPARATOR_CHAR: Char = '/'
 
-/** Segment that names the directory itself and is ignored. */
-private const val CURRENT = "."
-
-/** Segment that names the parent directory and is ignored. */
-private const val PARENT = ".."
-
-// What:     `private fun normalComponents(path: String): List<String>` splits a path into its named segments.
-// Why:      The comparison and the re-joining of an unusual path (one with empty, `.` or `..` segments) need just the
-//           real folder and file names.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const normalComponents = (path: string) => path.split("/").filter((s) => s !== "" && s !== "." && s !== "..");
-// ```
-/** Splits [path] at `/` and drops the empty segments and the `.` and `..` markers. */
-private fun normalComponents(path: String): List<String> =
-    path.split(PATH_SEPARATOR).filter { segment -> segment.isNotEmpty() && segment != CURRENT && segment != PARENT }
-
-// What:     `private fun isMeaningful(path: String, start: Int, end: Int): Boolean` tests one segment in place.
-// Why:      A segment counts when it is not empty and not a `.` or `..` marker; testing it by range avoids a substring.
+// What:     `internal fun isMeaningful(path: String, start: Int, end: Int): Boolean` tests one segment in place.
+// Why:      The one path-segment rule: a segment counts when it is not empty and not a `.` or `..` marker.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // const isMeaningful = (s: string) => s !== "" && s !== "." && s !== "..";
 // ```
 /** Reports whether `path[start, end)` is a named segment. */
-private fun isMeaningful(path: String, start: Int, end: Int): Boolean {
+internal fun isMeaningful(path: String, start: Int, end: Int): Boolean {
     /** Number of characters in the segment. */
     val length: Int = end - start
     if (length == 0) {
@@ -61,6 +43,48 @@ private fun isMeaningful(path: String, start: Int, end: Int): Boolean {
         return false
     }
     return !(length == 2 && path[start] == '.' && path[start + 1] == '.')
+}
+
+// What:     `internal inline fun forEachPathSegment(path, action)` walks [path]'s `/`-separated segments in place.
+// Why:      Every path reader gets the same segment bounds and the same meaningful-segment answer without a list or
+//           substring, so a million-track scan keeps its low allocation.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function forEachPathSegment(path, action) {
+//   for (const [start, end] of pathSegments(path))
+//     action(start, end, path.slice(start, end) !== "" && path.slice(start, end) !== "." && path.slice(start, end) !== "..");
+// }
+// ```
+/** Calls `action` with each segment's bounds and whether it is meaningful. */
+internal inline fun forEachPathSegment(
+    path: String,
+    action: (start: Int, end: Int, meaningful: Boolean) -> Unit,
+) {
+    /** Start of the segment being read. */
+    var start = 0
+    while (start <= path.length) {
+        /** Offset of the separator that ends this segment, or the path length for the last one. */
+        val stop: Int = path.indexOf(PATH_SEPARATOR_CHAR, start).let { found -> if (found < 0) path.length else found }
+        action(start, stop, isMeaningful(path, start, stop))
+        start = stop + 1
+    }
+}
+
+// What:     `internal fun meaningfulSegments(path: String): List<String>` splits a path into its named segments.
+// Why:      Folder grouping and the first-path prefix need the real folder and file names of a path.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const meaningfulSegments = (path: string) => path.split("/").filter((s) => s !== "" && s !== "." && s !== "..");
+// ```
+/** Splits [path] at `/` and keeps its meaningful segments. */
+internal fun meaningfulSegments(path: String): List<String> = buildList {
+    forEachPathSegment(path) { start, end, meaningful ->
+        if (meaningful) {
+            add(path.substring(start, end))
+        }
+    }
 }
 
 // What:     `internal class CommonPrefix` keeps the longest common run of leading segments of the paths added so far.
@@ -114,7 +138,7 @@ internal class CommonPrefix(
         val head: List<String>? = first
         if (head == null) {
             /** Named segments of the first path. */
-            val segments: List<String> = normalComponents(path)
+            val segments: List<String> = meaningfulSegments(path)
             first = segments
             shared = segments.size
             shortest = segments.size
@@ -127,12 +151,8 @@ internal class CommonPrefix(
         var matching = true
         /** Whether the named segments so far all equal the root's, when there is a root. */
         var rootMatching = root != null
-        /** Start of the segment being read. */
-        var start = 0
-        while (start <= path.length) {
-            /** Offset of the separator that ends this segment, or the path length for the last one. */
-            val stop: Int = path.indexOf(PATH_SEPARATOR_CHAR, start).let { found -> if (found < 0) path.length else found }
-            if (isMeaningful(path, start, stop)) {
+        forEachPathSegment(path) { start, stop, meaningful ->
+            if (meaningful) {
                 if (rootMatching && root != null && named < root.size &&
                     (root[named].length != stop - start || !path.regionMatches(start, root[named], 0, stop - start))
                 ) {
@@ -146,7 +166,6 @@ internal class CommonPrefix(
                 }
                 named += 1
             }
-            start = stop + 1
         }
         shortest = minOf(shortest, named)
         shared = minOf(shared, named)
@@ -167,7 +186,7 @@ private fun isStrictlyUnder(segments: List<String>, root: List<String>): Boolean
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const relativeOf = (path: string, strip: number) => normalComponents(path).slice(strip).join("/") || path;
+// const relativeOf = (path: string, strip: number) => meaningfulSegments(path).slice(strip).join("/") || path;
 // ```
 /**
  * Returns the segments of [path] after the first [strip] named ones, joined with `/`, or [path] itself when no
@@ -180,12 +199,8 @@ internal fun relativeOf(path: String, strip: Int): String {
     var keptFrom = -1
     /** Whether every segment is named, so the path can be cut instead of rebuilt. */
     var normal = true
-    /** Start of the segment being read. */
-    var start = 0
-    while (start <= path.length) {
-        /** Offset of the separator that ends this segment, or the path length for the last one. */
-        val stop: Int = path.indexOf(PATH_SEPARATOR_CHAR, start).let { found -> if (found < 0) path.length else found }
-        if (isMeaningful(path, start, stop)) {
+    forEachPathSegment(path) { start, _, meaningful ->
+        if (meaningful) {
             if (named == strip) {
                 keptFrom = start
             }
@@ -193,7 +208,6 @@ internal fun relativeOf(path: String, strip: Int): String {
         } else {
             normal = false
         }
-        start = stop + 1
     }
     if (named <= strip) {
         return path
@@ -201,7 +215,7 @@ internal fun relativeOf(path: String, strip: Int): String {
     if (normal) {
         return if (strip == 0) path else path.substring(keptFrom)
     }
-    return normalComponents(path).drop(strip).joinToString(PATH_SEPARATOR)
+    return meaningfulSegments(path).drop(strip).joinToString(PATH_SEPARATOR)
 }
 
 // What:     `fun relativeDisplayPaths(tracks: List<String>): List<String>` is the one public function of this file.

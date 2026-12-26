@@ -21,26 +21,6 @@ package dev.monochromatic.musicplayer.core
 // ```
 import dev.monochromatic.musicplayer.Track
 
-// What:     `private const val CURRENT_DIRECTORY: String = "."` is the segment that names the current directory.
-// Why:      Such segments are dropped so that `A/./x.flac` groups exactly like `A/x.flac`, as in RelPath.kt.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const CURRENT_DIRECTORY = ".";
-// ```
-/** Path segment that refers to the directory itself and is ignored. */
-private const val CURRENT_DIRECTORY: String = "."
-
-// What:     `private const val PARENT_DIRECTORY: String = ".."` is the segment that names the parent directory.
-// Why:      Such segments are dropped so that they cannot create a folder that the display path does not show.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const PARENT_DIRECTORY = "..";
-// ```
-/** Path segment that refers to the parent directory and is ignored. */
-private const val PARENT_DIRECTORY: String = ".."
-
 // What:     `private const val MIN_FOLDERED_SEGMENTS: Int = 2` is the fewest segments a track path needs to sit
 //           inside a folder: the folder name and the file name.
 // Why:      A single-segment path names a file at the root, so it goes to the virtual entry of its initial letter.
@@ -146,20 +126,6 @@ private data class PlacedRow(
     val row: FolderTrackRow,
 )
 
-// What:     `private fun splitSegments(displayPath: String): List<String>` cuts a display path into its
-//           non-empty segments, dropping `.` and `..`.
-// Why:      `RelPath.kt` keeps its own splitter private, so folder grouping repeats the same rule here.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const splitSegments = (p: string) => p.split("/").filter((s) => s !== "" && s !== "." && s !== "..");
-// ```
-/** Splits a relative display path into its meaningful segments. */
-private fun splitSegments(displayPath: String): List<String> =
-    displayPath.split(PATH_SEPARATOR).filter { segment ->
-        segment.isNotEmpty() && segment != CURRENT_DIRECTORY && segment != PARENT_DIRECTORY
-    }
-
 // What:     `private fun placeTrack(row: FolderTrackRow): PlacedRow` finds a track's top-level folder and its
 //           subfolder path. Paths with fewer than two segments are placed at the root.
 // Why:      The top-level folder is the first segment, and the subfolder path is every segment between it and
@@ -172,7 +138,7 @@ private fun splitSegments(displayPath: String): List<String> =
 /** Places one track under its top-level folder and subfolder path, or at the root. */
 private fun placeTrack(row: FolderTrackRow): PlacedRow {
     /** Non-empty segments of the track's display path, file name last. */
-    val segments = splitSegments(row.track.displayPath)
+    val segments = meaningfulSegments(row.track.displayPath)
     if (segments.size < MIN_FOLDERED_SEGMENTS) {
         return PlacedRow(null, "", row)
     }
@@ -260,7 +226,7 @@ fun folderIndex(tracks: List<Track>): List<FolderEntry> {
         .map { name -> folderEntry(name, byFolder.getValue(name)) }
     /** Root-level tracks in library order, grouped under the letter of the page each one sits on. */
     val looseByLabel: Map<String, List<PlacedRow>> = byFolder[null].orEmpty().groupBy { placedRow ->
-        looseFolderLabel(splitSegments(placedRow.row.track.displayPath).firstOrNull().orEmpty())
+        looseFolderLabel(meaningfulSegments(placedRow.row.track.displayPath).firstOrNull().orEmpty())
     }
     /** Virtual entries of the loose tracks: letters in order, then `#`, each listing its tracks in library order. */
     val looseEntries: List<FolderEntry> = looseByLabel.keys
