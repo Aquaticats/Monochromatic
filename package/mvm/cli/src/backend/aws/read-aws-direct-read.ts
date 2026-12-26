@@ -8,6 +8,7 @@
 import {
   getAwsDefaultServiceQuota,
   getAwsProducts,
+  listAwsSchedules,
   listAwsServiceQuotas,
 } from './aws-direct-reads.ts';
 import type { AwsPriceFilter, } from './aws-direct-read-types.ts';
@@ -256,6 +257,46 @@ export function directReadOf({
       region,
       ...((signal === undefined) ? {} : { signal, }),
     },);
+  if (service === 'scheduler') {
+    /**
+     Operation word and its arguments.
+     */
+    const [operation, ...rest] = operationArgs;
+    if (operation !== 'list-schedules')
+      return { kind: 'not-known', };
+    if (!onlyOptions({
+      args: rest,
+      options: [{
+        max: 1,
+        min: 1,
+        name: '--name-prefix',
+      },],
+    },))
+      return { kind: 'not-understood', };
+    /**
+     Name prefix asked.
+     */
+    const prefixWords = wordsAfterOption({
+      args: rest,
+      option: '--name-prefix',
+    },);
+    if (prefixWords === NO_OPTION_WORDS)
+      return { kind: 'not-understood', };
+    /**
+     Name prefix.
+     */
+    const namePrefix = prefixWords[0] ?? '';
+    return {
+      kind: 'run',
+      run: async function run(): Promise<unknown> {
+        return await listAwsSchedules({
+          namePrefix,
+          region,
+          ...((signal === undefined) ? {} : { signal, }),
+        },);
+      },
+    };
+  }
   return { kind: 'not-known', };
 }
 

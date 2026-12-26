@@ -331,13 +331,16 @@ export async function askEc2(
  */
 export async function askJson(
   options: {
-    readonly bodyObject: unknown;
+    readonly bodyObject?: unknown;
+    readonly method?: 'DELETE' | 'GET' | 'POST';
     readonly operation: string;
     readonly options: AwsDirectReadOptions;
+    readonly path?: string;
     readonly protocol: AwsAnswerProtocol;
+    readonly query?: string;
     readonly region: string;
     readonly service: AwsDirectService;
-    readonly target: string;
+    readonly target?: string;
     readonly what: string;
   },
 ): Promise<unknown> {
@@ -353,16 +356,19 @@ export async function askJson(
    Signed 2xx answer.
    */
   const answer = await sendAwsRequest({
-    body: JSON.stringify(options.bodyObject,),
+    body: (options.bodyObject === undefined) ? '' : JSON.stringify(options.bodyObject,),
     ...((credentials === undefined) ? {} : { credentials, }),
+    ...((options.method === undefined) ? {} : { method: options.method, }),
     operation: options.operation,
     ...((pause === undefined) ? {} : { pause, }),
+    ...((options.path === undefined) ? {} : { path: options.path, }),
     protocol: options.protocol,
+    ...((options.query === undefined) ? {} : { query: options.query, }),
     read: true,
     region: options.region,
     service: options.service,
     ...((signal === undefined) ? {} : { signal, }),
-    target: options.target,
+    ...((options.target === undefined) ? {} : { target: options.target, }),
     what: options.what,
   },);
   /**

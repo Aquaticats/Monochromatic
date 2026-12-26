@@ -24,6 +24,7 @@ export const AWS_API_URL_ENV: string = 'MVM_AWS_API_URL';
 const SERVICE_HOSTS: Readonly<Record<AwsDirectService, string>> = {
   ec2: 'ec2',
   pricing: 'api.pricing',
+  scheduler: 'scheduler',
   servicequotas: 'servicequotas',
 };
 
@@ -66,12 +67,22 @@ function isLoopbackRoot(parsed: URL,): boolean {
  ```
  */
 export function urlOf({
+  path = '/',
+  query,
   region,
   service,
 }: {
+  readonly path?: string;
+  readonly query?: string;
   readonly region: string;
   readonly service: AwsDirectService;
 },): string {
+  /**
+   Path and query of the request.
+   */
+  const suffix = ((query === undefined) || (query === ''))
+    ? path
+    : `${path}?${query}`;
   /**
    Local test root from the environment, empty when unset.
    */
@@ -98,9 +109,9 @@ export function urlOf({
         `${AWS_API_URL_ENV} may name only http://127.0.0.1:<port> or http://localhost:<port>`,
       );
     }
-    return `${trimmed}/${service}/${region}`;
+    return `${trimmed}/${service}/${region}${path === '/' ? '' : path}${((query === undefined) || (query === '')) ? '' : `?${query}`}`;
   }
-  return `https://${SERVICE_HOSTS[service]}.${region}.amazonaws.com/`;
+  return `https://${SERVICE_HOSTS[service]}.${region}.amazonaws.com${suffix === '/' ? '/' : suffix}`;
 }
 
 /**
@@ -116,9 +127,9 @@ export function urlOf({
  ```
  */
 export function contentTypeOf(protocol: AwsAnswerProtocol,): string {
-  return (protocol === 'query')
-    ? 'application/x-www-form-urlencoded; charset=utf-8'
-    : 'application/x-amz-json-1.1';
+  if (protocol === 'query')
+    return 'application/x-www-form-urlencoded; charset=utf-8';
+  return (protocol === 'rest-json') ? 'application/json' : 'application/x-amz-json-1.1';
 }
 
 //endregion Endpoint

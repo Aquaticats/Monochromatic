@@ -10,10 +10,14 @@
  */
 
 import {
+  describeAwsImages,
   describeAwsInstances,
   describeAwsInstanceTypes,
+  describeAwsLaunchTemplates,
   describeAwsRegions,
+  describeAwsSecurityGroups,
   describeAwsSpotPriceHistory,
+  describeAwsVpcs,
 } from './aws-direct-reads.ts';
 import type {
   AwsInstanceFilter,
@@ -201,6 +205,99 @@ export function ec2ReadOf({
       run: async function run(): Promise<unknown> {
         return await describeAwsInstances({
           filters,
+          region,
+          ...((signal === undefined) ? {} : { signal, }),
+        },);
+      },
+    };
+  }
+  if ((operation === 'describe-security-groups') || (operation === 'describe-vpcs') || (operation === 'describe-launch-templates')) {
+    if (!onlyOptions({
+      args: rest,
+      options: [{
+        max: Number.POSITIVE_INFINITY,
+        min: 0,
+        name: '--filters',
+      },],
+    },))
+      return { kind: 'not-understood', };
+    /**
+     Filter words.
+     */
+    const namedFilters = wordsAfterOption({
+      args: rest,
+      option: '--filters',
+    },);
+    /**
+     Filter words.
+     */
+    const filterWords = (namedFilters === NO_OPTION_WORDS) ? [] : namedFilters;
+    /**
+     Parsed filters.
+     */
+    const filters: AwsInstanceFilter[] = [];
+    for (const word of filterWords) {
+      /**
+       Filter the word names.
+       */
+      const filter = instanceFilterOf(word,);
+      if (filter === NO_INSTANCE_FILTER)
+        return { kind: 'not-understood', };
+      filters.push(filter,);
+    }
+    return {
+      kind: 'run',
+      run: async function run(): Promise<unknown> {
+        if (operation === 'describe-security-groups')
+          return await describeAwsSecurityGroups({ filters, region, ...((signal === undefined) ? {} : { signal, }), },);
+        if (operation === 'describe-vpcs')
+          return await describeAwsVpcs({ filters, region, ...((signal === undefined) ? {} : { signal, }), },);
+        return await describeAwsLaunchTemplates({ filters, region, ...((signal === undefined) ? {} : { signal, }), },);
+      },
+    };
+  }
+  if (operation === 'describe-images') {
+    if (!onlyOptions({
+      args: rest,
+      options: [
+        {
+          max: Number.POSITIVE_INFINITY,
+          min: 1,
+          name: '--owners',
+        },
+        {
+          max: Number.POSITIVE_INFINITY,
+          min: 0,
+          name: '--filters',
+        },
+        {
+          max: 1,
+          min: 1,
+          name: '--image-ids',
+        },
+      ],
+    },))
+      return { kind: 'not-understood', };
+    const namedOwners = wordsAfterOption({ args: rest, option: '--owners', },);
+    const namedFilters = wordsAfterOption({ args: rest, option: '--filters', },);
+    const namedImageIds = wordsAfterOption({ args: rest, option: '--image-ids', },);
+    const owners = (namedOwners === NO_OPTION_WORDS) ? [] : namedOwners;
+    const filterWords = (namedFilters === NO_OPTION_WORDS) ? [] : namedFilters;
+    const imageIds = (namedImageIds === NO_OPTION_WORDS) ? [] : namedImageIds;
+    const filters: AwsInstanceFilter[] = [];
+    for (const word of filterWords) {
+      const filter = instanceFilterOf(word,);
+      if (filter === NO_INSTANCE_FILTER)
+        return { kind: 'not-understood', };
+      filters.push(filter,);
+    }
+    return {
+      kind: 'run',
+      run: async function run(): Promise<unknown> {
+        return await describeAwsImages({
+          filters,
+          ...((imageIds.length === 0) ? {} : { imageIds, }),
+          ...((owners.length === 0) ? {} : { owners, }),
           region,
           ...((signal === undefined) ? {} : { signal, }),
         },);

@@ -29,6 +29,12 @@ import {
 } from '../../fixture.cli-harness.ts';
 import { prepareStandInGuest, } from '../gcloud/fixture.gcloud-guest-files.ts';
 import {
+  startAwsDirectServer,
+  writeAwsDirectCommand,
+  type DirectServer,
+  type DirectServerOverride,
+} from './fixture.aws-direct-server.ts';
+import {
   awsCalls,
   awsEnv,
   prepareAwsWorld,
@@ -404,6 +410,14 @@ export type AwsRunCommitCase = {
    */
   readonly calls: () => Promise<readonly (readonly string[])[]>;
   /**
+   Every `aws` program started, when the case runs the direct path.
+   */
+  readonly programs: () => Promise<readonly (readonly string[])[]>;
+  /**
+   Local Amazon server of the direct path, when the case uses it.
+   */
+  readonly server: DirectServer | undefined;
+  /**
    Runs the built `mvm` in the fixture worktree.
    */
   readonly mvm: (
@@ -434,10 +448,14 @@ export async function awsRunCommitCase({
   sandbox,
   world = awsWorldOf(),
   files = {},
+  direct = false,
+  directOverride,
 }: {
   readonly sandbox: Sandbox;
   readonly world?: AwsWorld;
   readonly files?: Readonly<Record<string, Uint8Array>>;
+  readonly direct?: boolean;
+  readonly directOverride?: DirectServerOverride;
 },): Promise<AwsRunCommitCase> {
   /**
    Pretend guest holding the checkout files.
@@ -518,10 +536,37 @@ export async function awsRunCommitCase({
     ),
   ],);
   /**
+   Local Amazon server of the direct path, when this case uses it.
+   */
+  const server: DirectServer | undefined = direct
+    ? await startAwsDirectServer({
+      ...((directOverride === undefined) ? {} : { override: directOverride, }),
+      state,
+      world: {
+        ...world,
+        guestFolder: guest.folder,
+      },
+    },)
+    : undefined;
+  /**
+   Programs recorded by the direct path's `aws` executable.
+   */
+  const programs = direct
+    ? await writeAwsDirectCommand({
+      sandbox,
+      state,
+    },)
+    : undefined;
+  /**
    What every call of `mvm` in this case gets.
    */
   const env: Readonly<Record<string, string>> = {
-    ...awsEnv({ state, },),
+    ...(direct
+      ? {
+        MVM_AWS_API_URL: server?.apiUrl ?? '',
+        MVM_FAKE_AWS_DIR: state,
+      }
+      : awsEnv({ state, },)),
     GIT_CONFIG_GLOBAL: '/dev/null',
     GIT_CONFIG_NOSYSTEM: '1',
     MVM_AWS_BAKE_START: '0',
@@ -544,6 +589,10 @@ export async function awsRunCommitCase({
     calls: async function calls(): Promise<readonly (readonly string[])[]> {
       return await awsCalls({ state, },);
     },
+    programs: async function recorded(): Promise<readonly (readonly string[])[]> {
+      return (programs === undefined) ? [] : await programs();
+    },
+    server,
     commit,
     env,
     async mvm(
@@ -568,6 +617,8 @@ export async function awsRunCommitCase({
     state,
     work,
     async [Symbol.asyncDispose](): Promise<void> {
+      if (server !== undefined)
+        await server[Symbol.asyncDispose]();
       await guest[Symbol.asyncDispose]();
       await sandbox[Symbol.asyncDispose]();
     },

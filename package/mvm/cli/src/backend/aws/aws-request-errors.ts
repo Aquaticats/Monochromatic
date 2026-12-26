@@ -13,6 +13,7 @@ import {
 import { maskAwsText, } from './masking.ts';
 import {
   AwsCallError,
+  AwsUncertainError,
   awsFailureOf,
   profileWords,
   type AwsSignInError,
@@ -117,8 +118,8 @@ export function deadlineError({
 }: {
   readonly deadlineMs: number;
   readonly what: string;
-},): AwsCallError {
-  return new AwsCallError(
+},): AwsUncertainError {
+  return new AwsUncertainError(
     `aws ${what} did not finish before its ${String(deadlineMs,)}ms deadline; set ${AWS_CALL_DEADLINE_ENV} to give it longer`,
   );
 }
@@ -147,8 +148,8 @@ export function noAnswerError({
   readonly profile: string;
   readonly reason: string;
   readonly what: string;
-},): AwsCallError {
-  return new AwsCallError(
+},): AwsUncertainError {
+  return new AwsUncertainError(
     `aws ${what} got no answer: ${maskAwsText(reason,)}; check the sign-in with \`aws sso login${profileWords(profile)}\`, check what the account may do at package/mvm/cli/src/backend/aws/permissions/README.md, and run the command again`,
   );
 }
@@ -178,6 +179,7 @@ export function noAnswerError({
  */
 export function refusalError({
   body,
+  headerCode,
   operation,
   profile,
   protocol,
@@ -185,6 +187,7 @@ export function refusalError({
   what,
 }: {
   readonly body: string;
+  readonly headerCode?: string;
   readonly operation: string;
   readonly profile: string;
   readonly protocol: AwsAnswerProtocol;
@@ -196,6 +199,7 @@ export function refusalError({
    */
   const refusal: AwsRefusalWords = refusalWords({
     body,
+    ...((headerCode === undefined) ? {} : { headerCode, }),
     protocol,
     status,
   });

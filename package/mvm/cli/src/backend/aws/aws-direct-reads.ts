@@ -15,15 +15,20 @@ export type {
   AwsPriceFilter,
 } from './aws-direct-read-types.ts';
 export {
-  describeAwsInstanceTypes,
+  describeAwsImages,
   describeAwsInstances,
+  describeAwsInstanceTypes,
+  describeAwsLaunchTemplates,
   describeAwsRegions,
+  describeAwsSecurityGroups,
   describeAwsSpotPriceHistory,
+  describeAwsVpcs,
 } from './aws-direct-ec2-reads.ts';
 export {
   getAwsDefaultServiceQuota,
   getAwsProducts,
   listAwsServiceQuotas,
 } from './aws-direct-json-reads.ts';
+export { listAwsSchedules, } from './aws-direct-scheduler.ts';
 
 //endregion Public API

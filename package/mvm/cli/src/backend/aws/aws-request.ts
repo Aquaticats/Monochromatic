@@ -113,6 +113,7 @@ async function realPause(milliseconds: number,): Promise<void> {
 async function signedFetch({
   body,
   credentials,
+  method,
   protocol,
   region,
   service,
@@ -122,6 +123,7 @@ async function signedFetch({
 }: {
   readonly body: string;
   readonly credentials: AwsCredentials;
+  readonly method: 'DELETE' | 'GET' | 'POST';
   readonly protocol: AwsAnswerProtocol;
   readonly region: string;
   readonly service: AwsDirectService;
@@ -131,16 +133,20 @@ async function signedFetch({
 },): Promise<Response> {
   // `aws4fetch` signs with WebCrypto, whose promise this wait is.
   /**
+   Headers of the request, carrying a body's type only when it has a body.
+   */
+  const headers: Record<string, string> = {
+    ...((method === 'POST') ? { 'content-type': contentTypeOf(protocol,), } : {}),
+    ...((target === undefined) ? {} : { 'x-amz-target': target, }),
+  };
+  /**
    Signed request ready to send.
    */
   const signed = await new AwsV4Signer({
     accessKeyId: credentials.accessKeyId,
     body,
-    headers: {
-      'content-type': contentTypeOf(protocol,),
-      ...((target === undefined) ? {} : { 'x-amz-target': target, }),
-    },
-    method: 'POST',
+    headers,
+    method,
     region,
     secretAccessKey: credentials.secretAccessKey,
     service,
@@ -196,11 +202,15 @@ export async function sendAwsRequest(
   const {
     body,
     credentials = awsCredentialsProvider(),
+    method = 'POST',
     operation,
     pause,
+    path,
     protocol,
+    query,
     read,
     region,
+    retryWrite,
     service,
     signal,
     target,
@@ -240,9 +250,10 @@ export async function sendAwsRequest(
     return signal?.aborted === true;
   }
   /**
-   Attempts allowed: one for a write, {@link AWS_CALL_ATTEMPTS} for a read.
+   Attempts allowed: one for a change without a safe repeat,
+   {@link AWS_CALL_ATTEMPTS} for a read or a change that may safely be asked again.
    */
-  const mostAttempts = read ? AWS_CALL_ATTEMPTS : 1;
+  const mostAttempts = (read || (retryWrite === true)) ? AWS_CALL_ATTEMPTS : 1;
   /**
    Waits before a read is asked again.
 
@@ -282,6 +293,8 @@ export async function sendAwsRequest(
    URL this request goes to.
    */
   const url = urlOf({
+    ...((path === undefined) ? {} : { path, }),
+    ...((query === undefined) ? {} : { query, }),
     region,
     service,
   },);
@@ -345,6 +358,7 @@ export async function sendAwsRequest(
           signedFetch({
             body,
             credentials: credentialsNow,
+            method,
             protocol,
             region,
             service,
@@ -446,10 +460,15 @@ export async function sendAwsRequest(
       };
     }
     /**
+     Error-type header a REST-JSON service sends, empty when absent.
+     */
+    const headerCode = response.headers.get('x-amzn-errortype',) ?? undefined;
+    /**
      Code of this refusal, read before deciding whether to ask again.
      */
     const { code, } = refusalWords({
       body: text,
+      ...((headerCode === undefined) ? {} : { headerCode, }),
       protocol,
       status: response.status,
     });
@@ -467,6 +486,7 @@ export async function sendAwsRequest(
     timer.log(`http-${String(response.status,)}`,);
     throw refusalError({
       body: text,
+      ...((headerCode === undefined) ? {} : { headerCode, }),
       operation,
       profile,
       protocol,

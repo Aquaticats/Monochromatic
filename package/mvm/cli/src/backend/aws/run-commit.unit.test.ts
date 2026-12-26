@@ -14,7 +14,11 @@ import {
   type ChildProcess,
 } from 'node:child_process';
 import { once, } from 'node:events';
-import { readFile, } from 'node:fs/promises';
+import {
+  mkdir,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
@@ -352,6 +356,55 @@ async function seenOrEnded(
   return 'started';
 }
 
+/**
+ Writes the standing IAM role files a steady account has, so a direct run starts
+ no `aws` program to make them.
+
+ @param state - case state folder
+ */
+async function steadyAccount(state: string,): Promise<void> {
+  await mkdir(
+    join(
+      state,
+      'profiles',
+    ),
+    { recursive: true, },
+  );
+  await mkdir(
+    join(
+      state,
+      'policies',
+    ),
+    { recursive: true, },
+  );
+  await Promise.all([
+    writeFile(
+      join(
+        state,
+        'profiles',
+        'mvm-machine',
+      ),
+      JSON.stringify({ roles: ['mvm-machine',], },),
+    ),
+    writeFile(
+      join(
+        state,
+        'policies',
+        'mvm-machine',
+      ),
+      '{}',
+    ),
+    writeFile(
+      join(
+        state,
+        'policies',
+        'mvm-scheduler',
+      ),
+      '{}',
+    ),
+  ],);
+}
+
 //endregion Helpers
 
 await describe({
@@ -360,6 +413,137 @@ await describe({
   children: [
     //region Promises of run-commit
 
+    it({
+      name: 'a whole run-commit over HTTPS starts aws only for the keys and IAM',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          direct: true,
+          sandbox,
+          world: awsWorldOf(),
+        },);
+        await steadyAccount(made.state,);
+        const result = await made.mvm([
+          'run-commit',
+          '--location',
+          'us-east-1',
+          '--vcpus',
+          '2',
+          '--memory',
+          '4',
+          '--no-run-report',
+          '--',
+          'true',
+        ],);
+        expect(result.exitCode,).toBe(0,);
+        const programs = await made.programs();
+        expect(programs.map(function head(args,) {
+          return args[0];
+        },),).toEqual(['configure', 'iam', 'iam',],);
+        expect(programs.filter(function isEc2OrScheduler(args,) {
+          return (args[0] === 'ec2') || (args[0] === 'scheduler');
+        },),).toEqual([],);
+        expect(made.server?.requests.some(function isCreate(request,) {
+          return request.action === 'CreateFleet';
+        },),).toBe(true,);
+        expect(made.server?.requests.some(function isTerminate(request,) {
+          return request.action === 'TerminateInstances';
+        },),).toBe(true,);
+        expect(made.server?.requests.some(function isSchedule(request,) {
+          return request.action === 'CreateSchedule';
+        },),).toBe(true,);
+        expect(made.server?.requests.some(function isEnd(request,) {
+          return request.action === 'DescribeInstances';
+        },),).toBe(true,);
+        expect(await runningMachinesOf(made,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'finds the one machine a fleet request made when its answer is cut off after Amazon accepted it',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          direct: true,
+          sandbox,
+          world: awsWorldOf({ machines: { loses: 'ec2 create-fleet', }, },),
+        },);
+        await steadyAccount(made.state,);
+        const created = await made.mvm([
+          'create',
+          'dev',
+          '--location',
+          'us-east-1',
+        ],);
+        expect(created.exitCode,).toBe(0,);
+        expect(await runningMachinesOf(made,),).toHaveLength(1,);
+        expect(await standInMachines(made.state,),).toHaveLength(1,);
+        const destroyed = await made.mvm(['destroy', 'dev',],);
+        expect(destroyed.exitCode,).toBe(0,);
+        expect(await runningMachinesOf(made,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'asks a throttled create again with the same token and makes one machine',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          direct: true,
+          sandbox,
+          world: awsWorldOf({ machines: {
+            fails: {
+              'ec2 create-fleet': {
+                message: 'An error occurred (ThrottlingException) when calling the CreateFleet operation: slow down',
+                status: 429,
+                times: 1,
+              },
+            },
+          }, },),
+        },);
+        await steadyAccount(made.state,);
+        const result = await made.mvm([
+          'run-commit',
+          '--location',
+          'us-east-1',
+          '--no-run-report',
+          '--',
+          'true',
+        ],);
+        expect(result.exitCode,).toBe(0,);
+        expect(await standInMachines(made.state,),).toHaveLength(1,);
+        expect(made.server?.requests.filter(function isFleet(request,) {
+          return request.action === 'CreateFleet';
+        },).length,).toBeGreaterThanOrEqual(2,);
+        expect(await runningMachinesOf(made,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'ends a machine by asking its state over HTTPS without aws ec2 wait',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          direct: true,
+          sandbox,
+          world: awsWorldOf(),
+        },);
+        await steadyAccount(made.state,);
+        const result = await made.mvm([
+          'run-commit',
+          '--location',
+          'us-east-1',
+          '--no-run-report',
+          '--',
+          'true',
+        ],);
+        expect(result.exitCode,).toBe(0,);
+        expect((await made.programs()).some(function isWait(args,) {
+          return (args[0] === 'ec2') && (args[1] === 'wait');
+        },),).toBe(false,);
+        expect(made.server?.requests.some(function isDescribe(request,) {
+          return request.action === 'DescribeInstances';
+        },),).toBe(true,);
+        expect(await runningMachinesOf(made,),).toEqual([],);
+      },
+    },),
     it({
       name: 'checks out the pushed commit, brings back a named file, reports the Amazon price and leaves nothing',
       fn: async () => {
@@ -789,6 +973,72 @@ await describe({
       },);
     },),
 
+    ...[{
+      expected: 'capacity',
+      fleet: {
+        'us-east-1 on-demand': 'InsufficientInstanceCapacity',
+        'us-east-1 spot': 'InsufficientCapacity',
+      },
+    },{
+      expected: 'quota',
+      fleet: {
+        'us-east-1 on-demand': 'VcpuLimitExceeded',
+        'us-east-1 spot': 'VcpuLimitExceeded',
+      },
+    },{
+      expected: 'outage',
+      fleet: {
+        'us-east-1 on-demand': 'RequestLimitExceeded',
+        'us-east-1 spot': 'RequestLimitExceeded',
+      },
+    },].map(function directRefusalCase({
+      expected,
+      fleet,
+    },) {
+      return it({
+        name: `over HTTPS reports a ${expected} refusal with the kind another provider can act on`,
+        fn: async () => {
+          await using sandbox: Sandbox = await createSandbox({},);
+          await using made = await awsRunCommitCase({
+            direct: true,
+            sandbox,
+            world: awsWorldOf({ machines: { fleet, }, },),
+          },);
+          await steadyAccount(made.state,);
+          const child = startProcess(
+            process.execPath,
+            [
+              join(
+                import.meta.dirname,
+                'fixture.aws-run-commit-refusal-child.ts',
+              ),
+            ],
+            {
+              env: checkedSandboxEnvironment({
+                env: made.env,
+                home: made.sandbox.home,
+              },),
+              stdio: [
+                'ignore',
+                'pipe',
+                'pipe',
+              ],
+            },
+          );
+          let out = '';
+          child.stdout
+            ?.on('data', function onData(chunk: Buffer,) {
+              out += chunk.toString('utf8',);
+            },);
+          await new Promise<void>((resolve,) => {
+            child.once('close', function closed() {
+              resolve();
+            },);
+          },);
+          expect(out,).toContain(`failure kind: ${expected} recoverable: true`,);
+        },
+      },);
+    },),
     it({
       name: 'reports a create a signal interrupted as interrupted, which no other provider is asked for, and ends its machine',
       fn: async () => {

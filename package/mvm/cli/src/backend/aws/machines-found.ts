@@ -5,9 +5,12 @@
  @module
  */
 
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
+import { AWS_COMMAND_ENV, awsCallDeadlineMs, } from './config.ts';
+import { AwsCallError, } from './failure.ts';
 import {
   instancesOf,
   type AwsInstance,
@@ -16,12 +19,11 @@ import {
   AWS_MARK_TAG,
   AWS_MARK_VALUE,
   AWS_REQUEST_TAG,
+  awsRetryMs,
 } from './machine-settings.ts';
 import { readAws, } from './read-aws.ts';
-import {
-  runAws,
-  tellAws,
-} from './runner.ts';
+import { tellAws, } from './runner.ts';
+import { writeAws, } from './write-aws.ts';
 
 /**
  States of a machine that still stands: every state but `terminated`.
@@ -217,7 +219,7 @@ export async function terminateAwsMachines({
   readonly ids: readonly string[];
   readonly region: string;
 },): Promise<void> {
-  await runAws({
+  await writeAws({
     args: [
       'ec2',
       'terminate-instances',
@@ -226,14 +228,54 @@ export async function terminateAwsMachines({
     ],
     region,
   },);
-  await tellAws({
-    args: [
-      'ec2',
-      'wait',
-      'instance-terminated',
-      '--instance-ids',
-      ...ids,
-    ],
-    region,
-  },);
+  if (((process.env[AWS_COMMAND_ENV] ?? '') !== '')) {
+    await tellAws({
+      args: [
+        'ec2',
+        'wait',
+        'instance-terminated',
+        '--instance-ids',
+        ...ids,
+      ],
+      region,
+    },);
+    return;
+  }
+  /**
+   When the wait for every machine to end gives up.
+   */
+  const deadline = Date.now() + awsCallDeadlineMs();
+  for (;;) {
+    /**
+     Machines as Amazon describes them by id.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one look at the state at a time
+    const machines = instancesOf({
+      answer: await readAws({
+        args: [
+          'ec2',
+          'describe-instances',
+          '--filters',
+          `Name=instance-id,Values=${ids.join(',',)}`,
+        ],
+        region,
+      },),
+      region,
+    },);
+    /**
+     The first machine not yet terminated.
+     */
+    const standing = machines.find(function notEnded(machine,) {
+      return machine.state !== 'terminated';
+    },);
+    if (standing === undefined)
+      return;
+    if (Date.now() >= deadline) {
+      throw new AwsCallError(
+        `aws ec2 wait instance-terminated in ${region} did not see ${standing.id} terminated (it is ${standing.state}) before its deadline`,
+      );
+    }
+    // oxlint-disable-next-line no-await-in-loop -- the pause between two looks at the state
+    await wait(awsRetryMs(),);
+  }
 }
