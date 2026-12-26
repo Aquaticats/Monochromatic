@@ -3750,6 +3750,48 @@ and the packages that were red at the last run that looked at them and still hol
 a leg whose list names no package fails and records nothing;
 `src/ci-push-checks-closure-check-decision.ts` turns that selection into the plan's answer,
 and the plan writes the package list and shard matrix into the plan job's outputs.
+
+#### What a push selects
+
+`src/ci-push-checks-closure-rust-inputs.data.ts` names the paths whose change selects every Rust package:
+the workflow that defines the job and the two composite actions it uses,
+the task folder whose job programs `src/ci-push-checks-job-files-as-shared-inputs.ts` reads from the commit,
+`.cargo/config.toml`,
+`.gitignore` and `monochromatic-lint.config.jsonc`,
+the rule library's manifest,
+lock,
+toolchain file,
+Cargo configuration and the source files compiled into its cdylib,
+and the root `BUILD` only as the fallback a plan without its content reader keeps.
+A change to another workflow or action,
+to a root file no step reads (`pnpm-lock.yaml`,
+`sandbox-deps.json`,
+`speed_test_entries.json`,
+`rust-catalog.toml`),
+to a README or `package.json`,
+or to a program of the task folder the job does not run selects nothing.
+The daily run checks every Rust package whatever changed,
+in `src/ci-push-checks-closure-check-decision.ts`,
+where `kind === 'schedule'` returns the whole tree.
+
+The tool lock is read by its rows (`src/ci-push-checks-closure-tool-lock.ts`):
+a change to the Rust toolchain,
+Zig,
+`cargo-dylint`,
+`dylint-link`,
+`monochromatic-lint` or `cargo-binstall` row selects
+every Rust package,
+a change to another tool's row selects none,
+and a lock whose rows cannot be read selects every package.
+The rule library is read for every package with its compiled sources,
+manifest,
+lock,
+toolchain file and Cargo
+configuration;
+its `BUILD`,
+README,
+bin script and `#[cfg(test)]` test modules are read by no step of the closure job.
+
 `src/ci-push-checks-closure-shards.ts` sizes the shards from the measured time of each package,
 which `src/ci-push-checks-closure-package-times.ts` holds with where it comes from.
 The packages of one folder below `package/`,
@@ -5314,13 +5356,16 @@ What it reads is the union of three things:
   A check whose job costs too much to start on every one of those names its own patterns in their place
   (`sharedInputs`),
   which the two checks of the job `music-player-android-app`,
+  `closure-rust`,
   `rust-lint` and `windows-firewall-tests` do
   (see "The Android app check",
   "The Kotlin linter's tests",
+  "The closure rule check",
   "The Rust lint check" and "The Windows firewall tests check").
   The checks that look at packages one by one apply them in their own selection,
   because they never read `reads`:
-  `oxlint-packages` and `closure-rust` look at every package on such a change,
+  `oxlint-packages` looks at every package on such a change,
+  `closure-rust` reads its own shared inputs,
   `package-tests` reads the workflows,
   the actions and the two lock files more closely (see "The package tests check"),
   and `rust-lint` reads its own shared inputs (see "The Rust lint check").
