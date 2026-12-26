@@ -320,7 +320,7 @@ internal class PackedTracksBuilder {
         /** How the address is made. */
         val form: Byte = if (stem < 0) ADDRESS_HELD_WHOLE else wanted
         block.stem[row] = maxOf(stem, 0).toByte()
-        block.form[row] = form.toByte()
+        block.form[row] = form
         if (form == ADDRESS_HELD_WHOLE) {
             block.address[row] = text.add(packText(base + Uri.encode(documentId)))
         } else if (form == ADDRESS_FROM_DOCUMENT_ID) {
