@@ -899,14 +899,16 @@ fn two_commands_that_meet_one_saved_merge_finish_it_behind_a_brief_live_git_lock
     release_held_lock(repo.as_path());
     // A live Git process that holds no lock itself, named by the PID file of the lock this control holds for a moment:
     //  the classification reads it as a live Git command's lock.
-    let mut live_git: Command = Command::new(crate::support_program_names_and_time_bound::REAL_GIT);
-    live_git
+    let mut live_git_command: Command =
+        Command::new(crate::support_program_names_and_time_bound::REAL_GIT);
+    live_git_command
         .current_dir(repo.as_path())
         .args(["cat-file", "--batch"])
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    let mut live_git: Child = spawn_owned(&mut live_git).expect("the live Git process starts");
+    let mut live_git: Child =
+        spawn_owned(&mut live_git_command).expect("the live Git process starts");
     let _live_stdin: ChildStdin = live_git
         .stdin
         .take()
