@@ -358,6 +358,15 @@ the others that of 2026-12-25 13:20.
 
 ### chromapm and the toolchain
 
+- **`du` of an overlay names the disk below it** (task 284):
+  the shadow answered 41,005,056 bytes for a tree of 1,003,520,
+  measured on 2026-12-26.
+  An author lets it answer only for file systems that count themselves
+  and gives the test `a_filesystem_root_total_comes_from_the_file_system` a root of its own,
+  on `fix/search-shadow-cli-du-answers-only-for-file-systems-that-count-themselves`.
+  The Rust tests move to Namespace machines after that:
+  tell the session "CI setup coverage and rule enforcement" when it is on `main`,
+  then release `search-shadow`.
 - **Let the daily update build and test elsewhere** (task 164).
   On `main` since 2026-12-25 10:07.
   A real Podman image build with a look for compilers runs here;
