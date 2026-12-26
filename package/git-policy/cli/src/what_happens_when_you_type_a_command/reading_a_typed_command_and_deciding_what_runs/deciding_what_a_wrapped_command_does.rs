@@ -220,6 +220,7 @@ pub fn run_wrapped_command<F: RepositoryFacts>(
     }
     if skips_config
         && let Some(ending) = recover_before_read_only(
+            stripped,
             checks,
             environment,
             command_word(stripped),

@@ -323,7 +323,8 @@ pub(super) fn run_commit_if_real<F: RepositoryFacts>(
 /// if (configFreeIdentity !== undefined) await recoverCommitTransaction({ args, gitPath, identity: configFreeIdentity });
 /// ```
 pub(super) fn recover_before_read_only<F: RepositoryFacts>(
-    checks: &ShippedChecks<F>,
+    stripped: &StrippedInvocation,
+    checks: &mut ShippedChecks<F>,
     environment: &[(OsString, OsString)],
     word: &[u8],
     region: &[OsString],
@@ -331,6 +332,9 @@ pub(super) fn recover_before_read_only<F: RepositoryFacts>(
     let Some(Ok(location)) = checks.facts.asked_location() else {
         return None;
     };
+    // Held commits of the worktree land before a saved merge is made again, so an inspection command settles an earlier
+    //  held commit of the branch before it reads or finishes the saved merge.
+    show_held_commits(stripped, checks);
     match recover_for_command_for_word(
         &checks.facts.transaction_context(),
         &location.identity,
